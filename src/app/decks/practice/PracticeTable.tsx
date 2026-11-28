@@ -63,6 +63,7 @@ import {
   PRACTICE_DISSIDENT_HAND,
   PRACTICE_DISSIDENT_TSV,
   PRACTICE_ORDERS_CORE,
+  PRACTICE_ORDERS_CORE_DILEMMA,
   PRACTICE_ORDERS_DISCARD,
   PRACTICE_ORDERS_CREW,
   PRACTICE_ORDERS_HAND,
@@ -248,7 +249,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, OrderCard, orderCostCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, OrderCard, orderCostCandidates, removableDilemmasOf } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2523,9 +2524,10 @@ function PracticeDrawContent() {
   // `?fixture=orders` (#1866) deals the piles table with three events with an order in the core, Damar and a [Fer]
   // personnel in the crew at Bilana System, and a [Car] ship at the end of the hand, and Renewal Scroll in the
   // core with Kira Nerys The Intendant in the discard pile, Foresight in the core with Seven of Nine Efficient
-  // Analyst and a [Bor] personnel in the crew (#2017), and Three of Nine Tactician Drone (#2015) at the end of that
-  // crew (`PRACTICE_ORDERS_TSV`). After "Go to orders" the core cards, Damar, Seven and Three of Nine in the crew
-  // panel show the "Order" badge.
+  // Analyst and a [Bor] personnel in the crew (#2017), Borg Nanoprobes in the crew with Limited Welcome, a dilemma,
+  // at the end of the core (#2013), and Three of Nine Tactician Drone (#2015) at the end of that crew
+  // (`PRACTICE_ORDERS_TSV`). After "Go to orders" the core cards, and Damar, Seven, Borg Nanoprobes and Three of
+  // Nine in the crew panel, show the "Order" badge.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3094,6 +3096,9 @@ function PracticeDrawContent() {
       case 'fromDiscardToDeck':
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
         return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
+      case 'removeDilemma':
+        // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
+        return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
       case 'exchange':
         return {
           step: 'exchange',
@@ -3688,15 +3693,16 @@ function PracticeDrawContent() {
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
   };
-  // The cards `?fixture=orders` adds (#1866): the order events to the core, four personnel to the crew, a ship to the
-  // end of the hand.
+  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, four personnel
+  // and an equipment to the crew, a ship to the end of the hand.
   const ordersFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_ORDERS_TSV, data));
+    const deck = deckFromTsv(PRACTICE_ORDERS_TSV, data);
+    const rows = extractDrawDeck(deck);
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return {
       hand: [] as any[],
       crew: named(PRACTICE_ORDERS_CREW),
-      core: named(PRACTICE_ORDERS_CORE),
+      core: [...named(PRACTICE_ORDERS_CORE), ...extractDilemmas(deck).filter((r: any) => r.originalName === PRACTICE_ORDERS_CORE_DILEMMA)],
       lateHand: named(PRACTICE_ORDERS_HAND),
       discard: named(PRACTICE_ORDERS_DISCARD),
     };
@@ -6286,5 +6292,6 @@ function orderCostWords(cost: OrderCostPart): { task: string; action: string } {
   if (cost.kind === 'stopPersonnel') return { task: `Stop ${cost.text}`, action: 'Stop' };
   if (cost.kind === 'placePresentOnBottom') return { task: `Place ${cost.text} on the bottom of your draw deck`, action: 'Place on bottom' };
   if (cost.kind === 'placeFromDiscardOnThis' || cost.kind === 'placeFromHandOnThis') return { task: `Place ${cost.text} on this card`, action: 'Place' };
+  if (cost.kind === 'destroyThis') return { task: 'Destroy this card', action: 'Destroy' };
   return { task: '', action: 'Use' };
 }
