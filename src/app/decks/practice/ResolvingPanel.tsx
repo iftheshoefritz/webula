@@ -75,6 +75,9 @@ export type ResolveStep =
   | { step: 'score'; points: number; onScore: () => void }
   // A recorded choice (#1837, Renewal Scroll): one of the `skills` of the `card` the order placed on its card.
   | { step: 'chooseSkill'; card?: CardInstance; skills: string[]; onChoose: (skill: string) => void }
+  // A Damage card removed from a ship (#2019): one of the `cards` on the `ship` the order's card is aboard. With
+  // no card, or no ship, a single Continue sends the empty pick.
+  | { step: 'removeDamage'; ship?: CardInstance; cards: CardInstance[]; onRemove: (ids: string[]) => void }
   // The cost of an order (#1866), before the order is used: `count` of the `cards` it may take, "Discard a [Car]
   // ship from hand", and a button, `action` ("Discard"), that pays it and uses the order.
   | { step: 'orderCost'; task: string; action: string; count: number; cards: CardInstance[]; onPay: (ids: string[]) => void }
@@ -695,6 +698,44 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
   );
 }
 
+// A Damage card removed from a ship (#2019): the Damage cards on the ship, a tap picks one (another tap moves the
+// pick), and the button removes it. With none it says why, and Continue ends the step with no effect.
+function RemoveDamageStep({ step }: { step: Extract<ResolveStep, { step: 'removeDamage' }> }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = picked && step.cards.some((c) => c.id === picked) ? picked : null;
+  const ship = step.ship ? cardDisplayName(step.ship.card) : null;
+  const task = !ship ? 'Not aboard a ship: no Damage card to remove.' : step.cards.length ? `Remove a Damage card from ${ship}` : `${ship} has no Damage card.`;
+  return (
+    <div data-testid="resolve-step-remove-damage" className="flex min-h-0 min-w-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">{task}</p>
+      {step.cards.length > 0 && (
+        <div data-testid="resolve-remove-damage-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+          {step.cards.map((c) => (
+            <HandOption
+              key={c.id}
+              instance={c}
+              order={chosen === c.id ? 0 : null}
+              badge={false}
+              pickedLabel="chosen"
+              testId="resolve-remove-damage-card"
+              onToggle={() => setPicked((id) => (id === c.id ? null : c.id))}
+            />
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        data-testid="resolve-remove-damage"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        disabled={step.cards.length > 0 && !chosen}
+        onClick={() => step.onRemove(chosen ? [chosen] : [])}
+      >
+        {step.cards.length === 0 ? 'Continue' : 'Remove'}
+      </button>
+    </div>
+  );
+}
+
 // A recorded choice (#1837): the skills of the card the order placed, a tap picks one (another tap moves the pick),
 // and the button records it. With no skill to choose it says so, and Skip or Done ends the order.
 function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseSkill' }> }) {
@@ -1026,6 +1067,8 @@ export function ResolvingPanel({
               <ScoreStep step={step} />
             ) : step.step === 'chooseSkill' ? (
               <ChooseSkillStep key={`choose-skill-${instance.id}`} step={step} />
+            ) : step.step === 'removeDamage' ? (
+              <RemoveDamageStep key={`remove-damage-${instance.id}`} step={step} />
             ) : step.step === 'examineTake' ? (
               <ExamineTakeStep key={`examine-${instance.id}`} step={step} />
             ) : step.step === 'examineReplace' ? (

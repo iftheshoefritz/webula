@@ -323,6 +323,7 @@ export const PRACTICE_UNIQUE_HAND = [
 // ship at Bilana System, and Galor, a [Car] ship for Damar's order, at the end of the hand. For the examines of #2017,
 // Foresight ends the core, and Seven of Nine Efficient Analyst, a [Fed] personnel, and Annexation Drone, a [Bor]
 // personnel who pays Foresight's cost, end that crew: Quark and Seven are not candidates of the cost.
+// B'Elanna Torres Straightforward Engineer (#2019) ends that crew, for her order "remove a Damage card from that ship".
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOptimism
 1\tRule of Acquisition #6
@@ -333,11 +334,18 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tKira Nerys The Intendant
 1\tForesight
 1\tSeven of Nine Efficient Analyst
-1\tAnnexation Drone`;
+1\tAnnexation Drone
+1\tB'Elanna Torres Straightforward Engineer`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
-export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone'];
+export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone', "B'Elanna Torres Straightforward Engineer"];
+// The Damage cards `?fixture=orders` places on that ship (#2019), after the piles deal's event that is no Damage
+// card: Crippling Attack, a dilemma, and Pierce Their Defenses, an event. B'Elanna's order offers these two and
+// not the third; the dilemma goes to the bottom of the dilemma pile, the event to the discard pile. They are not
+// part of the deck, so the dilemma pile and the draw deck are those of the piles deal.
+export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
+1\tPierce Their Defenses`;
 export const PRACTICE_ORDERS_HAND = ['Galor'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three
 // [Bor] personnel, at the end of the hand, and Rule of Acquisition #6, which forbids a spend of counters to draw, at

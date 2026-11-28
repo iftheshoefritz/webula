@@ -21,6 +21,8 @@
 //   a kill (#1909).
 // - `chooseSkill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
 //   exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll).
+// - `removeDamage`: a Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma
+//   to the bottom of the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -225,8 +227,20 @@ export interface ChooseSkillStep {
   exclude: string[];
 }
 
+/**
+ * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
+ * the subject's own card is aboard. Not a "may": with a candidate the player must pick one; with none, or with the card
+ * not aboard a ship, the step has no effect. Rulebook v4, Other Important Rules › Damage (p. 14): "When you remove a
+ * damage card, place it in its owner's discard pile. Exception: Any dilemma is returned face up to the bottom of its
+ * owner's dilemma pile."
+ */
+export interface RemoveDamageStep {
+  kind: 'removeDamage';
+}
+
 export type EffectStep =
   | ChooseSkillStep
+  | RemoveDamageStep
   | DrawStep
   | DiscardFromHandStep
   | BottomFromHandStep
@@ -277,7 +291,16 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
+export const removeDamage = (): RemoveDamageStep => ({ kind: 'removeDamage' });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
+
+/**
+ * Whether a card is a Damage card (#2019): its game text holds a "Damage - " clause. The card data gives no Damage
+ * keyword. Rulebook v4, Other Important Rules › Damage (p. 14): "Some cards … instruct you to place them on an
+ * opponent's ship, then use the word **Damage** before describing the effects they have on that ship." A card that
+ * only names Damage cards ("remove a Damage card") is not one.
+ */
+export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean => /\bDamage\s*-\s/.test(String(card?.gametext ?? ''));
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>

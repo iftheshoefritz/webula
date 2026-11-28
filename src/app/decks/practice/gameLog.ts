@@ -51,7 +51,7 @@ import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, costCandidates, orderCardOf, orderCardsOf, OrderCard } from './orders';
+import { chooseSkillOptions, costCandidates, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -147,7 +147,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'removeDamage';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -182,6 +182,10 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
     // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card.
     | { step: 'choose'; skill: string }
+    // A Damage card removed from a ship (#2019): the card, the ship, and where it went, the discard pile or (a
+    // dilemma) the bottom of the dilemma pile. With no card, the step had no effect: no Damage card on `ship`, or,
+    // with no `ship` either, the order's card was not aboard a ship.
+    | { step: 'removeDamage'; card?: string; ship?: string; to?: 'discard' | 'dilemmaPile' }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -2934,6 +2938,29 @@ function runStage(
       record = { step: 'choose', skill: input.skill };
       continue;
     }
+    if (step.kind === 'removeDamage') {
+      // B'Elanna Torres Straightforward Engineer (#2019): one Damage card on her ship, to the discard pile, a
+      // dilemma to the bottom of the dilemma pile, face up (Other Important Rules › Damage, p. 14). With no
+      // candidate the step takes no pick and changes nothing: "you may take that action even if it will have no
+      // effect" (Glossary › actions › Effects, p. 15).
+      if (subject.kind !== 'order' || !Array.isArray(input.ids)) return null;
+      const ship = shipAboardOf(table, subject.pending.id);
+      const candidates = removeDamageCandidates(table, subject.pending.id);
+      const shipName = ship ? { ship: cardName(start, ship.id) } : {};
+      if (candidates.length === 0) {
+        if (input.ids.length !== 0) return null;
+        record = { step: 'removeDamage', ...shipName };
+        continue;
+      }
+      const card = input.ids.length === 1 ? candidates.find((c) => c.id === input.ids![0]) : undefined;
+      if (!card) return null;
+      const dilemma = String(card.card?.type ?? '').toLowerCase() === 'dilemma';
+      const next = tableReducer(table, dilemma ? { type: 'move', id: card.id, to: 'dilemmaPile', position: 'bottom' } : { type: 'move', id: card.id, to: 'discard' });
+      if (next === table) return null;
+      table = next;
+      record = { step: 'removeDamage', card: cardName(start, card.id), ...shipName, to: dilemma ? 'dilemmaPile' : 'discard' };
+      continue;
+    }
     if (step.kind === 'score') {
       const next = tableReducer(table, { type: 'adjustScore', delta: step.points });
       record = { step: 'score', points: next.score - table.score };
@@ -3128,7 +3155,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'removeDamage']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3144,6 +3171,11 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
+  if (s.step === 'removeDamage') {
+    if (s.ship !== undefined && (typeof s.ship !== 'string' || s.ship === '')) return false;
+    if (s.card === undefined) return s.to === undefined;
+    return typeof s.card === 'string' && s.card !== '' && typeof s.ship === 'string' && (s.to === 'discard' || s.to === 'dilemmaPile');
+  }
   return isNames(s.cards);
 };
 
@@ -3212,6 +3244,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           : [`exchanged ${s.fromHand} for ${s.fromTable}`];
       case 'choose':
         return [`chose ${s.skill}`];
+      case 'removeDamage':
+        // "removed Crippling Attack from U.S.S. Voyager to the bottom of the dilemma pile"
+        if (s.card)
+          return [`removed ${s.card} from ${s.ship} to ${s.to === 'dilemmaPile' ? 'the bottom of the dilemma pile' : 'the discard pile'}`];
+        return [s.ship ? `found no Damage card on ${s.ship}` : 'removed no Damage card (not aboard a ship)'];
     }
   })();
   return [

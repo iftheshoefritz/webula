@@ -66,6 +66,7 @@ import {
   PRACTICE_ORDERS_DISCARD,
   PRACTICE_ORDERS_CREW,
   PRACTICE_ORDERS_HAND,
+  PRACTICE_ORDERS_ON_SHIP_TSV,
   PRACTICE_ORDERS_TSV,
   PRACTICE_TRIGGERS_CORE,
   PRACTICE_TRIGGERS_CREW,
@@ -248,7 +249,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, OrderCard, orderCostCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, OrderCard, orderCostCandidates, removeDamageCandidates, shipAboardOf } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2524,7 +2525,9 @@ function PracticeDrawContent() {
   // personnel in the crew at Bilana System, and a [Car] ship at the end of the hand, and Renewal Scroll in the
   // core with Kira Nerys The Intendant in the discard pile, and Foresight in the core with Seven of Nine Efficient
   // Analyst and a [Bor] personnel in the crew (#2017, `PRACTICE_ORDERS_TSV`). After "Go to orders" the core cards,
-  // Damar and Seven in the crew panel show the "Order" badge.
+  // Damar and Seven in the crew panel show the "Order" badge. B'Elanna Torres Straightforward Engineer (#2019) ends
+  // that crew, and the ship holds, after the piles deal's placed event, Crippling Attack and Pierce Their Defenses
+  // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3090,6 +3093,12 @@ function PracticeDrawContent() {
         const card = chooseSkillCardOf(table, sourceId);
         return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step), onChoose: (skill) => send({ skill }) };
       }
+      case 'removeDamage': {
+        // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard.
+        if (!sourceId) return undefined;
+        const ship = shipAboardOf(table, sourceId);
+        return { step: 'removeDamage', ...(ship ? { ship } : {}), cards: removeDamageCandidates(table, sourceId), onRemove: (ids) => send({ ids }) };
+      }
       case 'exchange':
         return {
           step: 'exchange',
@@ -3476,6 +3485,7 @@ function PracticeDrawContent() {
       drawTop?: any[];
       discard?: any[];
       ships?: { slot: number; row: any }[];
+      placedOnShip?: any[];
     } | null = fixturePiles
       ? isCostsFixture
         ? costsFixtureExtras()
@@ -3538,6 +3548,8 @@ function PracticeDrawContent() {
         ...(extras.ships?.length
           ? { extraShips: extras.ships.map(({ slot, row }) => ({ slot, ship: createCardInstances([row])[0] })) }
           : {}),
+        // After the ships (#2019), so every other card keeps its id.
+        ...(extras.placedOnShip?.length ? { extraPlacedOnShip: createCardInstances(extras.placedOnShip) } : {}),
       };
     };
     const deal: TableAction = {
@@ -3695,6 +3707,8 @@ function PracticeDrawContent() {
       core: named(PRACTICE_ORDERS_CORE),
       lateHand: named(PRACTICE_ORDERS_HAND),
       discard: named(PRACTICE_ORDERS_DISCARD),
+      // Read apart from the deck (#2019): the dilemma would join the dilemma pile.
+      placedOnShip: [...extractDilemmas(deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data)), ...extractDrawDeck(deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data))],
     };
   };
   // The cards `?fixture=triggers` adds (#1904): an event to the core, a personnel to the crew, a ship to the ship row
