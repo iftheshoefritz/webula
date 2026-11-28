@@ -46,7 +46,7 @@ For the call that does each task, read [`.claude/github-mcp.md`](../../github-mc
 | `1114+`, `1114 onwards`, `from 1114` | every **open issue** (not PR) numbered ≥ 1114 |
 | `1114-1120` | open issues 1114 through 1120 inclusive |
 | `1114 1116 #1119` | exactly those issues |
-| `max 3` / `3 in flight` | at most 3 issues with an implementation run or open PR at once (default **2**) |
+| `max 3` / `3 in flight` | at most 3 issues with an implementation run or open PR at once (default **4**) |
 | `no-merge` | do everything except merge; stop at the gate (§7) and report |
 
 List the set with `list_issues` (`state: OPEN`, `orderBy: CREATED_AT`, `direction: DESC`,
@@ -97,7 +97,7 @@ reason per issue. In order of weight:
 Issues with no dependency and no collision may run in parallel, up to the in-flight
 limit. Elaboration and plan runs are cheap and don't count toward the limit: label
 `needs-elaboration` / `needs-plan` on everything that needs it up front, so plans are
-ready when an implementation slot frees up.
+ready when an implementation slot frees up: a slot is one of the in-flight limit of §1.
 
 ## 4. Apply labels, and check that the run started
 
@@ -152,7 +152,7 @@ Runs on issues do not wake this session, so check in. PR events do wake it.
 | You see | Do |
 |---|---|
 | Elaboration answered the questions | if open questions remain that the code can't answer, ask the owner; else `needs-plan` |
-| Plan comment written | read it; if it is wrong or too big for the turn limit, comment and re-label `needs-plan`, or split the issue (below); else `ready-for-dev` when a slot is free |
+| Plan comment written | read it; if it is wrong or too big for the turn limit, comment and re-label `needs-plan`, or split the issue (below); else `ready-for-dev` when a slot of the in-flight limit (§1) is free |
 | `architecture-discussion` added `needs-human-input` | put the open question to the owner, with your recommendation, and wait |
 | PR still a draft with `needs-human-input` | read the visual-check report; fix it if small (§6), else ask the owner |
 | Unresolved review comments, or a Vercel preview check ❌/🟠 that names a real gap | add `agent-review` |
