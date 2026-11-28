@@ -168,8 +168,9 @@ export type EffectStepRecord = EffectStepTail &
     // The cards of the hand that went to the bottom of the draw deck (#1739).
     | { step: 'bottom'; count: number }
     // The examine of the top of the draw deck (#1809): the names of the cards it took into hand, and how many it
-    // placed on the bottom.
-    | { step: 'examine'; taken: string[]; bottom: number }
+    // placed on the bottom. An examine that puts cards back on top (#2017) records how many, `top`; an older record
+    // has none.
+    | { step: 'examine'; taken: string[]; bottom: number; top?: number }
     // The download (#1810): the names of the cards it took. A download to a place (#1811) names where the card
     // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
     // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
@@ -2695,6 +2696,8 @@ export interface EffectStepInput {
   ids?: string[];
   take?: string[];
   bottom?: string[];
+  /** The examined cards an examine puts back on top (#2017), the first on the very top. */
+  top?: string[];
   shipId?: string;
   handId?: string;
   tableId?: string;
@@ -2852,9 +2855,13 @@ function runStage(
       continue;
     }
     if (step.kind === 'examine') {
-      if (!Array.isArray(input.take) || !Array.isArray(input.bottom)) return null;
+      // A `'bottomOrdered'` examine takes no `top`, a `'topOrdered'` one no `bottom` (#2017).
+      const toTop = input.top ?? [];
+      const toBottom = input.bottom ?? (step.rest === 'bottomOrdered' ? undefined : []);
+      if (!Array.isArray(input.take) || !Array.isArray(toBottom) || !Array.isArray(toTop)) return null;
+      if ((step.rest === 'bottomOrdered' && toTop.length) || (step.rest === 'topOrdered' && toBottom.length)) return null;
       const top = table.drawDeck.slice(0, examineCount(step, table.drawDeck.length));
-      const ids = [...input.take, ...input.bottom];
+      const ids = [...input.take, ...toTop, ...toBottom];
       if (new Set(ids).size !== ids.length || ids.length !== top.length || !top.every((c) => ids.includes(c.id))) return null;
       const max = examineTakeMax(step, costFactsOf(table, []));
       const examined = top.map((c) => c.card);
@@ -2862,8 +2869,15 @@ function runStage(
       const byId = new Map(top.map((c) => [c.id, c]));
       if (!input.take.every((id) => examineTakes(step, byId.get(id)!.card))) return null;
       const taken = input.take.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'hand' }), table);
-      table = input.bottom.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), taken);
-      record = { step: 'examine', taken: input.take.map((id) => cardName(start, id)), bottom: input.bottom.length };
+      // A move to the top within the draw deck reorders it, so the last of `top` goes first and its first ends on top.
+      const onTop = [...toTop].reverse().reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'top' }), taken);
+      table = toBottom.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), onTop);
+      record = {
+        step: 'examine',
+        taken: input.take.map((id) => cardName(start, id)),
+        bottom: toBottom.length,
+        ...(step.rest === 'bottomOrdered' ? {} : { top: toTop.length }),
+      };
       continue;
     }
     if (step.kind === 'download') {
@@ -3149,7 +3163,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
   if (s.step === 'score') return isIndex(s.points);
   if (s.step === 'shuffle') return true;
-  if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken);
+  if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
   return isNames(s.cards);
@@ -3175,6 +3189,17 @@ const moveEffects = (move: LogMove): (PlayEffectRecord | null)[] => {
 
 const cardsCountText = (n: number): string => `${n} ${n === 1 ? 'card' : 'cards'}`;
 
+// An examine that puts the cards back (#2017): "examined 2 cards, put 2 back on top", "examined 1 card, placed it on
+// the bottom", "examined no card".
+function examineReplaceClauses(examined: number, top: number, bottom: number): string[] {
+  const back = (n: number) => (examined === 1 ? 'it' : `${n}`);
+  return [
+    `examined ${examined ? cardsCountText(examined) : 'no card'}`,
+    ...(top ? [`put ${back(top)} back on top`] : []),
+    ...(bottom ? [`placed ${back(bottom)} on the bottom`] : []),
+  ];
+}
+
 // The text of one stage of an effect (#1863), its clauses in order: the stage's own, then its tail. `event` names
 // the resolving event whose stage it is, for the words of its entries, "Drew 4 cards (Miracle Working)".
 function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
@@ -3192,7 +3217,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'bottom':
         return s.count > 0 ? [`put ${cardsCountText(s.count)} on the bottom of the draw deck`] : [];
       case 'examine':
-        return [`took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`];
+        return isIndex(s.top) ? examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom) : [`took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`];
       case 'download': {
         const what = typeof s.copyOf === 'string' && s.copyOf ? s.copyOf : s.cards.length ? cardsText(s.cards) : 'no card';
         const placed = typeof s.placed === 'string' && s.placed ? `placed it ${s.placed}` : '';
