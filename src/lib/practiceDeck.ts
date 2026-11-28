@@ -320,7 +320,9 @@ export const PRACTICE_UNIQUE_HAND = [
 ];
 // The cards `?fixture=orders` (#1866) adds to the `?fixture=piles` table: three events with an order at the end of
 // the core, Damar Ambitious Glinn and Quark Resistance Informant, a [Fer] personnel, at the end of the crew of the
-// ship at Bilana System, and Galor, a [Car] ship for Damar's order, at the end of the hand.
+// ship at Bilana System, and Galor, a [Car] ship for Damar's order, at the end of the hand. For the examines of #2017,
+// Foresight ends the core, and Seven of Nine Efficient Analyst, a [Fed] personnel, and Annexation Drone, a [Bor]
+// personnel who pays Foresight's cost, end that crew: Quark and Seven are not candidates of the cost.
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOptimism
 1\tRule of Acquisition #6
@@ -328,11 +330,14 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tQuark Resistance Informant
 1\tGalor
 1\tRenewal Scroll
-1\tKira Nerys The Intendant`;
+1\tKira Nerys The Intendant
+1\tForesight
+1\tSeven of Nine Efficient Analyst
+1\tAnnexation Drone`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
-export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll'];
+export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
-export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant'];
+export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone'];
 export const PRACTICE_ORDERS_HAND = ['Galor'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three
 // [Bor] personnel, at the end of the hand, and Rule of Acquisition #6, which forbids a spend of counters to draw, at
