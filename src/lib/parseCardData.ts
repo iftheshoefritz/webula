@@ -16,6 +16,10 @@ export interface CardData {
   subtitle: string;
   originalTitle: string;
   originalSubtitle: string;
+  // A dilemma's bold runs, joined by ` | ` (#1978), from `data/dilemma_requirements.tsv`; '' for a card
+  // with none, a playtest card, and a playtest set stored before #1978. A card saved in a game before
+  // #1978 has no field. Read it with `dilemmaRequirementsOf`.
+  requirements: string;
   missiontype: string;
   unique: string;
   [key: string]: string | number;
@@ -47,6 +51,7 @@ export function parseCardData(text: string): { data: CardData[]; columns: string
     newRow.originalName = row.Name!;
     newRow.originalTitle = row.Title ?? '';
     newRow.originalSubtitle = row.Subtitle ?? '';
+    newRow.requirements = row.Requirements ?? '';
     return newRow;
   });
 

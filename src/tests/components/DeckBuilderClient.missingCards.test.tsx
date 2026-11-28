@@ -59,6 +59,7 @@ const CARD_DATA = [
     subtitle: '',
     originalTitle: 'Test Card',
     originalSubtitle: '',
+    requirements: '',
     imagefile: 'test',
     type: 'Personnel',
     count: 1,
