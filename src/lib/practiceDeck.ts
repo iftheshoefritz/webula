@@ -354,8 +354,9 @@ export const PRACTICE_ORDERS_CREW = [
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 // The Damage cards `?fixture=orders` places on that ship (#2019), after the piles deal's event that is no Damage
 // card: Crippling Attack, a dilemma, and Pierce Their Defenses, an event. B'Elanna's order offers these two and
-// not the third; the dilemma goes to the bottom of the dilemma pile, the event to the discard pile. They are not
-// part of the deck, so the dilemma pile and the draw deck are those of the piles deal.
+// not the third; the dilemma goes to the bottom of the dilemma pile, the event to the discard pile. They join the
+// dealt deck, so a reload restores them, but the deal keeps them out of the dilemma pile and the draw deck, which
+// stay those of the piles deal.
 export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 1\tPierce Their Defenses`;
 export const PRACTICE_ORDERS_HAND = ['Galor'];
