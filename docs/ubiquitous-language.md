@@ -137,9 +137,13 @@ line "Title, Subtitle" names one card, a line with no comma every card of that t
 
 ### Version
 
-`*VP`, `*A`, `*AP` and `*VAP` at the end of a name mark a reprint with other art.
-These are not rulebook terms. `stripVersionSuffix` in `src/lib/cardCount.ts` removes
-the suffix. A **version** is one of the printed rows of a name that differ only by it.
+A suffix at the end of a name, such as `*VP`, `*A`, a bare `*`, `(R2)` or `(Promo)`,
+marks a reprint with other art. The suffixes are those of `VERSION_SUFFIX` in
+`src/lib/cardTitleRule.js`, and they may stack (`**VP`, `*(Promo)`). These are not
+rulebook terms. `stripVersionSuffix` in `src/lib/cardCount.ts` removes them all, through
+`nameLessVersion`. A **version** is one of the printed rows of a name that differ only by it.
+A Lackey import of a version the data lacks loads another version of the same name, the
+one with no suffix first (#1994).
 
 `getCardCounts` reports two numbers, and the search label reads them as
 "N titles, M cards" (#1976):

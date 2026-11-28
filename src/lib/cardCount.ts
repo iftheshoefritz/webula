@@ -1,17 +1,21 @@
+import { nameLessVersion } from './cardTitleRule.js';
+
 type CardRow = Record<string, any>;
 
 /**
- * Strips a trailing version suffix (`*VP`, `*A`, `*AP`, or `*VAP`),
- * which marks an alternate-art or promo reprint that shares gameplay
- * identity with its base counterpart.
+ * A card name less its version suffixes, the one rule of a printing's base name (#1994): every
+ * suffix of `VERSION_SUFFIX` in `cardTitleRule.js`, stacked ones too, so "Field Studies *VP",
+ * "Field Studies (R2)", "Talnot **VP", "Agonizing Encounter *(Promo)" and "Baraka *" give the
+ * name less the marker. It keeps the subtitle and the quotes of a quoted name, and its case.
  */
 export function stripVersionSuffix(name: string): string {
-  return name.replace(/\s+\*(VP|A|AP|VAP)$/i, '');
+  return nameLessVersion(name);
 }
 
-/** The version suffix of a name (`*VP`, `*A`, `*AP`, `*VAP`), as written, or '' for none. */
+/** The version suffix of a name, the text `stripVersionSuffix` removes, as written ("**VP", "*(Promo)"), or '' for none. */
 export function versionSuffixOf(name: string): string {
-  return name.match(/\*(VP|A|AP|VAP)$/i)?.[0] ?? '';
+  const trimmed = name.trim();
+  return trimmed.slice(nameLessVersion(trimmed).length).trim();
 }
 
 /**

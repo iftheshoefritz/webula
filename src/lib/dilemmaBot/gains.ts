@@ -480,9 +480,7 @@ export function attemptedMissionOf(row: AttemptedMission): AttemptedMission {
 export const GAIN_OVERRIDES: Record<string, PersonnelGain[]> = {};
 
 // Rom, Undercover Spy misspells "Enginner", so the parser rejects his skill list.
-const ROM_UNDERCOVER_SPY = parseGains('while this personnel is present with your dissident, he gains astrometrics, engineer, and programming.');
-GAIN_OVERRIDES['rom undercover spy'] = ROM_UNDERCOVER_SPY;
-GAIN_OVERRIDES['rom undercover spy (ss)'] = ROM_UNDERCOVER_SPY;
+GAIN_OVERRIDES['rom undercover spy'] = parseGains('while this personnel is present with your dissident, he gains astrometrics, engineer, and programming.');
 
 /** The gains of a lowercased card row: its override when it has one, else its parsed game text. */
 export function personnelGainsOf(card: { name: string; gametext?: string | number }): PersonnelGain[] {
