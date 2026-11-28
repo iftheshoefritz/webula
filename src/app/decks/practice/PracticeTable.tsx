@@ -249,7 +249,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2524,10 +2524,11 @@ function PracticeDrawContent() {
   // `?fixture=orders` (#1866) deals the piles table with three events with an order in the core, Damar and a [Fer]
   // personnel in the crew at Bilana System, and a [Car] ship at the end of the hand, and Renewal Scroll in the
   // core with Kira Nerys The Intendant in the discard pile, Foresight in the core with Seven of Nine Efficient
-  // Analyst and a [Bor] personnel in the crew (#2017), and Borg Nanoprobes at the end of the crew with Limited
-  // Welcome, a dilemma, at the end of the core (#2013), and Two of Nine Transtator Drone after it in the crew, whose
-  // order chooses one of three effects (#2018, `PRACTICE_ORDERS_TSV`). After "Go to orders" the core cards, and
-  // Damar, Seven, Borg Nanoprobes and Two of Nine in the crew panel, show the "Order" badge.
+  // Analyst and a [Bor] personnel in the crew (#2017), Borg Nanoprobes in the crew with Limited Welcome, a dilemma,
+  // at the end of the core (#2013), Three of Nine Tactician Drone (#2015) in that crew, and Two of Nine Transtator
+  // Drone after her, whose order chooses one of three effects (#2018, `PRACTICE_ORDERS_TSV`). After "Go to orders"
+  // the core cards, and Damar, Seven, Borg Nanoprobes, Three of Nine and Two of Nine in the crew panel, show the
+  // "Order" badge.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3096,6 +3097,9 @@ function PracticeDrawContent() {
       case 'chooseOne':
         // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
         return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
+      case 'fromDiscardToDeck':
+        // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
+        return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
       case 'destroyEvent':
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
