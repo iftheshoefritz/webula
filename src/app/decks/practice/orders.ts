@@ -5,7 +5,7 @@
 import { cardDisplayName } from '../../../lib/cardCount';
 import { downloadTakes, type ChooseSkillStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
-import { OrderCost, OrderModel, orderModelsOf } from '../../../lib/orderModels';
+import { OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 
@@ -48,16 +48,20 @@ export const orderCardOf = (table: TableState, id: string, index: number): Order
 /**
  * The cards the cost of an order may take: the cards of the hand that pass its test for a discard, the player's
  * unstopped personnel that pass it for a stop (never the brig; with `present`, only those of the order card's group), and the cards of the type in the order card's own
- * group for a card present. None for a cost with no pick.
+ * group for a card present, for the part `part`, by default the first part that takes a pick. None for a cost with no
+ * pick.
  */
-export const orderCostCandidates = (table: TableState, order: OrderCard): CardInstance[] =>
-  costCandidates(table, order.model.cost, order.instance.id, order.group);
+export const orderCostCandidates = (table: TableState, order: OrderCard, part?: OrderCostPart): CardInstance[] => {
+  const of = part ?? pickPartsOf(order.model.cost)[0];
+  return of ? costCandidates(table, of, order.instance.id, order.group) : [];
+};
 
 /**
- * The cards the cost `cost` of the ability of the card `sourceId` may take, for an order or an attempt ability
- * (#1957). `group` is the source's away team or crew, for a card present.
+ * The cards the cost part `cost` of the ability of the card `sourceId` may take, for an order or an attempt ability
+ * (#1957). `group` is the source's away team or crew, for a card present. None for a part with no pick, such as
+ * `discardTop` (#2012).
  */
-export function costCandidates(table: TableState, cost: OrderCost, sourceId: string, group?: CardInstance[]): CardInstance[] {
+export function costCandidates(table: TableState, cost: OrderCostPart, sourceId: string, group?: CardInstance[]): CardInstance[] {
   if (cost.kind === 'discardFromHand') {
     const test = cost.test;
     return test ? table.hand.filter((c) => downloadTakes({ test }, c.card)) : table.hand;

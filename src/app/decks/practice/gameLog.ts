@@ -49,9 +49,9 @@ import { completionEffectOf, involvedSpecies } from './completionEffects';
 import { CostDestination, CostPlace, costPlayOf, drawCharge, moveCharge, printedCost } from '../../../lib/playCost';
 import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
-import { costNeedsPick, costPickCount, OrderCost, OrderModel, orderModelOf, orderStagesOf } from '../../../lib/orderModels';
+import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, costCandidates, destroyEventCandidates, orderCardOf, orderCardsOf, OrderCard, orderCostCandidates } from './orders';
+import { chooseSkillOptions, costCandidates, destroyEventCandidates, orderCardOf, orderCardsOf, OrderCard } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -475,6 +475,20 @@ export interface OrderCostRecord {
   placed?: string[];
   // The cards of the discard pile (#1837, Renewal Scroll) or the hand (#1957) placed on the ability's own card.
   placedOnThis?: string[];
+  // The cards a `discardTop` part sent from the top of the draw deck to the discard pile, top first (#2012).
+  discardedTop?: string[];
+  // A cost of several parts (#2012): the record of each part, in the order it was paid. A one-part cost has none.
+  parts?: OrderCostRecord[];
+}
+
+/** The names of the cards a cost stopped (#2012), in a one-part record or any part of a list; a malformed record has none. */
+export function costRecordStopped(record: unknown): string[] {
+  const of = (r: unknown): string[] => {
+    const stopped = r && typeof r === 'object' ? (r as OrderCostRecord).stopped : undefined;
+    return Array.isArray(stopped) ? stopped.filter((n): n is string => typeof n === 'string') : [];
+  };
+  const parts = record && typeof record === 'object' ? (record as OrderCostRecord).parts : undefined;
+  return [...of(record), ...(Array.isArray(parts) ? parts.flatMap(of) : [])];
 }
 
 // The card on the table a use acted on (#1713).
@@ -549,7 +563,8 @@ export type GameAction =
   | { type: 'effectSkip' }
   // An order of the card `id` on the table (#1866), its `order`-th: the cost, with `ids` the cards its pick took,
   // and one `orderUsed` entry, whose steps then run as the pending order's stages.
-  | { type: 'useOrder'; id: string; order: number; ids?: string[] }
+  // `ids` is the pick of a cost's one part that takes a pick; `picks`, one pick per such part in part order (#2012).
+  | { type: 'useOrder'; id: string; order: number; ids?: string[]; picks?: string[][] }
   // A take of the trigger offer at `target` (#1904): its use cost, with `ids` the cards of the hand a discard takes,
   // then the stages that need no input, in one `triggerUsed` entry; a stage that needs input is then the pending
   // trigger's, which `effectStep` and `effectSkip` drive.
@@ -560,7 +575,7 @@ export type GameAction =
   // `Attempt.timed`, in one `attemptAbilityUsed` entry, which also sets up its delayed kill. `targetId` names the
   // offer's target (#1956): a row that changes a chosen personnel is offered once per personnel and needs it.
   // `ids` is the pick of the row's cost (#1957), as `useOrder`'s.
-  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; ids?: string[] }
+  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][] }
   // A spend of counters a mission allows (#1754), one entry that one undo takes back: Earth's draw of 2,
   // or Nimbus III's download of the card `id` into its away team, then the shuffle of the draw deck in
   // `order`, which `withShuffleOrders` chooses.
@@ -3563,20 +3578,52 @@ export function availableOrdersOf(state: { table: TableState; log: LogEntry[] })
 }
 
 // The payment of the cost `cost` of the ability of the card `sourceId`, named `sourceName`, for an order or an
-// attempt ability (#1957): the pick `ids` must be `costPickCount` distinct cards of `candidates`, or it is refused
-// (null), and a payment that changes nothing is refused too. The new table and what the cost did, for the log.
+// attempt ability (#1957). The parts are paid in their order (#2012), each on the table the parts before it left, its
+// candidates read there with `groupOf` of that table, the source's group. Each part that takes a pick takes the next
+// of `picks`, one per such part, or `ids` for a cost with one; a payment with a wrong pick, a part that cannot be
+// paid, or a part that changes nothing is refused whole (null), so the state stays unchanged: "You cannot play these
+// cards unless you pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8). The new table and what the
+// cost did, for the log: a one-part cost's record as before, a list's with the record of each part.
 function costPaid(
   start: TableState,
   cost: OrderCost,
   sourceId: string,
   sourceName: string,
-  candidates: CardInstance[],
+  groupOf: (table: TableState) => CardInstance[] | undefined,
+  action: { ids?: string[]; picks?: string[][] },
+): { table: TableState; record?: OrderCostRecord } | null {
+  const parts = costPartsOf(cost);
+  const pickCount = parts.filter(partNeedsPick).length;
+  const picks: unknown[] = Array.isArray(action.picks) ? action.picks : action.ids !== undefined ? [action.ids] : [];
+  if (pickCount > 0 && picks.length !== pickCount) return null;
+  let table = start;
+  let next = 0;
+  const records: OrderCostRecord[] = [];
+  for (const part of parts) {
+    const pick = partNeedsPick(part) ? picks[next++] : undefined;
+    const paid = costPartPaid(table, part, sourceId, sourceName, groupOf(table), Array.isArray(pick) ? pick : undefined);
+    if (!paid) return null;
+    table = paid.table;
+    if (paid.record) records.push(paid.record);
+  }
+  const record = Array.isArray(cost) ? { parts: records } : records[0];
+  return { table, ...(record ? { record } : {}) };
+}
+
+// The payment of one part of a cost on `start`: the pick `ids` must be `costPickCount` distinct cards of the part's
+// candidates, or it is refused (null), and a payment that changes nothing is refused too.
+function costPartPaid(
+  start: TableState,
+  cost: OrderCostPart,
+  sourceId: string,
+  sourceName: string,
+  group: CardInstance[] | undefined,
   pick: string[] | undefined,
 ): { table: TableState; record?: OrderCostRecord } | null {
   let table = start;
-  if (costNeedsPick(cost)) {
+  if (partNeedsPick(cost)) {
     const ids = Array.isArray(pick) ? [...new Set(pick)] : [];
-    const allowed = new Set(candidates.map((c) => c.id));
+    const allowed = new Set(costCandidates(start, cost, sourceId, group).map((c) => c.id));
     if (ids.length !== costPickCount(cost) || ids.length !== (pick?.length ?? 0) || !ids.every((id) => allowed.has(id))) return null;
     const names = ids.map((id) => cardName(start, id));
     let record: OrderCostRecord;
@@ -3601,6 +3648,14 @@ function costPaid(
     table = tableReducer(table, { type: 'move', id: sourceId, to: 'drawDeck', position: 'bottom' });
     return table === start ? null : { table, record: { placed: [sourceName] } };
   }
+  // "Discard four cards from the top of your deck" (#2012): the whole count, or not at all; the same move as a
+  // `discardTop` step's.
+  if (cost.kind === 'discardTop') {
+    const top = start.drawDeck.slice(0, cost.count);
+    if (cost.count < 1 || top.length < cost.count) return null;
+    table = top.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'discard' }), table);
+    return table === start ? null : { table, record: { discardedTop: top.map((c) => cardName(start, c.id)) } };
+  }
   return { table };
 }
 
@@ -3612,7 +3667,7 @@ function orderUseState(state: GameState, action: { id: string; order: number; id
   if (!order || orderCardOf(state.table, action.id, action.order) === null) return state;
   const { cost } = order.model;
   const start = state.table;
-  const paid = costPaid(start, cost, action.id, order.name, orderCostCandidates(start, order), action.ids);
+  const paid = costPaid(start, cost, action.id, order.name, (t) => orderCardOf(t, action.id, action.order)?.group ?? order.group, action);
   if (!paid) return state;
   const { table, record } = paid;
   const condition = playConditionOf(order.model, costFactsOf(start, []), { id: action.id });
@@ -3661,13 +3716,22 @@ function orderStepsText(record: PlayEffectRecord): string {
 
 // The words of what a cost did, for an order or an attempt ability (#1957): "discarded Hideki Class", "placed Tasha
 // Yar on it".
+// A cost of several parts (#2012) names each part in the order it was paid, "placed Three of Nine on the bottom of
+// the draw deck, discarded A, B, C and D from the top of the draw deck".
 function costRecordParts(record: OrderCostRecord | undefined): string[] {
+  const cost = record && typeof record === 'object' ? record : {};
+  if (Array.isArray(cost.parts)) return cost.parts.flatMap((p) => costPartRecordParts(p));
+  return costPartRecordParts(cost);
+}
+
+function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
   const cost = record && typeof record === 'object' ? record : {};
   return [
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
     ...(isNames(cost.stopped) && cost.stopped.length ? [`stopped ${cardsText(cost.stopped)}`] : []),
     ...(isNames(cost.placed) && cost.placed.length ? [`placed ${cardsText(cost.placed)} on the bottom of the draw deck`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
+    ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
   ];
 }
 
@@ -3824,8 +3888,7 @@ function attemptAbilityUseState(state: GameState, action: { id: string; index: n
   if (gains && !gainSkillOptionsOf(state.table, offer.targetId).includes(action.skill!)) return state;
   // The cost (#1957) is paid first, on the table the entry's one undo snapshot covers.
   const cost = offer.ability.cost ?? { kind: 'none' as const };
-  const group = attemptingGroupOf(state.table)?.cards;
-  const paid = costPaid(state.table, cost, offer.id, offer.name, costCandidates(state.table, cost, offer.id, group), action.ids);
+  const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action);
   if (!paid || !paid.table.attempt) return state;
   const faced = windowOf(offer.ability) === 'facingDilemma' ? facedDilemmaOf(state.table) : undefined;
   const changes = modifyStepOf(offer.ability)?.changes ?? {};

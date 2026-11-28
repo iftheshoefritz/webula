@@ -148,5 +148,11 @@ describe('deckPlayabilityMatches', () => {
         makeShip('', '', 'u.s.s. voyager'),
       ])
     ).toBe(true);
+    // A bare *, a stacked **VP and *(Promo) hit the base key too (#1994).
+    for (const name of ['baxial salvage ship *', 'baxial salvage ship **vp', 'baxial salvage ship *(promo)']) {
+      expect(
+        deckPlayabilityMatches(makeCard(name, { type: 'ship' }), [makeShip('', '', 'u.s.s. voyager')])
+      ).toBe(true);
+    }
   });
 });

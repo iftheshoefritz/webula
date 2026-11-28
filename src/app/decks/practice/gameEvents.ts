@@ -9,7 +9,7 @@ import type { CostTurnPlay } from '../../../lib/costModels/model';
 import { missionAt } from '../../../lib/tableView';
 import type { GameEvent, GameEventCard, GameEventSegment, PlayedPlace } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
-import { entrySegment, type LogEntry, type LogMove, type LogPlace } from './gameLog';
+import { costRecordStopped, entrySegment, type LogEntry, type LogMove, type LogPlace } from './gameLog';
 import { attemptingCards, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
 
@@ -211,7 +211,7 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
         ? [{ kind: 'stopped', cards: [{ id: entry.used.id, name: entry.used.name }], byDilemma: false }]
         : [];
     case 'orderUsed':
-      return stoppedByPlayer(table, names(entry.cost?.stopped));
+      return stoppedByPlayer(table, costRecordStopped(entry.cost));
     default:
       return [];
   }

@@ -149,12 +149,10 @@ export const DECK_PLAYABILITY: Record<string, DeckPredicate> = {
   // qualifiers noted in the file header).
   'drake voyager shuttle': withNamedShip('u.s.s. voyager'),
   'baxial salvage ship': withNamedShip('u.s.s. voyager'),
-  'baxial salvage ship (fow)': withNamedShip('u.s.s. voyager'),
   'cochrane voyager shuttle': withNamedShip('u.s.s. voyager'),
 
   // "...you may play this ship at the same mission as your {U.S.S. Voyager}."
   'delta flyer innovative vessel': withNamedShip('u.s.s. voyager'),
-  'delta flyer innovative vessel (fow)': withNamedShip('u.s.s. voyager'),
   'delta flyer rebuilt "hot rod"': withNamedShip('u.s.s. voyager'),
 
   // "You may play this personnel aboard your {U.S.S. Prometheus}."
