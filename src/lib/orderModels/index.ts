@@ -39,7 +39,7 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import { bottomFromHand, chooseSkill, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, shuffle, stagesOf } from '../effectSteps';
+import { bottomFromHand, chooseSkill, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, shuffle, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
 
@@ -188,6 +188,24 @@ export const ORDER_MODELS: OrderModel[] = [
     text: 'Stop one of your personnel present to draw a card.',
     cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel present', present: true },
     steps: [draw(1)],
+  },
+  // Seven's first order of two: "Order - Examine the top two cards of your deck. Replace those cards in any order."
+  // (#2017) Nothing is taken; the cards go back on top in the player's order.
+  {
+    title: 'Seven of Nine Efficient Analyst',
+    index: 0,
+    text: 'Examine the top two cards of your deck. Replace those cards in any order.',
+    cost: NONE,
+    steps: [examineReplace(2, 'topOrdered')],
+  },
+  // "Order - Stop your [Bor] personnel to examine the top card of your deck, then place it on the top or bottom of
+  // your deck." (#2017) The text names no place, so any unstopped [Bor] personnel of the player pays it.
+  {
+    title: 'Foresight',
+    index: 0,
+    text: 'Stop your [Bor] personnel to examine the top card of your deck, then place it on the top or bottom of your deck.',
+    cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'], affiliations: ['borg'] }], text: 'one of your [Bor] personnel' },
+    steps: [examineReplace(1, 'topOrBottom')],
   },
   // "Order - Destroy this equipment to choose a dilemma with no cards on it in your core or on your mission and remove
   // it from the game." (#2013) "Your mission" is any mission of the player's, not only the one where the equipment

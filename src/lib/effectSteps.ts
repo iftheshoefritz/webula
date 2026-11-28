@@ -7,7 +7,9 @@
 // - `discardFromHand`: N cards of the hand, or the whole hand when it holds fewer; with a test (#1904, Six of Ten), only
 //   the cards of the hand that pass it.
 // - `bottomFromHand`: N cards of the hand to the bottom of the draw deck, in the player's order.
-// - `examine`: the top N of the draw deck, some taken into hand, the rest to the bottom in the player's order.
+// - `examine`: the top N of the draw deck, some taken into hand, the rest to the bottom in the player's order; or
+//   none taken and all put back on top in the player's order (#2017, Seven of Nine Efficient Analyst), or each on
+//   the top or the bottom, the player's choice (Foresight).
 // - `download`: up to N cards of the draw deck that pass a test, or a copy of a personnel the player commands,
 //   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck.
 // - `shuffle`: the draw deck.
@@ -136,6 +138,8 @@ export interface BottomFromHandStep {
   may?: boolean;
 }
 
+export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom';
+
 export interface ExamineStep {
   kind: 'examine';
   /** The cards of the top of the draw deck it examines. */
@@ -146,8 +150,12 @@ export interface ExamineStep {
   test?: ExamineTest;
   /** The words of the test, for the panel: "an event". */
   testText?: string;
-  /** Where the cards not taken go: the bottom of the draw deck, in the player's order. */
-  rest: 'bottomOrdered';
+  /**
+   * Where the cards not taken go, in the player's order: the bottom of the draw deck (`'bottomOrdered'`), back on
+   * top (`'topOrdered'`, "Replace those cards in any order"), or each to the top or the bottom (`'topOrBottom'`,
+   * "place it on the top or bottom of your deck").
+   */
+  rest: ExamineRest;
   may?: boolean;
 }
 
@@ -268,6 +276,14 @@ export const download = (upTo: number, testText: string, test: DownloadTest[]): 
   upTo,
   to: { kind: 'hand' },
   may: true,
+});
+/** An examine that takes no card and puts the `count` examined cards back, on top or to either end (#2017). */
+export const examineReplace = (count: number, rest: Exclude<ExamineRest, 'bottomOrdered'>): ExamineStep => ({
+  kind: 'examine',
+  count,
+  take: { kind: 'fixed', count: 0 },
+  mustTake: false,
+  rest,
 });
 export const shuffle = (): ShuffleStep => ({ kind: 'shuffle' });
 export const discardTopByDownloadedCost = (): DiscardTopStep => ({ kind: 'discardTop', count: { kind: 'downloadedCost' } });
