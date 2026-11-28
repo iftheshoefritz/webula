@@ -31,6 +31,7 @@
 // The attempted mission passes the condition in either window. It imports no React and no reducer.
 
 import { cardTitleOf } from '../cardTitle';
+import { indexOf } from '../cards';
 import type { AmountQuantity } from '../modifiers/model';
 import type { OrderCost } from '../orderModels';
 import type { MissionQuery } from '../tableView';
@@ -133,6 +134,9 @@ export const ATTEMPT_ABILITIES: readonly AttemptAbility[] = [
     cost: { kind: 'placeFromHandOnThis', test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' },
     steps: [{ kind: 'gainSkill', target: 'chosenPersonnel' }],
   },
+  // The definitions' rows (#1997), none yet. Read by title in `index` order, which `defineCard` numbers: order across
+  // titles does not matter.
+  ...indexOf('attemptAbility'),
 ];
 
 const BY_TITLE = new Map<string, AttemptAbility[]>();

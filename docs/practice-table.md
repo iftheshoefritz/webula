@@ -107,6 +107,42 @@ so the next turn and an undo give a use back. The registries:
   (`src/lib/requirementRules.ts`): what a mission does, and how cards change requirements. The bot,
   the cost facts and the deck builder read the same requirement rules.
 
+### The card definitions
+
+`src/lib/cards/` describes a card once (#1997, the start of #1996): `defineCard(title, abilities)`
+in the file of the set of the card's first row in `public/cards_with_processed_columns.txt`
+(`titw.ts`), joined in `index.ts` into `CARD_DEFINITIONS`, which throws on two definitions of one
+title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each ability has:
+
+- `clause`: the sentence(s) of the game text it models, quoted.
+- `is`: `'continuous'` or `'action'`. "Continuous effects are simply in effect and are not
+  actions" (Glossary › attempting missions, step 3.i, p. 16). An action has requirements, costs
+  and effects, and "The costs for an action are usually listed before the word 'to'" (Glossary ›
+  actions, p. 15).
+- `opens`: what opens it. "Each keyword is an ability. Other abilities may be denoted by the words
+  'when' or 'Order'. They may also create a continuous effect with or without a condition"
+  (Glossary › abilities, p. 15). `when` names a `TimingEvent`, a step of a timing sequence; `while`
+  a condition, with a `Span` in `during`, and `'played'` for the card's own play; then `order`,
+  `turn`, `play` and `always`. "'When' means that the card can only be played in response to the
+  indicated trigger. 'While' means that the card can only be played as long as the trigger is
+  true" (Play and Draw Cards › Paying Costs, p. 8). "While" is a condition, not a kind: Resistance Rifle has a
+  continuous "While in combat, …" and an action "While your Bajoran Resistance personnel present
+  is facing a dilemma, you may …" (Types of Cards › Equipment, p. 4).
+- `response` (`costModifier`, `prevent` or `other`) and `mandatory`, for a `when` only: "There are
+  two special types of response actions, cost modifiers and 'prevent' response actions"
+  (Glossary › actions › Response actions, p. 15). And `limit`, a `UseLimit`.
+- `model`: the row a registry reads today, tagged by its concern (`ConcernRow`). `defineCard`
+  stamps the title on it, and an order or attempt ability its `index` among the card's abilities
+  of that concern.
+
+Each registry appends `indexOf(concern)` to its hand-written rows. The index lists them in
+definition order (set file, then card, then ability), and a comment beside each spread says whether
+its reader depends on that order: the trigger chips and the core costs do. `abilitiesOpenedBy` lists
+the abilities of an opener. Nothing reads `is`, `opens`, `response` or `mandatory` yet;
+`cardDefinitions.test.ts` checks them against the clause and the row, and checks with
+`expectSameRegistry` (`src/tests/fixtures/registryEquality.ts`) that a moved card's registries hold
+the rows they held before.
+
 The backlog tests print what has no model yet, by the number of shipped decks that play it:
 
 ```bash
