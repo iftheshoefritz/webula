@@ -6,6 +6,7 @@
 // waiver, the reductions, the floor, then the set values. It imports no React and nothing of the practice table
 // (#1298); `attributeModels.ts` and `shipRange.ts` keep the public readers and build the view once.
 
+import { indexOf } from '../cards';
 import type { TableView, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
 import { cardHasTraits, personnel, regionsOf } from '../tableView';
 import { countedAmount, PERMISSION_QUANTITIES } from './model';
@@ -90,7 +91,18 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
           : 'attributes';
 
 /** Every row, by title: the amounts, the span, and the permissions (#1916). */
-export const MODIFIER_ROWS: readonly ModifierRow[] = [...ATTRIBUTE_ROWS, ...EVENT_AND_MISSION_ROWS, ...SHIP_ROWS, ...SPAN_ROWS, ...PERMISSION_ROWS, ...SKILL_ROWS];
+export const MODIFIER_ROWS: readonly ModifierRow[] = [
+  ...ATTRIBUTE_ROWS,
+  ...EVENT_AND_MISSION_ROWS,
+  ...SHIP_ROWS,
+  ...SPAN_ROWS,
+  ...PERMISSION_ROWS,
+  ...SKILL_ROWS,
+  // The definitions' rows (#1997). The amounts are sums floored after, a permission is read on its own card's play,
+  // and `modifierTitles` builds a set: order does not matter, except for the `set` values of `spanOf`, which a
+  // migration of a span row must keep in place.
+  ...indexOf('modifier'),
+];
 
 // Why a cost row's scope or its once-per-title does not fit what its evaluator reads (#1888), or null: a
 // `nextPlay` row is a discount the card's own play leaves, every other cost row a change while its card stands, and

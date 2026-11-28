@@ -31,9 +31,12 @@ export const mustCommandPersonnel = (n: number, icons: string): Condition =>
   commands({ of: 'personnel', ...iconQuery(icons) }, `${icons} personnel`, { min: n, text: `you must command ${COUNT_WORDS[n]} ${icons} personnel` });
 
 /** The row of a play requirement: the play of the card `title` breaks the rule unless `condition` holds. */
-const toPlay = (title: string, condition: Condition): ModifierRow => row(title, 'played', 'play', { play: 'forbid' }, { condition });
+export const toPlay = (title: string, condition: Condition): ModifierRow => row(title, 'played', 'play', { play: 'forbid' }, { condition });
 
-const byIcons = (n: number, icons: string, titles: string[]): ModifierRow[] => titles.map((t) => toPlay(t, mustCommandPersonnel(n, icons)));
+/** The row of "To play this …, you must command `n` `icons` personnel", of the card `title`. */
+export const mustCommandToPlay = (title: string, n: number, icons: string): ModifierRow => toPlay(title, mustCommandPersonnel(n, icons));
+
+const byIcons = (n: number, icons: string, titles: string[]): ModifierRow[] => titles.map((t) => mustCommandToPlay(t, n, icons));
 
 const NO_HEADQUARTERS = { of: 'missions', headquarters: true } as const;
 
@@ -49,7 +52,6 @@ export const PERMISSION_ROWS: ModifierRow[] = [
   ...byIcons(3, '[SF]', ['Preeminent Precision', 'Straight and Steady']),
   ...byIcons(3, '[Dom]', ['Spiteful Strategy']),
   ...byIcons(3, '[AU][SF]', ['Watch Dog']),
-  ...byIcons(4, '[AU][SF]', ['Starship Defiant Ripe for the Taking']),
   ...byIcons(4, '[TOS]', ['U.S.S. Constitution', 'U.S.S. Constellation Dead Hulk', 'U.S.S. Enterprise Beautiful Lady', "U.S.S. Exeter Fleet's Finest"]),
   ...byIcons(6, '[TOS]', ['Coordinated Counterattack']),
   ...byIcons(6, '[DS9]', ['Holding Cell', 'Defensive Upgrades']),

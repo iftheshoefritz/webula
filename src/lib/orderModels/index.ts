@@ -19,9 +19,18 @@
 //   card from hand on this event" (#1957). The card comes from outside play, so it is not in play (#1943).
 // - `destroyThis`: the card itself to the discard pile, "Destroy this equipment" (#2013), the same move as the core
 //   destroy of `CostUseEffect` `'destroy'` and the trigger cost `destroySelf`. It takes no pick.
+// - `discardTop`: the top N cards of the draw deck to the discard pile, top first, with no pick, "discard four cards
+//   from the top of your deck" (#2012). It cannot be paid with fewer than N cards in the draw deck: "You cannot play
+//   these cards unless you pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8).
+// A cost may also be a list of these parts (#2012), "Place this personnel on the bottom of her owner's deck and
+// discard four cards from the top of your deck": they are paid in their order, as one payment and one undo, each on
+// the table the parts before it left, so a later part never takes a card an earlier one moved. Each part that takes
+// a pick keeps its own pick. The whole payment is refused when any part cannot be paid or changes nothing. A part is
+// never itself a list.
 // An attempt ability's row (`src/lib/attemptAbilities/`) may carry a cost of this same type, paid the same way.
-// Next, for the orders still in the backlog: stop this card, lose points, return this card to hand, and the choice
-// of one of several effects.
+// Next, for the orders still in the backlog: stop this card, lose points, return this card to
+// hand, the choice of one of several effects, and the rows whose cost is a list (Three of Nine Tactician Drone,
+// Krim).
 //
 // The condition is shown and never enforced. An order with a `limit` (#1834) is not offered again that turn once
 // used that many times.
@@ -29,11 +38,12 @@
 // It imports no React and no reducer.
 
 import { cardTitleOf } from '../cardTitle';
+import { indexOf } from '../cards';
 import { bottomFromHand, chooseSkill, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, shuffle, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
 
-export type OrderCost =
+export type OrderCostPart =
   | { kind: 'none' }
   | { kind: 'discardFromHand'; count: number; test?: DownloadTest[]; text: string }
   | { kind: 'stopPersonnel'; test: DownloadTest[]; text: string; present?: true }
@@ -41,9 +51,16 @@ export type OrderCost =
   | { kind: 'destroyThis' }
   | { kind: 'placePresentOnBottom'; types: string[]; text: string }
   | { kind: 'placeFromDiscardOnThis'; test: DownloadTest[]; text: string }
-  | { kind: 'placeFromHandOnThis'; test: DownloadTest[]; text: string };
+  | { kind: 'placeFromHandOnThis'; test: DownloadTest[]; text: string }
+  | { kind: 'discardTop'; count: number };
 
-export type OrderCostKind = OrderCost['kind'];
+/** A cost: one part, or a list of parts paid in their order (#2012). */
+export type OrderCost = OrderCostPart | OrderCostPart[];
+
+export type OrderCostKind = OrderCostPart['kind'];
+
+/** The parts of a cost, in the order they are paid. */
+export const costPartsOf = (cost: OrderCost): OrderCostPart[] => (Array.isArray(cost) ? cost : [cost]);
 
 /** An order: the card's title, its place among the card's orders, its text, cost, condition, limit and steps. */
 export interface OrderModel {
@@ -125,14 +142,6 @@ export const ORDER_MODELS: OrderModel[] = [
     limit: ONCE_EACH_TURN,
     steps: [draw(2)],
   },
-  // "Order - Place a card from hand on the bottom of your deck."
-  {
-    title: 'Starship Defiant Ripe for the Taking',
-    index: 0,
-    text: 'Place a card from hand on the bottom of your deck.',
-    cost: NONE,
-    steps: [bottomFromHand(1)],
-  },
   // "Order - Place a personnel from your discard pile on this event to add one of their skills (except Acquisition,
   // Intelligence, Law, or Telepathy) to the requirements of each mission in play. This effect lasts until you lose
   // command of this event or this order is executed again." (#1837) The choice is kept on the event; the requirement
@@ -191,6 +200,9 @@ export const ORDER_MODELS: OrderModel[] = [
     cost: { kind: 'destroyThis' },
     steps: [removeDilemmaFromGame()],
   },
+  // The definitions' rows (#1997). Read by title in `index` order, which `defineCard` numbers; `availableOrdersOf`
+  // orders by the cards on the table: order across titles does not matter.
+  ...indexOf('order'),
 ];
 
 const BY_TITLE = new Map<string, OrderModel[]>();
@@ -208,13 +220,19 @@ export const orderModelOf = (name: string, index: number): OrderModel | undefine
 /** The stages of an order's steps. */
 export const orderStagesOf = (model: OrderModel): EffectStage[] => stagesOf(model.steps);
 
-/** Whether the cost asks the player for cards: a discard, a personnel to stop, a card present to place. */
-export const costNeedsPick = (cost: OrderCost): boolean =>
-  cost.kind === 'discardFromHand' ||
-  cost.kind === 'stopPersonnel' ||
-  cost.kind === 'placePresentOnBottom' ||
-  cost.kind === 'placeFromDiscardOnThis' ||
-  cost.kind === 'placeFromHandOnThis';
+/** Whether the part asks the player for cards: a discard, a personnel to stop, a card present to place. */
+export const partNeedsPick = (part: OrderCostPart): boolean =>
+  part.kind === 'discardFromHand' ||
+  part.kind === 'stopPersonnel' ||
+  part.kind === 'placePresentOnBottom' ||
+  part.kind === 'placeFromDiscardOnThis' ||
+  part.kind === 'placeFromHandOnThis';
 
-/** How many cards the cost's pick takes. */
-export const costPickCount = (cost: OrderCost): number => (cost.kind === 'discardFromHand' ? cost.count : costNeedsPick(cost) ? 1 : 0);
+/** The parts of a cost that ask the player for cards, in the order they are paid. */
+export const pickPartsOf = (cost: OrderCost): OrderCostPart[] => costPartsOf(cost).filter(partNeedsPick);
+
+/** Whether the cost asks the player for cards: whether any of its parts does. */
+export const costNeedsPick = (cost: OrderCost): boolean => pickPartsOf(cost).length > 0;
+
+/** How many cards the part's pick takes. */
+export const costPickCount = (part: OrderCostPart): number => (part.kind === 'discardFromHand' ? part.count : partNeedsPick(part) ? 1 : 0);
