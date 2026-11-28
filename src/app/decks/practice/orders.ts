@@ -109,3 +109,13 @@ export function chooseSkillOptions(table: TableState, sourceId: string, step: Ch
   const exclude = new Set(step.exclude.map((s) => s.toLowerCase()));
   return SKILLS.filter((s) => !exclude.has(s.toLowerCase()) && new RegExp(`\\b${s.toLowerCase()}\\b`).test(skills));
 }
+
+/**
+ * The events a `destroyEvent` step may take (#2014): the events in play, those of the core first and then those
+ * placed on each mission card in slot order. Never a card that is not in play (`notInPlay`), and the order's own
+ * card is one when it is an event in the core.
+ */
+export function destroyEventCandidates(table: TableState): CardInstance[] {
+  const events = (cards: CardInstance[]) => cards.filter((c) => !c.notInPlay && typeOf(c) === 'event');
+  return [...events(table.core), ...table.missions.flatMap((slot) => events(slot.mission?.placedOn ?? []))];
+}
