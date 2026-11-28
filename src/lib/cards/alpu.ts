@@ -1,0 +1,32 @@
+// The card definitions of ALPU, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
+
+import { attributes, others, rowAt, when } from '../modifiers/builders';
+import { each } from '../modifiers/model';
+import { commanded, hasAffiliation, hasKeyword, isPersonnel } from '../modifiers/words';
+import { defineCard, type CardDefinition } from './model';
+import { modifier, WHILE } from './modifierAbilities';
+
+export const ALPU: CardDefinition[] = [
+  defineCard('Emanuel Stevens', [
+    // He is an [SF] Dissident himself, and is not present with himself. The skill is not modelled here.
+    modifier(
+      'While this personnel is present with a stopped [SF] Dissident personnel, he is attributes +1 and gains Geology.',
+      WHILE,
+      rowAt('self', 'self', attributes(when((c) => others(c, (p) => p.stopped && hasAffiliation(p, 'starfleet') && hasKeyword(p, 'dissident')) > 0, 1)))
+    ),
+  ]),
+  defineCard("Humanity's Worst Enemy", [
+    // A solo table has no opponent ship, as Pi Off Course reads it.
+    modifier(
+      'Plays in your core. While no opponent commands a ship at a Region: Sector 001 mission, each of your [SF] Dissident personnel is Cunning +1 and Strength +1.',
+      WHILE,
+      rowAt(
+        'core',
+        'any',
+        each(['cunning', 'strength'], ({ view, target }) =>
+          isPersonnel(target) && hasAffiliation(target, 'starfleet') && hasKeyword(target, 'dissident') && commanded(view, target) ? 1 : 0
+        )
+      )
+    ),
+  ]),
+];

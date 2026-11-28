@@ -1,0 +1,55 @@
+// The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
+
+import { attributes, hasTrait, others, rowAt, when } from '../modifiers/builders';
+import { each } from '../modifiers/model';
+import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/words';
+import { distinctTitleCount } from '../tableView';
+import { defineCard, type CardDefinition } from './model';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+
+const quadrant = (c: { row: any }) => rowQuadrant(c.row);
+
+export const SW: CardDefinition[] = [
+  defineCard('Bruce Maddox Chair of Robotics', [
+    // The skills are not modelled here.
+    modifier(
+      'While this personnel is present with an Android, he is attributes +1 and gains Exobiology and Science.',
+      WHILE,
+      rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasTrait(p, 'android')) > 0, 1)))
+    ),
+  ]),
+  defineCard('Calisthenics Opponent', [
+    // He has Security, so he counts himself.
+    modifier(
+      'This personnel is attributes +1 for each of your Security personnel present.',
+      ALWAYS,
+      rowAt('self', 'self', attributes(({ group }) => (group ?? []).filter((p) => isPersonnel(p) && hasSkill(p, 'security')).length))
+    ),
+  ]),
+  defineCard('Quark True Ferengi', [
+    // The Rule events in the core, by distinct title.
+    modifier(
+      'This personnel is Cunning +1 for each Rule you command that has a different card title.',
+      ALWAYS,
+      rowAt('self', 'self', { cunning: ({ view }) => distinctTitleCount(view.core.filter((c) => hasKeyword(c, 'rule'))) })
+    ),
+  ]),
+  defineCard('Exceed Engine Output', [
+    // While it is placed on the ship.
+    modifier('Damage - This ship is Weapons -2 and Shields -2.', ALWAYS, rowAt('placedOnShip', 'itsShip', each(['weapons', 'shields'], -2))),
+  ]),
+  defineCard('Aurulent', [
+    modifier(
+      'When this ship is about to move between a non-[GQ] mission and a [GQ] mission, do not add 2 to the span total of those missions.',
+      ABOUT_TO_MOVE,
+      rowAt('moveShip', 'move', { quadrantWaiver: ({ from, to }) => (quadrant(from) === 'g') !== (quadrant(to) === 'g') })
+    ),
+  ]),
+  defineCard('Rule of Acquisition #6', [
+    mustCommand('event', 3, '[Fer]'),
+    // A charged draw from the draw deck in play and draw warns while it is in the core; an uncharged draw, Draw 7 or
+    // a card's own draw, does not.
+    modifier('You cannot spend counters to draw cards.', ALWAYS, rowAt('core', 'turnLimit', { spendToDraw: 'forbid' })),
+  ]),
+  defineCard('Rule of Acquisition #76', [mustCommand('event', 3, '[Fer]')]),
+];

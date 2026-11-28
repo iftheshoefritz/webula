@@ -1,5 +1,5 @@
 // The rules an attempt breaks as it begins (#1917, part 3 of #1890): the `attempt` permission rows of the modifier
-// kind (`src/lib/modifiers/titles/permissions.ts`). A ship on a ship row whose crew "cannot attempt missions"
+// kind, in the card definitions of `src/lib/cards/` (#2000). A ship on a ship row whose crew "cannot attempt missions"
 // (Delta Flyer Innovative Vessel) warns when that ship attempts, and a core card that sets the fewest personnel an
 // attempt may begin with (They're Still Coming Through!) warns when the attempt has fewer. Like every play rule they
 // only warn, under the setting "Check uniqueness and limits": `withShuffleOrders` stamps them on `startAttempt` and

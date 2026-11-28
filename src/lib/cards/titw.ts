@@ -2,19 +2,68 @@
 
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { bottomFromHand } from '../effectSteps';
-import { mustCommandToPlay } from '../modifiers/titles/permissions';
+import { attributes, completedCount, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
+import { hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel, vornCrewed } from '../modifiers/words';
+import { commands, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
+import { ALWAYS, modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
 
-const TITLE = 'Starship Defiant Ripe for the Taking';
+// An [AU][SF] card (Jonathan Archer Defiant Commander).
+const auSf = (c: ViewCard): boolean => hasIcon(c, 'au') && hasAffiliation(c, 'starfleet');
+
+// "While your three [Kli] Treachery personnel are aboard" (I.K.S. Vorn Ship of Traitors).
+const VORN = 'While your three [Kli] Treachery personnel are aboard,';
 
 export const TITW: CardDefinition[] = [
-  defineCard(TITLE, [
-    {
-      clause: 'To play this ship, you must command four [AU][SF] personnel.',
-      is: 'continuous',
-      opens: { while: 'played' },
-      model: { concern: 'modifier', row: mustCommandToPlay(TITLE, 4, '[AU][SF]') },
-    },
+  defineCard('Neelix Valued Guide', [
+    modifier(
+      'This personnel is attributes +1 for each of your completed space missions.',
+      ALWAYS,
+      rowAt('self', 'self', attributes(({ view }) => completedCount(view, 's')))
+    ),
+  ]),
+  defineCard('Jonathan Archer Defiant Commander', [
+    // Archer, [AU][SF], is +1 himself.
+    modifier(
+      'While you have no cards in hand, each [AU][SF] personnel present is Cunning +1 (and Integrity +1 if they are aboard an [AU][SF] ship).',
+      WHILE,
+      rowAt('group', 'group', {
+        cunning: when(({ view, target }) => view.hand.length === 0 && isPersonnel(target) && auSf(target), 1),
+        integrity: when(({ view, target, ship }) => view.hand.length === 0 && isPersonnel(target) && auSf(target) && !!ship && auSf(ship), 1),
+      })
+    ),
+  ]),
+  defineCard('Groumall Inauspicious Command', [
+    // Any number of ships there give +2 once.
+    modifier(
+      'While you have a ship in your discard pile, this ship is attributes +2.',
+      WHILE,
+      rowAt('self', 'self', shipAttributes(({ view }) => (view.discard.some((c) => c.type === 'ship') ? 2 : 0)))
+    ),
+  ]),
+  defineCard('I.K.S. Vorn Ship of Traitors', [
+    modifier(`${VORN} this ship is attributes +2.`, WHILE, rowAt('self', 'self', shipAttributes(({ source }) => (vornCrewed(source) ? 2 : 0)))),
+    // At this mission: the away team and the crews of the ships here, as #1664 reads it, the three aboard too.
+    modifier(
+      `${VORN} each of your Treachery personnel at this mission is attributes +1.`,
+      WHILE,
+      rowAt(
+        'shipRow',
+        'any',
+        attributes(({ view, source, slot, target }) => (isPersonnel(target) && hasSkill(target, 'treachery') && vornCrewed(source) && hereAt(view, slot!.index, target) ? 1 : 0))
+      )
+    ),
+  ]),
+  defineCard("U.S.S. Exeter Fleet's Finest", [mustCommand('ship', 4, '[TOS]')]),
+  defineCard('Delta Flyer Rebuilt "Hot Rod"', [
+    modifier(
+      'To play this ship, you must command four space missions.',
+      PLAYED,
+      toPlay(commands({ of: 'missions', type: 's' }, 'space missions', { min: 4, text: 'you must command four space missions' }))
+    ),
+  ]),
+  defineCard('Starship Defiant Ripe for the Taking', [
+    mustCommand('ship', 4, '[AU][SF]'),
     {
       clause: 'You may play this ship at cost +3 to destroy an event (or destroy two Maneuver events).',
       is: 'action',
