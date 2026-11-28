@@ -29,8 +29,7 @@
 // never itself a list.
 // An attempt ability's row (`src/lib/attemptAbilities/`) may carry a cost of this same type, paid the same way.
 // Next, for the orders still in the backlog: stop this card, lose points, return this card to
-// hand, the choice of one of several effects, and the rows whose cost is a list (Three of Nine Tactician Drone,
-// Krim).
+// hand, and the rows whose cost is a list (Three of Nine Tactician Drone, Krim).
 //
 // The condition is shown and never enforced. An order with a `limit` (#1834) is not offered again that turn once
 // used that many times.
@@ -235,8 +234,8 @@ export const orderModelsOf = (name: string): OrderModel[] => BY_TITLE.get(cardTi
 /** The order `index` of a card, or undefined. */
 export const orderModelOf = (name: string, index: number): OrderModel | undefined => orderModelsOf(name).find((m) => m.index === index);
 
-/** The stages of an order's steps. */
-export const orderStagesOf = (model: OrderModel): EffectStage[] => stagesOf(model.steps);
+/** The stages of an order's steps, with the options its `chooseOne` steps picked so far (#2018). */
+export const orderStagesOf = (model: OrderModel, choices: number[] = []): EffectStage[] => stagesOf(model.steps, choices);
 
 /** Whether the part asks the player for cards: a discard, a personnel to stop, a card present to place. */
 export const partNeedsPick = (part: OrderCostPart): boolean =>

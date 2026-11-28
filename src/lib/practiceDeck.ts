@@ -335,13 +335,23 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1	Seven of Nine Efficient Analyst
 1	Annexation Drone
 1	Borg Nanoprobes
-1	Limited Welcome`;
+1	Limited Welcome
+1	Two of Nine Transtator Drone`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 // Borg Nanoprobes (#2013), an equipment, ends the crew, and Limited Welcome, a dilemma with no card on it, ends the core:
 // the order destroys the equipment and removes the dilemma from the game.
-export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone', 'Borg Nanoprobes'];
+// Two of Nine Transtator Drone (#2018) follows them: his order places him on the bottom of the draw deck to destroy an
+// event of the core, download a card of cost 5 or more, or draw three cards, as the player chooses.
+export const PRACTICE_ORDERS_CREW = [
+  'Damar Ambitious Glinn',
+  'Quark Resistance Informant',
+  'Seven of Nine Efficient Analyst',
+  'Annexation Drone',
+  'Borg Nanoprobes',
+  'Two of Nine Transtator Drone',
+];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 export const PRACTICE_ORDERS_HAND = ['Galor'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three

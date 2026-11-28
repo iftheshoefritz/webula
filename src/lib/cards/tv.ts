@@ -1,5 +1,6 @@
 // The card definitions of TV, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { chooseOne, destroyEvent, download, draw, shuffle } from '../effectSteps';
 import { attributes, others, rowAt, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, hasIcon, hereAt, isPersonnel, printedOf } from '../modifiers/words';
@@ -44,6 +45,30 @@ export const TV: CardDefinition[] = [
       ABOUT_TO_MOVE,
       rowAt('core', 'move', { span: { reduce: ({ from }) => (printedOf(from, 'span') >= 4 ? 3 : 0) } })
     ),
+  ]),
+  defineCard('Two of Nine Transtator Drone', [
+    // The player picks the option once the cost is paid (#2018); only its steps run. The download has no type: any
+    // card of the draw deck with a printed cost of 5 or more.
+    {
+      clause:
+        "Order - Place this personnel on the bottom of his owner's deck to choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards.",
+      is: 'action',
+      opens: { order: true },
+      model: {
+        concern: 'order',
+        row: {
+          text: "Place this personnel on the bottom of his owner's deck to choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards.",
+          cost: { kind: 'placeThisOnBottom' },
+          steps: [
+            chooseOne(
+              { text: 'destroy an event', steps: [destroyEvent()] },
+              { text: 'download a card that has a cost of 5 or more', steps: [download(1, 'a card that has a cost of 5 or more', [{ costAtLeast: 5 }]), shuffle()] },
+              { text: 'draw three cards', steps: [draw(3)] }
+            ),
+          ],
+        },
+      },
+    },
   ]),
   defineCard('U.S.S. Constitution', [mustCommand('ship', 4, '[TOS]')]),
   defineCard('U.S.S. Constellation Dead Hulk', [mustCommand('ship', 4, '[TOS]')]),
