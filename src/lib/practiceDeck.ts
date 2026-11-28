@@ -335,11 +335,23 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tForesight
 1\tSeven of Nine Efficient Analyst
 1\tAnnexation Drone
+1\tBorg Nanoprobes
+1\tLimited Welcome
 1\tB'Elanna Torres Straightforward Engineer`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
-export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone', "B'Elanna Torres Straightforward Engineer"];
+// Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the core:
+// the order destroys the equipment and removes the dilemma from the game. B'Elanna Torres (#2019) ends the crew.
+export const PRACTICE_ORDERS_CREW = [
+  'Damar Ambitious Glinn',
+  'Quark Resistance Informant',
+  'Seven of Nine Efficient Analyst',
+  'Annexation Drone',
+  'Borg Nanoprobes',
+  "B'Elanna Torres Straightforward Engineer",
+];
+export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 // The Damage cards `?fixture=orders` places on that ship (#2019), after the piles deal's event that is no Damage
 // card: Crippling Attack, a dilemma, and Pierce Their Defenses, an event. B'Elanna's order offers these two and
 // not the third; the dilemma goes to the bottom of the dilemma pile, the event to the discard pile. They are not

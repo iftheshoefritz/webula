@@ -8,7 +8,7 @@ import {
   nameableDilemmaTitles,
   preventionOf,
 } from '../../../app/decks/practice/dilemmaPrevention';
-import { modelRequiresSkill, textRequiresSkill } from '../../../lib/dilemmaBot/pile/requiresSkill';
+import { dilemmaRequiresSkill, modelRequiresSkill, textRequiresSkill } from '../../../lib/dilemmaBot/pile/requiresSkill';
 import { modelOf } from '../../../lib/dilemmaBot/pile/registry';
 import { pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 
@@ -96,9 +96,23 @@ describe('what requires a skill (#1761)', () => {
   });
 
   it('reads the text of a dilemma with no model', () => {
-    expect(textRequiresSkill('Unless you have Diplomacy and 2 Law, all your personnel are stopped.')).toBe(true);
-    expect(textRequiresSkill('Randomly select a personnel to be stopped.')).toBe(false);
+    expect(textRequiresSkill({ gametext: 'Unless you have Diplomacy and 2 Law, all your personnel are stopped.' })).toBe(true);
+    expect(textRequiresSkill({ gametext: 'Randomly select a personnel to be stopped.' })).toBe(false);
     expect(textRequiresSkill(undefined)).toBe(false);
+  });
+
+  // An invented dilemma that names a skill in bold and in plain type (#1978).
+  const gametext = 'unless you have diplomacy, your opponent chooses a medical personnel to be stopped.';
+
+  it('reads only the bold runs of a dilemma that has them', () => {
+    expect(textRequiresSkill({ gametext, requirements: 'diplomacy' })).toBe(true);
+    expect(textRequiresSkill({ gametext, requirements: '2 integrity' })).toBe(false);
+    expect(textRequiresSkill({ gametext, requirements: '' })).toBe(true);
+  });
+
+  it('reads the runs through dilemmaRequiresSkill for a dilemma with no model', () => {
+    expect(dilemmaRequiresSkill({ originalName: 'Invented Quandary', gametext, requirements: '2 integrity' }, attempt)).toBe(false);
+    expect(dilemmaRequiresSkill({ originalName: 'Invented Quandary', gametext }, attempt)).toBe(true);
   });
 });
 

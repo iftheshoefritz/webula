@@ -312,7 +312,7 @@ describe('normalisePlaytestTsv: the title and the subtitle (#1971)', () => {
   });
 
   it('gives a stored set with no Title column the four fields by the rule', () => {
-    const header = CARD_DATA_COLUMNS.filter((column) => column !== 'Title' && column !== 'Subtitle');
+    const header = CARD_DATA_COLUMNS.filter((column) => !['Title', 'Subtitle', 'Requirements'].includes(column));
     const [, ...lines] = normalise(fileOf(PERSONNEL, MISSION)).tsv.trim().split('\n');
     const old = [header.join('\t'), ...lines.map((line) => line.split('\t').slice(0, header.length).join('\t'))].join('\n');
     const [personnel, mission] = parseCardData(old).data;

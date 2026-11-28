@@ -144,6 +144,7 @@ const testData = [
     subtitle: '',
     originalTitle: 'Test Card',
     originalSubtitle: '',
+    requirements: '',
     name: 'test card',
     type: 'personnel',
     imagefile: 'testcard',
