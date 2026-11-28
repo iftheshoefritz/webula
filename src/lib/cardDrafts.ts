@@ -246,6 +246,7 @@ function orderCost(cost: string): OrderCost | null {
   // "Lose 5 points" (#2020).
   m = /^Lose (\d+) points?$/i.exec(c);
   if (m && Number(m[1]) > 0) return { kind: 'losePoints', count: Number(m[1]) };
+  if (/^Destroy this (?:personnel|equipment|ship|event|card)$/i.test(c)) return { kind: 'destroyThis' };
   return null;
 }
 
