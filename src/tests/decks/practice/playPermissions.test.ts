@@ -11,6 +11,7 @@ import {
 import { drawWarningsOf, isRuleWarning, ruleWarningsIn, ruleWarningsOf, ruleWarningText } from '../../../app/decks/practice/playRules';
 import { modifierRowsOf, modifierTitles, rowsByTitle, row } from '../../../lib/modifiers';
 import { PERMISSION_ROWS } from '../../../lib/modifiers/titles/permissions';
+import { indexOf } from '../../../lib/cards';
 
 // Issue #1916: the permissions of the play requirements and of Rule of Acquisition #6's "You cannot spend counters
 // to draw cards", warned under "Check uniqueness and limits". The titles are real; their rows here hold only the
@@ -52,7 +53,8 @@ const run = (start: TableState, action: GameAction, checkRules = true) => {
 describe('the permission rows (#1916)', () => {
   it('are valid rows, one play row a title, and Rule of Acquisition #6 forbids a spend to draw from the core', () => {
     expect(() => rowsByTitle(PERMISSION_ROWS)).not.toThrow();
-    expect(modifierTitles(['play']).size).toBe(PERMISSION_ROWS.filter((r) => r.changes.play).length);
+    // With the play rows of the card definitions (#1997), the Defiant's.
+    expect(modifierTitles(['play']).size).toBe([...PERMISSION_ROWS, ...indexOf('modifier')].filter((r) => r.changes.play).length);
     expect(modifierRowsOf('rule of acquisition #6').map((r) => [r.source, Object.keys(r.changes)])).toEqual([
       ['played', ['play']],
       ['core', ['spendToDraw']],

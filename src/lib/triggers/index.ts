@@ -2,6 +2,7 @@
 // backlog. A row is plain data (`model.ts`); the title lists live under `titles/` by family.
 
 import { cardTitleOf } from '../cardTitle';
+import { indexOf } from '../cards';
 import type { GameEventKind, TriggerRow } from './model';
 import { BOT_TRIGGER_ROWS } from './titles/bot';
 import { COMPLETION_TRIGGER_ROWS } from './titles/completion';
@@ -26,6 +27,9 @@ export const TRIGGER_ROWS: readonly TriggerRow[] = [
   ...REVEAL_TRIGGER_ROWS,
   ...BOT_TRIGGER_ROWS,
   ...DELAYED_TRIGGER_ROWS,
+  // The definitions' rows (#1997), none yet. Order matters: `pendingTriggersOf` offers the rows of an event in row
+  // order, so a migration must keep the chips' order.
+  ...indexOf('trigger'),
 ];
 
 const BY_TITLE = new Map<string, TriggerRow[]>();

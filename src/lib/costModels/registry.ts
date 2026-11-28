@@ -19,6 +19,7 @@ import { RECALL_MODELS } from './titles/recall';
 import { STANDING_RULE_MODELS } from './titles/standingRule';
 import { TABLE_USE_MODELS } from './titles/tableUse';
 import { cardTitleOf } from '../cardTitle';
+import { indexOf } from '../cards';
 import { rowsByTitle, type ModifierRow, type SourcePlace } from '../modifiers';
 import { costRowAt, nextPlayOf, rowCost, rowLimit } from './rows';
 
@@ -48,6 +49,10 @@ const MODELS: CostModel[] = [
   ...COUNTER_LIMIT_MODELS,
   ...MISSION_RULE_MODELS,
   ...PERSONNEL_RULE_MODELS,
+  // The definitions' rows (#1997). `coreCostsOf` and `costUsesOf` ask the models in this order, so a migration of a
+  // core cost or a use keeps its place; a cost of the card's own play only (`playCost`, the Defiant's) is read by
+  // `costModelOf` alone, and its place does not matter.
+  ...indexOf('cost'),
 ];
 
 // The hook each cost place of a row stands for.

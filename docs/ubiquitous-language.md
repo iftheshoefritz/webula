@@ -318,6 +318,20 @@ saved game, and a deal, a reset or a restore empties it, and the undo history wi
 | completed missions, a completed mission requiring a skill | `completedMissions`, `completedMissionRequiring` in `tableView.ts` | `completedMissionRequiring` prints as the cost models: "you completed Tarod IX (requires Diplomacy)". `completedMissions` counts between a `min` and a `max`; no reader prints it yet, and its default words, "you completed 2 missions", are new. |
 | at this mission, aboard this ship | `atThisMission`, `aboardThisShip`, `ConditionAt` in `tableView.ts` | The personnel of a query at the played card's slot, or in the crew of its ship, the card itself left out (`ConditionAt.id`), as `otherSpeciesHere`. "a Gul or Legate at this mission", "2 Remans at this mission", "your non-Cardassian is at this mission". |
 
+### Abilities
+
+The terms of a card's game text, as the card definitions of `src/lib/cards/model.ts` tag them
+(#1997, see `docs/practice-table.md` › "The card definitions"):
+
+| Rulebook term | Code | Where |
+|---|---|---|
+| ability | `Ability`, `CardDefinition.abilities` | `src/lib/cards/model.ts`, one per modelled clause |
+| continuous effect | `is: 'continuous'` | "simply in effect and … not actions" (Glossary › attempting missions, 3.i, p. 16) |
+| action | `is: 'action'` | requirements, costs ("listed before the word 'to'") and effects (Glossary › actions, p. 15) |
+| response action, its two special types cost modifier and "prevent" | `opens: { when }`, `response: 'costModifier' \| 'prevent' \| 'other'`, `mandatory` | Glossary › actions › Response actions, p. 15 |
+| activated ability, a "While … you may" action | `is: 'action'` with `opens: { while, during }` | Glossary › attributes, ship, p. 16; today's `AttemptAbility` rows |
+| timing sequence, a step of it | `TimingEvent` (`'play.costRelated'`, `'dilemma.revealed'`), `Span` (`'facingDilemma'`) | Glossary › playing a card, p. 18, and › attempting missions, pp. 15–16 |
+
 The rulebook win score is 100 points. `SCORE_MAX` is 140, so the counter can show a
 score above the win score. See [section 7](#7-names-kept-and-why).
 
