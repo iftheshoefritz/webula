@@ -11,7 +11,8 @@
 //   none taken and all put back on top in the player's order (#2017, Seven of Nine Efficient Analyst), or each on
 //   the top or the bottom, the player's choice (Foresight).
 // - `download`: up to N cards of the draw deck that pass a test, or a copy of a personnel the player commands,
-//   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck.
+//   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck. N is a fixed number, or
+//   (#2022, Sulan Chief Surgeon) one for each completed mission the player commands, read when the stage runs.
 // - `shuffle`: the draw deck.
 // - `discardTop`: the top of the draw deck to the discard pile, as many as the printed cost of the card the download
 //   before it took (#1904, Quintessence).
@@ -105,6 +106,13 @@ export type DrawCount =
   // `count` when the personnel the step before picked has `icon`, lowercased ("[au]"), else none (#1746).
   | { kind: 'ifPickedIcon'; icon: string; count: number };
 
+/**
+ * The most cards of a download: a fixed number, or `each` for every mission slot of the player marked completed
+ * (#2022, "download a Capture or Punishment card for each completed mission you command"). A practice game has no
+ * opponent's missions. With none completed the count is 0: the stage has no effect and the player ends it.
+ */
+export type DownloadCount = number | { kind: 'perCompletedMission'; each: number };
+
 /** What a download takes: the cards of the draw deck that pass a test, or a copy of a personnel the player commands (#1746). */
 export type DownloadOf = { kind: 'test'; test: DownloadTest[]; testText: string } | { kind: 'copyOfCommanded' };
 
@@ -167,8 +175,8 @@ export interface ExamineStep {
 export interface DownloadStep {
   kind: 'download';
   of: DownloadOf;
-  /** The most cards the player may download. */
-  upTo: number;
+  /** The most cards the player may download, `downloadMost` of the table. */
+  upTo: DownloadCount;
   to: DownloadTo;
   may?: boolean;
 }
@@ -281,7 +289,7 @@ export const discardFromHand = (count: number, may = false, test?: DownloadTest[
   ...(test ? { test } : {}),
 });
 export const bottomFromHand = (count: number): BottomFromHandStep => ({ kind: 'bottomFromHand', count, ordered: true });
-export const download = (upTo: number, testText: string, test: DownloadTest[]): DownloadStep => ({
+export const download = (upTo: DownloadCount, testText: string, test: DownloadTest[]): DownloadStep => ({
   kind: 'download',
   of: { kind: 'test', test, testText },
   upTo,
@@ -349,6 +357,10 @@ export function drawWanted(count: DrawCount, facts: { anyCompleted: boolean; pic
   if (count.kind === 'ifPickedIcon') return facts.pickedIcons?.(count.icon) ? count.count : 0;
   return null;
 }
+
+/** The most cards a download of `upTo` takes, with `completed` missions of the player completed (#2022). */
+export const downloadMost = (upTo: DownloadCount, facts: { completed: number }): number =>
+  typeof upTo === 'number' ? upTo : upTo.each * facts.completed;
 
 /** The cards a draw of `wanted` takes from a draw deck of `deck` cards, the count clamped to `0..most`. */
 export const drawUpToCount = (most: number, wanted: number, deck: number): number => Math.max(0, Math.min(Math.floor(wanted), most, deck));

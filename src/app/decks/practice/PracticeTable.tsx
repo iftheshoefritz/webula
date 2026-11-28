@@ -67,6 +67,8 @@ import {
   PRACTICE_ORDERS_DISCARD,
   PRACTICE_ORDERS_CREW,
   PRACTICE_ORDERS_HAND,
+  PRACTICE_ORDERS_CREW_LATE,
+  PRACTICE_ORDERS_DRAW_TOP,
   PRACTICE_ORDERS_TSV,
   PRACTICE_TRIGGERS_CORE,
   PRACTICE_TRIGGERS_CREW,
@@ -250,7 +252,7 @@ import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
 import { chooseSkillCardOf, chooseSkillOptions, costCandidates, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf } from './orders';
-import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
+import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
   NO_CALLOUT_STYLE,
@@ -3061,11 +3063,14 @@ function PracticeDrawContent() {
         // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
         const of = step.of;
         const to = step.to;
+        const max = to.kind === 'hand' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
         return {
           step: 'downloadCards',
           cards: table.drawDeck.filter((c) => downloadTakes(of, c.card)),
-          max: to.kind === 'hand' ? step.upTo : 1,
+          max,
           testText: of.testText,
+          // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
+          ...(max === 0 ? { noneText: 'You command no completed mission: nothing to download.' } : {}),
           ...(to.kind === 'hand'
             ? {}
             : {
@@ -3693,17 +3698,19 @@ function PracticeDrawContent() {
     return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
   };
   // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, four personnel
-  // and an equipment to the crew, a ship to the end of the hand.
+  // and an equipment to the crew, a ship to the end of the hand. Sulan (#2022) ends the crew, and a Capture and a
+  // Punishment interrupt go on top of the draw deck.
   const ordersFixtureExtras = () => {
     const deck = deckFromTsv(PRACTICE_ORDERS_TSV, data);
     const rows = extractDrawDeck(deck);
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return {
       hand: [] as any[],
-      crew: named(PRACTICE_ORDERS_CREW),
+      crew: named([...PRACTICE_ORDERS_CREW, ...PRACTICE_ORDERS_CREW_LATE]),
       core: [...named(PRACTICE_ORDERS_CORE), ...extractDilemmas(deck).filter((r: any) => r.originalName === PRACTICE_ORDERS_CORE_DILEMMA)],
       lateHand: named(PRACTICE_ORDERS_HAND),
       discard: named(PRACTICE_ORDERS_DISCARD),
+      drawTop: named(PRACTICE_ORDERS_DRAW_TOP),
     };
   };
   // The cards `?fixture=triggers` adds (#1904): an event to the core, a personnel to the crew, a ship to the ship row
@@ -6289,6 +6296,8 @@ function withoutPicked(cards: CardInstance[], picks: string[][]): CardInstance[]
 function orderCostWords(cost: OrderCostPart): { task: string; action: string } {
   if (cost.kind === 'discardFromHand') return { task: `Discard ${cost.count === 1 ? cost.text : `${cost.count} × ${cost.text}`} from your hand`, action: 'Discard' };
   if (cost.kind === 'stopPersonnel') return { task: `Stop ${cost.text}`, action: 'Stop' };
+  if (cost.kind === 'placeFromHandOnBottom')
+    return { task: `Place ${cost.text} from your hand on the bottom of your draw deck`, action: 'Place on bottom' };
   if (cost.kind === 'placePresentOnBottom') return { task: `Place ${cost.text} on the bottom of your draw deck`, action: 'Place on bottom' };
   if (cost.kind === 'placeFromDiscardOnThis' || cost.kind === 'placeFromHandOnThis') return { task: `Place ${cost.text} on this card`, action: 'Place' };
   if (cost.kind === 'destroyThis') return { task: 'Destroy this card', action: 'Destroy' };

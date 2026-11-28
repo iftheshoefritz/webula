@@ -335,7 +335,10 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1	Seven of Nine Efficient Analyst
 1	Annexation Drone
 1	Borg Nanoprobes
-1	Limited Welcome`;
+1	Limited Welcome
+1	Sulan Chief Surgeon
+1	Arrest Order
+1	Torture`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
@@ -344,6 +347,11 @@ export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone', 'Borg Nanoprobes'];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 export const PRACTICE_ORDERS_HAND = ['Galor'];
+// Sulan Chief Surgeon (#2022) ends the crew after Borg Nanoprobes, and Arrest Order, a Capture interrupt, and Torture,
+// a Punishment interrupt, are on top of the draw deck in that order: the order places two hand cards on the bottom of
+// the draw deck and downloads one of them for each completed mission, none until a mission is marked completed.
+export const PRACTICE_ORDERS_CREW_LATE = ['Sulan Chief Surgeon'];
+export const PRACTICE_ORDERS_DRAW_TOP = ['Arrest Order', 'Torture'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three
 // [Bor] personnel, at the end of the hand, and Rule of Acquisition #6, which forbids a spend of counters to draw, at
 // the end of the core. Anij Guiding Light (#1917), who "may (and must) play to {Ba'ku Planet}", follows Particle 010 at
