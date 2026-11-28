@@ -13,6 +13,7 @@ export function makeCardData(partial: Partial<CardData> = {}): CardData {
     subtitle: '',
     originalTitle: 'Test Card',
     originalSubtitle: '',
+    requirements: '',
     missiontype: '',
     unique: '',
     ...partial,
