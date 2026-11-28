@@ -15,7 +15,7 @@ export const CARD_DATA_COLUMNS = [
   'Name', 'Set', 'ImageFile', 'Rarity', 'Unique', 'CollectorsInfo', 'Type', 'Cost',
   'Mission', 'DilemmaType', 'Span', 'Points', 'Quadrant', 'Affiliation', 'Icons', 'Staff',
   'Keywords', 'Class', 'Species', 'Skills', 'Integrity', 'Range', 'Cunning', 'Weapons',
-  'Strength', 'Shields', 'gametext', 'HoF', 'Title', 'Subtitle',
+  'Strength', 'Shields', 'gametext', 'HoF', 'Title', 'Subtitle', 'Requirements',
 ] as const;
 
 const KNOWN_TYPES = new Set([
@@ -210,6 +210,8 @@ export function normalisePlaytestTsv(
       HoF: 'N',
       Title,
       Subtitle,
+      // No playtest card is in data/dilemma_requirements.tsv, so it reads the plain-text rule (#1978).
+      Requirements: '',
     };
     output.push(CARD_DATA_COLUMNS.map((column) => quote(mapped[column])).join('\t'));
   }
