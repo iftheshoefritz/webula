@@ -2,12 +2,13 @@
 // rows it held before, each with the outputs it gave (`modifierRowShapes.json`, recorded on `main` before the move).
 // The tables are built from the card data, so an update of `cards_with_processed_columns.txt` changes them: check
 // the change, then record the shapes again with `MODIFIER_ROW_SHAPES=record yarn test modifierDefinitions`.
-import { writeFileSync } from 'fs';
+import { existsSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import recorded from '../fixtures/modifierRowShapes.json';
 import { rowShapesOf, shapeContexts } from '../fixtures/modifierRowShapes';
 import { expectSameRegistry } from '../fixtures/registryEquality';
-import { MODIFIER_ROWS } from '../../lib/modifiers';
+import { MODIFIER_ROWS, modifierTitles, rowsByTitle, spanOf, type ModifierRow, type Quantity } from '../../lib/modifiers';
+import type { ViewCard } from '../../lib/tableView';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
@@ -26,5 +27,40 @@ describe('the modifier rows after their move into the card definitions (#2000)',
   it('hold the rows of before, each with the outputs it gave', () => {
     const now = rowShapesOf(MODIFIER_ROWS, shapeContexts(recorded.titles));
     expectSameRegistry(recorded.rows, now, { orderFree: ORDER_FREE });
+  });
+
+  it('leaves no row in `modifiers/titles/`', () => {
+    expect(existsSync(join(process.cwd(), 'src/lib/modifiers/titles'))).toBe(false);
+  });
+});
+
+// The order of the rows (#2000). Changes are summed and then floored, so no order of the titles matters, except for
+// the set values, which `spanOf` applies before the reductions whatever the order of the core.
+describe('the order of the modifier rows (#2000)', () => {
+  const card = (id: string, name: string, row: Record<string, unknown>) =>
+    ({ id, title: name, type: row.type, row: { originalName: name, ...row }, placedOn: [] }) as unknown as ViewCard;
+  // A move of 4 + 0 between two space missions of one quadrant, by a ship of cost 3.
+  const from = card('from', 'Invented Mission One', { type: 'mission', missiontype: 's', quadrant: 'a', span: '4' });
+  const to = card('to', 'Invented Mission Two', { type: 'mission', missiontype: 's', quadrant: 'a', span: '0' });
+  const ship = card('ship', 'Invented Ship', { type: 'ship', cost: '3' });
+  const shadows = card('shadows', 'Shadows of the Night', { type: 'event' });
+  const hurried = card('hurried', 'Hurried Departure', { type: 'event' });
+
+  it('Shadows of the Night sets the total before Hurried Departure takes 3 off, in either order of the core', () => {
+    expect(spanOf(from, to, ship, [], true)).toBe(4);
+    expect(spanOf(from, to, ship, [shadows], true)).toBe(5);
+    expect(spanOf(from, to, ship, [hurried], true)).toBe(1);
+    // The total of 4 becomes 5, and 3 comes off what it set; the other way round it would be 5.
+    expect(spanOf(from, to, ship, [shadows, hurried], true)).toBe(2);
+    expect(spanOf(from, to, ship, [hurried, shadows], true)).toBe(2);
+  });
+
+  it('the rows in the reverse order of the titles give the same rows by title and the same titles', () => {
+    const titles = [...new Set(MODIFIER_ROWS.map((r) => r.title))];
+    const reversed: ModifierRow[] = [...titles].reverse().flatMap((t) => MODIFIER_ROWS.filter((r) => r.title === t));
+    const sorted = (m: ReadonlyMap<string, readonly ModifierRow[]>) => [...m.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
+    expect(sorted(rowsByTitle(reversed))).toEqual(sorted(rowsByTitle(MODIFIER_ROWS)));
+    const quantities: Quantity[] = ['integrity', 'cunning', 'strength', 'range', 'weapons', 'shields', 'span', 'quadrantWaiver', 'skills', 'play', 'playPlace', 'attempt', 'spendToDraw'];
+    expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
   });
 });

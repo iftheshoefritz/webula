@@ -1,0 +1,46 @@
+// The card definitions of BG, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
+
+import { crowded, ganges, rowAt, shipAttributes, weaponsAndShields } from '../modifiers/builders';
+import { crewPersonnel, hasSkill, speciesOf } from '../modifiers/words';
+import { defineCard, type CardDefinition } from './model';
+import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+
+const SHUTTLEPOD = 'While you command more than five personnel aboard this ship, it is Range -2.';
+
+export const BG: CardDefinition[] = [
+  defineCard('Shuttlepod One Reliable Transport', [modifier(SHUTTLEPOD, WHILE, rowAt('self', 'self', { range: ({ source }) => crowded(source, 5, 2) }))]),
+  defineCard('Shuttlepod Two Landing Craft', [modifier(SHUTTLEPOD, WHILE, rowAt('self', 'self', { range: ({ source }) => crowded(source, 5, 2) }))]),
+  defineCard('U.S.S. Ganges One of the First', [
+    modifier(
+      'While you command more than seven personnel aboard this ship, it is Range -3. This ship is attributes +1 for each [DS9] personnel aboard (limit +5).',
+      WHILE,
+      rowAt('self', 'self', { range: [({ source }) => crowded(source, 7, 3), ganges], ...weaponsAndShields(ganges) })
+    ),
+  ]),
+  defineCard('U.S.S. Rio Grande Built to Last', [
+    // The subtraction of the middle sentence is not modelled.
+    modifier(
+      'While you command more than seven personnel aboard this ship, it is range -3. When this ship is about to move between your headquarters and a non-headquarters mission, subtract 1 from the range required. While your Engineer is aboard, this ship is Range +1.',
+      WHILE,
+      rowAt('self', 'self', {
+        range: ({ source }) => crowded(source, 7, 3) + (crewPersonnel(source).some((p) => hasSkill(p, 'engineer')) ? 1 : 0),
+      })
+    ),
+  ]),
+  defineCard('Sarajevo Starfleet Vessel', [
+    modifier(
+      'While you have a Transporters personnel aboard this ship, it is attributes +1.',
+      WHILE,
+      rowAt('self', 'self', shipAttributes(({ source }) => (crewPersonnel(source).some((p) => hasSkill(p, 'transporters')) ? 1 : 0)))
+    ),
+  ]),
+  defineCard('Enterprise Finally Ready to Swim', [
+    // A personnel with no species adds none.
+    modifier(
+      'While you have three different species aboard this ship, it is attributes +2.',
+      WHILE,
+      rowAt('self', 'self', shipAttributes(({ source }) => (new Set(crewPersonnel(source).map(speciesOf).filter(Boolean)).size >= 3 ? 2 : 0)))
+    ),
+  ]),
+  defineCard('Preeminent Precision', [mustCommand('event', 3, '[SF]')]),
+];

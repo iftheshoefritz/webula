@@ -143,6 +143,15 @@ the abilities of an opener. Nothing reads `is`, `opens`, `response` or `mandator
 `expectSameRegistry` (`src/tests/fixtures/registryEquality.ts`) that a moved card's registries hold
 the rows they held before.
 
+The modifier rows (attributes, Range, span, skills and permissions) are all in the definitions
+(#2000), and `MODIFIER_ROWS` is `indexOf('modifier')`. A modifier ability is one call of
+`modifier(clause, opens, rowAt(source, target, changes))` of `cards/modifierAbilities.ts`, and a play
+requirement "To play this event, you must command three [Bor] personnel." is
+`mustCommand('event', 3, '[Bor]')`. The shared changes (`attributes`, `shipAttributes`, `when`,
+`others`, …) are in `src/lib/modifiers/builders.ts`, a leaf: a set file never imports the registry.
+A "While …" whose condition the row's change reads opens `{ while: 'inChange' }` (`WHILE`), and a
+span change "When … is about to move …" opens `{ when: 'ship.aboutToMove' }`.
+
 The backlog tests print what has no model yet, by the number of shipped decks that play it:
 
 ```bash
