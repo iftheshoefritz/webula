@@ -1,4 +1,4 @@
-import { getCardCounts, formatCardCountLabel, stripVersionSuffix, cardDisplayName, cardTitleDisplay } from '../../lib/cardCount';
+import { getCardCounts, formatCardCountLabel, stripVersionSuffix, versionSuffixOf, cardDisplayName, cardTitleDisplay } from '../../lib/cardCount';
 
 describe('stripVersionSuffix', () => {
   it('removes a trailing *VP suffix', () => {
@@ -19,6 +19,35 @@ describe('stripVersionSuffix', () => {
 
   it('leaves names without the suffix unchanged', () => {
     expect(stripVersionSuffix('Ezri Dax')).toBe('Ezri Dax');
+  });
+
+  // One rule for every printing suffix (#1994).
+  it.each([
+    ['Field Studies *VP', 'Field Studies'],
+    ['Field Studies (R2)', 'Field Studies'],
+    ['Agonizing Encounter *(Promo)', 'Agonizing Encounter'],
+    ['Talnot **VP', 'Talnot'],
+    ['Baraka *', 'Baraka'],
+  ])('gives the base name of %s', (name, base) => {
+    expect(stripVersionSuffix(name)).toBe(base);
+    expect(stripVersionSuffix(name.toLowerCase())).toBe(base.toLowerCase());
+  });
+
+  it('keeps the quotes of a quoted name', () => {
+    expect(stripVersionSuffix('"Rapid Progress"')).toBe('"Rapid Progress"');
+  });
+});
+
+describe('versionSuffixOf', () => {
+  it.each([
+    ['Talnot **VP', '**VP'],
+    ['Agonizing Encounter *(Promo)', '*(Promo)'],
+    ['Field Studies (R2)', '(R2)'],
+    ['Baraka *', '*'],
+    ['Ezri Dax *VAP', '*VAP'],
+    ['Ezri Dax', ''],
+  ])('gives the suffix of %s', (name, suffix) => {
+    expect(versionSuffixOf(name)).toBe(suffix);
   });
 });
 
