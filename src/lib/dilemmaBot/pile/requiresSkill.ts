@@ -1,5 +1,6 @@
 import { seededRandom } from '../simulator';
 import { SKILLS } from '../../missionRequirements';
+import { dilemmaRequirementsOf } from '../../dilemmaRequirements';
 import { DilemmaModel, PileAttempt } from './model';
 import { LABEL_SEED } from './label';
 import { playPileStack } from './play';
@@ -23,11 +24,20 @@ export function modelRequiresSkill(model: DilemmaModel, attempt: PileAttempt): b
 
 const SKILL_WORDS = new RegExp(`\\b(${SKILLS.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'i');
 
-/** Whether the game text names a skill as a word, for a dilemma the bot has no model of. */
-export const textRequiresSkill = (gametext: string | undefined): boolean => SKILL_WORDS.test(gametext ?? '');
+type DilemmaTextRow = { gametext?: string; requirements?: string };
+
+/**
+ * Whether a dilemma the bot has no model of names a skill as a word: in its requirements, the bold runs
+ * (#1978), when the card data has them, and else anywhere in its game text. The bold decides: "a Diplomacy
+ * personnel" in plain type is not a requirement (Glossary › dilemmas, p. 17).
+ */
+export function textRequiresSkill(row: DilemmaTextRow | null | undefined): boolean {
+  const runs = dilemmaRequirementsOf(row);
+  return runs ? runs.some((run) => SKILL_WORDS.test(run)) : SKILL_WORDS.test(row?.gametext ?? '');
+}
 
 /** Whether the dilemma of `row` requires a skill: its model's play when the registry holds its title, else its text. */
-export function dilemmaRequiresSkill(row: { originalName?: string; gametext?: string } | null | undefined, attempt: PileAttempt): boolean {
+export function dilemmaRequiresSkill(row: ({ originalName?: string } & DilemmaTextRow) | null | undefined, attempt: PileAttempt): boolean {
   const model = row?.originalName ? modelOf(row.originalName) : undefined;
-  return model ? modelRequiresSkill(model, attempt) : textRequiresSkill(row?.gametext);
+  return model ? modelRequiresSkill(model, attempt) : textRequiresSkill(row);
 }

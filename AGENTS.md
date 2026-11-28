@@ -157,6 +157,8 @@ build from another branch, tag or commit. Run `extract_card_options.sh` after it
 It reads the `Title` and `Subtitle` columns from `data/card_titles.tsv` and rewrites that file
 to cover the card data, adding a row by rule for a new card. Check the review list it prints,
 and correct each added row in the file, before you commit the file with the card data.
+It also carries the bold runs of `data/dilemma_requirements.tsv` into the card data and prints the
+stale runs, the dropped rows and the dilemmas with no row: correct that file before the commit too.
 
 ```bash
 bash scripts/copy_card_data.sh

@@ -57,6 +57,7 @@ comparisons in the code are lowercase.
 | class (ship) | `class` | `SHIP_CLASSES` in `src/lib/missionRequirements.ts`. |
 | mission type | `missiontype` | `'h'` headquarters, `'p'` planet, `'s'` space. |
 | dilemma type | `dilemmatype` | dual, planet, or space. |
+| dilemma requirement | `requirements` (the column `Requirements`); `dilemmaRequirementsOf` in `src/lib/dilemmaRequirements.ts` (#1978) | Glossary › dilemmas, p. 17: "A dilemma's requirements are any skills, attributes, or characteristics that appear in boldface in its game text." `gametext` has no bold, so `data/dilemma_requirements.tsv` holds each dilemma's bold runs and `copy_card_data.sh` carries them into the card data, joined by ` \| ` (`src/lib/dilemmaRequirementsRule.js`). A dilemma with no row reads as one with no runs, and `textRequiresSkill` then reads its whole text. |
 | quadrant | `quadrant` | Alpha, Beta, Delta, Gamma, Mirror. |
 | span | `span` | The move cost of a mission. |
 | span total | `moveSpanTotal` in `src/app/decks/practice/shipRange.ts` | The range a move between two missions uses (#1635): the two printed spans, plus 2 between two quadrants (`QUADRANT_SPAN`) unless a card waives it, less 2 when the two missions share a "Region: X" keyword (`REGION_SPAN`, `shareRegion`, #1941; Rulebook v4, "Order – Move a Ship", p. 10), never below 0. `TableState.rangeUsed` adds it up per ship. |
