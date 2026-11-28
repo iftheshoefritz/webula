@@ -7,6 +7,8 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
 
+const ORDER = 'Lose 5 points to unstop up to two stopped Bajoran Resistance personnel present. You may do this only once each turn.';
+
 export const EM: CardDefinition[] = [
   defineCard("Te'nari Resistance Flagship", [
     // The keyword "Bajoran Resistance".

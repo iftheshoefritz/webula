@@ -7,6 +7,8 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, PLAYED } from './modifierAbilities';
 
+const ORDER = 'Lose 5 points to unstop up to four of your Genetically Enhanced personnel. You may do this only once each turn.';
+
 export const TM: CardDefinition[] = [
   defineCard("They're Still Coming Through!", [
     modifier(
@@ -20,10 +22,8 @@ export const TM: CardDefinition[] = [
       ALWAYS,
       rowAt('core', 'attempting', { attempt: 'forbid' }, { minAttempting: 6, words: 'you cannot begin a mission attempt with fewer than six personnel' })
     ),
-  ]),
-  // An event that plays in the core. Its order (#2020): "Order - Lose 5 points to unstop up to four of your
-  // Genetically Enhanced personnel. You may do this only once each turn." Any away team or crew of the player.
-  defineCard("They're Still Coming Through!", [
+    // Its order (#2020): "Order - Lose 5 points to unstop up to four of your Genetically Enhanced personnel. You may
+    // do this only once each turn." Any away team or crew of the player.
     {
       clause: `Order - ${ORDER}`,
       is: 'action',
