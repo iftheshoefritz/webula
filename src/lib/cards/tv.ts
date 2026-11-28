@@ -1,0 +1,60 @@
+// The card definitions of TV, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
+
+import { attributes, others, rowAt, when } from '../modifiers/builders';
+import { each } from '../modifiers/model';
+import { hasAffiliation, hasIcon, hereAt, isPersonnel, printedOf } from '../modifiers/words';
+import { defineCard, type CardDefinition } from './model';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+
+export const TV: CardDefinition[] = [
+  defineCard('Jadzia Dax Communications Staffer', [
+    // A stopped [Pa] personnel counts. The skill is not modelled here.
+    modifier(
+      'While this personnel is present with three [Pa] personnel, she is attributes +1 and gains Anthropology.',
+      WHILE,
+      rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasIcon(p, 'pa')) >= 3, 1)))
+    ),
+  ]),
+  defineCard('Dukat Pah-Wraith Puppet', [
+    // The protection from dilemmas is not modelled here.
+    modifier(
+      'While you have no cards in your discard pile, this personnel is Cunning +4, Strength +4, and cannot be killed by dilemmas.',
+      WHILE,
+      rowAt('self', 'self', each(['cunning', 'strength'], when(({ view }) => view.discard.length === 0, 4)))
+    ),
+  ]),
+  defineCard('Korax Instigator', [
+    // The others: Korax is not present with himself.
+    modifier(
+      'This personnel is Strength +1 for each [Pa][Kli] personnel present.',
+      ALWAYS,
+      rowAt('self', 'self', { strength: (c) => others(c, (p) => hasIcon(p, 'pa') && hasAffiliation(p, 'klingon')) })
+    ),
+  ]),
+  defineCard('Organia Secure Strategic Base', [
+    modifier(
+      'Each of your [Pa] personnel at this mission is attributes +1.',
+      ALWAYS,
+      rowAt('mission', 'any', attributes(({ view, slot, target }) => (isPersonnel(target) && hasIcon(target, 'pa') && hereAt(view, slot!.index, target) ? 1 : 0)))
+    ),
+  ]),
+  defineCard('Hurried Departure', [
+    modifier(
+      'Plays in your core. When your ship is about to move from a mission that has a span of 4 or more, subtract 3 from the span total required.',
+      ABOUT_TO_MOVE,
+      rowAt('core', 'move', { span: { reduce: ({ from }) => (printedOf(from, 'span') >= 4 ? 3 : 0) } })
+    ),
+  ]),
+  defineCard('U.S.S. Constitution', [mustCommand('ship', 4, '[TOS]')]),
+  defineCard('U.S.S. Constellation Dead Hulk', [mustCommand('ship', 4, '[TOS]')]),
+  defineCard('U.S.S. Enterprise Beautiful Lady', [mustCommand('ship', 4, '[TOS]')]),
+  defineCard('D-7 Battlecruiser', [mustCommand('ship', 2, '[Pa][Kli]')]),
+  defineCard('Delta Flyer Innovative Vessel', [
+    // The crew of the ship on a ship row cannot attempt (#1917).
+    modifier(
+      'Personnel aboard this ship cannot attempt missions.',
+      ALWAYS,
+      rowAt('shipRow', 'crew', { attempt: 'forbid' }, { words: 'personnel aboard this ship cannot attempt missions' })
+    ),
+  ]),
+];

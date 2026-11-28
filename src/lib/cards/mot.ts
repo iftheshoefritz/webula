@@ -1,0 +1,29 @@
+// The card definitions of MoT, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
+
+import { rowAt, shipAttributes } from '../modifiers/builders';
+import { counted } from '../modifiers/model';
+import { crewPersonnel, hasIcon, hasWholeIcon } from '../modifiers/words';
+import { defineCard, type CardDefinition } from './model';
+import { modifier, WHILE } from './modifierAbilities';
+
+export const MoT: CardDefinition[] = [
+  defineCard('Fredericks', [
+    modifier(
+      'While this personnel is aboard your [Pa][TNG] ship, that ship is Range +1.',
+      WHILE,
+      rowAt('aboard', 'itsShip', { range: ({ target }) => (hasIcon(target, 'pa') && hasIcon(target, 'tng') ? 1 : 0) })
+    ),
+  ]),
+  defineCard('Nog Defiant Captain', [
+    // Nog, [Fut], counts himself. The icon of the ship is read whole.
+    modifier(
+      'While this personnel is aboard your [DS9] ship, it is attributes +1 for each [Fut] personnel aboard (limit +4).',
+      WHILE,
+      rowAt(
+        'aboard',
+        'itsShip',
+        shipAttributes(counted(({ target }) => (hasWholeIcon(target, '[ds9]') ? crewPersonnel(target).filter((p) => hasIcon(p, 'fut')).length : 0), 1, 4))
+      )
+    ),
+  ]),
+];
