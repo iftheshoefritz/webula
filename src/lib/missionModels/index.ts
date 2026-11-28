@@ -18,6 +18,7 @@
 // It imports no React and no reducer.
 
 import { cardTitleOf } from '../cardTitle';
+import { indexOf } from '../cards';
 import { download, draw, kill, score, scorePerPick, shuffle, type DownloadStep, type EffectStep, type KillStep, type ScoreStep, type ShuffleStep } from '../effectSteps';
 import type { AttemptingQuery, PlayTest } from '../tableView';
 import { ONCE_EACH_TURN, type UseLimit } from '../useLimit';
@@ -585,6 +586,9 @@ export const MISSION_MODELS: MissionModel[] = [
     label: 'Vidiia',
     abilities: [standingCost('While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2.')],
   },
+  // The definitions' rows (#1997), none yet. Read by title, and `missionModelsWith` by trigger, whose callers ask
+  // each slot's mission: order does not matter.
+  ...indexOf('mission'),
 ];
 
 const key = (title: string): string => cardTitleOf(title).toLowerCase();

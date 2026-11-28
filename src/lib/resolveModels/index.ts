@@ -14,6 +14,7 @@
 // It imports no React and no reducer.
 
 import { cardTitleOf } from '../cardTitle';
+import { indexOf } from '../cards';
 import { bottomFromHand, draw, drawIfPickedIcon, drawPersonnelCost, discardFromHand, EffectStage, EffectStep, shuffle, stagesOf } from '../effectSteps';
 
 export interface ResolveModel {
@@ -55,6 +56,8 @@ export const RESOLVE_MODELS: ResolveModel[] = [
   // personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in
   // your discard pile. Destroy this event." (#1826) The condition of play is not checked.
   { title: 'The Crossing', steps: [{ kind: 'exchange', replacedTo: 'discard' }] },
+  // The definitions' rows (#1997), none yet. Read by title, one model per title: order does not matter.
+  ...indexOf('resolve'),
 ];
 
 const BY_TITLE = new Map(RESOLVE_MODELS.map((m) => [m.title.toLowerCase(), m]));

@@ -35,7 +35,6 @@ const MAY_COSTS: [title: string, delta: number, effect: string][] = [
   ['Uhura Skilled Technician', 2, 'Get an interrupt'],
   ['U.S.S. Constellation Dead Hulk', 2, 'Take a card from discard'],
   ['U.S.S. Enterprise Beautiful Lady', 4, 'Score 5 points'],
-  ['Starship Defiant Ripe for the Taking', 3, 'Destroy an event'],
   ['Spock Flirting with Danger', 1, 'Reveal a hand'],
   ['Christine Chapel Clandestine Vessel', 2, 'Gain skills'],
   ['Karl Jaeger', 2, 'Remove four cards'],
@@ -65,18 +64,18 @@ const DISCARD_COSTS: [title: string, delta: number][] = [
 
 const signed = (delta: number): string => (delta < 0 ? `${MINUS}${-delta}` : `+${delta}`);
 
+/** The model of "You may play this … at cost `delta` to `effect`", less its title: a card definition stamps it. */
+export const mayCostModel = (delta: number, effect: string): Omit<CostModel, 'title'> => ({
+  family: 'ownCost',
+  playCost: (play) => ({
+    cost: play.printed,
+    reason: `you may play it at cost ${signed(delta)}`,
+    choice: { label: `${effect}: ${signed(delta)}`, cost: play.printed + delta },
+  }),
+});
+
 export const MAY_COST_MODELS: CostModel[] = [
-  ...MAY_COSTS.map(
-    ([title, delta, effect]): CostModel => ({
-      title,
-      family: 'ownCost',
-      playCost: (play) => ({
-        cost: play.printed,
-        reason: `you may play it at cost ${signed(delta)}`,
-        choice: { label: `${effect}: ${signed(delta)}`, cost: play.printed + delta },
-      }),
-    })
-  ),
+  ...MAY_COSTS.map(([title, delta, effect]): CostModel => ({ title, ...mayCostModel(delta, effect) })),
   ...DISCARD_COSTS.map(
     ([title, delta]): CostModel => ({
       title,

@@ -20,6 +20,7 @@
 // passes no cards.
 
 import { cardTitleOf } from './cardTitle';
+import { indexOf } from './cards';
 import { abilityOf, missionModelOfCard } from './missionModels';
 import { parseMissionRequirements, type ParsedMissionRequirements, type SkillMap } from './missionRequirements';
 
@@ -68,6 +69,8 @@ export const CARD_REQUIREMENT_ROWS: CardRequirementRow[] = [
     missions: 'each',
     add: 'named',
   },
+  // The definitions' rows (#1997), none yet. Read by title, one row per title: order does not matter.
+  ...indexOf('requirement'),
 ];
 
 const CARD_ROWS = new Map(CARD_REQUIREMENT_ROWS.map((r) => [r.title.toLowerCase(), r]));

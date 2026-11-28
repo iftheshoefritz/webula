@@ -18,6 +18,7 @@
 // #1877), read over the facts of the cost models (`CostFacts`) through `costFactsSource`.
 
 import { cardTitleOf } from '../cardTitle';
+import { indexOf } from '../cards';
 import type { CostFacts } from '../costModels/model';
 import { costFactsSource } from '../costModels/factsSource';
 import { DownloadTest, EffectStep, EffectStage, discardFromHand, drawUpTo, PlayedAt, score, shuffle, stagesOf } from '../effectSteps';
@@ -321,6 +322,8 @@ export const PLAY_MODELS: PlayModel[] = [
     text: 'You may download a non-Drone personnel, then place that personnel on top of your deck.',
   },
   ...SCORE_MODELS,
+  // The definitions' rows (#1997), none yet. Read by title, one model per title: order does not matter.
+  ...indexOf('play'),
 ];
 
 const BY_TITLE = new Map(PLAY_MODELS.map((m) => [m.title.toLowerCase(), m]));
