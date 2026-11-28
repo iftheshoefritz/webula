@@ -23,6 +23,8 @@
 //   those of the order card's own group.
 // - `chooseSkill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
 //   exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll).
+// - `fromDiscardToDeck`: 0 to N cards of the discard pile the player picks, never one removed from the game, into the
+//   draw deck (#2015, Three of Nine Tactician Drone); the `shuffle` after it shuffles them in, a pick of 0 too.
 // - `destroyEvent`: one event in play (#2014), in the core or placed on a mission card, to its owner's discard pile,
 //   which in a practice game is the player's own (`destroyEventCandidates`). With no event in play the stage
 //   takes no pick and destroys nothing, and the order stays usable: "If you meet all the requirements and pay all
@@ -258,6 +260,17 @@ export interface DestroyEventStep {
 }
 
 /**
+ * "take up to four cards from your discard pile and shuffle them into your deck" (#2015): the player picks 0 to `upTo`
+ * cards of the discard pile, never one removed from the game, and they go into the draw deck. The row follows it with
+ * a `shuffle`, which joins its stage. A cost paid first, such as a discard from the top of the deck, has already put
+ * its cards in the discard pile, so they are candidates.
+ */
+export interface FromDiscardToDeckStep {
+  kind: 'fromDiscardToDeck';
+  upTo: number;
+}
+
+/**
  * "choose a dilemma with no cards on it in your core or on your mission and remove it from the game" (#2013, Borg
  * Nanoprobes). The player picks one dilemma of the core or placed on any of their mission cards whose own `placedOn`
  * is empty, never one under a mission. It goes to the discard pile flagged `removedFromGame`: "do not place it in
@@ -270,6 +283,7 @@ export interface RemoveDilemmaStep {
 
 export type EffectStep =
   | ChooseSkillStep
+  | FromDiscardToDeckStep
   | DestroyEventStep
   | RemoveDilemmaStep
   | DrawStep
@@ -323,6 +337,7 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
+export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });

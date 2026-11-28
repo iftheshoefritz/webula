@@ -340,12 +340,15 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tAnnexation Drone
 1\tBorg Nanoprobes
 1\tLimited Welcome
+1\tThree of Nine Tactician Drone
 1\tFurel Resistance Scout
 1\tKulan Militia Soldier
 1\tTreyam Militia Soldier
 1\tAaron Conor Born Leader
 1\tThey're Still Coming Through!`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
+// Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
+// its top four, and offers those four and Kira Nerys to shuffle back into the deck.
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight', "They're Still Coming Through!"];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 // Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the
@@ -356,6 +359,7 @@ export const PRACTICE_ORDERS_CREW = [
   'Seven of Nine Efficient Analyst',
   'Annexation Drone',
   'Borg Nanoprobes',
+  'Three of Nine Tactician Drone',
   'Furel Resistance Scout',
   'Kulan Militia Soldier',
   'Treyam Militia Soldier',
