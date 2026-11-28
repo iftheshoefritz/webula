@@ -323,6 +323,10 @@ export const PRACTICE_UNIQUE_HAND = [
 // ship at Bilana System, and Galor, a [Car] ship for Damar's order, at the end of the hand. For the examines of #2017,
 // Foresight ends the core, and Seven of Nine Efficient Analyst, a [Fed] personnel, and Annexation Drone, a [Bor]
 // personnel who pays Foresight's cost, end that crew: Quark and Seven are not candidates of the cost.
+// For the orders that lose points (#2020), Furel Resistance Scout and the Bajoran Resistance personnel Kulan Militia
+// Soldier and Treyam Militia Soldier, then Aaron Conor Born Leader, a Genetically Enhanced personnel, end that crew,
+// and They're Still Coming Through! ends the core. The score starts at 0, so neither order is offered until the score
+// control raises it; stop the personnel by selection to give the orders candidates.
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOptimism
 1\tRule of Acquisition #6
@@ -333,11 +337,25 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tKira Nerys The Intendant
 1\tForesight
 1\tSeven of Nine Efficient Analyst
-1\tAnnexation Drone`;
+1\tAnnexation Drone
+1\tFurel Resistance Scout
+1\tKulan Militia Soldier
+1\tTreyam Militia Soldier
+1\tAaron Conor Born Leader
+1\tThey're Still Coming Through!`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
-export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
+export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight', "They're Still Coming Through!"];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
-export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone'];
+export const PRACTICE_ORDERS_CREW = [
+  'Damar Ambitious Glinn',
+  'Quark Resistance Informant',
+  'Seven of Nine Efficient Analyst',
+  'Annexation Drone',
+  'Furel Resistance Scout',
+  'Kulan Militia Soldier',
+  'Treyam Militia Soldier',
+  'Aaron Conor Born Leader',
+];
 export const PRACTICE_ORDERS_HAND = ['Galor'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three
 // [Bor] personnel, at the end of the hand, and Rule of Acquisition #6, which forbids a spend of counters to draw, at

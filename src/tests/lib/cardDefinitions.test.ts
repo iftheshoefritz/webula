@@ -92,7 +92,9 @@ describe('the registries hold the same rows after the Defiant moved (#1997)', ()
 
   it('the order models: its order, written the old way', () => {
     const old: OrderModel = { title: DEFIANT, index: 0, text: 'Place a card from hand on the bottom of your deck.', cost: { kind: 'none' }, steps: [bottomFromHand(1)] };
-    expectSameRegistry([...handWritten(ORDER_MODELS, indexOf('order')), old], ORDER_MODELS, {
+    // The orders of the cards defined since (#2020) stay as their definitions write them.
+    const others = indexOf('order').filter((r) => r.title !== DEFIANT);
+    expectSameRegistry([...handWritten(ORDER_MODELS, indexOf('order')), old, ...others], ORDER_MODELS, {
       orderFree: '`orderModelsOf` reads by title, and the Defiant has one order',
     });
   });

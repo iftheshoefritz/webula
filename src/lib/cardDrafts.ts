@@ -243,6 +243,9 @@ function orderCost(cost: string): OrderCost | null {
     return of && of.upTo === 1 ? { kind: 'stopPersonnel', test: of.test, text: m[1] } : null;
   }
   if (/^Place this (?:personnel|card) on the bottom of (?:his|her|its) owner's deck$/i.test(c)) return { kind: 'placeThisOnBottom' };
+  // "Lose 5 points" (#2020).
+  m = /^Lose (\d+) points?$/i.exec(c);
+  if (m && Number(m[1]) > 0) return { kind: 'losePoints', count: Number(m[1]) };
   return null;
 }
 

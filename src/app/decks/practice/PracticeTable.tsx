@@ -248,7 +248,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, OrderCard, orderCostCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, OrderCard, orderCostCandidates, unstopCandidates } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2524,7 +2524,9 @@ function PracticeDrawContent() {
   // personnel in the crew at Bilana System, and a [Car] ship at the end of the hand, and Renewal Scroll in the
   // core with Kira Nerys The Intendant in the discard pile, and Foresight in the core with Seven of Nine Efficient
   // Analyst and a [Bor] personnel in the crew (#2017, `PRACTICE_ORDERS_TSV`). After "Go to orders" the core cards,
-  // Damar and Seven in the crew panel show the "Order" badge.
+  // Damar and Seven in the crew panel show the "Order" badge. For #2020, Furel Resistance Scout, two Bajoran
+  // Resistance personnel and a Genetically Enhanced one end the crew, and They're Still Coming Through! the core:
+  // their orders lose 5 points, so they show no "Order" badge until the score is above 0.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3111,6 +3113,19 @@ function PracticeDrawContent() {
               }
             : {}),
         };
+      case 'unstop': {
+        // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them.
+        if (!sourceId) return undefined;
+        return {
+          step: 'orderCost',
+          task: `Unstop up to ${step.upTo} ${step.testText}`,
+          action: 'Unstop',
+          count: step.upTo,
+          upTo: true,
+          cards: unstopCandidates(table, step, sourceId),
+          onPay: (ids) => send({ ids }),
+        };
+      }
       case 'shuffle':
       case 'discardTop':
         return undefined;
@@ -3684,7 +3699,7 @@ function PracticeDrawContent() {
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
   };
-  // The cards `?fixture=orders` adds (#1866): the order events to the core, four personnel to the crew, a ship to the
+  // The cards `?fixture=orders` adds (#1866): the order events to the core, eight personnel to the crew, a ship to the
   // end of the hand.
   const ordersFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(PRACTICE_ORDERS_TSV, data));

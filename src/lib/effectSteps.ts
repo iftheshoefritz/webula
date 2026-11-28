@@ -19,6 +19,8 @@
 // - `exchange`: a personnel of the hand with one the player commands.
 // - `kill`: up to N of the player's personnel at a mission that pass a test, each to the discard pile, logged as
 //   a kill (#1909).
+// - `unstop`: up to N of the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only
+//   those of the order card's own group.
 // - `chooseSkill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
 //   exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll).
 //
@@ -199,6 +201,24 @@ export interface KillStep {
 }
 
 /**
+ * "Unstop up to two stopped Bajoran Resistance personnel present." (#2020): the player picks from 0 to `upTo` of their
+ * stopped personnel, never the brig, that pass a test of the download's fields; with `present`, only those of the
+ * ability's own away team or crew, as the `stopPersonnel` cost reads it (#1960). Each picked one is unstopped. A pick
+ * of none is a use: "you may take that action even if it will have no effect." (Glossary › actions › Effects, p. 15).
+ * The test reads the stopped personnel's keywords: the order's own text names them, so it uses no characteristic of
+ * a stopped card (Glossary › stopped, p. 20).
+ */
+export interface UnstopStep {
+  kind: 'unstop';
+  upTo: number;
+  test: DownloadTest[];
+  /** The words of the test, for the panel: "stopped Bajoran Resistance personnel present". */
+  testText: string;
+  present?: true;
+  may?: boolean;
+}
+
+/**
  * "Exchange a [Vid] personnel in hand with a [Vid] personnel you command and own." (#1765), and The Crossing's
  * "Replace one of your personnel with a personnel of the same affiliation from your hand." (#1826).
  */
@@ -236,7 +256,8 @@ export type EffectStep =
   | DiscardTopStep
   | ScoreStep
   | ExchangeStep
-  | KillStep;
+  | KillStep
+  | UnstopStep;
 
 export type EffectStepKind = EffectStep['kind'];
 
@@ -278,6 +299,14 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
+export const unstop = (upTo: number, testText: string, test: DownloadTest[], opts: { present?: true } = {}): UnstopStep => ({
+  kind: 'unstop',
+  upTo,
+  test,
+  testText,
+  ...(opts.present ? { present: true as const } : {}),
+  may: true,
+});
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>
