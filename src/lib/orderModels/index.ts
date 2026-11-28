@@ -27,8 +27,7 @@
 // never itself a list.
 // An attempt ability's row (`src/lib/attemptAbilities/`) may carry a cost of this same type, paid the same way.
 // Next, for the orders still in the backlog: stop this card, destroy this card, lose points, return this card to
-// hand, the choice of one of several effects, and the rows whose cost is a list (Three of Nine Tactician Drone,
-// Krim).
+// hand, the choice of one of several effects, and Krim's cost of several parts.
 //
 // The condition is shown and never enforced. An order with a `limit` (#1834) is not offered again that turn once
 // used that many times.
@@ -36,7 +35,7 @@
 // It imports no React and no reducer.
 
 import { cardTitleOf } from '../cardTitle';
-import { bottomFromHand, chooseSkill, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, shuffle, stagesOf } from '../effectSteps';
+import { bottomFromHand, chooseSkill, discardFromHand, download, draw, DownloadTest, drawUpTo, fromDiscardToDeck, EffectStage, EffectStep, shuffle, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
 
@@ -192,6 +191,16 @@ export const ORDER_MODELS: OrderModel[] = [
     text: 'Stop one of your personnel present to draw a card.',
     cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel present', present: true },
     steps: [draw(1)],
+  },
+  // "Order - Place this personnel on the bottom of her owner's deck and discard four cards from the top of your deck
+  // to take up to four cards from your discard pile and shuffle them into your deck." (#2015) The cost is paid first,
+  // so the four cards it discards may be taken.
+  {
+    title: 'Three of Nine Tactician Drone',
+    index: 0,
+    text: "Place this personnel on the bottom of her owner's deck and discard four cards from the top of your deck to take up to four cards from your discard pile and shuffle them into your deck.",
+    cost: [{ kind: 'placeThisOnBottom' }, { kind: 'discardTop', count: 4 }],
+    steps: [fromDiscardToDeck(4), shuffle()],
   },
 ];
 
