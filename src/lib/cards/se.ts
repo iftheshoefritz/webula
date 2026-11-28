@@ -10,6 +10,8 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, WHILE } from './modifierAbilities';
 
+const quadrant = (c: { row: any }) => rowQuadrant(c.row);
+
 export const SE: CardDefinition[] = [
   defineCard('Bareil Antos Esteemed Vedek', [
     // The "facing a dilemma" part is not modelled.
