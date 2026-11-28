@@ -10,13 +10,98 @@
 import { cardTitleOf } from '../cardTitle';
 import type { MissionModel } from '../missionModels';
 import { openerKindOf, type Ability, type CardDefinition, type Concern, type ConcernIndex, type OpenerKind, type Span, type TimingEvent } from './model';
+import { SET_60S } from './60s';
+import { ALPU } from './alpu';
+import { ATtS } from './atts';
+import { BG } from './bg';
+import { BoT } from './bot';
+import { CA } from './ca';
+import { CL } from './cl';
+import { DM } from './dm';
+import { EM } from './em';
+import { En } from './en';
+import { FBtS } from './fbts';
+import { FotE } from './fote';
+import { FT } from './ft';
+import { Ge } from './ge';
+import { HaD } from './had';
+import { ID } from './id';
+import { IMD } from './imd';
+import { In } from './in';
+import { LD } from './ld';
+import { MoT } from './mot';
+import { ND } from './nd';
+import { NE } from './ne';
+import { OD } from './od';
+import { Ph } from './ph';
+import { PP } from './pp';
+import { R2 } from './r2';
+import { RoF } from './rof';
+import { RTS } from './rts';
+import { SB } from './sb';
+import { SE } from './se';
+import { SOA } from './soa';
+import { SW } from './sw';
+import { Sym } from './sym';
+import { Tapestry } from './tapestry';
 import { TITW } from './titw';
+import { TM } from './tm';
+import { TSOP } from './tsop';
 import { TV } from './tv';
+import { US } from './us';
+import { VP } from './vp';
+import { WYLB } from './wylb';
+import { X } from './x';
+import { ZH } from './zh';
 
 export * from './model';
 
 /** The definition files, by the set code of the card data's `Set` column. */
-export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition[]>> = { TITW, TV };
+export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition[]>> = {
+  '60S': SET_60S,
+  ALPU,
+  ATtS,
+  BG,
+  BoT,
+  CA,
+  CL,
+  DM,
+  EM,
+  En,
+  FBtS,
+  FotE,
+  FT,
+  Ge,
+  HaD,
+  ID,
+  IMD,
+  In,
+  LD,
+  MoT,
+  ND,
+  NE,
+  OD,
+  Ph,
+  PP,
+  R2,
+  RoF,
+  RTS,
+  SB,
+  SE,
+  SOA,
+  SW,
+  Sym,
+  Tapestry,
+  TITW,
+  TM,
+  TSOP,
+  TV,
+  US,
+  VP,
+  WYLB,
+  X,
+  ZH,
+};
 
 const keyOf = (name: string): string => cardTitleOf(name).toLowerCase();
 
