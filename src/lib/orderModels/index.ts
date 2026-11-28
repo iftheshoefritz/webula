@@ -27,8 +27,7 @@
 // never itself a list.
 // An attempt ability's row (`src/lib/attemptAbilities/`) may carry a cost of this same type, paid the same way.
 // Next, for the orders still in the backlog: stop this card, destroy this card, lose points, return this card to
-// hand, the choice of one of several effects, and the rows whose cost is a list (Three of Nine Tactician Drone,
-// Krim).
+// hand, the choice of one of several effects, and Krim's cost of several parts.
 //
 // The condition is shown and never enforced. An order with a `limit` (#1834) is not offered again that turn once
 // used that many times.

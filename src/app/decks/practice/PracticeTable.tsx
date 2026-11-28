@@ -248,7 +248,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, OrderCard, orderCostCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, OrderCard, orderCostCandidates } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2522,9 +2522,10 @@ function PracticeDrawContent() {
   const isDissidentFixture = fixture === 'dissident';
   // `?fixture=orders` (#1866) deals the piles table with three events with an order in the core, Damar and a [Fer]
   // personnel in the crew at Bilana System, and a [Car] ship at the end of the hand, and Renewal Scroll in the
-  // core with Kira Nerys The Intendant in the discard pile, and Foresight in the core with Seven of Nine Efficient
-  // Analyst and a [Bor] personnel in the crew (#2017, `PRACTICE_ORDERS_TSV`). After "Go to orders" the core cards,
-  // Damar and Seven in the crew panel show the "Order" badge.
+  // core with Kira Nerys The Intendant in the discard pile, Foresight in the core with Seven of Nine Efficient
+  // Analyst and a [Bor] personnel in the crew (#2017), and Three of Nine Tactician Drone (#2015) at the end of that
+  // crew (`PRACTICE_ORDERS_TSV`). After "Go to orders" the core cards, Damar, Seven and Three of Nine in the crew
+  // panel show the "Order" badge.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3090,6 +3091,9 @@ function PracticeDrawContent() {
         const card = chooseSkillCardOf(table, sourceId);
         return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step), onChoose: (skill) => send({ skill }) };
       }
+      case 'fromDiscardToDeck':
+        // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
+        return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
       case 'exchange':
         return {
           step: 'exchange',

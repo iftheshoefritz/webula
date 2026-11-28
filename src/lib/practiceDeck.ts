@@ -333,11 +333,14 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tKira Nerys The Intendant
 1\tForesight
 1\tSeven of Nine Efficient Analyst
-1\tAnnexation Drone`;
+1\tAnnexation Drone
+1\tThree of Nine Tactician Drone`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
+// Three of Nine Tactician Drone (#2015) ends the crew: her order places her on the bottom of the draw deck, discards
+// its top four, and offers those four and Kira Nerys to shuffle back into the deck.
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
-export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone'];
+export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone', 'Three of Nine Tactician Drone'];
 export const PRACTICE_ORDERS_HAND = ['Galor'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three
 // [Bor] personnel, at the end of the hand, and Rule of Acquisition #6, which forbids a spend of counters to draw, at
