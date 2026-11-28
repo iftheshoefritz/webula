@@ -89,6 +89,9 @@ export type ResolveStep =
       testText?: string;
       onApply: (take: string[], bottom: string[]) => void;
     }
+  // An examine that takes no card and puts the `examined` cards back (#2017): all on top in the player's order
+  // (`'topOrdered'`), or each to the top or the bottom (`'topOrBottom'`). `top` starts with the very top card.
+  | { step: 'examineReplace'; examined: CardInstance[]; rest: 'topOrdered' | 'topOrBottom'; onApply: (top: string[], bottom: string[]) => void }
   // The download into hand of a played card (#1810): the `cards` of the draw deck that pass the model's test
   // (`testText`), of which the player downloads 1 to `max`.
   // A download to a place (#1811) adds `placeText`, where the card goes, and for a place aboard a ship the `ships`
@@ -332,9 +335,22 @@ function DrawStep({ step }: { step: Extract<ResolveStep, { step: 'draw' }> }) {
 
 // The order of the cards for the bottom of the draw deck (#1739), with buttons that move one earlier or later:
 // the first goes nearest the top, the last to the very bottom. The examine of a played card (#1809) shares it.
-function BottomOrder({ ids, nameOf, onShift }: { ids: string[]; nameOf: (id: string) => string; onShift: (from: number, to: number) => void }) {
+// An examine that puts cards back on top (#2017) gives its own `footer` and `testId`.
+function BottomOrder({
+  ids,
+  nameOf,
+  onShift,
+  footer = 'The last goes to the very bottom.',
+  testId = 'resolve-order',
+}: {
+  ids: string[];
+  nameOf: (id: string) => string;
+  onShift: (from: number, to: number) => void;
+  footer?: string;
+  testId?: string;
+}) {
   return (
-    <ol data-testid="resolve-order" className="flex flex-col gap-1 overflow-y-auto text-xs text-text-primary">
+    <ol data-testid={testId} className="flex flex-col gap-1 overflow-y-auto text-xs text-text-primary">
       {ids.map((id, i) => (
         <li key={id} data-testid="resolve-order-card" data-card-choice={id} className="flex items-center gap-1">
           <span className="w-4 shrink-0 text-text-muted">{i + 1}.</span>
@@ -361,7 +377,7 @@ function BottomOrder({ ids, nameOf, onShift }: { ids: string[]; nameOf: (id: str
           </button>
         </li>
       ))}
-      <li className="text-[11px] text-text-muted">The last goes to the very bottom.</li>
+      <li className="text-[11px] text-text-muted">{footer}</li>
     </ol>
   );
 }
@@ -789,6 +805,56 @@ function ExamineTakeStep({ step }: { step: Extract<ResolveStep, { step: 'examine
   );
 }
 
+// The examine that puts the cards back (#2017): the examined cards as a row, the order for the top, and for
+// `'topOrBottom'` the order for the bottom. A tap on a card puts it on the very top for `'topOrdered'`, and moves it
+// between the top and the bottom for `'topOrBottom'`. Every card starts on top, in the order of the deck.
+function ExamineReplaceStep({ step }: { step: Extract<ResolveStep, { step: 'examineReplace' }> }) {
+  const examinedIds = step.examined.map((c) => c.id);
+  const byId = new Map(step.examined.map((c) => [c.id, c]));
+  const [order, setOrder] = useState<string[]>(examinedIds);
+  const [bottomIds, setBottomIds] = useState<string[]>([]);
+  const known = [...order, ...examinedIds.filter((id) => !order.includes(id))].filter((id) => byId.has(id));
+  const bottom = bottomIds.filter((id) => byId.has(id));
+  const top = known.filter((id) => !bottom.includes(id));
+  const toggle = (id: string) => {
+    if (step.rest === 'topOrdered') setOrder([id, ...known.filter((i) => i !== id)]);
+    else if (bottom.includes(id)) setBottomIds(bottom.filter((i) => i !== id));
+    else setBottomIds([...bottom, id]);
+  };
+  const shiftTop = (from: number, to: number) => setOrder([...arrayMove(top, from, to), ...bottom]);
+  const shiftBottom = (from: number, to: number) => setBottomIds(arrayMove(bottom, from, to));
+  const name = (id: string) => cardDisplayName(byId.get(id)!.card);
+  const n = step.examined.length;
+  const what = n === 1 ? 'card' : `${n} cards`;
+  const task = step.rest === 'topOrdered' ? 'put them back on top in any order' : n === 1 ? 'place it on the top or the bottom' : 'place each on the top or the bottom';
+  const label = [top.length ? `Put ${top.length} back on top` : '', bottom.length ? `${top.length ? 'place' : 'Place'} ${bottom.length} on bottom` : '']
+    .filter(Boolean)
+    .join(', ');
+  return (
+    <div data-testid="resolve-step-examine-replace" className="flex min-h-0 min-w-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">{n === 0 ? 'Your draw deck is empty: nothing to examine.' : `The top ${what} of your draw deck: ${task}`}</p>
+      <div data-testid="resolve-examined" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+        {step.examined.map((c) => (
+          <HandOption
+            key={c.id}
+            instance={c}
+            testId="resolve-examine-card"
+            order={bottom.includes(c.id) ? bottom.indexOf(c.id) : null}
+            badge={false}
+            pickedLabel="to the bottom"
+            onToggle={() => toggle(c.id)}
+          />
+        ))}
+      </div>
+      {top.length > 0 && <BottomOrder testId="resolve-order-top" ids={top} nameOf={name} onShift={shiftTop} footer="The first goes on top." />}
+      {bottom.length > 0 && <BottomOrder ids={bottom} nameOf={name} onShift={shiftBottom} />}
+      <button type="button" data-testid="resolve-examine-apply" className="btn-primary w-full text-sm leading-tight" onClick={() => step.onApply(top, bottom)}>
+        {label || 'Done'}
+      </button>
+    </div>
+  );
+}
+
 // The download of a played card (#1810): the list of `DownloadChoicePanel` (#1762), the matching cards of the
 // draw deck, at most `max` on, and one button that downloads them. With no match it says so and shows no
 // button: Skip ends the effect. Its picks are its own state, so a new subject, which remounts it, starts with none.
@@ -962,6 +1028,8 @@ export function ResolvingPanel({
               <ChooseSkillStep key={`choose-skill-${instance.id}`} step={step} />
             ) : step.step === 'examineTake' ? (
               <ExamineTakeStep key={`examine-${instance.id}`} step={step} />
+            ) : step.step === 'examineReplace' ? (
+              <ExamineReplaceStep key={`examine-replace-${instance.id}`} step={step} />
             ) : step.step === 'downloadCards' ? (
               <DownloadCardsStep key={`download-cards-${instance.id}`} step={step} />
             ) : step.step === 'discardFromHand' ? (
