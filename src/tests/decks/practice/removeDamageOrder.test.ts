@@ -90,6 +90,9 @@ describe('a Damage card (#2019)', () => {
     expect(isDamageCard(BOOST.card)).toBe(false);
     expect(isDamageCard({ gametext: 'Order - discard a card from hand to remove a Damage card from that ship.' })).toBe(false);
     expect(isDamageCard(undefined)).toBe(false);
+    // The loaded card data is lowercase (useDataFetching).
+    expect(isDamageCard({ gametext: 'damage - this ship is attributes -2.' })).toBe(true);
+    expect(isDamageCard({ gametext: 'order - discard a card from hand to remove a damage card from that ship.' })).toBe(false);
   });
 
   it("offers only the Damage cards on the ship the source is aboard", () => {

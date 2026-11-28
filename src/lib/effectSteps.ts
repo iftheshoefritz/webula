@@ -325,9 +325,10 @@ export const kill = (upTo: number, testText: string, test: DownloadTest[]): Kill
  * Whether a card is a Damage card (#2019): its game text holds a "Damage - " clause. The card data gives no Damage
  * keyword. Rulebook v4, Other Important Rules › Damage (p. 14): "Some cards … instruct you to place them on an
  * opponent's ship, then use the word **Damage** before describing the effects they have on that ship." A card that
- * only names Damage cards ("remove a Damage card") is not one.
+ * only names Damage cards ("remove a Damage card") is not one. The loaded card data is lowercase, so the test
+ * ignores case.
  */
-export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean => /\bDamage\s*-\s/.test(String(card?.gametext ?? ''));
+export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean => /\bDamage\s*-\s/i.test(String(card?.gametext ?? ''));
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>
