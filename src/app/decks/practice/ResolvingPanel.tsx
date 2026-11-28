@@ -967,7 +967,7 @@ export function ResolvingPanel({
             ) : step.step === 'discardFromHand' ? (
               <DiscardFromHandStep key={`discard-${instance.id}`} step={step} />
             ) : step.step === 'orderCost' ? (
-              <OrderCostStep key={`order-cost-${instance.id}`} step={step} />
+              <OrderCostStep key={`order-cost-${instance.id}-${step.task}`} step={step} />
             ) : step.step === 'draw' ? (
               <DrawStep key={`draw-${instance.id}`} step={step} />
             ) : step.step === 'discardDraw' ? (
