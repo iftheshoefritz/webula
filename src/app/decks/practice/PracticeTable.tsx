@@ -246,7 +246,7 @@ import {
 import { endOfTurnTriggerSetUp, pendingTriggersOf } from './triggers';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
-import { costNeedsPick, costPickCount, OrderCost } from '../../../lib/orderModels';
+import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
 import { chooseSkillCardOf, chooseSkillOptions, costCandidates, OrderCard, orderCostCandidates } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
@@ -2969,12 +2969,13 @@ function PracticeDrawContent() {
   // The orders the table offers (#1866), and the one whose cost the player is choosing, page state: an order whose
   // cost takes a pick (a discard, a stop, a card present) shows that pick in the panel before it is used.
   const availableOrders = availableOrdersOf(game);
-  const [orderChoice, setOrderChoice] = useState<{ id: string; index: number } | null>(null);
+  // A cost of several parts (#2012) shows one pick per part that takes one, in order: `picks` holds those made.
+  const [orderChoice, setOrderChoice] = useState<{ id: string; index: number; picks: string[][] } | null>(null);
   const choosingOrder = orderChoice
     ? (availableOrders.find((o) => o.instance.id === orderChoice.id && o.model.index === orderChoice.index) ?? null)
     : null;
   const startOrder = (o: OrderCard) => {
-    if (costNeedsPick(o.model.cost)) setOrderChoice({ id: o.instance.id, index: o.model.index });
+    if (costNeedsPick(o.model.cost)) setOrderChoice({ id: o.instance.id, index: o.model.index, picks: [] });
     else dispatch({ type: 'useOrder', id: o.instance.id, order: o.model.index });
   };
   const [prevResolvingId, setPrevResolvingId] = useState(resolvingId);
@@ -3173,24 +3174,30 @@ function PracticeDrawContent() {
   const orderStep: ResolveStep | undefined = pendingOrder ? stageView(pendingOrder.stage, null, pendingOrder.id) : undefined;
   // The stage of the trigger in progress (#1904), each amending the trigger's entry.
   const triggerStep: ResolveStep | undefined = pendingTrigger ? stageView(pendingTrigger.stage, null) : undefined;
-  const orderCostStep: ResolveStep | undefined = choosingOrder
-    ? {
-        step: 'orderCost',
-        ...orderCostWords(choosingOrder.model.cost),
-        count: costPickCount(choosingOrder.model.cost),
-        cards: orderCostCandidates(table, choosingOrder),
-        onPay: (ids) => {
-          setOrderChoice(null);
-          dispatch({ type: 'useOrder', id: choosingOrder.instance.id, order: choosingOrder.model.index, ids });
-        },
-      }
-    : undefined;
+  const orderCostPart = choosingOrder && orderChoice ? pickPartsOf(choosingOrder.model.cost)[orderChoice.picks.length] : undefined;
+  const orderCostStep: ResolveStep | undefined =
+    choosingOrder && orderChoice && orderCostPart
+      ? {
+          step: 'orderCost',
+          ...orderCostWords(orderCostPart),
+          count: costPickCount(orderCostPart),
+          cards: withoutPicked(orderCostCandidates(table, choosingOrder, orderCostPart), orderChoice.picks),
+          onPay: (ids) => {
+            const picks = [...orderChoice.picks, ids];
+            if (picks.length < pickPartsOf(choosingOrder.model.cost).length) return setOrderChoice({ ...orderChoice, picks });
+            setOrderChoice(null);
+            dispatch({ type: 'useOrder', id: choosingOrder.instance.id, order: choosingOrder.model.index, ...(picks.length === 1 ? { ids } : { picks }) });
+          },
+        }
+      : undefined;
   // The attempt abilities of the table (#1835). A "while facing a dilemma" one (#1959, Security Drills) is offered on
   // the revealed dilemma, not on the strip: one pick per personnel, and per skill it has for a `gainSkill` step. A
   // pick whose cost takes a card shows that pick in the panel first, as an order's does; page state, not saved.
   const abilityOffers = attemptAbilitiesOf(game);
   type AbilityUse = { id: string; index: number; targetId: string; skill?: string };
   const [abilityChoice, setAbilityChoice] = useState<AbilityUse | null>(null);
+  // The picks made of an ability's cost of several parts (#2012), as an order's.
+  const [abilityPicks, setAbilityPicks] = useState<string[][]>([]);
   const offerOf = (use: AbilityUse): AttemptAbilityOffer | undefined =>
     abilityOffers.find(
       (o) =>
@@ -3203,19 +3210,26 @@ function PracticeDrawContent() {
   const choosingAbilityInstance = choosingAbility ? findInstanceAnywhere(table, choosingAbility.id)?.instance : undefined;
   const dispatchAbility = (use: AbilityUse) => dispatch({ type: 'useAttemptAbility', ...use });
   const startAbility = (o: AttemptAbilityOffer, use: AbilityUse) => {
-    if (o.ability.cost && costNeedsPick(o.ability.cost)) setAbilityChoice(use);
-    else dispatchAbility(use);
+    if (o.ability.cost && costNeedsPick(o.ability.cost)) {
+      setAbilityChoice(use);
+      setAbilityPicks([]);
+    } else dispatchAbility(use);
   };
+  const abilityCost = choosingAbility?.ability.cost;
+  const abilityCostPart = abilityCost ? pickPartsOf(abilityCost)[abilityPicks.length] : undefined;
   const abilityCostStep: ResolveStep | undefined =
-    abilityChoice && choosingAbility?.ability.cost
+    abilityChoice && choosingAbility && abilityCost && abilityCostPart
       ? {
           step: 'orderCost',
-          ...orderCostWords(choosingAbility.ability.cost),
-          count: costPickCount(choosingAbility.ability.cost),
-          cards: costCandidates(table, choosingAbility.ability.cost, choosingAbility.id, attemptingGroupOf(table)?.cards),
+          ...orderCostWords(abilityCostPart),
+          count: costPickCount(abilityCostPart),
+          cards: withoutPicked(costCandidates(table, abilityCostPart, choosingAbility.id, attemptingGroupOf(table)?.cards), abilityPicks),
           onPay: (ids) => {
+            const picks = [...abilityPicks, ids];
+            if (picks.length < pickPartsOf(abilityCost).length) return setAbilityPicks(picks);
             setAbilityChoice(null);
-            dispatch({ type: 'useAttemptAbility', ...abilityChoice, ids });
+            setAbilityPicks([]);
+            dispatch({ type: 'useAttemptAbility', ...abilityChoice, ...(picks.length === 1 ? { ids } : { picks }) });
           },
         }
       : undefined;
@@ -6255,8 +6269,15 @@ export default function PracticeTable() {
   );
 }
 
-// The words of the pick of an order's cost (#1866): the task and the button.
-function orderCostWords(cost: OrderCost): { task: string; action: string } {
+// The cards a later part of a cost of several parts may pick (#2012): never one an earlier part picked. The reducer
+// reads each part's candidates on the table the earlier parts left.
+function withoutPicked(cards: CardInstance[], picks: string[][]): CardInstance[] {
+  const picked = new Set(picks.flat());
+  return cards.filter((c) => !picked.has(c.id));
+}
+
+// The words of the pick of a part of an order's cost (#1866): the task and the button.
+function orderCostWords(cost: OrderCostPart): { task: string; action: string } {
   if (cost.kind === 'discardFromHand') return { task: `Discard ${cost.count === 1 ? cost.text : `${cost.count} × ${cost.text}`} from your hand`, action: 'Discard' };
   if (cost.kind === 'stopPersonnel') return { task: `Stop ${cost.text}`, action: 'Stop' };
   if (cost.kind === 'placePresentOnBottom') return { task: `Place ${cost.text} on the bottom of your draw deck`, action: 'Place on bottom' };
