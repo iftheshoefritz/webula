@@ -22,6 +22,9 @@
 // - `discardTop`: the top N cards of the draw deck to the discard pile, top first, with no pick, "discard four cards
 //   from the top of your deck" (#2012). It cannot be paid with fewer than N cards in the draw deck: "You cannot play
 //   these cards unless you pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8).
+// - `discardFromHandChoice`: one of several `discardFromHand` options, each with its own count, test and text,
+//   "Discard three non-personnel cards (or two [TN] cards) from hand" (#2016). The player chooses the option, then the
+//   cards; an option the hand cannot pay is not offered, and a pick must be all of the chosen option's.
 // A cost may also be a list of these parts (#2012), "Place this personnel on the bottom of her owner's deck and
 // discard four cards from the top of your deck": they are paid in their order, as one payment and one undo, each on
 // the table the parts before it left, so a later part never takes a card an earlier one moved. Each part that takes
@@ -39,13 +42,21 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import { bottomFromHand, chooseSkill, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, shuffle, stagesOf } from '../effectSteps';
+import { bottomFromHand, chooseSkill, destroyEvent, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, shuffle, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
+
+/** One option of a `discardFromHandChoice` part (#2016): `count` cards of the hand that pass `test`, "two [TN] cards". */
+export interface DiscardOption {
+  count: number;
+  test?: DownloadTest[];
+  text: string;
+}
 
 export type OrderCostPart =
   | { kind: 'none' }
   | { kind: 'discardFromHand'; count: number; test?: DownloadTest[]; text: string }
+  | { kind: 'discardFromHandChoice'; options: DiscardOption[] }
   | { kind: 'stopPersonnel'; test: DownloadTest[]; text: string; present?: true }
   | { kind: 'placeThisOnBottom' }
   | { kind: 'destroyThis' }
@@ -218,6 +229,22 @@ export const ORDER_MODELS: OrderModel[] = [
     cost: { kind: 'destroyThis' },
     steps: [removeDilemmaFromGame()],
   },
+  // "Order - Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event." (#2016) A hand
+  // holds no dilemma or mission, so the non-personnel cards are its ships, equipment, events and interrupts. His
+  // "when you play" clause is not modelled.
+  {
+    title: 'Dukat Cardassian Representative',
+    index: 0,
+    text: 'Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event.',
+    cost: {
+      kind: 'discardFromHandChoice',
+      options: [
+        { count: 3, test: [{ types: ['ship', 'equipment', 'event', 'interrupt'] }], text: 'three non-personnel cards' },
+        { count: 2, test: [{ icons: ['[tn]'] }], text: 'two [TN] cards' },
+      ],
+    },
+    steps: [destroyEvent()],
+  },
   // The definitions' rows (#1997). Read by title in `index` order, which `defineCard` numbers; `availableOrdersOf`
   // orders by the cards on the table: order across titles does not matter.
   ...indexOf('order'),
@@ -241,6 +268,7 @@ export const orderStagesOf = (model: OrderModel): EffectStage[] => stagesOf(mode
 /** Whether the part asks the player for cards: a discard, a personnel to stop, a card present to place. */
 export const partNeedsPick = (part: OrderCostPart): boolean =>
   part.kind === 'discardFromHand' ||
+  part.kind === 'discardFromHandChoice' ||
   part.kind === 'stopPersonnel' ||
   part.kind === 'placePresentOnBottom' ||
   part.kind === 'placeFromDiscardOnThis' ||
@@ -252,5 +280,15 @@ export const pickPartsOf = (cost: OrderCost): OrderCostPart[] => costPartsOf(cos
 /** Whether the cost asks the player for cards: whether any of its parts does. */
 export const costNeedsPick = (cost: OrderCost): boolean => pickPartsOf(cost).length > 0;
 
-/** How many cards the part's pick takes. */
-export const costPickCount = (part: OrderCostPart): number => (part.kind === 'discardFromHand' ? part.count : partNeedsPick(part) ? 1 : 0);
+/** The options of a part (#2016): a `discardFromHandChoice` part's, none for any other part. */
+export const costOptionsOf = (part: OrderCostPart): DiscardOption[] => (part.kind === 'discardFromHandChoice' ? part.options : []);
+
+/** How many cards the part's pick takes; for a part with options, the option `option`'s count, 0 with none chosen. */
+export const costPickCount = (part: OrderCostPart, option?: number): number =>
+  part.kind === 'discardFromHand'
+    ? part.count
+    : part.kind === 'discardFromHandChoice'
+      ? (option === undefined ? undefined : part.options[option])?.count ?? 0
+      : partNeedsPick(part)
+        ? 1
+        : 0;

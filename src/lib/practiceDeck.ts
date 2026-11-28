@@ -335,15 +335,28 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1	Seven of Nine Efficient Analyst
 1	Annexation Drone
 1	Borg Nanoprobes
-1	Limited Welcome`;
+1	Limited Welcome
+1	Dukat Cardassian Representative
+1	Leeta Rebel Supporter
+1	Modern Galor`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 // Borg Nanoprobes (#2013), an equipment, ends the crew, and Limited Welcome, a dilemma with no card on it, ends the core:
 // the order destroys the equipment and removes the dilemma from the game.
-export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone', 'Borg Nanoprobes'];
+// Dukat Cardassian Representative (#2016) follows it, with Leeta Rebel Supporter, a [TN] personnel, and Modern Galor, a
+// [TN] ship, at the end of the hand: his order's [TN] option takes those two, and its non-personnel option every ship,
+// event, interrupt and equipment of the hand but not Leeta. The events of the core are the events it may destroy.
+export const PRACTICE_ORDERS_CREW = [
+  'Damar Ambitious Glinn',
+  'Quark Resistance Informant',
+  'Seven of Nine Efficient Analyst',
+  'Annexation Drone',
+  'Borg Nanoprobes',
+  'Dukat Cardassian Representative',
+];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
-export const PRACTICE_ORDERS_HAND = ['Galor'];
+export const PRACTICE_ORDERS_HAND = ['Galor', 'Leeta Rebel Supporter', 'Modern Galor'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three
 // [Bor] personnel, at the end of the hand, and Rule of Acquisition #6, which forbids a spend of counters to draw, at
 // the end of the core. Anij Guiding Light (#1917), who "may (and must) play to {Ba'ku Planet}", follows Particle 010 at
