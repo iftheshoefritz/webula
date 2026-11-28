@@ -1,6 +1,7 @@
 import posthog from 'posthog-js'
 import { CardDef, DeckList } from "../../types"
 import { cardTitleOf } from "../../lib/cardTitle"
+import { stripVersionSuffix, versionSuffixOf } from "../../lib/cardCount"
 
 export const numericCount = (withPotentialCount?: {count?: number}): number => ( withPotentialCount?.count ?? 0 )
 
@@ -92,10 +93,24 @@ const LACKEY_PILE_HEADERS: Record<string, DeckPile> = {
   'missions:': 'mission',
 }
 
+// The row of another printing of `name`'s card, for a deck line whose own printing `data` lacks.
+const samePrintingFallback = (name: string, data: Array<any>) => {
+  const base = stripVersionSuffix(name).toLowerCase()
+  if (!base) return undefined
+  const matches = data.filter((row) => typeof row.originalName === 'string'
+    && stripVersionSuffix(row.originalName).toLowerCase() === base)
+  return matches.find((row) => versionSuffixOf(row.originalName) === '') ?? matches[0]
+}
+
 // The deck of the Lackey lines, and the cards it dropped because `data` has no card of that name
 // (#1616): `missing` is the sum of the quantities of the card lines not found, and `missingByPile`
 // splits it by the pile header the line sits under, so a load of some piles counts only theirs.
 // The pile headers and blank lines are no card lines, so they never count.
+// A line matches the row of its exact `originalName` first, so a printing the user chose loads as
+// that printing. When no row has it, the line falls back to a row of the same card (#1994): one
+// whose name less its version suffix (`stripVersionSuffix`) is the line's, case-insensitively, the
+// base printing (no suffix) first, else the first in data order. Such a line is found, not missing.
+// Two lines that land on one row add their counts.
 export const parsedDeckWithMissing = (lines: Array<string>, data: Array<any>, report = true) => {
   const deck = {}
   let missing = 0
@@ -106,10 +121,12 @@ export const parsedDeckWithMissing = (lines: Array<string>, data: Array<any>, re
     const headerPile = LACKEY_PILE_HEADERS[(qty ?? '').toLowerCase()]
     if (headerPile && !uploadCardName) header = headerPile
     const found = data.find((row: CardDef) =>  row.originalName === uploadCardName)
+      ?? (uploadCardName ? samePrintingFallback(uploadCardName, data) : undefined)
     if (found) {
-      const card = { ...found, count: parseInt(qty), pile: cardPileFor(found) };
+      const count = parseInt(qty) + (deck[found.collectorsinfo]?.count ?? 0)
+      const card = { ...found, count, pile: cardPileFor(found) };
       deck[card.collectorsinfo] = {
-        count: parseInt(qty),
+        count,
         row: card
       }
     } else {

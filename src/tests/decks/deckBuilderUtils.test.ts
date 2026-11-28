@@ -1,5 +1,6 @@
 import { aboveMinimumCount, belowMaximumCount, buildBulkImportPayloads, cardPileFor, deckFromTsv, deckFromTsvWithMissing, decrementedRow, extractDrawDeck, extractMissions, findExisting, findExistingOrUseRow, incrementedRow, isDeckEmpty, mergeDeckPiles, missingCardsMessage, missingInPiles, numericCount, titleCountFor, titleLimitMessage, titlesOverLimit, titlesOverLimitMessage, parsedDeck, shuffleArray, withCurrentPiles } from '../../app/decks/deckBuilderUtils';
 import { CardDef } from '../../types';
+import posthog from 'posthog-js';
 
 describe('constructing a deck object based on TSV text and a list of all card data', () => {
   it('creates a deck from TSV with correct piles and counts', () => {
@@ -65,6 +66,49 @@ describe('the cards a load drops (#1616)', () => {
   it('words the warning for one card and for more', () => {
     expect(missingCardsMessage(1)).toBe('1 card in this deck was not found')
     expect(missingCardsMessage(3)).toBe('3 cards in this deck were not found')
+  })
+})
+
+describe('a line whose printing the data lacks falls back to the same card (#1994)', () => {
+  // Invented names only.
+  const foo = {collectorsinfo: '9C001', originalName: 'Foo', type: 'event'}
+  const fooVP = {collectorsinfo: '9C002', originalName: 'Foo *VP', type: 'event'}
+  const fooPromo = {collectorsinfo: '9C003', originalName: 'Foo (Promo)', type: 'event'}
+
+  afterEach(() => jest.restoreAllMocks())
+
+  it('loads the exact printing first', () => {
+    const parsed = deckFromTsvWithMissing('Deck:\n1\tFoo *VP', [fooVP, foo])
+    expect(Object.keys(parsed.deck)).toEqual(['9C002'])
+    expect(parsed.missing).toBe(0)
+  })
+
+  it('loads the base printing for a missing printing, and does not count it missing', () => {
+    const capture = jest.spyOn(posthog, 'capture').mockImplementation(() => undefined)
+    const parsed = deckFromTsvWithMissing('Deck:\n2\tFoo *A', [fooVP, foo, fooPromo])
+    expect(parsed.deck['9C001'].count).toBe(2)
+    expect(parsed.deck['9C001'].row.originalName).toBe('Foo')
+    expect(parsed.missing).toBe(0)
+    expect(parsed.missingByPile).toEqual({})
+    expect(capture).not.toHaveBeenCalledWith('deckBuilder.handleFileLoad.unknownCard', {card: 'Foo *A'})
+  })
+
+  it('takes the first printing in data order when there is no base printing', () => {
+    const parsed = deckFromTsvWithMissing('Deck:\n1\tFoo *A', [fooVP, fooPromo])
+    expect(Object.keys(parsed.deck)).toEqual(['9C002'])
+  })
+
+  it('adds the counts of two lines that land on one row', () => {
+    const parsed = deckFromTsvWithMissing('Deck:\n1\tFoo\n2\tFoo *A', [foo, fooVP])
+    expect(parsed.deck['9C001'].count).toBe(3)
+    expect(parsed.deck['9C001'].row.count).toBe(3)
+  })
+
+  it('still counts a line whose base name matches no row', () => {
+    const parsed = deckFromTsvWithMissing('Deck:\n2\tBar *A', [foo, fooVP])
+    expect(parsed.deck).toEqual({})
+    expect(parsed.missing).toBe(2)
+    expect(parsed.missingByPile).toEqual({ drawDeck: 2 })
   })
 })
 
