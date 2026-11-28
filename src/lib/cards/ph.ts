@@ -1,0 +1,53 @@
+// The card definitions of Ph, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
+
+import { attributes, completedCount, incompleteNonHeadquarters, rowAt, vidiian, when } from '../modifiers/builders';
+import { each } from '../modifiers/model';
+import { hasAffiliation, isPersonnel } from '../modifiers/words';
+import { defineCard, type CardDefinition } from './model';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+
+const VIDIIAN_SHIP = 'This ship is Range -1 and Weapons +1 for each completed mission you command.';
+
+export const Ph: CardDefinition[] = [
+  defineCard('Bridon', [
+    // Bridon, [Vid], is +1 himself.
+    modifier(
+      'While you do not command a completed mission, each of your [Vid] personnel present is attributes +1.',
+      WHILE,
+      rowAt('group', 'group', attributes(when(({ view, target }) => isPersonnel(target) && hasAffiliation(target, 'vidiian') && completedCount(view) === 0, 1)))
+    ),
+  ]),
+  defineCard('Drenol', [
+    modifier(
+      'This personnel is Cunning +1 and Strength +1 for each incomplete non-headquarters mission you command.',
+      ALWAYS,
+      rowAt('self', 'self', each(['cunning', 'strength'], ({ view }) => incompleteNonHeadquarters(view)))
+    ),
+  ]),
+  defineCard('Motura Eminent Sculptor', [
+    modifier(
+      'While you command fewer than two completed missions, this personnel is attributes +1.',
+      WHILE,
+      rowAt('self', 'self', attributes(when(({ view }) => completedCount(view) < 2, 1)))
+    ),
+  ]),
+  defineCard('Nirata', [
+    // Read as Drenol.
+    modifier(
+      'This personnel is Integrity +1 and Cunning +1 for each incomplete non-headquarters mission you command.',
+      ALWAYS,
+      rowAt('self', 'self', each(['integrity', 'cunning'], ({ view }) => incompleteNonHeadquarters(view)))
+    ),
+  ]),
+  defineCard('Vidiian Cruiser', [modifier(VIDIIAN_SHIP, ALWAYS, rowAt('self', 'self', vidiian))]),
+  defineCard('Vidiian Interceptor', [modifier(VIDIIAN_SHIP, ALWAYS, rowAt('self', 'self', vidiian))]),
+  defineCard('Redemption Medical Vessel', [
+    // The clause on an opponent's cards is not modelled.
+    modifier(
+      'When this ship is about to move between two missions, those missions are considered to be in the same quadrant and cards an opponent owns cannot increase their span total.',
+      ABOUT_TO_MOVE,
+      rowAt('moveShip', 'move', { quadrantWaiver: () => true })
+    ),
+  ]),
+  defineCard('Face Off', [mustCommand('event', 3, '[Vid]')]),
+];

@@ -21,7 +21,7 @@ import type { CostModel } from '../../lib/costModels/model';
 import { COST_REGISTRY, costModelOf, costRegistryOf } from '../../lib/costModels/registry';
 import { MISSION_MODELS } from '../../lib/missionModels';
 import { MODIFIER_ROWS, modifierRowsOf, row, type ModifierRow } from '../../lib/modifiers';
-import { mustCommandPersonnel } from '../../lib/modifiers/titles/permissions';
+import { mustCommandPersonnel } from '../../lib/modifiers/builders';
 import { bottomFromHand } from '../../lib/effectSteps';
 import { ORDER_MODELS, orderModelsOf, type OrderModel } from '../../lib/orderModels';
 import { costPlayOf } from '../../lib/playCost';
@@ -65,7 +65,8 @@ const COST_ARGS = TABLES.flatMap((t) => {
 describe('the registries hold the same rows after the Defiant moved (#1997)', () => {
   it('the modifier rows: its permission, written the old way', () => {
     const old: ModifierRow = row(DEFIANT, 'played', 'play', { play: 'forbid' }, { condition: mustCommandPersonnel(4, '[AU][SF]') });
-    expectSameRegistry([...handWritten(MODIFIER_ROWS, indexOf('modifier')), old], MODIFIER_ROWS, {
+    // Every modifier row is in the definitions since #2000 (`modifierDefinitions.test.ts`): the others stand as they are.
+    expectSameRegistry([...MODIFIER_ROWS.filter((r) => r.title !== DEFIANT), old], MODIFIER_ROWS, {
       args: VIEW_ARGS,
       orderFree: 'the permission is read on the play of its own card alone (`forbiddenBy`)',
     });
