@@ -51,7 +51,7 @@ import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, costCandidates, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf } from './orders';
+import { chooseSkillOptions, costCandidates, destroyEventCandidates, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -147,7 +147,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'removeDamage' | 'remove';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'removeDamage' | 'destroy' | 'remove';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -186,6 +186,8 @@ export type EffectStepRecord = EffectStepTail &
     // dilemma) the bottom of the dilemma pile. With no card, the step had no effect: no Damage card on `ship`, or,
     // with no `ship` either, the order's card was not aboard a ship.
     | { step: 'removeDamage'; card?: string; ship?: string; to?: 'discard' | 'dilemmaPile' }
+    // The event a `destroyEvent` step destroyed (#2014), by name; none when no event was in play.
+    | { step: 'destroy'; cards: string[] }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
     | { step: EffectRecordStepName; skipped: true }
@@ -2763,6 +2765,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
       ? 'bottom'
       : step.kind === 'chooseSkill'
         ? 'choose'
+        : step.kind === 'destroyEvent'
+          ? 'destroy'
         : step.kind === 'removeDilemma'
           ? 'remove'
           : step.kind;
@@ -2965,6 +2969,24 @@ function runStage(
       if (next === table) return null;
       table = next;
       record = { step: 'removeDamage', card: cardName(start, card.id), ...shipName, to: dilemma ? 'dilemmaPile' : 'discard' };
+      continue;
+    }
+    if (step.kind === 'destroyEvent') {
+      // "Destroy an event." (#2014): one event in play to the discard pile, the cards placed on it with it. With no
+      // event in play the stage takes no pick and destroys nothing.
+      if (!Array.isArray(input.ids)) return null;
+      const candidates = destroyEventCandidates(table);
+      if (!candidates.length) {
+        if (input.ids.length) return null;
+        record = { step: 'destroy', cards: [] };
+        continue;
+      }
+      const [id] = input.ids;
+      if (input.ids.length !== 1 || !candidates.some((c) => c.id === id)) return null;
+      const next = tableReducer(table, { type: 'move', id, to: 'discard' });
+      if (next === table) return null;
+      table = next;
+      record = { step: 'destroy', cards: [cardName(start, id)] };
       continue;
     }
     if (step.kind === 'removeDilemma') {
@@ -3173,7 +3195,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'removeDamage', 'remove']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'removeDamage', 'destroy', 'remove']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3268,6 +3290,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         if (s.card)
           return [`removed ${s.card} from ${s.ship} to ${s.to === 'dilemmaPile' ? 'the bottom of the dilemma pile' : 'the discard pile'}`];
         return [s.ship ? `found no Damage card on ${s.ship}` : 'removed no Damage card (not aboard a ship)'];
+      case 'destroy':
+        return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'remove':
         return [`removed ${s.removed} from the game`];
     }

@@ -250,7 +250,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, OrderCard, orderCostCandidates, removableDilemmasOf, removeDamageCandidates, shipAboardOf } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf, removeDamageCandidates, shipAboardOf } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -3101,6 +3101,9 @@ function PracticeDrawContent() {
         const ship = shipAboardOf(table, sourceId);
         return { step: 'removeDamage', ...(ship ? { ship } : {}), cards: removeDamageCandidates(table, sourceId), onRemove: (ids) => send({ ids }) };
       }
+      case 'destroyEvent':
+        // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
+        return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
       case 'removeDilemma':
         // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
         return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };

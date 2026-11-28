@@ -23,6 +23,11 @@
 //   exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll).
 // - `removeDamage`: a Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma
 //   to the bottom of the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer).
+// - `destroyEvent`: one event in play (#2014), in the core or placed on a mission card, to its owner's discard pile,
+//   which in a practice game is the player's own (`destroyEventCandidates`). With no event in play the stage
+//   takes no pick and destroys nothing, and the order stays usable: "If you meet all the requirements and pay all
+//   the costs for taking an action, you may take that action even if it will have no effect." (Glossary ›
+//   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 // - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
 //   removed from the game (#2013, Borg Nanoprobes).
 //
@@ -229,6 +234,11 @@ export interface ChooseSkillStep {
   exclude: string[];
 }
 
+/** "Destroy an event." (#2014): the player picks one event in play, which goes to the discard pile. */
+export interface DestroyEventStep {
+  kind: 'destroyEvent';
+}
+
 /**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
  * the subject's own card is aboard. Not a "may": with a candidate the player must pick one; with none, or with the card
@@ -254,6 +264,7 @@ export interface RemoveDilemmaStep {
 export type EffectStep =
   | ChooseSkillStep
   | RemoveDamageStep
+  | DestroyEventStep
   | RemoveDilemmaStep
   | DrawStep
   | DiscardFromHandStep
@@ -306,6 +317,7 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
 export const removeDamage = (): RemoveDamageStep => ({ kind: 'removeDamage' });
+export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 
