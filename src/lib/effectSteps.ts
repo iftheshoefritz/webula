@@ -19,6 +19,11 @@
 //   a kill (#1909).
 // - `chooseSkill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
 //   exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll).
+// - `destroyEvent`: one event in play (#2014), in the core or placed on a mission card, to its owner's discard pile,
+//   which in a practice game is the player's own (`destroyEventCandidates`). With no event in play the stage
+//   takes no pick and destroys nothing, and the order stays usable: "If you meet all the requirements and pay all
+//   the costs for taking an action, you may take that action even if it will have no effect." (Glossary ›
+//   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -217,8 +222,14 @@ export interface ChooseSkillStep {
   exclude: string[];
 }
 
+/** "Destroy an event." (#2014): the player picks one event in play, which goes to the discard pile. */
+export interface DestroyEventStep {
+  kind: 'destroyEvent';
+}
+
 export type EffectStep =
   | ChooseSkillStep
+  | DestroyEventStep
   | DrawStep
   | DiscardFromHandStep
   | BottomFromHandStep
@@ -261,6 +272,7 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
+export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */

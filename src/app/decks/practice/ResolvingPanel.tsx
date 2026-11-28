@@ -75,6 +75,8 @@ export type ResolveStep =
   | { step: 'score'; points: number; onScore: () => void }
   // A recorded choice (#1837, Renewal Scroll): one of the `skills` of the `card` the order placed on its card.
   | { step: 'chooseSkill'; card?: CardInstance; skills: string[]; onChoose: (skill: string) => void }
+  // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.
+  | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
   // The cost of an order (#1866), before the order is used: `count` of the `cards` it may take, "Discard a [Car]
   // ship from hand", and a button, `action` ("Discard"), that pays it and uses the order.
   | { step: 'orderCost'; task: string; action: string; count: number; cards: CardInstance[]; onPay: (ids: string[]) => void }
@@ -718,6 +720,49 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
   );
 }
 
+// "Destroy an event." (#2014): the events in play as a row, a tap picks one (another tap moves the pick), and the
+// button destroys it. With no event in play it says so, and Done uses the order with no effect.
+function DestroyEventStep({ step }: { step: Extract<ResolveStep, { step: 'destroyEvent' }> }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = picked && step.events.some((c) => c.id === picked) ? picked : null;
+  if (!step.events.length)
+    return (
+      <div data-testid="resolve-step-destroy-event" className="flex min-h-0 flex-col gap-2">
+        <p className="text-sm text-text-primary">No event to destroy</p>
+        <button type="button" data-testid="resolve-destroy-event" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onDestroy()}>
+          Done
+        </button>
+      </div>
+    );
+  return (
+    <div data-testid="resolve-step-destroy-event" className="flex min-h-0 min-w-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">Destroy an event</p>
+      <div data-testid="resolve-destroy-event-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+        {step.events.map((c) => (
+          <HandOption
+            key={c.id}
+            instance={c}
+            order={chosen === c.id ? 0 : null}
+            badge={false}
+            pickedLabel="chosen"
+            testId="resolve-destroy-event-card"
+            onToggle={() => setPicked(chosen === c.id ? null : c.id)}
+          />
+        ))}
+      </div>
+      <button
+        type="button"
+        data-testid="resolve-destroy-event"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        disabled={!chosen}
+        onClick={() => chosen && step.onDestroy(chosen)}
+      >
+        {chosen ? `Destroy ${cardDisplayName(step.events.find((c) => c.id === chosen)!.card)}` : 'Choose an event'}
+      </button>
+    </div>
+  );
+}
+
 // The score of a played card (#1812): the points, and one button that adds them to the score.
 function ScoreStep({ step }: { step: Extract<ResolveStep, { step: 'score' }> }) {
   return (
@@ -960,6 +1005,8 @@ export function ResolvingPanel({
               <ScoreStep step={step} />
             ) : step.step === 'chooseSkill' ? (
               <ChooseSkillStep key={`choose-skill-${instance.id}`} step={step} />
+            ) : step.step === 'destroyEvent' ? (
+              <DestroyEventStep key={`destroy-event-${instance.id}`} step={step} />
             ) : step.step === 'examineTake' ? (
               <ExamineTakeStep key={`examine-${instance.id}`} step={step} />
             ) : step.step === 'downloadCards' ? (

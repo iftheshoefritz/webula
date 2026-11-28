@@ -51,7 +51,7 @@ import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCost, OrderModel, orderModelOf, orderStagesOf } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, costCandidates, orderCardOf, orderCardsOf, OrderCard, orderCostCandidates } from './orders';
+import { chooseSkillOptions, costCandidates, destroyEventCandidates, orderCardOf, orderCardsOf, OrderCard, orderCostCandidates } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -147,7 +147,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'destroy';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -181,6 +181,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
     // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card.
     | { step: 'choose'; skill: string }
+    // The event a `destroyEvent` step destroyed (#2014), by name; none when no event was in play.
+    | { step: 'destroy'; cards: string[] }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -2737,7 +2739,9 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
       ? 'bottom'
       : step.kind === 'chooseSkill'
         ? 'choose'
-        : step.kind;
+        : step.kind === 'destroyEvent'
+          ? 'destroy'
+          : step.kind;
 
 // Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.
 function drawFree(table: TableState, wanted: number): { table: TableState; count: number } {
@@ -2903,6 +2907,24 @@ function runStage(
       if (!chooseSkillOptions(table, subject.pending.id, step).includes(input.skill)) return null;
       table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named: input.skill });
       record = { step: 'choose', skill: input.skill };
+      continue;
+    }
+    if (step.kind === 'destroyEvent') {
+      // "Destroy an event." (#2014): one event in play to the discard pile, the cards placed on it with it. With no
+      // event in play the stage takes no pick and destroys nothing.
+      if (!Array.isArray(input.ids)) return null;
+      const candidates = destroyEventCandidates(table);
+      if (!candidates.length) {
+        if (input.ids.length) return null;
+        record = { step: 'destroy', cards: [] };
+        continue;
+      }
+      const [id] = input.ids;
+      if (input.ids.length !== 1 || !candidates.some((c) => c.id === id)) return null;
+      const next = tableReducer(table, { type: 'move', id, to: 'discard' });
+      if (next === table) return null;
+      table = next;
+      record = { step: 'destroy', cards: [cardName(start, id)] };
       continue;
     }
     if (step.kind === 'score') {
@@ -3099,7 +3121,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'destroy']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3172,6 +3194,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           : [`exchanged ${s.fromHand} for ${s.fromTable}`];
       case 'choose':
         return [`chose ${s.skill}`];
+      case 'destroy':
+        return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
     }
   })();
   return [
