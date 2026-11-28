@@ -15,6 +15,7 @@ import { ORDER_MODELS, orderModelsOf } from '../../../lib/orderModels';
 import { clausesOf } from '../../../lib/modelCoverage';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { downloadTakes } from '../../../lib/effectSteps';
+import { removableDilemmasOf } from '../../../app/decks/practice/orders';
 
 // Issue #1866: the orders of the cards on the table. With invented cards under the titles of the registry, its keys.
 
@@ -282,5 +283,72 @@ describe('a stop of a personnel present (#1960): Anij Guiding Light', () => {
     expect(used.table.missions[0].awayTeam[1].stopped).toBe(true);
     const drew = dispatch(used, { type: 'effectStep' });
     expect(lastText(drew)).toBe("Used Anij Guiding Light's order: stopped Ally, drew 1 card");
+  });
+});
+
+describe('a cost that destroys the card and a step that removes a dilemma (#2013): Borg Nanoprobes', () => {
+  const NANOPROBES = card('nano', { type: 'equipment', name: 'borg nanoprobes', originalName: 'Borg Nanoprobes', cost: '5' });
+  const dilemma = (id: string, extra: Partial<CardInstance> = {}) =>
+    card(id, { type: 'dilemma', name: id, originalName: `Dilemma ${id}` }, extra);
+  const OVERSEER = coreEvent('overseer', 'Invented Overseer');
+  const withDilemmas = (awayTeam: CardInstance[] = [NANOPROBES]) => {
+    const base = table({ core: [dilemma('free'), dilemma('covered', { placedOn: [OVERSEER] }), coreEvent('ev', 'Invented Event')] }, awayTeam);
+    const missions = base.missions.map((s, i) =>
+      i === 0 && s.mission
+        ? { ...s, mission: { ...s.mission, placedOn: [dilemma('onMission')] }, underMission: [dilemma('under')] }
+        : s
+    );
+    return { ...base, missions };
+  };
+  const removable = (t: TableState) => removableDilemmasOf(t).map((c) => c.id);
+
+  it('is offered from an away team and a crew', () => {
+    expect(offered(initialGameState(table({}, [NANOPROBES])))).toEqual(['Borg Nanoprobes#0']);
+    const crewed = table({}, []);
+    crewed.missions[0] = { ...crewed.missions[0], ships: [{ ...HIDEKI, crew: [NANOPROBES] }] };
+    expect(offered(initialGameState({ ...crewed, hand: [] }))).toEqual(['Borg Nanoprobes#0']);
+  });
+
+  it('takes the dilemmas of the core and on a mission with no card on them, never one under a mission or another card', () => {
+    expect(removable(withDilemmas())).toEqual(['free', 'onMission']);
+  });
+
+  it('destroys the equipment, removes the picked dilemma from the game, and one undo takes back both', () => {
+    const start = initialGameState(withDilemmas());
+    const used = dispatch(start, { type: 'useOrder', id: 'nano', order: 0 });
+    expect(used.table.discard.map((c) => [c.id, c.removedFromGame ?? false])).toEqual([['nano', false]]);
+    expect(used.table.missions[0].awayTeam).toEqual([]);
+    expect(lastText(used)).toBe("Used Borg Nanoprobes's order: destroyed Borg Nanoprobes");
+    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('removeDilemma');
+    // A pick that is not a candidate changes nothing.
+    for (const id of ['covered', 'under', 'ev']) expect(dispatch(used, { type: 'effectStep', ids: [id] })).toBe(used);
+    expect(dispatch(used, { type: 'effectStep', ids: ['free', 'onMission'] })).toBe(used);
+    const done = dispatch(used, { type: 'effectStep', ids: ['onMission'] });
+    expect(done.table.missions[0].mission?.placedOn ?? []).toEqual([]);
+    expect(done.table.discard.map((c) => [c.id, c.removedFromGame ?? false])).toEqual([
+      ['nano', false],
+      ['onMission', true],
+    ]);
+    expect(done.log).toHaveLength(1);
+    expect(lastText(done)).toBe("Used Borg Nanoprobes's order: destroyed Borg Nanoprobes, removed Dilemma onMission from the game");
+    expect(pendingOrderOf(done)).toBeNull();
+    const undone = dispatch(done, { type: 'undo' });
+    expect(undone.table).toBe(start.table);
+    expect(undone.log).toEqual([]);
+    // A restored log with the new records validates.
+    const restored = JSON.parse(JSON.stringify(done.log[0]));
+    expect(isLogEntry(restored)).toBe(true);
+    expect(logEntryText(restored)).toBe(lastText(done));
+  });
+
+  it('with no dilemma to remove, is still offered, still pays, and ends with the step skipped', () => {
+    const start = initialGameState(table({}, [NANOPROBES]));
+    expect(removable(start.table)).toEqual([]);
+    const used = dispatch(start, { type: 'useOrder', id: 'nano', order: 0 });
+    expect(used.table.discard.map((c) => c.id)).toEqual(['nano']);
+    const skipped = dispatch(used, { type: 'effectSkip' });
+    expect(pendingOrderOf(skipped)).toBeNull();
+    expect(skipped.table.discard.map((c) => c.id)).toEqual(['nano']);
+    expect(lastText(skipped)).toBe("Used Borg Nanoprobes's order: destroyed Borg Nanoprobes, skipped the remove");
   });
 });
