@@ -2522,8 +2522,9 @@ function PracticeDrawContent() {
   const isDissidentFixture = fixture === 'dissident';
   // `?fixture=orders` (#1866) deals the piles table with three events with an order in the core, Damar and a [Fer]
   // personnel in the crew at Bilana System, and a [Car] ship at the end of the hand, and Renewal Scroll in the
-  // core with Kira Nerys The Intendant in the discard pile (`PRACTICE_ORDERS_TSV`). After "Go to orders" the core
-  // cards and Damar in the crew panel show the "Order" badge.
+  // core with Kira Nerys The Intendant in the discard pile, and Foresight in the core with Seven of Nine Efficient
+  // Analyst and a [Bor] personnel in the crew (#2017, `PRACTICE_ORDERS_TSV`). After "Go to orders" the core cards,
+  // Damar and Seven in the crew panel show the "Order" badge.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3032,6 +3033,9 @@ function PracticeDrawContent() {
         // The examine of #1809: the top of the draw deck, which stays there until the button.
         const examined = table.drawDeck.slice(0, examineCount(step, table.drawDeck.length));
         const max = examineTakeMax(step, costFactsOf(table, []));
+        // An examine that puts the cards back (#2017) has a panel of its own.
+        if (step.rest !== 'bottomOrdered')
+          return { step: 'examineReplace', examined, rest: step.rest, onApply: (top: string[], bottom: string[]) => send({ take: [], top, bottom }) };
         return {
           step: 'examineTake',
           examined,
@@ -3680,7 +3684,7 @@ function PracticeDrawContent() {
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
   };
-  // The cards `?fixture=orders` adds (#1866): three events to the core, two personnel to the crew, a ship to the
+  // The cards `?fixture=orders` adds (#1866): the order events to the core, four personnel to the crew, a ship to the
   // end of the hand.
   const ordersFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(PRACTICE_ORDERS_TSV, data));
