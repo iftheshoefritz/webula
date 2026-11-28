@@ -17,9 +17,11 @@
 //   "Place a personnel from your discard pile on this event" (#1837).
 // - `placeFromHandOnThis`: one card of the hand that passes a test, placed on the ability's own card, "place a [Fed]
 //   card from hand on this event" (#1957). The card comes from outside play, so it is not in play (#1943).
+// - `destroyThis`: the card itself to the discard pile, "Destroy this equipment" (#2013), the same move as the core
+//   destroy of `CostUseEffect` `'destroy'` and the trigger cost `destroySelf`. It takes no pick.
 // An attempt ability's row (`src/lib/attemptAbilities/`) may carry a cost of this same type, paid the same way.
-// Next, for the orders still in the backlog: stop this card, destroy this card, lose points, return this card to
-// hand, and the choice of one of several effects.
+// Next, for the orders still in the backlog: stop this card, lose points, return this card to hand, and the choice
+// of one of several effects.
 //
 // The condition is shown and never enforced. An order with a `limit` (#1834) is not offered again that turn once
 // used that many times.
@@ -27,7 +29,7 @@
 // It imports no React and no reducer.
 
 import { cardTitleOf } from '../cardTitle';
-import { bottomFromHand, chooseSkill, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, shuffle, stagesOf } from '../effectSteps';
+import { bottomFromHand, chooseSkill, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, shuffle, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
 
@@ -36,6 +38,7 @@ export type OrderCost =
   | { kind: 'discardFromHand'; count: number; test?: DownloadTest[]; text: string }
   | { kind: 'stopPersonnel'; test: DownloadTest[]; text: string; present?: true }
   | { kind: 'placeThisOnBottom' }
+  | { kind: 'destroyThis' }
   | { kind: 'placePresentOnBottom'; types: string[]; text: string }
   | { kind: 'placeFromDiscardOnThis'; test: DownloadTest[]; text: string }
   | { kind: 'placeFromHandOnThis'; test: DownloadTest[]; text: string };
@@ -176,6 +179,17 @@ export const ORDER_MODELS: OrderModel[] = [
     text: 'Stop one of your personnel present to draw a card.',
     cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel present', present: true },
     steps: [draw(1)],
+  },
+  // "Order - Destroy this equipment to choose a dilemma with no cards on it in your core or on your mission and remove
+  // it from the game." (#2013) "Your mission" is any mission of the player's, not only the one where the equipment
+  // stands: the Glossary defines "this mission" by location (p. 19), and the text says "your". Its other clauses, the
+  // play discount and the prevention of a lost command, are not modelled.
+  {
+    title: 'Borg Nanoprobes',
+    index: 0,
+    text: 'Destroy this equipment to choose a dilemma with no cards on it in your core or on your mission and remove it from the game.',
+    cost: { kind: 'destroyThis' },
+    steps: [removeDilemmaFromGame()],
   },
 ];
 

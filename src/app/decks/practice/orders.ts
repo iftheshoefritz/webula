@@ -77,6 +77,15 @@ export function costCandidates(table: TableState, cost: OrderCost, sourceId: str
   return [];
 }
 
+/**
+ * The dilemmas a `removeDilemma` step may take (#2013, Borg Nanoprobes): the dilemmas of the core, then those placed
+ * on a mission card of any slot, with no card placed on them. A dilemma under a mission is beneath it, not on it.
+ */
+export function removableDilemmasOf(table: TableState): CardInstance[] {
+  const free = (c: CardInstance) => typeOf(c) === 'dilemma' && !(c.placedOn?.length);
+  return [...table.core.filter(free), ...table.missions.flatMap((s) => (s.mission?.placedOn ?? []).filter(free))];
+}
+
 /** The card a `chooseSkill` step reads (#1837): the card placed last on the order's card `sourceId`, or undefined. */
 export function chooseSkillCardOf(table: TableState, sourceId: string): CardInstance | undefined {
   const source = findInstanceAnywhere(table, sourceId)?.instance;
