@@ -77,6 +77,8 @@ export type ResolveStep =
   | { step: 'chooseSkill'; card?: CardInstance; skills: string[]; onChoose: (skill: string) => void }
   // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.
   | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
+  // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
+  | { step: 'removeDilemma'; cards: CardInstance[]; onRemove: (id: string) => void }
   // The cost of an order (#1866), before the order is used: `count` of the `cards` it may take, "Discard a [Car]
   // ship from hand", and a button, `action` ("Discard"), that pays it and uses the order.
   | { step: 'orderCost'; task: string; action: string; count: number; cards: CardInstance[]; onPay: (ids: string[]) => void }
@@ -779,6 +781,40 @@ function DestroyEventStep({ step }: { step: Extract<ResolveStep, { step: 'destro
   );
 }
 
+// The removal of a dilemma (#2013): the dilemmas with no card on them as a list, a tap picks one (another tap moves
+// the pick), and the button removes it from the game. With none it says so, and Done ends the order.
+function RemoveDilemmaStep({ step }: { step: Extract<ResolveStep, { step: 'removeDilemma' }> }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = step.cards.some((c) => c.id === picked) ? picked : null;
+  return (
+    <div data-testid="resolve-step-remove-dilemma" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        {step.cards.length
+          ? 'Choose a dilemma with no cards on it in your core or on your mission to remove from the game'
+          : 'No dilemma with no cards on it is in your core or on your missions: nothing to remove.'}
+      </p>
+      {step.cards.length > 0 && (
+        <>
+          <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
+            {step.cards.map((c) => (
+              <DownloadOption key={c.id} card={c} on={c.id === chosen} disabled={false} onToggle={() => setPicked((id) => (id === c.id ? null : c.id))} />
+            ))}
+          </div>
+          <button
+            type="button"
+            data-testid="resolve-remove-dilemma"
+            className="btn-primary w-full whitespace-nowrap text-sm"
+            disabled={!chosen}
+            onClick={() => chosen && step.onRemove(chosen)}
+          >
+            Remove from the game
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 // The score of a played card (#1812): the points, and one button that adds them to the score.
 function ScoreStep({ step }: { step: Extract<ResolveStep, { step: 'score' }> }) {
   return (
@@ -1073,6 +1109,8 @@ export function ResolvingPanel({
               <ChooseSkillStep key={`choose-skill-${instance.id}`} step={step} />
             ) : step.step === 'destroyEvent' ? (
               <DestroyEventStep key={`destroy-event-${instance.id}`} step={step} />
+            ) : step.step === 'removeDilemma' ? (
+              <RemoveDilemmaStep key={`remove-dilemma-${instance.id}`} step={step} />
             ) : step.step === 'examineTake' ? (
               <ExamineTakeStep key={`examine-${instance.id}`} step={step} />
             ) : step.step === 'examineReplace' ? (

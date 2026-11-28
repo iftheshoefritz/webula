@@ -51,7 +51,7 @@ import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, costCandidates, destroyEventCandidates, orderCardOf, orderCardsOf, OrderCard } from './orders';
+import { chooseSkillOptions, costCandidates, destroyEventCandidates, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -147,7 +147,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'destroy';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'destroy' | 'remove';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -184,6 +184,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'choose'; skill: string }
     // The event a `destroyEvent` step destroyed (#2014), by name; none when no event was in play.
     | { step: 'destroy'; cards: string[] }
+    // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
+    | { step: 'remove'; removed: string }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -476,6 +478,8 @@ export interface OrderCostRecord {
   placed?: string[];
   // The cards of the discard pile (#1837, Renewal Scroll) or the hand (#1957) placed on the ability's own card.
   placedOnThis?: string[];
+  // The ability's own card, destroyed (#2013, Borg Nanoprobes).
+  destroyed?: string[];
   // The cards a `discardTop` part sent from the top of the draw deck to the discard pile, top first (#2012).
   discardedTop?: string[];
   // A cost of several parts (#2012): the record of each part, in the order it was paid. A one-part cost has none.
@@ -2759,6 +2763,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
         ? 'choose'
         : step.kind === 'destroyEvent'
           ? 'destroy'
+        : step.kind === 'removeDilemma'
+          ? 'remove'
           : step.kind;
 
 // Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.
@@ -2956,6 +2962,18 @@ function runStage(
       record = { step: 'destroy', cards: [cardName(start, id)] };
       continue;
     }
+    if (step.kind === 'removeDilemma') {
+      // Borg Nanoprobes (#2013): one dilemma with no card on it, to the discard pile and then flagged, as the
+      // `'remove'` op of `applyResolveChange` does: a move out of the discard pile clears the flag.
+      if (!Array.isArray(input.ids) || input.ids.length !== 1) return null;
+      const id = input.ids[0];
+      if (!removableDilemmasOf(table).some((c) => c.id === id)) return null;
+      const moved = tableReducer(table, { type: 'move', id, to: 'discard' });
+      if (moved === table) return null;
+      table = tableReducer(moved, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true });
+      record = { step: 'remove', removed: cardName(start, id) };
+      continue;
+    }
     if (step.kind === 'score') {
       const next = tableReducer(table, { type: 'adjustScore', delta: step.points });
       record = { step: 'score', points: next.score - table.score };
@@ -3150,7 +3168,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'destroy']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'destroy', 'remove']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3166,6 +3184,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
+  if (s.step === 'remove') return typeof s.removed === 'string' && s.removed !== '';
   return isNames(s.cards);
 };
 
@@ -3236,6 +3255,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`chose ${s.skill}`];
       case 'destroy':
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
+      case 'remove':
+        return [`removed ${s.removed} from the game`];
     }
   })();
   return [
@@ -3673,6 +3694,11 @@ function costPartPaid(
     table = tableReducer(table, { type: 'move', id: sourceId, to: 'drawDeck', position: 'bottom' });
     return table === start ? null : { table, record: { placed: [sourceName] } };
   }
+  if (cost.kind === 'destroyThis') {
+    // Borg Nanoprobes (#2013): the source to the discard pile, the core destroy of `CostUseEffect` `'destroy'`.
+    table = tableReducer(table, { type: 'move', id: sourceId, to: 'discard' });
+    return table === start ? null : { table, record: { destroyed: [sourceName] } };
+  }
   // "Discard four cards from the top of your deck" (#2012): the whole count, or not at all; the same move as a
   // `discardTop` step's.
   if (cost.kind === 'discardTop') {
@@ -3756,6 +3782,7 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
     ...(isNames(cost.stopped) && cost.stopped.length ? [`stopped ${cardsText(cost.stopped)}`] : []),
     ...(isNames(cost.placed) && cost.placed.length ? [`placed ${cardsText(cost.placed)} on the bottom of the draw deck`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
+    ...(isNames(cost.destroyed) && cost.destroyed.length ? [`destroyed ${cardsText(cost.destroyed)}`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
   ];
 }

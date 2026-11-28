@@ -26,6 +26,8 @@
 //   takes no pick and destroys nothing, and the order stays usable: "If you meet all the requirements and pay all
 //   the costs for taking an action, you may take that action even if it will have no effect." (Glossary ›
 //   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
+// - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
+//   removed from the game (#2013, Borg Nanoprobes).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -235,9 +237,21 @@ export interface DestroyEventStep {
   kind: 'destroyEvent';
 }
 
+/**
+ * "choose a dilemma with no cards on it in your core or on your mission and remove it from the game" (#2013, Borg
+ * Nanoprobes). The player picks one dilemma of the core or placed on any of their mission cards whose own `placedOn`
+ * is empty, never one under a mission. It goes to the discard pile flagged `removedFromGame`: "do not place it in
+ * any discard pile. Instead, separate it from all other cards in the game." (Glossary › remove from the game, p. 19).
+ * With no such dilemma the step has no effect, and the player ends it (Glossary › actions › Effects, p. 15).
+ */
+export interface RemoveDilemmaStep {
+  kind: 'removeDilemma';
+}
+
 export type EffectStep =
   | ChooseSkillStep
   | DestroyEventStep
+  | RemoveDilemmaStep
   | DrawStep
   | DiscardFromHandStep
   | BottomFromHandStep
@@ -289,6 +303,7 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
+export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
