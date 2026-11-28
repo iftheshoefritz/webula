@@ -331,17 +331,20 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tGalor
 1\tRenewal Scroll
 1\tKira Nerys The Intendant
-1	Foresight
-1	Seven of Nine Efficient Analyst
-1	Annexation Drone
-1	Borg Nanoprobes
-1	Limited Welcome`;
+1\tForesight
+1\tSeven of Nine Efficient Analyst
+1\tAnnexation Drone
+1\tBorg Nanoprobes
+1\tLimited Welcome
+1\tThree of Nine Tactician Drone`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
+// Three of Nine Tactician Drone (#2015) ends the crew: her order places her on the bottom of the draw deck, discards
+// its top four, and offers those four and Kira Nerys to shuffle back into the deck.
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
-// Borg Nanoprobes (#2013), an equipment, ends the crew, and Limited Welcome, a dilemma with no card on it, ends the core:
-// the order destroys the equipment and removes the dilemma from the game.
-export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone', 'Borg Nanoprobes'];
+// Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the
+// core: the order destroys the equipment and removes the dilemma from the game.
+export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone', 'Borg Nanoprobes', 'Three of Nine Tactician Drone'];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 export const PRACTICE_ORDERS_HAND = ['Galor'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three

@@ -73,6 +73,8 @@ export type ResolveStep =
   | { step: 'discardFromHand'; count: number; hand: CardInstance[]; onDiscard: (ids: string[]) => void }
   // The score of a played card (#1812): `points` to the score.
   | { step: 'score'; points: number; onScore: () => void }
+  // "take up to four cards from your discard pile and shuffle them into your deck" (#2015): 0 to `max` of `cards`.
+  | { step: 'fromDiscard'; max: number; cards: CardInstance[]; onTake: (ids: string[]) => void }
   // A recorded choice (#1837, Renewal Scroll): one of the `skills` of the `card` the order placed on its card.
   | { step: 'chooseSkill'; card?: CardInstance; skills: string[]; onChoose: (skill: string) => void }
   // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.
@@ -699,6 +701,44 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
   );
 }
 
+// The take from the discard pile of #2015: the discard pile as a row, a tap picks a card up to `max`, and the button
+// shuffles the picked cards into the draw deck, none picked too. An empty discard pile says so.
+function FromDiscardStep({ step }: { step: Extract<ResolveStep, { step: 'fromDiscard' }> }) {
+  const [order, setOrder] = useState<string[]>([]);
+  const shown = new Set(step.cards.map((c) => c.id));
+  const picked = order.filter((id) => shown.has(id));
+  const toggle = (id: string) =>
+    setOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => shown.has(i)).length < step.max ? [...ids, id] : ids));
+  return (
+    <div data-testid="resolve-step-from-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        {step.cards.length === 0
+          ? 'Your discard pile is empty: nothing to take.'
+          : `Take up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} from your discard pile to shuffle into your deck`}
+      </p>
+      <p data-testid="resolve-from-discard-summary" className="text-xs text-text-muted">
+        {picked.length} of {step.max} chosen
+      </p>
+      <div data-testid="resolve-from-discard-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+        {step.cards.map((c) => (
+          <HandOption
+            key={c.id}
+            instance={c}
+            order={picked.includes(c.id) ? picked.indexOf(c.id) : null}
+            badge={false}
+            pickedLabel="to shuffle in"
+            testId="resolve-from-discard-card"
+            onToggle={() => toggle(c.id)}
+          />
+        ))}
+      </div>
+      <button type="button" data-testid="resolve-from-discard" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onTake(picked)}>
+        {picked.length ? `Shuffle ${picked.length} into the deck` : 'Shuffle the deck'}
+      </button>
+    </div>
+  );
+}
+
 // A recorded choice (#1837): the skills of the card the order placed, a tap picks one (another tap moves the pick),
 // and the button records it. With no skill to choose it says so, and Skip or Done ends the order.
 function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseSkill' }> }) {
@@ -1105,6 +1145,8 @@ export function ResolvingPanel({
               <DrawUpToStep key={`draw-up-to-${instance.id}`} step={step} />
             ) : step.step === 'score' ? (
               <ScoreStep step={step} />
+            ) : step.step === 'fromDiscard' ? (
+              <FromDiscardStep key={`from-discard-${instance.id}`} step={step} />
             ) : step.step === 'chooseSkill' ? (
               <ChooseSkillStep key={`choose-skill-${instance.id}`} step={step} />
             ) : step.step === 'destroyEvent' ? (
