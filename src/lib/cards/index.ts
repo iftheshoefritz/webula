@@ -10,12 +10,13 @@
 import { cardTitleOf } from '../cardTitle';
 import type { MissionModel } from '../missionModels';
 import { openerKindOf, type Ability, type CardDefinition, type Concern, type ConcernIndex, type OpenerKind, type Span, type TimingEvent } from './model';
+import { PH } from './ph';
 import { TITW } from './titw';
 
 export * from './model';
 
 /** The definition files, by the set code of the card data's `Set` column. */
-export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition[]>> = { TITW };
+export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition[]>> = { TITW, Ph: PH };
 
 const keyOf = (name: string): string => cardTitleOf(name).toLowerCase();
 

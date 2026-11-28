@@ -73,6 +73,8 @@ export function costCandidates(table: TableState, cost: OrderCostPart, sourceId:
       .flatMap((g) => g.cards.map((c) => c.card))
       .filter((c) => (!present || present.has(c.id)) && downloadTakes({ test: cost.test }, c.card));
   }
+  // Sulan Chief Surgeon (#2022): the cards of the hand, never the source itself.
+  if (cost.kind === 'placeFromHandOnBottom') return table.hand.filter((c) => c.id !== sourceId);
   if (cost.kind === 'placePresentOnBottom') return (group ?? []).filter((c) => c.id !== sourceId && cost.types.includes(typeOf(c)));
   // Renewal Scroll (#1837): the cards of the discard pile that pass the test, never one removed from the game.
   if (cost.kind === 'placeFromDiscardOnThis') return table.discard.filter((c) => !c.removedFromGame && downloadTakes({ test: cost.test }, c.card));

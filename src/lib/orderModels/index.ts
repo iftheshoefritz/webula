@@ -11,6 +11,9 @@
 //   with `present`, only one in the order card's own group, "Stop one of your personnel present" (#1960).
 // - `placeThisOnBottom`: the card itself to the bottom of the draw deck, "Place this personnel on the bottom of his
 //   owner's deck".
+// - `placeFromHandOnBottom`: N cards of the hand, never the order's own card, to the bottom of the draw deck one
+//   after another in the order picked, the last picked at the very bottom, "Place two cards from hand on the bottom
+//   of your deck" (#2022). It cannot be paid with fewer than N cards in hand.
 // - `placePresentOnBottom`: one card of a type in the card's own group (its away team or crew), "Place your
 //   equipment present on the bottom of its owner's deck".
 // - `placeFromDiscardOnThis`: one card of the discard pile that passes a test, placed on the order's own card,
@@ -49,6 +52,7 @@ export type OrderCostPart =
   | { kind: 'stopPersonnel'; test: DownloadTest[]; text: string; present?: true }
   | { kind: 'placeThisOnBottom' }
   | { kind: 'destroyThis' }
+  | { kind: 'placeFromHandOnBottom'; count: number; text: string }
   | { kind: 'placePresentOnBottom'; types: string[]; text: string }
   | { kind: 'placeFromDiscardOnThis'; test: DownloadTest[]; text: string }
   | { kind: 'placeFromHandOnThis'; test: DownloadTest[]; text: string }
@@ -242,6 +246,7 @@ export const orderStagesOf = (model: OrderModel): EffectStage[] => stagesOf(mode
 export const partNeedsPick = (part: OrderCostPart): boolean =>
   part.kind === 'discardFromHand' ||
   part.kind === 'stopPersonnel' ||
+  part.kind === 'placeFromHandOnBottom' ||
   part.kind === 'placePresentOnBottom' ||
   part.kind === 'placeFromDiscardOnThis' ||
   part.kind === 'placeFromHandOnThis';
@@ -253,4 +258,4 @@ export const pickPartsOf = (cost: OrderCost): OrderCostPart[] => costPartsOf(cos
 export const costNeedsPick = (cost: OrderCost): boolean => pickPartsOf(cost).length > 0;
 
 /** How many cards the part's pick takes. */
-export const costPickCount = (part: OrderCostPart): number => (part.kind === 'discardFromHand' ? part.count : partNeedsPick(part) ? 1 : 0);
+export const costPickCount = (part: OrderCostPart): number => (part.kind === 'discardFromHand' || part.kind === 'placeFromHandOnBottom' ? part.count : partNeedsPick(part) ? 1 : 0);

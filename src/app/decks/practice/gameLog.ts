@@ -58,6 +58,7 @@ import {
   downloadTakes,
   DownloadTo,
   drawUpToCount,
+  downloadMost,
   drawWanted,
   EffectStage,
   EffectStep,
@@ -2793,7 +2794,8 @@ function runStage(
   // The cards the stage's download took, for a `discardTop` after it (#1904).
   let downloaded: CardInstance[] = [];
   const tail: EffectStepTail = {};
-  const anyCompleted = start.missions.some((s) => s.completed === true);
+  const completedMissions = start.missions.filter((s) => s.completed === true).length;
+  const anyCompleted = completedMissions > 0;
   for (const [i, step] of subject.stage.steps.entries()) {
     const lead = i === 0;
     if (step.kind === 'draw') {
@@ -2898,7 +2900,7 @@ function runStage(
       }
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
-      const most = step.to.kind === 'hand' ? step.upTo : 1;
+      const most = step.to.kind === 'hand' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
       const of = step.of;
