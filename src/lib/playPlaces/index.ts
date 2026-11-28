@@ -19,6 +19,7 @@
 // no place. A clause whose condition the parser cannot read adds none either (`parse.ts`).
 
 import { cardTitleOf } from '../cardTitle';
+import { indexOf } from '../cards';
 import { hasCardSpecificHqLocation, hqRowOf, reportsToMatches } from '../hqPlayability';
 import { modifierRowsOf } from '../modifiers';
 import { placeClausesOf, type CardSpec, type OwnPlace, type PlaceCardRow, type PlaceClause, type PlaceCondition } from './parse';
@@ -258,6 +259,8 @@ export const PLACE_MODELS: PlaceModel[] = [
     title: 'Olarra Chariot of Light',
     aboard: (card, table) => /hologram/.test(str(card.species)) && headquartersSlots(table, card).length > 0,
   },
+  // The definitions' rows (#1997), none yet. Read by title, one model per title: order does not matter.
+  ...indexOf('place'),
 ];
 
 const modelOf = (title: string): PlaceModel | undefined => PLACE_MODELS.find((m) => m.title.toLowerCase() === title.toLowerCase());

@@ -1,0 +1,161 @@
+// The card definitions (#1997, part 1 of #1996): a card is described once, a title and a list of its abilities.
+// Each ability quotes the clause it models, says whether it is an action or a continuous effect and what opens it,
+// and wraps the row that a concern's interpreter reads today. The registries take their rows from the definitions
+// through `indexOf` (`index.ts`), so the interpreters do not change. `docs/practice-table.md` › "The card-text
+// models" gives the rulebook's words for each tag.
+//
+// Nothing reads `is`, `opens`, `response` or `mandatory` yet: they are data for the follow-ups of #2004, and
+// `cardDefinitions.test.ts` checks that they agree with the clause and the row.
+//
+// It imports the row types only, never a registry: a registry imports this folder, so a value import of one would
+// be a cycle in which the registry's spread of `indexOf` runs before the definitions load.
+
+import type { AttemptAbility } from '../attemptAbilities';
+import type { CostModel } from '../costModels/model';
+import type { MissionAbility, MissionModel } from '../missionModels';
+import type { ModifierRow } from '../modifiers/model';
+import type { OrderModel } from '../orderModels';
+import type { PlaceModel } from '../playPlaces';
+import type { PlayModel } from '../playModels';
+import type { CardRequirementRow } from '../requirementRules';
+import type { ResolveModel } from '../resolveModels';
+import type { Condition } from '../tableView';
+import type { TriggerRow } from '../triggers/model';
+import type { UseLimit } from '../useLimit';
+
+/**
+ * A step of a timing sequence of the rulebook: Glossary › playing a card (steps 1–10, p. 18), Glossary › attempting
+ * missions (steps 1–5, pp. 15–16), and the turn. A response is opened by one. Add a step when a card needs it.
+ */
+export type TimingEvent =
+  | 'play.costRelated' // playing a card, step 3: cost-related actions
+  | 'play.prevent' // steps 5–6: the actions that prevent the play
+  | 'play.played' // steps 8–9: the card is played
+  | 'attempt.begins' // attempting missions, 1.b
+  | 'attempt.drawnDilemmas' // 2.c
+  | 'dilemma.aboutToReveal' // 3.b
+  | 'dilemma.revealed' // 3.d
+  | 'dilemma.aboutToFace' // 3.g
+  | 'dilemma.action' // 3.i: an action about to happen or just happened
+  | 'attempt.failed' // 5.c
+  | 'mission.aboutToComplete' // 5.d
+  | 'mission.completed' // 5.d
+  | 'stopped'
+  | 'killed'
+  | 'turn.start'
+  | 'turn.end';
+
+/**
+ * The stretch of a sequence during which a "While" condition can hold: `facingDilemma`, "until the end of step 4.a"
+ * (attempting missions, 3.h), the `window: 'facingDilemma'` of an attempt ability (#1966); `attemptingMission`,
+ * "until the end of the mission attempt" (5.a), its `window: 'attempting'`; `checkingRequirements` (5.b); and
+ * `inCombat`.
+ */
+export type Span = 'facingDilemma' | 'attemptingMission' | 'checkingRequirements' | 'inCombat';
+
+/**
+ * The state of a "While" that no `Condition` of `tableView.ts` reads: `played`, while the card itself is being played,
+ * the source place `played` of a modifier row (a play requirement, "To play this ship, you must command …").
+ */
+export type WhileState = 'played';
+
+/** What opens an ability. A `while` with no `during` holds whenever its condition does. */
+export type Opener =
+  | { when: TimingEvent } // a response: an instant
+  | { while: Condition | WhileState; during?: Span } // a state: a continuous effect, or an action usable while it holds
+  | { order: true } // "Order -": the orders segment
+  | { turn: 'start' | 'end' } // "at the start/end of each of your turns"
+  | { play: true } // the card's own play: its requirements, cost text and effect
+  | { always: true }; // a continuous effect with no condition
+
+export type OpenerKind = 'when' | 'while' | 'order' | 'turn' | 'play' | 'always';
+
+/** The kind of an opener, its one key. */
+export const openerKindOf = (opens: Opener): OpenerKind => Object.keys(opens).find((k) => k !== 'during') as OpenerKind;
+
+/**
+ * The row of one concern, as its registry holds it. A mission ability is one entry of a `MissionModel`'s
+ * `abilities`; `label` is the model's short name, and `indexOf('mission')` groups the abilities by card.
+ */
+export type ConcernRow =
+  | { concern: 'cost'; row: CostModel }
+  | { concern: 'play'; row: PlayModel }
+  | { concern: 'resolve'; row: ResolveModel }
+  | { concern: 'order'; row: OrderModel }
+  | { concern: 'trigger'; row: TriggerRow }
+  | { concern: 'modifier'; row: ModifierRow }
+  | { concern: 'mission'; row: MissionAbility; label: string }
+  | { concern: 'attemptAbility'; row: AttemptAbility }
+  | { concern: 'place'; row: PlaceModel }
+  | { concern: 'requirement'; row: CardRequirementRow };
+
+export type Concern = ConcernRow['concern'];
+
+/** What `indexOf` returns for each concern: the element type of its registry. */
+export interface ConcernIndex {
+  cost: CostModel;
+  play: PlayModel;
+  resolve: ResolveModel;
+  order: OrderModel;
+  trigger: TriggerRow;
+  modifier: ModifierRow;
+  mission: MissionModel;
+  attemptAbility: AttemptAbility;
+  place: PlaceModel;
+  requirement: CardRequirementRow;
+}
+
+/** Whether an ability is a continuous effect ("simply in effect and … not actions") or an action. */
+export type AbilityKind = 'continuous' | 'action';
+
+/** The two special types of response, and every other. */
+export type ResponseKind = 'costModifier' | 'prevent' | 'other';
+
+export interface Ability {
+  /** The sentence(s) of the game text, quoted as the card data writes them. */
+  clause: string;
+  is: AbilityKind;
+  opens: Opener;
+  /** For `opens.when` only. */
+  response?: ResponseKind;
+  /** A response without "may": for `opens.when` only. */
+  mandatory?: boolean;
+  /** "You may do this only once each turn" and the like. */
+  limit?: UseLimit;
+  model: ConcernRow;
+}
+
+export interface CardDefinition {
+  /** The whole title, `cardTitleOf` of the card's name. */
+  title: string;
+  abilities: Ability[];
+}
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/** A concern row before `defineCard` stamps it: no title, and no `index` for an order or an attempt ability. */
+export type ConcernRowInput = ConcernRow extends infer C
+  ? C extends { row: infer R }
+    ? Omit<C, 'row'> & { row: DistributiveOmit<R, 'title' | 'index'> }
+    : never
+  : never;
+
+export type AbilityInput = Omit<Ability, 'model'> & { model: ConcernRowInput };
+
+/**
+ * The definition of the card `title`: each row gets the title, and an order or an attempt ability its `index`, its
+ * place among the card's abilities of that concern, from 0.
+ */
+export function defineCard(title: string, abilities: AbilityInput[]): CardDefinition {
+  const counts: Partial<Record<Concern, number>> = {};
+  return {
+    title,
+    abilities: abilities.map(({ model, ...ability }): Ability => {
+      const index = counts[model.concern] ?? 0;
+      counts[model.concern] = index + 1;
+      const numbered = model.concern === 'order' || model.concern === 'attemptAbility';
+      const row = model.concern === 'mission' ? model.row : { ...model.row, title, ...(numbered ? { index } : {}) };
+      return { ...ability, model: { ...model, row } as ConcernRow };
+    }),
+  };
+}

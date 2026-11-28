@@ -115,6 +115,11 @@ Decks are organized into three piles (see `docs/ubiquitous-language.md`):
 
 Card pile assignment determined by `cardPileFor()` in `src/app/decks/deckBuilderUtils.ts`
 
+### Card automation
+
+A new card's automation goes in its `defineCard` block in `src/lib/cards/`. Read
+`docs/practice-table.md` › "The card definitions" first.
+
 ### Google Drive Integration
 - API routes in `src/app/api/drive/` handle CRUD operations
 - Files stored in `appDataFolder` (hidden app-specific folder)

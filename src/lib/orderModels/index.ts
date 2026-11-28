@@ -36,6 +36,7 @@
 // It imports no React and no reducer.
 
 import { cardTitleOf } from '../cardTitle';
+import { indexOf } from '../cards';
 import { bottomFromHand, chooseSkill, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, shuffle, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
@@ -138,14 +139,6 @@ export const ORDER_MODELS: OrderModel[] = [
     limit: ONCE_EACH_TURN,
     steps: [draw(2)],
   },
-  // "Order - Place a card from hand on the bottom of your deck."
-  {
-    title: 'Starship Defiant Ripe for the Taking',
-    index: 0,
-    text: 'Place a card from hand on the bottom of your deck.',
-    cost: NONE,
-    steps: [bottomFromHand(1)],
-  },
   // "Order - Place a personnel from your discard pile on this event to add one of their skills (except Acquisition,
   // Intelligence, Law, or Telepathy) to the requirements of each mission in play. This effect lasts until you lose
   // command of this event or this order is executed again." (#1837) The choice is kept on the event; the requirement
@@ -211,6 +204,9 @@ export const ORDER_MODELS: OrderModel[] = [
     cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'], affiliations: ['borg'] }], text: 'one of your [Bor] personnel' },
     steps: [examineReplace(1, 'topOrBottom')],
   },
+  // The definitions' rows (#1997). Read by title in `index` order, which `defineCard` numbers; `availableOrdersOf`
+  // orders by the cards on the table: order across titles does not matter.
+  ...indexOf('order'),
 ];
 
 const BY_TITLE = new Map<string, OrderModel[]>();
