@@ -12,8 +12,8 @@
 // - `spend`: `missionSpends.ts` and `earthSpendOf` in `gameLog.ts`, an action that spends counters.
 // - `standingCost`: the rows stay in `costModels/titles/missionRule.ts`; this registry lists their titles.
 // - `requirements`: `requirementRules.ts`, the requirements the mission adds to other missions.
-// - `attributes`: the rows of the `mission` source place stay in `modifiers/titles/eventsAndMissions.ts`; this
-//   registry lists their titles.
+// - `attributes`: the modifier rows of the `mission` source place, in the card definitions of `src/lib/cards/`;
+//   this registry lists their titles.
 //
 // It imports no React and no reducer.
 

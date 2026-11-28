@@ -331,20 +331,23 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tGalor
 1\tRenewal Scroll
 1\tKira Nerys The Intendant
-1	Foresight
-1	Seven of Nine Efficient Analyst
-1	Annexation Drone
-1	Borg Nanoprobes
-1	Limited Welcome
-1	Dukat Cardassian Representative
-1	Leeta Rebel Supporter
-1	Modern Galor`;
+1\tForesight
+1\tSeven of Nine Efficient Analyst
+1\tAnnexation Drone
+1\tBorg Nanoprobes
+1\tLimited Welcome
+1\tThree of Nine Tactician Drone
+1\tDukat Cardassian Representative
+1\tLeeta Rebel Supporter
+1\tModern Galor`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
+// Three of Nine Tactician Drone (#2015) ends the crew: her order places her on the bottom of the draw deck, discards
+// its top four, and offers those four and Kira Nerys to shuffle back into the deck.
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
-// Borg Nanoprobes (#2013), an equipment, ends the crew, and Limited Welcome, a dilemma with no card on it, ends the core:
-// the order destroys the equipment and removes the dilemma from the game.
-// Dukat Cardassian Representative (#2016) follows it, with Leeta Rebel Supporter, a [TN] personnel, and Modern Galor, a
+// Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the
+// core: the order destroys the equipment and removes the dilemma from the game.
+// Dukat Cardassian Representative (#2016) ends the crew, with Leeta Rebel Supporter, a [TN] personnel, and Modern Galor, a
 // [TN] ship, at the end of the hand: his order's [TN] option takes those two, and its non-personnel option every ship,
 // event, interrupt and equipment of the hand but not Leeta. The events of the core are the events it may destroy.
 export const PRACTICE_ORDERS_CREW = [
@@ -353,6 +356,7 @@ export const PRACTICE_ORDERS_CREW = [
   'Seven of Nine Efficient Analyst',
   'Annexation Drone',
   'Borg Nanoprobes',
+  'Three of Nine Tactician Drone',
   'Dukat Cardassian Representative',
 ];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';

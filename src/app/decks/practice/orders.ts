@@ -56,6 +56,9 @@ export const orderCostCandidates = (table: TableState, order: OrderCard, part?: 
   return of ? costCandidates(table, of, order.instance.id, order.group, option) : [];
 };
 
+/** The cards of the discard pile, never one removed from the game, which the practice table keeps there too. */
+export const discardPileCards = (table: TableState): CardInstance[] => table.discard.filter((c) => !c.removedFromGame);
+
 /**
  * The cards the cost part `cost` of the ability of the card `sourceId` may take, for an order or an attempt ability
  * (#1957). `group` is the source's away team or crew, for a card present. None for a part with no pick, such as
@@ -76,7 +79,7 @@ export function costCandidates(table: TableState, cost: OrderCostPart, sourceId:
   }
   if (cost.kind === 'placePresentOnBottom') return (group ?? []).filter((c) => c.id !== sourceId && cost.types.includes(typeOf(c)));
   // Renewal Scroll (#1837): the cards of the discard pile that pass the test, never one removed from the game.
-  if (cost.kind === 'placeFromDiscardOnThis') return table.discard.filter((c) => !c.removedFromGame && downloadTakes({ test: cost.test }, c.card));
+  if (cost.kind === 'placeFromDiscardOnThis') return discardPileCards(table).filter((c) => downloadTakes({ test: cost.test }, c.card));
   // Security Drills (#1957): the cards of the hand that pass the test, never the source itself.
   if (cost.kind === 'placeFromHandOnThis') return table.hand.filter((c) => c.id !== sourceId && downloadTakes({ test: cost.test }, c.card));
   return [];

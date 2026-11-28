@@ -1,5 +1,5 @@
-// The kind of a static modifier (#1887): a row of plain data, with no function of the registry, so the title lists
-// of `titles/` build their rows from it with no import of `index.ts`, which imports them.
+// The kind of a static modifier (#1887): a row of plain data, with no function of the registry, so the card
+// definitions of `src/lib/cards/` build their rows from it with no import of `index.ts`, which imports them.
 
 import type { CostFacts, CostPlay, ModelCost } from '../costModels/model';
 import type { Condition, TableSource, TableView, TraitQuery, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
