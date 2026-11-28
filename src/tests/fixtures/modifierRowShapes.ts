@@ -76,7 +76,8 @@ function shapeOf(value: unknown, c: Contexts, key: string): unknown {
     throw new Error(`no contexts for the function "${key}"`);
   }
   if (Array.isArray(value)) return value.map((v) => shapeOf(v, c, key));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shapeOf(v, c, k)]));
+  // The keys sorted: \`defineCard\` stamps the title after the other keys of a row.
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => [k, shapeOf(v, c, k)]));
   return value === undefined ? null : value;
 }
 
