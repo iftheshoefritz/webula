@@ -1,7 +1,8 @@
 // The abilities a card uses while it attempts a mission (#1835): "While this personnel is attempting a mission, you
 // may make the ship he is aboard Weapons +5 until the end of this mission attempt. If you do this, he is killed at
 // the end of this turn. You may do this only once each turn." One row per ability, by whole title (`cardTitleOf`),
-// plain data: its text, a condition on the attempted mission, a use limit, and its steps.
+// plain data: its text, a condition on the attempted mission, a use limit, and its steps. The rows are in the card
+// definitions (`src/lib/cards/`, #1999), built with `usedInAttempt` of `cards/actionAbilities.ts`.
 //
 // The steps of today:
 // - `modify`: a change of numbers for the rest of the attempt, to the card itself (`self`), to the ship it is aboard
@@ -12,8 +13,9 @@
 //   level of a skill it already has, the player's pick among `gainSkillOptionsOf`, kept on `Attempt.timed` as a
 //   `TimedChange` with `skills`, so it ends as a `modify` change ends. The gained level is not a listed skill (p. 9).
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
-//   the trigger rows of `src/lib/triggers/titles/delayed.ts` offer the kill when the next turn starts, from that
-//   entry (`afterAbility`), once.
+//   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
+//   `src/lib/triggers/titles/delayed.ts`), offers the kill at the end of the turn, from that entry (`afterAbility`),
+//   once.
 //
 // The source: by default (`self`) the card is an unstopped personnel of the attempting group (the away team at a
 // planet mission, the crew of the attempting ship at a space mission); a `core` row's card is in the core, and its
@@ -35,7 +37,7 @@ import { indexOf } from '../cards';
 import type { AmountQuantity } from '../modifiers/model';
 import type { OrderCost } from '../orderModels';
 import type { MissionQuery } from '../tableView';
-import { ONCE_EACH_TURN, type UseLimit } from '../useLimit';
+import type { UseLimit } from '../useLimit';
 
 /** A change of numbers for the rest of the attempt, to the card itself, the ship it is aboard, or a chosen personnel. */
 export interface ModifyStep {
@@ -93,51 +95,11 @@ export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   return sourceOf(a) === 'core' ? targets.every((t) => t === 'chosenPersonnel') : !targets.includes('chosenPersonnel');
 }
 
-const PERSONNEL_PLUS = (n: number): Partial<Record<AmountQuantity, number>> => ({ integrity: n, cunning: n, strength: n });
-
-export const ATTEMPT_ABILITIES: readonly AttemptAbility[] = [
-  {
-    title: 'Storil Courageous Captain',
-    index: 0,
-    text: 'While this personnel is attempting a mission, you may make the ship he is aboard Weapons +5 until the end of this mission attempt. If you do this, he is killed at the end of this turn. You may do this only once each turn.',
-    label: 'Weapons +5',
-    limit: ONCE_EACH_TURN,
-    steps: [{ kind: 'modify', target: 'itsShip', changes: { weapons: 5 } }, { kind: 'killAtEndOfTurn' }],
-  },
-  {
-    title: 'Worf Honorable Explorer',
-    index: 0,
-    text: 'While this personnel is attempting a [GQ] mission, you may make him attributes +2 until the end of this mission attempt. If you do this, he is killed at the end of this turn. You may do this only once each turn.',
-    label: 'Attributes +2',
-    mission: { quadrant: 'g' },
-    limit: ONCE_EACH_TURN,
-    steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(2) }, { kind: 'killAtEndOfTurn' }],
-  },
-  {
-    title: "Ikat'ika Honorable Warrior",
-    index: 0,
-    text: 'While this personnel is attempting a mission, you may make him attributes +2 until the end of this mission attempt. If you do this, he is killed at the end of this turn. You may do this only once each turn.',
-    label: 'Attributes +2',
-    limit: ONCE_EACH_TURN,
-    steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(2) }, { kind: 'killAtEndOfTurn' }],
-  },
-  // An event of the core (#1959). The page offers it on the revealed dilemma, before Resolve: a use is allowed only
-  // before a dilemma's first action or after its last ("2. Execute Orders" › "Facing Dilemmas", p. 11), and the bot's
-  // Resolve applies them all in one press.
-  {
-    title: 'Security Drills',
-    index: 0,
-    text: 'While your personnel is facing a dilemma, you may place a [Fed] card from hand on this event to make that personnel gain a skill he or she already has until the end of that dilemma.',
-    label: 'Gain a skill',
-    window: 'facingDilemma',
-    source: 'core',
-    cost: { kind: 'placeFromHandOnThis', test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' },
-    steps: [{ kind: 'gainSkill', target: 'chosenPersonnel' }],
-  },
-  // The definitions' rows (#1997), none yet. Read by title in `index` order, which `defineCard` numbers: order across
-  // titles does not matter.
-  ...indexOf('attemptAbility'),
-];
+/**
+ * Every attempt ability: the rows are in the card definitions (`src/lib/cards/`, #1999), next to their card's delayed
+ * kill. Read by title in `index` order, which `defineCard` numbers: order across titles does not matter.
+ */
+export const ATTEMPT_ABILITIES: readonly AttemptAbility[] = indexOf('attemptAbility');
 
 const BY_TITLE = new Map<string, AttemptAbility[]>();
 for (const a of ATTEMPT_ABILITIES) {

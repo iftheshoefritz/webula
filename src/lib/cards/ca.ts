@@ -5,6 +5,9 @@ import { counted, type AmountContext } from '../modifiers/model';
 import { hasWord, isPersonnel } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier } from './modifierAbilities';
+import { killedAtEndOfTurn } from '../triggers/titles/delayed';
+import { ONCE_EACH_TURN } from '../useLimit';
+import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
 
 // The non-Bajorans present with Tahna Los.
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
@@ -32,5 +35,14 @@ export const CA: CardDefinition[] = [
   ]),
   defineCard('Norah Satie Starfleet Investigator', [
     modifier('For each mission you have completed, this personnel is attributes +1.', ALWAYS, rowAt('self', 'self', attributes(({ view }) => completedCount(view)))),
+  ]),
+  defineCard("Ikat'ika Honorable Warrior", [
+    usedInAttempt({
+      text: 'While this personnel is attempting a mission, you may make him attributes +2 until the end of this mission attempt. If you do this, he is killed at the end of this turn. You may do this only once each turn.',
+      label: 'Attributes +2',
+      limit: ONCE_EACH_TURN,
+      steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(2) }, { kind: 'killAtEndOfTurn' }],
+    }),
+    killedAtEndOfTurn(0),
   ]),
 ];
