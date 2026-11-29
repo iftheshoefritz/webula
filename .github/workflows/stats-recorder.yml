@@ -3,8 +3,11 @@ name: Stats Recorder
 # Once a day, run `scripts/collect_stats.mjs` (#1431) and push what it wrote under `stats/` to the
 # fixed branch `stats/update` (#1432). No Claude.
 #
-# The workflow opens no pull request (#1791): the owner, or `/drive-issues`, merges `stats/update`
-# into `main` when the `/stats` page needs new stats. The branch is rebuilt from `origin/main` on
+# When no pull request from `stats/update` is open, the workflow opens one with the secret
+# `STATS_PR_TOKEN`, a fine-grained token of the owner with Pull requests: write and Contents: read on
+# this repository only. The `GITHUB_TOKEN` cannot: "Allow GitHub Actions to create and approve pull
+# requests" stays off (#1791). The push stays on the `GITHUB_TOKEN`. The owner merges the pull
+# request when the `/stats` page needs new stats. The branch is rebuilt from `origin/main` on
 # every run, so it cannot conflict, and the stats of the previous `stats/update` are merged into it
 # first, so no day is lost until it merges. No commit message starts with `wip:`: Vercel's
 # `ignoreCommand` would skip the production deploy of the merge.
@@ -106,3 +109,22 @@ jobs:
         if: steps.commit.outputs.changed == 'true'
         run: git push --force origin "$BRANCH"
 
+      # Only the create uses STATS_PR_TOKEN. An open pull request gets the new commit through the
+      # force-push above, so nothing is done for it.
+      - name: Open the stats pull request
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.STATS_PR_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::STATS_PR_TOKEN is not set: no pull request opened."
+            exit 0
+          fi
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number --jq 'length')
+          if [ "$open" != "0" ]; then
+            echo "A pull request from $BRANCH is open already."
+            exit 0
+          fi
+          gh pr create --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base main \
+            --title "Stats: agent, CI and issue stats" \
+            --body "Opened by \`stats-recorder.yml\`. Each daily run force-pushes \`$BRANCH\` with the stats to the latest day, so merge it when \`/stats\` needs new stats."

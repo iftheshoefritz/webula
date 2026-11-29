@@ -232,8 +232,8 @@ slice a backfill in Actions. A user token allows 5,000 an hour, and a local run 
 so one local run can backfill everything.
 
 `.github/workflows/stats-recorder.yml` runs the script every day and pushes the result to the branch
-`stats/update`. It opens no pull request: the owner, or `/drive-issues`, merges `stats/update` when
-`/stats` needs new stats. `.github/workflows/README.md` describes it.
+`stats/update`, and opens a pull request from it with the secret `STATS_PR_TOKEN` when none is
+open. The owner merges it when `/stats` needs new stats. `.github/workflows/README.md` describes it.
 
 In development only, `/stats?fixture=1` renders the page with fixture aggregates; production ignores
 it. `docs/stats.md` holds the record format, the resume rules and the page `/stats`. Read it before
