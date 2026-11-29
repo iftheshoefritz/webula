@@ -194,6 +194,3 @@ export function missionModelsWith<T extends MissionTrigger>(trigger: T): { model
     return ability ? [{ model, ability }] : [];
   });
 }
-
-/** The titles of every row, the model backlog's `mission` concern reads them. */
-export const MISSION_MODEL_TITLES: readonly string[] = MISSION_MODELS.map((m) => m.title);

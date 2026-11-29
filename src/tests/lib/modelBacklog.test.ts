@@ -1,15 +1,11 @@
 import { writeFileSync } from 'fs';
 import { resolve } from 'path';
-import { TRISTAN_ADAMS_TITLE } from '../../app/decks/practice/dilemmaPrevention';
-import { ROADBLOCK_TITLE } from '../../app/decks/practice/selfReplicatingRoadblock';
-import { COST_REGISTRY, COST_ROWS } from '../../lib/costModels/registry';
-import { MISSION_MODEL_TITLES } from '../../lib/missionModels';
-import { modifierTitles, type Quantity } from '../../lib/modifiers';
+import { cardDefinitionOf } from '../../lib/cards';
 import { REGISTRY as DILEMMA_REGISTRY } from '../../lib/dilemmaBot/pile/registry';
 import {
+  abilityOfClause,
   clausesOf,
   clauseTextsOf,
-  Concern,
   coverageMarkdown,
   coverageReport,
   CoverageCard,
@@ -19,103 +15,33 @@ import {
   ongoingSentencesOf,
   SentenceModelledBy,
   shippedDeckTitles,
+  TRIGGER_CONCERNS,
+  triggerTagsOf,
 } from '../../lib/modelCoverage';
 import { placeCoverageOf } from '../../lib/playPlaces/coverage';
-import { PLAY_MODEL_TITLES } from '../../lib/playModels/coverage';
-import { orderModelOf } from '../../lib/orderModels';
-import { RESOLVE_MODELS } from '../../lib/resolveModels';
-import { TRIGGER_TITLES } from '../../lib/triggers';
-import { ATTEMPT_ABILITY_TITLES } from '../../lib/attemptAbilities';
 import { cardRows, shippedDecks } from './backlogData';
 import { draftMarkdown, draftReport } from '../../lib/cardDrafts';
 
 // The unified model backlog (#1861, part of #1860): every title the shipped decks play, its text split
-// into clauses, each clause filed under a gameplay concern and checked against that concern's registry.
-// `MODEL_BACKLOG=1 yarn test modelBacklog` prints the report; `MODEL_BACKLOG=<path>.md` writes it there.
-// The test is silent otherwise.
+// into clauses, each clause filed under a gameplay concern and checked against the abilities of its card's
+// definition (#2003). `MODEL_BACKLOG=1 yarn test modelBacklog` prints the report; `MODEL_BACKLOG=<path>.md` writes
+// it there. The test is silent otherwise.
 
-const lower = (titles: Iterable<string>) => new Set([...titles].map((t) => t.toLowerCase()));
-
-const PLAY = lower(PLAY_MODEL_TITLES);
-const RESOLVE = lower(RESOLVE_MODELS.map((m) => m.title));
-// The modifier registry (#1887): the attribute, Range and span rows, never a permission's (#1915).
-const AMOUNTS: Quantity[] = ['integrity', 'cunning', 'strength', 'range', 'weapons', 'shields', 'span', 'quadrantWaiver', 'cost', 'counterLimit'];
-const MODIFIERS = new Set(modifierTitles(AMOUNTS).keys());
-// The cost and counter rows (#1888), so a title with rows and no residual model still counts for `cost`.
-const COST_ROW_TITLES = lower(COST_ROWS.map((r) => r.title));
-// The trigger registry (#1903): a trigger or an interrupt clause is modelled when the registry holds its title.
-const TRIGGERS = lower(TRIGGER_TITLES);
-const ATTEMPT_ABILITIES = lower(ATTEMPT_ABILITY_TITLES);
-// The mission registry (#1907): every row's title.
-const MISSION = lower(MISSION_MODEL_TITLES);
 /**
- * The cards a module of their own models outside every registry, with the concerns of their clauses
- * that module covers. A title here is one more sign of the piecemeal: its home is a file, not a registry.
+ * Whether a clause is modelled today (#2003): an ability of the card's definition quotes it (`abilityOfClause`), so a
+ * card with two trigger clauses and one modelled reports one of two. A dilemma is the pile bot's registry's, which
+ * holds no definitions; a "you may play" clause the play-place parser reads needs no row.
  */
-const BESPOKE: Record<string, Concern[]> = {
-  [ROADBLOCK_TITLE.toLowerCase()]: ['ongoing'],
-  [TRISTAN_ADAMS_TITLE.toLowerCase()]: ['ongoing', 'trigger'],
-};
-
-/** Whether the registries of today model a clause of `concern` on `title`. */
 export const modelledToday: ModelledBy = (concern, title, card, clause) => {
-  const key = title.toLowerCase();
-  if (BESPOKE[key]?.includes(concern)) return true;
-  switch (concern) {
-    case 'dilemma':
-      return DILEMMA_REGISTRY.get(title)?.status === 'play';
-    case 'cost':
-      return COST_REGISTRY.has(title) || COST_ROW_TITLES.has(key);
-    case 'whenPlayed':
-      return PLAY.has(key);
-    case 'eventResolve':
-      return RESOLVE.has(key);
-    case 'attributes':
-      // An attempt ability (#1835) changes attributes for the rest of the attempt.
-      return MODIFIERS.has(key) || ATTEMPT_ABILITIES.has(key);
-    case 'mission':
-      return MISSION.has(key) || COST_REGISTRY.has(title) || COST_ROW_TITLES.has(key);
-    case 'place':
-      return placeCoverageOf({ ...card }) !== 'unread';
-    case 'order': {
-      // The order registry (#1866) by the clause's place among the card's orders, so one row marks one order.
-      const index = clausesOf(card)
-        .filter((c) => c.concern === 'order')
-        .findIndex((c) => c.text === clause);
-      return index >= 0 && orderModelOf(title, index) !== undefined;
-    }
-    case 'trigger':
-    case 'interrupt':
-      // A "While … facing a dilemma" attempt ability (#1959, Security Drills) starts a clause as a trigger does.
-      return TRIGGERS.has(key) || ATTEMPT_ABILITIES.has(key);
-    default:
-      return false;
-  }
+  if (concern === 'dilemma') return DILEMMA_REGISTRY.get(title)?.status === 'play';
+  if (abilityOfClause(cardDefinitionOf(title), clause)) return true;
+  if (concern === 'place') return !['unread', 'registry'].includes(placeCoverageOf({ ...card }));
+  return false;
 };
 
-/**
- * Whether the registries of today model one sentence of an `ongoing` clause (#1915): a permission when the title has
- * a row of its quantity, an attribute change when it has an attribute row, a counter cap when the cost registry holds
- * the title, and a reminder always.
- */
-export const ongoingModelledToday: SentenceModelledBy = (title, _card, { text, group }) => {
-  const key = title.toLowerCase();
-  const permission = ongoingPermissionOf(group, text);
-  if (permission) return modifierTitles([permission]).has(key);
-  switch (group) {
-    case 'reminder':
-      return true;
-    case 'attributes':
-      return MODIFIERS.has(key);
-    case 'gain':
-      // A skill another personnel gains (#1836).
-      return modifierTitles(['skills']).has(key);
-    case 'counterSpend':
-      return COST_REGISTRY.has(title) || COST_ROW_TITLES.has(key);
-    default:
-      return false;
-  }
-};
+/** Whether one sentence of an `ongoing` clause is modelled (#1915): an ability quotes it, or it is a reminder. */
+export const ongoingModelledToday: SentenceModelledBy = (title, _card, { text, group }) =>
+  group === 'reminder' || abilityOfClause(cardDefinitionOf(title), text) !== undefined;
 
 const row = (name: string, type: string, gametext: string): CoverageCard => ({ name, type, gametext });
 
@@ -135,7 +61,7 @@ describe('the clauses of a card text', () => {
         'When you play this personnel, draw two cards. She is cost -1. Order - Discard a card from hand to stop a personnel. While at a planet, Strength +2. When this personnel is stopped, score 5 points. You may play this personnel aboard your [Kli] ship.'
       )
     ).map((c) => c.concern);
-    expect(concerns).toEqual(['whenPlayed', 'cost', 'order', 'attributes', 'trigger', 'place']);
+    expect(concerns).toEqual(['whenPlayed', 'cost', 'order', 'attributes', 'response', 'place']);
   });
 
   it('keeps a dilemma whole, and splits the cost sentence out of an event that resolves', () => {
@@ -208,6 +134,63 @@ describe('the sentences of an ongoing clause (#1915)', () => {
   });
 });
 
+describe('the tags of a trigger or a "While" clause (#2003)', () => {
+  const rows = cardRows();
+  const textOf = (title: string) => rows.find((r) => r.name === title)!.gametext;
+
+  it('classifies the sample clauses of the shipped decks by their text', () => {
+    const rifle = textOf('Resistance Rifle');
+    const samples: [string, string, ReturnType<typeof triggerTagsOf>][] = [
+      ['Relam', textOf('Relam'), { concern: 'response', response: 'prevent' }],
+      ["Shran In Archer's Debt", textOf("Shran In Archer's Debt"), { concern: 'response', response: 'other' }],
+      ['Mardel Overseer', textOf('Mardel Overseer'), { concern: 'whileAction', span: 'facingDilemma' }],
+      // No cost before "to": "you may replace your Drone present …".
+      ['Borg Queen Guardian of the Hive', textOf('Borg Queen Guardian of the Hive'), { concern: 'whileAction', span: 'facingDilemma' }],
+      ['Lore The One', textOf('Lore The One'), { concern: 'whileContinuous', span: 'facingDilemma' }],
+      // A permission to play; `clausesOf` files it under `place`, the classifier names its tags.
+      [
+        'U.S.S. Voyager Home Away From Home',
+        'While this ship is at a [DQ] mission, you may play [Voy] personnel, [NA] personnel, and equipment aboard this ship.',
+        { concern: 'whileContinuous' },
+      ],
+      ['Quintessence', clauseTextsOf(textOf('Quintessence')).find((c) => c.startsWith('At the start'))!, { concern: 'turnAction' }],
+      // The rulebook's own example (Types of Cards › Equipment, p. 4): "While in combat, …" is continuous, "While your
+      // Bajoran Resistance personnel present is facing a dilemma, you may add …" an action.
+      ['Resistance Rifle, 1', clauseTextsOf(rifle)[0], { concern: 'whileContinuous', span: 'inCombat' }],
+      ['Resistance Rifle, 2', clauseTextsOf(rifle)[1], { concern: 'whileAction', span: 'facingDilemma' }],
+    ];
+    for (const [name, clause, tags] of samples) expect([name, triggerTagsOf(clause)]).toEqual([name, tags]);
+    expect(textOf('U.S.S. Voyager Home Away From Home')).toContain(samples[5][1]);
+  });
+
+  it('reads a modelled clause from its ability: Security Drills', () => {
+    const card = rows.find((r) => r.name === 'Security Drills')!;
+    expect(clausesOf(card, cardDefinitionOf('Security Drills')).map((c) => [c.concern, c.span])).toEqual([['whileAction', 'facingDilemma']]);
+  });
+
+  it('counts the clauses a module models, Self-Replicating Roadblock and Tristan Adams, which were `BESPOKE`', () => {
+    const modelledOf = (title: string) => {
+      const card = rows.find((r) => r.name === title)!;
+      return clausesOf(card, cardDefinitionOf(title)).map((c) => [
+        c.concern,
+        c.concern === 'ongoing' ? ongoingModelledToday(title, card, { text: c.text, group: ongoingGroupOf(c.text) }) : modelledToday(c.concern, title, card, c.text),
+      ]);
+    };
+    expect(modelledOf('Self-Replicating Roadblock')).toEqual([
+      ['response', true],
+      ['response', true],
+    ]);
+    // His second cost sentence, "When you play this personnel, if you command a completed mission …, he is cost -4.", is
+    // part of his one cost model, which quotes the first: by clause it reads as missing.
+    // "You may play this personnel at cost +2 to name a dilemma." reads as a play place, and his cost ability quotes it.
+    expect(modelledOf('Tristan Adams Deranged Psychiatrist')).toEqual([
+      ['place', true],
+      ['ongoing', true],
+      ['cost', false],
+    ]);
+  });
+});
+
 describe('the coverage report', () => {
   it('reads every card section of a deck', () => {
     const deck = 'Deck:\n2\tBeta *VP\nDilemmas:\n1\tDelta\nMissions:\n1\tAlpha\nSideboard:\n1\tOmega\n';
@@ -223,17 +206,17 @@ describe('the coverage report', () => {
     const decks = ['Deck:\n1\tCommon\n1\tModelled\n', 'Deck:\n1\tCommon\n1\tRare\n'];
     const report = coverageReport(cards, decks, (concern, title) => title === 'Modelled' || concern === 'whenPlayed');
     expect(report.rows.map((r) => [r.title, r.decks, r.missing, r.withinReach])).toEqual([
-      // A trigger has a registry since #1903, so a missing trigger clause is within reach.
-      ['Common', 2, ['trigger'], true],
+      // A response has a registry since #1903, so a missing response clause is within reach.
+      ['Common', 2, ['response'], true],
       ['Modelled', 1, [], true],
       ['Rare', 1, ['eventResolve'], true],
     ]);
     const md = coverageMarkdown(report);
-    expect(md).toContain('| 2 | Common | Personnel | trigger | yes |');
+    expect(md).toContain('| 2 | Common | Personnel | response | yes |');
     expect(md).not.toContain('| Modelled | Event');
   });
 
-  it('marks an order modelled by its own row (#1866): Damar whole, Optimism only its first order', () => {
+  it('marks an order modelled by the ability that quotes it (#1866, #2003): Damar whole, Optimism only its first order', () => {
     const rows = cardRows();
     const of = (title: string) => rows.find((r) => r.name === title)!;
     const orders = (title: string) =>
@@ -244,13 +227,13 @@ describe('the coverage report', () => {
     expect(orders('Optimism')).toEqual([true, false, false]);
   });
 
-  it('marks a trigger clause modelled when the trigger registry holds its title (#1903)', () => {
+  it('marks a trigger clause modelled when an ability of the card quotes it (#1903, #2003)', () => {
     const rows = cardRows();
     const of = (title: string) => rows.find((r) => r.name === title)!;
     const triggers = (title: string) =>
-      clausesOf(of(title))
-        .filter((c) => c.concern === 'trigger')
-        .map((c) => modelledToday('trigger', title, of(title), c.text));
+      clausesOf(of(title), cardDefinitionOf(title))
+        .filter((c) => TRIGGER_CONCERNS.has(c.concern))
+        .map((c) => modelledToday(c.concern, title, of(title), c.text));
     expect(triggers('Distant Exploration')).toEqual([true]);
     expect(triggers('Li Nalas Legend of Bajor')).toEqual([true]);
     // A `botDeck` row since #1906.
@@ -260,7 +243,7 @@ describe('the coverage report', () => {
   });
 
   it('finds the shipped models in the shipped decks', () => {
-    const report = coverageReport(cardRows(), shippedDecks(), modelledToday, ongoingModelledToday);
+    const report = coverageReport(cardRows(), shippedDecks(), modelledToday, ongoingModelledToday, cardDefinitionOf);
     const of = (title: string) => report.rows.find((r) => r.title === title);
     expect(of('These Are The Voyages')?.clauses.find((c) => c.concern === 'eventResolve')?.modelled).toBe(true);
     expect(report.rows.filter((r) => r.type === 'Dilemma' && !r.missing.length).length).toBeGreaterThan(200);
@@ -276,7 +259,7 @@ describe('the coverage report', () => {
     const drafts = process.env.CARD_DRAFTS;
     if (drafts) {
       const all = process.env.CARD_DRAFTS_SCOPE === 'all';
-      const scope = all ? coverageReport(cardRows(), [`Deck:\n${cardRows().map((r) => `1\t${r.name}`).join('\n')}\n`], modelledToday, ongoingModelledToday) : report;
+      const scope = all ? coverageReport(cardRows(), [`Deck:\n${cardRows().map((r) => `1\t${r.name}`).join('\n')}\n`], modelledToday, ongoingModelledToday, cardDefinitionOf) : report;
       const md = draftMarkdown(draftReport(scope));
       if (drafts.endsWith('.md')) writeFileSync(resolve(process.cwd(), drafts), md);
       else console.log(md);

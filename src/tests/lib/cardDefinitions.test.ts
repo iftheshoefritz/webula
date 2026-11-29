@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { costFactsOf } from '../../app/decks/practice/costFacts';
 import { tableViewOf } from '../../app/decks/practice/tableView';
@@ -205,6 +205,11 @@ describe('the tags of the card definitions (#1997)', () => {
     expect(squash(tsv!.gametext)).toContain(squash(clause));
 
     const m = a.model;
+    // An ability that a module models (#2003) has no row: the module is a file of the table.
+    if (a.module) {
+      expect([m, existsSync(join(process.cwd(), 'src', a.module))]).toEqual([undefined, true]);
+      return;
+    }
     // An order the table does not model (#1998) has no row: it only keeps its place among the card's orders.
     if (!m) {
       expect([a.is, a.opens]).toEqual(['action', { order: true }]);

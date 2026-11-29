@@ -5,7 +5,7 @@ import { GameState, gameReducer, initialGameState, isLogEntry, LogEntry, logEntr
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { lastActionEntry, pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { clausesOf } from '../../../lib/modelCoverage';
+import { clausesOf, TRIGGER_CONCERNS } from '../../../lib/modelCoverage';
 import { TRIGGER_ROWS, TRIGGER_TITLES, triggerRowsOf } from '../../../lib/triggers';
 
 // Issue #1903: the game events of a log entry, the trigger registry and the offers derived from the log. With
@@ -212,7 +212,7 @@ describe('the trigger registry (#1903)', () => {
         expect([row.title, data!.text.includes(row.text)]).toEqual([row.title, true]);
         continue;
       }
-      const triggers = clausesOf({ name: row.title, type: data!.type, gametext: data!.text }).filter((c) => c.concern === 'trigger' || c.concern === 'interrupt');
+      const triggers = clausesOf({ name: row.title, type: data!.type, gametext: data!.text }).filter((c) => TRIGGER_CONCERNS.has(c.concern) || c.concern === 'interrupt');
       expect([row.title, triggers.some((c) => c.text.endsWith(row.text))]).toEqual([row.title, true]);
     }
   });

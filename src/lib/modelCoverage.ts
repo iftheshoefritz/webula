@@ -1,3 +1,4 @@
+import type { Ability, CardDefinition, ResponseKind, Span } from './cards/model';
 import { cardTitleOf } from './cardTitle';
 import { changesCost } from './costModels/coverage';
 import { hasPlayEffect } from './playModels/coverage';
@@ -7,6 +8,11 @@ import { hasPlayEffect } from './playModels/coverage';
 // per-registry backlogs (`costModelBacklog`, `playModelBacklog`) each see one concern; this one shows a
 // card's every clause, so "fully modelled" means every clause and "within reach" means every missing
 // clause has a registry to go in. Pure: the caller passes the cards, the decks and the registries.
+//
+// Since #2003 a clause is modelled when an ability of its card's definition quotes it (`abilityOfClause`), not when
+// a registry holds the card's title, so a card with two trigger clauses and one modelled reports one of two. The
+// clauses that start with "When", "Whenever", "While" or "At the start/end" are filed by the tags of #1997: a
+// modelled one by its ability's `is` and `opens`, any other by the pattern of `triggerTagsOf`.
 
 /**
  * The gameplay concerns a clause of card text falls under. The first eight have a registry today; the
@@ -21,11 +27,32 @@ export type Concern =
   | 'mission' // a mission's own text: completion, attempt, spend, dilemma cost, prevention
   | 'place' // "you may play … here" or "aboard": where a card may be played (`playPlaces`)
   | 'order' // "Order - …": an action the player takes (`orderModels`)
-  | 'trigger' // "When …", "Whenever …", "At the start/end …", "Response - …"
+  | 'response' // "When …", "Whenever …", "Response - …": a response, of the special types cost modifier and prevent or not
+  | 'whileAction' // "While …, you may <do a thing>": an activated ability, usable while its condition holds
+  | 'whileContinuous' // any other "While …": a modifier, a gain, a restriction, a permission to play
+  | 'turnAction' // "At the start/end of each of your turns, …"
   | 'ongoing' // a standing rule with no trigger
   | 'interrupt'; // an interrupt card's text
 
-export const CONCERNS: Concern[] = ['dilemma', 'cost', 'whenPlayed', 'eventResolve', 'attributes', 'mission', 'place', 'order', 'trigger', 'ongoing', 'interrupt'];
+export const CONCERNS: Concern[] = [
+  'dilemma',
+  'cost',
+  'whenPlayed',
+  'eventResolve',
+  'attributes',
+  'mission',
+  'place',
+  'order',
+  'response',
+  'whileAction',
+  'whileContinuous',
+  'turnAction',
+  'ongoing',
+  'interrupt',
+];
+
+/** The concerns of the clauses that start a trigger or a "While", which replaced `trigger` (#2003). */
+export const TRIGGER_CONCERNS: ReadonlySet<Concern> = new Set<Concern>(['response', 'whileAction', 'whileContinuous', 'turnAction']);
 
 /** The concerns with a registry today. A clause of any other concern has no place to be modelled yet. */
 export const CONCERNS_WITH_REGISTRY: ReadonlySet<Concern> = new Set<Concern>([
@@ -37,7 +64,10 @@ export const CONCERNS_WITH_REGISTRY: ReadonlySet<Concern> = new Set<Concern>([
   'mission',
   'place',
   'order',
-  'trigger',
+  'response',
+  'whileAction',
+  'whileContinuous',
+  'turnAction',
   'interrupt',
 ]);
 
@@ -50,6 +80,82 @@ export interface CoverageCard {
 export interface Clause {
   concern: Concern;
   text: string;
+  /** The stretch of a `whileAction` or a `whileContinuous`, when the clause names one. */
+  span?: Span;
+  /** The type of a `response`: a cost modifier, a prevent, or neither. */
+  response?: ResponseKind;
+}
+
+const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+/**
+ * The ability of `definition` that models `clause` (#2003), white space folded; only an ability with a row or a module
+ * counts, never an order the table does not model. A clause that opens with a trigger, an order or "When you play"
+ * is modelled by the ability that quotes its first sentence, or a part of it: the sentences after it ("Then …", "You
+ * may do this only once each turn.") belong to that ability; one that only prices the play by any of its sentences,
+ * which its cost model quotes. Any other clause, a run of standing sentences, needs each
+ * of its sentences quoted, and the ability returned is the first one's.
+ */
+export function abilityOfClause(definition: CardDefinition | undefined, clause: string): Ability | undefined {
+  const abilities = (definition?.abilities ?? []).filter((a) => a.model || a.module);
+  const quoting = (sentence: string) => {
+    const t = squash(sentence);
+    return abilities.find((a) => {
+      const q = squash(a.clause);
+      return q.includes(t) || t.includes(q);
+    });
+  };
+  const sentences = sentencesOf(clause);
+  if (!sentences.length) return undefined;
+  // A "when you play" clause that only prices the play is one cost model, which may quote its cost sentence.
+  if (WHEN_PLAYED.test(sentences[0]) && !hasPlayEffect(clause)) return sentences.map(quoting).find(Boolean);
+  if (CLAUSE_START.test(sentences[0]) || WHEN_PLAYED.test(sentences[0])) return quoting(sentences[0]);
+  const each = sentences.map(quoting);
+  return each.every(Boolean) ? each[0] : undefined;
+}
+
+/** The span a "While" names: facing a dilemma, attempting a mission, checking mission requirements, in combat. */
+export function spanOf(clause: string): Span | undefined {
+  if (/\bfacing an? (\S+ )?dilemma\b/i.test(clause)) return 'facingDilemma';
+  if (/\battempting (an? |this |that )?missions?\b/i.test(clause)) return 'attemptingMission';
+  if (/\bchecking (the )?(mission )?requirements\b/i.test(clause)) return 'checkingRequirements';
+  if (/\b(in|involved in) combat\b|\bengagement\b/i.test(clause)) return 'inCombat';
+  return undefined;
+}
+
+/**
+ * The tags of a clause that starts a trigger or a "While", by its text, as #1997 sampled the shipped cards:
+ * - "At the start/end of …" is a turn action.
+ * - A "While …" whose first sentence goes on "you may" and a thing the player does (not "you may play", a
+ *   permission), with or without a cost before "to", is an action (Rulebook v4, Glossary › attributes, ship, p. 16,
+ *   calls it an activated ability). Any other "While …" is continuous. Each gets the span it names.
+ * - Any other ("When", "Whenever", "Response", "Interrupt") is a response: a prevent when it says "prevent", a cost
+ *   modifier when it changes a cost.
+ * It is a pattern, so a clause can be misfiled.
+ */
+export function triggerTagsOf(clause: string): Pick<Clause, 'concern' | 'span' | 'response'> {
+  if (/^At the (start|end) of\b/i.test(clause)) return { concern: 'turnAction' };
+  if (/^While\b/i.test(clause)) {
+    const first = sentencesOf(clause)[0] ?? clause;
+    const span = spanOf(first);
+    const concern = /,\s+you may (?!play\b)/i.test(first) ? 'whileAction' : 'whileContinuous';
+    return span ? { concern, span } : { concern };
+  }
+  const response: ResponseKind = /\bprevent/i.test(clause) ? 'prevent' : changesCost(clause) ? 'costModifier' : 'other';
+  return { concern: 'response', response };
+}
+
+/** The tags of a clause that its ability models: its `is` and `opens`, or the text's when the opener is another kind. */
+export function abilityTagsOf(ability: Ability, clause: string): Pick<Clause, 'concern' | 'span' | 'response'> {
+  const o = ability.opens;
+  if ('when' in o) return { concern: 'response', response: ability.response ?? 'other' };
+  if ('turn' in o) return { concern: 'turnAction' };
+  if ('while' in o) {
+    const span = o.during ?? spanOf(clause);
+    const concern = ability.is === 'action' ? 'whileAction' : 'whileContinuous';
+    return span ? { concern, span } : { concern };
+  }
+  return triggerTagsOf(clause);
 }
 
 // A sentence ends at a stop, or at a stop inside a closing parenthesis: "(… each of your turns.) Order - …".
@@ -91,12 +197,24 @@ function concernOf(clause: string): Concern {
   if (PLAY_PLACE.test(clause)) return 'place';
   if (/^Order\b/i.test(clause)) return 'order';
   if (ATTRIBUTE_CHANGE.test(clause)) return 'attributes';
-  if (CLAUSE_START.test(clause)) return 'trigger';
+  if (CLAUSE_START.test(clause)) return 'response';
   return 'ongoing';
 }
 
-/** The clauses of a card, each with its concern. A card with no text has none. */
-export function clausesOf(card: CoverageCard): Clause[] {
+/**
+ * The clauses of a card, each with its concern. A card with no text has none. With its `definition`, a clause of a
+ * trigger or a "While" that an ability models takes its concern from the ability's tags (#2003).
+ */
+export function clausesOf(card: CoverageCard, definition?: CardDefinition): Clause[] {
+  const tagged = (c: Clause): Clause => {
+    if (c.concern !== 'response') return c;
+    const ability = abilityOfClause(definition, c.text);
+    return { text: c.text, ...(ability ? abilityTagsOf(ability, c.text) : triggerTagsOf(c.text)) };
+  };
+  return untaggedClausesOf(card).map(tagged);
+}
+
+function untaggedClausesOf(card: CoverageCard): Clause[] {
   const text = String(card.gametext ?? '').trim();
   if (!text) return [];
   const type = String(card.type).toLowerCase();
@@ -273,7 +391,13 @@ export interface CoverageReport {
  * The coverage of every title the decks play (every section), most played first, then by title. A title
  * with no row in `cards` is left out; a title with several rows (reprints) reads its first row with text.
  */
-export function coverageReport(cards: CoverageCard[], decks: string[], modelled: ModelledBy, sentenceModelled?: SentenceModelledBy): CoverageReport {
+export function coverageReport(
+  cards: CoverageCard[],
+  decks: string[],
+  modelled: ModelledBy,
+  sentenceModelled?: SentenceModelledBy,
+  definitionOf?: (title: string) => CardDefinition | undefined
+): CoverageReport {
   const byTitle = new Map<string, CoverageCard>();
   for (const c of cards) {
     const title = cardTitleOf(c.name);
@@ -286,7 +410,7 @@ export function coverageReport(cards: CoverageCard[], decks: string[], modelled:
   for (const title of titles) {
     const card = byTitle.get(title);
     if (!card) continue;
-    const clauses = clausesOf(card).map((c): CoverageRow['clauses'][number] => {
+    const clauses = clausesOf(card, definitionOf?.(title)).map((c): CoverageRow['clauses'][number] => {
       const clause = { ...c, modelled: modelled(c.concern, title, card, c.text) };
       if (c.concern !== 'ongoing' || !sentenceModelled) return clause;
       const sentences = ongoingSentencesOf(c.text).map((x) => ({ ...x, modelled: clause.modelled || sentenceModelled(title, card, x) }));
@@ -328,6 +452,10 @@ export function coverageMarkdown(report: CoverageReport): string {
     ''
   );
   out.push('Generated by `MODEL_BACKLOG=docs/model-backlog.md yarn test modelBacklog`. Clause detection reads the game text with patterns, so a row can be filed under the wrong concern: read the card before you model it.', '');
+  out.push(
+    'Since #2003 a clause is modelled when an ability of its card\'s definition quotes it, not when a registry holds the card\'s title, so these totals are by clause. A modelled trigger or "While" clause takes its concern from its ability\'s tags; any other is filed by a pattern of its text.',
+    ''
+  );
 
   out.push('## By type', '', '| Type | Titles with text | Fully modelled | Partly | None | Within reach |', '|---|---:|---:|---:|---:|---:|');
   const types = [...new Set(withText.map((r) => r.type))].sort((a, b) => withText.filter((r) => r.type === b).length - withText.filter((r) => r.type === a).length);
@@ -346,6 +474,16 @@ export function coverageMarkdown(report: CoverageReport): string {
     if (!cs.length) continue;
     const m = cs.filter((c) => c.modelled).length;
     out.push(`| ${k} | ${CONCERNS_WITH_REGISTRY.has(k) ? 'yes' : '**none**'} | ${cs.length} | ${m} (${pct(m, cs.length)}) | ${cs.length - m} |`);
+    // A response by its special type, a "While" by its span (#2003).
+    const parts = new Map<string, typeof cs>();
+    for (const c of cs) {
+      const part = k === 'response' ? (c.response !== 'other' ? c.response : undefined) : k === 'whileAction' || k === 'whileContinuous' ? (c.span ?? 'no span') : undefined;
+      if (part) parts.set(part, [...(parts.get(part) ?? []), c]);
+    }
+    for (const [part, of] of parts) {
+      const pm = of.filter((c) => c.modelled).length;
+      out.push(`| ${k} › ${part} | | ${of.length} | ${pm} (${pct(pm, of.length)}) | ${of.length - pm} |`);
+    }
   }
   out.push('');
 
@@ -368,10 +506,19 @@ export function coverageMarkdown(report: CoverageReport): string {
     out.push('');
   }
 
-  // A missing `ongoing` clause names what its uncovered sentences need: "ongoing (needs: an opponent)".
+  // A missing `ongoing` clause names what its uncovered sentences need: "ongoing (needs: an opponent)"; a missing
+  // response its special type, "response (prevent)", and a "While" its span, "whileAction (facingDilemma)".
   const missingText = (r: CoverageRow) =>
     r.missing
       .map((k) => {
+        const parts = [
+          ...new Set(
+            r.clauses
+              .filter((c) => c.concern === k && !c.modelled)
+              .flatMap((c) => (k === 'response' ? (c.response && c.response !== 'other' ? [c.response] : []) : c.span ? [c.span] : []))
+          ),
+        ];
+        if (parts.length) return `${k} (${parts.join(', ')})`;
         const needs = [
           ...new Set(
             r.clauses

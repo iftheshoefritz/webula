@@ -112,6 +112,13 @@ export const RTS: CardDefinition[] = [
       'You may play this personnel at cost +2 to name a dilemma.',
       tristanAdams('Tristan Adams Deranged Psychiatrist', 'Tristan Adams', 'Anthropology', 'Treachery')
     ),
+    // The prevention of the named dilemma (#1761), which no registry holds.
+    {
+      clause: 'Each copy of that dilemma this personnel faces this turn is prevented and overcome.',
+      is: 'continuous',
+      opens: { always: true },
+      module: 'app/decks/practice/dilemmaPrevention.ts',
+    },
   ]),
   defineCard('Kathryn Janeway Regretful Leader', [
     costAction(
