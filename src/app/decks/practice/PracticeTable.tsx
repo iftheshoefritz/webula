@@ -4276,11 +4276,18 @@ function PracticeDrawContent() {
       }
     }
   }
-  // The orders of the cards (#1866), in the orders segment only: a card with several modelled orders offers its
-  // first available one.
-  for (const o of availableOrders) {
-    if (tableCardUses.has(o.instance.id)) continue;
-    tableCardUses.set(o.instance.id, { label: `Order of ${o.name}: ${o.model.text}`, short: 'Order', onUse: () => startOrder(o) });
+  // The orders of the cards (#1866), in the orders segment only. A card with several available orders (#2023, Seven
+  // of Nine Efficient Analyst) shows a badge for each, numbered in the order of its text.
+  const ordersByCard = new Map<string, OrderCard[]>();
+  for (const o of availableOrders) ordersByCard.set(o.instance.id, [...(ordersByCard.get(o.instance.id) ?? []), o]);
+  for (const [id, orders] of ordersByCard) {
+    if (tableCardUses.has(id)) continue;
+    const uses = orders.map((o) => ({
+      label: `Order of ${o.name}: ${o.model.text}`,
+      short: orders.length > 1 ? `Order ${o.model.index + 1}` : 'Order',
+      onUse: () => startOrder(o),
+    }));
+    tableCardUses.set(id, { ...uses[0], ...(uses.length > 1 ? { more: uses.slice(1) } : {}) });
   }
 
   // The spends of counters the missions allow (#1754), in both counter modes: Earth's draw after a play of
