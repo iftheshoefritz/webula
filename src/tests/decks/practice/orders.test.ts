@@ -132,6 +132,35 @@ describe('an order with a cost (#1866): Damar Ambitious Glinn', () => {
   });
 });
 
+describe('a stopped card executes no order (#2034)', () => {
+  // "You may use only unstopped personnel and ships to execute orders; a stopped card cannot execute any further
+  // orders." (Rulebook v4, Turn Sequence › Execute Orders, p. 10)
+  const DEFIANT = ship('defiant', 'Starship Defiant Ripe for the Taking', 'starfleet');
+  const withShip = (s: CardInstance, extra: Partial<TableState> = {}): TableState => {
+    const t = table(extra);
+    return { ...t, missions: t.missions.map((m, i) => (i === 0 ? { ...m, ships: [s] } : m)) };
+  };
+
+  it('offers no order of a stopped personnel, and the order of an unstopped one', () => {
+    expect(offered(initialGameState(table({}, [{ ...DAMAR, stopped: true }])))).toEqual([]);
+    expect(offered(initialGameState(table({}, [{ ...DAMAR, stopped: false }])))).toEqual(['Damar Ambitious Glinn#0']);
+  });
+
+  it('offers no order of a stopped ship, and the order of an unstopped one', () => {
+    expect(offered(initialGameState(withShip({ ...DEFIANT, stopped: true })))).toEqual(['Damar Ambitious Glinn#0']);
+    expect(offered(initialGameState(withShip(DEFIANT)))).toEqual(['Damar Ambitious Glinn#0', 'Starship Defiant Ripe for the Taking#0']);
+  });
+
+  it('offers the order of an event of the core as before', () => {
+    expect(offered(initialGameState(table({ core: [coreEvent('debt', 'Indebtedness')] }, [{ ...DAMAR, stopped: true }])))).toEqual(['Indebtedness#0']);
+  });
+
+  it('refuses the use of a stopped personnel\'s order', () => {
+    const start = initialGameState(table({}, [{ ...DAMAR, stopped: true }]));
+    expect(dispatch(start, { type: 'useOrder', id: 'damar', order: 0 })).toBe(start);
+  });
+});
+
 describe('once each turn (#1866): Indebtedness', () => {
   const INDEBTEDNESS = coreEvent('debt', 'Indebtedness');
   const start = initialGameState(table({ core: [INDEBTEDNESS] }, []));
