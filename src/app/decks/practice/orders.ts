@@ -3,9 +3,9 @@
 // registry is `src/lib/orderModels/`; the log, the reducer and the pending order are in `gameLog.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { downloadTakes, type ChooseSkillStep } from '../../../lib/effectSteps';
+import { downloadTakes, type ChooseSkillStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
-import { OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
+import { costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 
@@ -56,6 +56,9 @@ export const orderCostCandidates = (table: TableState, order: OrderCard, part?: 
   return of ? costCandidates(table, of, order.instance.id, order.group) : [];
 };
 
+/** The cards of the discard pile, never one removed from the game, which the practice table keeps there too. */
+export const discardPileCards = (table: TableState): CardInstance[] => table.discard.filter((c) => !c.removedFromGame);
+
 /**
  * The cards the cost part `cost` of the ability of the card `sourceId` may take, for an order or an attempt ability
  * (#1957). `group` is the source's away team or crew, for a card present. None for a part with no pick, such as
@@ -77,10 +80,33 @@ export function costCandidates(table: TableState, cost: OrderCostPart, sourceId:
   if (cost.kind === 'placeFromHandOnBottom') return table.hand.filter((c) => c.id !== sourceId);
   if (cost.kind === 'placePresentOnBottom') return (group ?? []).filter((c) => c.id !== sourceId && cost.types.includes(typeOf(c)));
   // Renewal Scroll (#1837): the cards of the discard pile that pass the test, never one removed from the game.
-  if (cost.kind === 'placeFromDiscardOnThis') return table.discard.filter((c) => !c.removedFromGame && downloadTakes({ test: cost.test }, c.card));
+  if (cost.kind === 'placeFromDiscardOnThis') return discardPileCards(table).filter((c) => downloadTakes({ test: cost.test }, c.card));
   // Security Drills (#1957): the cards of the hand that pass the test, never the source itself.
   if (cost.kind === 'placeFromHandOnThis') return table.hand.filter((c) => c.id !== sourceId && downloadTakes({ test: cost.test }, c.card));
   return [];
+}
+
+/**
+ * Whether the cost can be paid on this table, before any pick (#2020): a `losePoints` part needs a point to lose, "If
+ * the cost is losing points, you must have points to lose to pay this cost and play the card." (Play and Draw Cards ›
+ * Paying Costs, p. 8). The offer of an order and of an attempt ability leaves out one that cannot; the payment refuses
+ * it on its own too.
+ */
+export const costPayable = (table: TableState, cost: OrderCost): boolean =>
+  costPartsOf(cost).every((part) => part.kind !== 'losePoints' || table.score > 0);
+
+/**
+ * The personnel an `unstop` step of the ability of the card `sourceId` may unstop (#2020): the player's stopped
+ * personnel that pass its test, never the brig, and with `present` only those of the source's own away team or
+ * crew, where the source stands now. The source is never one: it is an order's card, which only an unstopped card
+ * uses.
+ */
+export function unstopCandidates(table: TableState, step: UnstopStep, sourceId: string): CardInstance[] {
+  const group = step.present ? orderCardsOf(table).find((o) => o.instance.id === sourceId)?.group : undefined;
+  const present = step.present ? new Set((group ?? []).map((c) => c.id)) : null;
+  return personnelCandidateGroups(table, true)
+    .flatMap((g) => g.cards.map((c) => c.card))
+    .filter((c) => c.id !== sourceId && (!present || present.has(c.id)) && downloadTakes({ test: step.test }, c.card));
 }
 
 /**

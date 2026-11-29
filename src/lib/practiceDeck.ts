@@ -323,6 +323,10 @@ export const PRACTICE_UNIQUE_HAND = [
 // ship at Bilana System, and Galor, a [Car] ship for Damar's order, at the end of the hand. For the examines of #2017,
 // Foresight ends the core, and Seven of Nine Efficient Analyst, a [Fed] personnel, and Annexation Drone, a [Bor]
 // personnel who pays Foresight's cost, end that crew: Quark and Seven are not candidates of the cost.
+// For the orders that lose points (#2020), Furel Resistance Scout and the Bajoran Resistance personnel Kulan Militia
+// Soldier and Treyam Militia Soldier, then Aaron Conor Born Leader, a Genetically Enhanced personnel, end that crew,
+// and They're Still Coming Through! ends the core. The score starts at 0, so neither order is offered until the score
+// control raises it; stop the personnel by selection to give the orders candidates.
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOptimism
 1\tRule of Acquisition #6
@@ -331,23 +335,42 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tGalor
 1\tRenewal Scroll
 1\tKira Nerys The Intendant
-1	Foresight
-1	Seven of Nine Efficient Analyst
-1	Annexation Drone
-1	Borg Nanoprobes
-1	Limited Welcome
-1	Sulan Chief Surgeon
-1	Arrest Order
-1	Torture`;
+1\tForesight
+1\tSeven of Nine Efficient Analyst
+1\tAnnexation Drone
+1\tBorg Nanoprobes
+1\tLimited Welcome
+1\tThree of Nine Tactician Drone
+1\tFurel Resistance Scout
+1\tKulan Militia Soldier
+1\tTreyam Militia Soldier
+1\tAaron Conor Born Leader
+1\tThey're Still Coming Through!
+1\tSulan Chief Surgeon
+1\tArrest Order
+1\tTorture`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
-export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight'];
+// Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
+// its top four, and offers those four and Kira Nerys to shuffle back into the deck.
+export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight', "They're Still Coming Through!"];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
-// Borg Nanoprobes (#2013), an equipment, ends the crew, and Limited Welcome, a dilemma with no card on it, ends the core:
-// the order destroys the equipment and removes the dilemma from the game.
-export const PRACTICE_ORDERS_CREW = ['Damar Ambitious Glinn', 'Quark Resistance Informant', 'Seven of Nine Efficient Analyst', 'Annexation Drone', 'Borg Nanoprobes'];
+// Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the
+// core: the order destroys the equipment and removes the dilemma from the game.
+export const PRACTICE_ORDERS_CREW = [
+  'Damar Ambitious Glinn',
+  'Quark Resistance Informant',
+  'Seven of Nine Efficient Analyst',
+  'Annexation Drone',
+  'Borg Nanoprobes',
+  'Three of Nine Tactician Drone',
+  'Furel Resistance Scout',
+  'Kulan Militia Soldier',
+  'Treyam Militia Soldier',
+  'Aaron Conor Born Leader',
+];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 export const PRACTICE_ORDERS_HAND = ['Galor'];
-// Sulan Chief Surgeon (#2022) ends the crew after Borg Nanoprobes, and Arrest Order, a Capture interrupt, and Torture,
+// Sulan Chief Surgeon (#2022) ends the crew, and Arrest Order, a Capture interrupt, and Torture,
 // a Punishment interrupt, are on top of the draw deck in that order: the order places two hand cards on the bottom of
 // the draw deck and downloads one of them for each completed mission, none until a mission is marked completed.
 export const PRACTICE_ORDERS_CREW_LATE = ['Sulan Chief Surgeon'];
