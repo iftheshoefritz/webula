@@ -327,11 +327,11 @@ export const PRACTICE_UNIQUE_HAND = [
 // Soldier and Treyam Militia Soldier, then Aaron Conor Born Leader, a Genetically Enhanced personnel, end that crew,
 // and They're Still Coming Through! ends the core. The score starts at 0, so neither order is offered until the score
 // control raises it; stop the personnel by selection to give the orders candidates.
-// B'Elanna Torres Straightforward Engineer (#2019) follows in that crew, for her order "remove a Damage card from that ship".
-// For the orders that name a card (#2024), Data From the City of Rateg, who names a dilemma, and Roger Korby A Shadow
-// of His Former Self, who names a unique personnel of the player's (not a Hologram), follow
-// Two of Nine in that crew, before Sulan: the name shows on
-// the card in the crew's card list panel.
+// B'Elanna Torres Straightforward Engineer (#2019) follows in that crew, for her order "remove a Damage card from that
+// ship". Seven's second order (#2023) exchanges a hand card with the top of the draw deck: the piles deal's hand and
+// deck. For the orders that name a card (#2024), Data From the City of Rateg, who names a dilemma, and Roger Korby A
+// Shadow of His Former Self, who names a unique personnel of the player's (not a Hologram), follow Two of Nine in that
+// crew, before Sulan: the name shows on the card in the crew's card list panel.
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOptimism
 1\tRule of Acquisition #6

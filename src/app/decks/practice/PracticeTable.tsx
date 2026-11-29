@@ -2536,6 +2536,7 @@ function PracticeDrawContent() {
   // follows them, and the ship holds, after the piles deal's placed event, Crippling Attack and Pierce Their Defenses
   // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards. Dukat (#2016) follows her, and Two of
   // Nine Transtator Drone follows, before Sulan (#2022): his order chooses one of three effects (#2018).
+  // Seven's second order (#2023) exchanges a card of the hand with the top card of the draw deck.
   // For #2024, Data From the City of Rateg and Roger Korby follow Two of Nine in the crew; their orders name a card,
   // which shows "Named: …" on the card in the crew panel.
   const isOrdersFixture = fixture === 'orders';
@@ -3127,6 +3128,9 @@ function PracticeDrawContent() {
       case 'destroyEvent':
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
+      case 'exchangeTop':
+        // Seven of Nine Efficient Analyst (#2023): a hand card for the top card of the draw deck, or none.
+        return { step: 'exchangeTop', hand: table.hand, deck: table.drawDeck.length, onExchange: (id) => send(id ? { handId: id } : {}) };
       case 'removeDilemma':
         // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
         return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
@@ -4315,11 +4319,18 @@ function PracticeDrawContent() {
       }
     }
   }
-  // The orders of the cards (#1866), in the orders segment only: a card with several modelled orders offers its
-  // first available one.
-  for (const o of availableOrders) {
-    if (tableCardUses.has(o.instance.id)) continue;
-    tableCardUses.set(o.instance.id, { label: `Order of ${o.name}: ${o.model.text}`, short: 'Order', onUse: () => startOrder(o) });
+  // The orders of the cards (#1866), in the orders segment only. A card with several available orders (#2023, Seven
+  // of Nine Efficient Analyst) shows a badge for each, numbered in the order of its text.
+  const ordersByCard = new Map<string, OrderCard[]>();
+  for (const o of availableOrders) ordersByCard.set(o.instance.id, [...(ordersByCard.get(o.instance.id) ?? []), o]);
+  for (const [id, orders] of ordersByCard) {
+    if (tableCardUses.has(id)) continue;
+    const uses = orders.map((o) => ({
+      label: `Order of ${o.name}: ${o.model.text}`,
+      short: orders.length > 1 ? `Order ${o.model.index + 1}` : 'Order',
+      onUse: () => startOrder(o),
+    }));
+    tableCardUses.set(id, { ...uses[0], ...(uses.length > 1 ? { more: uses.slice(1) } : {}) });
   }
 
   // The spends of counters the missions allow (#1754), in both counter modes: Earth's draw after a play of
