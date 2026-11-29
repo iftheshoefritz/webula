@@ -103,12 +103,12 @@ describe('the reader of the log (#1834)', () => {
     expect(abilityUsable([triggered(1)], 2, key, ONCE_EACH_TURN)).toBe(true);
   });
 
-  it('counts a mission spend by mission and kind', () => {
-    const spend = (turn: number) => ({ kind: 'missionSpend', mission: 'Earth', spend: 'earth', cost: 1, drew: 2, turn, segment: 'playAndDraw' }) as unknown as LogEntry;
-    const key = { kind: 'missionSpend', mission: 'Earth', spend: 'earth' } as const;
+  it('counts a mission spend by mission', () => {
+    const spend = (turn: number) => ({ kind: 'missionSpend', mission: 'Earth', cost: 1, steps: [{ step: 'draw', count: 2 }], turn, segment: 'playAndDraw' }) as unknown as LogEntry;
+    const key = { kind: 'missionSpend', mission: 'Earth' } as const;
     expect(abilityUsable([spend(1)], 1, key, ONCE_EACH_TURN)).toBe(false);
     expect(abilityUsable([spend(1)], 2, key, ONCE_EACH_TURN)).toBe(true);
-    expect(abilityUsable([spend(1)], 1, { ...key, spend: 'nimbus' }, ONCE_EACH_TURN)).toBe(true);
+    expect(abilityUsable([spend(1)], 1, { ...key, mission: 'Bajor' }, ONCE_EACH_TURN)).toBe(true);
   });
 });
 

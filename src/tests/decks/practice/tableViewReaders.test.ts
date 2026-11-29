@@ -9,7 +9,7 @@ import { CardInstance, MISSION_SLOTS, TableState, createCardInstances, initialTa
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
 import { costFactsSource } from '../../../lib/costModels/factsSource';
 import { tableViewOf } from '../../../app/decks/practice/tableView';
-import { EARTH_TITLE, NIMBUS_TITLE, commandsUnicomplex, slotsTitled } from '../../../app/decks/practice/missionSpends';
+import { commandsMissionTitled, slotsTitled } from '../../../app/decks/practice/missionSpends';
 import { discardCandidates } from '../../../app/decks/practice/completionEffects';
 import { inPlayCards } from '../../../app/decks/practice/playRules';
 import { playConditionLine, playConditionOf, playModelOf } from '../../../lib/playModels';
@@ -77,6 +77,10 @@ describe('the play conditions on the fixture tables (#1877)', () => {
     }
   });
 });
+
+const EARTH_TITLE = 'Earth Lush and Beautiful Home';
+const NIMBUS_TITLE = 'Nimbus III Staff Backwater Embassy';
+const commandsUnicomplex = (table: TableState) => commandsMissionTitled(table, 'Unicomplex');
 
 describe('the mission title queries (#1877)', () => {
   it('finds Earth and Nimbus III by their whole title, and a version by `titled`', () => {

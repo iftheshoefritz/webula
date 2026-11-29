@@ -10,7 +10,8 @@
 // - `onAttemptStart`: `attemptMissions.ts`, the attempt popup's change and offers.
 // - `onDilemmaReveal`: a cost change (`dilemmaBot/pile/missionCost.ts`) or a prevent-and-overcome
 //   (`dilemmaPrevention.ts`) of a dilemma revealed here.
-// - `spend`: `missionSpends.ts` and `earthSpendOf` in `gameLog.ts`, an action that spends counters.
+// - `spend`: `missionSpendOffersOf` in `gameLog.ts`, an action that spends counters, one offer, one picker and one
+//   `missionSpend` entry for every row (#2098).
 // - `standingCost`: the cost models of the family `missionRule`, each the cost ability beside it in its card's
 //   definition (#2001); this registry lists their titles.
 // - `requirements`: `requirementRules.ts`, the requirements the mission adds to other missions.
@@ -91,12 +92,12 @@ export type DilemmaReveal =
   // "The first dilemma your personnel face here each turn that has a cost of 1 or more and does not require a skill."
   | { kind: 'prevent'; minCost: number; requiresNoSkill: true; limit: UseLimit };
 
-export type MissionSpendKind = 'earth' | 'nimbus';
-
-/** An action that spends counters: its cost, its condition, its limit and its effect steps. */
+/**
+ * An action that spends counters: its cost, its condition, its limit and its effect steps. `playedHereThisTurn`
+ * holds after this turn's play of a card that passes `play` into the mission's away team or onto its mission card,
+ * never into a crew there; `notCommanding` while no mission slot of the player's holds a mission titled `title`.
+ */
 export interface MissionSpendModel {
-  /** The log's `missionSpend` kind, so old saves read. */
-  kind: MissionSpendKind;
   counters: number;
   condition: { kind: 'playedHereThisTurn'; play: PlayTest } | { kind: 'notCommanding'; title: string };
   /** "You may do this only once each turn" (#1834). */
@@ -153,7 +154,7 @@ export const MISSION_TRIGGER_READERS: Record<MissionTrigger, string> = {
   onComplete: 'completionEffectOf',
   onAttemptStart: 'attemptMissionRules',
   onDilemmaReveal: 'missionCostOf, preventionOf',
-  spend: 'earthSpendOf, nimbusSpendOf',
+  spend: 'missionSpendOffersOf',
   standingCost: 'missionCostsOf',
   requirements: 'addedRequirements',
   attributes: 'the modifier rows of the mission source place',

@@ -4,7 +4,7 @@
 // `src/app/decks/practice/tableView.ts` builds it from a `TableState`. `costFactsOf` projects `CostFacts` from it,
 // and the cost models evaluate its conditions over their `CostFacts` (#1876); the bot's table input is a
 // projection of it (#1879); the conditions of the "when you play" models and the mission readers of the practice
-// table (Earth's and Nimbus III's spends, the completion effects, the cards in play) read it too (#1877); the range,
+// table (the missions' spends of counters, the completion effects, the cards in play) read it too (#1877); the range,
 // span and attribute models read it in place of `RangeTable` and `AttributeTable` (#1878).
 //
 // "Command" keeps the two meanings the readers of today give it (`docs/ubiquitous-language.md`): the cost and
@@ -383,7 +383,7 @@ export interface MissionQuery {
   type?: string;
   /** "a", "g", "d" or "q". */
   quadrant?: string;
-  /** The whole title, `cardTitleOf` of the name in the case of the card data: "Nimbus III Staff Backwater Embassy". */
+  /** The whole title, `cardTitleOf` of the name in the case of the card data: "Bajor Gift of the Prophets". */
   title?: string;
   /**
    * A card title in any case, any version and any subtitle: "Bajor", "Ferenginar". "When you name a card, you do so

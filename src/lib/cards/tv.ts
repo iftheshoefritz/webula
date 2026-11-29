@@ -139,7 +139,7 @@ export const TV: CardDefinition[] = [
       'Earth',
       'When you play a [TOS] card here, you may spend a counter to draw two cards. You may do this only once each turn.',
       { when: 'play.played' },
-      { trigger: 'spend', spend: { kind: 'earth', counters: 1, condition: { kind: 'playedHereThisTurn', play: { icon: '[tos]' } }, limit: ONCE_EACH_TURN, steps: [draw(2)] } }
+      { trigger: 'spend', spend: { counters: 1, condition: { kind: 'playedHereThisTurn', play: { icon: '[tos]' } }, limit: ONCE_EACH_TURN, steps: [draw(2)] } }
     ),
   ]),
   defineCard('Kumari A Fine Ship', [
