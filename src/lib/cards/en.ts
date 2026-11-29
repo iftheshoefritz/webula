@@ -2,6 +2,7 @@
 
 import { attributes, rowAt, when } from '../modifiers/builders';
 import { hasAffiliation } from '../modifiers/words';
+import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
@@ -36,5 +37,20 @@ export const En: CardDefinition[] = [
         { may: true, useCost: { kind: 'destroySelf' } }
       )
     ),
+  ]),
+  // "You cannot complete this mission if your [Maq] personnel is on this planet." is not checked.
+  defineCard('Volan III Investigate Maquis Activity', [
+    scoreOnComplete('Volan III', 'When you complete this mission, if you have completed no other missions, score 5 points.', { kind: 'noOtherCompleted' }, 5),
+  ]),
+  defineCard('Moab IV Avert Danger', [
+    scoreOnComplete(
+      'Moab IV',
+      'When you complete this mission, if your personnel completing it have 2 Physics or 2 Science, score 5 points.',
+      { kind: 'involvedSkills', anyOf: [{ skill: 'physics', count: 2 }, { skill: 'science', count: 2 }] },
+      5
+    ),
+  ]),
+  defineCard('Valt Minor Brute Force', [
+    scoreOnComplete('Valt Minor', 'When you complete this mission, if each of your personnel here is a [Kli] personnel, score 5 points.', { kind: 'hereAll', icon: '[kli]' }, 5),
   ]),
 ];

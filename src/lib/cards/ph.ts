@@ -4,6 +4,8 @@ import { download, shuffle } from '../effectSteps';
 import { attributes, completedCount, incompleteNonHeadquarters, rowAt, vidiian, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, isPersonnel } from '../modifiers/words';
+import { titleMatches } from '../playPlaces/words';
+import { ATTEMPT_BEGINS, missionAbility, scoreOnComplete, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 
@@ -65,6 +67,37 @@ export const Ph: CardDefinition[] = [
           text: 'Place two cards from hand on the bottom of your deck to download a Capture or Punishment card for each completed mission you command.',
           cost: { kind: 'placeFromHandOnBottom', count: 2, text: 'two cards' },
           steps: [download({ kind: 'perCompletedMission', each: 1 }, 'a Capture or Punishment card', [{ keywords: ['capture', 'punishment'] }]), shuffle()],
+        },
+      },
+    },
+  ]),
+  defineCard('Ilari Oust Warlord', [
+    scoreOnComplete('Ilari', 'When you complete this mission, if each of your personnel here is of the same affiliation, score 5 points.', { kind: 'hereOneAffiliation' }, 5),
+  ]),
+  defineCard('Class 9 Nebula Bypass Disputed Region', [
+    missionAbility(
+      'Class 9 Nebula',
+      'When you begin a mission attempt here, if all of your personnel involved are of the same affiliation, subtract one from the number of dilemmas your opponent may draw and one from the total cost they may spend on dilemmas.',
+      ATTEMPT_BEGINS,
+      { trigger: 'onAttemptStart', condition: { kind: 'attempting', query: { oneAffiliation: true } }, change: { draw: -1, spend: -1 } }
+    ),
+  ]),
+  defineCard('Vidiia Locus of Infection', [
+    standingCost('Vidiia', 'While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2.', WHILE_COST),
+  ]),
+  defineCard('Danara Pel Loving Life', [
+    {
+      clause: 'You may play this personnel aboard the same ship or on the same planet where you command The Doctor.',
+      is: 'continuous',
+      opens: { play: true },
+      model: {
+        concern: 'place',
+        row: {
+          places: (_card, table, add) =>
+            table.slots.forEach((s, i) => {
+              if (s.awayTeam.some((c) => titleMatches(c, 'the doctor'))) add.slot(i);
+              for (const ship of s.ships) if (ship.crew.some((c) => titleMatches(c, 'the doctor'))) add.crew(ship.id);
+            }),
         },
       },
     },

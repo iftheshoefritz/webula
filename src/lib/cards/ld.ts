@@ -2,6 +2,7 @@
 
 import { attributes, rowAt } from '../modifiers/builders';
 import { hereAt, isPersonnel } from '../modifiers/words';
+import { missionAttributes, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier } from './modifierAbilities';
 
@@ -21,5 +22,9 @@ export const LD: CardDefinition[] = [
         })
       )
     ),
+    missionAttributes('Orlitus Cluster', 'Each of your personnel here with a cost of 1 or less is attributes +1.'),
+  ]),
+  defineCard('Kelsid II Establish Settlement', [
+    standingCost('Kelsid II', 'While this mission is complete, the first personnel you play at a [DQ] mission each turn is cost -1.', WHILE_COST),
   ]),
 ];

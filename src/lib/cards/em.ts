@@ -4,6 +4,7 @@ import { unstop } from '../effectSteps';
 import { rowAt, shipAttributes } from '../modifiers/builders';
 import { crewPersonnel } from '../modifiers/words';
 import { ONCE_EACH_TURN } from '../useLimit';
+import { missionAbility, REVEALED } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
 
@@ -40,5 +41,14 @@ export const EM: CardDefinition[] = [
         },
       },
     },
+  ]),
+  defineCard('Sigma Iotia II Assess Contamination', [
+    missionAbility(
+      'Sigma Iotia II',
+      'The first dilemma your personnel face here each turn that has a cost of 1 or more and does not require a skill is prevented and overcome.',
+      REVEALED,
+      { trigger: 'onDilemmaReveal', reveal: { kind: 'prevent', minCost: 1, requiresNoSkill: true, limit: ONCE_EACH_TURN } },
+      'prevent'
+    ),
   ]),
 ];

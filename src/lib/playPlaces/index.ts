@@ -13,16 +13,19 @@
 //   "to the same mission as your {Ship}" (`parse.ts`);
 // - a `playPlace` permission row of the card (#1917), "may (and must) play to {Ba'ku Planet}": the slot of that
 //   mission, and then no other source;
-// - `PLACE_MODELS`, by title, for the texts the parser does not read.
+// - `PLACE_MODELS`, by title, for the texts the parser does not read: the `place` abilities of the card definitions
+//   (`src/lib/cards/`), which take their tests from `words.ts`.
 //
 // A cost the text names ("at cost +2") stays with the cost registry: a text with a cost and no place adds
 // no place. A clause whose condition the parser cannot read adds none either (`parse.ts`).
 
-import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import { hasCardSpecificHqLocation, hqRowOf, reportsToMatches } from '../hqPlayability';
+import { hasCardSpecificHqLocation } from '../hqPlayability';
 import { modifierRowsOf } from '../modifiers';
 import { placeClausesOf, type CardSpec, type OwnPlace, type PlaceCardRow, type PlaceClause, type PlaceCondition } from './parse';
+import { hasIcon, headquartersSlots, isHeadquarters, slotsWhere, str, titleMatches, titleOf, typeOf } from './words';
+
+export { hasIcon, titleMatches } from './words';
 
 export type { PlaceCardRow } from './parse';
 
@@ -53,56 +56,6 @@ export interface PlayPlaces {
   crews: Set<string>;
   shipRows: Set<number>;
 }
-
-const str = (v: unknown): string => String(v ?? '').toLowerCase();
-const typeOf = (card: PlaceCardRow): string => str(card.type);
-const titleOf = (card: PlaceCardRow | null): string => (card ? cardTitleOf(str(card.name)) : '');
-
-/**
- * Whether a card's title is the persona a brace reference names: `{Earth}` is "Earth Cradle of the
- * Federation", `{Enterprise}` is "Enterprise Damaged Starship" and not "U.S.S. Enterprise …", the rule of
- * `downloadTakes`.
- */
-export function titleMatches(card: PlaceCardRow | null, reference: string): boolean {
-  const title = titleOf(card);
-  const ref = reference.toLowerCase().trim();
-  return !!title && (title === ref || title.startsWith(`${ref} `));
-}
-
-/** The affiliation an affiliation icon stands for. Every other icon is read from the `icons` field. */
-const AFFILIATION_ICONS: Record<string, string> = {
-  '[baj]': 'bajoran',
-  '[bor]': 'borg',
-  '[car]': 'cardassian',
-  '[dom]': 'dominion',
-  '[fed]': 'federation',
-  '[fer]': 'ferengi',
-  '[kli]': 'klingon',
-  '[klg]': 'klingon',
-  '[na]': 'non-aligned',
-  '[non]': 'non-aligned',
-  '[rom]': 'romulan',
-  '[sf]': 'starfleet',
-  '[vid]': 'vidiian',
-  '[xin]': 'xindi',
-};
-
-/** A mission's quadrant icon and the letter of its `quadrant` field. */
-const QUADRANT_ICONS: Record<string, string> = { '[aq]': 'a', '[dq]': 'd', '[gq]': 'g', '[mq]': 'm' };
-
-/** Whether a card carries an icon: an affiliation, a quadrant, a headquarters, or one of its `icons`. */
-export function hasIcon(card: PlaceCardRow | null, icon: string): boolean {
-  if (!card) return false;
-  const i = icon.toLowerCase();
-  if (i === '[hq]' || i === '[h]') return str(card.missiontype ?? card.mission) === 'h';
-  if (QUADRANT_ICONS[i]) return str(card.quadrant) === QUADRANT_ICONS[i];
-  // A mission prints its affiliation icons in the `affiliation` field: "[Fed][NA]".
-  if (str(card.icons).includes(i) || str(card.affiliation).includes(i)) return true;
-  const affiliation = AFFILIATION_ICONS[i];
-  return !!affiliation && str(card.affiliation).includes(affiliation);
-}
-
-const isHeadquarters = (mission: PlaceCardRow | null): boolean => !!mission && str(mission.missiontype ?? mission.mission) === 'h';
 
 /** The cards the player commands: the away teams, the ships, their crews and the core. */
 const commandedOf = (table: PlaceTable): PlaceCardRow[] => [
@@ -162,9 +115,6 @@ function addSlot(places: PlayPlaces, table: PlaceTable, index: number, card: Pla
   for (const ship of table.slots[index].ships) places.crews.add(ship.id);
 }
 
-const slotsWhere = (table: PlaceTable, test: (slot: PlaceSlot) => boolean): number[] =>
-  table.slots.flatMap((slot, i) => (test(slot) ? [i] : []));
-
 function addOwnPlace(places: PlayPlaces, table: PlaceTable, card: PlaceCardRow, place: OwnPlace): void {
   switch (place.kind) {
     case 'aboardIconShip':
@@ -209,57 +159,8 @@ export interface PlaceAdder {
   crew: (shipId: string) => void;
 }
 
-const isPersonnel = (card: PlaceCardRow) => typeOf(card) === 'personnel';
-
-/** The headquarters slots a card may be played at by `reportsToMatches`. */
-const headquartersSlots = (table: PlaceTable, card: PlaceCardRow): number[] => {
-  const row = hqRowOf(card);
-  return slotsWhere(table, (s) => isHeadquarters(s.mission) && reportsToMatches(row, titleOf(s.mission)));
-};
-
 export const PLACE_MODELS: PlaceModel[] = [
-  {
-    // "You may play this ship at your Region: Briar Patch mission where you command {U.S.S. Enterprise-E}."
-    title: "Cousteau Captain's Yacht",
-    places: (_card, table, add) =>
-      table.slots.forEach((s, i) => {
-        if (!str(s.mission?.keywords).includes('region: briar patch')) return;
-        const here = [...s.awayTeam, ...s.ships.flatMap((ship) => [ship.card, ...ship.crew])];
-        if (here.some((c) => titleMatches(c, 'u.s.s. enterprise-e'))) add.slot(i);
-      }),
-  },
-  {
-    // "You may play this personnel aboard your [TOS] ship that has a [TOS] personnel who has a cost of 4 or more aboard."
-    title: 'Spock Experienced Officer',
-    places: (_card, table, add) => {
-      for (const ship of table.slots.flatMap((s) => s.ships))
-        if (hasIcon(ship.card, '[tos]') && ship.crew.some((c) => isPersonnel(c) && hasIcon(c, '[tos]') && Number(c.cost) >= 4))
-          add.crew(ship.id);
-    },
-  },
-  {
-    // "You may play this personnel aboard the same ship or on the same planet where you command The Doctor."
-    title: 'Danara Pel Loving Life',
-    places: (_card, table, add) =>
-      table.slots.forEach((s, i) => {
-        if (s.awayTeam.some((c) => titleMatches(c, 'the doctor'))) add.slot(i);
-        for (const ship of s.ships) if (ship.crew.some((c) => titleMatches(c, 'the doctor'))) add.crew(ship.id);
-      }),
-  },
-  {
-    // "You may play this personnel as if she had one of the following icons: [TOS], [TNG], [DS9], or [Voy]."
-    title: 'Saavik Seeking Possibilities',
-    places: (card, table, add) => {
-      for (const icon of ['[tos]', '[tng]', '[ds9]', '[voy]'])
-        for (const i of headquartersSlots(table, { ...card, icons: `${str(card.icons)}${icon}` })) add.slot(i);
-    },
-  },
-  {
-    // "When you are about to play a Hologram at your headquarters mission, you may play him or her aboard this ship instead."
-    title: 'Olarra Chariot of Light',
-    aboard: (card, table) => /hologram/.test(str(card.species)) && headquartersSlots(table, card).length > 0,
-  },
-  // The definitions' rows (#1997), none yet. Read by title, one model per title: order does not matter.
+  // Every row is in the card definitions (#2002). Read by title, one model per title: order does not matter.
   ...indexOf('place'),
 ];
 

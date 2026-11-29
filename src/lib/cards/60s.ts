@@ -1,7 +1,10 @@
 // The card definitions of 60S, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { chooseSkill, score } from '../effectSteps';
 import { rowAt } from '../modifiers/builders';
 import { hasKeyword, printedOf } from '../modifiers/words';
+import { headquartersSlots, str } from '../playPlaces/words';
+import { ATTEMPT_BEGINS, COMPLETED, HOWARD_HEIRLOOM_CANDLE, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
@@ -76,5 +79,74 @@ export const SET_60S: CardDefinition[] = [
       steps: [{ kind: 'modify', target: 'itsShip', changes: { weapons: 5 } }, { kind: 'killAtEndOfTurn' }],
     }),
     killedAtEndOfTurn(0),
+  ]),
+  defineCard('Cheron Aid Planetary Recovery', [
+    missionAbility('Cheron', 'When you complete this mission, if four or more different species were involved, score 5 points.', COMPLETED, {
+      trigger: 'onComplete',
+      completion: { kind: 'score', condition: { kind: 'species', min: 4 }, steps: [score(5)] },
+    }),
+  ]),
+  defineCard('Caldos IV Upgrade Colony', [
+    // The top-most copy of the draw deck.
+    missionAbility('Caldos IV', 'When you begin a mission attempt here, if no dilemmas are beneath this mission, you may download {Howard Heirloom Candle}.', ATTEMPT_BEGINS, {
+      trigger: 'onAttemptStart',
+      condition: { kind: 'noDilemmasBeneath' },
+      change: { draw: 0, spend: 0, offer: { key: 'caldos-iv', label: `Download ${HOWARD_HEIRLOOM_CANDLE}`, download: HOWARD_HEIRLOOM_CANDLE } },
+    }),
+  ]),
+  defineCard('Crescent Nebula Take Out the Trash', [
+    missionAbility('Crescent Nebula', 'Add Intelligence to the requirements of each of your other non-[Fed] missions.', ALWAYS, {
+      trigger: 'requirements',
+      requirements: { kind: 'add', add: ['Intelligence'], exceptIcon: '[fed]' },
+    }),
+  ]),
+  defineCard('Saavik Seeking Possibilities', [
+    {
+      clause: 'You may play this personnel as if she had one of the following icons: [TOS], [TNG], [DS9], or [Voy] .',
+      is: 'continuous',
+      opens: { play: true },
+      model: {
+        concern: 'place',
+        row: {
+          places: (card, table, add) => {
+            for (const icon of ['[tos]', '[tng]', '[ds9]', '[voy]'])
+              for (const i of headquartersSlots(table, { ...card, icons: `${str(card.icons)}${icon}` })) add.slot(i);
+          },
+        },
+      },
+    },
+  ]),
+  defineCard('Renewal Scroll', [
+    // The choice is kept on the event (#1837); the requirement row below reads it.
+    {
+      clause:
+        'Order - Place a personnel from your discard pile on this event to add one of their skills (except Acquisition, Intelligence, Law, or Telepathy) to the requirements of each mission in play. This effect lasts until you lose command of this event or this order is executed again.',
+      is: 'action',
+      opens: { order: true },
+      model: {
+        concern: 'order',
+        row: {
+          text: 'Place a personnel from your discard pile on this event to add one of their skills (except Acquisition, Intelligence, Law, or Telepathy) to the requirements of each mission in play. This effect lasts until you lose command of this event or this order is executed again.',
+          cost: { kind: 'placeFromDiscardOnThis', test: [{ types: ['personnel'] }], text: 'a personnel from your discard pile' },
+          steps: [chooseSkill(['Acquisition', 'Intelligence', 'Law', 'Telepathy'])],
+        },
+      },
+    },
+    // The skill the order recorded on the card (`named`), which any move of the card clears, so the change ends when
+    // it leaves the core.
+    {
+      clause:
+        'Order - Place a personnel from your discard pile on this event to add one of their skills (except Acquisition, Intelligence, Law, or Telepathy) to the requirements of each mission in play.',
+      is: 'continuous',
+      opens: { order: true },
+      model: {
+        concern: 'requirement',
+        row: {
+          text: 'Order - Place a personnel from your discard pile on this event to add one of their skills (except Acquisition, Intelligence, Law, or Telepathy) to the requirements of each mission in play.',
+          missions: 'each',
+          add: 'named',
+        },
+      },
+    },
   ]),
 ];
