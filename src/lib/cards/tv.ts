@@ -6,6 +6,7 @@ import { each } from '../modifiers/model';
 import { hasAffiliation, hasIcon, hereAt, isPersonnel, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { isNebula, scoreOnCompletion } from '../triggers/titles/completion';
 
 export const TV: CardDefinition[] = [
   defineCard('Jadzia Dax Communications Staffer', [
@@ -44,6 +45,13 @@ export const TV: CardDefinition[] = [
       'Plays in your core. When your ship is about to move from a mission that has a span of 4 or more, subtract 3 from the span total required.',
       ABOUT_TO_MOVE,
       rowAt('core', 'move', { span: { reduce: ({ from }) => (printedOf(from, 'span') >= 4 ? 3 : 0) } })
+    ),
+    scoreOnCompletion(
+      'When you complete a Nebula mission, you may destroy this event to score 10 points.',
+      'core',
+      { where: (event, { view }) => isNebula(view.missions[event.missionIndex]) },
+      10,
+      { may: true, useCost: { kind: 'destroySelf' } }
     ),
   ]),
   defineCard('Two of Nine Transtator Drone', [

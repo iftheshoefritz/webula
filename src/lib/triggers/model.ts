@@ -1,7 +1,7 @@
 // The triggers (#1903, part 1 of #1867): a card text that waits for an event of the game, "When you complete a
 // mission, score 5 points", "When this personnel is killed, …". This file holds the game-event vocabulary and the
-// kind of a trigger row, plain data like the modifier rows (`src/lib/modifiers/model.ts`), so the title lists of
-// `titles/` build their rows from it with no import of `index.ts`, which imports them.
+// kind of a trigger row, plain data like the modifier rows (`src/lib/modifiers/model.ts`), so the card definitions
+// (`src/lib/cards/`) and the helpers of `titles/` build their rows from it with no import of `index.ts`, the registry.
 //
 // A game event is read from one log entry of the practice table and the table it left (`gameEventsOf` in
 // `src/app/decks/practice/gameEvents.ts`), and the offers are derived from the log, never stored
@@ -176,6 +176,20 @@ export interface TriggerRow {
   steps: TriggerStep[];
 }
 
+/** The fields of a row beside the four that `trigger` takes in turn. */
+export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit'>>;
+
+/** A row with no title, which `defineCard` stamps: it waits for `event` of `kind` while its card is in `source`. */
+export function triggerRow<K extends GameEventKind>(
+  text: string,
+  source: TriggerSource,
+  event: TriggerEvent<K>,
+  steps: TriggerStep[],
+  extra: TriggerExtra = {}
+): Omit<TriggerRow, 'title'> {
+  return { text, source, event: event as unknown as TriggerEvent, steps, may: false, ...extra };
+}
+
 /** A row of `title` that waits for `event` of `kind` while its card is in `source`. */
 export function trigger<K extends GameEventKind>(
   title: string,
@@ -183,7 +197,7 @@ export function trigger<K extends GameEventKind>(
   source: TriggerSource,
   event: TriggerEvent<K>,
   steps: TriggerStep[],
-  extra: Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit'>> = {}
+  extra: TriggerExtra = {}
 ): TriggerRow {
-  return { title, text, source, event: event as unknown as TriggerEvent, steps, may: false, ...extra };
+  return { title, ...triggerRow(text, source, event, steps, extra) };
 }

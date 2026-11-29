@@ -4,6 +4,7 @@ import { rowAt } from '../modifiers/builders';
 import { rowQuadrant } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, modifier, mustCommand } from './modifierAbilities';
+import { usedInAttempt } from './actionAbilities';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -16,4 +17,17 @@ export const FT: CardDefinition[] = [
     ),
   ]),
   defineCard('Cardassian Protectorate', [mustCommand('event', 3, '[Car]')]),
+  defineCard('Security Drills', [
+    // An event of the core (#1959). The page offers it on the revealed dilemma, before Resolve: a use is allowed only
+    // before a dilemma's first action or after its last ("2. Execute Orders" › "Facing Dilemmas", p. 11), and the
+    // bot's Resolve applies them all in one press.
+    usedInAttempt({
+      text: 'While your personnel is facing a dilemma, you may place a [Fed] card from hand on this event to make that personnel gain a skill he or she already has until the end of that dilemma.',
+      label: 'Gain a skill',
+      window: 'facingDilemma',
+      source: 'core',
+      cost: { kind: 'placeFromHandOnThis', test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' },
+      steps: [{ kind: 'gainSkill', target: 'chosenPersonnel' }],
+    }),
+  ]),
 ];

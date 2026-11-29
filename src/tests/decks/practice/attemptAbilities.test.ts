@@ -49,7 +49,8 @@ const weaponsOf = (s: GameState) => attributesOnTableOf(s.table, true).ship?.wea
 
 describe('the attempt ability registry (#1835)', () => {
   it('holds Storil and the two shipped-deck rows, each with a delayed kill row, and Security Drills (#1959)', () => {
-    expect(ATTEMPT_ABILITY_TITLES).toEqual(['Storil Courageous Captain', 'Worf Honorable Explorer', "Ikat'ika Honorable Warrior", 'Security Drills']);
+    // In definition order since #1999, the order of the set files; every reader looks the abilities up by title.
+    expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual(["Ikat'ika Honorable Warrior", 'Security Drills', 'Storil Courageous Captain', 'Worf Honorable Explorer']);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {
       expect(triggerRowsOf(a.title).map((r) => [r.event.kind, r.source, r.useCost, r.afterAbility])).toEqual([['turnEnding', 'table', { kind: 'killSelf' }, 0]]);
     }

@@ -1037,7 +1037,7 @@ export function resolvableSnapshot(table: TableState, dilemmaId: string): boolea
 }
 
 // The player cards that change the kept roll of a bot game's revealed top card (#1847), trigger rows since #1905
-// (`src/lib/triggers/titles/reveal.ts`).
+// (their definitions in `src/lib/cards/60s.ts`, their helpers in `src/lib/triggers/titles/reveal.ts`).
 export { REPLACE_PICK_TITLE, SELECT_AGAIN_TITLE };
 
 const titled = (card: CardInstance, title: string) => !!card.card?.originalName && cardTitleOf(card.card.originalName) === title;
@@ -1062,7 +1062,7 @@ function standingRevealOf(table: TableState): GameEventOf<'dilemmaRevealed'> | n
 }
 
 // The first card of `title` in its trigger row's source place (the core or the hand) whose row the standing reveal
-// fires (#1905), or undefined: the revealed card's buttons read the rows of `titles/reveal.ts` this way.
+// fires (#1905), or undefined: the revealed card's buttons read the rows of the two titles this way.
 function revealTriggerSourceOf(table: TableState, title: string): CardInstance | undefined {
   const event = standingRevealOf(table);
   const row = triggerRowsOf(title)[0];

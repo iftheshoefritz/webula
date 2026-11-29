@@ -1,11 +1,14 @@
 // The card definitions of IMD, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { nameCard } from '../effectSteps';
 import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasKeyword, hasSkill, isPersonnel, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { discardFromHand, download, nameCard, shuffle } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { COST_4_OR_MORE } from '../triggers/titles/turnStart';
+import { triggered } from './actionAbilities';
 
 export const IMD: CardDefinition[] = [
   defineCard('Brennan Scott', [
@@ -98,5 +101,18 @@ export const IMD: CardDefinition[] = [
       opens: { order: true },
       model: { concern: 'order', row: { text: 'Name a dilemma.', cost: { kind: 'none' }, steps: [nameCard({ kind: 'dilemma' })] } },
     },
+  ]),
+  defineCard('Six of Ten Invalidation Drone', [
+    // The discard is the cost of the download: with no such card in hand, the player skips. Its cost -1 is a cost model.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of each of your turns, you may discard a card from hand that has a cost of 4 or more to download a card that has a cost of 4 or more.',
+        'table',
+        { kind: 'turnStarted' },
+        [discardFromHand(1, true, COST_4_OR_MORE), download(1, 'a card that has a cost of 4 or more', COST_4_OR_MORE), shuffle()],
+        { may: true }
+      )
+    ),
   ]),
 ];
