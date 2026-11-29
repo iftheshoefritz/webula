@@ -11,7 +11,8 @@
 //   none taken and all put back on top in the player's order (#2017, Seven of Nine Efficient Analyst), or each on
 //   the top or the bottom, the player's choice (Foresight).
 // - `download`: up to N cards of the draw deck that pass a test, or a copy of a personnel the player commands,
-//   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck.
+//   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck. N is a fixed number, or
+//   (#2022, Sulan Chief Surgeon) one for each completed mission the player commands, read when the stage runs.
 // - `shuffle`: the draw deck.
 // - `discardTop`: the top of the draw deck to the discard pile, as many as the printed cost of the card the download
 //   before it took (#1904, Quintessence).
@@ -37,6 +38,10 @@
 // - `nameCard`: a recorded name (#2024): a dilemma title, or the card title of a personnel the player commands that
 //   passes a test, kept on the order's card as its `named` until the card moves or the order is executed again (Data
 //   From the City of Rateg, Roger Korby). What the name does is not enforced yet.
+// - `chooseOne`: "choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards."
+//   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
+//   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
+//   `chooseOne` of its own.
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -114,6 +119,13 @@ export type DrawCount =
   // `count` when the personnel the step before picked has `icon`, lowercased ("[au]"), else none (#1746).
   | { kind: 'ifPickedIcon'; icon: string; count: number };
 
+/**
+ * The most cards of a download: a fixed number, or `each` for every mission slot of the player marked completed
+ * (#2022, "download a Capture or Punishment card for each completed mission you command"). A practice game has no
+ * opponent's missions. With none completed the count is 0: the stage has no effect and the player ends it.
+ */
+export type DownloadCount = number | { kind: 'perCompletedMission'; each: number };
+
 /** What a download takes: the cards of the draw deck that pass a test, or a copy of a personnel the player commands (#1746). */
 export type DownloadOf = { kind: 'test'; test: DownloadTest[]; testText: string } | { kind: 'copyOfCommanded' };
 
@@ -176,8 +188,8 @@ export interface ExamineStep {
 export interface DownloadStep {
   kind: 'download';
   of: DownloadOf;
-  /** The most cards the player may download. */
-  upTo: number;
+  /** The most cards the player may download, `downloadMost` of the table. */
+  upTo: DownloadCount;
   to: DownloadTo;
   may?: boolean;
 }
@@ -297,6 +309,19 @@ export interface RemoveDilemmaStep {
   kind: 'removeDilemma';
 }
 
+/** One option of a `chooseOne` step (#2018): its words, for the panel and the log, and its steps. */
+export interface ChooseOneOption {
+  /** The option as the card writes it, "draw three cards". */
+  text: string;
+  steps: Exclude<EffectStep, ChooseOneStep>[];
+}
+
+/** "choose one: …" (#2018): the player picks one of `options`, and only its steps run. */
+export interface ChooseOneStep {
+  kind: 'chooseOne';
+  options: ChooseOneOption[];
+}
+
 /** What a `nameCard` step names (#2024). */
 export type NameCardOf =
   // Any dilemma title: the bot's in a bot game, every dilemma title of the card data otherwise (`nameableDilemmaTitles`).
@@ -317,6 +342,7 @@ export interface NameCardStep {
 }
 
 export type EffectStep =
+  | ChooseOneStep
   | ChooseSkillStep
   | RemoveDamageStep
   | NameCardStep
@@ -353,7 +379,7 @@ export const discardFromHand = (count: number, may = false, test?: DownloadTest[
   ...(test ? { test } : {}),
 });
 export const bottomFromHand = (count: number): BottomFromHandStep => ({ kind: 'bottomFromHand', count, ordered: true });
-export const download = (upTo: number, testText: string, test: DownloadTest[]): DownloadStep => ({
+export const download = (upTo: DownloadCount, testText: string, test: DownloadTest[]): DownloadStep => ({
   kind: 'download',
   of: { kind: 'test', test, testText },
   upTo,
@@ -378,6 +404,7 @@ export const removeDamage = (): RemoveDamageStep => ({ kind: 'removeDamage' });
 export const nameCard = (of: NameCardOf): NameCardStep => ({ kind: 'nameCard', of });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
+export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 export const unstop = (upTo: number, testText: string, test: DownloadTest[], opts: { present?: true } = {}): UnstopStep => ({
@@ -416,17 +443,31 @@ export interface EffectStage {
   may: boolean;
 }
 
-/** The stages of a list of steps, in order: a new stage at the first step and at every step that is not automatic. */
-export function stagesOf(steps: EffectStep[]): EffectStage[] {
+/**
+ * The stages of a list of steps, in order: a new stage at the first step and at every step that is not automatic.
+ * A `chooseOne` step (#2018) is a stage of its own, and `choices` are the options picked so far, in order: after the
+ * stage of a choice come the stages of the picked option's steps, then those of the steps after it. The stages end at
+ * a choice not made yet, or at a choice of no option, since what follows depends on it.
+ */
+export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectStage[] {
   const stages: EffectStage[] = [];
-  steps.forEach((step, i) => {
-    const last = stages[stages.length - 1];
-    if (i > 0 && last && isAutomaticStep(step)) {
-      last.steps.push(step);
-      return;
+  let chosen = 0;
+  const add = (list: EffectStep[]): boolean => {
+    for (const [i, step] of list.entries()) {
+      const last = stages[stages.length - 1];
+      if (i > 0 && last && last.lead.kind !== 'chooseOne' && isAutomaticStep(step)) {
+        last.steps.push(step);
+        continue;
+      }
+      stages.push({ index: stages.length, lead: step, steps: [step], may: 'may' in step && step.may === true });
+      if (step.kind === 'chooseOne') {
+        const option = step.options[choices[chosen++]];
+        if (!option || !add(option.steps)) return false;
+      }
     }
-    stages.push({ index: stages.length, lead: step, steps: [step], may: 'may' in step && step.may === true });
-  });
+    return true;
+  };
+  add(steps);
   return stages;
 }
 
@@ -441,6 +482,10 @@ export function drawWanted(count: DrawCount, facts: { anyCompleted: boolean; pic
   if (count.kind === 'ifPickedIcon') return facts.pickedIcons?.(count.icon) ? count.count : 0;
   return null;
 }
+
+/** The most cards a download of `upTo` takes, with `completed` missions of the player completed (#2022). */
+export const downloadMost = (upTo: DownloadCount, facts: { completed: number }): number =>
+  typeof upTo === 'number' ? upTo : upTo.each * facts.completed;
 
 /** The cards a draw of `wanted` takes from a draw deck of `deck` cards, the count clamped to `0..most`. */
 export const drawUpToCount = (most: number, wanted: number, deck: number): number => Math.max(0, Math.min(Math.floor(wanted), most, deck));
