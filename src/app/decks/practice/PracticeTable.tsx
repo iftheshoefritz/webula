@@ -2533,6 +2533,7 @@ function PracticeDrawContent() {
   // no "Order" badge until the score is above 0. B'Elanna Torres Straightforward Engineer (#2019) ends that crew, and
   // the ship holds, after the piles deal's placed event, Crippling Attack and Pierce Their Defenses
   // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards.
+  // Seven's second order (#2023) exchanges a card of the hand with the top card of the draw deck.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3110,6 +3111,9 @@ function PracticeDrawContent() {
       case 'destroyEvent':
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
+      case 'exchangeTop':
+        // Seven of Nine Efficient Analyst (#2023): a hand card for the top card of the draw deck, or none.
+        return { step: 'exchangeTop', hand: table.hand, deck: table.drawDeck.length, onExchange: (id) => send(id ? { handId: id } : {}) };
       case 'removeDilemma':
         // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
         return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };

@@ -41,7 +41,7 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import { bottomFromHand, chooseSkill, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, shuffle, stagesOf } from '../effectSteps';
+import { bottomFromHand, chooseSkill, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, exchangeWithTop, shuffle, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
 
@@ -200,6 +200,15 @@ export const ORDER_MODELS: OrderModel[] = [
     text: 'Examine the top two cards of your deck. Replace those cards in any order.',
     cost: NONE,
     steps: [examineReplace(2, 'topOrdered')],
+  },
+  // Her second order: "Order - Exchange a card in hand with the top card of your deck." (#2023) No cost; with an empty
+  // hand or draw deck it runs with no effect.
+  {
+    title: 'Seven of Nine Efficient Analyst',
+    index: 1,
+    text: 'Exchange a card in hand with the top card of your deck.',
+    cost: NONE,
+    steps: [exchangeWithTop()],
   },
   // "Order - Stop your [Bor] personnel to examine the top card of your deck, then place it on the top or bottom of
   // your deck." (#2017) The text names no place, so any unstopped [Bor] personnel of the player pays it.

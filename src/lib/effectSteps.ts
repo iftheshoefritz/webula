@@ -34,6 +34,9 @@
 //   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 // - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
 //   removed from the game (#2013, Borg Nanoprobes).
+// - `exchangeTop`: one card of the hand the player picks to the top of the draw deck, and the old top card into the
+//   hand (#2023, Seven of Nine Efficient Analyst). With an empty hand or draw deck the stage takes no pick and has no
+//   effect.
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -294,7 +297,18 @@ export interface RemoveDilemmaStep {
   kind: 'removeDilemma';
 }
 
+/**
+ * "Exchange a card in hand with the top card of your deck." (#2023, Seven of Nine Efficient Analyst): the player picks
+ * a card of the hand; it goes on top of the draw deck, and the card that was on top goes to the hand. Not a "may".
+ * With an empty hand or draw deck the step has no effect, and the order stays usable (Glossary › actions › Effects,
+ * p. 15). Not `ExchangeStep`, the hand-personnel/table-personnel exchange of Vidiian Organ Bank.
+ */
+export interface ExchangeTopStep {
+  kind: 'exchangeTop';
+}
+
 export type EffectStep =
+  | ExchangeTopStep
   | ChooseSkillStep
   | RemoveDamageStep
   | FromDiscardToDeckStep
@@ -354,6 +368,7 @@ export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'cho
 export const removeDamage = (): RemoveDamageStep => ({ kind: 'removeDamage' });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
+export const exchangeWithTop = (): ExchangeTopStep => ({ kind: 'exchangeTop' });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 export const unstop = (upTo: number, testText: string, test: DownloadTest[], opts: { present?: true } = {}): UnstopStep => ({
