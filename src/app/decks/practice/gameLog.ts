@@ -51,7 +51,7 @@ import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, costCandidates, costPayable, discardPileCards, destroyEventCandidates, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, unstopCandidates } from './orders';
+import { chooseSkillOptions, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, shipAboardOf, unstopCandidates } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -147,7 +147,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'place';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -190,6 +190,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'destroy'; cards: string[] }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
+    // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
+    | { step: 'place'; ship?: string; mission?: string }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -488,6 +490,10 @@ export interface OrderCostRecord {
   discardedTop?: string[];
   // The points a `losePoints` part took off the score (#2020), after the clamp at 0: 3 for "Lose 5 points" at a score of 3.
   lostPoints?: number;
+  // The ability's own card, returned to hand (#2021), and the instance id of the ship it was aboard, for the
+  // `placeShip` step after it; no `aboard` when it was not aboard a ship.
+  returned?: string[];
+  aboard?: string;
   // A cost of several parts (#2012): the record of each part, in the order it was paid. A one-part cost has none.
   parts?: OrderCostRecord[];
 }
@@ -2717,6 +2723,8 @@ export interface EffectStepInput {
   ruleWarnings?: RuleWarning[];
   /** The skill a `chooseSkill` step records (#1837). */
   skill?: string;
+  /** The mission slot a `placeShip` step puts the ship at (#2021); absent for a step with no effect. */
+  missionIndex?: number;
 }
 
 // The effect a stage applies to (#1863): the resolving event when one resolves, as the page shows it, otherwise
@@ -2775,6 +2783,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'destroy'
         : step.kind === 'removeDilemma'
           ? 'remove'
+        : step.kind === 'placeShip'
+          ? 'place'
           : step.kind;
 
 // Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.
@@ -3006,6 +3016,29 @@ function runStage(
       record = { step: 'remove', removed: cardName(start, id) };
       continue;
     }
+    if (step.kind === 'placeShip') {
+      // Geordi La Forge Battleship Engineer (#2021): the ship the cost recorded, with its crew, to the ship row of a
+      // mission of `placeShipMissionsOf`. A placement is no move, so the ship's used Range stays as it was. With no
+      // ship or no mission, the stage takes no mission and places nothing.
+      if (subject.kind !== 'order') return null;
+      const shipId = subject.pending.ship;
+      const missions = placeShipMissionsOf(table, step, shipId);
+      if (!missions.length || !shipId) {
+        if (input.missionIndex !== undefined) return null;
+        record = { step: 'place' };
+        continue;
+      }
+      const missionIndex = input.missionIndex;
+      if (missionIndex === undefined || !missions.includes(missionIndex)) return null;
+      const moved = tableReducer(table, { type: 'move', id: shipId, to: { zone: 'shipRow', missionIndex } });
+      if (moved === table) return null;
+      const placed: TableState = { ...moved };
+      if (table.rangeUsed) placed.rangeUsed = table.rangeUsed;
+      else delete placed.rangeUsed;
+      table = placed;
+      record = { step: 'place', ship: cardName(start, shipId), mission: cardName(start, table.missions[missionIndex].mission!.id) };
+      continue;
+    }
     if (step.kind === 'score') {
       const next = tableReducer(table, { type: 'adjustScore', delta: step.points });
       record = { step: 'score', points: next.score - table.score };
@@ -3200,7 +3233,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'unstop', 'fromDiscard', 'destroy', 'remove']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'unstop', 'fromDiscard', 'destroy', 'remove', 'place']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3217,6 +3250,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
   if (s.step === 'remove') return typeof s.removed === 'string' && s.removed !== '';
+  if (s.step === 'place') return s.ship === undefined ? s.mission === undefined : typeof s.ship === 'string' && typeof s.mission === 'string';
   return isNames(s.cards);
 };
 
@@ -3293,6 +3327,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'remove':
         return [`removed ${s.removed} from the game`];
+      case 'place':
+        return [s.ship ? `placed ${s.ship} at ${s.mission}` : 'placed no ship'];
     }
   })();
   return [
@@ -3564,6 +3600,18 @@ export interface PendingOrder {
   condition: PlayConditionState | null;
   steps: EffectStepRecord[];
   stage: EffectStage;
+  /** The ship the card was aboard when its `returnThisToHand` cost was paid (#2021), by instance id. */
+  ship?: string;
+}
+
+// The ship a `returnThisToHand` cost recorded (#2021), in a one-part record or any part of a list.
+function costRecordAboard(record: unknown): string | undefined {
+  const of = (r: unknown): string | undefined => {
+    const aboard = r && typeof r === 'object' ? (r as OrderCostRecord).aboard : undefined;
+    return typeof aboard === 'string' && aboard ? aboard : undefined;
+  };
+  const parts = record && typeof record === 'object' ? (record as OrderCostRecord).parts : undefined;
+  return of(record) ?? (Array.isArray(parts) ? parts.map(of).find(Boolean) : undefined);
 }
 
 const isOrderUsed = (entry: LogEntry): entry is Extract<LogEntry, { kind: 'orderUsed' }> =>
@@ -3599,7 +3647,8 @@ export function pendingOrderOf(state: { table: TableState; log: LogEntry[] }): P
     if (!stage || !instance) return null;
     const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id });
     const condition = live && entry.effect.condition ? { ...live, status: entry.effect.condition } : live;
-    return { entry: i, id: entry.id, instance, name: entry.card, model, condition, steps, stage };
+    const ship = costRecordAboard(entry.cost);
+    return { entry: i, id: entry.id, instance, name: entry.card, model, condition, steps, stage, ...(ship ? { ship } : {}) };
   }
   return null;
 }
@@ -3737,6 +3786,12 @@ function costPartPaid(
     table = tableReducer(table, { type: 'move', id: sourceId, to: 'discard' });
     return table === start ? null : { table, record: { destroyed: [sourceName] } };
   }
+  if (cost.kind === 'returnThisToHand') {
+    // "return him to his owner's hand" (#2021): the source to the hand, and the ship it was aboard, for "that ship".
+    const ship = shipAboardOf(start, sourceId);
+    table = tableReducer(table, { type: 'move', id: sourceId, to: 'hand' });
+    return table === start ? null : { table, record: { returned: [sourceName], ...(ship ? { aboard: ship.id } : {}) } };
+  }
   // "Discard four cards from the top of your deck" (#2012): the whole count, or not at all; the same move as a
   // `discardTop` step's.
   if (cost.kind === 'discardTop') {
@@ -3829,6 +3884,7 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
     ...(isNames(cost.placed) && cost.placed.length ? [`placed ${cardsText(cost.placed)} on the bottom of the draw deck`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
     ...(isNames(cost.destroyed) && cost.destroyed.length ? [`destroyed ${cardsText(cost.destroyed)}`] : []),
+    ...(isNames(cost.returned) && cost.returned.length ? [`returned ${cardsText(cost.returned)} to hand`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
     ...(isIndex(cost.lostPoints) && cost.lostPoints > 0 ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
   ];

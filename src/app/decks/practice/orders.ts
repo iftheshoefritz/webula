@@ -3,7 +3,7 @@
 // registry is `src/lib/orderModels/`; the log, the reducer and the pending order are in `gameLog.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { downloadTakes, type ChooseSkillStep, type UnstopStep } from '../../../lib/effectSteps';
+import { downloadTakes, type ChooseSkillStep, type PlaceShipStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { personnelCandidateGroups } from './personnelChoice';
@@ -141,4 +141,33 @@ export function chooseSkillOptions(table: TableState, sourceId: string, step: Ch
 export function destroyEventCandidates(table: TableState): CardInstance[] {
   const events = (cards: CardInstance[]) => cards.filter((c) => !c.notInPlay && typeOf(c) === 'event');
   return [...events(table.core), ...table.missions.flatMap((slot) => events(slot.mission?.placedOn ?? []))];
+}
+
+/**
+ * The ship the card `sourceId` is aboard, or undefined (#2021): the ship a `returnThisToHand` cost records, for the
+ * `placeShip` step after it.
+ */
+export function shipAboardOf(table: TableState, sourceId: string): CardInstance | undefined {
+  const zone = findInstanceAnywhere(table, sourceId)?.zone;
+  if (typeof zone !== 'object' || zone.zone !== 'crew') return undefined;
+  const shipId = zone.shipId;
+  return table.missions.flatMap((s) => s.ships).find((s) => s.id === shipId);
+}
+
+const lower = (value: unknown): string => String(value ?? '').trim().toLowerCase();
+
+/**
+ * The mission slots a `placeShip` step may put the ship `shipId` at (#2021), in slot order: each slot with a mission
+ * card that passes the step's test, never the slot the ship is at. None when the ship is not on a ship row.
+ */
+export function placeShipMissionsOf(table: TableState, step: PlaceShipStep, shipId: string | undefined): number[] {
+  const at = table.missions.findIndex((s) => s.ships.some((c) => c.id === shipId));
+  if (at === -1) return [];
+  const passes = (card: Record<string, unknown> | null | undefined): boolean => {
+    if (!card) return false;
+    if (step.at?.quadrant && lower(card.quadrant) !== step.at.quadrant) return false;
+    // The card data's mission type is `S`, `P` or `H`.
+    return !step.at?.missionType || lower(card.missiontype ?? card.mission) === step.at.missionType[0];
+  };
+  return table.missions.flatMap((slot, i) => (i !== at && slot.mission && passes(slot.mission.card) ? [i] : []));
 }

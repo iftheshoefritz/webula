@@ -1,5 +1,6 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { destroyEvent } from '../effectSteps';
 import { attributes, hasTrait, others, rowAt, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/words';
@@ -8,6 +9,8 @@ import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
+
+const BRUNT_ORDER = "If an opponent commands more events in his or her core than you, return this personnel to his owner's hand to destroy an event.";
 
 export const SW: CardDefinition[] = [
   defineCard('Bruce Maddox Chair of Robotics', [
@@ -52,4 +55,23 @@ export const SW: CardDefinition[] = [
     modifier('You cannot spend counters to draw cards.', ALWAYS, rowAt('core', 'turnLimit', { spendToDraw: 'forbid' })),
   ]),
   defineCard('Rule of Acquisition #76', [mustCommand('event', 3, '[Fer]')]),
+  // "Order - If an opponent commands more events in his or her core than you, return this personnel to his owner's
+  // hand to destroy an event." (#2021) A practice game has no opponent, so the condition is shown, not checked, and
+  // the event destroyed is one of the player's own (`destroyEventCandidates`).
+  defineCard('Brunt FCA Liquidator', [
+    {
+      clause: `Order - ${BRUNT_ORDER}`,
+      is: 'action',
+      opens: { order: true },
+      model: {
+        concern: 'order',
+        row: {
+          text: BRUNT_ORDER,
+          condition: { kind: 'unchecked', needs: "needs the opponent's core", text: 'an opponent commands more events in his or her core than you' },
+          cost: { kind: 'returnThisToHand' },
+          steps: [destroyEvent()],
+        },
+      },
+    },
+  ]),
 ];

@@ -25,14 +25,16 @@
 // - `losePoints`: N points off the score, with no pick, "Lose 5 points" (#2020). It cannot be paid at a score of 0:
 //   "If the cost is losing points, you must have points to lose to pay this cost and play the card." (Play and Draw
 //   Cards › Paying Costs, p. 8). A score from 1 to N−1 pays it and falls to 0, as `adjustScore` clamps it.
+// - `returnThisToHand`: the card itself to the hand, with no pick, "return this personnel to his owner's hand" (#2021).
+//   The payment records the ship the card was aboard, if any, for a `placeShip` step after it ("that ship").
 // A cost may also be a list of these parts (#2012), "Place this personnel on the bottom of her owner's deck and
 // discard four cards from the top of your deck": they are paid in their order, as one payment and one undo, each on
 // the table the parts before it left, so a later part never takes a card an earlier one moved. Each part that takes
 // a pick keeps its own pick. The whole payment is refused when any part cannot be paid or changes nothing. A part is
 // never itself a list.
 // An attempt ability's row (`src/lib/attemptAbilities/`) may carry a cost of this same type, paid the same way.
-// Next, for the orders still in the backlog: stop this card, return this card to hand, the choice of one of several
-// effects, and Krim's cost of several parts.
+// Next, for the orders still in the backlog: stop this card, the choice of one of several effects, and Krim's cost
+// of several parts.
 //
 // The condition is shown and never enforced. An order with a `limit` (#1834) is not offered again that turn once
 // used that many times.
@@ -55,7 +57,8 @@ export type OrderCostPart =
   | { kind: 'placeFromDiscardOnThis'; test: DownloadTest[]; text: string }
   | { kind: 'placeFromHandOnThis'; test: DownloadTest[]; text: string }
   | { kind: 'discardTop'; count: number }
-  | { kind: 'losePoints'; count: number };
+  | { kind: 'losePoints'; count: number }
+  | { kind: 'returnThisToHand' };
 
 /** A cost: one part, or a list of parts paid in their order (#2012). */
 export type OrderCost = OrderCostPart | OrderCostPart[];

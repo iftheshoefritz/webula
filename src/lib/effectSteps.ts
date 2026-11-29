@@ -32,6 +32,9 @@
 //   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 // - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
 //   removed from the game (#2013, Borg Nanoprobes).
+// - `placeShip`: the ship the order's card was aboard when its `returnThisToHand` cost was paid, with its crew, to a
+//   mission of the player that passes the step's test, "return him to his owner's hand to place that ship at your
+//   mission" (#2021, Geordi La Forge Battleship Engineer).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -281,8 +284,25 @@ export interface RemoveDilemmaStep {
   kind: 'removeDilemma';
 }
 
+/**
+ * "place that ship at your mission" (#2021): the ship the order's card was aboard when its cost returned it to hand
+ * goes, with its crew and the cards on it, to the ship row of a mission the player picks, never the one it is at.
+ * With `at`, only a mission with that quadrant letter and of that type: Harry Kim's "one of those missions", his
+ * four [DQ] space missions. A placement is not a move, so it uses no Range: even a text that says "move" a ship
+ * "neither requires adequate range remaining nor does it use up a portion of the ship's remaining range" (Execute
+ * Orders › Move a Ship, p. 10). With no ship, or no mission to go to, the step has no effect and the player ends it
+ * (Glossary › actions › Effects, p. 15).
+ */
+export interface PlaceShipStep {
+  kind: 'placeShip';
+  /** The missions the ship may go to, as the panel names them: "your mission", "one of those missions". */
+  atText: string;
+  at?: { quadrant?: string; missionType?: 'space' | 'planet' };
+}
+
 export type EffectStep =
   | ChooseSkillStep
+  | PlaceShipStep
   | FromDiscardToDeckStep
   | DestroyEventStep
   | RemoveDilemmaStep
@@ -340,6 +360,7 @@ export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'cho
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
+export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 export const unstop = (upTo: number, testText: string, test: DownloadTest[], opts: { present?: true } = {}): UnstopStep => ({
   kind: 'unstop',

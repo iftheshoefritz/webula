@@ -247,6 +247,8 @@ function orderCost(cost: string): OrderCost | null {
   m = /^Lose (\d+) points?$/i.exec(c);
   if (m && Number(m[1]) > 0) return { kind: 'losePoints', count: Number(m[1]) };
   if (/^Destroy this (?:personnel|equipment|ship|event|card)$/i.test(c)) return { kind: 'destroyThis' };
+  // "return this personnel to his owner's hand", "return him to his owner's hand" (#2021).
+  if (/^Return (?:this (?:personnel|card)|him|her) to (?:his|her|its) owner's hand$/i.test(c)) return { kind: 'returnThisToHand' };
   return null;
 }
 
@@ -273,9 +275,12 @@ export const DRAFT_TEMPLATES: DraftTemplate[] = [
     shape: 'Order - [<discard from hand | stop one of your … | place this on the bottom> to] <a chain of steps>.',
     pattern: /^Order - (.+?)\.((?: You may do this only once each turn\.)?)$/i,
     row: (m, { orderIndex }) => {
-      const split = /^(.+?) to (.+)$/i.exec(m[1]);
-      const cost = split ? orderCost(split[1]) : null;
-      const steps = chainSteps(cost ? split![2] : m[1]);
+      // The cost ends at the first " to " after which it reads as one: "Return this personnel to his owner's hand to
+      // draw …" (#2021) has a " to " in its cost.
+      const splits = [...m[1].matchAll(/ to /gi)].map((t) => [m[1].slice(0, t.index), m[1].slice(t.index! + 4)]);
+      const split = splits.find(([before]) => orderCost(before) !== null);
+      const cost = split ? orderCost(split[0]) : null;
+      const steps = chainSteps(split ? split[1] : m[1]);
       if (!steps) return null;
       return {
         registry: 'ORDER_MODELS',

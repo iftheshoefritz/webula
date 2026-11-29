@@ -249,7 +249,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf, unstopCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, placeShipMissionsOf, removableDilemmasOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2529,7 +2529,8 @@ function PracticeDrawContent() {
   // After "Go to orders" the core cards, and Damar, Seven, Borg Nanoprobes and Three of Nine in the crew panel, show
   // the "Order" badge. For #2020, Furel Resistance Scout, two Bajoran Resistance personnel and a Genetically Enhanced
   // one end the crew, and They're Still Coming Through! the core: their orders lose 5 points, so they show no "Order"
-  // badge until the score is above 0.
+  // badge until the score is above 0. For #2021, Geordi La Forge Battleship Engineer and Brunt FCA Liquidator end the
+  // crew: their orders return them to hand, Geordi's to place the ship at another mission, Brunt's to destroy an event.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3104,6 +3105,19 @@ function PracticeDrawContent() {
       case 'removeDilemma':
         // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
         return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
+      case 'placeShip': {
+        // Geordi La Forge Battleship Engineer (#2021): the ship his cost recorded, to a mission the player picks.
+        const shipId = pendingOrder?.ship;
+        const ship = shipId ? table.missions.flatMap((s) => s.ships).find((c) => c.id === shipId) : undefined;
+        const missions = placeShipMissionsOf(table, step, shipId).map((index) => ({ index, mission: table.missions[index].mission! }));
+        return {
+          step: 'placeShip',
+          ...(ship ? { ship } : {}),
+          atText: step.atText,
+          missions,
+          onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
+        };
+      }
       case 'exchange':
         return {
           step: 'exchange',
@@ -3711,7 +3725,7 @@ function PracticeDrawContent() {
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
   };
-  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, eight personnel
+  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, eleven personnel
   // and an equipment to the crew, a ship to the end of the hand.
   const ordersFixtureExtras = () => {
     const deck = deckFromTsv(PRACTICE_ORDERS_TSV, data);

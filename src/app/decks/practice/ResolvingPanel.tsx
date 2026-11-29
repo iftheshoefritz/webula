@@ -81,6 +81,9 @@ export type ResolveStep =
   | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
   // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
   | { step: 'removeDilemma'; cards: CardInstance[]; onRemove: (id: string) => void }
+  // "place that ship at your mission" (#2021): the `ship` the order's card left, and the mission `missions` it may go
+  // to, by slot; with no ship or no mission, `onPlace` gets no slot and places nothing.
+  | { step: 'placeShip'; ship?: CardInstance; atText: string; missions: { index: number; mission: CardInstance }[]; onPlace: (missionIndex?: number) => void }
   // The cost of an order (#1866), before the order is used: `count` of the `cards` it may take, "Discard a [Car]
   // ship from hand", and a button, `action` ("Discard"), that pays it and uses the order. With `upTo` (#2020, the
   // `unstop` step of an order), from 0 to `count` of them: "Unstop up to two stopped Bajoran Resistance personnel".
@@ -857,6 +860,50 @@ function RemoveDilemmaStep({ step }: { step: Extract<ResolveStep, { step: 'remov
   );
 }
 
+// The placement of a ship at a mission (#2021): the missions as a list, a tap picks one (another tap moves the pick),
+// and the button places the ship there. With no ship or no mission it says so, and Done ends the order.
+function PlaceShipStep({ step }: { step: Extract<ResolveStep, { step: 'placeShip' }> }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const chosen = step.missions.find((m) => m.index === picked) ?? null;
+  const shipName = step.ship ? cardDisplayName(step.ship.card) : '';
+  if (!step.ship || !step.missions.length)
+    return (
+      <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">
+        <p className="text-sm text-text-primary">{step.ship ? `No mission to place ${shipName} at` : 'This card was aboard no ship: no ship to place'}</p>
+        <button type="button" data-testid="resolve-place-ship" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onPlace()}>
+          Done
+        </button>
+      </div>
+    );
+  return (
+    <div data-testid="resolve-step-place-ship" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        Place {shipName} at {step.atText}
+      </p>
+      <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
+        {step.missions.map((m) => (
+          <DownloadOption
+            key={m.mission.id}
+            card={m.mission}
+            on={m.index === chosen?.index}
+            disabled={false}
+            onToggle={() => setPicked((i) => (i === m.index ? null : m.index))}
+          />
+        ))}
+      </div>
+      <button
+        type="button"
+        data-testid="resolve-place-ship"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        disabled={!chosen}
+        onClick={() => chosen && step.onPlace(chosen.index)}
+      >
+        {chosen ? `Place at ${cardDisplayName(chosen.mission.card)}` : 'Choose a mission'}
+      </button>
+    </div>
+  );
+}
+
 // The score of a played card (#1812): the points, and one button that adds them to the score.
 function ScoreStep({ step }: { step: Extract<ResolveStep, { step: 'score' }> }) {
   return (
@@ -1155,6 +1202,8 @@ export function ResolvingPanel({
               <DestroyEventStep key={`destroy-event-${instance.id}`} step={step} />
             ) : step.step === 'removeDilemma' ? (
               <RemoveDilemmaStep key={`remove-dilemma-${instance.id}`} step={step} />
+            ) : step.step === 'placeShip' ? (
+              <PlaceShipStep key={`place-ship-${instance.id}`} step={step} />
             ) : step.step === 'examineTake' ? (
               <ExamineTakeStep key={`examine-${instance.id}`} step={step} />
             ) : step.step === 'examineReplace' ? (
