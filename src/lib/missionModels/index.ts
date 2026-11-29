@@ -11,7 +11,8 @@
 // - `onDilemmaReveal`: a cost change (`dilemmaBot/pile/missionCost.ts`) or a prevent-and-overcome
 //   (`dilemmaPrevention.ts`) of a dilemma revealed here.
 // - `spend`: `missionSpends.ts` and `earthSpendOf` in `gameLog.ts`, an action that spends counters.
-// - `standingCost`: the rows stay in `costModels/titles/missionRule.ts`; this registry lists their titles.
+// - `standingCost`: the cost models of the family `missionRule`, each the cost ability beside it in its card's
+//   definition (#2001); this registry lists their titles.
 // - `requirements`: `requirementRules.ts`, the requirements the mission adds to other missions.
 // - `attributes`: the modifier rows of the `mission` source place, in the card definitions of `src/lib/cards/`;
 //   this registry lists their titles.

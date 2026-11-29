@@ -5,6 +5,10 @@ import { playDownload, tableCondition } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { score } from '../effectSteps';
 import { commandsEvents } from '../tableView';
+import { cardsText, DISCARDS } from '../costModels/titles/deckDiscard';
+import { WHILE_COST } from './missionAbilities';
+import { costRule } from './costAbilities';
+import { discardCostModel } from '../costModels/titles/mayCost';
 
 export const SM: CardDefinition[] = [
   defineCard('Klaa Dauntless Hunter', [
@@ -22,6 +26,33 @@ export const SM: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download a Human personnel.',
       playDownload('a Human personnel', { types: ['personnel'], species: ['human'] })
+    ),
+  ]),
+  defineCard('Alliance Galor', [
+    // "When you play this ship, discard the top three cards of your deck. This ship is cost -1 for each
+    // Human personnel discarded in this way." A short deck discards what it holds and counts those.
+    costRule(
+      'This ship is cost -1 for each Human personnel discarded in this way.',
+      {
+        family: 'ownCost',
+        playCost: (play, facts) => {
+          const top = (facts.drawDeckTop ?? []).slice(0, DISCARDS);
+          if (!top.length) return { cost: play.printed, reason: 'no card discarded, the draw deck is empty' };
+          const humans = top.filter((c) => c.type === 'personnel' && c.species.includes('human')).length;
+          return {
+            cost: Math.max(0, play.printed - humans),
+            reason: `${humans} Human personnel of ${cardsText(top.length)} discarded`,
+            discard: { ids: top.map((c) => c.id) },
+          };
+        },
+      }
+    ),
+  ]),
+  defineCard('Errol', [
+    costRule(
+      'While this personnel is in your discard pile, you may play him from your discard pile at cost +1.',
+      discardCostModel(1),
+      WHILE_COST
     ),
   ]),
 ];

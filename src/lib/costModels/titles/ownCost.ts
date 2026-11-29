@@ -1,11 +1,8 @@
-import { commands } from '../../tableView';
-import { CostFacts, CostModel, CostPlay, ModelCost } from '../model';
-import { ownWhen, withRows } from '../rows';
-import { commandedPersonnel } from './commanded';
+import { CostFacts, CostPlay, ModelCost } from '../model';
+import { MINUS } from './common';
 
-// The cards that change their own cost (#1654).
-
-const MINUS = '−';
+// The helpers of the cost models of the cards that change their own cost (#1654).
+// Each card's model is its cost ability, in its definition in `src/lib/cards/` (#2001).
 
 /**
  * "You may discard an equipment or event card from hand to make this personnel cost -2": the printed
@@ -19,15 +16,3 @@ export const discardEquipmentOrEventCost = (play: CostPlay, facts: CostFacts): M
         choice: { label: `Discard a card: ${MINUS}2`, cost: play.printed - 2 },
       }
     : null;
-
-export const OWN_COST_MODELS: CostModel[] = [
-  // "When you play this equipment, if you command a Borg personnel, it is cost -2." The table checks it.
-  withRows({ title: 'Borg Nanoprobes', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ species: 'borg' }), 'a Borg'), 2)),
-  // "When you play this personnel, you may discard an equipment or event card from hand to make this
-  // personnel cost -2." A "may": the printed cost, and the choice while the hand holds such a card.
-  {
-    title: 'Goran',
-    family: 'ownCost',
-    playCost: discardEquipmentOrEventCost,
-  },
-];

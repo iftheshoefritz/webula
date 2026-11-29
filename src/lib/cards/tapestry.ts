@@ -6,6 +6,8 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
+import { costAction } from './costAbilities';
+import { nextPlay, withRows } from '../costModels/rows';
 
 export const Tapestry: CardDefinition[] = [
   defineCard('Beverly Crusher Encouraging Commander', [
@@ -30,6 +32,21 @@ export const Tapestry: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download a Treachery Klingon.',
       playDownload('a Treachery Klingon', { species: ['klingon'], skills: ['treachery'] })
+    ),
+  ]),
+  defineCard('Data Proud Father', [
+    // "When you play this personnel, the next Android you play this turn is cost -2." Android is a species,
+    // "Android/Borg" too.
+    costAction(
+      'When you play this personnel, the next Android you play this turn is cost -2.',
+      withRows(
+        { title: 'Data Proud Father', label: 'Data', family: 'pendingDiscount' },
+        nextPlay({
+        label: 'next Android',
+        amount: 2,
+        applies: (play) => !!play.species?.includes('android'),
+        })
+      )
     ),
   ]),
 ];

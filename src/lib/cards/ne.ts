@@ -6,11 +6,20 @@ import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPerso
 import { shuffle, takeNamedDilemmas } from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
-import { shipWithCommanderAt } from '../tableView';
+import { core, shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
 import { discardACard, playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
+import { MINUS } from '../costModels/titles/common';
+import { cardTitleOf } from '../cardTitle';
+import { costAction, costRule } from './costAbilities';
+import { forEachChosen } from '../costModels/titles/opponentCost';
+import { forEachEventInDiscard } from '../costModels/titles/handAndDiscard';
+import { inCore, own, withRows } from '../costModels/rows';
+import { isCommanderOf } from '../commander';
+import { shipOf } from '../costModels/titles/ownCostPlace';
+import { times } from '../costModels/titles/standingRule';
 
 export const NE: CardDefinition[] = [
   defineCard('Jadzia Dax Sworn Ally', [
@@ -123,5 +132,78 @@ export const NE: CardDefinition[] = [
       steps: [takeNamedDilemmas()],
       needsOpponentDilemmaPile: true,
     }),
+  ]),
+  defineCard('At What Cost?', [
+    // "Lose 5 points to spend 7 additional counters this turn. Destroy this event." The printed cost, and the
+    // choice of +7. The points and the destroy stay by hand.
+    costRule(
+      'Lose 5 points to spend 7 additional counters this turn.',
+      {
+        family: 'limit',
+        playCost: (play) => ({
+          cost: play.printed,
+          reason: 'you may lose 5 points to spend 7 more counters this turn',
+          choice: { label: 'Raise the limit: +7', limit: 7 },
+        }),
+      }
+    ),
+  ]),
+  defineCard('Treyam Militia Soldier', [
+    // "For each event in your discard pile, he is cost -1."
+    costAction(
+      'When you play this personnel, for each event in your discard pile, he is cost -1.',
+      withRows({ title: 'Treyam Militia Soldier', label: 'Treyam', family: 'ownCost' }, own(forEachEventInDiscard))
+    ),
+  ]),
+  defineCard('Kulan Militia Soldier', [
+    costAction(
+      'When you play this personnel, for each event in your discard pile, he is cost -1.',
+      withRows({ title: 'Kulan Militia Soldier', label: 'Kulan', family: 'ownCost' }, own(forEachEventInDiscard))
+    ),
+  ]),
+  defineCard('Aaron Conor Born Leader', [
+    // "When you play this personnel, choose an opponent. For each headquarters mission he or she commands,
+    // this personnel is cost -1."
+    costRule(
+      'For each headquarters mission he or she commands, this personnel is cost -1.',
+      {
+        label: 'Aaron Conor',
+        family: 'ownCost',
+        playCost: forEachChosen(1, 5, 'Headquarters of the opponent', `${MINUS}1 for each headquarters mission the opponent commands`),
+      }
+    ),
+  ]),
+  defineCard('Captain on the Bridge', [
+    // "Plays in your core. You may play a Commander that corresponds with your ship aboard that ship. When
+    // you do, he or she is cost -1." A "Commander: <ship>." keyword names the ship.
+    // Its family stays `ownCost`, as before its row: it is a card of the core that prices another card's play.
+    costAction(
+      'When you do, he or she is cost -1.',
+      withRows(
+        { title: 'Captain on the Bridge', family: 'ownCost' },
+        inCore(({ play, facts }) => {
+          const ship = play.type === 'personnel' ? shipOf(play, facts) : undefined;
+          return ship && isCommanderOf((play.keywords ?? []).join('. '), ship.cardTitle ?? cardTitleOf(ship.title))
+            ? { cost: play.printed - 1, reason: `commands ${ship.title}` }
+            : null;
+        })
+      )
+    ),
+  ]),
+  defineCard('Hollow Pleasantries', [
+    // "Plays in your core. When you play a Vorta, each opponent may draw a card. That Vorta is cost -1." (#1888) One
+    // row of data: each copy makes a Vorta personnel cost −1. The opponent's draw stays by hand.
+    costRule(
+      'That Vorta is cost -1.',
+      withRows(
+        { title: 'Hollow Pleasantries', family: 'standingRule' },
+        inCore(({ play, source }) => {
+          const n = core(source, { title: 'Hollow Pleasantries' }).length;
+          return n > 0 && play.type === 'personnel' && (play.species ?? []).includes('vorta')
+            ? { cost: play.printed - n, reason: `${MINUS}${n} on a Vorta${times(n)}` }
+            : null;
+        })
+      )
+    ),
   ]),
 ];

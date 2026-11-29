@@ -3,9 +3,10 @@ import { minusWhen } from '../factsSource';
 import { CostModel } from '../model';
 import { ownWhen, withRows } from '../rows';
 
-// The personnel that cost −4 when the player has completed a mission requiring one of two skills
+// The helpers of the cost models of the personnel that cost −4 when the player has completed a mission requiring one of two skills
 // (#1694). A requirement "requires" a skill when the skill appears in it as a word, either side of an
 // "or".
+// Each card's model is its cost ability, in its definition in `src/lib/cards/` (#2001).
 
 /** Whether `mission`'s requirement text names `skill` as a word: the shared `requiresSkill`. */
 export { requiresSkill as missionRequires } from '../../tableView';
@@ -15,7 +16,7 @@ const ifCompletedRequiring = (...skills: string[]) => minusWhen(completedMission
 
 // Each reads "When you play this personnel, if you have completed a mission requiring <X> or <Y>,
 // he (she) is cost -4."
-const model = (title: string, label: string, ...skills: string[]): CostModel =>
+export const completedMissionModel = (title: string, label: string, ...skills: string[]): CostModel =>
   withRows({ title, label, family: 'ownCost' }, ownWhen(completedMissionRequiring(skills), 4));
 
 /** Tristan Adams's choice (#1761): "You may play this personnel at cost +2 to name a dilemma." */
@@ -23,7 +24,7 @@ export const NAME_DILEMMA_LABEL = '+2: name a dilemma';
 
 // Tristan Adams (#1761): the −4 above when it applies, and always the choice to play him at cost +2 to
 // name a dilemma, from the cost the play has. A choice, so his own cost stays a hook, not a row.
-function tristanAdams(title: string, label: string, ...skills: string[]): CostModel {
+export function tristanAdams(title: string, label: string, ...skills: string[]): CostModel {
   const minus = ifCompletedRequiring(...skills);
   return {
     title,
@@ -40,16 +41,3 @@ function tristanAdams(title: string, label: string, ...skills: string[]): CostMo
     },
   };
 }
-
-export const COMPLETED_MISSION_MODELS: CostModel[] = [
-  model('Nador Curious Commander', 'Nador', 'Officer', 'Treachery'),
-  model('Data Lucasian Chair', 'Data', 'Diplomacy', 'Leadership'),
-  // "…if you command a completed mission requiring Anthropology or Treachery, he is cost -4." (#1749)
-  tristanAdams('Tristan Adams Deranged Psychiatrist', 'Tristan Adams', 'Anthropology', 'Treachery'),
-  model('A. G. Robinson Prototype Captain', 'A. G. Robinson', 'Astrometrics', 'Navigation'),
-  model('Gorkon Visionary Chancellor', 'Gorkon', 'Diplomacy', 'Leadership'),
-  model('Kathryn Janeway Regretful Leader', 'Kathryn Janeway', 'Engineer', 'Science'),
-  model('William Ross "Temporary" Ally', 'William Ross', 'Diplomacy', 'Officer'),
-  model('Shakaar Edon First Minister of Bajor', 'Shakaar Edon', 'Anthropology', 'Leadership'),
-  model('Brunt Acting Grand Nagus', 'Brunt', 'Acquisition', 'Treachery'),
-];

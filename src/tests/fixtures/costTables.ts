@@ -259,7 +259,8 @@ export function costValuesOf({ table, plays, pending }: CostTable): unknown {
     })
   );
   const handPlays = [...table.hand, ...table.drawDeck].map((c) => costPlayOf(c.card, c.id));
-  const discounts = [...COST_REGISTRY.keys()].flatMap((title) => {
+  // By title: `pendingDiscountOf` reads one model by its title, so the order of the registry is no output (#2001).
+  const discounts = [...COST_REGISTRY.keys()].sort().flatMap((title) => {
     const d = pendingDiscountOf(title, { entry: 3, move: 1 });
     return d ? [[d.title, d.label, d.amount, d.origin, handPlays.map((p) => d.applies(p))]] : [];
   });

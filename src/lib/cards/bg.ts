@@ -7,6 +7,8 @@ import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { resolvedAs } from './effectAbilities';
+import { costAction } from './costAbilities';
+import { mayCostModel } from '../costModels/titles/mayCost';
 
 const SHUTTLEPOD = 'While you command more than five personnel aboard this ship, it is Range -2.';
 
@@ -66,5 +68,11 @@ export const BG: CardDefinition[] = [
     // "To play this event, you must command three [SF] personnel. Discard a card from hand to draw two cards.
     // Destroy this event."
     resolvedAs('To play this event, you must command three [SF] personnel. Discard a card from hand to draw two cards. Destroy this event.', [discardFromHand(1), draw(2)]),
+  ]),
+  defineCard('Jeffrey Pierce On The Edge', [
+    costAction(
+      'You may play this personnel at cost +1 to choose a [SF] personnel present.',
+      mayCostModel(1, 'Choose a [SF] personnel')
+    ),
   ]),
 ];

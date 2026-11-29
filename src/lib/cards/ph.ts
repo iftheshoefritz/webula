@@ -9,6 +9,12 @@ import { ATTEMPT_BEGINS, missionAbility, scoreOnComplete, standingCost, WHILE_CO
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { resolvedAs } from './effectAbilities';
+import { cardTitleOf } from '../cardTitle';
+import { costFactsSource } from '../costModels/factsSource';
+import { costRule } from './costAbilities';
+import { count } from '../tableView';
+import { firstVidiianPersonnel, isVidiianPersonnel, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
+import { missionsShareSkill } from '../costModels/titles/counterLimit';
 
 const VIDIIAN_SHIP = 'This ship is Range -1 and Weapons +1 for each completed mission you command.';
 
@@ -85,6 +91,20 @@ export const Ph: CardDefinition[] = [
   ]),
   defineCard('Vidiia Locus of Infection', [
     standingCost('Vidiia', 'While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2.', WHILE_COST),
+    // "While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2."
+    // (#1750) The count is the unstopped personnel of every away team and crew before the play, never the
+    // brig (`CostFacts.commanded`). Its headquarters text is `hqPlayability.ts`'s.
+    costRule(
+      'While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2.',
+      missionRuleModel('Vidiia Locus of Infection', 'Vidiia', (play, facts) => {
+        const source = costFactsSource(facts);
+        const n = count(source, { of: 'personnel', unstopped: true });
+        return isVidiianPersonnel(play) && n < 7 && firstVidiianPersonnel.holds(source)
+          ? minusFor(play, 2, `${firstVidiianPersonnel.text(source)}, ${n} personnel commanded`)
+          : null;
+      }),
+      WHILE_COST
+    ),
   ]),
   defineCard('Danara Pel Loving Life', [
     {
@@ -110,5 +130,33 @@ export const Ph: CardDefinition[] = [
   ]),
   defineCard('Vidiian Organ Bank', [
     resolvedAs('To play this event, you must command three [Vid] personnel. Exchange a [Vid] personnel in hand with a [Vid] personnel you command and own. Destroy this event. While you command two completed missions, this card gains Recall: 1. <i>(While this event is in your discard pile, you may play it from your discard pile at cost +1, then remove it from the game.)</i>', [{ kind: 'exchange', affiliation: 'vidiian', replacedTo: 'hand' }]),
+    costRule(
+      'While you command two completed missions, this card gains Recall: 1. <i>(While this event is in your discard pile, you may play it from your discard pile at cost +1, then remove it from the game.)</i>',
+      {
+        // "While you command two completed missions, this event gains Recall: 1."
+        family: 'ownCost',
+        recall: (facts) => ((facts.missions ?? []).filter((m) => m.completed).length >= 2 ? 1 : null),
+      },
+      WHILE_COST
+    ),
+  ]),
+  defineCard('Ledos Preserve Isolated Culture', [
+    // Ledos (#1755): "At the start of your first turn, if you command fewer than two headquarters missions and
+    // none of your missions require the same skill, spend an additional 5 counters that turn." Decided once,
+    // at the Draw 7 tap, and kept on the opening hand's log entry.
+    costRule(
+      'At the start of your first turn, if you command fewer than two headquarters missions and none of your missions require the same skill, spend an additional 5 counters that turn.',
+      {
+        label: 'Ledos',
+        family: 'limit',
+        firstTurnGrant: (facts) => {
+          const missions = (facts.missions ?? []).filter((m) => m.name);
+          if (!missions.some((m) => cardTitleOf(m.name) === 'Ledos Preserve Isolated Culture')) return null;
+          if (missions.filter((m) => m.type === 'h').length >= 2) return null;
+          if (missionsShareSkill(missions)) return null;
+          return { amount: 5, reason: 'fewer than two headquarters, and no two missions require the same skill' };
+        },
+      }
+    ),
   ]),
 ];

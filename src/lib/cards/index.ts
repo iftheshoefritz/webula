@@ -70,6 +70,8 @@ import { CC } from './cc';
 import { HT } from './ht';
 import { XX } from './xx';
 import { DS } from './ds';
+import { FTB } from './ftb';
+import { QP } from './qp';
 
 export * from './model';
 
@@ -137,6 +139,9 @@ export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition
   HT,
   XX,
   DS,
+  // The sets of #2001.
+  FTB,
+  QP,
 };
 
 const keyOf = (name: string): string => cardTitleOf(name).toLowerCase();

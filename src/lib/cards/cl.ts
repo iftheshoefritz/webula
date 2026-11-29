@@ -9,6 +9,10 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, PLAYED, WHILE } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
+import { SKILL_INDEX } from '../dilemmaBot/requirements';
+import { costAction } from './costAbilities';
+import { forEachHere } from '../costModels/titles/ownCostPlace';
+import { own, withRows } from '../costModels/rows';
 
 export const CL: CardDefinition[] = [
   defineCard('Quark Little Green Man', [
@@ -71,6 +75,20 @@ export const CL: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download a [SF] ship.',
       playDownload('a [SF] ship', { types: ['ship'], affiliations: ['starfleet'] })
+    ),
+  ]),
+  defineCard('U.S.S. Enterprise-E Flagship of the Federation', [
+    costAction(
+      'When you play this ship, for each [TNG] Leadership personnel at this mission, this ship is cost -1.',
+      withRows(
+        { title: 'U.S.S. Enterprise-E Flagship of the Federation', label: 'U.S.S. Enterprise-E', family: 'ownCost' },
+        own(
+          forEachHere(
+            (p) => p.icons.includes('[tng]') && (p.skills[SKILL_INDEX.leadership] ?? 0) > 0,
+            (n) => `${n} [TNG] Leadership personnel`
+          )
+        )
+      )
     ),
   ]),
 ];

@@ -10,6 +10,9 @@ import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
+import { costAction, costRule } from './costAbilities';
+import { keywordEventRule } from '../costModels/titles/missionRule';
+import { withAbility } from '../costModels/titles/counterLimit';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -85,17 +88,47 @@ export const SW: CardDefinition[] = [
   ]),
   defineCard('Braslota System Advanced Battle Simulation', [
     keywordEvent('Braslota System', 'When you play a Maneuver event, if this mission is complete, that event is cost -1'),
+    costAction(
+      'When you play a Maneuver event, if this mission is complete, that event is cost -1',
+      keywordEventRule('Braslota System Advanced Battle Simulation', 'Braslota System', 'maneuver')
+    ),
   ]),
   defineCard('Levinius V Advanced Combat Training', [
     keywordEvent('Levinius V', 'When you play an Assault event, if this mission is complete, that event is cost -1.'),
+    costAction(
+      'When you play an Assault event, if this mission is complete, that event is cost -1.',
+      keywordEventRule('Levinius V Advanced Combat Training', 'Levinius V', 'assault')
+    ),
   ]),
   defineCard('Duronom Deliver Prisoners', [
     keywordEvent('Duronom', 'When you play a Capture or Punishment event, if this mission is complete, that event is cost -1.'),
+    costAction(
+      'When you play a Capture or Punishment event, if this mission is complete, that event is cost -1.',
+      keywordEventRule('Duronom Deliver Prisoners', 'Duronom', 'capture', 'punishment')
+    ),
   ]),
   defineCard('Tekeny Ghemor Prominent Official', [
     whenPlayed(
       'When you play this personnel, discard a card from hand.',
       discardACard()
+    ),
+  ]),
+  defineCard('Par Lenor Lascivious Emissary', [
+    // "At the start of each of your turns, you may destroy one of your Rule events to spend additional counters
+    // this turn equal to that event's cost." A choice of the turn per Rule event in the core, while Par Lenor
+    // is commanded, at the event's printed cost; one of them a turn. The destroy stays by hand.
+    costRule(
+      "you may destroy one of your Rule events to spend additional counters this turn equal to that event's cost.",
+      {
+        label: 'Par Lenor',
+        family: 'limit',
+        turnChoices: (facts) =>
+          withAbility('par lenor lascivious emissary', facts)
+            ? (facts.coreCards ?? []).flatMap((c) =>
+                c.type === 'event' && c.keywords.includes('rule') && c.cost > 0 ? [{ label: `Destroy ${c.title}: +${c.cost}`, limit: c.cost }] : []
+              )
+            : [],
+      }
     ),
   ]),
 ];

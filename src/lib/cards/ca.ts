@@ -11,6 +11,9 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
 import { discardACard, otherSpeciesHere, playDownload } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
+import { costAction } from './costAbilities';
+import { minusPerEvent } from '../costModels/titles/commanded';
+import { withRows } from '../costModels/rows';
 
 // The non-Bajorans present with Tahna Los.
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
@@ -116,6 +119,24 @@ export const CA: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download a Changeling.',
       playDownload('a Changeling', { species: ['changeling'] })
+    ),
+  ]),
+  defineCard('Jorem', [
+    costAction(
+      'When you play this personnel, for each Assault event you command, he is cost -1.',
+      withRows({ title: 'Jorem', family: 'ownCost' }, minusPerEvent('assault', 'Assault'))
+    ),
+  ]),
+  defineCard('Mullen', [
+    costAction(
+      'When you play this personnel, for each Maneuver event you command, he is cost -1.',
+      withRows({ title: 'Mullen', family: 'ownCost' }, minusPerEvent('maneuver', 'Maneuver'))
+    ),
+  ]),
+  defineCard('Nerot', [
+    costAction(
+      'When you play this personnel, for each Punishment event you command, he is cost -1.',
+      withRows({ title: 'Nerot', family: 'ownCost' }, minusPerEvent('punishment', 'Punishment'))
     ),
   ]),
 ];

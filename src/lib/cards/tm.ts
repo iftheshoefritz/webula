@@ -2,13 +2,19 @@
 
 import { download, nameCard, revealRemoveDilemmas, shuffle, unstop } from '../effectSteps';
 import { rowAt, toPlay } from '../modifiers/builders';
-import { commandsCardTitled } from '../tableView';
+import { commandsCardTitled, missionAt } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, PLAYED } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
+import { costAction, costRule } from './costAbilities';
+import { costFactsSource } from '../costModels/factsSource';
+import { firstAndroid, hasKeyword, isAndroid, isCompleted, isPersonnelPlay, missionRuleModel } from '../costModels/titles/missionRule';
+import { khanAtCetiAlphaV } from '../costModels/titles/namedGroup';
+import { mayCostModel } from '../costModels/titles/mayCost';
+import { withRows } from '../costModels/rows';
 
 const ORDER = 'Lose 5 points to unstop up to four of your Genetically Enhanced personnel. You may do this only once each turn.';
 
@@ -78,10 +84,38 @@ export const TM: CardDefinition[] = [
       completion: { kind: 'download', steps: [download(1, POPULATION_9_BILLION, [{ titles: [POPULATION_9_BILLION] }]), shuffle()] },
     }),
     standingCost('Saturn', 'When you play Population 9 Billion - All Borg, if this mission is complete, it is cost 1.', COST_RELATED),
+    costAction(
+      'When you play Population 9 Billion - All Borg, if this mission is complete, it is cost 1.',
+      missionRuleModel('Saturn Continue Invasion', 'Saturn', (play, facts, slot) =>
+        isCompleted(facts, slot) && play.title === 'Population 9 Billion - All Borg' ? { cost: 1, reason: 'mission completed' } : null)
+    ),
   ]),
-  defineCard('Exo III Seek Lost Scientist', [standingCost('Exo III', 'While this mission is complete, the first Android played each turn is cost 1.', WHILE_COST)]),
+  defineCard('Exo III Seek Lost Scientist', [
+    standingCost('Exo III', 'While this mission is complete, the first Android played each turn is cost 1.', WHILE_COST),
+    costRule(
+      'While this mission is complete, the first Android played each turn is cost 1.',
+      missionRuleModel('Exo III Seek Lost Scientist', 'Exo III', (play, facts, slot) =>
+        isCompleted(facts, slot) && isAndroid(play) && firstAndroid.holds(costFactsSource(facts))
+          ? { cost: 1, reason: firstAndroid.text(costFactsSource(facts)) }
+          : null),
+      WHILE_COST
+    ),
+  ]),
   defineCard('Cardassia Prime Bastion of Resistance', [
     standingCost('Cardassia Prime', 'You may play [Car] Dissidents, [NA] Dissidents at cost +1, and equipment at this mission.', ALWAYS),
+    // Its back face: "You may play [Car] Dissidents, [NA] Dissidents at cost +1, and equipment at this
+    // mission." A [Car] or [NA] Dissident personnel played at this mission while it is flipped is cost +1.
+    costRule(
+      'You may play [Car] Dissidents, [NA] Dissidents at cost +1, and equipment at this mission.',
+      missionRuleModel('Cardassia Prime Bastion of Resistance', 'Cardassia Prime', (play, facts, slot) =>
+        missionAt(costFactsSource(facts), slot)?.flipped &&
+        play.missionIndex === slot &&
+        isPersonnelPlay(play) &&
+        hasKeyword(play, 'dissident') &&
+        ['cardassian', 'non-aligned'].includes(play.affiliation ?? '')
+          ? { cost: play.printed + 1, reason: 'Dissident played at Cardassia Prime' }
+          : null)
+    ),
   ]),
   defineCard('Borven', [
     whenPlayed(
@@ -106,6 +140,16 @@ export const TM: CardDefinition[] = [
         needsOpponentDilemmaPile: true,
       },
       "Order  Lose 5 points to reveal cards from the top of an opponent's dilemma pile equal to the number of your completed planet missions. Remove each revealed dilemma that has a copy beneath your planet mission from the game. That opponent shuffles their dilemma pile."
+    ),
+  ]),
+  defineCard('James T. Kirk Dubious Duplicate', [
+    costAction('You may play this personnel at cost +3 to download two cards.', mayCostModel(3, 'Download two cards')),
+  ]),
+  defineCard('Pavel A. Chekov Hapless Puppet', [
+    costRule(
+      'While you command {Khan Noonien Singh}, you may play this personnel at cost 1 at {Ceti Alpha V}.',
+      withRows({ title: 'Pavel A. Chekov Hapless Puppet', label: 'Pavel A. Chekov', family: 'ownCost' }, khanAtCetiAlphaV(() => 1)),
+      WHILE_COST
     ),
   ]),
 ];

@@ -7,6 +7,12 @@ import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
+import { aboardKlingonOutsideAlpha } from '../costModels/titles/ownCostPlace';
+import { costAction, costRule } from './costAbilities';
+import { costFactsSource } from '../costModels/factsSource';
+import { firstDeltaPersonnel, isCompleted, isPersonnelPlay, landingQuadrant, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
+import { isSpace, ownModel, perMission, plural, plusTwoPerPlanet } from '../costModels/titles/missionCount';
+import { own, withRows } from '../costModels/rows';
 
 export const LD: CardDefinition[] = [
   defineCard('Orlitus Cluster Astronomical Survey', [
@@ -28,6 +34,17 @@ export const LD: CardDefinition[] = [
   ]),
   defineCard('Kelsid II Establish Settlement', [
     standingCost('Kelsid II', 'While this mission is complete, the first personnel you play at a [DQ] mission each turn is cost -1.', WHILE_COST),
+    costRule(
+      'While this mission is complete, the first personnel you play at a [DQ] mission each turn is cost -1.',
+      missionRuleModel('Kelsid II Establish Settlement', 'Kelsid II', (play, facts, slot) =>
+        isCompleted(facts, slot) &&
+        isPersonnelPlay(play) &&
+        landingQuadrant(play, facts) === 'd' &&
+        firstDeltaPersonnel.holds(costFactsSource(facts))
+          ? minusFor(play, 1, firstDeltaPersonnel.text(costFactsSource(facts)))
+          : null),
+      WHILE_COST
+    ),
   ]),
   defineCard('Harry Kim Remorseful Survivor', [
     // "… You may reveal an interrupt or a Temporal card and take it into hand. …"
@@ -43,6 +60,56 @@ export const LD: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download a Tsunkatse card.',
       playDownload('a Tsunkatse card', { keywords: ['tsunkatse'] })
+    ),
+  ]),
+  defineCard('Mitchell', [
+    costAction(
+      'When you play this personnel, he is cost +2 for each planet mission you command.',
+      plusTwoPerPlanet('Mitchell', 'Mitchell')
+    ),
+  ]),
+  defineCard('Mortimer Harren Reclusive Genius', [
+    costAction(
+      'When you play this personnel, he is cost +2 for each planet mission you command.',
+      plusTwoPerPlanet('Mortimer Harren Reclusive Genius', 'Mortimer Harren')
+    ),
+  ]),
+  defineCard('Tal Celes Imprecise Analyst', [
+    costAction(
+      'When you play this personnel, she is cost +2 for each planet mission you command.',
+      plusTwoPerPlanet('Tal Celes Imprecise Analyst', 'Tal Celes')
+    ),
+  ]),
+  defineCard('William Telfer Misguided Hypochondriac', [
+    costAction(
+      'When you play this personnel, he is cost +2 for each planet mission you command.',
+      plusTwoPerPlanet('William Telfer Misguided Hypochondriac', 'William Telfer')
+    ),
+  ]),
+  defineCard('Thirst for Knowledge', [
+    costAction(
+      'When you play this event, it is cost -1 for each space mission you command.',
+      ownModel('Thirst for Knowledge', undefined, perMission(-1, isSpace, (n) => `you command ${plural(n, 'space mission', 'space missions')}`))
+    ),
+  ]),
+  defineCard('Kamok', [
+    // "You may play this personnel aboard your [Kli] ship at a non-[AQ] mission at cost -1." The table
+    // applies it wherever the play lands aboard such a ship.
+    costAction(
+      'You may play this personnel aboard your [Kli] ship at a non-[AQ] mission at cost -1.',
+      withRows({ title: 'Kamok', family: 'ownCost' }, own(aboardKlingonOutsideAlpha))
+    ),
+  ]),
+  defineCard("Kar'meth", [
+    costAction(
+      'You may play this personnel aboard your [Kli] ship at a non-[AQ] mission at cost -1.',
+      withRows({ title: "Kar'meth", family: 'ownCost' }, own(aboardKlingonOutsideAlpha))
+    ),
+  ]),
+  defineCard('Nirok', [
+    costAction(
+      'You may play this personnel aboard your [Kli] ship at a non-[AQ] mission at cost -1.',
+      withRows({ title: 'Nirok', family: 'ownCost' }, own(aboardKlingonOutsideAlpha))
     ),
   ]),
 ];

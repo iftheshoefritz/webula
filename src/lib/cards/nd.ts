@@ -6,6 +6,10 @@ import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, WHILE } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
+import { commandedPersonnel } from '../costModels/titles/commanded';
+import { commands } from '../tableView';
+import { costAction } from './costAbilities';
+import { ownWhen, withRows } from '../costModels/rows';
 
 export const ND: CardDefinition[] = [
   defineCard("Miles O'Brien Ill-Equipped Storyteller", [
@@ -29,6 +33,13 @@ export const ND: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download {Arrest Order}.',
       playDownload('Arrest Order', titled('Arrest Order'))
+    ),
+  ]),
+  defineCard('Keevan', [
+    // "When you play this equipment, if you command a Ferengi Engineer personnel, it is cost -1."
+    costAction(
+      'When you play this equipment, if you command a Ferengi Engineer personnel, it is cost &ndash;1.',
+      withRows({ title: 'Keevan', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ species: 'ferengi', skill: 'engineer' }), 'a Ferengi Engineer personnel'), 1))
     ),
   ]),
 ];

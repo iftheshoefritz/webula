@@ -2,12 +2,15 @@
 
 import { rowAt } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
-import { missions as viewMissions } from '../tableView';
+import { commands, missions as viewMissions } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { removeDilemmaFromGame } from '../effectSteps';
+import { commandedPersonnel } from '../costModels/titles/commanded';
+import { costAction } from './costAbilities';
+import { ownWhen, withRows } from '../costModels/rows';
 
 export const In: CardDefinition[] = [
   defineCard('Pi Off Course', [
@@ -42,5 +45,10 @@ export const In: CardDefinition[] = [
       cost: { kind: 'destroyThis' },
       steps: [removeDilemmaFromGame()],
     }),
+    // "When you play this equipment, if you command a Borg personnel, it is cost -2." The table checks it.
+    costAction(
+      'When you play this equipment, if you command a Borg personnel, it is cost -2.',
+      withRows({ title: 'Borg Nanoprobes', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ species: 'borg' }), 'a Borg'), 2))
+    ),
   ]),
 ];
