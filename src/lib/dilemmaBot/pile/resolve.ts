@@ -38,6 +38,47 @@ export interface PileResolveInput {
    * random select of the dilemma's own play, in call order. The preview and the press both play with it.
    */
   revealPicks?: ReadonlyArray<ReadonlyArray<string>>;
+  /**
+   * The actions a Resolve already applied (#2059), from the reveal snapshot's progress: the play feeds
+   * back their recorded checks, and the list keeps them as they were applied. Absent: nothing applied.
+   */
+  applied?: ReadonlyArray<PileAction>;
+}
+
+/**
+ * The kinds of action of a dilemma (#2059), in the words of the rulebook: "A dilemma that does this will
+ * kill, stop, or place those personnel in a brig as one action, unless they are listed as separate
+ * actions" (Execute Orders › Facing Dilemmas, p. 11). So one record of a stop, a kill or a brig is one
+ * action, however many personnel it lists.
+ * - `select`: a random selection, the roll the reveal kept;
+ * - `check`: a test of personnel, and who met it. A check only tests: what follows it is its own action;
+ * - `stop`, `kill`, `brig`: personnel, as one action;
+ * - `place`: personnel removed from the game, held in the core, returned to the hand or put on top of
+ *   the draw deck (`op`); a dilemma fetched on top of the stack (`fetched`); the dilemma itself to a place
+ *   that is not beneath the mission (`to`);
+ * - `return`: the dilemma to the dilemma pile, with the rest of the stack when it ends it (`endsStack`);
+ * - `overcome`: the dilemma beneath the mission (Glossary › attempting missions, 4.a, p. 16), always last.
+ * The modifiers are not actions: "Continuous effects are simply in effect and are not actions" (3.i), so
+ * they apply at the start of the dilemma and have no place in the list.
+ */
+export type PileActionKind = 'select' | 'check' | 'stop' | 'kill' | 'brig' | 'place' | 'return' | 'overcome';
+
+export const PILE_ACTION_KINDS: ReadonlyArray<PileActionKind> = ['select', 'check', 'stop', 'kill', 'brig', 'place', 'return', 'overcome'];
+
+/** One action of a dilemma (#2059), with the card ids it involves; for a check, `met` holds the ones who met it. */
+export interface PileAction {
+  kind: PileActionKind;
+  ids: string[];
+  /** The op of a personnel action: its kind's own op, or the op of a `place`. */
+  op?: PileResolveOp;
+  met?: string[];
+  text?: string;
+  subject?: string;
+  /** Where a `place` of the dilemma itself puts it. */
+  to?: Exclude<PileDestination, 'under' | 'pileBottom'>;
+  /** The title of the dilemma a `place` fetches on top of the stack. */
+  fetched?: string;
+  endsStack?: true;
 }
 
 /**
@@ -56,6 +97,12 @@ export type PileResolve =
       resolvable: true;
       /** The text, from the snapshot, the table and the roll the reveal kept. */
       preview: string;
+      /**
+       * The dilemma's actions, in order (#2059): the applied ones of `input.applied` as they were
+       * applied, then the rest of the play. `changes`, `done`, `byTable` and `steps` come from it. Absent
+       * on a pending Resolve.
+       */
+      actions?: PileAction[];
       /** Per op, the card ids still in the row to apply it to, in play order. */
       changes: { op: PileResolveOp; ids: string[] }[];
       /** Per op, how many of its personnel the player already handled. Only ops with one or more. */
@@ -279,7 +326,7 @@ function isDone(op: PileResolveOp, where: PileResolveWhere): boolean {
  * with a `why`, which is not the dilemma's own effect, but for Overwhelmed's stops (#1598): those a
  * passing check of this dilemma makes are part of its effect.
  */
-function recordPlay(attempt: PileAttempt, model: DilemmaModel, rest: DilemmaModel[], options: Pick<PlayContext, 'picks' | 'chooses'> = {}) {
+function recordPlay(attempt: PileAttempt, model: DilemmaModel, rest: DilemmaModel[], options: Pick<PlayContext, 'picks' | 'chooses' | 'checks'> = {}) {
   const all: PlayEffect[] = [];
   let modifiers: PlayModifiers | undefined;
   playPileStack(attempt, [model, ...rest], seededRandom(LABEL_SEED), undefined, 0, {
@@ -324,19 +371,17 @@ function noResolveReason(kept: PlayEffect[], rolled: boolean): string | null {
   return null;
 }
 
-/** The changes, the done counts and the by-the-table ids of the kept records, against where each card is now. */
-function reconcile(kept: PlayEffect[], input: PileResolveInput) {
+/** The changes, the done counts and the by-the-table ids of the personnel actions, against where each card is now. */
+function reconcile(actions: ReadonlyArray<PileAction>, input: PileResolveInput) {
   const changes: { op: PileResolveOp; ids: string[] }[] = [];
   const done: { op: PileResolveOp; done: number; of: number }[] = [];
   const targeted = new Set<string>();
   const byTable: string[] = [];
-  for (const e of kept) {
-    if (!isResolveOp(e)) continue;
+  for (const e of actions) {
+    if (!e.op) continue;
     let tally = done.find((d) => d.op === e.op);
     if (!tally) done.push((tally = { op: e.op, done: 0, of: 0 }));
-    for (const k of e.ks) {
-      const id = input.personnelIds[k];
-      if (!id) continue;
+    for (const id of e.ids) {
       targeted.add(id);
       tally.of++;
       const where = input.where(id);
@@ -413,15 +458,76 @@ function previewOf(attempt: PileAttempt, own: PlayEffect[], done: { op: PileReso
 }
 
 /** The steps of a rolled play (#1628): the card ids of each select of the dilemma's own play, and of each check. */
-function stepsOf(kept: PlayEffect[], personnelIds: ReadonlyArray<string | undefined>): PileSteps {
-  const ids = (ks: number[]) => ks.map((k) => personnelIds[k]).filter((id): id is string => !!id);
+function stepsOf(actions: ReadonlyArray<PileAction>): PileSteps {
   return {
-    selects: kept.flatMap((e) => (e.op === 'select' ? [ids(e.ks)] : [])),
-    checks: kept.flatMap((e) =>
-      e.op === 'check'
-        ? [{ ids: ids(e.ks), met: ids(e.ks.filter((_, i) => e.met[i])), text: e.text, ...(e.subject ? { subject: e.subject } : {}) }]
-        : [],
+    selects: actions.flatMap((a) => (a.kind === 'select' ? [a.ids] : [])),
+    checks: actions.flatMap((a) =>
+      a.kind === 'check' ? [{ ids: a.ids, met: a.met ?? [], text: a.text ?? '', ...(a.subject ? { subject: a.subject } : {}) }] : [],
     ),
+  };
+}
+
+const PLACE_OPS: Partial<Record<PersonnelOp, true>> = { remove: true, holdInCore: true, returnToHand: true, topOfDeck: true };
+
+/**
+ * The actions of a play's records (#2059), in play order, then the fetch and the dilemma's own
+ * destination: a return to the dilemma pile, a place, or the overcome beneath the mission, last. A
+ * `label`, a choice the player made, a roll and the modifiers are no action. `destination`: none for a
+ * part of a play, such as the selects of a pending choice.
+ */
+function actionsOf(
+  records: ReadonlyArray<PlayEffect>,
+  personnelIds: ReadonlyArray<string | undefined>,
+  destination?: PileDestination,
+  change: ReturnType<typeof stackChangeOf> = {},
+): PileAction[] {
+  const ids = (ks: number[]) => ks.map((k) => personnelIds[k]).filter((id): id is string => !!id);
+  const actions: PileAction[] = [];
+  for (const e of records) {
+    if (e.op === 'select') actions.push({ kind: 'select', ids: ids(e.ks) });
+    else if (e.op === 'check') {
+      actions.push({ kind: 'check', ids: ids(e.ks), met: ids(e.ks.filter((_, i) => e.met[i])), text: e.text, ...(e.subject ? { subject: e.subject } : {}) });
+    } else if (e.op === 'stop' || e.op === 'kill' || e.op === 'brig') actions.push({ kind: e.op, op: e.op, ids: ids(e.ks) });
+    else if (PLACE_OPS[e.op] && isResolveOp(e)) actions.push({ kind: 'place', op: e.op, ids: ids(e.ks) });
+  }
+  if (change.fetched) actions.push({ kind: 'place', ids: [], fetched: change.fetched.title });
+  if (destination === 'under') actions.push({ kind: 'overcome', ids: [] });
+  else if (destination === 'pileBottom') actions.push({ kind: 'return', ids: [], ...(change.endsStack ? { endsStack: true as const } : {}) });
+  else if (destination) actions.push({ kind: 'place', ids: [], to: destination });
+  return actions;
+}
+
+const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every((id) => typeof id === 'string');
+const PLACE_TO: ReadonlyArray<unknown> = ['core', 'placedOn', 'pileTop'];
+
+/** Is `value` a `PileAction` (#2059), as a save holds the progress of a Resolve? */
+export function isPileAction(value: unknown): value is PileAction {
+  if (!value || typeof value !== 'object') return false;
+  const a = value as Record<string, unknown>;
+  return (
+    (PILE_ACTION_KINDS as ReadonlyArray<unknown>).includes(a.kind) &&
+    isIds(a.ids) &&
+    (a.op === undefined || (RESOLVE_OPS as ReadonlyArray<unknown>).includes(a.op)) &&
+    (a.met === undefined || isIds(a.met)) &&
+    (a.text === undefined || typeof a.text === 'string') &&
+    (a.subject === undefined || typeof a.subject === 'string') &&
+    (a.to === undefined || PLACE_TO.includes(a.to)) &&
+    (a.fetched === undefined || typeof a.fetched === 'string') &&
+    (a.endsStack === undefined || a.endsStack === true)
+  );
+}
+
+/**
+ * The recorded outcomes of the applied checks (#2059), fed back in call order, as `picksFrom` feeds the
+ * roll: the n-th check of the play takes the n-th applied check, read as who of its `ks` met it. A check
+ * past the applied ones reads the table.
+ */
+function checksFrom(input: PileResolveInput, applied: ReadonlyArray<PileAction>) {
+  const recorded = applied.filter((a) => a.kind === 'check');
+  let call = 0;
+  return (ks: number[]): boolean[] | undefined => {
+    const a = recorded[call++];
+    return a && ks.map((k) => (a.met ?? []).includes(input.personnelIds[k] ?? ''));
   };
 }
 
@@ -519,6 +625,7 @@ function overcomeResolve(source: string, input: PileResolveInput): PileResolve {
     changes: [],
     done: [],
     byTable: [],
+    actions: [{ kind: 'overcome', ids: [] }],
     destination: 'under',
     overcome: { reason },
   };
@@ -552,8 +659,12 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   const played = withRevealedCost(attempt, model, input.revealed ?? []);
   const rest = modelsOf(input.rest ?? []);
   const rolled = !!input.revealPicks;
-  // A fresh reader of the kept roll for each play.
-  const kept = () => (input.revealPicks ? { picks: picksFrom(input, input.revealPicks) } : {});
+  // A fresh reader of the kept roll, and of the applied checks (#2059), for each play.
+  const applied = input.applied ?? [];
+  const kept = () => ({
+    ...(input.revealPicks ? { picks: picksFrom(input, input.revealPicks) } : {}),
+    ...(applied.length ? { checks: checksFrom(input, applied) } : {}),
+  });
   const modelPlay = recordPlay(played, model, rest, kept());
   // A mission that raised the cost past the spend (#1760): the dilemma and the rest are overcome.
   if (played.missionCost && modelPlay.own.some((e) => e.op === 'overcome')) return overcomeResolve(played.missionCost.source, input);
@@ -573,7 +684,7 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
     const stray = (input.selected ?? []).filter((id) => !choice.taken.has(id));
     if (choice.short.length || stray.length) {
       // A pool of the rolled selection reads "of the selected", with no names (#1632): the row's marks show who.
-      const rolledIds = new Set(rolled ? stepsOf(preview.own, input.personnelIds).selects.flat() : []);
+      const rolledIds = new Set(rolled ? stepsOf(actionsOf(preview.own, input.personnelIds)).selects.flat() : []);
       const tasks = choice.short.map((c) => {
         const whom = rolled && c.pool.length && c.pool.every((id) => rolledIds.has(id)) ? 'of the selected' : 'personnel';
         return `Choose ${c.missing} ${whom}${c.op ? ` to be ${PAST[c.op]}` : ''}`;
@@ -583,7 +694,12 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
       return { resolvable: true, preview: tasks.join('; '), changes: [], done: [], byTable: [], pending: { candidates } };
     }
   }
-  const previewResult = reconcile(preview.kept, input);
+  const previewDestination = destinationOf(model, preview.kept);
+  const previewChange = stackChangeOf(model, preview.kept);
+  // The applied actions stay as they were applied (#2059): only the actions after them read the play.
+  const fromPlay = actionsOf(preview.kept, input.personnelIds, previewDestination, previewChange);
+  const actions = [...applied, ...fromPlay.slice(applied.length)];
+  const previewResult = reconcile(actions, input);
   const effects = previewOf(played, preview.own, previewResult.done, rolled);
   const previewModifiers = changedModifiers(played, preview.modifiers, input.personnelIds);
   const before = pileModifiersOf(played.modifiers ?? {}, input.personnelIds);
@@ -591,15 +707,14 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   // A Resolve that changes the modifiers names them (#1598), in place of "No effect".
   const previewClause = modifiersClause(before, previewModifiers, nameOf);
   const withClause = !previewClause ? effects : effects === 'No effect' ? capitalize(previewClause) : `${effects}; ${previewClause}`;
-  const previewDestination = destinationOf(model, preview.kept);
-  const previewChange = stackChangeOf(model, preview.kept);
   return {
     resolvable: true,
     preview: withDestination(withClause, previewDestination, previewChange),
+    actions,
     destination: previewDestination,
     ...previewChange,
     ...previewResult,
-    ...(rolled ? { steps: stepsOf(preview.kept, input.personnelIds) } : {}),
+    ...(rolled ? { steps: stepsOf(actions) } : {}),
     ...(previewModifiers ? { modifiers: previewModifiers } : {}),
     ...(previewClause ? { modifiersClause: previewClause } : {}),
   };

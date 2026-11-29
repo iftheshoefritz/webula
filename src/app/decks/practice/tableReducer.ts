@@ -8,7 +8,7 @@ import { arrayMove } from '@dnd-kit/sortable';
 import { shuffleArray } from '../deckBuilderUtils';
 import { botPileHasTrigger, type BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
-import type { PileSteps } from '../../../lib/dilemmaBot/pile/resolve';
+import type { PileAction, PileSteps } from '../../../lib/dilemmaBot/pile/resolve';
 import { moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
 import type { RuleWarning } from './playRules';
@@ -332,6 +332,10 @@ export interface RevealSnapshot {
   // The dilemma was overcome over the spend at its reveal (#1760), with the rest of the stack, by its
   // Resolve: the strip then points to Done.
   overcome?: true;
+  // The progress of its Resolve (#2059): the actions applied so far, in order, each as it was applied (its
+  // kind and card ids, and for a check who met it). A re-play keeps them and reads the table only for the
+  // actions after them (`pileResolveOf`'s `applied`). Absent: nothing applied, as in a save from before #2059.
+  applied?: PileAction[];
 }
 
 // The effects of a dilemma on the attempting cards (#1587), each one or two table actions:
@@ -531,6 +535,12 @@ export type TableAction =
       returned?: string;
       // The limit its placement breaks (#1821), stamped by the page as on a `move`, for the log.
       ruleWarnings?: RuleWarning[];
+      // The dilemma's actions this press applies (#2059), from the snapshot's progress on, and `total`, the
+      // length of the whole list. The reducer adds them to the snapshot's `applied`, and the dilemma is
+      // resolved, and moves, only once the progress reaches `total`. Absent, as in a save from before
+      // #2059: the press applies every action and resolves it.
+      actions?: PileAction[];
+      total?: number;
     }
   | { type: 'reset'; cards: CardInstance[]; missions: CardInstance[]; dilemmas: CardInstance[]; opponent?: 'bot'; botPile?: BotPileInfo }
   // Replaces the whole table with a saved game (#975). `fromSavedGame` in `savedGame.ts` builds the
@@ -1557,6 +1567,12 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         (s, change) => change.ids.reduce((t, id) => applyResolveChange(t, change.op, id), s),
         state
       );
+      // The progress (#2059): the dilemma is resolved after its last action, so `facedDilemmaOf`,
+      // `pruneDilemmaTimed` and `untilDilemma` end at 4.a. Until then it stays on the stack.
+      const applied = action.actions ? [...(attempt.revealSnapshot!.applied ?? []), ...action.actions] : undefined;
+      if (applied && applied.length < (action.total ?? applied.length)) {
+        return { ...resolved, attempt: { ...resolved.attempt!, revealSnapshot: { ...attempt.revealSnapshot!, applied } } };
+      }
       // Then the dilemma goes where it goes (#1599), through the `move` case. An action with no move, as
       // in a save from before #1599, leaves it on the stack.
       const placed = action.move ? tableReducer(resolved, { type: 'move', id: action.dilemmaId, ...action.move }) : resolved;
@@ -1577,7 +1593,12 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         ...moved,
         attempt: {
           ...moved.attempt!,
-          revealSnapshot: { ...attempt.revealSnapshot!, resolved: true, ...(action.overcome ? { overcome: true as const } : {}) },
+          revealSnapshot: {
+            ...attempt.revealSnapshot!,
+            resolved: true,
+            ...(action.overcome ? { overcome: true as const } : {}),
+            ...(applied ? { applied } : {}),
+          },
           ...(action.modifiers ? { modifiers: action.modifiers } : {}),
         },
       };

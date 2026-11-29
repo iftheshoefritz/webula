@@ -307,6 +307,14 @@ from the live table and the saved reveal snapshot of that card. Every random sel
 rolls at the reveal, and the snapshot keeps it, so a reload or a preview never rolls again. One
 Resolve is one action, one log entry and one undo, and it moves the dilemma where it goes.
 
+Underneath, a dilemma's Resolve is an ordered list of its actions (#2059, `PileAction` in
+`src/lib/dilemmaBot/pile/resolve.ts`): selects, checks, stops, kills, brigs, places, a return, and
+the overcome beneath the mission, last. Its modifiers are continuous effects, not actions (3.i). The
+reveal snapshot keeps the progress, the actions applied so far (`RevealSnapshot.applied`), and the
+dilemma is resolved only after its last action. A re-play from a progress keeps the applied actions,
+their checks too, and reads the table now only for the actions after them. Today one press applies
+the list from the progress to the end (`botResolvePressOf`).
+
 When a dilemma has the player choose personnel, the player's selection in the attempting row is the
 choice, and the bot's own pick never shows. A dilemma that changes how the personnel are read for
 the rest of the attempt keeps the change on the attempt, and each reveal snapshot keeps the changes

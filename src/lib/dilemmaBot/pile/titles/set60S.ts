@@ -41,8 +41,7 @@ dilemma('Cunning Illusion', D, 1, 'random-select', selectRandom(3, (s, sel) => {
 }));
 
 dilemma('Emergency Surgery', D, 1, 'random-select', selectRandom(3, (s, sel) => {
-  const met = sel.map((k) => s.hasSkill(k, sk('biology'), sk('medical')));
-  s.check(sel, met, 'Biology or Medical');
+  const met = s.check(sel, sel.map((k) => s.hasSkill(k, sk('biology'), sk('medical'))), 'Biology or Medical');
   if (met.some(Boolean)) {
     s.trace?.('  one of the selected has Biology or Medical: no effect');
     return;
@@ -52,8 +51,7 @@ dilemma('Emergency Surgery', D, 1, 'random-select', selectRandom(3, (s, sel) => 
 
 dilemma('Frozen in Place', P, 0, 'random-select', selectRandom(2, (s, sel) => {
   const total = sel.reduce((sum, k) => sum + ATTRS.reduce((t, a) => t + s.attr(k, a), 0), 0);
-  s.check(sel, sel.map(() => total < 36), 'total attributes<36', 'the selected personnel');
-  if (total < 36) s.stop(sel);
+  if (s.checkTogether(sel, total < 36, 'total attributes<36', 'the selected personnel')) s.stop(sel);
   else s.kill(s.botChoice(sel));
 }));
 

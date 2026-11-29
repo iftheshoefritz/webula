@@ -336,6 +336,13 @@ export interface PlayContext {
    */
   chooses?: (count: number, pool: number[]) => number[];
   /**
+   * The recorded outcome of a `check` of the first dilemma's own play (#2059), in call order: which of
+   * `ks` met it, as a Resolve already applied it, or undefined for a check the play computes. A re-play
+   * from a progress pins its applied checks this way, as `picks` pins the roll. A fork never takes it.
+   * The search and the label never set it.
+   */
+  checks?: (ks: number[]) => boolean[] | undefined;
+  /**
    * Reports the modifiers once the first dilemma of the stack is faced (#1597), before the next one: what
    * a Resolve keeps on the table. A fork never reports. The search and the label never set it.
    */

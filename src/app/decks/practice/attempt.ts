@@ -20,7 +20,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { BotTableFacts, asSphere117Dissident, isSphere117, sphere117Holds } from '../../../lib/dilemmaBot/gains';
 import { Rand, partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
-import { PileDestination, PileResolveWhere, PileSteps, modifiersText, pileResolveOf, pileRevealPicksOf, playModifiersOf } from '../../../lib/dilemmaBot/pile/resolve';
+import { PileAction, PileDestination, PileResolveWhere, PileSteps, modifiersText, pileResolveOf, pileRevealPicksOf, playModifiersOf } from '../../../lib/dilemmaBot/pile/resolve';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
@@ -201,20 +201,37 @@ export function botResolveOf(
   selected: ReadonlyArray<string> = [],
   prevented: string | null = null,
 ): BotResolve {
+  return botResolveWithActionsOf(table, snapshot, selected, prevented).resolve;
+}
+
+// The Resolve and the dilemma's whole list of actions (#2059), the applied ones of the snapshot's progress
+// first. A prevented dilemma is one overcome, and a Roadblock's return one return. No list while pending.
+function botResolveWithActionsOf(
+  table: TableState,
+  snapshot: RevealSnapshot | undefined,
+  selected: ReadonlyArray<string>,
+  prevented: string | null,
+): { resolve: BotResolve; actions?: PileAction[] } {
   const play = snapshot && revealedPlayOf(table, snapshot);
-  if (!snapshot || !play || play.top.id !== snapshot.dilemmaId) return { resolvable: false, reason: 'the snapshot is not for the revealed dilemma' };
+  if (!snapshot || !play || play.top.id !== snapshot.dilemmaId) return { resolve: { resolvable: false, reason: 'the snapshot is not for the revealed dilemma' } };
   // A dilemma prevented and overcome (#1761, `preventionOf`): no effect, whatever its model, and it goes
   // beneath the mission.
   if (prevented) {
     const move = resolveMoveOf(table, 'under');
-    return { resolvable: true, preview: `Prevented and overcome (${prevented})`, changes: [], notes: [], prevented, ...(move ? { move } : {}) };
+    return {
+      resolve: { resolvable: true, preview: `Prevented and overcome (${prevented})`, changes: [], notes: [], prevented, ...(move ? { move } : {}) },
+      actions: [{ kind: 'overcome', ids: [] }],
+    };
   }
   // A dilemma a Self-Replicating Roadblock on the attempted mission named (#1789): no effect, whatever its
   // model, and it returns to the bottom of the dilemma pile, face up.
   const returned = roadblockReturnOf(table);
   if (returned) {
     const move = resolveMoveOf(table, 'pileBottom');
-    return { resolvable: true, preview: `Named by ${returned}: no effect; returns to the dilemma pile`, changes: [], notes: [], returned, ...(move ? { move } : {}) };
+    return {
+      resolve: { resolvable: true, preview: `Named by ${returned}: no effect; returns to the dilemma pile`, changes: [], notes: [], returned, ...(move ? { move } : {}) },
+      actions: [{ kind: 'return', ids: [] }],
+    };
   }
   const row = table.attempt ? attemptingCards(table, table.attempt.missionIndex, table.attempt.shipId) : null;
   const rowPersonnel = new Set((row ?? []).filter((c) => c.card?.type === 'personnel').map((c) => c.id));
@@ -226,8 +243,9 @@ export function botResolveOf(
     rest: play.rest,
     selected: selected.filter((id) => rowPersonnel.has(id)),
     ...(snapshot.picks ? { revealPicks: snapshot.picks } : {}),
+    ...(snapshot.applied?.length ? { applied: snapshot.applied } : {}),
   });
-  if (!resolve.resolvable) return resolve;
+  if (!resolve.resolvable) return { resolve };
   const notes: ResolveNote[] = [
     ...resolve.done.map((d) => ({ kind: 'alreadyDone' as const, ...d })),
     ...resolve.byTable.map((id) => {
@@ -235,7 +253,7 @@ export function botResolveOf(
       return { kind: 'byTable' as const, text: card ? cardDisplayName(card) : 'A personnel' };
     }),
   ];
-  return {
+  const botResolve: BotResolve = {
     resolvable: true,
     preview: resolve.preview,
     changes: resolve.changes,
@@ -255,6 +273,39 @@ export function botResolveOf(
         ...(resolve.overcome ? { overcome: resolve.overcome.reason, restUnder: table.dilemmaStack.slice(1).map((c) => c.id) } : {}),
       };
     })(),
+  };
+  return { resolve: botResolve, ...(resolve.actions ? { actions: resolve.actions } : {}) };
+}
+
+// The `resolveDilemma` of one press of Resolve (#2059), or null when there is none: it applies the
+// dilemma's actions from the snapshot's progress to the end, so the dilemma is resolved, as one press was
+// before #2059. The changes, the log notes and the move are the Resolve's, so the log reads the same.
+export function botResolvePressOf(
+  table: TableState,
+  selected: ReadonlyArray<string> = [],
+  prevented: string | null = null,
+): Extract<TableAction, { type: 'resolveDilemma' }> | null {
+  const top = table.dilemmaStack[0];
+  const snapshot = table.attempt?.revealSnapshot;
+  const { resolve: pressed, actions } = botResolveWithActionsOf(table, snapshot, selected, prevented);
+  if (!top || !pressed.resolvable || pressed.pending) return null;
+  const applied = snapshot?.applied?.length ?? 0;
+  return {
+    type: 'resolveDilemma',
+    dilemmaId: top.id,
+    dilemma: cardDisplayName(top.card),
+    changes: pressed.changes,
+    notes: pressed.notes,
+    ...(pressed.steps ? { steps: pressed.steps } : {}),
+    ...(pressed.modifiers ? { modifiers: pressed.modifiers } : {}),
+    ...(pressed.modifiersClause ? { modifiersClause: pressed.modifiersClause } : {}),
+    ...(pressed.move ? { move: pressed.move } : {}),
+    ...(pressed.fetchedId ? { fetchedId: pressed.fetchedId } : {}),
+    ...(pressed.restToPile?.length ? { restToPile: pressed.restToPile } : {}),
+    ...(pressed.overcome ? { overcome: pressed.overcome, ...(pressed.restUnder?.length ? { restUnder: pressed.restUnder } : {}) } : {}),
+    ...(pressed.prevented ? { prevented: pressed.prevented } : {}),
+    ...(pressed.returned ? { returned: pressed.returned } : {}),
+    ...(actions ? { actions: actions.slice(applied), total: actions.length } : {}),
   };
 }
 

@@ -137,8 +137,7 @@ export const selectRandom = (count: number, act: (s: PlayState, selected: number
 
 /** The check of `test` on each of `selected` (#1628): it records which of them meet it, and returns them. */
 function checkEach(s: PlayState, selected: number[], test: Test, text = test.text ?? 'the condition'): number[] {
-  const met = selected.map((k) => test(s, k));
-  s.check(selected, met, text);
+  const met = s.check(selected, selected.map((k) => test(s, k)), text);
   return selected.filter((_, i) => met[i]);
 }
 
@@ -167,16 +166,14 @@ export const unlessSelected = (count: number, requirements: string, effect: (s: 
   const branches = req(requirements);
   const restBranches = rest ? req(rest) : null;
   return selectRandom(count, (s, selected) => {
-    const has = s.hasAmong(branches, selected);
-    s.check(selected, selected.map(() => has), requirements, 'the selected personnel');
+    const has = s.checkTogether(selected, s.hasAmong(branches, selected), requirements, 'the selected personnel');
     if (has) {
       s.trace?.(`  the selected personnel have ${requirements}: no effect`);
       return;
     }
     if (restBranches) {
       const unselected = s.unstopped().filter((k) => !selected.includes(k));
-      const restHas = s.hasAmong(restBranches, unselected);
-      s.check(unselected, unselected.map(() => restHas), rest!, 'the unselected personnel');
+      const restHas = s.checkTogether(unselected, s.hasAmong(restBranches, unselected), rest!, 'the unselected personnel');
       if (restHas) {
         s.trace?.(`  the unselected personnel have ${rest}: no effect`);
         return;
