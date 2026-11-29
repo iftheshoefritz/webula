@@ -148,7 +148,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -198,6 +198,9 @@ export type EffectStepRecord = EffectStepTail &
     // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
     // which sets the stages after it, and its words, for the log.
     | { step: 'option'; option: number; text: string }
+    // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
+    // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
+    | { step: 'exchangeTop'; card?: string }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -3041,6 +3044,25 @@ function runStage(
       record = { step: 'destroy', cards: [cardName(start, id)] };
       continue;
     }
+    if (step.kind === 'exchangeTop') {
+      // Seven of Nine Efficient Analyst (#2023): the picked hand card on top of the draw deck, the old top card into
+      // the hand. The top card is read before either move, so the picked card is not taken straight back. With an
+      // empty hand or draw deck the stage takes no pick and changes nothing (Glossary › actions › Effects, p. 15).
+      if (table.hand.length === 0 || table.drawDeck.length === 0) {
+        if (input.handId !== undefined) return null;
+        record = { step: 'exchangeTop' };
+        continue;
+      }
+      const fromHand = table.hand.find((c) => c.id === input.handId);
+      if (!fromHand) return null;
+      const top = table.drawDeck[0];
+      const took = tableReducer(table, { type: 'move', id: top.id, to: 'hand' });
+      const put = tableReducer(took, { type: 'move', id: fromHand.id, to: 'drawDeck', position: 'top' });
+      if (took === table || put === took) return null;
+      table = put;
+      record = { step: 'exchangeTop', card: cardName(start, fromHand.id) };
+      continue;
+    }
     if (step.kind === 'removeDilemma') {
       // Borg Nanoprobes (#2013): one dilemma with no card on it, to the discard pile and then flagged, as the
       // `'remove'` op of `applyResolveChange` does: a move out of the discard pile clears the flag.
@@ -3247,7 +3269,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3270,6 +3292,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   }
   if (s.step === 'remove') return typeof s.removed === 'string' && s.removed !== '';
   if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
+  if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   return isNames(s.cards);
 };
 
@@ -3353,6 +3376,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`removed ${s.removed} from the game`];
       case 'option':
         return [`chose to ${s.text}`];
+      case 'exchangeTop':
+        return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
     }
   })();
   return [

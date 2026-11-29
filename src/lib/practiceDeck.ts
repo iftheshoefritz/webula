@@ -328,6 +328,7 @@ export const PRACTICE_UNIQUE_HAND = [
 // and They're Still Coming Through! ends the core. The score starts at 0, so neither order is offered until the score
 // control raises it; stop the personnel by selection to give the orders candidates.
 // B'Elanna Torres Straightforward Engineer (#2019) ends that crew, for her order "remove a Damage card from that ship".
+// Seven's second order (#2023) exchanges a hand card with the top of the draw deck: the piles deal's hand and deck.
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOptimism
 1\tRule of Acquisition #6
