@@ -9,6 +9,7 @@ import { bottomFromHand, discardFromHand, download, drawPersonnelCost, nameCard,
 import { triggerRow } from '../triggers/model';
 import { COST_4_OR_MORE } from '../triggers/titles/turnStart';
 import { triggered } from './actionAbilities';
+import { presentWithSource, preventAboutTo } from '../triggers/titles/aboutTo';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
 import { cardTitleOf } from '../cardTitle';
@@ -20,6 +21,19 @@ import { forEachChosen } from '../costModels/titles/opponentCost';
 import { inCore, onLimit, own, ownWhen, withRows } from '../costModels/rows';
 
 export const IMD: CardDefinition[] = [
+  defineCard('Revised Chakotay Imposturous First Officer', [
+    // The prevent is of one personnel's stop or kill (`preventsOne`), the one the use names among those present with
+    // him; he is one of "your personnel present" himself (#2082). A title test reads the card title alone: "When you
+    // name a card, you do so by card title only, not subtitle" (Glossary › naming cards, p. 18).
+    preventAboutTo(
+      'When one of your personnel present is about to be stopped or killed by a dilemma, you may discard a card titled {Chakotay} or Revised Chakotay from hand to prevent that.',
+      'table',
+      ['stop', 'kill'],
+      (event, { view, source }) => event.cards.some((c) => presentWithSource(view, source, c.id)),
+      [{ titles: ['chakotay', 'revised chakotay'] }],
+      { preventsOne: true }
+    ),
+  ]),
   defineCard('Brennan Scott', [
     // The readers floor each value at 0.
     modifier('This personnel is attributes -1 for each card in your hand.', ALWAYS, rowAt('self', 'self', attributes(({ view }) => -view.hand.length))),

@@ -9,6 +9,7 @@ import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { core, shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
+import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { discardACard, playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
@@ -22,6 +23,20 @@ import { shipOf } from '../costModels/titles/ownCostPlace';
 import { times } from '../costModels/titles/standingRule';
 
 export const NE: CardDefinition[] = [
+  defineCard('Relam', [
+    // "This personnel" (#2082): the prevent is of Relam's own stop, out of an action that may stop others too, who are
+    // still stopped. "If you choose Relam to be stopped by Command Decisions, then use his text to prevent that, you
+    // have not completely performed the first effect, and must then randomly select a personnel to be killed."
+    // (Execute Orders › Facing Dilemmas, p. 12)
+    preventAboutTo(
+      'When this personnel is about to be stopped by a dilemma, you may discard an event from hand to prevent that.',
+      'self',
+      ['stop'],
+      (_event, { view, source }) => !!unstoppedPersonnel(view, source?.id),
+      [{ types: ['event'] }],
+      { self: true }
+    ),
+  ]),
   defineCard('Jadzia Dax Sworn Ally', [
     // The skill is not modelled here.
     modifier(

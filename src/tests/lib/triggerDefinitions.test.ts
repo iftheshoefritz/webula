@@ -276,9 +276,12 @@ const CONTEXTS: TriggerContext[] = [
 // Each `where` on each event and context, and each `mission.where` on each mission.
 const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c])), ...VIEW.missions.slice(0, 4).map((m) => [m])];
 
+// The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082.
+const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer'];
+
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows, the order included', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS, { args: ARGS });
+    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => !ADDED_SINCE.includes(r.title)), { args: ARGS });
   });
 
   it('the attempt abilities', () => {
@@ -333,6 +336,7 @@ describe('the order of the trigger chips (#1999)', () => {
     ['dilemmaRevealed', [SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
     ['dilemmasDrawn', [UNEXPECTED_DIFFICULTIES]],
     ['turnEnding', [STORIL, WORF, IKATIKA]],
+    ['aboutTo', ADDED_SINCE],
   ])('%s', (kind, titles) => {
     expect(triggerRowsFor(kind).map((r) => r.title)).toEqual(titles);
   });

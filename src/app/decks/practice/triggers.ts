@@ -3,6 +3,7 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf } from '../../../lib/cardTitle';
+import { discardableFromHand } from '../../../lib/effectSteps';
 import { missions, type TableView, type ViewCard } from '../../../lib/tableView';
 import { eventMissionIndex, eventSubjects, onRevealedCard, responseOfRow, triggerRowsAt, triggerRowsAtStep, triggerRowsOf } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
@@ -164,6 +165,8 @@ function eventOffers(
       const sourceCard: ViewCard | null = instance ? viewCardOf(instance) : null;
       const context: TriggerContext = { view: viewOf(), source: sourceCard, ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}) };
       if (!eventPasses(row, event, context, instance?.id)) continue;
+      // A discard from hand that the hand cannot pay (#2082): Relam's "discard an event from hand" with no event in it.
+      if (row.useCost?.kind === 'discardFromHand' && discardableFromHand(row.useCost, table.hand).length < row.useCost.count) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
       const missionIndex = eventMissionIndex(event);
       if (row.condition && !row.condition.holds(viewOf(), { ...(missionIndex !== undefined ? { missionIndex } : {}), ...(instance ? { id: instance.id } : {}) }))
@@ -172,6 +175,20 @@ function eventOffers(
     }
   }
   return offers;
+}
+
+/**
+ * The personnel a `preventsOne` offer (#2082) may prevent its "about to" action for: each card of the action whose
+ * event, narrowed to that card alone, still passes the row's filter. Revised Chakotay: each of the action's
+ * personnel present with him. Empty for an offer of any other event.
+ */
+export function preventableSubjectsOf(offer: TriggerOffer, table: TableState): string[] {
+  const { event, row, source } = offer;
+  if (event.kind !== 'aboutTo') return [];
+  const view = tableViewOf(table);
+  const slot = source ? table.missions.findIndex((m) => [...m.awayTeam, ...m.ships.flatMap((sh) => [sh, ...(sh.crew ?? [])])].some((c) => c.id === source.id)) : -1;
+  const context: TriggerContext = { view, source: source ? viewCardOf(source) : null, ...(slot >= 0 ? { sourceSlot: view.missions[slot] } : {}) };
+  return event.cards.flatMap((c) => (c.id && eventPasses(row, { ...event, cards: [c] }, context, source?.id) ? [c.id] : []));
 }
 
 // The records of the offers taken, skipped or passed in `after`.

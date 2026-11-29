@@ -74,7 +74,7 @@ import {
   stepOf,
 } from '../../../lib/effectSteps';
 import { responseOfRow, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
-import { endOfTurnTriggerSetUp, offerInWindow, pendingTriggersOf, sameTriggerTarget, triggerWindowOf } from './triggers';
+import { endOfTurnTriggerSetUp, offerInWindow, pendingTriggersOf, preventableSubjectsOf, sameTriggerTarget, triggerWindowOf } from './triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, targetsChosenPersonnel } from './attemptAbilities';
 import { changesText, gainsSkill, killsAtEndOfTurn, windowOf } from '../../../lib/attemptAbilities';
 import type { AmountQuantity } from '../../../lib/modifiers/model';
@@ -662,7 +662,8 @@ export type GameAction =
   // trigger's, which `effectStep` and `effectSkip` drive.
   // `picks` (#2077): the kept roll with the roll of an "if you cannot" branch that a prevent reaches, which the page
   // rolls before the dispatch (`withShuffleOrders`, `branchPicksOf`); the prevent writes it to the snapshot.
-  | { type: 'useTrigger'; target: TriggerTarget; ids?: string[]; picks?: string[][] }
+  // `subject` (#2082): the personnel a `preventsOne` prevent is for, which may be left out when only one can be.
+  | { type: 'useTrigger'; target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string }
   // A skip of the trigger offer at `target` (#1904): one `triggerSkipped` entry, undone like any other.
   | { type: 'skipTrigger'; target: TriggerTarget }
   // A Pass in the response window (#2006): every optional offer that stands is skipped, in one `triggersPassed` entry.
@@ -4380,9 +4381,16 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
 // The take of a trigger offer (#1904): the offer must be one the table lists, and the pick must fit its use cost, or
 // nothing changes. The cost is paid, the `triggerUsed` entry is written, and each stage that needs no input runs at
 // once into that entry, so one undo takes back the cost and those stages.
-function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?: string[]; picks?: string[][] }): GameState {
+function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string }): GameState {
   const offer = offerInWindow(state, action.target);
   if (!offer) return state;
+  // A prevent for one personnel (#2082) names one that its filter accepts, or there is only one.
+  let subject: string | undefined;
+  if (offer.row.preventsOne) {
+    const subjects = preventableSubjectsOf(offer, state.table);
+    subject = action.subject === undefined && subjects.length === 1 ? subjects[0] : action.subject;
+    if (typeof subject !== 'string' || !subjects.includes(subject)) return state;
+  }
   const start = state.table;
   let table = start;
   let cost: TriggerCostRecord | undefined;
@@ -4391,7 +4399,8 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
     const source = offer.source;
     if (useCost.kind === 'discardFromHand') {
       const ids = Array.isArray(action.ids) ? [...new Set(action.ids)] : [];
-      if (ids.length !== useCost.count || ids.length !== (action.ids?.length ?? 0) || !ids.every((id) => start.hand.some((c) => c.id === id))) return state;
+      const allowed = discardableFromHand(useCost, start.hand);
+      if (ids.length !== useCost.count || ids.length !== (action.ids?.length ?? 0) || !ids.every((id) => allowed.some((c) => c.id === id))) return state;
       table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
       cost = { discarded: ids.map((id) => cardName(start, id)) };
     } else {
@@ -4409,11 +4418,17 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
   // it and the rest of the dilemma goes on. "In the case of dilemmas, "prevent" response actions can be taken before or
   // after any action of the dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15). The use cost is paid
   // above and nothing refunds it: "any costs of the prevented action remain paid" (p. 15). A "this personnel" row
-  // prevents the action for its own card; any other prevents it whole.
+  // prevents the action for its own card, a `preventsOne` row for the personnel it names (#2082); any other prevents it
+  // whole.
   const preventing = offer.event.kind === 'aboutTo' && responseOfRow(offer.row).kind === 'prevent' ? offer.event : null;
   let prevented: { op: ResolveOp; cards: string[] } | undefined;
   if (preventing && table.attempt?.revealSnapshot) {
-    const ids = offer.row.event.self && offer.source ? [offer.source.id] : preventing.cards.flatMap((c) => (c.id ? [c.id] : []));
+    const ids =
+      subject !== undefined
+        ? [subject]
+        : offer.row.event.self && offer.source
+          ? [offer.source.id]
+          : preventing.cards.flatMap((c) => (c.id ? [c.id] : []));
     const snapshot = table.attempt.revealSnapshot;
     const record = { index: preventing.action, op: preventing.op, ids };
     // The roll of the "if you cannot" branch the prevent reaches (#2077), which the action carries.

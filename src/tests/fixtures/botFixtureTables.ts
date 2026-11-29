@@ -27,10 +27,14 @@ export const cardData: any[] = (() => {
 
 const data = cardData;
 
-/** Extra cards of a fixture's deal: rows that join the end of the core and of the hand (`?fixture=bot-select-again`). */
+/**
+ * Extra cards of a fixture's deal: rows that join the end of the core and of the hand (`?fixture=bot-select-again`),
+ * and of the crew of the ship at Bilana System (#2082).
+ */
 export interface BotFixtureExtras {
   core?: any[];
   hand?: any[];
+  crew?: any[];
 }
 
 // The bot fixture's deck (`?fixture=bot`): the fixture deck with the Chula pile in place of its dilemmas.
@@ -47,6 +51,7 @@ function dealBotDeck(deck: any, extras: BotFixtureExtras): TableState {
     opponent: 'bot',
     ...(extras.core ? { extraCore: createCardInstances(extras.core) } : {}),
     ...(extras.hand ? { extraHand: createCardInstances(extras.hand) } : {}),
+    ...(extras.crew ? { extraCrew: createCardInstances(extras.crew) } : {}),
   };
   return tableReducer(initialTableState, deal);
 }
