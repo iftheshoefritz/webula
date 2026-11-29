@@ -121,6 +121,8 @@ describe('StatsClient (#1417)', () => {
     await act(async () => { render(<StatsClient />); });
     expect(within(screen.getByTestId('stats-cycle-time')).getByText('No completed issue in this period.')).toBeInTheDocument();
     expect(screen.queryByTestId('bar-chart')).not.toBeInTheDocument();
+  });
+
   it('charts the weekly median completion time, outliers hidden until the checkbox shows them (#2065)', async () => {
     env.NODE_ENV = 'development';
     mockSearchParams = new URLSearchParams('fixture=1');
