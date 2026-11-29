@@ -1,36 +1,49 @@
 // The trigger registry (#1903, part 1 of #1867): every trigger row, by title, and the titles for the model
-// backlog. A row is plain data (`model.ts`); the title lists live under `titles/` by family.
+// backlog. A row is plain data (`model.ts`); the rows are in the card definitions (`src/lib/cards/`, #1999), and the
+// files of `titles/` hold the helpers that build them.
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
 import type { GameEventKind, TriggerRow } from './model';
-import { BOT_TRIGGER_ROWS } from './titles/bot';
-import { COMPLETION_TRIGGER_ROWS } from './titles/completion';
-import { DELAYED_TRIGGER_ROWS } from './titles/delayed';
-import { PERSONNEL_TRIGGER_ROWS } from './titles/personnel';
-import { PLAY_TRIGGER_ROWS } from './titles/play';
-import { REVEAL_TRIGGER_ROWS } from './titles/reveal';
-import { SHIP_TRIGGER_ROWS } from './titles/ships';
-import { TURN_START_TRIGGER_ROWS } from './titles/turnStart';
 
 export * from './model';
 export { UNEXPECTED_DIFFICULTIES } from './titles/bot';
 export { REPLACE_PICK_TITLE, SELECT_AGAIN_TITLE } from './titles/reveal';
 
-/** Every trigger row. */
-export const TRIGGER_ROWS: readonly TriggerRow[] = [
-  ...COMPLETION_TRIGGER_ROWS,
-  ...SHIP_TRIGGER_ROWS,
-  ...PLAY_TRIGGER_ROWS,
-  ...TURN_START_TRIGGER_ROWS,
-  ...PERSONNEL_TRIGGER_ROWS,
-  ...REVEAL_TRIGGER_ROWS,
-  ...BOT_TRIGGER_ROWS,
-  ...DELAYED_TRIGGER_ROWS,
-  // The definitions' rows (#1997), none yet. Order matters: `pendingTriggersOf` offers the rows of an event in row
-  // order, so a migration must keep the chips' order.
-  ...indexOf('trigger'),
-];
+// The order of the offer chips (#1999). `pendingTriggersOf` offers the rows of one event in row order, and the
+// definitions come in the order of the set files, which is alphabetical and which other registries read too. So the
+// rows are sorted by the rank of their event's kind, then by the title lists below, as the rows stood before they
+// moved; a title not listed comes after them, in definition order. A card that adds a row to a listed kind adds its
+// title to the list where its chip should show. `triggerDefinitions.test.ts` pins the titles of each kind.
+const KIND_ORDER: readonly GameEventKind[] = ['missionCompleted', 'played', 'turnStarted', 'killed', 'dilemmaRevealed', 'dilemmasDrawn', 'turnEnding'];
+const CHIP_ORDER: Partial<Record<GameEventKind, readonly string[]>> = {
+  missionCompleted: [
+    'Distant Exploration',
+    'Mission Accomplished',
+    'Hurried Departure',
+    'Debate Over Dinner',
+    'U.S.S. Enterprise-E Federation Envoy',
+    'U.S.S. Enterprise-D Explorer',
+  ],
+  played: ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome'],
+  turnStarted: ['Quintessence', 'Six of Ten Invalidation Drone'],
+  killed: ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer'],
+  dilemmaRevealed: ["Let's Try That Again, Shall We?", 'Dessert Disaster'],
+  turnEnding: ['Storil Courageous Captain', 'Worf Honorable Explorer', "Ikat'ika Honorable Warrior"],
+};
+
+const rankOf = (list: readonly string[], item: string): number => (list.includes(item) ? list.indexOf(item) : list.length);
+
+/** `rows` in chip order: by the rank of the event's kind, then by its kind's title list; the sort is stable. */
+export const inChipOrder = (rows: readonly TriggerRow[]): TriggerRow[] =>
+  [...rows].sort(
+    (a, b) =>
+      rankOf(KIND_ORDER, a.event.kind) - rankOf(KIND_ORDER, b.event.kind) ||
+      rankOf(CHIP_ORDER[a.event.kind] ?? [], a.title) - rankOf(CHIP_ORDER[b.event.kind] ?? [], b.title)
+  );
+
+/** Every trigger row, in chip order. */
+export const TRIGGER_ROWS: readonly TriggerRow[] = inChipOrder(indexOf('trigger'));
 
 const BY_TITLE = new Map<string, TriggerRow[]>();
 for (const r of TRIGGER_ROWS) {

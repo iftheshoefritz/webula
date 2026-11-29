@@ -4,6 +4,11 @@ import { rowAt } from '../modifiers/builders';
 import { hasKeyword, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier } from './modifierAbilities';
+import { triggerRow } from '../triggers/model';
+import { killedAtEndOfTurn } from '../triggers/titles/delayed';
+import { REPLACE_PICK_TITLE, replaceable, rolled, SELECT_AGAIN_TITLE } from '../triggers/titles/reveal';
+import { ONCE_EACH_TURN } from '../useLimit';
+import { triggered, usedInAttempt } from './actionAbilities';
 
 export const SET_60S: CardDefinition[] = [
   defineCard('Soliton Wave', [
@@ -35,5 +40,41 @@ export const SET_60S: CardDefinition[] = [
         skills: { gain: ['Exobiology', 'Programming', 'Transporters'], who: { skill: 'science', unique: false } },
       })
     ),
+  ]),
+  defineCard(SELECT_AGAIN_TITLE, [
+    // "Plays in your core." The dilemma's own kind is planet (`dilemmatype` `p`), never dual. Taken on the revealed
+    // card's own button (`titles/reveal.ts`).
+    triggered(
+      { when: 'dilemma.revealed' },
+      triggerRow(
+        'When any number of personnel are randomly selected by a planet dilemma, you may destroy this event to ignore its results and select again.',
+        'core',
+        { kind: 'dilemmaRevealed', where: (event) => event.dilemmaType === 'p' && rolled(event) },
+        [{ kind: 'selectAgain' }],
+        { may: true, useCost: { kind: 'destroySelf' } }
+      )
+    ),
+  ]),
+  defineCard(REPLACE_PICK_TITLE, [
+    // An interrupt: its use moves it to the discard pile.
+    triggered(
+      { when: 'dilemma.revealed' },
+      triggerRow(
+        'When your personnel who does not have a staffing icon is randomly selected by a dilemma, you may replace him or her with one of your [Stf] personnel present.',
+        'hand',
+        { kind: 'dilemmaRevealed', where: (event, context) => rolled(event) && replaceable(event, context) },
+        [{ kind: 'replacePick' }],
+        { may: true, useCost: { kind: 'discardSelf' } }
+      )
+    ),
+  ]),
+  defineCard('Storil Courageous Captain', [
+    usedInAttempt({
+      text: 'While this personnel is attempting a mission, you may make the ship he is aboard Weapons +5 until the end of this mission attempt. If you do this, he is killed at the end of this turn. You may do this only once each turn.',
+      label: 'Weapons +5',
+      limit: ONCE_EACH_TURN,
+      steps: [{ kind: 'modify', target: 'itsShip', changes: { weapons: 5 } }, { kind: 'killAtEndOfTurn' }],
+    }),
+    killedAtEndOfTurn(0),
   ]),
 ];

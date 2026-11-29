@@ -5,6 +5,10 @@ import { each } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasKeyword, hasSkill, isPersonnel, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { discardFromHand, download, shuffle } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { COST_4_OR_MORE } from '../triggers/titles/turnStart';
+import { triggered } from './actionAbilities';
 
 export const IMD: CardDefinition[] = [
   defineCard('Brennan Scott', [
@@ -86,4 +90,17 @@ export const IMD: CardDefinition[] = [
   defineCard('Defiant Mirror Warship', [mustCommand('ship', 3, '[AU]')]),
   defineCard("I.S.S. Avenger Admiral's Ship", [mustCommand('ship', 3, '[AU]')]),
   defineCard('Watch Dog', [mustCommand('event', 3, '[AU][SF]')]),
+  defineCard('Six of Ten Invalidation Drone', [
+    // The discard is the cost of the download: with no such card in hand, the player skips. Its cost -1 is a cost model.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of each of your turns, you may discard a card from hand that has a cost of 4 or more to download a card that has a cost of 4 or more.',
+        'table',
+        { kind: 'turnStarted' },
+        [discardFromHand(1, true, COST_4_OR_MORE), download(1, 'a card that has a cost of 4 or more', COST_4_OR_MORE), shuffle()],
+        { may: true }
+      )
+    ),
+  ]),
 ];

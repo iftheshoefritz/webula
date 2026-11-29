@@ -3,7 +3,8 @@
 //
 // `indexOf(concern)` lists the rows of that concern in definition order: the order of the sets, then of the cards
 // in a file, then of the abilities on a card. A registry appends it to its hand-written rows, and the comment
-// beside each spread says whether its reader depends on that order.
+// beside each spread says whether its reader depends on that order. The trigger registry sorts its index instead
+// (`inChipOrder`), so the order of the set files does not decide the order of the chips.
 //
 // It imports no registry, only leaf modules (`model.ts` says why).
 
@@ -29,6 +30,7 @@ import { ID } from './id';
 import { IMD } from './imd';
 import { In } from './in';
 import { LD } from './ld';
+import { Lineage } from './lineage';
 import { MoT } from './mot';
 import { ND } from './nd';
 import { NE } from './ne';
@@ -40,6 +42,7 @@ import { RoF } from './rof';
 import { RTS } from './rts';
 import { SB } from './sb';
 import { SE } from './se';
+import { SL } from './sl';
 import { SOA } from './soa';
 import { SW } from './sw';
 import { Sym } from './sym';
@@ -47,9 +50,11 @@ import { Tapestry } from './tapestry';
 import { TITW } from './titw';
 import { TM } from './tm';
 import { TSOP } from './tsop';
+import { TUC } from './tuc';
 import { TV } from './tv';
 import { US } from './us';
 import { VP } from './vp';
+import { WNOHGB } from './wnohgb';
 import { WYLB } from './wylb';
 import { X } from './x';
 import { ZH } from './zh';
@@ -77,6 +82,7 @@ export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition
   IMD,
   In,
   LD,
+  Lineage,
   MoT,
   ND,
   NE,
@@ -88,6 +94,7 @@ export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition
   RTS,
   SB,
   SE,
+  SL,
   SOA,
   SW,
   Sym,
@@ -95,9 +102,11 @@ export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition
   TITW,
   TM,
   TSOP,
+  TUC,
   TV,
   US,
   VP,
+  WNOHGB,
   WYLB,
   X,
   ZH,
