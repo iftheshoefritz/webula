@@ -29,13 +29,14 @@ export const withinUseLimit = (limit: UseLimit | undefined, uses: number): boole
 const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 
 /**
- * The use limit a clause of card text states, or null: "only once each turn" and "only once per turn" are
+ * The use limit a clause of card text states, or null: "only once each turn", "only do this once each turn" and
+ * "only once per turn" are
  * `times: 1`, and so is "the first dilemma … each turn" (Sigma Iotia II); "(limit three per turn)" is `times: 3`.
  * "(limit two cards per turn)" limits cards, not uses, and is none.
  */
 export function clauseUseLimit(text: string): UseLimit | null {
   const t = text.toLowerCase();
-  if (/\bonly once (each|per) turn\b/.test(t) || /\bthe first\b[^.]*\beach turn\b/.test(t)) return ONCE_EACH_TURN;
+  if (/\bonly (?:do this )?once (each|per) turn\b/.test(t) || /\bthe first\b[^.]*\beach turn\b/.test(t)) return ONCE_EACH_TURN;
   const m = /\(limit (\w+) (?:times )?per turn\)/.exec(t);
   if (!m) return null;
   const times = NUMBERS[m[1]] ?? (m[1] === 'once' ? 1 : m[1] === 'twice' ? 2 : Number(m[1]));
