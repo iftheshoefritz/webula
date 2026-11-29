@@ -1,6 +1,6 @@
 import {
   CYCLE_TIME_CAP_SECONDS, cycleTimeBucket, cycleTimeHistogram, ciJobStats, formatDuration, isoWeek, latestSnapshot, parseJsonLines, percentile, slowestIssues,
-  statusSeries, summarizeStats, WEEKLY_MIN_RUNS, weeklySeries, workflowStats,
+  statusSeries, summarizeStats, weeklyCompletion, WEEKLY_MIN_RUNS, weeklySeries, workflowStats,
 } from '../../lib/stats';
 import type { IssueSnapshot, ItemRecord, RunRecord } from '../../lib/stats';
 
@@ -186,6 +186,58 @@ describe('stats aggregation (#1417)', () => {
     expect(summary.slowestIssues).toEqual([]);
     expect(summary.cycleTime.endAt).toBeNull();
     expect(summary.cycleTime.periods.map((p) => p.total)).toEqual([0, 0, 0, 0]);
+  });
+
+  describe('weeklyCompletion (#2065)', () => {
+    const DAY = 86400;
+    // A completed issue closed at `closed`, `seconds` after its first label.
+    const issue = (number: number, closed: string, seconds: number, extra: Partial<ItemRecord> = {}): ItemRecord => {
+      const label = new Date(Date.parse(closed) - seconds * 1000).toISOString();
+      return {
+        repository: REPO, kind: 'issue', number, opened_at: label, first_label_at: label, closed_at: closed,
+        state_reason: 'completed', ...extra,
+      };
+    };
+
+    it('lists every week from the first to the last, across a year end, with a gap for an empty week', () => {
+      const result = weeklyCompletion([
+        issue(1, '2026-12-23T12:00:00Z', 3600),
+        issue(2, '2027-01-13T12:00:00Z', 7200),
+      ]);
+      expect(result.weeks).toEqual(['2026-W52', '2026-W53', '2027-W01', '2027-W02']);
+      expect(result.withoutOutliers).toEqual({ medianSeconds: [3600, null, null, 7200], counts: [1, 0, 0, 1] });
+    });
+
+    it('counts only completed issues with a first label', () => {
+      const result = weeklyCompletion([
+        issue(1, '2026-10-27T12:00:00Z', 3600),
+        issue(2, '2026-10-27T12:00:00Z', 60, { kind: 'pr' }),
+        issue(3, '2026-10-27T12:00:00Z', 60, { state_reason: 'not_planned' }),
+        issue(4, '2026-10-27T12:00:00Z', 60, { first_label_at: null }),
+        issue(5, '2026-10-27T12:00:00Z', -60),
+      ]);
+      expect(result.weeks).toEqual(['2026-W44']);
+      expect(result.withOutliers).toEqual({ medianSeconds: [3600], counts: [1] });
+    });
+
+    it('leaves out an issue above the 30-day cap until outliers are shown; exactly 30 days counts', () => {
+      expect(CYCLE_TIME_CAP_SECONDS).toBe(30 * DAY);
+      const result = weeklyCompletion([
+        issue(1, '2026-10-27T12:00:00Z', DAY),
+        issue(2, '2026-10-28T12:00:00Z', 30 * DAY),
+        issue(3, '2026-10-29T12:00:00Z', 31 * DAY),
+        issue(4, '2026-11-03T12:00:00Z', 31 * DAY),
+      ]);
+      expect(result.weeks).toEqual(['2026-W44', '2026-W45']);
+      expect(result.withoutOutliers).toEqual({ medianSeconds: [DAY, null], counts: [2, 0] });
+      expect(result.withOutliers).toEqual({ medianSeconds: [30 * DAY, 31 * DAY], counts: [3, 1] });
+    });
+
+    it('is empty with no issue', () => {
+      expect(weeklyCompletion([])).toEqual({
+        weeks: [], withoutOutliers: { medianSeconds: [], counts: [] }, withOutliers: { medianSeconds: [], counts: [] },
+      });
+    });
   });
 
   it('formats a duration', () => {

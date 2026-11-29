@@ -65,7 +65,9 @@ function issue(number: number, closed: string, hours: number): ItemRecord {
 
 // The issues of the cycle-time chart (#2064), beside the 25 that close on 10–11 October. The newest
 // close, 31 October, ends every period, so the periods count 4 (7d), 30 (30d), 32 (90d) and 34 (all)
-// issues. Every bucket holds an issue, and two are over the cap of 30 days (45 and 253 days).
+// issues. Every bucket holds an issue, and two are over the cap of 30 days (45 and 253 days). The
+// weekly completion chart (#2065) has gaps between these weeks, and 2026-W43 holds only the outlier
+// of 45 days, so "Show outliers" adds that week's point.
 const cycleTimeIssues: ItemRecord[] = [
   issue(1401, '2026-10-31T12:00:00Z', 0.5),
   issue(1402, '2026-10-29T12:00:00Z', 4 * 24),

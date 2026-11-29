@@ -2,7 +2,7 @@ let mockSearchParams = new URLSearchParams();
 jest.mock('next/navigation', () => ({ useSearchParams: () => mockSearchParams }));
 
 // The mock records the datasets of each chart, so a test can read their `hidden`.
-type MockDataset = { label: string; hidden?: boolean };
+type MockDataset = { label: string; hidden?: boolean; data: (number | null)[]; spanGaps?: boolean };
 const mockCharts: MockDataset[][] = [];
 const mockBars: { labels: string[]; data: number[] }[] = [];
 jest.mock('react-chartjs-2', () => ({
@@ -121,6 +121,28 @@ describe('StatsClient (#1417)', () => {
     await act(async () => { render(<StatsClient />); });
     expect(within(screen.getByTestId('stats-cycle-time')).getByText('No completed issue in this period.')).toBeInTheDocument();
     expect(screen.queryByTestId('bar-chart')).not.toBeInTheDocument();
+  });
+
+  it('charts the weekly median completion time, outliers hidden until the checkbox shows them (#2065)', async () => {
+    env.NODE_ENV = 'development';
+    mockSearchParams = new URLSearchParams('fixture=1');
+    await act(async () => { render(<StatsClient />); });
+    const section = screen.getByTestId('stats-weekly-completion');
+    const checkbox = within(section).getByRole('checkbox', { name: 'Show outliers' });
+    expect(checkbox).not.toBeChecked();
+    const chart = () => mockCharts.filter((c) => c[0].label === 'Median completion time').pop()!;
+    const hours = (v: number | null) => (v === null ? null : Math.round(v / 360) / 10);
+    const { weeks, withoutOutliers, withOutliers } = STATS_FIXTURE.weeklyCompletion;
+    expect(chart()[0].data).toEqual(withoutOutliers.medianSeconds.map(hours));
+    expect(chart()[0].data).toHaveLength(weeks.length);
+    expect(chart()[0].data).toContain(null);
+    // An empty week is a break in the line, not a straight span across it.
+    expect(chart()[0].spanGaps).toBe(false);
+
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+    expect(chart()[0].data).toEqual(withOutliers.medianSeconds.map(hours));
+    expect(chart()[0].data).not.toEqual(withoutOutliers.medianSeconds.map(hours));
   });
 
   it('never renders the fixture in production', async () => {

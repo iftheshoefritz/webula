@@ -97,6 +97,22 @@ export interface SlowIssue {
   seconds: number;
 }
 
+export interface CompletionSeries {
+  /** The median completion time of each week; null for a week with no issue that counts. */
+  medianSeconds: (number | null)[];
+  /** The number of issues behind each week's median. */
+  counts: number[];
+}
+
+export interface WeeklyCompletion {
+  /** Every ISO week, `YYYY-Www`, from the first to the last week of the counted issues, none skipped. */
+  weeks: string[];
+  /** The outliers, over `CYCLE_TIME_CAP_SECONDS` (`overCycleTimeCap`), left out. The page's default. */
+  withoutOutliers: CompletionSeries;
+  /** Every counted issue, the outliers too. */
+  withOutliers: CompletionSeries;
+}
+
 export interface StatsSummary {
   latestRunAt: string | null;
   workflows: WorkflowStats[];
@@ -106,6 +122,7 @@ export interface StatsSummary {
   statuses: StatusSeries;
   slowestIssues: SlowIssue[];
   cycleTime: CycleTimeHistogram;
+  weeklyCompletion: WeeklyCompletion;
 }
 
 /** The counts of one period of the cycle-time chart, one per bucket of `CYCLE_TIME_BUCKETS`. */
@@ -165,7 +182,6 @@ export const DEFAULT_CYCLE_TIME_PERIOD = '30d';
  * table keeps them. Every run counts here, a ghost run too.
  */
 export const WEEKLY_MIN_RUNS = 10;
-
 /** The records of a JSON Lines text; a blank or broken line is skipped. */
 export function parseJsonLines<T>(text: string): T[] {
   const out: T[] = [];
@@ -375,13 +391,52 @@ export function slowestIssues(items: ItemRecord[], limit = SLOWEST_ISSUES): Slow
       repository: item.repository,
       number: item.number,
       url: `https://github.com/${item.repository}/issues/${item.number}`,
-      firstLabelAt: item.first_label_at,
+      firstLabelAt: item.first_label_at!,
       firstLinkedPrAt: item.first_linked_pr_at ?? null,
       closedAt: item.closed_at,
       seconds,
     }))
     .sort((a, b) => b.seconds - a.seconds || a.number - b.number)
     .slice(0, limit);
+}
+
+/** Every ISO week from the week of `firstTime` to the week `last`, `YYYY-Www`, 7 days at a time. */
+function weeksBetween(firstTime: string, last: string): string[] {
+  const d = new Date(firstTime);
+  // The Monday of the first week, so each step of 7 days lands in the next ISO week.
+  const day = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  day.setUTCDate(day.getUTCDate() + 1 - (day.getUTCDay() || 7));
+  const weeks: string[] = [];
+  for (let week = isoWeek(day.toISOString()); week <= last; week = isoWeek(day.toISOString())) {
+    weeks.push(week);
+    day.setUTCDate(day.getUTCDate() + 7);
+  }
+  return weeks;
+}
+
+/**
+ * The median completion time of the issues closed in each ISO week (#2065), with the outliers left
+ * out and with them in. The page has no item records, so the summary carries both for its checkbox.
+ */
+export function weeklyCompletion(items: ItemRecord[]): WeeklyCompletion {
+  const byWeek = new Map<string, number[]>();
+  let first: string | null = null;
+  for (const { item, seconds } of completedIssueCycleTimes(items)) {
+    const week = isoWeek(item.closed_at);
+    byWeek.set(week, [...(byWeek.get(week) ?? []), seconds]);
+    if (first === null || item.closed_at < first) first = item.closed_at;
+  }
+  const last = Array.from(byWeek.keys()).sort().pop();
+  const weeks = first && last ? weeksBetween(first, last) : [];
+  const series = (keep: (s: number) => boolean): CompletionSeries => {
+    const values = weeks.map((w) => (byWeek.get(w) ?? []).filter(keep));
+    return { medianSeconds: values.map(median), counts: values.map((v) => v.length) };
+  };
+  return {
+    weeks,
+    withoutOutliers: series((s) => !overCycleTimeCap(s)),
+    withOutliers: series(() => true),
+  };
 }
 
 export function summarizeStats({ runs, issues, items }: StatsRecords): StatsSummary {
@@ -395,6 +450,7 @@ export function summarizeStats({ runs, issues, items }: StatsRecords): StatsSumm
     statuses: statusSeries(issues),
     slowestIssues: slowestIssues(items),
     cycleTime: cycleTimeHistogram(items),
+    weeklyCompletion: weeklyCompletion(items),
   };
 }
 
