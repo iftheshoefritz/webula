@@ -155,6 +155,20 @@ describe('Dessert Disaster (#1847)', () => {
     throw new Error('no seed gives Dessert Disaster a swap');
   };
 
+  // Issue #2070: the roll stands once a Resolve applied an action, so neither interrupt is offered, and the reducer
+  // refuses both.
+  it("is absent, with Let's Try That Again, once the dilemma's first action is applied", () => {
+    const table = dealWithOptions();
+    const options = replacePickOptionsOf(table)!;
+    const event = selectAgainEventOf(table)!;
+    const snapshot = table.attempt!.revealSnapshot!;
+    const progressed: TableState = { ...table, attempt: { ...table.attempt!, revealSnapshot: { ...snapshot, applied: [{ kind: 'select', ids: snapshot.picks![0] }] } } };
+    expect(selectAgainEventOf(progressed)).toBeUndefined();
+    expect(replacePickOptionsOf(progressed)).toBeNull();
+    expect(tableReducer(progressed, { type: 'selectAgain', eventId: event.id, picks: picksOf(table) })).toBe(progressed);
+    expect(tableReducer(progressed, { type: 'replacePick', cardId: options.cardId, from: options.from[0], to: options.to[0] })).toBe(progressed);
+  });
+
   it('offers the selected personnel with no staffing icon and the unselected [Stf] ones', () => {
     const table = dealWithOptions();
     const options = replacePickOptionsOf(table)!;

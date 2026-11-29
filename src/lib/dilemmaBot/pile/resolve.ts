@@ -371,8 +371,12 @@ function noResolveReason(kept: PlayEffect[], rolled: boolean): string | null {
   return null;
 }
 
-/** The changes, the done counts and the by-the-table ids of the personnel actions, against where each card is now. */
-function reconcile(actions: ReadonlyArray<PileAction>, input: PileResolveInput) {
+/**
+ * The changes, the done counts and the by-the-table ids of the personnel actions, against where each card is now. A
+ * press of a part of the list (#2070) reconciles its own actions only, so a later press does not report the actions
+ * already applied as done by hand.
+ */
+export function reconcile(actions: ReadonlyArray<PileAction>, input: Pick<PileResolveInput, 'where' | 'snapshotIds'>) {
   const changes: { op: PileResolveOp; ids: string[] }[] = [];
   const done: { op: PileResolveOp; done: number; of: number }[] = [];
   const targeted = new Set<string>();
@@ -458,13 +462,50 @@ function previewOf(attempt: PileAttempt, own: PlayEffect[], done: { op: PileReso
 }
 
 /** The steps of a rolled play (#1628): the card ids of each select of the dilemma's own play, and of each check. */
-function stepsOf(actions: ReadonlyArray<PileAction>): PileSteps {
+export function stepsOf(actions: ReadonlyArray<PileAction>): PileSteps {
   return {
     selects: actions.flatMap((a) => (a.kind === 'select' ? [a.ids] : [])),
     checks: actions.flatMap((a) =>
       a.kind === 'check' ? [{ ids: a.ids, met: a.met ?? [], text: a.text ?? '', ...(a.subject ? { subject: a.subject } : {}) }] : [],
     ),
   };
+}
+
+/**
+ * The words of a part of a dilemma's list of actions (#2070), for the preview of a press that applies only that part:
+ * in `previewOf`'s words, a check with the clause of the action after it, in counts when `rolled`, and the end of the
+ * dilemma in the words of the log's destination clause, "overcome; it goes under Bilana System". A select shows in no
+ * clause. `nameOf` names a personnel by card id, and `mission` is the attempted mission's name.
+ */
+export function pileActionsText(actions: ReadonlyArray<PileAction>, nameOf: (id: string) => string, rolled: boolean, mission: string): string {
+  const clauses: string[] = [];
+  let check: string | null = null;
+  const push = (clause: string) => {
+    clauses.push(check ? `${check}: ${clause}` : clause);
+    check = null;
+  };
+  for (const a of actions) {
+    if (a.kind === 'select') continue;
+    if (a.kind === 'check') {
+      if (check) clauses.push(`${check}: no effect`);
+      const met = (a.met ?? []).length;
+      check = a.subject
+        ? `${a.subject} ${met && met === a.ids.length ? 'have' : 'do not have'} ${a.text ?? ''}`
+        : !met
+          ? `none of ${a.ids.length} has ${a.text ?? ''}`
+          : `${met} of ${a.ids.length} ${met === 1 ? 'has' : 'have'} ${a.text ?? ''}`;
+      continue;
+    }
+    if (a.op) {
+      const [verb, tail] = VERBS[a.op];
+      push(`${verb.toLowerCase()} ${rolled ? a.ids.length : a.ids.map(nameOf).join(', ')}${tail}`);
+    } else if (a.fetched) push(`adds ${a.fetched} on top of the stack`);
+    else if (a.kind === 'overcome') push(`overcome; it goes under ${mission}`);
+    else if (a.kind === 'return') push(a.endsStack ? 'returns to the dilemma pile with the rest of the stack' : 'returns to the dilemma pile');
+    else if (a.to) push(DESTINATION_TEXT[a.to]);
+  }
+  if (check) clauses.push(check);
+  return clauses.join('; ') || 'no effect';
 }
 
 const PLACE_OPS: Partial<Record<PersonnelOp, true>> = { remove: true, holdInCore: true, returnToHand: true, topOfDeck: true };
@@ -496,6 +537,9 @@ function actionsOf(
   else if (destination) actions.push({ kind: 'place', ids: [], to: destination });
   return actions;
 }
+
+/** Is `a` the end of a dilemma: its fetch, or where it goes? */
+const isEndAction = (a: PileAction): boolean => a.kind === 'overcome' || a.kind === 'return' || (a.kind === 'place' && (!!a.to || !!a.fetched));
 
 const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every((id) => typeof id === 'string');
 const PLACE_TO: ReadonlyArray<unknown> = ['core', 'placedOn', 'pileTop'];
@@ -698,7 +742,11 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   const previewChange = stackChangeOf(model, preview.kept);
   // The applied actions stay as they were applied (#2059): only the actions after them read the play.
   const fromPlay = actionsOf(preview.kept, input.personnelIds, previewDestination, previewChange);
-  const actions = [...applied, ...fromPlay.slice(applied.length)];
+  // The end of the dilemma (the fetch, the return, the place, the overcome) always follows (#2070): a gain at a moment
+  // can make the re-play take fewer actions than the applied ones, and the dilemma still goes where it goes.
+  const ends = fromPlay.filter(isEndAction);
+  const appliedEnds = applied.filter(isEndAction).length;
+  const actions = [...applied, ...fromPlay.filter((a) => !isEndAction(a)).slice(applied.length - appliedEnds), ...ends.slice(appliedEnds)];
   const previewResult = reconcile(actions, input);
   const effects = previewOf(played, preview.own, previewResult.done, rolled);
   const previewModifiers = changedModifiers(played, preview.modifiers, input.personnelIds);

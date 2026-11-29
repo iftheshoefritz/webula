@@ -216,7 +216,6 @@ import {
   attemptDonePromptText,
   botLabelOf,
   botResolveOf,
-  botResolvePressOf,
 } from './attempt';
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
@@ -302,7 +301,8 @@ import { RangeUsedProvider } from './RangeUsedContext';
 import { TableCardUse, TableCardUseProvider } from './TableCardUseContext';
 import { shipRangesOnTable } from './shipRange';
 import { attributesOnTableOf } from './attributesOnTable';
-import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, type AttemptAbilityOffer } from './attemptAbilities';
+import { attemptAbilitiesOf, attemptingGroupOf, facingDilemmaOffersOf, gainSkillOptionsOf, type AttemptAbilityOffer } from './attemptAbilities';
+import { botResolveStepOf } from './resolvePress';
 import { LANDED_CUE_MS, LandedRing, LandedZoneProvider, LandedZones, useLandedNonce } from './LandedZoneContext';
 import { landedZoneKey } from './landedZoneKey';
 import { dragPlayPlaces, highlightClassName, highlightState, ZoneKind } from './zoneAccepts';
@@ -3357,8 +3357,7 @@ function PracticeDrawContent() {
       : undefined;
   const facingAbilities = (() => {
     const byCard = new Map<string, { key: string; name: string; title: string; picks: { key: string; text: string; onPick: () => void }[] }>();
-    for (const o of abilityOffers) {
-      if (windowOf(o.ability) !== 'facingDilemma') continue;
+    for (const o of facingDilemmaOffersOf(game)) {
       const key = `${o.id}:${o.ability.index}`;
       const entry = byCard.get(key) ?? { key, name: o.name, title: `${o.name}: ${o.ability.text}`, picks: [] };
       byCard.set(key, entry);
@@ -3470,7 +3469,13 @@ function PracticeDrawContent() {
     () => (botLabelCardId ? botResolveOf(table, undefined, selectedCardIds, prevented) : null),
     [botLabelCardId, table, selectedCardIds, prevented],
   );
-  const botResolvePreview = botResolve?.resolvable ? botResolve.preview : null;
+  // Issue #2070: the press stops at the first moment between the dilemma's actions with a "While ... facing a dilemma"
+  // offer, and the preview then reads "Next: " and what the press applies.
+  const botResolveStep = useMemo(
+    () => (botLabelCardId ? botResolveStepOf(game, selectedCardIds, prevented) : null),
+    [botLabelCardId, game, selectedCardIds, prevented],
+  );
+  const botResolvePreview = botResolve?.resolvable ? (botResolveStep?.preview ?? botResolve.preview) : null;
   const botResolvePending = !!(botResolve?.resolvable && botResolve.pending);
   const botResolved = !!table.attempt?.revealSnapshot?.resolved && table.attempt.revealSnapshot.dilemmaId === botLabelCardId;
   // Issue #1629: while the revealed top card is unresolved, the row marks the personnel of the roll its
@@ -3492,9 +3497,10 @@ function PracticeDrawContent() {
   const replacePicks = (replaceOptions?.from ?? []).flatMap((from) =>
     replaceOptions!.to.map((to) => ({ from, to, text: `Replace ${pickName(from)} with ${pickName(to)}` }))
   );
-  // One press applies the dilemma's actions from the snapshot's progress to the end (#2059).
+  // One press applies the dilemma's actions from the snapshot's progress (#2059) to the first moment with a facing
+  // offer, or to the end (#2070).
   const resolveRevealedDilemma = () => {
-    const pressed = botResolvePressOf(table, selectedCardIds, preventionOf(table, game.log));
+    const pressed = botResolveStepOf(game, selectedCardIds, preventionOf(table, game.log))?.press;
     if (pressed) dispatch(pressed);
   };
 

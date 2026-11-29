@@ -13,7 +13,7 @@
 // has on the table now, which the reducer checks the pick against.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { attemptAbilitiesOfTitle, sourceOf, windowOf, type AttemptAbility, type ModifyStep } from '../../../lib/attemptAbilities';
+import { attemptAbilitiesOfTitle, gainsSkill, sourceOf, windowOf, type AttemptAbility, type ModifyStep } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
 import { skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
 import { SKILLS } from '../../../lib/missionRequirements';
@@ -68,6 +68,16 @@ export function gainSkillOptionsOf(table: TableState, targetId: string): string[
   const { view } = tableReadOf(table);
   const has = [String(card.card.skills ?? ''), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)].join(' ').toLowerCase();
   return SKILLS.filter((s) => new RegExp(`\\b${s.toLowerCase()}\\b`).test(has));
+}
+
+/**
+ * The "While ... facing a dilemma" offers of the table (#2070), as the revealed dilemma shows them: a `gainSkill` one
+ * only when its target has a skill to gain. A Resolve stops at a moment between a dilemma's actions where one exists.
+ */
+export function facingDilemmaOffersOf(state: { table: TableState; log: LogEntry[] }): AttemptAbilityOffer[] {
+  return attemptAbilitiesOf(state).filter(
+    (o) => windowOf(o.ability) === 'facingDilemma' && (!gainsSkill(o.ability) || gainSkillOptionsOf(state.table, o.targetId).length > 0),
+  );
 }
 
 /**

@@ -312,8 +312,12 @@ Underneath, a dilemma's Resolve is an ordered list of its actions (#2059, `PileA
 the overcome beneath the mission, last. Its modifiers are continuous effects, not actions (3.i). The
 reveal snapshot keeps the progress, the actions applied so far (`RevealSnapshot.applied`), and the
 dilemma is resolved only after its last action. A re-play from a progress keeps the applied actions,
-their checks too, and reads the table now only for the actions after them. Today one press applies
-the list from the progress to the end (`botResolvePressOf`).
+their checks too, and reads the table now only for the actions after them. A press applies the list
+from the progress to the first moment, the point after one action and before the next, where a
+"While … facing a dilemma" offer exists, or to the end with none (#2070, `botResolveSplitOf`). A
+"While attempting a mission" offer never stops a press. At a stop, and once a progress exists, the
+preview reads "Next: " and what the press applies, "Next: overcome; it goes under Bilana System".
+Let's Try That Again and Dessert Disaster are offered only before the first action.
 
 A dilemma resolved in several dispatches keeps one `dilemmaResolved` entry and one undo (#2069). The
 first dispatch writes the entry with its `progress`; each later one amends it while it is the last
