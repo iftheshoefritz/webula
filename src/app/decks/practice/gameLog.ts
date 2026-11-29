@@ -1025,7 +1025,8 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
           : {}),
         ops,
         ...(action.notes?.length ? { notes: action.notes } : {}),
-        ...(done && action.modifiersClause ? { modifiers: action.modifiersClause } : {}),
+        // The modifiers ride on the dilemma's first dispatch (#2070), which may leave it unresolved.
+        ...(action.modifiersClause ? { modifiers: action.modifiersClause } : {}),
         ...(() => {
           if (!done) return {};
           const went = action.move && !after.dilemmaStack.some((c) => c.id === action.dilemmaId) ? wentText(before, action.move.to, action.move.position) : null;

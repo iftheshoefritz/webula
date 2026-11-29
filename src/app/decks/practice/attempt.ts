@@ -15,12 +15,13 @@ import {
   RevealSnapshot,
   TableAction,
   TableState,
+  tableReducer,
 } from './tableReducer';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { BotTableFacts, asSphere117Dissident, isSphere117, sphere117Holds } from '../../../lib/dilemmaBot/gains';
 import { Rand, partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
-import { PileAction, PileDestination, PileResolveWhere, PileSteps, modifiersText, pileResolveOf, pileRevealPicksOf, playModifiersOf } from '../../../lib/dilemmaBot/pile/resolve';
+import { PileAction, PileDestination, PileResolveWhere, PileSteps, modifiersText, pileActionsText, pileResolveOf, pileRevealPicksOf, playModifiersOf, reconcile, stepsOf } from '../../../lib/dilemmaBot/pile/resolve';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
@@ -246,13 +247,7 @@ function botResolveWithActionsOf(
     ...(snapshot.applied?.length ? { applied: snapshot.applied } : {}),
   });
   if (!resolve.resolvable) return { resolve };
-  const notes: ResolveNote[] = [
-    ...resolve.done.map((d) => ({ kind: 'alreadyDone' as const, ...d })),
-    ...resolve.byTable.map((id) => {
-      const card = findInstanceAnywhere(table, id)?.instance.card;
-      return { kind: 'byTable' as const, text: card ? cardDisplayName(card) : 'A personnel' };
-    }),
-  ];
+  const notes = resolveNotesOf(table, resolve.done, resolve.byTable);
   const botResolve: BotResolve = {
     resolvable: true,
     preview: resolve.preview,
@@ -277,9 +272,20 @@ function botResolveWithActionsOf(
   return { resolve: botResolve, ...(resolve.actions ? { actions: resolve.actions } : {}) };
 }
 
-// The `resolveDilemma` of one press of Resolve (#2059), or null when there is none: it applies the
-// dilemma's actions from the snapshot's progress to the end, so the dilemma is resolved, as one press was
-// before #2059. The changes, the log notes and the move are the Resolve's, so the log reads the same.
+// The log notes of a Resolve: the personnel of each op the player already handled, then those the table took.
+function resolveNotesOf(table: TableState, done: ReturnType<typeof reconcile>['done'], byTable: string[]): ResolveNote[] {
+  return [
+    ...done.map((d) => ({ kind: 'alreadyDone' as const, ...d })),
+    ...byTable.map((id) => {
+      const card = findInstanceAnywhere(table, id)?.instance.card;
+      return { kind: 'byTable' as const, text: card ? cardDisplayName(card) : 'A personnel' };
+    }),
+  ];
+}
+
+// The `resolveDilemma` of the dilemma's actions from the snapshot's progress to the end (#2059), or null when there is
+// none, so the dilemma is resolved, as one press was before #2059. The changes, the log notes and the move are the
+// Resolve's, so the log reads the same. The page's press is `botResolveSplitOf`'s, which stops at a moment (#2070).
 export function botResolvePressOf(
   table: TableState,
   selected: ReadonlyArray<string> = [],
@@ -307,6 +313,87 @@ export function botResolvePressOf(
     ...(pressed.returned ? { returned: pressed.returned } : {}),
     ...(actions ? { actions: actions.slice(applied), total: actions.length } : {}),
   };
+}
+
+type ResolveDilemmaAction = Extract<TableAction, { type: 'resolveDilemma' }>;
+
+// The press of Resolve as the moments of the dilemma split it (#2070), with its preview. A moment is the point after
+// one action and before the next ("2. Execute Orders" › "Facing Dilemmas", p. 11: "you may take actions ... after each
+// action of the dilemma"). The split plays the actions from the snapshot's progress one at a time through the reducer,
+// and the first moment where `offeredAt` holds on the table as it would be then ends the press; with none, the press
+// is `botResolvePressOf`'s, to the end. A press always applies at least one action, and the next press plays again
+// from the new progress, so a skill gained at the moment counts for the actions after it.
+// Each part carries the changes, the notes and the steps of its own actions only: a later part does not report the
+// applied actions as done by hand, and the personnel no action targets are noted once, on the first part. The
+// modifiers ride on the first part, and the end of the dilemma (the move, the stack, the overcome) on the last.
+// `preview` reads "Next: " and the words of what the press applies, when it stops before the end or continues a
+// progress, and the Resolve's preview otherwise.
+export interface BotResolveSplit {
+  press: ResolveDilemmaAction;
+  stops: boolean;
+  preview: string;
+}
+
+export function botResolveSplitOf(
+  table: TableState,
+  selected: ReadonlyArray<string>,
+  prevented: string | null,
+  offeredAt: (table: TableState) => boolean,
+): BotResolveSplit | null {
+  const whole = botResolvePressOf(table, selected, prevented);
+  const resolve = botResolveOf(table, undefined, selected, prevented);
+  const snapshot = table.attempt?.revealSnapshot;
+  if (!whole || !resolve.resolvable || !snapshot) return null;
+  const rest = whole.actions ?? [];
+  const applied = snapshot.applied ?? [];
+  if (!rest.length || whole.total === undefined) return { press: whole, stops: false, preview: resolve.preview };
+  const all = [...applied, ...rest];
+  const rolled = !!snapshot.picks;
+  const targeted = new Set(all.flatMap((a) => (a.op ? a.ids : [])));
+  const untargeted = snapshot.personnel.map((p) => p.id).filter((id) => !targeted.has(id));
+  const end: Partial<ResolveDilemmaAction> = {
+    ...(whole.move ? { move: whole.move } : {}),
+    ...(whole.fetchedId ? { fetchedId: whole.fetchedId } : {}),
+    ...(whole.restToPile ? { restToPile: whole.restToPile } : {}),
+    ...(whole.overcome ? { overcome: whole.overcome, ...(whole.restUnder ? { restUnder: whole.restUnder } : {}) } : {}),
+    ...(whole.prevented ? { prevented: whole.prevented } : {}),
+    ...(whole.returned ? { returned: whole.returned } : {}),
+  };
+  const fresh = applied.length === 0;
+  const partOf = (at: TableState, part: PileAction[], first: boolean, last: boolean): ResolveDilemmaAction => {
+    const r = reconcile(part, { where: (id) => resolveWhereOf(at, id), snapshotIds: first ? untargeted : [] });
+    return {
+      type: 'resolveDilemma',
+      dilemmaId: whole.dilemmaId,
+      dilemma: whole.dilemma,
+      changes: r.changes,
+      notes: resolveNotesOf(at, r.done, r.byTable),
+      ...(rolled ? { steps: stepsOf(part) } : {}),
+      ...(first && whole.modifiers ? { modifiers: whole.modifiers } : {}),
+      ...(first && whole.modifiersClause ? { modifiersClause: whole.modifiersClause } : {}),
+      ...(last ? end : {}),
+      actions: part,
+      total: whole.total,
+    };
+  };
+  let at = table;
+  let stop = -1;
+  for (let i = 0; i < rest.length - 1 && stop === -1; i++) {
+    at = tableReducer(at, partOf(at, [rest[i]], fresh && i === 0, false));
+    if (offeredAt(at)) stop = i;
+  }
+  if (stop === -1 && fresh) return { press: whole, stops: false, preview: resolve.preview };
+  const stops = stop !== -1;
+  const pressed = rest.slice(0, stops ? stop + 1 : rest.length);
+  const press = partOf(table, pressed, fresh, !stops);
+  const mission = table.missions[table.attempt!.missionIndex]?.mission;
+  // The pile's name of a personnel, as the full preview names it.
+  const nameOf = (id: string) => {
+    const card = findInstanceAnywhere(table, id)?.instance.card;
+    return card?.originalName ?? cardDisplayName(card);
+  };
+  const words = pileActionsText(pressed, nameOf, rolled, mission ? cardDisplayName(mission.card) : 'the mission');
+  return { press, stops, preview: `Next: ${[words, press.modifiersClause].filter(Boolean).join('; ')}` };
 }
 
 // The prompt by Done on the attempt strip (#1600), or null: in a bot game's `'face'`, once the last

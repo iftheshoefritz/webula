@@ -1,0 +1,18 @@
+// The press of Resolve in a bot game (#2070): `botResolveSplitOf` with the game's log, so a press stops at the first
+// moment between the revealed dilemma's actions where a "While ... facing a dilemma" offer exists, the offers the
+// revealed dilemma shows (`facingDilemmaOffersOf`). "While attempting a mission" offers never stop a press: they stay
+// on the attempt strip. The page's preview and its press both read it, so the two never disagree.
+
+import { botResolveSplitOf, type BotResolveSplit } from './attempt';
+import { facingDilemmaOffersOf } from './attemptAbilities';
+import { preventionOf } from './dilemmaPrevention';
+import type { LogEntry } from './gameLog';
+import type { TableState } from './tableReducer';
+
+export function botResolveStepOf(
+  game: { table: TableState; log: LogEntry[] },
+  selected: ReadonlyArray<string> = [],
+  prevented: string | null = preventionOf(game.table, game.log),
+): BotResolveSplit | null {
+  return botResolveSplitOf(game.table, selected, prevented, (table) => facingDilemmaOffersOf({ table, log: game.log }).length > 0);
+}

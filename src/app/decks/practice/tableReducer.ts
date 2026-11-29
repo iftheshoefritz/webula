@@ -1081,7 +1081,10 @@ function standingRevealOf(table: TableState): GameEventOf<'dilemmaRevealed'> | n
 
 // The first card of `title` in its trigger row's source place (the core or the hand) whose row the standing reveal
 // fires (#1905), or undefined: the revealed card's buttons read the rows of the two titles this way.
+// Let's Try That Again and Dessert Disaster interrupt the roll, so they are offered before the dilemma's first action
+// only (#2070): once a Resolve applied an action, the roll stands, and the reducer cases refuse them too.
 function revealTriggerSourceOf(table: TableState, title: string): CardInstance | undefined {
+  if (table.attempt?.revealSnapshot?.applied?.length) return undefined;
   const event = standingRevealOf(table);
   const row = triggerRowsOf(title)[0];
   if (!event || !row || row.event.kind !== 'dilemmaRevealed') return undefined;
@@ -1570,8 +1573,16 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // The progress (#2059): the dilemma is resolved after its last action, so `facedDilemmaOf`,
       // `pruneDilemmaTimed` and `untilDilemma` end at 4.a. Until then it stays on the stack.
       const applied = action.actions ? [...(attempt.revealSnapshot!.applied ?? []), ...action.actions] : undefined;
+      // A first dispatch that stops between actions (#2070) carries the dilemma's modifiers, which hold from its start.
       if (applied && applied.length < (action.total ?? applied.length)) {
-        return { ...resolved, attempt: { ...resolved.attempt!, revealSnapshot: { ...attempt.revealSnapshot!, applied } } };
+        return {
+          ...resolved,
+          attempt: {
+            ...resolved.attempt!,
+            revealSnapshot: { ...attempt.revealSnapshot!, applied },
+            ...(action.modifiers ? { modifiers: action.modifiers } : {}),
+          },
+        };
       }
       // Then the dilemma goes where it goes (#1599), through the `move` case. An action with no move, as
       // in a save from before #1599, leaves it on the stack.
