@@ -85,7 +85,8 @@ and a change of the setting leaves what was already done as it was.
 
 ## The card-text models
 
-A model is plain data, keyed by the card's whole title, and a new card is a data row and a test.
+A model is plain data, keyed by the card's whole title, and a new card is a `defineCard` block and a test
+("Adding a card" below says how).
 One reader counts the uses of an ability this turn from the effective log (`src/lib/useLimit.ts`),
 so the next turn and an undo give a use back. The registries:
 
@@ -140,14 +141,16 @@ title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each abil
   stamps the title on it, and an order or attempt ability its `index` among the card's abilities
   of that concern. An order the table does not model has no `model` (`unmodelledOrder`): it keeps
   its place, so the `index` of each order after it still matches the text (Optimism).
+- `module`: for an ability that no registry holds, the file of the table that models it, as a path
+  from `src/`, and no `model` (#2003): Self-Replicating Roadblock and Tristan Adams' prevention.
 
 Each registry appends `indexOf(concern)` to its hand-written rows. The index lists them in
 definition order (set file, then card, then ability), and a comment beside each spread says whether
 its reader depends on that order: the core costs do. The trigger chips do too, so `TRIGGER_ROWS` sorts
 the rows by the kind of their event, then by a title list of each kind (`inChipOrder` in
 `src/lib/triggers/index.ts`), since the set files are in alphabetical order. `abilitiesOpenedBy` lists
-the abilities of an opener. Nothing reads `is`, `opens`, `response` or `mandatory` yet;
-`cardDefinitions.test.ts` checks them against the clause and the row, and checks with
+the abilities of an opener. The model backlog reads `is`, `opens` and `response` to file a clause
+(#2003); no interpreter reads them yet. `cardDefinitions.test.ts` checks them against the clause and the row, and checks with
 `expectSameRegistry` (`src/tests/fixtures/registryEquality.ts`) that a moved card's registries hold
 the rows they held before.
 
@@ -180,10 +183,35 @@ COST_BACKLOG=1 yarn test costModelBacklog     # cost changes and counter grants
 PLAY_BACKLOG=1 yarn test playModelBacklog     # "when you play" effects
 PLACE_BACKLOG=1 yarn test playPlaceBacklog    # "you may play" places
 MODEL_BACKLOG=1 yarn test modelBacklog        # every clause, by concern; =<path>.md writes a file
-CARD_DRAFTS=<path>.md yarn test modelBacklog  # drafts of rows for the unmodelled clauses
+CARD_DRAFTS=<path>.md yarn test modelBacklog  # a defineCard block for each unmodelled clause a template reads
 ```
 
-A draft never goes into a registry by itself: check it against the card and move it in with a test.
+The model backlog (`src/lib/modelCoverage.ts`) counts a clause as modelled when an ability of its
+card's definition quotes it (#2003), so a card with two trigger clauses and one modelled reports one of
+two. A clause that opens with a trigger, an order or "When you play" counts when an ability quotes its
+first sentence; any other needs each of its sentences quoted. It files the clauses that start with
+"When", "Whenever", "While" or "At the start/end" by the tags of the definitions: a modelled one by its
+ability's `is` and `opens`, any other by the pattern of `triggerTagsOf`. These are `response` (with its
+`prevent` and `costModifier` counts), `whileAction` and `whileContinuous` (each by its span), and
+`turnAction`. A pattern can misfile a clause, so read the card before you model it. A dilemma is the pile
+bot's registry's, and a "you may play" that the play-place parser reads needs no row.
+
+A draft never goes into a definition by itself: check it against the card, and paste its block into
+the card's set file with a test.
+
+### Adding a card
+
+1. Find its set file: the set of the card's first row in `public/cards_with_processed_columns.txt`,
+   one file per set code in `src/lib/cards/` (a new set adds a file and appends it to
+   `DEFINITIONS_BY_SET`). If the card has a definition, add to it.
+2. Write its `defineCard` with the existing helpers (`costAction`, `costRule`, `whenPlayed`,
+   `resolvedAs`, `ordered`, `triggered`, `usedInAttempt`, `modifier`, `missionAbility` and the
+   builders of each family), one ability per clause, each quoting its clause and tagged with `is`,
+   `opens` and, for a `when`, `response`, as "The card definitions" above describes. `CARD_DRAFTS`
+   writes a first block for the templated clauses.
+3. Add a test of what the table does with the card.
+4. If a clause needs a primitive that does not exist, add the primitive once, in its concern (an effect
+   step, a cost family, a modifier change, a trigger event), and say so in the PR.
 
 ## The places of the table
 

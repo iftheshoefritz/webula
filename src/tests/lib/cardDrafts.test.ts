@@ -1,10 +1,12 @@
 // Issue #1869: drafts of card definitions from game text, in the vocabulary of the registries.
-import { chainSteps, draftMarkdown, draftOf, draftReport, phraseTest } from '../../lib/cardDrafts';
+import { defineCard } from '../../lib/cards';
+import { chainSteps, draftAbility, draftMarkdown, draftOf, draftReport, draftSource, phraseTest } from '../../lib/cardDrafts';
 import { stagesOf } from '../../lib/effectSteps';
 import { clausesOf, coverageReport, type Concern } from '../../lib/modelCoverage';
 import { orderModelOf } from '../../lib/orderModels';
 import { playModelOf } from '../../lib/playModels';
 import { resolveModelOf } from '../../lib/resolveModels';
+import { ONCE_EACH_TURN } from '../../lib/useLimit';
 import { cardRows } from './backlogData';
 
 // The clause of `concern` of `title`, as the backlog splits its text.
@@ -80,13 +82,35 @@ describe('the draft report', () => {
     const r = draftReport(report('Tester', 'When you play this personnel, you may draw two cards. When this personnel is stopped, score 5 points.'));
     expect(r.drafts.map((d) => [d.title, d.concern, d.template])).toEqual([['Tester', 'whenPlayed', 'play-effect']]);
     expect(r.counts).toEqual([
-      { concern: 'trigger', matched: 0, unmatched: 1 },
+      { concern: 'response', matched: 0, unmatched: 1 },
       { concern: 'whenPlayed', matched: 1, unmatched: 0 },
     ]);
     const md = draftMarkdown(r);
     expect(md).toContain('| whenPlayed | 1 | 0 |');
     expect(md).toContain('> When you play this personnel, you may draw two cards.');
-    expect(md).toContain('"title": "Tester"');
+    expect(md).toContain('defineCard("Tester", [');
+    expect(md).toContain('whenPlayed, template `play-effect`, a `play` ability:');
+  });
+
+  it('writes a draft as a defineCard block with its tags (#2003)', () => {
+    const [play] = draftReport(report('Tester', 'When you play this personnel, you may draw two cards.')).drafts;
+    expect(draftAbility(play)).toMatchObject({
+      clause: 'When you play this personnel, you may draw two cards.',
+      is: 'action',
+      opens: { when: 'play.played' },
+      response: 'other',
+      model: { concern: 'play', row: { text: 'You may draw two cards.' } },
+    });
+    expect(draftAbility(play)).not.toHaveProperty('mandatory');
+    const [order] = draftReport(report('Two Orders', 'Order - Shuffle your dilemma pile. Order - Discard a card from hand to draw a card. You may do this only once each turn.')).drafts;
+    expect(draftAbility(order)).toMatchObject({ is: 'action', opens: { order: true }, limit: ONCE_EACH_TURN, model: { concern: 'order', row: { limit: ONCE_EACH_TURN } } });
+    expect(draftAbility(order).model).not.toHaveProperty('row.index');
+    expect(draftSource(order)).toContain('// Order 2 of the card');
+    const [resolved] = draftReport(report('Boon', 'Draw two cards. Destroy this event.', 'Event')).drafts;
+    expect(draftAbility(resolved)).toMatchObject({ is: 'action', opens: { play: true }, model: { concern: 'resolve' } });
+    // The block parses as the source of a definition.
+    const ability = JSON.parse(draftSource(play).replace(/^defineCard\("Tester", \[\s*/, '').replace(/,\s*\]\),$/, ''));
+    expect(defineCard('Tester', [ability]).abilities[0].model?.row).toMatchObject({ title: 'Tester' });
   });
 
   it('numbers each order by its place among the card\'s orders', () => {

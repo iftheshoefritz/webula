@@ -1,9 +1,10 @@
 // Draft card definitions from game text (#1869, part of #1860). Much of 2E's text is templated: "When you play this
 // personnel, you may download …", "Order - Discard a card from hand to draw three cards." A template here matches
 // such a clause of the model backlog (`clausesOf` in `modelCoverage.ts`) and writes a draft of its row in the
-// shared vocabulary: the effect steps of `effectSteps.ts`, as a `PlayModel` or an `OrderModel` reads them. A draft
-// is never added to a registry by the script: a person, or an agent working one issue, checks it against the card
-// and moves it in with a test, so a reviewed draft needs no change to the engine.
+// shared vocabulary: the effect steps of `effectSteps.ts`, as a `PlayModel` or an `OrderModel` reads them. The review
+// file writes each draft as a `defineCard` block with its `is` and `opens` tags (#2003), ready to paste into the
+// card's set file in `src/lib/cards/`. The script never adds one: a person, or an agent working one issue, checks it
+// against the card and moves it in with a test, so a reviewed draft needs no change to the engine.
 //
 // `CARD_DRAFTS=<path>.md yarn test modelBacklog` writes the review file over the shipped decks, and with
 // `CARD_DRAFTS_SCOPE=all` over every title of the card data: per concern how many unmodelled clauses a template
@@ -17,6 +18,7 @@ import { CONCERNS } from './modelCoverage';
 import { bottomFromHand, discardFromHand, download, draw, score, shuffle, type DownloadTest, type EffectStep } from './effectSteps';
 import type { OrderCost } from './orderModels';
 import type { PlayCondition } from './playModels';
+import { clauseUseLimit } from './useLimit';
 
 /** A draft row: what the registry of its concern takes, less the title, which the draft carries. */
 export type DraftRow =
@@ -350,11 +352,44 @@ export function draftReport(report: CoverageReport): DraftReport {
   };
 }
 
-/** The source of a draft's row, to paste into its registry once reviewed. */
+/** The concern of the card definition that takes a draft's row. */
+const CONCERN_OF = { PLAY_MODELS: 'play', RESOLVE_MODELS: 'resolve', ORDER_MODELS: 'order' } as const;
+
+/**
+ * The ability of a draft, as a card definition writes it (`AbilityInput` of `cards/model.ts`), its tags as the
+ * helpers of `cards/effectAbilities.ts` set them: a "when you play" effect is a response to the card's own play,
+ * mandatory with no "may"; an event's effect is opened by its play; an order by the orders segment, with its limit.
+ */
+export function draftAbility(draft: CardDraft): Record<string, unknown> {
+  const clause = draft.clause;
+  switch (draft.row.registry) {
+    case 'PLAY_MODELS': {
+      const { registry: _r, ...row } = draft.row;
+      void _r;
+      const mandatory = /\bmay\b/i.test(clause) ? {} : { mandatory: true };
+      return { clause, is: 'action', opens: { when: 'play.played' }, response: 'other', ...mandatory, model: { concern: 'play', row } };
+    }
+    case 'RESOLVE_MODELS':
+      return { clause, is: 'action', opens: { play: true }, model: { concern: 'resolve', row: { steps: draft.row.steps } } };
+    case 'ORDER_MODELS': {
+      const { registry: _r, index: _i, oncePerTurn: _o, ...rest } = draft.row;
+      void [_r, _i, _o];
+      const limit = clauseUseLimit(clause);
+      const limited = limit ? { limit } : {};
+      return { clause, is: 'action', opens: { order: true }, ...limited, model: { concern: 'order', row: { ...rest, ...limited } } };
+    }
+  }
+}
+
+/** The source of a draft, a `defineCard` block of its one ability, to paste into the card's set file once reviewed. */
 export function draftSource(draft: CardDraft): string {
-  const { registry, ...row } = draft.row;
-  void registry;
-  return JSON.stringify({ title: draft.title, ...row }, null, 2);
+  const ability = JSON.stringify(draftAbility(draft), null, 2).replace(/\n/g, '\n    ');
+  const lines = [`defineCard(${JSON.stringify(draft.title)}, [`];
+  if (draft.row.registry === 'ORDER_MODELS' && draft.row.index > 0) {
+    lines.push(`    // Order ${draft.row.index + 1} of the card: the orders before it come first, \`unmodelledOrder\` for one with no row.`);
+  }
+  lines.push(`    ${ability},`, ']),');
+  return lines.join('\n');
 }
 
 /** The review file: the counts by concern, then each draft with its clause and its row. */
@@ -362,7 +397,7 @@ export function draftMarkdown(report: DraftReport): string {
   const lines = [
     '# Card drafts',
     '',
-    'Drafts from game text (#1869). Check each against the card, then move it into its registry with a test.',
+    'Drafts from game text (#1869). Check each against the card, then paste its `defineCard` block into the card\'s set file in `src/lib/cards/`, or its ability into the card\'s definition when it has one, with a test.',
     '',
     '| Concern | Matched | Unmatched |',
     '| --- | --- | --- |',
@@ -371,7 +406,7 @@ export function draftMarkdown(report: DraftReport): string {
     `${report.drafts.length} drafts.`,
   ];
   for (const d of report.drafts) {
-    lines.push('', `## ${d.title} (${d.type}, ${d.decks} decks)`, '', `${d.concern}, template \`${d.template}\`, for \`${d.row.registry}\`:`, '', `> ${d.clause}`, '', '```json', draftSource(d), '```');
+    lines.push('', `## ${d.title} (${d.type}, ${d.decks} decks)`, '', `${d.concern}, template \`${d.template}\`, a \`${CONCERN_OF[d.row.registry]}\` ability:`, '', `> ${d.clause}`, '', '```ts', draftSource(d), '```');
   }
   return lines.join('\n') + '\n';
 }

@@ -60,7 +60,7 @@ export const triggerRowsOf = (name: string): readonly TriggerRow[] => BY_TITLE.g
 /** The rows that wait for an event of `kind`. */
 export const triggerRowsFor = (kind: GameEventKind): readonly TriggerRow[] => BY_EVENT.get(kind) ?? [];
 
-/** The titles of the registry, in the case of the card data, each once: the model backlog's `trigger` and `interrupt`. */
+/** The titles of the registry, in the case of the card data, each once. */
 export const TRIGGER_TITLES: readonly string[] = [...new Set(TRIGGER_ROWS.map((r) => r.title))];
 
 /**

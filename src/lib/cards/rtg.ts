@@ -52,4 +52,23 @@ export const RtG: CardDefinition[] = [
       }
     ),
   ]),
+  // Self-Replicating Roadblock (#1789): its module reads the card by its title, no registry holds it.
+  defineCard('Self-Replicating Roadblock', [
+    {
+      clause: 'When you play this event, name a dilemma or an event. The named event cannot be played on this mission.',
+      is: 'action',
+      opens: { when: 'play.played' },
+      response: 'other',
+      mandatory: true,
+      module: 'app/decks/practice/selfReplicatingRoadblock.ts',
+    },
+    {
+      clause: "When the named dilemma is revealed here, return it to its owner's dilemma pile.",
+      is: 'action',
+      opens: { when: 'dilemma.revealed' },
+      response: 'other',
+      mandatory: true,
+      module: 'app/decks/practice/selfReplicatingRoadblock.ts',
+    },
+  ]),
 ];

@@ -195,7 +195,7 @@ describe("Joachim's clause, with no dash after \"Order\", is filed and modelled 
     const row = cardRows().find((r) => r.name === 'Joachim Sensible Challenger')!;
     const orders = clausesOf(row).filter((c) => c.concern === 'order');
     expect(orders).toHaveLength(1);
-    // The backlog (`modelledToday`) reads an order clause by its place among the card's orders.
+    // The backlog (`modelledToday`) reads an order clause by the ability that quotes it (#2003).
     expect(orderModelOf('Joachim Sensible Challenger', 0)?.text).toBe(orders[0].text.replace(/^Order\s+-?\s*/, ''));
   });
 });

@@ -4,8 +4,9 @@
 // through `indexOf` (`index.ts`), so the interpreters do not change. `docs/practice-table.md` › "The card-text
 // models" gives the rulebook's words for each tag.
 //
-// Nothing reads `is`, `opens`, `response` or `mandatory` yet: they are data for the follow-ups of #2004, and
-// `cardDefinitions.test.ts` checks that they agree with the clause and the row.
+// The model backlog (`modelCoverage.ts`, #2003) reads `is`, `opens` and `response` to file a modelled clause; no
+// interpreter reads them yet: they are data for the follow-ups of #2004, and `cardDefinitions.test.ts` checks that
+// they agree with the clause and the row.
 //
 // It imports the row types only, never a registry: a registry imports this folder, so a value import of one would
 // be a cycle in which the registry's spread of `indexOf` runs before the definitions load.
@@ -131,10 +132,15 @@ export interface Ability {
   /** "You may do this only once each turn" and the like. */
   limit?: UseLimit;
   /**
-   * The row its concern's interpreter reads. Absent only for an order the table does not model (#1998), which keeps
-   * its place among the card's orders.
+   * The row its concern's interpreter reads. Absent for an order the table does not model (#1998), which keeps its
+   * place among the card's orders, and for an ability that a `module` models.
    */
   model?: ConcernRow;
+  /**
+   * The module that models the clause outside every registry, as a path from `src/`, for an ability with no row
+   * (#2003): the table reads the card by its title there. The backlog counts the clause as modelled.
+   */
+  module?: string;
 }
 
 export interface CardDefinition {
