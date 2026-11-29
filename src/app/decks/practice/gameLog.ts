@@ -497,6 +497,8 @@ export interface OrderCostRecord {
   lostPoints?: number;
   // A cost of several parts (#2012): the record of each part, in the order it was paid. A one-part cost has none.
   parts?: OrderCostRecord[];
+  // The text of the option a part with options was paid with (#2016), "two [TN] cards".
+  option?: string;
 }
 
 /** The names of the cards a cost stopped (#2012), in a one-part record or any part of a list; a malformed record has none. */
@@ -582,7 +584,8 @@ export type GameAction =
   // An order of the card `id` on the table (#1866), its `order`-th: the cost, with `ids` the cards its pick took,
   // and one `orderUsed` entry, whose steps then run as the pending order's stages.
   // `ids` is the pick of a cost's one part that takes a pick; `picks`, one pick per such part in part order (#2012).
-  | { type: 'useOrder'; id: string; order: number; ids?: string[]; picks?: string[][] }
+  // `option` is the option the player chose of a part with options (#2016), by index.
+  | { type: 'useOrder'; id: string; order: number; ids?: string[]; picks?: string[][]; option?: number }
   // A take of the trigger offer at `target` (#1904): its use cost, with `ids` the cards of the hand a discard takes,
   // then the stages that need no input, in one `triggerUsed` entry; a stage that needs input is then the pending
   // trigger's, which `effectStep` and `effectSkip` drive.
@@ -592,8 +595,8 @@ export type GameAction =
   // A use of the attempt ability `index` of the card `id` (#1835): its change for the rest of the attempt on
   // `Attempt.timed`, in one `attemptAbilityUsed` entry, which also sets up its delayed kill. `targetId` names the
   // offer's target (#1956): a row that changes a chosen personnel is offered once per personnel and needs it.
-  // `ids` is the pick of the row's cost (#1957), as `useOrder`'s.
-  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][] }
+  // `ids` is the pick of the row's cost (#1957), and `option` its option (#2016), as `useOrder`'s.
+  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number }
   // A spend of counters a mission allows (#1754), one entry that one undo takes back: Earth's draw of 2,
   // or Nimbus III's download of the card `id` into its away team, then the shuffle of the draw deck in
   // `order`, which `withShuffleOrders` chooses.
@@ -3726,14 +3729,15 @@ export function availableOrdersOf(state: { table: TableState; log: LogEntry[] })
 // of `picks`, one per such part, or `ids` for a cost with one; a payment with a wrong pick, a part that cannot be
 // paid, or a part that changes nothing is refused whole (null), so the state stays unchanged: "You cannot play these
 // cards unless you pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8). The new table and what the
-// cost did, for the log: a one-part cost's record as before, a list's with the record of each part.
+// cost did, for the log: a one-part cost's record as before, a list's with the record of each part. `action.option` is
+// the option of a part with options (#2016).
 function costPaid(
   start: TableState,
   cost: OrderCost,
   sourceId: string,
   sourceName: string,
   groupOf: (table: TableState) => CardInstance[] | undefined,
-  action: { ids?: string[]; picks?: string[][] },
+  action: { ids?: string[]; picks?: string[][]; option?: number },
 ): { table: TableState; record?: OrderCostRecord } | null {
   const parts = costPartsOf(cost);
   const pickCount = parts.filter(partNeedsPick).length;
@@ -3744,7 +3748,7 @@ function costPaid(
   const records: OrderCostRecord[] = [];
   for (const part of parts) {
     const pick = partNeedsPick(part) ? picks[next++] : undefined;
-    const paid = costPartPaid(table, part, sourceId, sourceName, groupOf(table), Array.isArray(pick) ? pick : undefined);
+    const paid = costPartPaid(table, part, sourceId, sourceName, groupOf(table), Array.isArray(pick) ? pick : undefined, action.option);
     if (!paid) return null;
     table = paid.table;
     if (paid.record) records.push(paid.record);
@@ -3754,7 +3758,9 @@ function costPaid(
 }
 
 // The payment of one part of a cost on `start`: the pick `ids` must be `costPickCount` distinct cards of the part's
-// candidates, or it is refused (null), and a payment that changes nothing is refused too.
+// candidates, or it is refused (null), and a payment that changes nothing is refused too. A part with options (#2016)
+// needs `option`, an index of its options: the pick is then the count of that option, all of its candidates, so a
+// pick that mixes the options, or has the other option's count, is refused.
 function costPartPaid(
   start: TableState,
   cost: OrderCostPart,
@@ -3762,17 +3768,21 @@ function costPartPaid(
   sourceName: string,
   group: CardInstance[] | undefined,
   pick: string[] | undefined,
+  option: number | undefined,
 ): { table: TableState; record?: OrderCostRecord } | null {
   let table = start;
   if (partNeedsPick(cost)) {
+    const chosen = cost.kind === 'discardFromHandChoice' ? (isIndex(option) ? cost.options[option] : undefined) : undefined;
+    if (cost.kind === 'discardFromHandChoice' && !chosen) return null;
     const ids = Array.isArray(pick) ? [...new Set(pick)] : [];
-    const allowed = new Set(costCandidates(start, cost, sourceId, group).map((c) => c.id));
-    if (ids.length !== costPickCount(cost) || ids.length !== (pick?.length ?? 0) || !ids.every((id) => allowed.has(id))) return null;
+    const allowed = new Set(costCandidates(start, cost, sourceId, group, option).map((c) => c.id));
+    const count = costPickCount(cost, option);
+    if (count < 1 || ids.length !== count || ids.length !== (pick?.length ?? 0) || !ids.every((id) => allowed.has(id))) return null;
     const names = ids.map((id) => cardName(start, id));
     let record: OrderCostRecord;
-    if (cost.kind === 'discardFromHand') {
+    if (cost.kind === 'discardFromHand' || cost.kind === 'discardFromHandChoice') {
       table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
-      record = { discarded: names };
+      record = { discarded: names, ...(chosen ? { option: chosen.text } : {}) };
     } else if (cost.kind === 'stopPersonnel') {
       table = tableReducer(table, { type: 'setStopped', ids, stopped: true });
       record = { stopped: names };
@@ -3818,7 +3828,7 @@ function costPartPaid(
 // The use of an order (#1866): the order must be one the table offers, and the pick must fit its cost, or nothing
 // changes. The cost is paid at once, and the order's one `orderUsed` entry is written, with no step yet. It is no
 // charge: it spends no counter.
-function orderUseState(state: GameState, action: { id: string; order: number; ids?: string[] }): GameState {
+function orderUseState(state: GameState, action: { id: string; order: number; ids?: string[]; picks?: string[][]; option?: number }): GameState {
   const order = availableOrdersOf(state).find((o) => o.instance.id === action.id && o.model.index === action.order);
   if (!order || orderCardOf(state.table, action.id, action.order) === null) return state;
   const { cost } = order.model;
@@ -3880,10 +3890,12 @@ function costRecordParts(record: OrderCostRecord | undefined): string[] {
   return costPartRecordParts(cost);
 }
 
+// The option of a part with options (#2016) follows its discard: "discarded Leeta and Modern Galor (two [TN] cards)".
 function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
   const cost = record && typeof record === 'object' ? record : {};
+  const option = typeof cost.option === 'string' && cost.option ? ` (${cost.option})` : '';
   return [
-    ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
+    ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}${option}`] : []),
     ...(isNames(cost.stopped) && cost.stopped.length ? [`stopped ${cardsText(cost.stopped)}`] : []),
     ...(isNames(cost.placed) && cost.placed.length ? [`placed ${cardsText(cost.placed)} on the bottom of the draw deck`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
@@ -4032,7 +4044,7 @@ function triggerSkipState(state: GameState, action: { target: TriggerTarget }): 
 // `attemptAbilityUsed` entry, which one undo takes back. Refused unless the table offers it. A use in the
 // `facingDilemma` window (#1956) keys its change to the faced dilemma, so the change ends with that dilemma. A
 // `gainSkill` use (#1958) needs a skill among `gainSkillOptionsOf` of its target, and its change holds that skill.
-function attemptAbilityUseState(state: GameState, action: { id: string; index: number; targetId?: string; skill?: string; ids?: string[] }): GameState {
+function attemptAbilityUseState(state: GameState, action: { id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number }): GameState {
   const offer = attemptAbilitiesOf(state).find(
     (o) =>
       o.id === action.id &&

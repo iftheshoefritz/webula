@@ -248,9 +248,9 @@ import {
 import { endOfTurnTriggerSetUp, pendingTriggersOf } from './triggers';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
-import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
+import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, payableCostOptions, removableDilemmasOf, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2532,8 +2532,8 @@ function PracticeDrawContent() {
   // Genetically Enhanced one follow in the crew, and They're Still Coming Through! ends the core: their orders lose 5
   // points, so they show no "Order" badge until the score is above 0. B'Elanna Torres Straightforward Engineer (#2019)
   // follows them, and the ship holds, after the piles deal's placed event, Crippling Attack and Pierce Their Defenses
-  // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards. Two of Nine Transtator Drone ends the
-  // crew: his order chooses one of three effects (#2018).
+  // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards. Dukat (#2016) follows her, and Two of
+  // Nine Transtator Drone ends the crew: his order chooses one of three effects (#2018).
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -2979,7 +2979,8 @@ function PracticeDrawContent() {
   // cost takes a pick (a discard, a stop, a card present) shows that pick in the panel before it is used.
   const availableOrders = availableOrdersOf(game);
   // A cost of several parts (#2012) shows one pick per part that takes one, in order: `picks` holds those made.
-  const [orderChoice, setOrderChoice] = useState<{ id: string; index: number; picks: string[][] } | null>(null);
+  // `option` is the option chosen of a part with options (#2016).
+  const [orderChoice, setOrderChoice] = useState<{ id: string; index: number; picks: string[][]; option?: number } | null>(null);
   const choosingOrder = orderChoice
     ? (availableOrders.find((o) => o.instance.id === orderChoice.id && o.model.index === orderChoice.index) ?? null)
     : null;
@@ -3215,18 +3216,27 @@ function PracticeDrawContent() {
   // The stage of the trigger in progress (#1904), each amending the trigger's entry.
   const triggerStep: ResolveStep | undefined = pendingTrigger ? stageView(pendingTrigger.stage, null) : undefined;
   const orderCostPart = choosingOrder && orderChoice ? pickPartsOf(choosingOrder.model.cost)[orderChoice.picks.length] : undefined;
+  const orderOffered = choosingOrder && orderCostPart ? payableCostOptions(table, orderCostPart, choosingOrder.instance.id, choosingOrder.group) : [];
+  const orderOption = offeredOption(orderOffered, orderChoice?.option);
   const orderCostStep: ResolveStep | undefined =
     choosingOrder && orderChoice && orderCostPart
       ? {
           step: 'orderCost',
-          ...orderCostWords(orderCostPart),
-          count: costPickCount(orderCostPart),
-          cards: withoutPicked(orderCostCandidates(table, choosingOrder, orderCostPart), orderChoice.picks),
+          ...orderCostWords(orderCostPart, orderOption),
+          count: costPickCount(orderCostPart, orderOption),
+          cards: withoutPicked(orderCostCandidates(table, choosingOrder, orderCostPart, orderOption), orderChoice.picks),
+          ...costOptionChips(orderCostPart, orderOffered, orderOption, (option) => setOrderChoice({ ...orderChoice, option })),
           onPay: (ids) => {
             const picks = [...orderChoice.picks, ids];
             if (picks.length < pickPartsOf(choosingOrder.model.cost).length) return setOrderChoice({ ...orderChoice, picks });
             setOrderChoice(null);
-            dispatch({ type: 'useOrder', id: choosingOrder.instance.id, order: choosingOrder.model.index, ...(picks.length === 1 ? { ids } : { picks }) });
+            dispatch({
+              type: 'useOrder',
+              id: choosingOrder.instance.id,
+              order: choosingOrder.model.index,
+              ...(picks.length === 1 ? { ids } : { picks }),
+              ...(orderOption !== undefined ? { option: orderOption } : {}),
+            });
           },
         }
       : undefined;
@@ -3236,8 +3246,10 @@ function PracticeDrawContent() {
   const abilityOffers = attemptAbilitiesOf(game);
   type AbilityUse = { id: string; index: number; targetId: string; skill?: string };
   const [abilityChoice, setAbilityChoice] = useState<AbilityUse | null>(null);
-  // The picks made of an ability's cost of several parts (#2012), as an order's.
+  // The picks made of an ability's cost of several parts (#2012), and the option of a part with options (#2016), as an
+  // order's.
   const [abilityPicks, setAbilityPicks] = useState<string[][]>([]);
+  const [abilityOption, setAbilityOption] = useState<number | undefined>(undefined);
   const offerOf = (use: AbilityUse): AttemptAbilityOffer | undefined =>
     abilityOffers.find(
       (o) =>
@@ -3253,23 +3265,34 @@ function PracticeDrawContent() {
     if (o.ability.cost && costNeedsPick(o.ability.cost)) {
       setAbilityChoice(use);
       setAbilityPicks([]);
+      setAbilityOption(undefined);
     } else dispatchAbility(use);
   };
   const abilityCost = choosingAbility?.ability.cost;
   const abilityCostPart = abilityCost ? pickPartsOf(abilityCost)[abilityPicks.length] : undefined;
+  const abilityGroup = attemptingGroupOf(table)?.cards;
+  const abilityOffered = choosingAbility && abilityCostPart ? payableCostOptions(table, abilityCostPart, choosingAbility.id, abilityGroup) : [];
+  const abilityCostOption = offeredOption(abilityOffered, abilityOption);
   const abilityCostStep: ResolveStep | undefined =
     abilityChoice && choosingAbility && abilityCost && abilityCostPart
       ? {
           step: 'orderCost',
-          ...orderCostWords(abilityCostPart),
-          count: costPickCount(abilityCostPart),
-          cards: withoutPicked(costCandidates(table, abilityCostPart, choosingAbility.id, attemptingGroupOf(table)?.cards), abilityPicks),
+          ...orderCostWords(abilityCostPart, abilityCostOption),
+          count: costPickCount(abilityCostPart, abilityCostOption),
+          cards: withoutPicked(costCandidates(table, abilityCostPart, choosingAbility.id, abilityGroup, abilityCostOption), abilityPicks),
+          ...costOptionChips(abilityCostPart, abilityOffered, abilityCostOption, setAbilityOption),
           onPay: (ids) => {
             const picks = [...abilityPicks, ids];
             if (picks.length < pickPartsOf(abilityCost).length) return setAbilityPicks(picks);
             setAbilityChoice(null);
             setAbilityPicks([]);
-            dispatch({ type: 'useAttemptAbility', ...abilityChoice, ...(picks.length === 1 ? { ids } : { picks }) });
+            setAbilityOption(undefined);
+            dispatch({
+              type: 'useAttemptAbility',
+              ...abilityChoice,
+              ...(picks.length === 1 ? { ids } : { picks }),
+              ...(abilityCostOption !== undefined ? { option: abilityCostOption } : {}),
+            });
           },
         }
       : undefined;
@@ -3730,8 +3753,8 @@ function PracticeDrawContent() {
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
   };
-  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, eight personnel
-  // and an equipment to the crew, a ship to the end of the hand.
+  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, twelve personnel
+  // and an equipment to the crew, two ships and a personnel to the end of the hand (#2016).
   const ordersFixtureExtras = () => {
     const deck = deckFromTsv(PRACTICE_ORDERS_TSV, data);
     const rows = extractDrawDeck(deck);
@@ -6325,9 +6348,33 @@ function withoutPicked(cards: CardInstance[], picks: string[][]): CardInstance[]
   return cards.filter((c) => !picked.has(c.id));
 }
 
-// The words of the pick of a part of an order's cost (#1866): the task and the button.
-function orderCostWords(cost: OrderCostPart): { task: string; action: string } {
+// The option of a part with options the pick uses (#2016): the one the player chose, while the hand can pay it, or the
+// only one it can pay. Undefined while the player has still to choose, or for a part with no options.
+function offeredOption(offered: number[], chosen: number | undefined): number | undefined {
+  if (chosen !== undefined && offered.includes(chosen)) return chosen;
+  return offered.length === 1 ? offered[0] : undefined;
+}
+
+// The chips of the options of a part with options (#2016), only those the hand can pay; none for any other part.
+function costOptionChips(
+  cost: OrderCostPart,
+  offered: number[],
+  option: number | undefined,
+  choose: (option: number) => void,
+): { options?: { text: string; chosen: boolean; onChoose: () => void }[] } {
+  const options = costOptionsOf(cost);
+  if (!options.length) return {};
+  return { options: offered.map((i) => ({ text: options[i].text, chosen: i === option, onChoose: () => choose(i) })) };
+}
+
+// The words of the pick of a part of an order's cost (#1866): the task and the button. A part with options (#2016)
+// names the chosen option, or every option while none is chosen.
+function orderCostWords(cost: OrderCostPart, option?: number): { task: string; action: string } {
   if (cost.kind === 'discardFromHand') return { task: `Discard ${cost.count === 1 ? cost.text : `${cost.count} × ${cost.text}`} from your hand`, action: 'Discard' };
+  if (cost.kind === 'discardFromHandChoice') {
+    const chosen = option === undefined ? undefined : cost.options[option];
+    return { task: `Discard ${chosen ? chosen.text : cost.options.map((o) => o.text).join(' or ')} from your hand`, action: 'Discard' };
+  }
   if (cost.kind === 'stopPersonnel') return { task: `Stop ${cost.text}`, action: 'Stop' };
   if (cost.kind === 'placePresentOnBottom') return { task: `Place ${cost.text} on the bottom of your draw deck`, action: 'Place on bottom' };
   if (cost.kind === 'placeFromDiscardOnThis' || cost.kind === 'placeFromHandOnThis') return { task: `Place ${cost.text} on this card`, action: 'Place' };
