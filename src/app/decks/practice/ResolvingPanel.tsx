@@ -122,6 +122,8 @@ export type ResolveStep =
       cards: CardInstance[];
       max: number;
       testText: string;
+      // Why no card may be taken when `max` is 0 (#2022, a count of completed missions with none completed).
+      noneText?: string;
       placeText?: string;
       ships?: CardInstance[];
       onDownload: (ids: string[], shipId?: string) => void;
@@ -1066,7 +1068,11 @@ function DownloadCardsStep({ step }: { step: Extract<ResolveStep, { step: 'downl
       <p className="text-sm text-text-primary">
         Download {step.testText} from your draw deck{step.placeText ? `, ${step.placeText}` : ''}
       </p>
-      {noShip ? (
+      {step.max === 0 ? (
+        <p data-testid="resolve-download-cards-zero" className="text-xs text-text-muted">
+          {step.noneText ?? 'Nothing to download.'}
+        </p>
+      ) : noShip ? (
         <p data-testid="resolve-download-no-ship" className="text-xs text-text-muted">
           You have no ship to place it aboard.
         </p>

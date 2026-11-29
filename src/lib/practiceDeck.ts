@@ -350,7 +350,10 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tB'Elanna Torres Straightforward Engineer
 1\tDukat Cardassian Representative
 1\tLeeta Rebel Supporter
-1\tModern Galor`;
+1\tModern Galor
+1\tSulan Chief Surgeon
+1\tArrest Order
+1\tTorture`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
@@ -358,7 +361,7 @@ export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquis
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 // Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the
 // core: the order destroys the equipment and removes the dilemma from the game. B'Elanna Torres (#2019) follows in the crew.
-// Dukat Cardassian Representative (#2016) ends the crew, with Leeta Rebel Supporter, a [TN] personnel, and Modern Galor, a
+// Dukat Cardassian Representative (#2016) follows in the crew, with Leeta Rebel Supporter, a [TN] personnel, and Modern Galor, a
 // [TN] ship, at the end of the hand: his order's [TN] option takes those two, and its non-personnel option every ship,
 // event, interrupt and equipment of the hand but not Leeta. The events of the core are the events it may destroy.
 export const PRACTICE_ORDERS_CREW = [
@@ -384,6 +387,11 @@ export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 1\tPierce Their Defenses`;
 export const PRACTICE_ORDERS_HAND = ['Galor', 'Leeta Rebel Supporter', 'Modern Galor'];
+// Sulan Chief Surgeon (#2022) ends the crew, and Arrest Order, a Capture interrupt, and Torture,
+// a Punishment interrupt, are on top of the draw deck in that order: the order places two hand cards on the bottom of
+// the draw deck and downloads one of them for each completed mission, none until a mission is marked completed.
+export const PRACTICE_ORDERS_CREW_LATE = ['Sulan Chief Surgeon'];
+export const PRACTICE_ORDERS_DRAW_TOP = ['Arrest Order', 'Torture'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three
 // [Bor] personnel, at the end of the hand, and Rule of Acquisition #6, which forbids a spend of counters to draw, at
 // the end of the core. Anij Guiding Light (#1917), who "may (and must) play to {Ba'ku Planet}", follows Particle 010 at
