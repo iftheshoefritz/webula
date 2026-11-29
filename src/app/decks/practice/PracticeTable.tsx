@@ -69,6 +69,7 @@ import {
   PRACTICE_ORDERS_HAND,
   PRACTICE_ORDERS_CREW_LATE,
   PRACTICE_ORDERS_DRAW_TOP,
+  PRACTICE_ORDERS_ON_SHIP_TSV,
   PRACTICE_ORDERS_TSV,
   PRACTICE_TRIGGERS_CORE,
   PRACTICE_TRIGGERS_CREW,
@@ -251,7 +252,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf, unstopCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2530,8 +2531,10 @@ function PracticeDrawContent() {
   // at the end of the core (#2013), and Three of Nine Tactician Drone (#2015) in that crew (`PRACTICE_ORDERS_TSV`).
   // After "Go to orders" the core cards, and Damar, Seven, Borg Nanoprobes and Three of Nine in the crew panel, show
   // the "Order" badge. For #2020, Furel Resistance Scout, two Bajoran Resistance personnel and a Genetically Enhanced
-  // one end the crew, and They're Still Coming Through! the core: their orders lose 5 points, so they show no "Order"
-  // badge until the score is above 0.
+  // one follow in the crew, and They're Still Coming Through! ends the core: their orders lose 5 points, so they show
+  // no "Order" badge until the score is above 0. B'Elanna Torres Straightforward Engineer (#2019) ends that crew, and
+  // the ship holds, after the piles deal's placed event, Crippling Attack and Pierce Their Defenses
+  // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3100,6 +3103,12 @@ function PracticeDrawContent() {
         const card = chooseSkillCardOf(table, sourceId);
         return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step), onChoose: (skill) => send({ skill }) };
       }
+      case 'removeDamage': {
+        // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard.
+        if (!sourceId) return undefined;
+        const ship = shipAboardOf(table, sourceId);
+        return { step: 'removeDamage', ...(ship ? { ship } : {}), cards: removeDamageCandidates(table, sourceId), onRemove: (ids) => send({ ids }) };
+      }
       case 'fromDiscardToDeck':
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
         return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
@@ -3508,6 +3517,7 @@ function PracticeDrawContent() {
       drawTop?: any[];
       discard?: any[];
       ships?: { slot: number; row: any }[];
+      placedOnShip?: any[];
     } | null = fixturePiles
       ? isCostsFixture
         ? costsFixtureExtras()
@@ -3549,9 +3559,12 @@ function PracticeDrawContent() {
             ...(extras.drawTop ?? []),
             ...(extras.discard ?? []),
             ...(extras.ships ?? []).map((s) => s.row),
+            ...(extras.placedOnShip ?? []),
           ].map((c: any) => c.collectorsinfo)
         : []
     );
+    // The cards placed on the ship (#2019) are in the deck, so a reload restores them, but in no pile.
+    const placedOnShipKeys = new Set((extras?.placedOnShip ?? []).map((c: any) => c.collectorsinfo));
     const cards = extractDrawDeck(deck).filter((c: any) => !extraKeys.has(c.collectorsinfo));
     // The extra cards' instances, made after the deal's own, so the ids of every other card are those of
     // the piles deal, and in this order, so the hand's late cards (#1727) take ids after the core's.
@@ -3570,6 +3583,8 @@ function PracticeDrawContent() {
         ...(extras.ships?.length
           ? { extraShips: extras.ships.map(({ slot, row }) => ({ slot, ship: createCardInstances([row])[0] })) }
           : {}),
+        // After the ships (#2019), so every other card keeps its id.
+        ...(extras.placedOnShip?.length ? { extraPlacedOnShip: createCardInstances(extras.placedOnShip) } : {}),
       };
     };
     const deal: TableAction = {
@@ -3580,7 +3595,7 @@ function PracticeDrawContent() {
       // A deck saved before #765 has no `backimagefile` on its missions, so it comes from `data`.
       missions: createCardInstances(withBackImageFiles(extractMissions(deck), data), 'up'),
       dilemmas: createCardInstances(
-        fixturePiles ? extractDilemmas(deck) : shuffleArray(extractDilemmas(deck))
+        fixturePiles ? extractDilemmas(deck).filter((c: any) => !placedOnShipKeys.has(c.collectorsinfo)) : shuffleArray(extractDilemmas(deck))
       ),
       ...(opponent ? { opponent } : {}),
       ...(opponent && dealtBotPile ? { botPile: dealtBotPile } : {}),
@@ -3716,8 +3731,8 @@ function PracticeDrawContent() {
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
   };
-  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, nine personnel
-  // and an equipment to the crew, a ship to the end of the hand. Sulan (#2022) ends the crew, and a Capture and a
+  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, ten personnel
+  // and an equipment to the crew, two Damage cards on its ship (#2019), a ship to the end of the hand. Sulan (#2022) ends the crew, and a Capture and a
   // Punishment interrupt go on top of the draw deck.
   const ordersFixtureExtras = () => {
     const deck = deckFromTsv(PRACTICE_ORDERS_TSV, data);
@@ -3730,6 +3745,8 @@ function PracticeDrawContent() {
       lateHand: named(PRACTICE_ORDERS_HAND),
       discard: named(PRACTICE_ORDERS_DISCARD),
       drawTop: named(PRACTICE_ORDERS_DRAW_TOP),
+      // Part of the dealt deck (#2019), so a save names them, but kept out of its piles by the deal.
+      placedOnShip: [...extractDilemmas(deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data)), ...extractDrawDeck(deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data))],
     };
   };
   // The cards `?fixture=triggers` adds (#1904): an event to the core, a personnel to the crew, a ship to the ship row
@@ -3806,7 +3823,7 @@ function PracticeDrawContent() {
     if (isCostsFixture) return { ...deck, ...deckFromTsv(PRACTICE_COSTS_TSV, data) };
     if (isAttributesFixture) return { ...deck, ...deckFromTsv(`${PRACTICE_ATTRIBUTES_TSV}\n${PRACTICE_ATTRIBUTES_STORIL_TSV}`, data) };
     if (isDissidentFixture) return { ...deck, ...deckFromTsv(PRACTICE_DISSIDENT_TSV, data) };
-    if (isOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_ORDERS_TSV, data) };
+    if (isOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_ORDERS_TSV, data), ...deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data) };
     if (isTriggersFixture) return { ...deck, ...deckFromTsv(PRACTICE_TRIGGERS_TSV, data) };
     if (isUniqueFixture) return { ...deck, ...deckFromTsv(PRACTICE_UNIQUE_TSV, data) };
     if (isDownloadsFixture) return { ...deck, ...deckFromTsv(PRACTICE_DOWNLOADS_TSV, data) };
