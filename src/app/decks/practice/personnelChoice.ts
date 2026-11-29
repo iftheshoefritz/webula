@@ -25,9 +25,9 @@ export interface PersonnelCandidateGroup {
   cards: PersonnelCandidate[];
 }
 
-const candidatesOf = (cards: CardInstance[]): PersonnelCandidate[] =>
+const candidatesOf = (cards: CardInstance[], stopped = false): PersonnelCandidate[] =>
   cards.flatMap((c) =>
-    c.card?.type === 'personnel' && !c.stopped
+    c.card?.type === 'personnel' && !!c.stopped === stopped
       ? [{ id: c.id, name: cardDisplayName(c.card), affiliation: String(c.card.affiliation ?? '').trim(), card: c }]
       : []
   );
@@ -36,10 +36,12 @@ const candidatesOf = (cards: CardInstance[]): PersonnelCandidate[] =>
 // of your personnel") and Second Edition ("a copy of a personnel you command") list only these too (#1942):
 // Rulebook v4, Glossary › "stopped", p. 20, "You cannot use the game text, attributes, icons, or any other
 // characteristic of any of your personnel or ships that are stopped." A cost and a title are characteristics.
-export function personnelCandidateGroups(table: TableState): PersonnelCandidateGroup[] {
+// With `stopped`, the stopped personnel instead, in the same groups: the candidates of an unstop (#2020), "unstop up
+// to two stopped Bajoran Resistance personnel present".
+export function personnelCandidateGroups(table: TableState, stopped = false): PersonnelCandidateGroup[] {
   const groups: PersonnelCandidateGroup[] = [];
   table.missions.forEach((slot, missionIndex) => {
-    const cards = candidatesOf(slot.awayTeam);
+    const cards = candidatesOf(slot.awayTeam, stopped);
     if (cards.length) {
       const mission = slot.mission ? cardDisplayName(slot.mission.card) : `mission ${missionIndex + 1}`;
       groups.push({ key: `awayTeam-${missionIndex}`, label: `Away team at ${mission}`, place: cardTitleOf(mission), cards });
@@ -48,7 +50,7 @@ export function personnelCandidateGroups(table: TableState): PersonnelCandidateG
   table.missions.forEach((slot, missionIndex) => {
     const mission = slot.mission ? cardDisplayName(slot.mission.card) : `mission ${missionIndex + 1}`;
     for (const ship of slot.ships) {
-      const cards = candidatesOf(ship.crew ?? []);
+      const cards = candidatesOf(ship.crew ?? [], stopped);
       if (cards.length) {
         const shipName = cardDisplayName(ship.card);
         groups.push({ key: `crew-${ship.id}`, label: `Crew of ${shipName} at ${mission}`, place: `${cardTitleOf(shipName)} at ${cardTitleOf(mission)}`, cards });

@@ -250,7 +250,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf, removeDamageCandidates, shipAboardOf } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2528,9 +2528,11 @@ function PracticeDrawContent() {
   // Analyst and a [Bor] personnel in the crew (#2017), Borg Nanoprobes in the crew with Limited Welcome, a dilemma,
   // at the end of the core (#2013), and Three of Nine Tactician Drone (#2015) in that crew (`PRACTICE_ORDERS_TSV`).
   // After "Go to orders" the core cards, and Damar, Seven, Borg Nanoprobes and Three of Nine in the crew panel, show
-  // the "Order" badge. B'Elanna Torres Straightforward Engineer (#2019) ends that crew, and the ship holds, after the
-  // piles deal's placed event, Crippling Attack and Pierce Their Defenses (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order
-  // offers those two Damage cards.
+  // the "Order" badge. For #2020, Furel Resistance Scout, two Bajoran Resistance personnel and a Genetically Enhanced
+  // one follow in the crew, and They're Still Coming Through! ends the core: their orders lose 5 points, so they show
+  // no "Order" badge until the score is above 0. B'Elanna Torres Straightforward Engineer (#2019) ends that crew, and
+  // the ship holds, after the piles deal's placed event, Crippling Attack and Pierce Their Defenses
+  // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3132,6 +3134,19 @@ function PracticeDrawContent() {
               }
             : {}),
         };
+      case 'unstop': {
+        // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them.
+        if (!sourceId) return undefined;
+        return {
+          step: 'orderCost',
+          task: `Unstop up to ${step.upTo} ${step.testText}`,
+          action: 'Unstop',
+          count: step.upTo,
+          upTo: true,
+          cards: unstopCandidates(table, step, sourceId),
+          onPay: (ids) => send({ ids }),
+        };
+      }
       case 'shuffle':
       case 'discardTop':
         return undefined;
@@ -3711,7 +3726,7 @@ function PracticeDrawContent() {
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
   };
-  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, four personnel
+  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, eight personnel
   // and an equipment to the crew, a ship to the end of the hand.
   const ordersFixtureExtras = () => {
     const deck = deckFromTsv(PRACTICE_ORDERS_TSV, data);
