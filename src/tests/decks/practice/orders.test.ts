@@ -67,7 +67,8 @@ describe('the order registry (#1866)', () => {
       const text = texts.get(model.title);
       expect([model.title, text !== undefined]).toEqual([model.title, true]);
       const orders = clausesOf({ name: model.title, type: 'Personnel', gametext: text! }).filter((c) => c.concern === 'order');
-      expect([model.title, orders[model.index]?.text]).toEqual([model.title, `Order - ${model.text}`]);
+      // Roger Korby's text has no dash after "Order" (#2024): "Order  Name a unique personnel …".
+      expect([model.title, orders[model.index]?.text.replace(/^Order( -)?\s+/, '')]).toEqual([model.title, model.text]);
     }
   });
 

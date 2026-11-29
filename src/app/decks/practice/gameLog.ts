@@ -51,7 +51,7 @@ import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, costCandidates, costPayable, discardPileCards, destroyEventCandidates, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, unstopCandidates } from './orders';
+import { chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, unstopCandidates } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -147,7 +147,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'name' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -182,6 +182,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
     // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card.
     | { step: 'choose'; skill: string }
+    // A recorded name (#2024, Data From the City of Rateg): the card title named, kept on the order's card.
+    | { step: 'name'; named: string }
     // An unstop (#2020): the names of the personnel it unstopped, none for a use that picked no one.
     | { step: 'unstop'; cards: string[] }
     // The cards of the discard pile a `fromDiscardToDeck` step put into the draw deck (#2015), none for a pick of 0.
@@ -2717,6 +2719,8 @@ export interface EffectStepInput {
   ruleWarnings?: RuleWarning[];
   /** The skill a `chooseSkill` step records (#1837). */
   skill?: string;
+  /** The card title a `nameCard` step records (#2024). */
+  name?: string;
 }
 
 // The effect a stage applies to (#1863): the resolving event when one resolves, as the page shows it, otherwise
@@ -2769,6 +2773,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
       ? 'bottom'
       : step.kind === 'chooseSkill'
         ? 'choose'
+        : step.kind === 'nameCard'
+          ? 'name'
         : step.kind === 'fromDiscardToDeck'
           ? 'fromDiscard'
         : step.kind === 'destroyEvent'
@@ -2963,6 +2969,17 @@ function runStage(
       if (!chooseSkillOptions(table, subject.pending.id, step).includes(input.skill)) return null;
       table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named: input.skill });
       record = { step: 'choose', skill: input.skill };
+      continue;
+    }
+    if (step.kind === 'nameCard') {
+      // Data From the City of Rateg, Roger Korby (#2024): a card title, kept on the order's card. A dilemma may be any
+      // title, as Tristan Adams's named dilemma; a commanded personnel must be one of `nameCardTitles`.
+      if (subject.kind !== 'order' || typeof input.name !== 'string') return null;
+      const named = input.name.trim();
+      if (!named) return null;
+      if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
+      table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named });
+      record = { step: 'name', named };
       continue;
     }
     if (step.kind === 'unstop') {
@@ -3200,7 +3217,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'unstop', 'fromDiscard', 'destroy', 'remove']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'name', 'unstop', 'fromDiscard', 'destroy', 'remove']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3216,6 +3233,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
+  if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
   if (s.step === 'remove') return typeof s.removed === 'string' && s.removed !== '';
   return isNames(s.cards);
 };
@@ -3285,6 +3303,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           : [`exchanged ${s.fromHand} for ${s.fromTable}`];
       case 'choose':
         return [`chose ${s.skill}`];
+      case 'name':
+        return [`named ${s.named}`];
       case 'unstop':
         return [`unstopped ${s.cards.length ? cardsText(s.cards) : 'no one'}`];
       case 'fromDiscard':

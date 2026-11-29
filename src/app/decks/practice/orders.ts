@@ -3,7 +3,8 @@
 // registry is `src/lib/orderModels/`; the log, the reducer and the pending order are in `gameLog.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { downloadTakes, type ChooseSkillStep, type UnstopStep } from '../../../lib/effectSteps';
+import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
+import { downloadTakes, type ChooseSkillStep, type NameCardOf, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { personnelCandidateGroups } from './personnelChoice';
@@ -131,6 +132,26 @@ export function chooseSkillOptions(table: TableState, sourceId: string, step: Ch
   const skills = String(card?.card?.skills ?? '').toLowerCase();
   const exclude = new Set(step.exclude.map((s) => s.toLowerCase()));
   return SKILLS.filter((s) => !exclude.has(s.toLowerCase()) && new RegExp(`\\b${s.toLowerCase()}\\b`).test(skills));
+}
+
+/**
+ * The names a `nameCard` step of the `commandedPersonnel` kind offers (#2024, Roger Korby): the card title of each
+ * personnel the player commands, stopped or not, never the brig, that passes the test and has no species of
+ * `notSpecies`, sorted, each once. A `dilemma` step offers every dilemma title (`nameableDilemmaTitles`) and reads
+ * none here.
+ */
+export function nameCardTitles(table: TableState, of: Extract<NameCardOf, { kind: 'commandedPersonnel' }>): string[] {
+  const not = (of.notSpecies ?? []).map((s) => s.toLowerCase());
+  const titles = personnelCandidateGroups(table)
+    .concat(personnelCandidateGroups(table, true))
+    .flatMap((g) => g.cards.map((c) => c.card))
+    .filter((c) => downloadTakes({ test: of.test }, c.card))
+    .filter((c) => {
+      const species = String(c.card?.species ?? '').toLowerCase();
+      return !not.some((s) => new RegExp(`\\b${s}\\b`).test(species));
+    })
+    .map((c) => rowPrintedCardTitleOf(c.card));
+  return Array.from(new Set(titles.filter(Boolean))).sort((a, b) => a.localeCompare(b));
 }
 
 /**

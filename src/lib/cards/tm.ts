@@ -1,6 +1,6 @@
 // The card definitions of TM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { unstop } from '../effectSteps';
+import { nameCard, unstop } from '../effectSteps';
 import { rowAt, toPlay } from '../modifiers/builders';
 import { commandsCardTitled } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -36,6 +36,33 @@ export const TM: CardDefinition[] = [
           cost: { kind: 'losePoints', count: 5 },
           limit: ONCE_EACH_TURN,
           steps: [unstop(4, 'of your Genetically Enhanced personnel', [{ types: ['personnel'], keywords: ['genetically enhanced'] }])],
+        },
+      },
+    },
+  ]),
+  // "Order  Name a unique personnel you command (except a Hologram). While that personnel is present, their species
+  // becomes Android. This effect lasts until this order is executed again." (#2024) The card data has no dash after
+  // "Order". The order keeps the card title of the named personnel on Korby, shown on the card and in the log, and he
+  // may name himself; the "While …" clause, the species change, is not enforced: it follows the kept affiliation of
+  // #2025.
+  defineCard('Roger Korby A Shadow of His Former Self', [
+    {
+      clause: 'Order  Name a unique personnel you command (except a Hologram).',
+      is: 'action',
+      opens: { order: true },
+      model: {
+        concern: 'order',
+        row: {
+          text: 'Name a unique personnel you command (except a Hologram).',
+          cost: { kind: 'none' },
+          steps: [
+            nameCard({
+              kind: 'commandedPersonnel',
+              test: [{ types: ['personnel'], unique: true }],
+              notSpecies: ['hologram'],
+              text: 'a unique personnel you command (except a Hologram)',
+            }),
+          ],
         },
       },
     },

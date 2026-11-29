@@ -32,6 +32,9 @@
 //   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 // - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
 //   removed from the game (#2013, Borg Nanoprobes).
+// - `nameCard`: a recorded name (#2024): a dilemma title, or the card title of a personnel the player commands that
+//   passes a test, kept on the order's card as its `named` until the card moves or the order is executed again (Data
+//   From the City of Rateg, Roger Korby). What the name does is not enforced yet.
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -281,8 +284,28 @@ export interface RemoveDilemmaStep {
   kind: 'removeDilemma';
 }
 
+/** What a `nameCard` step names (#2024). */
+export type NameCardOf =
+  // Any dilemma title: the bot's in a bot game, every dilemma title of the card data otherwise (`nameableDilemmaTitles`).
+  | { kind: 'dilemma' }
+  // The card title of a personnel the player commands, stopped or not, never the brig, that passes `test` and has no
+  // species of `notSpecies`, lowercased: "a unique personnel you command (except a Hologram)".
+  | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string };
+
+/**
+ * A recorded name (#2024): "Name a dilemma." The player names a card by its card title alone, "When you name a card,
+ * you do so by card title only, not subtitle." (Glossary › naming cards, p. 18), and the name is kept on the order's
+ * card (`CardInstance.named`), as `ChooseSkillStep` keeps its skill: any move of the card clears it, and a second use
+ * replaces it, "This effect lasts until this order is executed again."
+ */
+export interface NameCardStep {
+  kind: 'nameCard';
+  of: NameCardOf;
+}
+
 export type EffectStep =
   | ChooseSkillStep
+  | NameCardStep
   | FromDiscardToDeckStep
   | DestroyEventStep
   | RemoveDilemmaStep
@@ -337,6 +360,7 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
+export const nameCard = (of: NameCardOf): NameCardStep => ({ kind: 'nameCard', of });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });

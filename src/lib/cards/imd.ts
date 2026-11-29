@@ -1,5 +1,6 @@
 // The card definitions of IMD, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { nameCard } from '../effectSteps';
 import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasKeyword, hasSkill, isPersonnel, printedOf } from '../modifiers/words';
@@ -86,4 +87,16 @@ export const IMD: CardDefinition[] = [
   defineCard('Defiant Mirror Warship', [mustCommand('ship', 3, '[AU]')]),
   defineCard("I.S.S. Avenger Admiral's Ship", [mustCommand('ship', 3, '[AU]')]),
   defineCard('Watch Dog', [mustCommand('event', 3, '[AU][SF]')]),
+  // "Order - Name a dilemma. While this personnel is facing that dilemma, he cannot be killed or stopped. This effect
+  // lasts until this order is executed again." (#2024) The order keeps the dilemma title on Data, shown on the card
+  // and in the log; the "While …" clause, his protection while he faces that dilemma, is not enforced: it waits for
+  // the facing-a-dilemma windows of #2004.
+  defineCard('Data From the City of Rateg', [
+    {
+      clause: 'Order - Name a dilemma.',
+      is: 'action',
+      opens: { order: true },
+      model: { concern: 'order', row: { text: 'Name a dilemma.', cost: { kind: 'none' }, steps: [nameCard({ kind: 'dilemma' })] } },
+    },
+  ]),
 ];

@@ -327,6 +327,9 @@ export const PRACTICE_UNIQUE_HAND = [
 // Soldier and Treyam Militia Soldier, then Aaron Conor Born Leader, a Genetically Enhanced personnel, end that crew,
 // and They're Still Coming Through! ends the core. The score starts at 0, so neither order is offered until the score
 // control raises it; stop the personnel by selection to give the orders candidates.
+// For the orders that name a card (#2024), Data From the City of Rateg, who names a dilemma, and Roger Korby A Shadow
+// of His Former Self, who names a unique personnel of the player's (not a Hologram), end that crew: the name shows on
+// the card in the crew's card list panel.
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOptimism
 1\tRule of Acquisition #6
@@ -345,7 +348,9 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tKulan Militia Soldier
 1\tTreyam Militia Soldier
 1\tAaron Conor Born Leader
-1\tThey're Still Coming Through!`;
+1\tThey're Still Coming Through!
+1\tData From the City of Rateg
+1\tRoger Korby A Shadow of His Former Self`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
@@ -364,6 +369,8 @@ export const PRACTICE_ORDERS_CREW = [
   'Kulan Militia Soldier',
   'Treyam Militia Soldier',
   'Aaron Conor Born Leader',
+  'Data From the City of Rateg',
+  'Roger Korby A Shadow of His Former Self',
 ];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 export const PRACTICE_ORDERS_HAND = ['Galor'];

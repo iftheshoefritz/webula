@@ -249,7 +249,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, removableDilemmasOf, unstopCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, removableDilemmasOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2529,7 +2529,8 @@ function PracticeDrawContent() {
   // After "Go to orders" the core cards, and Damar, Seven, Borg Nanoprobes and Three of Nine in the crew panel, show
   // the "Order" badge. For #2020, Furel Resistance Scout, two Bajoran Resistance personnel and a Genetically Enhanced
   // one end the crew, and They're Still Coming Through! the core: their orders lose 5 points, so they show no "Order"
-  // badge until the score is above 0.
+  // badge until the score is above 0. For #2024, Data From the City of Rateg and Roger Korby end the crew; their orders
+  // name a card, which shows "Named: …" on the card in the crew panel.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3095,6 +3096,11 @@ function PracticeDrawContent() {
         const card = chooseSkillCardOf(table, sourceId);
         return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step), onChoose: (skill) => send({ skill }) };
       }
+      case 'nameCard':
+        // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands.
+        return step.of.kind === 'dilemma'
+          ? { step: 'nameCard', what: 'a dilemma', titles: nameableDilemmaTitles(table, data), onName: (name) => send({ name }) }
+          : { step: 'nameCard', what: step.of.text, titles: nameCardTitles(table, step.of), onName: (name) => send({ name }) };
       case 'fromDiscardToDeck':
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
         return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
@@ -4242,6 +4248,8 @@ function PracticeDrawContent() {
   const namedCards: NamedCards = {
     ids: new Set(missions.flatMap((m) => (m.mission?.placedOn ?? []).filter((c) => isRoadblock(c.card)).map((c) => c.id))),
     onName: setRoadblockNamingId,
+    // Issue #2024: the name an order's `nameCard` step keeps on its card, shown on the card.
+    shown: new Set(orderCardsOf(table).filter((o) => o.instance.named && o.model.steps.some((st) => st.kind === 'nameCard')).map((o) => o.instance.id)),
   };
   const tableCardUses = new Map<string, TableCardUse>();
   if (turnCountersOn && table.segment === 'playAndDraw') {

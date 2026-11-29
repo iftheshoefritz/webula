@@ -77,6 +77,8 @@ export type ResolveStep =
   | { step: 'fromDiscard'; max: number; cards: CardInstance[]; onTake: (ids: string[]) => void }
   // A recorded choice (#1837, Renewal Scroll): one of the `skills` of the `card` the order placed on its card.
   | { step: 'chooseSkill'; card?: CardInstance; skills: string[]; onChoose: (skill: string) => void }
+  // A recorded name (#2024): one of the `titles`, "a dilemma" or "a unique personnel you command (except a Hologram)".
+  | { step: 'nameCard'; what: string; titles: string[]; onName: (title: string) => void }
   // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.
   | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
   // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
@@ -780,6 +782,63 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
   );
 }
 
+// A recorded name (#2024, Data From the City of Rateg, Roger Korby): the titles as a list, searched when there are
+// more than `NAME_SEARCH_FROM`, at most `NAMES_SHOWN` at a time; a tap picks one (another tap moves the pick), and the
+// button records it on the order's card. With no title to name it says so, and Skip or Done ends the order.
+const NAME_SEARCH_FROM = 8;
+const NAMES_SHOWN = 50;
+
+function NameCardStep({ step }: { step: Extract<ResolveStep, { step: 'nameCard' }> }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const chosen = picked && step.titles.includes(picked) ? picked : null;
+  const q = query.trim().toLowerCase();
+  const matches = q ? step.titles.filter((t) => t.toLowerCase().includes(q)) : step.titles;
+  return (
+    <div data-testid="resolve-step-name-card" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">{step.titles.length ? `Name ${step.what}` : `There is no card to name: ${step.what}.`}</p>
+      {step.titles.length > NAME_SEARCH_FROM && (
+        <input
+          type="search"
+          data-testid="resolve-name-search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search"
+          aria-label={`Search: ${step.what}`}
+          className="min-h-11 rounded border border-white/10 bg-bg-primary px-2 text-sm text-text-primary"
+        />
+      )}
+      <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">
+        {matches.slice(0, NAMES_SHOWN).map((title) => (
+          <button
+            key={title}
+            type="button"
+            data-testid="resolve-name"
+            data-name={title}
+            aria-pressed={chosen === title}
+            className={`rounded-full border px-2 py-0.5 text-xs ${chosen === title ? 'border-accent bg-accent text-white' : 'border-bg-raised text-text-primary'}`}
+            onClick={() => setPicked(title)}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+      {matches.length > NAMES_SHOWN && <p className="text-xs text-text-secondary">{matches.length - NAMES_SHOWN} more: narrow the search.</p>}
+      {step.titles.length > 0 && (
+        <button
+          type="button"
+          data-testid="resolve-name-card"
+          className="btn-primary w-full whitespace-nowrap text-sm"
+          disabled={!chosen}
+          onClick={() => chosen && step.onName(chosen)}
+        >
+          {chosen ? `Name ${chosen}` : 'Name a card'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 // "Destroy an event." (#2014): the events in play as a row, a tap picks one (another tap moves the pick), and the
 // button destroys it. With no event in play it says so, and Done uses the order with no effect.
 function DestroyEventStep({ step }: { step: Extract<ResolveStep, { step: 'destroyEvent' }> }) {
@@ -1151,6 +1210,8 @@ export function ResolvingPanel({
               <FromDiscardStep key={`from-discard-${instance.id}`} step={step} />
             ) : step.step === 'chooseSkill' ? (
               <ChooseSkillStep key={`choose-skill-${instance.id}`} step={step} />
+            ) : step.step === 'nameCard' ? (
+              <NameCardStep key={`name-card-${instance.id}`} step={step} />
             ) : step.step === 'destroyEvent' ? (
               <DestroyEventStep key={`destroy-event-${instance.id}`} step={step} />
             ) : step.step === 'removeDilemma' ? (
