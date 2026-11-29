@@ -7,7 +7,7 @@ import { Bar, Line } from 'react-chartjs-2';
 import {
   BarController, BarElement, Chart, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip,
 } from 'chart.js';
-import { DEFAULT_CYCLE_TIME_PERIOD, formatDuration } from '../lib/stats';
+import { CYCLE_TIME_CAP_SECONDS, DEFAULT_CYCLE_TIME_PERIOD, formatDuration } from '../lib/stats';
 import type { CycleTimeHistogram, StatsSummary } from '../lib/stats';
 import { STATS_FIXTURE, statsFixtureAllowed } from '../lib/statsFixture';
 
@@ -32,11 +32,14 @@ const date = (iso: string | null) => (iso ? iso.slice(0, 10) : '–');
  * room for, with no sign that it did. A hidden series is kept by its label, which stays stable when
  * the data changes.
  */
-function LineChart({ labels, series, yTitle, minutes, legendTestId }: {
+function LineChart({ labels, series, yTitle, unitSeconds, countLabel, legendTestId }: {
   labels: string[];
-  series: { label: string; data: (number | null)[] }[];
+  /** `counts`, with `countLabel`, adds the count behind each point to its tooltip. */
+  series: { label: string; data: (number | null)[]; counts?: number[] }[];
   yTitle: string;
-  minutes?: boolean;
+  /** The seconds in one unit of y, for a tooltip that reads as a duration. */
+  unitSeconds?: number;
+  countLabel?: string;
   legendTestId: string;
 }) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
@@ -71,8 +74,16 @@ function LineChart({ labels, series, yTitle, minutes, legendTestId }: {
             },
             plugins: {
               legend: { display: false },
-              tooltip: minutes
-                ? { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${formatDuration((ctx.parsed.y ?? 0) * 60)}` } }
+              tooltip: unitSeconds
+                ? {
+                    callbacks: {
+                      label: (ctx) => {
+                        const n = series[ctx.datasetIndex]?.counts?.[ctx.dataIndex];
+                        const count = n === undefined || !countLabel ? '' : ` (${n} ${countLabel})`;
+                        return `${ctx.dataset.label}: ${formatDuration((ctx.parsed.y ?? 0) * unitSeconds)}${count}`;
+                      },
+                    },
+                  }
                 : {},
             },
           }}
@@ -175,6 +186,44 @@ function Section({ title, children, testId }: { title: string; children: React.R
   );
 }
 
+/**
+ * The median completion time, first label to close, of the issues closed in each ISO week (#2065).
+ * An issue above `CYCLE_TIME_CAP_SECONDS` is an outlier, left out until "Show outliers" is ticked.
+ */
+function WeeklyCompletionChart({ completion }: { completion: StatsSummary['weeklyCompletion'] }) {
+  const [showOutliers, setShowOutliers] = useState(false);
+  const shown = showOutliers ? completion.withOutliers : completion.withoutOutliers;
+  return (
+    <>
+      <label className="mb-2 flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={showOutliers}
+          onChange={(e) => setShowOutliers(e.target.checked)}
+          data-testid="stats-weekly-completion-outliers"
+        />
+        Show outliers
+      </label>
+      <LineChart
+        labels={completion.weeks}
+        series={[{
+          label: 'Median completion time',
+          data: shown.medianSeconds.map((v) => (v === null ? null : Math.round(v / 360) / 10)),
+          counts: shown.counts,
+        }]}
+        yTitle="hours"
+        unitSeconds={3600}
+        countLabel="issues"
+        legendTestId="stats-weekly-completion-legend"
+      />
+      <p className="mt-2 text-xs text-gray-400">
+        Completed issues, from the first label to the close, by the week of the close. An outlier takes more
+        than {CYCLE_TIME_CAP_SECONDS / 86400} days. A week with no issue is a gap.
+      </p>
+    </>
+  );
+}
+
 export function StatsView({ stats }: { stats: StatsSummary }) {
   const showCancelled = stats.workflows.some((w) => w.cancelled > 0);
   const showOther = stats.workflows.some((w) => w.other > 0);
@@ -262,7 +311,7 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
             data: s.medianSeconds.map((v) => (v === null ? null : Math.round(v / 6) / 10)),
           }))}
           yTitle="minutes"
-          minutes
+          unitSeconds={60}
           legendTestId="stats-weekly-legend"
         />
       </Section>
@@ -300,6 +349,10 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
 
       <Section title="Cycle time of completed issues" testId="stats-cycle-time">
         <CycleTimeChart cycleTime={stats.cycleTime} />
+      </Section>
+
+      <Section title="Median completion time by week" testId="stats-weekly-completion">
+        <WeeklyCompletionChart completion={stats.weeklyCompletion} />
       </Section>
 
       <Section title="Slowest issues, first label to close" testId="stats-slowest-issues">
