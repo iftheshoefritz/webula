@@ -1,0 +1,55 @@
+// The helpers of the "When … is about to be stopped or killed by a dilemma" prevents (#2082, part A1 of #2008): a
+// row that waits for the `aboutTo` event of a dilemma's pending action (#2076) at step `'dilemma.action'`, and whose use
+// records the action as prevented (`RevealSnapshot.preventedActions`). The rows are in the card definitions
+// (`src/lib/cards/`).
+//
+// "You cannot use the game text, attributes, icons, or any other characteristic of any of your personnel or ships
+// that are stopped." (Glossary › stopped, p. 20) So no row here listens while its card is stopped.
+
+import type { DownloadTest } from '../../effectSteps';
+import { personnel, type TableView, type ViewTableCard } from '../../tableView';
+import { triggered } from '../../cards/actionAbilities';
+import type { AbilityInput } from '../../cards/model';
+import { triggerRow, type AboutToOp, type GameEventOf, type TriggerContext, type TriggerExtra, type TriggerSource } from '../model';
+
+/** The unstopped personnel `id` on the table, or null when it is stopped or not on the table. */
+export const unstoppedPersonnel = (view: TableView, id: string | undefined): ViewTableCard | null =>
+  id === undefined ? null : (personnel(view, { unstopped: true }).find((p) => p.id === id) ?? null);
+
+/**
+ * Whether the personnel `id` is present with the source card: both unstopped, in one away team or one crew at one
+ * mission. The Glossary has no entry "present"; the project reads it as `docs/ubiquitous-language.md` › "present with"
+ * does, "a stopped personnel is not present". A dilemma acts on the attempting group, so a personnel of its action
+ * present with the source puts the source in that group too.
+ */
+export function presentWithSource(view: TableView, source: TriggerContext['source'], id: string | undefined): boolean {
+  const self = unstoppedPersonnel(view, source?.id);
+  const other = unstoppedPersonnel(view, id);
+  return !!self && !!other && self.missionIndex === other.missionIndex && self.shipId === other.shipId;
+}
+
+/**
+ * "When … is about to be <op> by a dilemma, you may discard <test> from hand to prevent that.": the prevent row of
+ * `text`, from `source`, on a pending action of a dilemma of one of `ops` that `where` passes, with no steps of its own.
+ */
+export const preventAboutTo = (
+  text: string,
+  source: TriggerSource,
+  ops: readonly AboutToOp[],
+  where: (event: GameEventOf<'aboutTo'>, context: TriggerContext) => boolean,
+  discard: DownloadTest[],
+  extra: TriggerExtra & { self?: true } = {}
+): AbilityInput => {
+  const { self, ...rest } = extra;
+  return triggered(
+    { when: 'dilemma.action' },
+    triggerRow(
+      text,
+      source,
+      { kind: 'aboutTo', byDilemma: true, ...(self ? { self } : {}), where: (event, context) => ops.includes(event.op) && where(event, context) },
+      [],
+      { may: true, useCost: { kind: 'discardFromHand', count: 1, test: discard }, ...rest }
+    ),
+    'prevent'
+  );
+};

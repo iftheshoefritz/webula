@@ -30,6 +30,8 @@ const CHIP_ORDER: Partial<Record<GameEventKind, readonly string[]>> = {
   killed: ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer'],
   dilemmaRevealed: ["Let's Try That Again, Shall We?", 'Dessert Disaster'],
   turnEnding: ['Storil Courageous Captain', 'Worf Honorable Explorer', "Ikat'ika Honorable Warrior"],
+  // A "this personnel" prevent before one of any personnel present (#2082); the response window puts a prevent first.
+  aboutTo: ['Relam', 'Revised Chakotay Imposturous First Officer'],
 };
 
 const rankOf = (list: readonly string[], item: string): number => (list.includes(item) ? list.indexOf(item) : list.length);

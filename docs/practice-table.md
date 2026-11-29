@@ -182,7 +182,10 @@ The trigger rows and the attempt abilities are all in the definitions too (#1999
 `cards/actionAbilities.ts` wrap one row; the files of `src/lib/triggers/titles/` hold the helpers of a
 family (`scoreOnCompletion`, `drawOnPlay`, `killedAtEndOfTurn`). An attempt ability opens
 `{ while: 'selfAttempting' }` or `{ while: 'personnelFacing' }`, and the delayed kill it sets up is a
-trigger row beside it in the card's definition.
+trigger row beside it in the card's definition. A "prevent" response passes `'prevent'` to `triggered`;
+`preventAboutTo` (`src/lib/triggers/titles/aboutTo.ts`, #2082) builds an "about to be stopped or killed by a
+dilemma" prevent with a `discardFromHand` use cost whose `test` filters the hand, and `preventsOne` makes it
+prevent the action for the one personnel the use names (`useTrigger`'s `subject`), not the whole action.
 
 The "when you play" rows, the events' resolve rows and the orders are all in the definitions too (#1998):
 `PLAY_MODELS`, `RESOLVE_MODELS` and `ORDER_MODELS` are their indexes. `whenPlayed(clause, row)`,

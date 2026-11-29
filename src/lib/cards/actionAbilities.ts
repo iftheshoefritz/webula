@@ -4,17 +4,19 @@
 import type { AttemptAbility, AttemptAbilityWindow } from '../attemptAbilities';
 import type { AmountQuantity } from '../modifiers/model';
 import type { TriggerRow } from '../triggers/model';
-import type { AbilityInput, Opener } from './model';
+import type { AbilityInput, Opener, ResponseKind } from './model';
 
 /**
- * The trigger `row`, of the clause its text quotes, opened by `opens`. A `when` is a response of no special type,
- * mandatory when the row has no "may"; its limit is the row's.
+ * The trigger `row`, of the clause its text quotes, opened by `opens`. A `when` is a response of the type `response`,
+ * none by default, mandatory when the row has no "may"; its limit is the row's. A "prevent" response (#2082) is
+ * `'prevent'`: "There are two special types of response actions, cost modifiers and "prevent" response actions"
+ * (Glossary › actions › Response actions, p. 15).
  */
-export const triggered = (opens: Opener, row: Omit<TriggerRow, 'title'>): AbilityInput => ({
+export const triggered = (opens: Opener, row: Omit<TriggerRow, 'title'>, response: Exclude<ResponseKind, 'costModifier'> = 'other'): AbilityInput => ({
   clause: row.text,
   is: 'action',
   opens,
-  ...('when' in opens ? { response: 'other' as const, ...(row.may ? {} : { mandatory: true }) } : {}),
+  ...('when' in opens ? { response, ...(row.may ? {} : { mandatory: true }) } : {}),
   ...(row.limit ? { limit: row.limit } : {}),
   model: { concern: 'trigger', row },
 });

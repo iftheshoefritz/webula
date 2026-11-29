@@ -8,7 +8,7 @@
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
 import type { TimingEvent } from '../cards/model';
-import type { EffectStep } from '../effectSteps';
+import type { DownloadTest, EffectStep } from '../effectSteps';
 import type { CostTurnPlay } from '../costModels/model';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission } from '../tableView';
 import type { UseLimit } from '../useLimit';
@@ -173,11 +173,15 @@ export interface TriggerEvent<K extends GameEventKind = GameEventKind> {
   where?: (event: GameEventOf<K>, context: TriggerContext) => boolean;
 }
 
-/** What using the trigger costs: destroy or discard the source, discard N cards from hand, or stop the source. */
+/**
+ * What using the trigger costs: destroy or discard the source, discard N cards from hand, or stop the source. A discard
+ * with a `test` takes only a card of the hand that passes it (`discardableFromHand`, #2082): Relam's "discard an event
+ * from hand", Revised Chakotay's "discard a card titled {Chakotay} or Revised Chakotay from hand".
+ */
 export type TriggerUseCost =
   | { kind: 'destroySelf' }
   | { kind: 'discardSelf' }
-  | { kind: 'discardFromHand'; count: number }
+  | { kind: 'discardFromHand'; count: number; test?: DownloadTest[] }
   | { kind: 'stopSelf' }
   // The source is killed: to the discard pile (#1835).
   | { kind: 'killSelf' };
@@ -232,11 +236,18 @@ export interface TriggerRow {
    * use: the row is then offered at the `turnStarted` event of the next turn instead.
    */
   afterAbility?: number;
+  /**
+   * A prevent of an "about to" action for one of its personnel (#2082), the one the use names
+   * (`useTrigger`'s `subject`), among those that pass the row's filter alone (`event.where` on the event narrowed to
+   * that card): Revised Chakotay's "When one of your personnel present is about to be stopped … to prevent that".
+   * Absent, a `self` row prevents the action for its own card and any other row prevents it whole.
+   */
+  preventsOne?: true;
   steps: TriggerStep[];
 }
 
 /** The fields of a row beside the four that `trigger` takes in turn. */
-export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit'>>;
+export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne'>>;
 
 /** A row with no title, which `defineCard` stamps: it waits for `event` of `kind` while its card is in `source`. */
 export function triggerRow<K extends GameEventKind>(
