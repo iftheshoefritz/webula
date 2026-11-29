@@ -87,7 +87,18 @@ export type ResolveStep =
   // The cost of an order (#1866), before the order is used: `count` of the `cards` it may take, "Discard a [Car]
   // ship from hand", and a button, `action` ("Discard"), that pays it and uses the order. With `upTo` (#2020, the
   // `unstop` step of an order), from 0 to `count` of them: "Unstop up to two stopped Bajoran Resistance personnel".
-  | { step: 'orderCost'; task: string; action: string; count: number; cards: CardInstance[]; upTo?: true; onPay: (ids: string[]) => void }
+  // A part with options (#2016) adds `options`, the options the hand can pay, as chips: `count` and `cards` are then
+  // those of the chosen one.
+  | {
+      step: 'orderCost';
+      task: string;
+      action: string;
+      count: number;
+      cards: CardInstance[];
+      upTo?: true;
+      options?: { text: string; chosen: boolean; onChoose: () => void }[];
+      onPay: (ids: string[]) => void;
+    }
   // The examine of the top of the draw deck of a played card (#1809): the `examined` cards, of which the player
   // takes from `min` to `max` that pass `takes`, and orders the rest for the bottom of the draw deck.
   | {
@@ -672,7 +683,8 @@ function DiscardFromHandStep({ step }: { step: Extract<ResolveStep, { step: 'dis
 
 // The cost of an order (#1866): the cards it may take as a row, a tap picks a card up to `count`, and the button
 // pays the cost once exactly `count` are picked. With too few cards the cost cannot be paid: Cancel ends it. With
-// `upTo` the button takes any pick from none to `count` (#2020).
+// `upTo` the button takes any pick from none to `count` (#2020). A part with options (#2016) shows a chip per option
+// the hand can pay, and none to choose when it can pay none.
 function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost' }> }) {
   const [order, setOrder] = useState<string[]>([]);
   const shown = new Set(step.cards.map((c) => c.id));
@@ -681,7 +693,25 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
     setOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => shown.has(i)).length < step.count ? [...ids, id] : ids));
   return (
     <div data-testid="resolve-step-order-cost" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">{(step.upTo ? step.cards.length === 0 : step.cards.length < step.count) ? `${step.task}: none to choose.` : step.task}</p>
+      <p className="text-sm text-text-primary">
+        {(step.options ? step.options.length === 0 : step.upTo ? step.cards.length === 0 : step.cards.length < step.count) ? `${step.task}: none to choose.` : step.task}
+      </p>
+      {step.options && step.options.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {step.options.map((o) => (
+            <button
+              key={o.text}
+              type="button"
+              data-testid="resolve-cost-option"
+              aria-pressed={o.chosen}
+              className={`rounded-full border px-2 py-0.5 text-xs ${o.chosen ? 'border-accent bg-accent text-white' : 'border-bg-raised text-text-primary'}`}
+              onClick={o.onChoose}
+            >
+              {o.text}
+            </button>
+          ))}
+        </div>
+      )}
       <div data-testid="resolve-order-cost-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.cards.map((c) => (
           <HandOption
@@ -699,7 +729,7 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
         type="button"
         data-testid="resolve-order-cost"
         className="btn-primary w-full whitespace-nowrap text-sm"
-        disabled={step.upTo ? picked.length > step.count : picked.length !== step.count}
+        disabled={step.upTo ? picked.length > step.count : step.count < 1 || picked.length !== step.count}
         onClick={() => step.onPay(picked)}
       >
         {step.upTo ? `${step.action} ${picked.length}` : step.action}
