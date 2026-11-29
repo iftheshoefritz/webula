@@ -49,6 +49,7 @@ const old = recorded as { play: Shape[]; resolve: Shape[]; order: Shape[] };
 const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Krim Thoughtful Tactician 0': '#2026',
   'Joachim Sensible Challenger 0': '#2026',
+  'Mitena Haro Planted Observer 0': '#2025',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 

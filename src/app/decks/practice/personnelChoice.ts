@@ -6,6 +6,7 @@
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { differentAffiliations } from '../../../lib/costModels/model';
+import { affiliationOf as keptAffiliationOf, inPlayRowOf } from './keptAffiliation';
 import type { CardInstance, TableState } from './tableReducer';
 
 export interface PersonnelCandidate {
@@ -28,7 +29,7 @@ export interface PersonnelCandidateGroup {
 const candidatesOf = (cards: CardInstance[], stopped = false): PersonnelCandidate[] =>
   cards.flatMap((c) =>
     c.card?.type === 'personnel' && !!c.stopped === stopped
-      ? [{ id: c.id, name: cardDisplayName(c.card), affiliation: String(c.card.affiliation ?? '').trim(), card: c }]
+      ? [{ id: c.id, name: cardDisplayName(c.card), affiliation: String(inPlayRowOf(c).affiliation ?? '').trim(), card: c }]
       : []
   );
 
@@ -93,23 +94,21 @@ export function personnelChoiceSummary(chosen: PersonnelCandidate[]): string {
   return `${chosen.length} personnel, ${n} ${n === 1 ? 'affiliation' : 'affiliations'}: +${n}`;
 }
 
-// Whether `card` is a personnel of `affiliation` (lowercased), by inclusion, so a card of several
-// affiliations counts for each.
-const personnelOf = (card: CardInstance['card'] | undefined, affiliation: string): boolean =>
-  card?.type === 'personnel' && String(card.affiliation ?? '').toLowerCase().includes(affiliation);
+// Whether `c` is a personnel of `affiliation` (lowercased), by inclusion, so a card of several affiliations counts
+// for each. A card in play reads its kept affiliation (#2025).
+const personnelOf = (c: CardInstance, affiliation: string): boolean =>
+  c.card?.type === 'personnel' && keptAffiliationOf(c).includes(affiliation);
 
 export interface ExchangeCandidates {
   hand: CardInstance[];
   groups: PersonnelCandidateGroup[];
 }
 
-// The one affiliation of a personnel, lowercased, or '' (#1826).
-const affiliationOf = (card: CardInstance['card'] | undefined): string => String(card?.affiliation ?? '').trim().toLowerCase();
 
 // Whether the personnel `hand` of the hand may take the place of `onTable` (#1826): with a fixed `affiliation`
 // any two of its candidates; with none, two personnel of the same affiliation (The Crossing).
 export const exchangeMatches = (hand: CardInstance, onTable: CardInstance, affiliation?: string): boolean =>
-  affiliation !== undefined || (affiliationOf(hand.card) !== '' && affiliationOf(hand.card) === affiliationOf(onTable.card));
+  affiliation !== undefined || (keptAffiliationOf(hand) !== '' && keptAffiliationOf(hand) === keptAffiliationOf(onTable));
 
 // The two sides of an exchange: for Vidiian Organ Bank (#1765) the personnel of `affiliation` in the hand, and
 // those the player commands, unstopped (a stopped personnel cannot be replaced), never the brig, by place. With
@@ -118,9 +117,9 @@ export const exchangeMatches = (hand: CardInstance, onTable: CardInstance, affil
 export function exchangeCandidatesOf(table: TableState, affiliation?: string): ExchangeCandidates {
   if (affiliation !== undefined) {
     return {
-      hand: table.hand.filter((c) => personnelOf(c.card, affiliation)),
+      hand: table.hand.filter((c) => personnelOf(c, affiliation)),
       groups: personnelCandidateGroups(table)
-        .map((g) => ({ ...g, cards: g.cards.filter((c) => personnelOf(c.card.card, affiliation)) }))
+        .map((g) => ({ ...g, cards: g.cards.filter((c) => personnelOf(c.card, affiliation)) }))
         .filter((g) => g.cards.length > 0),
     };
   }

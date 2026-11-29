@@ -254,7 +254,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, shipAboardOf, unstopCandidates } from './orders';
+import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, shipAboardOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -3113,6 +3113,17 @@ function PracticeDrawContent() {
         if (!sourceId) return undefined;
         const card = chooseSkillCardOf(table, sourceId);
         return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step), onChoose: (skill) => send({ skill }) };
+      }
+      case 'chooseAffiliation': {
+        // Mitena Haro Planted Observer (#2025): the affiliations of which the player commands three personnel.
+        if (!sourceId) return undefined;
+        const current = findInstanceAnywhere(table, sourceId)?.instance.keptAffiliation;
+        return {
+          step: 'chooseAffiliation',
+          affiliations: chooseAffiliationOptions(table, step),
+          ...(current ? { current } : {}),
+          onChoose: (affiliation) => send(affiliation ? { affiliation } : {}),
+        };
       }
       case 'chooseOne':
         // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.

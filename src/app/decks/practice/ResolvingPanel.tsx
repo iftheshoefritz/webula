@@ -16,6 +16,7 @@
 // The backdrop and the panel sit below the charge chip (`LAYER_RESOLVING_PANEL`), so the chip of the
 // play and its choices stay reachable, and below the game menu splash, which covers them.
 
+import { affiliationLabel } from './keptAffiliation';
 import React, { useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
@@ -77,6 +78,8 @@ export type ResolveStep =
   | { step: 'fromDiscard'; max: number; cards: CardInstance[]; onTake: (ids: string[]) => void }
   // A recorded choice (#1837, Renewal Scroll): one of the `skills` of the `card` the order placed on its card.
   | { step: 'chooseSkill'; card?: CardInstance; skills: string[]; onChoose: (skill: string) => void }
+  // A kept change of affiliation (#2025): the affiliations offered, lowercased, and the one the card is now, if any.
+  | { step: 'chooseAffiliation'; affiliations: string[]; current?: string; onChoose: (affiliation?: string) => void }
   // "choose one: …" (#2018): one of the `options`, by its place, "draw three cards".
   | { step: 'chooseOne'; options: string[]; onChoose: (option: number) => void }
   // A Damage card removed from a ship (#2019): one of the `cards` on the `ship` the order's card is aboard. With
@@ -869,6 +872,48 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
   );
 }
 
+// A kept change of affiliation (#2025, Mitena Haro Planted Observer): each affiliation of which the player commands
+// three unstopped personnel; a tap picks one and the button records it. With none, the button ends the earlier
+// effect, since executing the order again does.
+function ChooseAffiliationStep({ step }: { step: Extract<ResolveStep, { step: 'chooseAffiliation' }> }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = picked && step.affiliations.includes(picked) ? picked : null;
+  const none = step.affiliations.length === 0;
+  return (
+    <div data-testid="resolve-step-choose-affiliation" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        {none
+          ? `You command no three personnel of one affiliation${step.current ? `: the card is no longer ${affiliationLabel(step.current)}` : ''}.`
+          : 'Choose an affiliation of which you command three personnel'}
+      </p>
+      <div className="flex flex-wrap gap-1">
+        {step.affiliations.map((affiliation) => (
+          <button
+            key={affiliation}
+            type="button"
+            data-testid="resolve-affiliation"
+            data-affiliation={affiliation}
+            aria-pressed={chosen === affiliation}
+            className={`rounded-full border px-2 py-0.5 text-xs ${chosen === affiliation ? 'border-accent bg-accent text-white' : 'border-bg-raised text-text-primary'}`}
+            onClick={() => setPicked(affiliation)}
+          >
+            {affiliationLabel(affiliation)}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        data-testid="resolve-choose-affiliation"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        disabled={!none && !chosen}
+        onClick={() => (none ? step.onChoose() : chosen && step.onChoose(chosen))}
+      >
+        {none ? 'Done' : chosen ? `Become ${affiliationLabel(chosen)}` : 'Choose an affiliation'}
+      </button>
+    </div>
+  );
+}
+
 // "choose one: …" (#2018): one button for each option, and a tap on one picks it and runs on to its steps.
 function ChooseOneStep({ step }: { step: Extract<ResolveStep, { step: 'chooseOne' }> }) {
   return (
@@ -1483,6 +1528,8 @@ export function ResolvingPanel({
               <FromDiscardStep key={`from-discard-${instance.id}`} step={step} />
             ) : step.step === 'chooseSkill' ? (
               <ChooseSkillStep key={`choose-skill-${instance.id}`} step={step} />
+            ) : step.step === 'chooseAffiliation' ? (
+              <ChooseAffiliationStep key={`choose-affiliation-${instance.id}`} step={step} />
             ) : step.step === 'chooseOne' ? (
               <ChooseOneStep step={step} />
             ) : step.step === 'removeDamage' ? (

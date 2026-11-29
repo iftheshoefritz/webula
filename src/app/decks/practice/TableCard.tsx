@@ -33,6 +33,7 @@ import PersonnelOverlay, { ShipOverlay, ShipRangeLeftBox, WholeCardAttributeBoxe
 import { useRangeUsed } from './RangeUsedContext';
 import type { RangeLeft } from './shipRange';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
+import { affiliationLabel, inPlayRowOf } from './keptAffiliation';
 
 export const TABLE_CARD_WIDTH = 72; // px
 // px, crops the card image down to roughly its art box. At this width the full card image is
@@ -71,6 +72,23 @@ export function RemovedFromGameLabel() {
       className="absolute inset-x-0 top-1/2 -translate-y-1/2 pointer-events-none bg-black/75 text-white text-[10px] font-bold uppercase leading-tight text-center px-0.5 py-0.5"
     >
       Removed from game
+    </span>
+  );
+}
+
+// The affiliation a card became (#2025), Mitena Haro Planted Observer's order, at the top right of the card in both crop
+// modes, so the card shows it whatever its printed affiliation. It takes no pointer events, as the label above.
+export function KeptAffiliationLabel({ affiliation }: { affiliation?: string }) {
+  if (!affiliation) return null;
+  const label = affiliationLabel(affiliation);
+  return (
+    <span
+      data-testid="kept-affiliation"
+      data-affiliation={affiliation}
+      title={`Now ${label}`}
+      className="absolute top-1 right-1 z-10 max-w-[70%] truncate pointer-events-none rounded-full border border-sky-200 bg-sky-600 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white shadow-md"
+    >
+      {label}
     </span>
   );
 }
@@ -272,7 +290,7 @@ export function TableCardImage({
             rounded corners. */}
         {!uncropped && !isFaceDown && hasPersonnelOverlay(card) && (
           <PersonnelOverlay
-            card={card}
+            card={inPlayRowOf(instance)}
             width={width}
             cropHeight={height}
             border={cardBorderWidth(width)}
@@ -300,6 +318,7 @@ export function TableCardImage({
           <WholeCardAttributeBoxes card={card} imageSrc={faceUpImageSrc(instance)} width={width} height={height} onTable={onTable} />
         )}
         {instance.removedFromGame && <RemovedFromGameLabel />}
+        {!isFaceDown && <KeptAffiliationLabel affiliation={instance.keptAffiliation} />}
       </div>
     </div>
   );

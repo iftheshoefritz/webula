@@ -51,7 +51,8 @@ import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
+import { affiliationLabel, inPlayRowOf } from './keptAffiliation';
+import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -148,7 +149,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -183,6 +184,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
     // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card.
     | { step: 'choose'; skill: string }
+    // A kept change of affiliation (#2025, Mitena Haro): the order's card and the affiliation it became, lowercased;
+    // with no `affiliation`, no affiliation qualified and the card is its printed affiliation again.
+    | { step: 'affiliation'; card: string; affiliation?: string }
     // A Damage card removed from a ship (#2019): the card, the ship, and where it went, the discard pile or (a
     // dilemma) the bottom of the dilemma pile. With no card, the step had no effect: no Damage card on `ship`, or,
     // with no `ship` either, the order's card was not aboard a ship.
@@ -2758,6 +2762,8 @@ export interface EffectStepInput {
   ruleWarnings?: RuleWarning[];
   /** The skill a `chooseSkill` step records (#1837). */
   skill?: string;
+  /** The affiliation a `chooseAffiliation` step picks (#2025), lowercased; absent when none qualifies. */
+  affiliation?: string;
   /** The mission slot a `placeShip` step puts the ship at (#2021); absent for a step with no effect. */
   missionIndex?: number;
   /** The card title a `nameCard` step records (#2024). */
@@ -2816,6 +2822,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
       ? 'bottom'
       : step.kind === 'chooseSkill'
         ? 'choose'
+        : step.kind === 'chooseAffiliation'
+          ? 'affiliation'
         : step.kind === 'nameCard'
           ? 'name'
         : step.kind === 'fromDiscardToDeck'
@@ -3021,6 +3029,18 @@ function runStage(
       if (!chooseSkillOptions(table, subject.pending.id, step).includes(input.skill)) return null;
       table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named: input.skill });
       record = { step: 'choose', skill: input.skill };
+      continue;
+    }
+    if (step.kind === 'chooseAffiliation') {
+      // Mitena Haro Planted Observer (#2025): an affiliation of `chooseAffiliationOptions`, kept on the order's card. With
+      // none to pick the step takes no pick, and executing the order again ends the earlier effect.
+      if (subject.kind !== 'order') return null;
+      const options = chooseAffiliationOptions(table, step);
+      if (options.length === 0 ? input.affiliation !== undefined : typeof input.affiliation !== 'string' || !options.includes(input.affiliation)) {
+        return null;
+      }
+      table = tableReducer(table, { type: 'setKeptAffiliation', id: subject.pending.id, ...(input.affiliation ? { affiliation: input.affiliation } : {}) });
+      record = { step: 'affiliation', card: cardName(start, subject.pending.id), ...(input.affiliation ? { affiliation: input.affiliation } : {}) };
       continue;
     }
     if (step.kind === 'chooseOne') {
@@ -3379,7 +3399,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3395,6 +3415,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
+  if (s.step === 'affiliation') return typeof s.card === 'string' && s.card !== '' && (s.affiliation === undefined || (typeof s.affiliation === 'string' && s.affiliation !== ''));
   if (s.step === 'removeDamage') {
     if (s.ship !== undefined && (typeof s.ship !== 'string' || s.ship === '')) return false;
     if (s.card === undefined) return s.to === undefined;
@@ -3476,6 +3497,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           : [`exchanged ${s.fromHand} for ${s.fromTable}`];
       case 'choose':
         return [`chose ${s.skill}`];
+      case 'affiliation':
+        // "Mitena Haro Planted Observer became Bajoran", or, with none to pick, her printed affiliation again.
+        return [s.affiliation ? `${s.card} became ${affiliationLabel(s.affiliation)}` : `${s.card} became no other affiliation`];
       case 'removeDamage':
         // "removed Crippling Attack from U.S.S. Voyager to the bottom of the dilemma pile"
         if (s.card)
@@ -3684,7 +3708,7 @@ function withPlayEffectSteps(state: GameState, pending: PendingPlayEffect, steps
 // The ships of the player as destinations of a download to a place (#1811), in slot order.
 const downloadShipsOf = (table: TableState) =>
   table.missions.flatMap((slot, missionIndex) =>
-    slot.ships.map((ship) => ({ id: ship.id, affiliation: String(ship.card?.affiliation ?? ''), missionIndex, instance: ship }))
+    slot.ships.map((ship) => ({ id: ship.id, affiliation: String(inPlayRowOf(ship)?.affiliation ?? ''), missionIndex, instance: ship }))
   );
 
 /** The ships a pending download to a place `to` may put its card aboard (#1811), the played card's mission first. */

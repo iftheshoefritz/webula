@@ -15,6 +15,7 @@ import { missionAt, personnel } from '../../../lib/tableView';
 import type { GameAction } from './gameLog';
 import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
+import { affiliationOf } from './keptAffiliation';
 
 export type CompletionEffectKind = MissionCompletion['kind'];
 
@@ -159,7 +160,7 @@ function skillCount(cards: CardInstance[], skill: string): number {
 
 // The icons of a personnel, its affiliation's and its card's: "[kli]", "[maq]".
 function iconsOfPersonnel(c: CardInstance): string[] {
-  const affiliation = String(c.card?.affiliation ?? '').toLowerCase().trim();
+  const affiliation = affiliationOf(c);
   const own = String(c.card?.icons ?? '').toLowerCase().match(/\[[a-z0-9]+\]/g) ?? [];
   const icon = AFFILIATION_ABBREVIATIONS[affiliation];
   return [...(icon ? [icon] : []), ...(affiliation.match(/\[[a-z0-9]+\]/g) ?? []), ...own];
@@ -188,7 +189,7 @@ export function scoreHolds(table: TableState, missionIndex: number, effect: Comp
     }
     case 'hereOneAffiliation': {
       const here = personnelHere(table, missionIndex);
-      return here.length > 0 && new Set(here.map((c) => String(c.card?.affiliation ?? '').toLowerCase())).size === 1;
+      return here.length > 0 && new Set(here.map(affiliationOf)).size === 1;
     }
     case 'hereAll': {
       const here = personnelHere(table, missionIndex);
