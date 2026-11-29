@@ -2,7 +2,7 @@ let mockSearchParams = new URLSearchParams();
 jest.mock('next/navigation', () => ({ useSearchParams: () => mockSearchParams }));
 
 // The mock records the datasets of each chart, so a test can read their `hidden`.
-type MockDataset = { label: string; hidden?: boolean; data: (number | null)[] };
+type MockDataset = { label: string; hidden?: boolean; data: (number | null)[]; spanGaps?: boolean };
 const mockCharts: MockDataset[][] = [];
 const mockBars: { labels: string[]; data: number[] }[] = [];
 jest.mock('react-chartjs-2', () => ({
@@ -136,6 +136,8 @@ describe('StatsClient (#1417)', () => {
     expect(chart()[0].data).toEqual(withoutOutliers.medianSeconds.map(hours));
     expect(chart()[0].data).toHaveLength(weeks.length);
     expect(chart()[0].data).toContain(null);
+    // An empty week is a break in the line, not a straight span across it.
+    expect(chart()[0].spanGaps).toBe(false);
 
     fireEvent.click(checkbox);
     expect(checkbox).toBeChecked();

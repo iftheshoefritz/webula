@@ -32,7 +32,7 @@ const date = (iso: string | null) => (iso ? iso.slice(0, 10) : '–');
  * room for, with no sign that it did. A hidden series is kept by its label, which stays stable when
  * the data changes.
  */
-function LineChart({ labels, series, yTitle, unitSeconds, countLabel, legendTestId }: {
+function LineChart({ labels, series, yTitle, unitSeconds, countLabel, legendTestId, spanGaps = true }: {
   labels: string[];
   /** `counts`, with `countLabel`, adds the count behind each point to its tooltip. */
   series: { label: string; data: (number | null)[]; counts?: number[] }[];
@@ -41,6 +41,8 @@ function LineChart({ labels, series, yTitle, unitSeconds, countLabel, legendTest
   unitSeconds?: number;
   countLabel?: string;
   legendTestId: string;
+  /** False leaves a null point as a break in the line, as the weekly completion chart's empty weeks (#2065). */
+  spanGaps?: boolean;
 }) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (label: string) =>
@@ -61,7 +63,7 @@ function LineChart({ labels, series, yTitle, unitSeconds, countLabel, legendTest
               data: s.data,
               borderColor: seriesColor(i, series.length),
               backgroundColor: seriesColor(i, series.length),
-              spanGaps: true,
+              spanGaps,
               tension: 0.2,
               hidden: hidden.has(s.label),
             })),
@@ -215,6 +217,7 @@ function WeeklyCompletionChart({ completion }: { completion: StatsSummary['weekl
         unitSeconds={3600}
         countLabel="issues"
         legendTestId="stats-weekly-completion-legend"
+        spanGaps={false}
       />
       <p className="mt-2 text-xs text-gray-400">
         Completed issues, from the first label to the close, by the week of the close. An outlier takes more
