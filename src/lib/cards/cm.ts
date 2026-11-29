@@ -1,0 +1,57 @@
+// The card definitions of CM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
+
+import { shuffle } from '../effectSteps';
+import { commandsNone } from '../tableView';
+import { ATTEMPT_BEGINS, missionAbility, REVEALED } from './missionAbilities';
+import { defineCard, type CardDefinition } from './model';
+
+export const CM: CardDefinition[] = [
+  defineCard('Mouth of the Wormhole Form Labor Union', [
+    // The bare "Mouth of the Wormhole" of the two headquarters is another title, and gets nothing.
+    missionAbility(
+      'Mouth of the Wormhole',
+      'When you begin a mission attempt here involving six or more Dabo Girl and/or Waiter personnel, you may subtract one from the total cost your opponent may spend on dilemmas.',
+      ATTEMPT_BEGINS,
+      {
+        trigger: 'onAttemptStart',
+        condition: { kind: 'attempting', query: { min: 6, keywords: ['dabo girl', 'waiter'] } },
+        change: { draw: 0, spend: -1, offer: { key: 'mouth-of-the-wormhole', label: 'Spend −1' } },
+      }
+    ),
+  ]),
+  defineCard('Wadi Homeworld Dominate Gaming Championship', [
+    missionAbility(
+      'Wadi Homeworld',
+      'Each dilemma whose title begins with "Chula" revealed here is cost -1.',
+      REVEALED,
+      { trigger: 'onDilemmaReveal', reveal: { kind: 'cost', change: -1, dilemma: { titleStartsWith: 'Chula' } } },
+      'costModifier'
+    ),
+  ]),
+  defineCard('Nimbus III Staff Backwater Embassy', [
+    // The table looks for Unicomplex in the player's five mission slots only.
+    missionAbility(
+      'Nimbus III',
+      'While you do not command {Unicomplex}, you may spend three counters to download {Caithlin Dar}, {Korrd}, or {St. John Talbot} and place him or her on this planet.',
+      { while: commandsNone({ of: 'missions', titled: 'Unicomplex' }, { text: 'you do not command {Unicomplex}' }) },
+      {
+        trigger: 'spend',
+        spend: {
+          kind: 'nimbus',
+          counters: 3,
+          condition: { kind: 'notCommanding', title: 'Unicomplex' },
+          steps: [
+            {
+              kind: 'download',
+              of: { kind: 'test', test: [{ types: ['personnel'], titles: ['Caithlin Dar', 'Korrd', 'St. John Talbot'] }], testText: 'Caithlin Dar, Korrd, or St. John Talbot' },
+              upTo: 1,
+              to: { kind: 'thisAwayTeam' },
+              may: true,
+            },
+            shuffle(),
+          ],
+        },
+      }
+    ),
+  ]),
+];

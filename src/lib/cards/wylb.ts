@@ -3,6 +3,7 @@
 import { attributes, others, qelPohCaptive, qelPohRange, rowAt, weaponsAndShields, when } from '../modifiers/builders';
 import { crewPersonnel, hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel } from '../modifiers/words';
 import type { ViewMission } from '../tableView';
+import { missionAbility, REVEALED, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, WHILE } from './modifierAbilities';
 
@@ -46,4 +47,16 @@ export const WYLB: CardDefinition[] = [
     ),
   ]),
   defineCard('Straight and Steady', [mustCommand('event', 3, '[SF]')]),
+  defineCard('Near Marva IV Elude Federation Forces', [
+    scoreOnComplete('Near Marva IV', 'When you complete this mission, if you command four [Maq] personnel here, score 10 points.', { kind: 'hereAtLeast', icon: '[maq]', count: 4 }, 10),
+  ]),
+  defineCard('Terlina III Follow Homing Beacon', [
+    missionAbility(
+      'Terlina III',
+      'When {Unscientific Method} is revealed here, it is cost -2.',
+      REVEALED,
+      { trigger: 'onDilemmaReveal', reveal: { kind: 'cost', change: -2, dilemma: { title: 'Unscientific Method' } } },
+      'costModifier'
+    ),
+  ]),
 ];

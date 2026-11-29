@@ -3,6 +3,7 @@
 import { attributes, completedCount, others, rowAt, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { hasWord, isPersonnel } from '../modifiers/words';
+import { missionAbility, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier } from './modifierAbilities';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
@@ -44,5 +45,29 @@ export const CA: CardDefinition[] = [
       steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(2) }, { kind: 'killAtEndOfTurn' }],
     }),
     killedAtEndOfTurn(0),
+  ]),
+  defineCard('Idran System Survey Star System', [
+    scoreOnComplete(
+      'Idran System',
+      'When you complete this mission, if your personnel completing it have Acquisition, Diplomacy, or Treachery, score 5 points.',
+      { kind: 'involvedSkills', anyOf: [{ skill: 'acquisition', count: 1 }, { skill: 'diplomacy', count: 1 }, { skill: 'treachery', count: 1 }] },
+      5
+    ),
+  ]),
+  defineCard('Gelyan Moon Harness Omega Particle', [
+    missionAbility(
+      'Gelyan Moon',
+      'Your [Fed] personnel may attempt this mission, replacing its requirements during that attempt with Engineer, Medical, Officer, Physics, Science, Security, Transporters, and Cunning>48.',
+      ALWAYS,
+      {
+        trigger: 'requirements',
+        requirements: {
+          kind: 'replace',
+          icon: '[fed]',
+          affiliation: 'federation',
+          skills: 'Engineer, Medical, Officer, Physics, Science, Security, Transporters, and Cunning>48',
+        },
+      }
+    ),
   ]),
 ];
