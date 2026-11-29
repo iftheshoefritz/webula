@@ -75,6 +75,13 @@ A correction, of a charge or of the counter limit, is a log entry and never a ch
 and the log is read through its corrections (the effective log). An undo of any action therefore
 gives back what it spent or used.
 
+Where the game is in the rulebook's timing sequences is derived, never stored (#2005): `timingOf`
+in `timing.ts` gives the turn, the segment, the step of the last action entry (a `TimingEvent`, one
+per kind of game event, `STEP_OF_EVENT`) and the spans that hold, each with its subjects. Every game
+event carries its step, and the trigger offers read their rows by it, through the opener of each
+row's ability in the card definitions (`triggerRowsAt`): "At the start of each of your turns" rows
+open at `turn.start`, "At the end of each of your turns" rows at `turn.end`, the discard segment.
+
 A new game deals no hand: the column shows Draw 7 until the opening hand is drawn. The resolving
 zone holds one card or none. While it holds one, the turn does not advance.
 
@@ -271,6 +278,11 @@ draws into the dilemma hand; the dilemma hand shows only there. In facing, `'fac
 face down and the player reveals its cards. A move to facing turns the stack face down and sends the
 dilemma hand to the bottom of the dilemma pile, face up; a move back turns the stack face up and
 moves no card. Each is one log entry. A bot game opens straight in facing.
+
+Three spans of `spansOf` (`timing.ts`) hold during an attempt: `attemptingMission` for the whole
+attempt, `facingDilemma` while a dilemma is faced (`facedDilemmaOf`), and `checkingRequirements`
+once the stack of an attempt in facing is empty. An attempt ability is offered while the span its
+definition opens `during` holds (`spanOfAttemptAbility`).
 
 Every attempt keeps its own draw and spend, set at the start, from the popup's numbers, the bot's,
 or a mission that changes them. The personnel row reads the live away team or crew, while the

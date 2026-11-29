@@ -7,6 +7,7 @@
 // `src/app/decks/practice/gameEvents.ts`), and the offers are derived from the log, never stored
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
+import type { TimingEvent } from '../cards/model';
 import type { EffectStep } from '../effectSteps';
 import type { CostTurnPlay } from '../costModels/model';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission } from '../tableView';
@@ -40,7 +41,12 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `turnEnding`: the turn `turn` came to its discard segment, where "at the end of this turn" actions are done
  *   before the turn ends and stopped cards unstop (#1946; rulebook v4, "3. Discard Excess Cards", p. 13).
  */
-export type GameEvent =
+export type GameEvent = GameEventBody & {
+  /** The step of the rulebook's timing sequences the event is (#2005); `gameEventsOf` sets it, `stepOfEvent` gives it. */
+  step?: TimingEvent;
+};
+
+type GameEventBody =
   | { kind: 'played'; card: GameEventCard; type: string; traits?: CostTurnPlay; place: PlayedPlace; missionIndex?: number; shipId?: string }
   | { kind: 'drew'; count: number; opening?: true }
   | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
@@ -54,6 +60,31 @@ export type GameEvent =
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
 
 export type GameEventKind = GameEvent['kind'];
+
+/**
+ * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
+ * missions (pp. 15–16): 1.b, 2.c, 3.d, 3.i and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
+ * Discard Excess Cards, p. 13).
+ */
+export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
+  played: 'play.played',
+  drew: 'cards.drawn',
+  attemptStarted: 'attempt.begins',
+  dilemmasDrawn: 'attempt.drawnDilemmas',
+  dilemmaRevealed: 'dilemma.revealed',
+  dilemmaResolved: 'dilemma.resolved',
+  missionCompleted: 'mission.completed',
+  stopped: 'stopped',
+  killed: 'killed',
+  brigged: 'brigged',
+  turnStarted: 'turn.start',
+  segmentStarted: 'segment.started',
+  segmentEnded: 'segment.ended',
+  turnEnding: 'turn.end',
+};
+
+/** The step of an event: its own, or its kind's. */
+export const stepOfEvent = (event: GameEvent): TimingEvent => event.step ?? STEP_OF_EVENT[event.kind];
 
 /** The event of kind `K`. */
 export type GameEventOf<K extends GameEventKind> = Extract<GameEvent, { kind: K }>;

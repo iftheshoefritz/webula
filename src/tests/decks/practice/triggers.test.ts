@@ -49,6 +49,9 @@ function table(extra: Partial<TableState> = {}, slots: Partial<TableState['missi
 const entry = (body: object, extra: Partial<LogEntry> = {}): LogEntry => ({ turn: 1, ...body, ...extra }) as LogEntry;
 const kinds = (entries: { kind: string }[]) => entries.map((e) => e.kind);
 
+// The events of an entry without the step each carries (#2005), which the test of the steps reads.
+const untimed = (...args: Parameters<typeof gameEventsOf>) => gameEventsOf(...args).map(({ step: _step, ...e }) => e);
+
 describe('the game events of a log entry (#1903)', () => {
   it('reads a play of a move, with its instance and traits, and none of a plain move', () => {
     const t = table({}, [{ awayTeam: [ALICE] }]);
@@ -64,7 +67,7 @@ describe('the game events of a log entry (#1903)', () => {
         },
       ],
     });
-    expect(gameEventsOf(play, t)).toEqual([
+    expect(untimed(play, t)).toEqual([
       {
         kind: 'played',
         card: { id: 'alice', name: 'Alice' },
@@ -76,16 +79,16 @@ describe('the game events of a log entry (#1903)', () => {
     ]);
     // A move from before #1703 has no `plays`: the play still counts, with no traits.
     const old = entry({ kind: 'move', moves: [{ cards: ['Alice'], from: { kind: 'hand' }, to: { kind: 'awayTeam', mission: 'Home Base' }, costs: [2] }] });
-    expect(gameEventsOf(old, t)).toEqual([{ kind: 'played', card: { id: 'alice', name: 'Alice' }, type: 'personnel', place: 'awayTeam', missionIndex: 0 }]);
+    expect(untimed(old, t)).toEqual([{ kind: 'played', card: { id: 'alice', name: 'Alice' }, type: 'personnel', place: 'awayTeam', missionIndex: 0 }]);
     const drag = entry({ kind: 'move', moves: [{ cards: ['Alice'], from: { kind: 'hand' }, to: { kind: 'awayTeam', mission: 'Home Base' } }] });
-    expect(gameEventsOf(drag, t)).toEqual([]);
+    expect(untimed(drag, t)).toEqual([]);
   });
 
   it('reads a draw, a dilemma draw and the opening hand, which starts the first turn', () => {
     const t = table();
-    expect(gameEventsOf(entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }), t)).toEqual([{ kind: 'drew', count: 1 }]);
-    expect(gameEventsOf(entry({ kind: 'draw', from: 'dilemmaPile', to: 'dilemmaHand' }), t)).toEqual([{ kind: 'dilemmasDrawn', count: 1 }]);
-    expect(gameEventsOf(entry({ kind: 'openingHand', count: 7 }), t)).toEqual([
+    expect(untimed(entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }), t)).toEqual([{ kind: 'drew', count: 1 }]);
+    expect(untimed(entry({ kind: 'draw', from: 'dilemmaPile', to: 'dilemmaHand' }), t)).toEqual([{ kind: 'dilemmasDrawn', count: 1 }]);
+    expect(untimed(entry({ kind: 'openingHand', count: 7 }), t)).toEqual([
       { kind: 'turnStarted', turn: 1, first: true },
       { kind: 'segmentStarted', segment: 'playAndDraw' },
       { kind: 'drew', count: 7, opening: true },
@@ -96,25 +99,25 @@ describe('the game events of a log entry (#1903)', () => {
     const bob = person('bob', 'Bob', {}, { stopped: true });
     const t = table({ attempt: { missionIndex: 1, personnel: 1, subtract: 0, phase: 'face', drawn: 0, draw: 1, spend: 1 } }, [{}, { awayTeam: [ALICE, bob] }]);
     // An entry from before #1759 has no draw or spend.
-    expect(gameEventsOf(entry({ kind: 'attemptStarted', mission: 'Far Rock', personnel: 1, subtract: 0 }), t)).toEqual([
+    expect(untimed(entry({ kind: 'attemptStarted', mission: 'Far Rock', personnel: 1, subtract: 0 }), t)).toEqual([
       { kind: 'attemptStarted', missionIndex: 1, personnel: ['alice'] },
     ]);
-    expect(gameEventsOf(entry({ kind: 'botAttempt', mission: 'Far Rock', personnel: 1, subtract: 0, drew: 4, stacked: 2 }), t)).toEqual([
+    expect(untimed(entry({ kind: 'botAttempt', mission: 'Far Rock', personnel: 1, subtract: 0, drew: 4, stacked: 2 }), t)).toEqual([
       { kind: 'attemptStarted', missionIndex: 1, personnel: ['alice'], bot: true },
       { kind: 'dilemmasDrawn', count: 4, bot: true },
     ]);
     // After the attempt ended, the slot of the mission's name and no personnel.
-    expect(gameEventsOf(entry({ kind: 'attemptStarted', mission: 'Far Rock', personnel: 1, subtract: 0 }), table())).toEqual([
+    expect(untimed(entry({ kind: 'attemptStarted', mission: 'Far Rock', personnel: 1, subtract: 0 }), table())).toEqual([
       { kind: 'attemptStarted', missionIndex: 1, personnel: [] },
     ]);
   });
 
   it('reads a completion with its slot and the personnel involved, and none of an undone completion', () => {
     const t = table({}, [{}, { awayTeam: [ALICE], involved: ['alice'], completed: true }]);
-    expect(gameEventsOf(entry({ kind: 'missionCompleted', mission: 'Far Rock', completed: true }), t)).toEqual([
+    expect(untimed(entry({ kind: 'missionCompleted', mission: 'Far Rock', completed: true }), t)).toEqual([
       { kind: 'missionCompleted', missionIndex: 1, quadrant: 'g', type: 'p', requirements: '', involved: ['alice'] },
     ]);
-    expect(gameEventsOf(entry({ kind: 'missionCompleted', mission: 'Far Rock', completed: false }), t)).toEqual([]);
+    expect(untimed(entry({ kind: 'missionCompleted', mission: 'Far Rock', completed: false }), t)).toEqual([]);
   });
 
   it('reads the reveal of the facing stack top with its kept picks, and no other flip', () => {
@@ -132,11 +135,11 @@ describe('the game events of a log entry (#1903)', () => {
         revealSnapshot: { dilemmaId: 'dil', personnel: [{ id: 'alice', stopped: false }], picks: [['alice']] },
       },
     });
-    expect(gameEventsOf(entry({ kind: 'flip', cards: [{ name: 'Pit', face: 'up' }] }), t)).toEqual([
+    expect(untimed(entry({ kind: 'flip', cards: [{ name: 'Pit', face: 'up' }] }), t)).toEqual([
       { kind: 'dilemmaRevealed', dilemma: { id: 'dil', name: 'Pit' }, dilemmaType: 'p', picks: [['alice']] },
     ]);
-    expect(gameEventsOf(entry({ kind: 'flip', cards: [{ name: 'Pit', face: 'up' }] }), { ...t, attempt: { ...t.attempt!, phase: 'choose' } })).toEqual([]);
-    expect(gameEventsOf(entry({ kind: 'flip', cards: [{ name: 'Other', face: 'up' }] }), t)).toEqual([]);
+    expect(untimed(entry({ kind: 'flip', cards: [{ name: 'Pit', face: 'up' }] }), { ...t, attempt: { ...t.attempt!, phase: 'choose' } })).toEqual([]);
+    expect(untimed(entry({ kind: 'flip', cards: [{ name: 'Other', face: 'up' }] }), t)).toEqual([]);
   });
 
   it("reads a dilemma's Resolve: only its kill op is a kill", () => {
@@ -153,49 +156,49 @@ describe('the game events of a log entry (#1903)', () => {
         { op: 'remove', cards: ['Eve'] },
       ],
     });
-    expect(gameEventsOf(resolved, t)).toEqual([
+    expect(untimed(resolved, t)).toEqual([
       { kind: 'dilemmaResolved', dilemma: { name: 'Pit' } },
       { kind: 'stopped', cards: [{ id: 'bob', name: 'Bob' }], byDilemma: true },
       { kind: 'killed', cards: [{ id: 'carl', name: 'Carl' }], byDilemma: true },
       { kind: 'brigged', cards: [{ id: 'dee', name: 'Dee' }], byDilemma: true },
     ]);
     // A drag of a personnel to the discard pile is no kill.
-    expect(gameEventsOf(entry({ kind: 'move', moves: [{ cards: ['Carl'], from: { kind: 'awayTeam', mission: 'Home Base' }, to: { kind: 'discard' } }] }), t)).toEqual([]);
+    expect(untimed(entry({ kind: 'move', moves: [{ cards: ['Carl'], from: { kind: 'awayTeam', mission: 'Home Base' }, to: { kind: 'discard' } }] }), t)).toEqual([]);
   });
 
   it('reads a stop by hand, and no unstop', () => {
     const t = table({}, [{ awayTeam: [person('bob', 'Bob', {}, { stopped: true })] }]);
-    expect(gameEventsOf(entry({ kind: 'stopped', cards: ['Bob'], stopped: true }), t)).toEqual([{ kind: 'stopped', cards: [{ id: 'bob', name: 'Bob' }], byDilemma: false }]);
-    expect(gameEventsOf(entry({ kind: 'stopped', cards: ['Bob'], stopped: false }), t)).toEqual([]);
+    expect(untimed(entry({ kind: 'stopped', cards: ['Bob'], stopped: true }), t)).toEqual([{ kind: 'stopped', cards: [{ id: 'bob', name: 'Bob' }], byDilemma: false }]);
+    expect(untimed(entry({ kind: 'stopped', cards: ['Bob'], stopped: false }), t)).toEqual([]);
   });
 
   it('reads the segments and the turns, and an entry from before #1605 as play and draw', () => {
     const t = table();
     const orders = entry({ kind: 'segment', to: 'orders' }, { segment: 'orders' });
-    expect(gameEventsOf(orders, t, entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }))).toEqual([
+    expect(untimed(orders, t, entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }))).toEqual([
       { kind: 'segmentEnded', segment: 'playAndDraw' },
       { kind: 'segmentStarted', segment: 'orders' },
     ]);
-    expect(gameEventsOf(entry({ kind: 'nextTurn' }, { turn: 2 }), t, orders)).toEqual([
+    expect(untimed(entry({ kind: 'nextTurn' }, { turn: 2 }), t, orders)).toEqual([
       { kind: 'segmentEnded', segment: 'orders' },
       { kind: 'turnStarted', turn: 2 },
       { kind: 'segmentStarted', segment: 'playAndDraw' },
     ]);
     // The discard segment ends the turn (#1946), once.
     const discard = entry({ kind: 'segment', to: 'discard' }, { segment: 'discard' });
-    expect(gameEventsOf(discard, t, orders)).toEqual([
+    expect(untimed(discard, t, orders)).toEqual([
       { kind: 'segmentEnded', segment: 'orders' },
       { kind: 'segmentStarted', segment: 'discard' },
       { kind: 'turnEnding', turn: 1 },
     ]);
-    expect(gameEventsOf(entry({ kind: 'score', delta: 5, score: 5 }, { segment: 'discard' }), t, discard)).toEqual([]);
+    expect(untimed(entry({ kind: 'score', delta: 5, score: 5 }, { segment: 'discard' }), t, discard)).toEqual([]);
     // An attempt started in play and draw moves the turn to orders.
-    expect(kinds(gameEventsOf(entry({ kind: 'attemptStarted', mission: 'Far Rock', personnel: 1, subtract: 0 }, { segment: 'orders' }), t, entry({ kind: 'draw', from: 'drawDeck', to: 'hand' })))).toEqual([
+    expect(kinds(untimed(entry({ kind: 'attemptStarted', mission: 'Far Rock', personnel: 1, subtract: 0 }, { segment: 'orders' }), t, entry({ kind: 'draw', from: 'drawDeck', to: 'hand' })))).toEqual([
       'attemptStarted',
       'segmentEnded',
       'segmentStarted',
     ]);
-    expect(gameEventsOf(entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }), t, entry({ kind: 'score', delta: 5, score: 5 }))).toEqual([{ kind: 'drew', count: 1 }]);
+    expect(untimed(entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }), t, entry({ kind: 'score', delta: 5, score: 5 }))).toEqual([{ kind: 'drew', count: 1 }]);
   });
 });
 

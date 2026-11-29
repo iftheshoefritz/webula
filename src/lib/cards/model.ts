@@ -43,10 +43,15 @@ export type TimingEvent =
   | 'mission.aboutToComplete' // 5.d
   | 'mission.completed' // 5.d
   | 'ship.aboutToMove' // a ship about to move: 2. Execute Orders › "Order – Move a Ship" (p. 10), where the span total is added up
+  | 'dilemma.resolved' // 3.i done: the dilemma's gametext processed, before it is overcome (4.a): the bot's Resolve
+  | 'cards.drawn' // Play and Draw Cards (p. 8): a card drawn into the hand
   | 'stopped'
   | 'killed'
-  | 'turn.start'
-  | 'turn.end';
+  | 'brigged'
+  | 'turn.start' // Turn Sequence (p. 8): "At the start of each of your turns"
+  | 'segment.started' // a segment of the turn begins: play and draw cards, execute orders, discard excess cards
+  | 'segment.ended'
+  | 'turn.end'; // Discard Excess Cards (p. 13): the "At the end of each of your turns" actions, after discarding
 
 /**
  * The stretch of a sequence during which a "While" condition can hold: `facingDilemma`, "until the end of step 4.a"

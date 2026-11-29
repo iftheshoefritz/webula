@@ -255,6 +255,22 @@ describe('the first shipped-deck trigger rows (#1904)', () => {
     expect(skipped.table).toBe(poor.table);
   });
 
+  it('offers two start-of-turn actions together at the turn.start step, each once, in either order (#2005)', () => {
+    const quintessence = event('q', 'Quintessence');
+    const six = person('six', 'Six of Ten Invalidation Drone', { cost: '4' });
+    const game = initialGameState(table({ core: [quintessence], drawDeck: Array.from({ length: 8 }, (_, i) => deckCard(`e${i}`)) }, [{ awayTeam: [six] }]));
+    const turn = send(game, { type: 'nextTurn' });
+    expect(offered(turn).sort()).toEqual(['Quintessence@q', 'Six of Ten Invalidation Drone@six']);
+    // The player picks the order: skip the second offer first, and the first stays offered alone.
+    const [first] = offered(turn);
+    const skippedSecond = skip(turn, 1);
+    expect(offered(skippedSecond)).toEqual([first]);
+    const both = skip(skippedSecond);
+    expect(offered(both)).toEqual([]);
+    // Each once: the next turn offers both again.
+    expect(offered(send(both, { type: 'nextTurn' })).sort()).toEqual(['Quintessence@q', 'Six of Ten Invalidation Drone@six']);
+  });
+
   it('Sonak downloads a [TOS] personnel when a dilemma kills him', () => {
     const sonak = person('sonak', 'Sonak Recommended Science Officer');
     const tos = card('tos', { type: 'personnel', name: 'spock', originalName: 'Spock', cost: '4', icons: '[TOS]' }, { face: 'down' });

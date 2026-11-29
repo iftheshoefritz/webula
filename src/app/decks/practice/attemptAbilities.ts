@@ -4,20 +4,24 @@
 // from the table and the log, never stored. The attempt strip shows one button each (`attempt-ability`).
 //
 // Since #1956 a row of source `core` is offered from a card of its title in the core, once per unstopped personnel of
-// the attempting group, each offer with its own `targetId`; and a `facingDilemma` row only while a dilemma is faced
-// (`facedDilemmaOf`).
+// the attempting group, each offer with its own `targetId`. Since #2005 each row is a "While" action of its card's
+// definition, offered while the span its ability opens `during` holds (`spansOf` of `timing.ts`): `attemptingMission`
+// for the whole attempt, `facingDilemma` while a dilemma is faced (`facedDilemmaOf`). The rules limit a "While" action
+// to no number of uses: only its own `limit` applies.
 //
 // A `gainSkill` row (#1958) needs the player's pick of a skill too: `gainSkillOptionsOf` lists the skills its target
 // has on the table now, which the reducer checks the pick against.
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { attemptAbilitiesOfTitle, sourceOf, windowOf, type AttemptAbility, type ModifyStep } from '../../../lib/attemptAbilities';
+import { cardDefinitionOf, type Span } from '../../../lib/cards';
 import { skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { missions } from '../../../lib/tableView';
 import { abilityUsable, type LogEntry } from './gameLog';
 import { costPayable } from './orders';
-import { facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
+import type { CardInstance, TableState } from './tableReducer';
+import { spanHolds, spansOf } from './timing';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 
 /** One offer: the card, its ability, and the card the ability's change goes to. */
@@ -67,21 +71,32 @@ export function gainSkillOptionsOf(table: TableState, targetId: string): string[
 }
 
 /**
+ * The span during which an attempt ability may be used (#2005): the `during` of the "While" that opens its ability in
+ * its card's definition, `attemptingMission` or `facingDilemma`. A row with no definition (an invented card of a test)
+ * reads its `window`.
+ */
+export function spanOfAttemptAbility(a: AttemptAbility): Span | undefined {
+  const ability = cardDefinitionOf(a.title)?.abilities.filter((x) => x.model?.concern === 'attemptAbility')[a.index];
+  if (ability) return 'while' in ability.opens ? ability.opens.during : undefined;
+  return windowOf(a) === 'facingDilemma' ? 'facingDilemma' : 'attemptingMission';
+}
+
+/**
  * The offers of the table (#1835): each ability of each unstopped personnel of the attempting group whose mission
  * condition holds and whose limit allows another use this turn, in the group's order, then the abilities of the
  * core's cards (#1956), one per chosen personnel. An ability that changes the ship it is aboard needs a ship: at a
- * planet mission it is not offered. A `facingDilemma` ability needs a faced dilemma.
+ * planet mission it is not offered. Each is offered while its span holds (`spanOfAttemptAbility`).
  */
 export function attemptAbilitiesOf(state: { table: TableState; log: LogEntry[] }): AttemptAbilityOffer[] {
   const { table, log } = state;
   const group = attemptingGroupOf(table);
   if (!group) return [];
   const missionIndex = table.attempt!.missionIndex;
-  const facing = !!facedDilemmaOf(table);
+  const spans = spansOf(table);
   let view: ReturnType<typeof tableViewOf> | null = null;
   const missionPasses = (a: AttemptAbility) => !a.mission || missions((view ??= tableViewOf(table)), { ...a.mission, index: missionIndex }).length > 0;
   const open = (source: CardInstance, a: AttemptAbility) =>
-    (windowOf(a) === 'attempting' || facing) &&
+    spanHolds(spans, spanOfAttemptAbility(a)) &&
     missionPasses(a) &&
     (!a.cost || costPayable(table, a.cost, source.id)) &&
     abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit);
