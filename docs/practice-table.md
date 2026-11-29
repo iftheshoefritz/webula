@@ -315,6 +315,15 @@ dilemma is resolved only after its last action. A re-play from a progress keeps 
 their checks too, and reads the table now only for the actions after them. Today one press applies
 the list from the progress to the end (`botResolvePressOf`).
 
+A dilemma resolved in several dispatches keeps one `dilemmaResolved` entry and one undo (#2069). The
+first dispatch writes the entry with its `progress`; each later one amends it while it is the last
+entry, and the one that applies the last action drops `progress` and adds where the dilemma went. A
+"While …" ability used between the actions nests in that entry (`attemptAbilityUsesOf` lists the
+uses for the limits and the delayed kill). When another entry comes between, such as a move by hand,
+the next action or use writes one `dilemmaContinued` entry addressed to the dilemma's entry, which
+later parts amend, so its undo takes back only those parts. An entry in progress gives no
+`dilemmaResolved` event, and a continuation gives none either.
+
 When a dilemma has the player choose personnel, the player's selection in the attempting row is the
 choice, and the bot's own pick never shows. A dilemma that changes how the personnel are read for
 the rest of the attempt keeps the change on the attempt, and each reveal snapshot keeps the changes

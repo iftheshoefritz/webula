@@ -157,9 +157,11 @@ function revealedEvent(table: TableState, entry: Extract<LogEntry, { kind: 'flip
   return { kind: 'dilemmaRevealed', dilemma: { id: top.id, name }, dilemmaType: String(top.card?.dilemmatype ?? '').toLowerCase(), picks };
 }
 
-// The events of a dilemma's Resolve: the Resolve, then each stop, kill and brig of its ops.
+// The events of a dilemma's Resolve: the Resolve, then each stop, kill and brig of its ops. An entry in progress
+// (#2069), whose dilemma has actions left, gives only the stops, kills and brigs applied so far, so the step stays in
+// the facing of the dilemma until its last action applies.
 function resolvedEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
-  const events: GameEvent[] = [{ kind: 'dilemmaResolved', dilemma: { name: String(entry.dilemma ?? '') } }];
+  const events: GameEvent[] = entry.progress ? [] : [{ kind: 'dilemmaResolved', dilemma: { name: String(entry.dilemma ?? '') } }];
   for (const op of Array.isArray(entry.ops) ? entry.ops : []) {
     const cards = names(op?.cards);
     if (!cards.length) continue;
