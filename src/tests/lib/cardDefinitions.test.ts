@@ -192,7 +192,8 @@ describe('the tags of the card definitions (#1997)', () => {
     const clause = a.clause;
     if (/^When\b/.test(clause)) expect(kind).toBe('when');
     if (/^While\b/.test(clause)) expect(kind).toBe('while');
-    if (/^Order\s*-/.test(clause)) expect(kind).toBe('order');
+    // Roger Korby's text has no dash after "Order" (#2024): "Order  Name a unique personnel …".
+    if (/^Order\b/.test(clause)) expect(kind).toBe('order');
     const turn = /^At the (start|end) of each of your turns/.exec(clause);
     if (turn) expect(a.opens).toEqual({ turn: turn[1] });
     if (kind !== 'when') expect([a.response, a.mandatory]).toEqual([undefined, undefined]);
@@ -203,7 +204,7 @@ describe('the tags of the card definitions (#1997)', () => {
     if (m.concern === 'mission') expect(CONTINUOUS_MISSION.includes(m.row.trigger)).toBe(a.is === 'continuous');
     if (m.concern === 'modifier' && m.row.source === 'played') expect(a.opens).toEqual({ while: 'played' });
     if (m.concern === 'attemptAbility') expect(a.opens).toMatchObject({ while: expect.anything(), during: DURING[windowOf(m.row)] });
-    if (m.concern === 'order') expect(squash(clause)).toBe(squash(`Order - ${m.row.text}`));
+    if (m.concern === 'order') expect(squash(clause).replace(/^Order( -)? /, '')).toBe(squash(m.row.text));
 
     const def = cardDefinitionOf(title)!;
     if (m.concern === 'order' || m.concern === 'attemptAbility') {

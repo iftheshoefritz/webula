@@ -252,7 +252,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, payableCostOptions, removableDilemmasOf, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, removableDilemmasOf, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2537,6 +2537,8 @@ function PracticeDrawContent() {
   // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards. Dukat (#2016) follows her, and Two of
   // Nine Transtator Drone follows, before Sulan (#2022): his order chooses one of three effects (#2018).
   // Seven's second order (#2023) exchanges a card of the hand with the top card of the draw deck.
+  // For #2024, Data From the City of Rateg and Roger Korby follow Two of Nine in the crew; their orders name a card,
+  // which shows "Named: …" on the card in the crew panel.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3115,6 +3117,11 @@ function PracticeDrawContent() {
         const ship = shipAboardOf(table, sourceId);
         return { step: 'removeDamage', ...(ship ? { ship } : {}), cards: removeDamageCandidates(table, sourceId), onRemove: (ids) => send({ ids }) };
       }
+      case 'nameCard':
+        // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands.
+        return step.of.kind === 'dilemma'
+          ? { step: 'nameCard', what: 'a dilemma', titles: nameableDilemmaTitles(table, data), onName: (name) => send({ name }) }
+          : { step: 'nameCard', what: step.of.text, titles: nameCardTitles(table, step.of), onName: (name) => send({ name }) };
       case 'fromDiscardToDeck':
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
         return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
@@ -4297,6 +4304,8 @@ function PracticeDrawContent() {
   const namedCards: NamedCards = {
     ids: new Set(missions.flatMap((m) => (m.mission?.placedOn ?? []).filter((c) => isRoadblock(c.card)).map((c) => c.id))),
     onName: setRoadblockNamingId,
+    // Issue #2024: the name an order's `nameCard` step keeps on its card, shown on the card.
+    shown: new Set(orderCardsOf(table).filter((o) => o.instance.named && o.model.steps.some((st) => st.kind === 'nameCard')).map((o) => o.instance.id)),
   };
   const tableCardUses = new Map<string, TableCardUse>();
   if (turnCountersOn && table.segment === 'playAndDraw') {

@@ -51,7 +51,7 @@ import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, costCandidates, costPayable, discardPileCards, destroyEventCandidates, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
+import { chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -148,7 +148,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -187,6 +187,8 @@ export type EffectStepRecord = EffectStepTail &
     // dilemma) the bottom of the dilemma pile. With no card, the step had no effect: no Damage card on `ship`, or,
     // with no `ship` either, the order's card was not aboard a ship.
     | { step: 'removeDamage'; card?: string; ship?: string; to?: 'discard' | 'dilemmaPile' }
+    // A recorded name (#2024, Data From the City of Rateg): the card title named, kept on the order's card.
+    | { step: 'name'; named: string }
     // An unstop (#2020): the names of the personnel it unstopped, none for a use that picked no one.
     | { step: 'unstop'; cards: string[] }
     // The cards of the discard pile a `fromDiscardToDeck` step put into the draw deck (#2015), none for a pick of 0.
@@ -2731,6 +2733,8 @@ export interface EffectStepInput {
   ruleWarnings?: RuleWarning[];
   /** The skill a `chooseSkill` step records (#1837). */
   skill?: string;
+  /** The card title a `nameCard` step records (#2024). */
+  name?: string;
   /** The place of the option a `chooseOne` step picks (#2018). */
   option?: number;
 }
@@ -2785,6 +2789,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
       ? 'bottom'
       : step.kind === 'chooseSkill'
         ? 'choose'
+        : step.kind === 'nameCard'
+          ? 'name'
         : step.kind === 'fromDiscardToDeck'
           ? 'fromDiscard'
         : step.kind === 'destroyEvent'
@@ -3013,6 +3019,17 @@ function runStage(
       if (next === table) return null;
       table = next;
       record = { step: 'removeDamage', card: cardName(start, card.id), ...shipName, to: dilemma ? 'dilemmaPile' : 'discard' };
+      continue;
+    }
+    if (step.kind === 'nameCard') {
+      // Data From the City of Rateg, Roger Korby (#2024): a card title, kept on the order's card. A dilemma may be any
+      // title, as Tristan Adams's named dilemma; a commanded personnel must be one of `nameCardTitles`.
+      if (subject.kind !== 'order' || typeof input.name !== 'string') return null;
+      const named = input.name.trim();
+      if (!named) return null;
+      if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
+      table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named });
+      record = { step: 'name', named };
       continue;
     }
     if (step.kind === 'unstop') {
@@ -3269,7 +3286,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3290,6 +3307,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     if (s.card === undefined) return s.to === undefined;
     return typeof s.card === 'string' && s.card !== '' && typeof s.ship === 'string' && (s.to === 'discard' || s.to === 'dilemmaPile');
   }
+  if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
   if (s.step === 'remove') return typeof s.removed === 'string' && s.removed !== '';
   if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
@@ -3366,6 +3384,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         if (s.card)
           return [`removed ${s.card} from ${s.ship} to ${s.to === 'dilemmaPile' ? 'the bottom of the dilemma pile' : 'the discard pile'}`];
         return [s.ship ? `found no Damage card on ${s.ship}` : 'removed no Damage card (not aboard a ship)'];
+      case 'name':
+        return [`named ${s.named}`];
       case 'unstop':
         return [`unstopped ${s.cards.length ? cardsText(s.cards) : 'no one'}`];
       case 'fromDiscard':
