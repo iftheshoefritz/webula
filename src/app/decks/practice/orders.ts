@@ -5,7 +5,7 @@
 import { cardDisplayName } from '../../../lib/cardCount';
 import { downloadTakes, isDamageCard, type ChooseSkillStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
-import { costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
+import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 
@@ -51,9 +51,9 @@ export const orderCardOf = (table: TableState, id: string, index: number): Order
  * group for a card present, for the part `part`, by default the first part that takes a pick. None for a cost with no
  * pick.
  */
-export const orderCostCandidates = (table: TableState, order: OrderCard, part?: OrderCostPart): CardInstance[] => {
+export const orderCostCandidates = (table: TableState, order: OrderCard, part?: OrderCostPart, option?: number): CardInstance[] => {
   const of = part ?? pickPartsOf(order.model.cost)[0];
-  return of ? costCandidates(table, of, order.instance.id, order.group) : [];
+  return of ? costCandidates(table, of, order.instance.id, order.group, option) : [];
 };
 
 /** The cards of the discard pile, never one removed from the game, which the practice table keeps there too. */
@@ -62,11 +62,12 @@ export const discardPileCards = (table: TableState): CardInstance[] => table.dis
 /**
  * The cards the cost part `cost` of the ability of the card `sourceId` may take, for an order or an attempt ability
  * (#1957). `group` is the source's away team or crew, for a card present. None for a part with no pick, such as
- * `discardTop` (#2012).
+ * `discardTop` (#2012). For a part with options (#2016), the cards of the option `option`, none with no option chosen.
  */
-export function costCandidates(table: TableState, cost: OrderCostPart, sourceId: string, group?: CardInstance[]): CardInstance[] {
-  if (cost.kind === 'discardFromHand') {
-    const test = cost.test;
+export function costCandidates(table: TableState, cost: OrderCostPart, sourceId: string, group?: CardInstance[], option?: number): CardInstance[] {
+  const discard = cost.kind === 'discardFromHand' ? cost : cost.kind === 'discardFromHandChoice' && option !== undefined ? cost.options[option] : undefined;
+  if (discard) {
+    const test = discard.test;
     return test ? table.hand.filter((c) => downloadTakes({ test }, c.card)) : table.hand;
   }
   if (cost.kind === 'stopPersonnel') {
@@ -76,6 +77,8 @@ export function costCandidates(table: TableState, cost: OrderCostPart, sourceId:
       .flatMap((g) => g.cards.map((c) => c.card))
       .filter((c) => (!present || present.has(c.id)) && downloadTakes({ test: cost.test }, c.card));
   }
+  // Sulan Chief Surgeon (#2022): the cards of the hand, never the source itself.
+  if (cost.kind === 'placeFromHandOnBottom') return table.hand.filter((c) => c.id !== sourceId);
   if (cost.kind === 'placePresentOnBottom') return (group ?? []).filter((c) => c.id !== sourceId && cost.types.includes(typeOf(c)));
   // Renewal Scroll (#1837): the cards of the discard pile that pass the test, never one removed from the game.
   if (cost.kind === 'placeFromDiscardOnThis') return discardPileCards(table).filter((c) => downloadTakes({ test: cost.test }, c.card));
@@ -83,6 +86,14 @@ export function costCandidates(table: TableState, cost: OrderCostPart, sourceId:
   if (cost.kind === 'placeFromHandOnThis') return table.hand.filter((c) => c.id !== sourceId && downloadTakes({ test: cost.test }, c.card));
   return [];
 }
+
+/**
+ * The options of the part `cost` the hand can pay (#2016), by index: those with at least their count of candidates.
+ * "You cannot play these cards unless you pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8), so an
+ * option the hand cannot pay is not offered. None for a part with no options.
+ */
+export const payableCostOptions = (table: TableState, cost: OrderCostPart, sourceId: string, group?: CardInstance[]): number[] =>
+  costOptionsOf(cost).flatMap((o, i) => (o.count > 0 && costCandidates(table, cost, sourceId, group, i).length >= o.count ? [i] : []));
 
 /**
  * Whether the cost can be paid on this table, before any pick (#2020): a `losePoints` part needs a point to lose, "If

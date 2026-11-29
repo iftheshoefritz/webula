@@ -233,4 +233,11 @@ describe('the download panel (#1810)', () => {
     expect(screen.getByTestId('resolve-download-cards-none')).toHaveTextContent('No card of your draw deck is a [Baj] personnel.');
     expect(screen.queryByTestId('resolve-download-cards')).toBeNull();
   });
+
+  it('with a cap of 0 says why nothing can be taken, and lists no card (#2022)', () => {
+    renderStep(DECK, 0);
+    expect(screen.getByTestId('resolve-download-cards-zero')).toHaveTextContent('Nothing to download.');
+    expect(screen.queryByTestId('download-choice-card')).toBeNull();
+    expect(screen.queryByTestId('resolve-download-cards')).toBeNull();
+  });
 });
