@@ -359,7 +359,6 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tArrest Order
 1\tTorture
 1\tTwo of Nine Transtator Drone
-
 1\tData From the City of Rateg
 1\tRoger Korby A Shadow of His Former Self`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
