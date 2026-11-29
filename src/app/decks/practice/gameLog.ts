@@ -73,7 +73,7 @@ import {
   stepOf,
 } from '../../../lib/effectSteps';
 import { triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
-import { endOfTurnTriggerSetUp, pendingTriggersOf, sameTriggerTarget } from './triggers';
+import { endOfTurnTriggerSetUp, offerInWindow, pendingTriggersOf, sameTriggerTarget, triggerWindowOf } from './triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, targetsChosenPersonnel } from './attemptAbilities';
 import { changesText, gainsSkill, killsAtEndOfTurn, windowOf } from '../../../lib/attemptAbilities';
 import type { AmountQuantity } from '../../../lib/modifiers/model';
@@ -457,6 +457,8 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // A trigger the player skipped (#1903, `skipTrigger` of #1904): the offer at `target` and its card's name, so the
   // skip is undone and survives a reload.
   | { kind: 'triggerSkipped'; target: TriggerTarget; card: string }
+  // A Pass in a response window (#2006): the optional offers at `targets`, skipped at once, with their cards' names.
+  | { kind: 'triggersPassed'; targets: TriggerTarget[]; cards: string[] }
   // An attempt ability the player used (#1835): the card's id and name, the ability's index, the name of the card it
   // changed and the change, for the rest of the attempt, and whether it set up the kill at the end of the turn, which
   // the delayed trigger rows read (`afterAbility`). A use in the `facingDilemma` window (#1956) also records the faced
@@ -613,6 +615,8 @@ export type GameAction =
   | { type: 'useTrigger'; target: TriggerTarget; ids?: string[] }
   // A skip of the trigger offer at `target` (#1904): one `triggerSkipped` entry, undone like any other.
   | { type: 'skipTrigger'; target: TriggerTarget }
+  // A Pass in the response window (#2006): every optional offer that stands is skipped, in one `triggersPassed` entry.
+  | { type: 'passTriggers' }
   // A use of the attempt ability `index` of the card `id` (#1835): its change for the rest of the attempt on
   // `Attempt.timed`, in one `attemptAbilityUsed` entry, which also sets up its delayed kill. `targetId` names the
   // offer's target (#1956): a row that changes a chosen personnel is offered once per personnel and needs it.
@@ -1072,7 +1076,7 @@ function completionEntry(
 // action, so the entry of `nextTurn` heads the group of the new turn.
 export function logEntryFor(
   before: TableState,
-  action: Exclude<GameAction, { type: 'undo' } | { type: 'redo' } | { type: 'correctCharge' } | { type: 'adjustCounterLimit' } | { type: 'dismissDiscount' } | { type: 'choosePersonnel' } | { type: 'downloadForCharge' } | { type: 'useCard' } | { type: 'discardForCharge' } | { type: 'cancelResolving' } | { type: 'missionSpend' } | { type: 'effectStep' } | { type: 'effectSkip' } | { type: 'useOrder' } | { type: 'useTrigger' } | { type: 'skipTrigger' } | { type: 'useAttemptAbility' }>,
+  action: Exclude<GameAction, { type: 'undo' } | { type: 'redo' } | { type: 'correctCharge' } | { type: 'adjustCounterLimit' } | { type: 'dismissDiscount' } | { type: 'choosePersonnel' } | { type: 'downloadForCharge' } | { type: 'useCard' } | { type: 'discardForCharge' } | { type: 'cancelResolving' } | { type: 'missionSpend' } | { type: 'effectStep' } | { type: 'effectSkip' } | { type: 'useOrder' } | { type: 'useTrigger' } | { type: 'skipTrigger' } | { type: 'passTriggers' } | { type: 'useAttemptAbility' }>,
   after: TableState,
 ): LogEntry | null {
   let body: EntryBody | null;
@@ -1175,6 +1179,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   if (action.type === 'useOrder') return orderUseState(state, action);
   if (action.type === 'useTrigger') return triggerUseState(state, action);
   if (action.type === 'skipTrigger') return triggerSkipState(state, action);
+  if (action.type === 'passTriggers') return triggersPassState(state);
   if (action.type === 'useAttemptAbility') return attemptAbilityUseState(state, action);
   if (action.type === 'setNamed') return setNamedState(state, action);
   // The turn waits while a "when you play" effect is pending (#1800), as it does for a resolving event, and while
@@ -1389,6 +1394,7 @@ export function withShuffleOrders(
     action.type === 'useOrder' ||
     action.type === 'useTrigger' ||
     action.type === 'skipTrigger' ||
+    action.type === 'passTriggers' ||
     action.type === 'useAttemptAbility'
   ) {
     return action;
@@ -1769,6 +1775,7 @@ export const LOG_ENTRY_KINDS: Record<LogEntry['kind'], true> = {
   triggerUsed: true,
   triggerEffect: true,
   triggerSkipped: true,
+  triggersPassed: true,
   attemptAbilityUsed: true,
 };
 
@@ -2021,6 +2028,10 @@ export function logEntryText(entry: LogEntry): string {
       return attemptAbilityUsedText(entry);
     case 'triggerSkipped':
       return `Skipped ${typeof entry.card === 'string' && entry.card ? entry.card : 'a card'}`;
+    case 'triggersPassed': {
+      const cards = Array.isArray(entry.cards) ? entry.cards.filter((c) => typeof c === 'string' && c) : [];
+      return cards.length ? `Passed: ${cards.join(', ')}` : 'Passed';
+    }
     case 'playEffect': {
       // "Enabran Tain: discarded Tricorder and Phaser" (#1800).
       const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
@@ -4204,7 +4215,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
 // nothing changes. The cost is paid, the `triggerUsed` entry is written, and each stage that needs no input runs at
 // once into that entry, so one undo takes back the cost and those stages.
 function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?: string[] }): GameState {
-  const offer = pendingTriggersOf(state).find((o) => sameTriggerTarget(o.target, action.target));
+  const offer = offerInWindow(state, action.target);
   if (!offer) return state;
   const start = state.table;
   let table = start;
@@ -4248,11 +4259,27 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
   return next;
 }
 
-// The skip of a trigger offer (#1904): one `triggerSkipped` entry, which changes no card.
+// The skip of a trigger offer (#1904): one `triggerSkipped` entry, which changes no card. Since #2006 only an offer of
+// the response window (`offerInWindow`) is used or skipped: an optional one waits for the mandatory ones.
 function triggerSkipState(state: GameState, action: { target: TriggerTarget }): GameState {
-  const offer = pendingTriggersOf(state).find((o) => sameTriggerTarget(o.target, action.target));
+  const offer = offerInWindow(state, action.target);
   if (!offer) return state;
   const entry: LogEntry = { kind: 'triggerSkipped', target: { ...action.target }, card: offer.name, turn: state.table.turn, segment: state.table.segment };
+  return { table: state.table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+}
+
+// A Pass (#2006): the window's optional offers, skipped in one `triggersPassed` entry, which one undo takes back.
+// Refused while a mandatory response stands, or with no offer.
+function triggersPassState(state: GameState): GameState {
+  const pass = triggerWindowOf(state)?.pass ?? [];
+  if (!pass.length) return state;
+  const entry: LogEntry = {
+    kind: 'triggersPassed',
+    targets: pass.map((o) => ({ ...o.target })),
+    cards: pass.map((o) => o.name),
+    turn: state.table.turn,
+    segment: state.table.segment,
+  };
   return { table: state.table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 

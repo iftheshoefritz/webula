@@ -3,6 +3,10 @@
 // card, quotes the trigger, and holds Use and Skip; the player takes them in any order, and the table never forces
 // one. The offers are derived from the log (`pendingTriggersOf`), so an undo and a reload agree. Escape collapses
 // the stack to one small button, which a tap opens again; it never skips. The stack disables no other control.
+//
+// Since #2006 the stack shows the offers of the response window (`responseWindow.ts`): the mandatory responses
+// first, then the optional ones, with Pass, which skips them all at once. A line counts the offers that wait for a
+// later stage.
 
 import React, { useState } from 'react';
 import { LAYER_TRIGGER_OFFERS } from '../../../lib/layers';
@@ -18,10 +22,18 @@ export function TriggerOffers({
   chipShown,
   hidden,
   escapeActive,
+  waiting = 0,
+  passable = false,
   onUse,
   onSkip,
+  onPass,
 }: {
   offers: TriggerOffer[];
+  // The offers that wait for a later stage of the window.
+  waiting?: number;
+  // Whether Pass shows: every offer of the stage is optional.
+  passable?: boolean;
+  onPass?: () => void;
   // Whether the charge chip shows, so the stack sits below it.
   chipShown: boolean;
   // During a drag: mounted, with no visibility and no pointer events.
@@ -95,6 +107,20 @@ export function TriggerOffers({
           </button>
         </div>
       ))}
+      {(waiting > 0 || (passable && onPass)) && (
+        <div className="flex items-center justify-end gap-2 px-1">
+          {waiting > 0 && (
+            <p data-testid="trigger-offers-waiting" className="flex-1 text-[10px] text-text-secondary">
+              {waiting === 1 ? '1 more response after these' : `${waiting} more responses after these`}
+            </p>
+          )}
+          {passable && onPass && (
+            <button type="button" data-testid="trigger-offers-pass" className="btn-primary h-7 shrink-0 bg-none bg-white/[0.05] px-2 text-xs" onClick={onPass}>
+              Pass
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

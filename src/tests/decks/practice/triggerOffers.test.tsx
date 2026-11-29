@@ -43,4 +43,17 @@ describe('TriggerOffers (#1904)', () => {
     const { container } = render(<TriggerOffers offers={[]} chipShown={false} hidden={false} escapeActive onUse={jest.fn()} onSkip={jest.fn()} />);
     expect(container.innerHTML).toBe('');
   });
+
+  it('shows Pass for an optional stage and counts the offers of a later stage (#2006)', () => {
+    const onPass = jest.fn();
+    const { rerender } = render(
+      <TriggerOffers offers={[offer('Distant Exploration', 'a')]} chipShown={false} hidden={false} escapeActive waiting={2} onUse={jest.fn()} onSkip={jest.fn()} onPass={onPass} />
+    );
+    expect(screen.getByTestId('trigger-offers-waiting').textContent).toBe('2 more responses after these');
+    expect(screen.queryByTestId('trigger-offers-pass')).toBeNull();
+    rerender(<TriggerOffers offers={[offer('Distant Exploration', 'a')]} chipShown={false} hidden={false} escapeActive passable onUse={jest.fn()} onSkip={jest.fn()} onPass={onPass} />);
+    expect(screen.queryByTestId('trigger-offers-waiting')).toBeNull();
+    fireEvent.click(screen.getByTestId('trigger-offers-pass'));
+    expect(onPass).toHaveBeenCalledTimes(1);
+  });
 });

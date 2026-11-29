@@ -3,7 +3,7 @@
 // files of `titles/` hold the helpers that build them.
 
 import { cardTitleOf } from '../cardTitle';
-import { abilitiesOpenedBy, indexOf, type TimingEvent } from '../cards';
+import { abilitiesOpenedBy, CARD_DEFINITIONS, indexOf, type ResponseKind, type TimingEvent } from '../cards';
 import { STEP_OF_EVENT, type GameEvent, type GameEventKind, type TriggerRow } from './model';
 
 export * from './model';
@@ -83,6 +83,20 @@ export function triggerRowsAtStep(step: TimingEvent, kind: GameEventKind): reado
 
 /** The rows an event opens: those of its step and its kind (`triggerRowsAtStep`). */
 export const triggerRowsAt = (event: GameEvent): readonly TriggerRow[] => triggerRowsAtStep(event.step ?? STEP_OF_EVENT[event.kind], event.kind);
+
+/** What kind of response a row is (#2006): the `response` and `mandatory` of its ability in its card's definition. */
+export interface RowResponse {
+  kind: ResponseKind;
+  mandatory: boolean;
+}
+const RESPONSE = new Map<TriggerRow, RowResponse>(
+  CARD_DEFINITIONS.flatMap((d) =>
+    d.abilities.flatMap((a) => (a.model?.concern === 'trigger' ? [[a.model.row, { kind: a.response ?? 'other', mandatory: a.mandatory ?? !a.model.row.may }] as const] : []))
+  )
+);
+
+/** The response kind of `row`; a row of no definition (an invented card of a test) is of no special type, mandatory without "may". */
+export const responseOfRow = (row: TriggerRow): RowResponse => RESPONSE.get(row) ?? { kind: 'other', mandatory: !row.may };
 
 /** The titles of the registry, in the case of the card data, each once. */
 export const TRIGGER_TITLES: readonly string[] = [...new Set(TRIGGER_ROWS.map((r) => r.title))];

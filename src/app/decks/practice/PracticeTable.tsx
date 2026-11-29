@@ -249,6 +249,7 @@ import {
   pendingOrderOf,
   pendingTriggerOf,
 } from './gameLog';
+import { responseWindowOf } from './responseWindow';
 import { endOfTurnTriggerSetUp, pendingTriggersOf } from './triggers';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
@@ -2972,6 +2973,8 @@ function PracticeDrawContent() {
   // offers of the last action, which wait while any subject is in progress.
   const pendingTrigger = table.resolving ? null : pendingTriggerOf(game);
   const triggerOffers = pendingTriggersOf(game);
+  // The response window of those offers (#2006): the ones the player may take now, and whether Pass ends it.
+  const triggerWindow = responseWindowOf(triggerOffers);
   // An "at the end of this turn" trigger (#1946): set up this turn, it takes the turn through discard; offered there,
   // it makes the next-turn button warn, and the turn can still end with it unused.
   const endOfTurn = endOfTurnTriggerSetUp(game);
@@ -6389,7 +6392,10 @@ function PracticeDrawContent() {
             )}
             {/* The trigger offers of the last action (#1904), below the charge chip. */}
             <TriggerOffers
-              offers={triggerOffers}
+              offers={triggerWindow?.offers ?? []}
+              waiting={triggerOffers.length - (triggerWindow?.offers.length ?? 0)}
+              passable={(triggerWindow?.pass.length ?? 0) > 0}
+              onPass={() => dispatch({ type: 'passTriggers' })}
               chipShown={chargeChipShown}
               hidden={draggingInstance !== null}
               escapeActive={!gameMenuOpen}

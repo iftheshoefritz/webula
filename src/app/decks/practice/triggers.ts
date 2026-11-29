@@ -4,10 +4,11 @@
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { missions, type TableView, type ViewCard } from '../../../lib/tableView';
-import { eventMissionIndex, eventSubjects, onRevealedCard, triggerRowsAt, triggerRowsAtStep, triggerRowsOf } from '../../../lib/triggers';
+import { eventMissionIndex, eventSubjects, onRevealedCard, responseOfRow, triggerRowsAt, triggerRowsAtStep, triggerRowsOf } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import { gameEventsOf } from './gameEvents';
 import { abilityUsable, effectiveLog, effectSubjectOf, entrySegment, type LogEntry, type TriggerTarget } from './gameLog';
+import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf, viewCardOf } from './tableView';
 
@@ -34,6 +35,7 @@ function followsEntry(entry: LogEntry): { entry?: number } | null {
     case 'orderEffect':
       return { entry: entry.target };
     case 'effectStep':
+    case 'triggersPassed':
       return {};
     default:
       return null;
@@ -175,9 +177,19 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
   const offers: TriggerOffer[] = [];
   const offersAt = (at: number, only?: GameEvent['kind']) => {
     const events = gameEventsOf(log[at], table, log[at - 1]);
-    const records = log.slice(at + 1).flatMap((e) => (e.kind === 'triggerUsed' || e.kind === 'triggerSkipped' ? [e.target] : []));
+    const after = log.slice(at + 1);
+    const records = after.flatMap((e) => (e.kind === 'triggerUsed' || e.kind === 'triggerSkipped' ? [e.target] : e.kind === 'triggersPassed' ? e.targets : []));
+    // "If a card, action, or effect is prevented, no further response actions to that card, action, or effect may be
+    // taken" (#2006): a prevent used on an event of this entry ends the event's other offers.
+    const prevents = (e: LogEntry): boolean => {
+      if (e.kind !== 'triggerUsed' || e.target.entry !== at) return false;
+      const row = triggerRowsOf(e.card)[e.target.row];
+      return !!row && responseOfRow(row).kind === 'prevent';
+    };
+    const prevented = new Set(after.flatMap((e) => (prevents(e) && e.kind === 'triggerUsed' ? [e.target.event] : [])));
     events.forEach((event, k) => {
       if (only && event.kind !== only) return;
+      if (prevented.has(k)) return;
       for (const row of rowsAt(event)) {
         // Select again and Dessert Disaster (#1905) are taken on the revealed dilemma's own buttons, never as chips.
         if (onRevealedCard(row)) continue;
@@ -203,3 +215,10 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
   if (index >= 0) offersAt(index);
   return offers;
 }
+
+/** The response window of the standing offers (#2006, `responseWindow.ts`): the offers the player may take now. */
+export const triggerWindowOf = (state: { table: TableState; log: LogEntry[] }): ResponseWindow | null => responseWindowOf(pendingTriggersOf(state));
+
+/** Whether the offer at `target` is in the window now, the one offer a use or a skip may address. */
+export const offerInWindow = (state: { table: TableState; log: LogEntry[] }, target: TriggerTarget): TriggerOffer | undefined =>
+  triggerWindowOf(state)?.offers.find((o) => sameTriggerTarget(o.target, target));

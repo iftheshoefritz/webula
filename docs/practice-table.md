@@ -82,6 +82,13 @@ event carries its step, and the trigger offers read their rows by it, through th
 row's ability in the card definitions (`triggerRowsAt`): "At the start of each of your turns" rows
 open at `turn.start`, "At the end of each of your turns" rows at `turn.end`, the discard segment.
 
+The trigger offers of an event form a response window (#2006, `responseWindow.ts`), in the order
+of Glossary › actions › Response actions (p. 15): cost modifiers, then prevents, then the mandatory
+responses (no "may"), each copy its own, in any order, and only then the optional ones, with Pass,
+which skips them all in one entry. A used prevent ends the other offers of its event. The kind of a
+row is its ability's `response` and `mandatory` in the card definitions (`responseOfRow`). The
+table still forces nothing: a mandatory offer keeps Skip.
+
 A new game deals no hand: the column shows Draw 7 until the opening hand is drawn. The resolving
 zone holds one card or none. While it holds one, the turn does not advance.
 
