@@ -2529,12 +2529,13 @@ function PracticeDrawContent() {
   // core with Kira Nerys The Intendant in the discard pile, Foresight in the core with Seven of Nine Efficient
   // Analyst and a [Bor] personnel in the crew (#2017), Borg Nanoprobes in the crew with Limited Welcome, a dilemma,
   // at the end of the core (#2013), and Three of Nine Tactician Drone (#2015) in that crew (`PRACTICE_ORDERS_TSV`).
-  // After "Go to orders" the core cards, and Damar, Seven, Borg Nanoprobes and Three of Nine in the crew panel, show
-  // the "Order" badge. For #2020, Furel Resistance Scout, two Bajoran Resistance personnel and a Genetically Enhanced
-  // one follow in the crew, and They're Still Coming Through! ends the core: their orders lose 5 points, so they show
-  // no "Order" badge until the score is above 0. B'Elanna Torres Straightforward Engineer (#2019) ends that crew, and
-  // the ship holds, after the piles deal's placed event, Crippling Attack and Pierce Their Defenses
-  // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards.
+  // After "Go to orders" the core cards, and Damar, Seven, Borg Nanoprobes, Three of Nine and Two of Nine in the crew
+  // panel, show the "Order" badge. For #2020, Furel Resistance Scout, two Bajoran Resistance personnel and a
+  // Genetically Enhanced one follow in the crew, and They're Still Coming Through! ends the core: their orders lose 5
+  // points, so they show no "Order" badge until the score is above 0. B'Elanna Torres Straightforward Engineer (#2019)
+  // follows them, and the ship holds, after the piles deal's placed event, Crippling Attack and Pierce Their Defenses
+  // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards. Dukat (#2016) follows her, and Two of
+  // Nine Transtator Drone follows, before Sulan (#2022): his order chooses one of three effects (#2018).
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3104,6 +3105,9 @@ function PracticeDrawContent() {
         const card = chooseSkillCardOf(table, sourceId);
         return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step), onChoose: (skill) => send({ skill }) };
       }
+      case 'chooseOne':
+        // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
+        return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
       case 'removeDamage': {
         // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard.
         if (!sourceId) return undefined;
@@ -3754,7 +3758,7 @@ function PracticeDrawContent() {
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
   };
-  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, eleven personnel
+  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, twelve personnel
   // and an equipment to the crew, two Damage cards on its ship (#2019), two ships and a personnel to the end of the
   // hand (#2016). Sulan (#2022) ends the crew, and a Capture and a Punishment interrupt go on top of the draw deck.
   const ordersFixtureExtras = () => {

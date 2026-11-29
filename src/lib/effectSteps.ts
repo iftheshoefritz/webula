@@ -35,6 +35,10 @@
 //   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 // - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
 //   removed from the game (#2013, Borg Nanoprobes).
+// - `chooseOne`: "choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards."
+//   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
+//   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
+//   `chooseOne` of its own.
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -302,7 +306,21 @@ export interface RemoveDilemmaStep {
   kind: 'removeDilemma';
 }
 
+/** One option of a `chooseOne` step (#2018): its words, for the panel and the log, and its steps. */
+export interface ChooseOneOption {
+  /** The option as the card writes it, "draw three cards". */
+  text: string;
+  steps: Exclude<EffectStep, ChooseOneStep>[];
+}
+
+/** "choose one: …" (#2018): the player picks one of `options`, and only its steps run. */
+export interface ChooseOneStep {
+  kind: 'chooseOne';
+  options: ChooseOneOption[];
+}
+
 export type EffectStep =
+  | ChooseOneStep
   | ChooseSkillStep
   | RemoveDamageStep
   | FromDiscardToDeckStep
@@ -362,6 +380,7 @@ export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'cho
 export const removeDamage = (): RemoveDamageStep => ({ kind: 'removeDamage' });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
+export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 export const unstop = (upTo: number, testText: string, test: DownloadTest[], opts: { present?: true } = {}): UnstopStep => ({
@@ -400,17 +419,31 @@ export interface EffectStage {
   may: boolean;
 }
 
-/** The stages of a list of steps, in order: a new stage at the first step and at every step that is not automatic. */
-export function stagesOf(steps: EffectStep[]): EffectStage[] {
+/**
+ * The stages of a list of steps, in order: a new stage at the first step and at every step that is not automatic.
+ * A `chooseOne` step (#2018) is a stage of its own, and `choices` are the options picked so far, in order: after the
+ * stage of a choice come the stages of the picked option's steps, then those of the steps after it. The stages end at
+ * a choice not made yet, or at a choice of no option, since what follows depends on it.
+ */
+export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectStage[] {
   const stages: EffectStage[] = [];
-  steps.forEach((step, i) => {
-    const last = stages[stages.length - 1];
-    if (i > 0 && last && isAutomaticStep(step)) {
-      last.steps.push(step);
-      return;
+  let chosen = 0;
+  const add = (list: EffectStep[]): boolean => {
+    for (const [i, step] of list.entries()) {
+      const last = stages[stages.length - 1];
+      if (i > 0 && last && last.lead.kind !== 'chooseOne' && isAutomaticStep(step)) {
+        last.steps.push(step);
+        continue;
+      }
+      stages.push({ index: stages.length, lead: step, steps: [step], may: 'may' in step && step.may === true });
+      if (step.kind === 'chooseOne') {
+        const option = step.options[choices[chosen++]];
+        if (!option || !add(option.steps)) return false;
+      }
     }
-    stages.push({ index: stages.length, lead: step, steps: [step], may: 'may' in step && step.may === true });
-  });
+    return true;
+  };
+  add(steps);
   return stages;
 }
 
