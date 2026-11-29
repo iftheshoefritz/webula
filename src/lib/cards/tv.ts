@@ -4,6 +4,8 @@ import { chooseOne, destroyEvent, download, draw, fromDiscardToDeck, shuffle } f
 import { attributes, others, rowAt, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, hasIcon, hereAt, isPersonnel, printedOf } from '../modifiers/words';
+import { ONCE_EACH_TURN } from '../useLimit';
+import { missionAbility, missionAttributes } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 
@@ -38,6 +40,7 @@ export const TV: CardDefinition[] = [
       ALWAYS,
       rowAt('mission', 'any', attributes(({ view, slot, target }) => (isPersonnel(target) && hasIcon(target, 'pa') && hereAt(view, slot!.index, target) ? 1 : 0)))
     ),
+    missionAttributes('Organia', 'Each of your [Pa] personnel at this mission is attributes +1.'),
   ]),
   defineCard('Hurried Departure', [
     modifier(
@@ -98,5 +101,15 @@ export const TV: CardDefinition[] = [
         },
       },
     },
+  ]),
+  defineCard('Earth Lush and Beautiful Home', [
+    // Offered after a play of a [TOS] card into Earth's away team or onto Earth's mission card, never into a crew at
+    // Earth.
+    missionAbility(
+      'Earth',
+      'When you play a [TOS] card here, you may spend a counter to draw two cards. You may do this only once each turn.',
+      { when: 'play.played' },
+      { trigger: 'spend', spend: { kind: 'earth', counters: 1, condition: { kind: 'playedHereThisTurn', play: { icon: '[tos]' } }, limit: ONCE_EACH_TURN, steps: [draw(2)] } }
+    ),
   ]),
 ];

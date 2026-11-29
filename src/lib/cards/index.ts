@@ -53,6 +53,14 @@ import { VP } from './vp';
 import { WYLB } from './wylb';
 import { X } from './x';
 import { ZH } from './zh';
+import { SET_50 } from './50';
+import { AoY } from './aoy';
+import { Alg } from './alg';
+import { CM } from './cm';
+import { Ctkr } from './ctkr';
+import { RtG } from './rtg';
+import { TUC } from './tuc';
+import { Unity } from './unity';
 
 export * from './model';
 
@@ -101,6 +109,16 @@ export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition
   WYLB,
   X,
   ZH,
+  // The sets of #2002. A key of digits comes first among the values of an object, so `'50'` lists before `'60S'`:
+  // its one card is a mission, whose readers are by title.
+  '50': SET_50,
+  AoY,
+  Alg,
+  CM,
+  Ctkr,
+  RtG,
+  TUC,
+  Unity,
 };
 
 const keyOf = (name: string): string => cardTitleOf(name).toLowerCase();

@@ -28,6 +28,7 @@ import type { UseLimit } from '../useLimit';
  * missions (steps 1–5, pp. 15–16), and the turn. A response is opened by one. Add a step when a card needs it.
  */
 export type TimingEvent =
+  | 'play.declared' // playing a card, step 2: where it will enter play, "using gametext that allows the play"
   | 'play.costRelated' // playing a card, step 3: cost-related actions
   | 'play.prevent' // steps 5–6: the actions that prevent the play
   | 'play.played' // steps 8–9: the card is played
@@ -58,9 +59,11 @@ export type Span = 'facingDilemma' | 'attemptingMission' | 'checkingRequirements
  * The state of a "While" that no `Condition` of `tableView.ts` reads: `played`, while the card itself is being played,
  * the source place `played` of a modifier row (a play requirement, "To play this ship, you must command …"); and
  * `inChange`, the condition a modifier row's change reads itself, in its function, or one a solo table always meets
- * ("While an opponent does not command a ship …") (#2000). Lifting those into `Condition`s is #2004's.
+ * ("While an opponent does not command a ship …") (#2000); and `inCost`, the condition a mission's standing cost row
+ * reads itself, in `costModels/titles/missionRule.ts` ("While this mission is complete, …") (#2002). Lifting those
+ * into `Condition`s is #2004's.
  */
-export type WhileState = 'played' | 'inChange';
+export type WhileState = 'played' | 'inChange' | 'inCost';
 
 /** What opens an ability. A `while` with no `during` holds whenever its condition does. */
 export type Opener =

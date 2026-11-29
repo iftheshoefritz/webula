@@ -1,6 +1,7 @@
 // The card definitions of FotE, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { attributes, rowAt, when } from '../modifiers/builders';
+import { COST_RELATED, standingCost } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, WHILE } from './modifierAbilities';
 
@@ -22,4 +23,5 @@ export const FotE: CardDefinition[] = [
     ),
   ]),
   defineCard('New Life', [mustCommand('event', 3, '[TNG]')]),
+  defineCard('Romulus Patient Stronghold', [standingCost('Romulus', "When you play a {D'deridex-class ship}, it is cost -1.", COST_RELATED)]),
 ];

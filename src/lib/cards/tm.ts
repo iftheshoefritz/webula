@@ -1,13 +1,16 @@
 // The card definitions of TM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { unstop } from '../effectSteps';
+import { download, shuffle, unstop } from '../effectSteps';
 import { rowAt, toPlay } from '../modifiers/builders';
 import { commandsCardTitled } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
+import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, PLAYED } from './modifierAbilities';
 
 const ORDER = 'Lose 5 points to unstop up to four of your Genetically Enhanced personnel. You may do this only once each turn.';
+
+const POPULATION_9_BILLION = 'Population 9 Billion - All Borg';
 
 export const TM: CardDefinition[] = [
   defineCard("They're Still Coming Through!", [
@@ -39,5 +42,16 @@ export const TM: CardDefinition[] = [
         },
       },
     },
+  ]),
+  defineCard('Saturn Continue Invasion', [
+    missionAbility('Saturn', 'When you complete this mission, you may download {Population 9 Billion - All Borg}.', COMPLETED, {
+      trigger: 'onComplete',
+      completion: { kind: 'download', steps: [download(1, POPULATION_9_BILLION, [{ titles: [POPULATION_9_BILLION] }]), shuffle()] },
+    }),
+    standingCost('Saturn', 'When you play Population 9 Billion - All Borg, if this mission is complete, it is cost 1.', COST_RELATED),
+  ]),
+  defineCard('Exo III Seek Lost Scientist', [standingCost('Exo III', 'While this mission is complete, the first Android played each turn is cost 1.', WHILE_COST)]),
+  defineCard('Cardassia Prime Bastion of Resistance', [
+    standingCost('Cardassia Prime', 'You may play [Car] Dissidents, [NA] Dissidents at cost +1, and equipment at this mission.', ALWAYS),
   ]),
 ];

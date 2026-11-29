@@ -4,6 +4,7 @@ import { attributes, hasTrait, others, rowAt, when } from '../modifiers/builders
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/words';
 import { distinctTitleCount } from '../tableView';
+import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 
@@ -52,4 +53,13 @@ export const SW: CardDefinition[] = [
     modifier('You cannot spend counters to draw cards.', ALWAYS, rowAt('core', 'turnLimit', { spendToDraw: 'forbid' })),
   ]),
   defineCard('Rule of Acquisition #76', [mustCommand('event', 3, '[Fer]')]),
+  defineCard('Braslota System Advanced Battle Simulation', [
+    keywordEvent('Braslota System', 'When you play a Maneuver event, if this mission is complete, that event is cost -1'),
+  ]),
+  defineCard('Levinius V Advanced Combat Training', [
+    keywordEvent('Levinius V', 'When you play an Assault event, if this mission is complete, that event is cost -1.'),
+  ]),
+  defineCard('Duronom Deliver Prisoners', [
+    keywordEvent('Duronom', 'When you play a Capture or Punishment event, if this mission is complete, that event is cost -1.'),
+  ]),
 ];

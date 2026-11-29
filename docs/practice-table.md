@@ -111,7 +111,8 @@ so the next turn and an undo give a use back. The registries:
 
 `src/lib/cards/` describes a card once (#1997, the start of #1996): `defineCard(title, abilities)`
 in the file of the set of the card's first row in `public/cards_with_processed_columns.txt`
-(`titw.ts`), joined in `index.ts` into `CARD_DEFINITIONS`, which throws on two definitions of one
+(one file per set code, `60s.ts`, `cm.ts`, `titw.ts` and the others; a new set adds a file and appends
+it to `DEFINITIONS_BY_SET`), joined in `index.ts` into `CARD_DEFINITIONS`, which throws on two definitions of one
 title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each ability has:
 
 - `clause`: the sentence(s) of the game text it models, quoted.

@@ -47,7 +47,7 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import { bottomFromHand, chooseSkill, destroyEvent, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, shuffle, stagesOf } from '../effectSteps';
+import { bottomFromHand, destroyEvent, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, shuffle, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
 
@@ -159,18 +159,6 @@ export const ORDER_MODELS: OrderModel[] = [
     cost: { kind: 'placePresentOnBottom', types: ['equipment'], text: 'your equipment present' },
     limit: ONCE_EACH_TURN,
     steps: [draw(2)],
-  },
-  // "Order - Place a personnel from your discard pile on this event to add one of their skills (except Acquisition,
-  // Intelligence, Law, or Telepathy) to the requirements of each mission in play. This effect lasts until you lose
-  // command of this event or this order is executed again." (#1837) The choice is kept on the event; the requirement
-  // change is its row in `requirementRules.ts`.
-  {
-    title: 'Renewal Scroll',
-    index: 0,
-    text:
-      'Place a personnel from your discard pile on this event to add one of their skills (except Acquisition, Intelligence, Law, or Telepathy) to the requirements of each mission in play. This effect lasts until you lose command of this event or this order is executed again.',
-    cost: { kind: 'placeFromDiscardOnThis', test: [{ types: ['personnel'] }], text: 'a personnel from your discard pile' },
-    steps: [chooseSkill(['Acquisition', 'Intelligence', 'Law', 'Telepathy'])],
   },
   // Optimism's first order of three: "Order - Place a card from hand on the bottom of your deck."
   {

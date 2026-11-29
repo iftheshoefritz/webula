@@ -1,7 +1,9 @@
 // The card definitions of BG, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { score } from '../effectSteps';
 import { crowded, ganges, rowAt, shipAttributes, weaponsAndShields } from '../modifiers/builders';
 import { crewPersonnel, hasSkill, speciesOf } from '../modifiers/words';
+import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 
@@ -43,4 +45,20 @@ export const BG: CardDefinition[] = [
     ),
   ]),
   defineCard('Preeminent Precision', [mustCommand('event', 3, '[SF]')]),
+  defineCard("Earth Humanity's Home", [
+    // Only the player's missions count: "no other space mission" of an opponent is not on the table.
+    missionAbility('Earth', 'When you complete a space mission, if no other space mission has been completed, score 10 points.', COMPLETED, {
+      trigger: 'onComplete',
+      completion: { kind: 'score', condition: { kind: 'noOtherCompleted', missionType: 's' }, steps: [score(10)], notChecked: "an opponent's completed space missions" },
+      watches: { missionType: 's' },
+    }),
+  ]),
+  defineCard('Rura Penthe Escape Gulag', [
+    missionAbility(
+      'Rura Penthe',
+      'Your [Kli] personnel may attempt this mission, replacing its requirements during that attempt with Geology, Officer, Security, and Strength>28.',
+      ALWAYS,
+      { trigger: 'requirements', requirements: { kind: 'replace', icon: '[kli]', affiliation: 'klingon', skills: 'Geology, Officer, Security, and Strength>28' } }
+    ),
+  ]),
 ];

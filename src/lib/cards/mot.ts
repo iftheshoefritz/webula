@@ -3,6 +3,7 @@
 import { rowAt, shipAttributes } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasWholeIcon } from '../modifiers/words';
+import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
 
@@ -25,5 +26,8 @@ export const MoT: CardDefinition[] = [
         shipAttributes(counted(({ target }) => (hasWholeIcon(target, '[ds9]') ? crewPersonnel(target).filter((p) => hasIcon(p, 'fut')).length : 0), 1, 4))
       )
     ),
+  ]),
+  defineCard('Devidia II Access Temporal Conduit', [
+    keywordEvent('Devidia II', 'When you play a Temporal event, if you have completed this mission, that event is cost -1.'),
   ]),
 ];

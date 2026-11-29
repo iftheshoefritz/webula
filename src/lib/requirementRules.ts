@@ -13,11 +13,11 @@
 // adds apply to the replacement too.
 //
 // A card in play that is no mission changes requirements too (#1837): a row of `CARD_REQUIREMENT_ROWS`, by the whole
-// title of a card of the core. Renewal Scroll: "Order - Place a personnel from your discard pile on this event to add
-// one of their skills (…) to the requirements of each mission in play. This effect lasts until you lose command of
-// this event or this order is executed again." Its skill is the choice its order recorded on the card (`named`), which
-// any move of the card clears, so the change ends when it leaves the core. The deck builder sees no table, so it
-// passes no cards.
+// title of a card of the core, a `requirement` ability of its card definition in `src/lib/cards/` (#2002). Renewal
+// Scroll: "Order - Place a personnel from your discard pile on this event to add one of their skills (…) to the
+// requirements of each mission in play. This effect lasts until you lose command of this event or this order is
+// executed again." Its skill is the choice its order recorded on the card (`named`), which any move of the card
+// clears, so the change ends when it leaves the core. The deck builder sees no table, so it passes no cards.
 
 import { cardTitleOf } from './cardTitle';
 import { indexOf } from './cards';
@@ -63,13 +63,8 @@ export interface CardRequirementRow {
 }
 
 export const CARD_REQUIREMENT_ROWS: CardRequirementRow[] = [
-  {
-    title: 'Renewal Scroll',
-    text: 'Order - Place a personnel from your discard pile on this event to add one of their skills (except Acquisition, Intelligence, Law, or Telepathy) to the requirements of each mission in play.',
-    missions: 'each',
-    add: 'named',
-  },
-  // The definitions' rows (#1997), none yet. Read by title, one row per title: order does not matter.
+  // Every row is in the card definitions (#2002), beside its card's order. Read by title, one row per title: order
+  // does not matter.
   ...indexOf('requirement'),
 ];
 
