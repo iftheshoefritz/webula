@@ -23,6 +23,8 @@
 //   those of the order card's own group.
 // - `chooseSkill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
 //   exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll).
+// - `removeDamage`: a Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma
+//   to the bottom of the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer).
 // - `fromDiscardToDeck`: 0 to N cards of the discard pile the player picks, never one removed from the game, into the
 //   draw deck (#2015, Three of Nine Tactician Drone); the `shuffle` after it shuffles them in, a pick of 0 too.
 // - `destroyEvent`: one event in play (#2014), in the core or placed on a mission card, to its owner's discard pile,
@@ -263,6 +265,17 @@ export interface DestroyEventStep {
 }
 
 /**
+ * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
+ * the subject's own card is aboard. Not a "may": with a candidate the player must pick one; with none, or with the card
+ * not aboard a ship, the step has no effect. Rulebook v4, Other Important Rules › Damage (p. 14): "When you remove a
+ * damage card, place it in its owner's discard pile. Exception: Any dilemma is returned face up to the bottom of its
+ * owner's dilemma pile."
+ */
+export interface RemoveDamageStep {
+  kind: 'removeDamage';
+}
+
+/**
  * "take up to four cards from your discard pile and shuffle them into your deck" (#2015): the player picks 0 to `upTo`
  * cards of the discard pile, never one removed from the game, and they go into the draw deck. The row follows it with
  * a `shuffle`, which joins its stage. A cost paid first, such as a discard from the top of the deck, has already put
@@ -305,6 +318,7 @@ export interface NameCardStep {
 
 export type EffectStep =
   | ChooseSkillStep
+  | RemoveDamageStep
   | NameCardStep
   | FromDiscardToDeckStep
   | DestroyEventStep
@@ -360,6 +374,7 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
+export const removeDamage = (): RemoveDamageStep => ({ kind: 'removeDamage' });
 export const nameCard = (of: NameCardOf): NameCardStep => ({ kind: 'nameCard', of });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
@@ -373,6 +388,15 @@ export const unstop = (upTo: number, testText: string, test: DownloadTest[], opt
   ...(opts.present ? { present: true as const } : {}),
   may: true,
 });
+
+/**
+ * Whether a card is a Damage card (#2019): its game text holds a "Damage - " clause. The card data gives no Damage
+ * keyword. Rulebook v4, Other Important Rules › Damage (p. 14): "Some cards … instruct you to place them on an
+ * opponent's ship, then use the word **Damage** before describing the effects they have on that ship." A card that
+ * only names Damage cards ("remove a Damage card") is not one. The loaded card data is lowercase, so the test
+ * ignores case.
+ */
+export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean => /\bDamage\s*-\s/i.test(String(card?.gametext ?? ''));
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>

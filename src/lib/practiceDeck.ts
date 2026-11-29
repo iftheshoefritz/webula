@@ -327,6 +327,7 @@ export const PRACTICE_UNIQUE_HAND = [
 // Soldier and Treyam Militia Soldier, then Aaron Conor Born Leader, a Genetically Enhanced personnel, end that crew,
 // and They're Still Coming Through! ends the core. The score starts at 0, so neither order is offered until the score
 // control raises it; stop the personnel by selection to give the orders candidates.
+// B'Elanna Torres Straightforward Engineer (#2019) ends that crew, for her order "remove a Damage card from that ship".
 // For the orders that name a card (#2024), Data From the City of Rateg, who names a dilemma, and Roger Korby A Shadow
 // of His Former Self, who names a unique personnel of the player's (not a Hologram), end that crew: the name shows on
 // the card in the crew's card list panel.
@@ -349,6 +350,7 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tTreyam Militia Soldier
 1\tAaron Conor Born Leader
 1\tThey're Still Coming Through!
+1\tB'Elanna Torres Straightforward Engineer
 1\tData From the City of Rateg
 1\tRoger Korby A Shadow of His Former Self`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
@@ -357,7 +359,7 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight', "They're Still Coming Through!"];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 // Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the
-// core: the order destroys the equipment and removes the dilemma from the game.
+// core: the order destroys the equipment and removes the dilemma from the game. B'Elanna Torres (#2019) ends the crew.
 export const PRACTICE_ORDERS_CREW = [
   'Damar Ambitious Glinn',
   'Quark Resistance Informant',
@@ -369,10 +371,18 @@ export const PRACTICE_ORDERS_CREW = [
   'Kulan Militia Soldier',
   'Treyam Militia Soldier',
   'Aaron Conor Born Leader',
+  "B'Elanna Torres Straightforward Engineer",
   'Data From the City of Rateg',
   'Roger Korby A Shadow of His Former Self',
 ];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
+// The Damage cards `?fixture=orders` places on that ship (#2019), after the piles deal's event that is no Damage
+// card: Crippling Attack, a dilemma, and Pierce Their Defenses, an event. B'Elanna's order offers these two and
+// not the third; the dilemma goes to the bottom of the dilemma pile, the event to the discard pile. They join the
+// dealt deck, so a reload restores them, but the deal keeps them out of the dilemma pile and the draw deck, which
+// stay those of the piles deal.
+export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
+1\tPierce Their Defenses`;
 export const PRACTICE_ORDERS_HAND = ['Galor'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three
 // [Bor] personnel, at the end of the hand, and Rule of Acquisition #6, which forbids a spend of counters to draw, at
