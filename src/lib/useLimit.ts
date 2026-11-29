@@ -3,11 +3,17 @@
 // reveals, and the table uses of a play cost, and one reader of the log (`abilityUsesThisTurn` in `gameLog.ts`)
 // that counts the uses of an ability this turn, so an undo gives a use back and the next turn starts again.
 //
+// Since #2075 a limit may count the uses on one dilemma instead (`per: 'dilemma'`), by the id of the faced dilemma
+// that the use entries record: "Response actions triggered "when" personnel are "facing a dilemma" can only be used
+// once per dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15). The rule sets that limit, not the card
+// text, so no clause reads as one: the trigger layer (`pendingTriggersOf`) adds it to every "When … facing a dilemma"
+// row. A "While" action keeps only its own text's limit.
+//
 // It imports no React and no reducer.
 
-/** At most `times` uses each turn. */
+/** At most `times` uses each turn, or on each dilemma faced. */
 export interface UseLimit {
-  per: 'turn';
+  per: 'turn' | 'dilemma';
   times: number;
 }
 
@@ -17,13 +23,19 @@ export const limitPerTurn = (times: number): UseLimit => ({ per: 'turn', times }
 /** "You may do this only once each turn." */
 export const ONCE_EACH_TURN: UseLimit = limitPerTurn(1);
 
+/** At most `times` uses on each dilemma faced (#2075). */
+export const limitPerDilemma = (times: number): UseLimit => ({ per: 'dilemma', times });
+
+/** "Once per dilemma": the rule's limit of a "When … facing a dilemma" response (Glossary › actions, p. 15). */
+export const ONCE_PER_DILEMMA: UseLimit = limitPerDilemma(1);
+
 /** Whether `limit` is a well-formed use limit, so a malformed save reads as no limit. */
 export const isUseLimit = (limit: unknown): limit is UseLimit => {
   const l = limit as UseLimit | null | undefined;
-  return !!l && l.per === 'turn' && typeof l.times === 'number' && Number.isInteger(l.times) && l.times >= 1;
+  return !!l && (l.per === 'turn' || l.per === 'dilemma') && typeof l.times === 'number' && Number.isInteger(l.times) && l.times >= 1;
 };
 
-/** Whether an ability used `uses` times this turn may be used again: always with no limit. */
+/** Whether an ability used `uses` times this turn, or on this dilemma, may be used again: always with no limit. */
 export const withinUseLimit = (limit: UseLimit | undefined, uses: number): boolean => !limit || uses < limit.times;
 
 const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };

@@ -19,7 +19,7 @@ import { MISSION_MODELS } from '../../../lib/missionModels';
 import { COST_REGISTRY, costModelOf } from '../../../lib/costModels/registry';
 import { clausesOf } from '../../../lib/modelCoverage';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { clauseUseLimit, isUseLimit, limitPerTurn, ONCE_EACH_TURN, withinUseLimit } from '../../../lib/useLimit';
+import { clauseUseLimit, isUseLimit, limitPerDilemma, limitPerTurn, ONCE_EACH_TURN, ONCE_PER_DILEMMA, withinUseLimit } from '../../../lib/useLimit';
 
 // Issue #1834: one use limit for every ability the table offers, and one reader of the log that counts its uses this
 // turn. With invented cards, and the titles of the registries as their keys.
@@ -44,6 +44,31 @@ describe('the use limit (#1834)', () => {
     expect(isUseLimit(ONCE_EACH_TURN)).toBe(true);
     expect(isUseLimit({ per: 'turn', times: 0 })).toBe(false);
     expect(isUseLimit({ per: 'game', times: 1 })).toBe(false);
+  });
+
+  it('accepts a limit per dilemma (#2075), and reads a malformed one as no limit', () => {
+    expect(isUseLimit(ONCE_PER_DILEMMA)).toBe(true);
+    expect(isUseLimit(limitPerDilemma(2))).toBe(true);
+    expect(isUseLimit({ per: 'dilemma', times: 0 })).toBe(false);
+    expect(isUseLimit({ per: 'dilemma', times: 1.5 })).toBe(false);
+    expect(isUseLimit({ per: 'dilemma' })).toBe(false);
+    expect(isUseLimit({ per: 'Dilemma', times: 1 })).toBe(false);
+    expect(withinUseLimit(ONCE_PER_DILEMMA, 0)).toBe(true);
+    expect(withinUseLimit(ONCE_PER_DILEMMA, 1)).toBe(false);
+  });
+
+  it('counts a per-dilemma limit by the faced dilemma that the use entries record (#2075)', () => {
+    const key = { kind: 'trigger' as const, id: 'src', index: 0 };
+    const used = (dilemmaId?: string): LogEntry =>
+      ({ kind: 'triggerUsed', target: { entry: 0, source: 'src', row: 0, event: 0 }, card: 'X', effect: { steps: [] }, turn: 1, segment: 'orders', ...(dilemmaId ? { dilemmaId } : {}) }) as LogEntry;
+    const log = [used('d1')];
+    expect(abilityUsable(log, 1, key, ONCE_PER_DILEMMA, 'd1')).toBe(false);
+    expect(abilityUsable(log, 1, key, ONCE_PER_DILEMMA, 'd2')).toBe(true);
+    // With no faced dilemma, a per-dilemma limit limits nothing.
+    expect(abilityUsable(log, 1, key, ONCE_PER_DILEMMA)).toBe(true);
+    // A use with no dilemma counts toward the turn, not toward a dilemma.
+    expect(abilityUsable([used()], 1, key, ONCE_PER_DILEMMA, 'd1')).toBe(true);
+    expect(abilityUsable([used()], 1, key, ONCE_EACH_TURN)).toBe(false);
   });
 });
 

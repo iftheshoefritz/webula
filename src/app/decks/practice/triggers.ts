@@ -6,8 +6,9 @@ import { cardTitleOf } from '../../../lib/cardTitle';
 import { missions, type TableView, type ViewCard } from '../../../lib/tableView';
 import { eventMissionIndex, eventSubjects, onRevealedCard, responseOfRow, triggerRowsAt, triggerRowsAtStep, triggerRowsOf } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
-import { gameEventsOf } from './gameEvents';
+import { facingDilemmaEventOf, gameEventsOf } from './gameEvents';
 import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, type LogEntry, type TriggerTarget } from './gameLog';
+import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf, viewCardOf } from './tableView';
@@ -119,11 +120,58 @@ function delayedOffered(log: LogEntry[], index: number, id: string, ability: num
 }
 
 // The rows that `event` opens, by its step (#2005): a `turnStarted` also offers the delayed rows of an old save's turn
-// (#1946), which wait for the end of the turn.
+// (#1946), which wait for the end of the turn. A moment of a faced dilemma (#2075) opens the "When … facing a dilemma"
+// rows of both steps a clause may read: 3.g, "about to face", and 3.i, an action of the dilemma.
 const rowsAt = (event: GameEvent): readonly TriggerRow[] =>
   event.kind === 'turnStarted'
     ? [...triggerRowsAt(event), ...triggerRowsAtStep('turn.end', 'turnEnding').filter((r) => r.afterAbility !== undefined)]
-    : triggerRowsAt(event);
+    : event.kind === 'facingDilemma'
+      ? [...new Set([...triggerRowsAtStep('dilemma.action', 'facingDilemma'), ...triggerRowsAtStep('dilemma.aboutToFace', 'facingDilemma')])]
+      : triggerRowsAt(event);
+
+// The offers of the event `event`, the `k`th of the entry `at`, less those `records` took or skipped: each row it opens
+// whose source card stands in its place, whose limit allows another use, and whose filter and condition hold. A
+// "When … facing a dilemma" row (#2075) is also limited to one use on the faced dilemma, by the rule and not by its
+// text: "Response actions triggered "when" personnel are "facing a dilemma" can only be used once per dilemma"
+// (Rulebook v4, Glossary › actions › Response actions, p. 15).
+function eventOffers(
+  table: TableState,
+  log: LogEntry[],
+  at: number,
+  event: GameEvent,
+  k: number,
+  records: (TriggerTarget | undefined)[],
+  viewOf: () => TableView,
+): TriggerOffer[] {
+  const offers: TriggerOffer[] = [];
+  const faced = event.kind === 'facingDilemma' ? event.dilemma.id : undefined;
+  for (const row of rowsAt(event)) {
+    // Select again and Dessert Disaster (#1905) are taken on the revealed dilemma's own buttons, never as chips.
+    if (onRevealedCard(row)) continue;
+    const rowIndex = triggerRowsOf(row.title).indexOf(row);
+    for (const { instance, slot } of sourcesOf(row, event, table)) {
+      const source = instance ? instance.id : 'botDeck';
+      const target: TriggerTarget = { entry: at, source, row: rowIndex, event: k };
+      if (records.some((r) => r && sameTarget(r, target))) continue;
+      const key = { kind: 'trigger' as const, id: source, index: rowIndex };
+      if (!abilityUsable(log, table.turn, key, row.limit, faced)) continue;
+      if (faced !== undefined && !abilityUsable(log, table.turn, key, ONCE_PER_DILEMMA, faced)) continue;
+      const sourceCard: ViewCard | null = instance ? viewCardOf(instance) : null;
+      const context: TriggerContext = { view: viewOf(), source: sourceCard, ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}) };
+      if (!eventPasses(row, event, context, instance?.id)) continue;
+      if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
+      const missionIndex = eventMissionIndex(event);
+      if (row.condition && !row.condition.holds(viewOf(), { ...(missionIndex !== undefined ? { missionIndex } : {}), ...(instance ? { id: instance.id } : {}) }))
+        continue;
+      offers.push({ target, row, event, source: instance, name: instance?.card ? cardDisplayName(instance.card) : row.title });
+    }
+  }
+  return offers;
+}
+
+// The records of the offers taken, skipped or passed in `after`.
+const recordsIn = (after: LogEntry[]): (TriggerTarget | undefined)[] =>
+  after.flatMap((e) => (e.kind === 'triggerUsed' || e.kind === 'triggerSkipped' ? [e.target] : e.kind === 'triggersPassed' ? e.targets : []));
 
 // The index of the entry that opened the discard segment of the table's turn (#1946), whose end-of-turn offers stand
 // through that segment, or -1 while the table is in another segment.
@@ -182,7 +230,7 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
   const offersAt = (at: number, only?: GameEvent['kind']) => {
     const events = gameEventsOf(log[at], table, log[at - 1]);
     const after = log.slice(at + 1);
-    const records = after.flatMap((e) => (e.kind === 'triggerUsed' || e.kind === 'triggerSkipped' ? [e.target] : e.kind === 'triggersPassed' ? e.targets : []));
+    const records = recordsIn(after);
     // "If a card, action, or effect is prevented, no further response actions to that card, action, or effect may be
     // taken" (#2006): a prevent used on an event of this entry ends the event's other offers.
     const prevents = (e: LogEntry): boolean => {
@@ -194,30 +242,30 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
     events.forEach((event, k) => {
       if (only && event.kind !== only) return;
       if (prevented.has(k)) return;
-      for (const row of rowsAt(event)) {
-        // Select again and Dessert Disaster (#1905) are taken on the revealed dilemma's own buttons, never as chips.
-        if (onRevealedCard(row)) continue;
-        const rowIndex = triggerRowsOf(row.title).indexOf(row);
-        for (const { instance, slot } of sourcesOf(row, event, table)) {
-          const source = instance ? instance.id : 'botDeck';
-          const target: TriggerTarget = { entry: at, source, row: rowIndex, event: k };
-          if (records.some((r) => r && sameTarget(r, target))) continue;
-          if (!abilityUsable(log, table.turn, { kind: 'trigger', id: source, index: rowIndex }, row.limit)) continue;
-          const sourceCard: ViewCard | null = instance ? viewCardOf(instance) : null;
-          const context: TriggerContext = { view: viewOf(), source: sourceCard, ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}) };
-          if (!eventPasses(row, event, context, instance?.id)) continue;
-          if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
-          const missionIndex = eventMissionIndex(event);
-          if (row.condition && !row.condition.holds(viewOf(), { ...(missionIndex !== undefined ? { missionIndex } : {}), ...(instance ? { id: instance.id } : {}) }))
-            continue;
-          offers.push({ target, row, event, source: instance, name: instance?.card ? cardDisplayName(instance.card) : row.title });
-        }
-      }
+      offers.push(...eventOffers(table, log, at, event, k, records, viewOf));
     });
   };
   if (discard >= 0 && discard !== index) offersAt(discard, 'turnEnding');
   if (index >= 0) offersAt(index);
   return offers;
+}
+
+/**
+ * The "When … facing a dilemma" offers the table would stand at as a moment of its faced dilemma (#2075): the
+ * offers of `facingDilemmaEventOf` at the dilemma's entry in progress, where the log holds one, as `pendingTriggersOf`
+ * lists them there, and otherwise at the entry the next press writes. The stepped Resolve's stop predicate
+ * (`botResolveStepOf`) reads it on the table each action of the press leaves, with the log of before the press. Empty
+ * when the table faces no dilemma.
+ */
+export function facingDilemmaTriggersOf(state: { table: TableState; log: LogEntry[] }): TriggerOffer[] {
+  const { table } = state;
+  const event = facingDilemmaEventOf(table);
+  if (!event || event.kind !== 'facingDilemma') return [];
+  const log = effectiveLog(state.log);
+  const progress = log.findLastIndex((e) => e.kind === 'dilemmaResolved' && !!e.progress && e.dilemmaId === event.dilemma.id);
+  const at = progress >= 0 ? progress : log.length;
+  let view: TableView | null = null;
+  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
 }
 
 /** The response window of the standing offers (#2006, `responseWindow.ts`): the offers the player may take now. */

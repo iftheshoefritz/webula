@@ -10,7 +10,7 @@ import { missionAt } from '../../../lib/tableView';
 import { STEP_OF_EVENT, type GameEvent, type GameEventCard, type GameEventSegment, type PlayedPlace } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import { costRecordStopped, entrySegment, type LogEntry, type LogMove, type LogPlace } from './gameLog';
-import { attemptingCards, type CardInstance, type TableState } from './tableReducer';
+import { attemptingCards, facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
 
 const nameOf = (c: CardInstance): string => (c.card ? cardDisplayName(c.card) : '');
@@ -157,11 +157,36 @@ function revealedEvent(table: TableState, entry: Extract<LogEntry, { kind: 'flip
   return { kind: 'dilemmaRevealed', dilemma: { id: top.id, name }, dilemmaType: String(top.card?.dilemmatype ?? '').toLowerCase(), picks };
 }
 
+/**
+ * The moment of the dilemma the table faces (#2075), or null when it faces none (`facedDilemmaOf`): the dilemma, the
+ * attempted mission's slot and the unstopped personnel of the attempting group, at step `'dilemma.action'`. The
+ * "When … facing a dilemma" responses wait for it.
+ */
+export function facingDilemmaEventOf(table: TableState): GameEvent | null {
+  const faced = facedDilemmaOf(table);
+  const attempt = table.attempt;
+  if (!faced || !attempt) return null;
+  const row = attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [];
+  return {
+    kind: 'facingDilemma',
+    dilemma: { id: faced.id, name: nameOf(faced) },
+    missionIndex: attempt.missionIndex,
+    personnel: row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ id: c.id, name: nameOf(c) })),
+    step: STEP_OF_EVENT.facingDilemma,
+  };
+}
+
 // The events of a dilemma's Resolve: the Resolve, then each stop, kill and brig of its ops. An entry in progress
 // (#2069), whose dilemma has actions left, gives only the stops, kills and brigs applied so far, so the step stays in
-// the facing of the dilemma until its last action applies.
+// the facing of the dilemma until its last action applies. Its first event is the moment it stopped at (#2075), while
+// the table still faces its dilemma, so the "When … facing a dilemma" offers keep one address through its parts.
 function resolvedEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
-  const events: GameEvent[] = entry.progress ? [] : [{ kind: 'dilemmaResolved', dilemma: { name: String(entry.dilemma ?? '') } }];
+  const facing = entry.progress ? facingDilemmaEventOf(table) : null;
+  const events: GameEvent[] = entry.progress
+    ? facing && facing.kind === 'facingDilemma' && facing.dilemma.id === entry.dilemmaId
+      ? [facing]
+      : []
+    : [{ kind: 'dilemmaResolved', dilemma: { name: String(entry.dilemma ?? '') } }];
   for (const op of Array.isArray(entry.ops) ? entry.ops : []) {
     const cards = names(op?.cards);
     if (!cards.length) continue;
