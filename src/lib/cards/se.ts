@@ -1,10 +1,12 @@
 // The card definitions of SE, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { isCommanderOf } from '../commander';
+import { removeDamage } from '../effectSteps';
 import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type MoveContext } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasSkill, hasWord, isPersonnel, rowIsNamed, rowQuadrant } from '../modifiers/words';
 import { personnel, viewCardTitleOf } from '../tableView';
+import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, WHILE } from './modifierAbilities';
 
@@ -115,5 +117,24 @@ export const SE: CardDefinition[] = [
   ]),
   defineCard('Science PADD', [
     modifier('Each of your Science personnel present gains Archaeology.', ALWAYS, rowAt('group', 'group', { skills: { gain: ['Archaeology'], who: { skill: 'science' } } })),
+  ]),
+  // The condition "If this personnel is aboard your ship" is shown and not enforced, like every order condition;
+  // not aboard a ship, the order removes nothing (#2019).
+  defineCard("Geordi La Forge Chief Engineer", [
+    {
+      clause: 'Order - If this personnel is aboard your ship, discard a card from hand to remove a Damage card from that ship. You may only do this once each turn.',
+      is: 'action',
+      opens: { order: true },
+      limit: ONCE_EACH_TURN,
+      model: {
+        concern: 'order',
+        row: {
+          text: 'If this personnel is aboard your ship, discard a card from hand to remove a Damage card from that ship. You may only do this once each turn.',
+          cost: { kind: 'discardFromHand', count: 1, text: 'a card' },
+          limit: ONCE_EACH_TURN,
+          steps: [removeDamage()],
+        },
+      },
+    },
   ]),
 ];

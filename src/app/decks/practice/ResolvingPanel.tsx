@@ -77,6 +77,9 @@ export type ResolveStep =
   | { step: 'fromDiscard'; max: number; cards: CardInstance[]; onTake: (ids: string[]) => void }
   // A recorded choice (#1837, Renewal Scroll): one of the `skills` of the `card` the order placed on its card.
   | { step: 'chooseSkill'; card?: CardInstance; skills: string[]; onChoose: (skill: string) => void }
+  // A Damage card removed from a ship (#2019): one of the `cards` on the `ship` the order's card is aboard. With
+  // no card, or no ship, a single Continue sends the empty pick.
+  | { step: 'removeDamage'; ship?: CardInstance; cards: CardInstance[]; onRemove: (ids: string[]) => void }
   // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.
   | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
   // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
@@ -733,6 +736,44 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
   );
 }
 
+// A Damage card removed from a ship (#2019): the Damage cards on the ship, a tap picks one (another tap moves the
+// pick), and the button removes it. With none it says why, and Continue ends the step with no effect.
+function RemoveDamageStep({ step }: { step: Extract<ResolveStep, { step: 'removeDamage' }> }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = picked && step.cards.some((c) => c.id === picked) ? picked : null;
+  const ship = step.ship ? cardDisplayName(step.ship.card) : null;
+  const task = !ship ? 'Not aboard a ship: no Damage card to remove.' : step.cards.length ? `Remove a Damage card from ${ship}` : `${ship} has no Damage card.`;
+  return (
+    <div data-testid="resolve-step-remove-damage" className="flex min-h-0 min-w-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">{task}</p>
+      {step.cards.length > 0 && (
+        <div data-testid="resolve-remove-damage-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+          {step.cards.map((c) => (
+            <HandOption
+              key={c.id}
+              instance={c}
+              order={chosen === c.id ? 0 : null}
+              badge={false}
+              pickedLabel="chosen"
+              testId="resolve-remove-damage-card"
+              onToggle={() => setPicked((id) => (id === c.id ? null : c.id))}
+            />
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        data-testid="resolve-remove-damage"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        disabled={step.cards.length > 0 && !chosen}
+        onClick={() => step.onRemove(chosen ? [chosen] : [])}
+      >
+        {step.cards.length === 0 ? 'Continue' : 'Remove'}
+      </button>
+    </div>
+  );
+}
+
 // The take from the discard pile of #2015: the discard pile as a row, a tap picks a card up to `max`, and the button
 // shuffles the picked cards into the draw deck, none picked too. An empty discard pile says so.
 function FromDiscardStep({ step }: { step: Extract<ResolveStep, { step: 'fromDiscard' }> }) {
@@ -1181,6 +1222,8 @@ export function ResolvingPanel({
               <FromDiscardStep key={`from-discard-${instance.id}`} step={step} />
             ) : step.step === 'chooseSkill' ? (
               <ChooseSkillStep key={`choose-skill-${instance.id}`} step={step} />
+            ) : step.step === 'removeDamage' ? (
+              <RemoveDamageStep key={`remove-damage-${instance.id}`} step={step} />
             ) : step.step === 'destroyEvent' ? (
               <DestroyEventStep key={`destroy-event-${instance.id}`} step={step} />
             ) : step.step === 'removeDilemma' ? (
