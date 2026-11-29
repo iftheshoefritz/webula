@@ -103,6 +103,7 @@ import {
   PRACTICE_PLAYABLE_SHIP_SLOT,
   PRACTICE_PLAYABLE_TSV,
   PRACTICE_BOT_COSTS_TSV,
+  PRACTICE_BOT_ORDERS_TSV,
   PRACTICE_BOT_ROADBLOCK_TSV,
   PRACTICE_BOT_SELECT_AGAIN_TSV,
   PRACTICE_BOT_DRILLS_TSV,
@@ -120,6 +121,7 @@ import type { BotPileChoice, BotPileInfo } from '../../../lib/dilemmaBot/botPile
 import { useBotPiles } from './useBotPiles';
 import { collectorsKey } from '../../../lib/dilemmaBot/opponentPile';
 import { cardDisplayName } from '../../../lib/cardCount';
+import { cardTitleOf } from '../../../lib/cardTitle';
 import { LAYER_LOAD_WARNING, LAYER_MENU_BUTTON, LAYER_MENU_BUTTON_OPEN, LAYER_MENU_SPLASH } from '../../../lib/layers';
 import { PracticeDeckPicker } from './PracticeDeckPicker';
 import type { MissionsAndDrawSource } from './PracticeDeckPicker';
@@ -252,7 +254,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, shipAboardOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2595,7 +2597,9 @@ function PracticeDrawContent() {
   // reveals the top four of the bot's dilemma pile, costs 5 less the dual dilemmas among them, and puts the
   // four on the bottom in one `batch`; the page opens the dilemma pile's reveal panel at the bottom on them.
   // `?fixture=bot-roadblock` (#1789) deals it with Self-Replicating Roadblock at the end of the hand instead.
-  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : null;
+  // `?fixture=bot-orders` (#2026) deals it with Krim and Joachim in the crew, Moab IV completed, a Chula dilemma beneath
+  // it and its copy on top of the bot's pile, and a score of 5 (`PRACTICE_BOT_ORDERS_TSV` says why).
+  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -3124,6 +3128,19 @@ function PracticeDrawContent() {
         return step.of.kind === 'dilemma'
           ? { step: 'nameCard', what: 'a dilemma', titles: nameableDilemmaTitles(table, data), onName: (name) => send({ name }) }
           : { step: 'nameCard', what: step.of.text, titles: nameCardTitles(table, step.of), onName: (name) => send({ name }) };
+      case 'takeNamedDilemmas':
+        // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath.
+        return {
+          step: 'takeDilemmas',
+          titles: nameableDilemmaTitles(table, data),
+          missions: completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
+          onTake: (name, missionIndex) => send({ name, ...(missionIndex === undefined ? {} : { missionIndex }) }),
+        };
+      case 'revealRemoveDilemmas': {
+        // Joachim Sensible Challenger (#2026): the top of the bot's dilemma pile, and the ones removed from the game.
+        const { revealed, removed } = revealedDilemmasOf(table);
+        return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
+      }
       case 'fromDiscardToDeck':
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
         return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
@@ -3683,6 +3700,25 @@ function PracticeDrawContent() {
         }
       }
     }
+    // `?fixture=bot-orders` (#2026): the first Chula title with three copies in the pile, one copy beneath Moab IV and
+    // one on top of the pile, Moab IV completed and a score of 5.
+    if (fixturePiles && fixture === 'bot-orders') {
+      const dealt = tableReducer(initialTableState, deal);
+      const titleOf = (c: CardInstance) => cardTitleOf(cardDisplayName(c.card));
+      const copies = dealt.dilemmaPile.find((c) => dealt.dilemmaPile.filter((d) => titleOf(d) === titleOf(c)).length >= 3);
+      const [under, top] = copies ? dealt.dilemmaPile.filter((d) => titleOf(d) === titleOf(copies)) : [];
+      if (under && top)
+        dispatch({
+          type: 'batch',
+          unseen: true,
+          actions: [
+            { type: 'move', id: under.id, to: { zone: 'missionPile', missionIndex: 0, pile: 'underMission' } },
+            { type: 'move', id: top.id, to: 'dilemmaPile', position: 'top' },
+            { type: 'setMissionCompleted', missionIndex: 0, completed: true },
+            { type: 'adjustScore', delta: 5 },
+          ],
+        });
+    }
     // `?fixture=resolving` (#1728): These Are The Voyages moves from the hand into the resolving zone, a
     // play charged and logged as any play is. `table` is still this render's, so it reads the dealt table.
     if (fixturePiles && isResolvingFixture) {
@@ -3863,6 +3899,7 @@ function PracticeDrawContent() {
   const botCostsFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
     const inCore = (r: any) => r.originalName === SELECT_AGAIN_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
+    if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
     return { hand: [] as any[], crew: [] as any[], core: rows.filter(inCore), lateHand: rows.filter((r: any) => !inCore(r)) };
   };
   const fixtureDeck = (): DeckList => {

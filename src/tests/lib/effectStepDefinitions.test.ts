@@ -44,6 +44,14 @@ if (process.env.EFFECT_STEP_EQUIVALENCE === 'record') {
 type Shape = { title: string; index?: number };
 const old = recorded as { play: Shape[]; resolve: Shape[]; order: Shape[] };
 
+// The orders modelled since the move, each with the issue that added it. The recording stays as it was, so a change
+// to an old row still fails; a later issue that models an order adds its row here.
+const ORDERS_ADDED_SINCE: Record<string, string> = {
+  'Krim Thoughtful Tactician 0': '#2026',
+  'Joachim Sensible Challenger 0': '#2026',
+};
+const orderKey = (o: Shape) => `${o.title} ${o.index}`;
+
 describe('the registries hold the same rows after their move into the card definitions (#1998)', () => {
   const now = shapes() as typeof old;
 
@@ -56,8 +64,10 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the orders, each with its index', () => {
-    expectSameRegistry(old.order, now.order, {
-      titleOf: (o) => `${o.title} ${o.index}`,
+    const added = now.order.filter((o) => orderKey(o) in ORDERS_ADDED_SINCE);
+    expect(added.map(orderKey).sort()).toEqual(Object.keys(ORDERS_ADDED_SINCE).sort());
+    expectSameRegistry(old.order, now.order.filter((o) => !(orderKey(o) in ORDERS_ADDED_SINCE)), {
+      titleOf: orderKey,
       orderFree: '`orderModelOf` reads by title and index',
     });
   });

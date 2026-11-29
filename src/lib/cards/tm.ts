@@ -1,6 +1,6 @@
 // The card definitions of TM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { download, nameCard, shuffle, unstop } from '../effectSteps';
+import { download, nameCard, revealRemoveDilemmas, shuffle, unstop } from '../effectSteps';
 import { rowAt, toPlay } from '../modifiers/builders';
 import { commandsCardTitled } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -8,7 +8,7 @@ import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } fro
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, PLAYED } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
-import { whenPlayed } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 
 const ORDER = 'Lose 5 points to unstop up to four of your Genetically Enhanced personnel. You may do this only once each turn.';
 
@@ -93,6 +93,19 @@ export const TM: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, discard a card from hand.',
       discardACard()
+    ),
+  ]),
+  // Joachim (#2026): in a bot game only, on the bot's dilemma pile. The card data's text has no dash after "Order",
+  // as Korby's.
+  defineCard('Joachim Sensible Challenger', [
+    ordered(
+      {
+        text: "Lose 5 points to reveal cards from the top of an opponent's dilemma pile equal to the number of your completed planet missions. Remove each revealed dilemma that has a copy beneath your planet mission from the game. That opponent shuffles their dilemma pile.",
+        cost: { kind: 'losePoints', count: 5 },
+        steps: [revealRemoveDilemmas()],
+        needsOpponentDilemmaPile: true,
+      },
+      "Order  Lose 5 points to reveal cards from the top of an opponent's dilemma pile equal to the number of your completed planet missions. Remove each revealed dilemma that has a copy beneath your planet mission from the game. That opponent shuffles their dilemma pile."
     ),
   ]),
 ];

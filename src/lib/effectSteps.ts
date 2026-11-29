@@ -41,6 +41,11 @@
 // - `placeShip`: the ship the order's card was aboard when its `returnThisToHand` cost was paid, with its crew, to a
 //   mission of the player that passes the step's test, "return him to his owner's hand to place that ship at your
 //   mission" (#2021, Geordi La Forge Battleship Engineer).
+// - `takeNamedDilemmas`: Krim Thoughtful Tactician (#2026), in a bot game only: a dilemma named, each copy of it in the
+//   bot's dilemma pile beneath the player's completed mission, then the pile shuffled face down.
+// - `revealRemoveDilemmas`: Joachim Sensible Challenger (#2026), in a bot game only: the top cards of the bot's
+//   dilemma pile, one for each completed planet mission of the player, revealed; each with a copy beneath one of the
+//   player's planet missions removed from the game, then the pile shuffled face down.
 // - `chooseOne`: "choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards."
 //   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
 //   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
@@ -373,8 +378,33 @@ export interface PlaceShipStep {
   at?: { quadrant?: string; missionType?: 'space' | 'planet' };
 }
 
+/**
+ * Krim Thoughtful Tactician (#2026): "name a dilemma. Choose an opponent to take each copy of that dilemma from his or
+ * her dilemma pile, place them beneath your completed mission, then shuffle and replace his or her dilemma pile face
+ * down." The opponent is the bot, whose pile is the table's dilemma pile (an order with `needsOpponentDilemmaPile`).
+ * "When you name a card, you do so by card title only, not subtitle" (Glossary › naming cards, p. 18). With more than
+ * one completed mission the player picks the one; with none the copies stay, and the pile is still shuffled: "you may
+ * take that action even if it will have no effect" (Glossary › actions › Effects, p. 15).
+ */
+export interface TakeNamedDilemmasStep {
+  kind: 'takeNamedDilemmas';
+}
+
+/**
+ * Joachim Sensible Challenger (#2026): "reveal cards from the top of an opponent's dilemma pile equal to the number of
+ * your completed planet missions. Remove each revealed dilemma that has a copy beneath your planet mission from the
+ * game. That opponent shuffles their dilemma pile." A copy beneath any of the player's planet missions counts,
+ * completed or not. A removed card goes to the discard pile flagged `removedFromGame`, "separate it from all other
+ * cards in the game" (Glossary › remove from the game, p. 19); the others stay in the pile, which is shuffled face down.
+ */
+export interface RevealRemoveDilemmasStep {
+  kind: 'revealRemoveDilemmas';
+}
+
 export type EffectStep =
   | ChooseOneStep
+  | TakeNamedDilemmasStep
+  | RevealRemoveDilemmasStep
   | ExchangeTopStep
   | ChooseSkillStep
   | PlaceShipStep
@@ -441,6 +471,8 @@ export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 export const exchangeWithTop = (): ExchangeTopStep => ({ kind: 'exchangeTop' });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
+export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeNamedDilemmas' });
+export const revealRemoveDilemmas = (): RevealRemoveDilemmasStep => ({ kind: 'revealRemoveDilemmas' });
 export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 export const unstop = (upTo: number, testText: string, test: DownloadTest[], opts: { present?: true } = {}): UnstopStep => ({

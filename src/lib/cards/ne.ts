@@ -3,14 +3,14 @@
 import { attributes, hasTrait, others, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
+import { shuffle, takeNamedDilemmas } from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
 import { discardACard, playDownload } from '../playModels/rows';
-import { whenPlayed } from './effectAbilities';
-import { shuffle } from '../effectSteps';
+import { ordered, whenPlayed } from './effectAbilities';
 
 export const NE: CardDefinition[] = [
   defineCard('Jadzia Dax Sworn Ally', [
@@ -112,5 +112,16 @@ export const NE: CardDefinition[] = [
         text: 'You may download a non-Drone personnel, then place that personnel on top of your deck.',
       }
     ),
+  ]),
+  // Krim (#2026): in a bot game only (`needsOpponentDilemmaPile`), where the table's dilemma pile is the bot's; "Lose 5
+  // points" then "stop this personnel", one payment; the name, the take beneath a completed mission and the shuffle in
+  // one stage.
+  defineCard('Krim Thoughtful Tactician', [
+    ordered({
+      text: 'Lose 5 points and stop this personnel to name a dilemma. Choose an opponent to take each copy of that dilemma from his or her dilemma pile, place them beneath your completed mission, then shuffle and replace his or her dilemma pile face down.',
+      cost: [{ kind: 'losePoints', count: 5 }, { kind: 'stopThis' }],
+      steps: [takeNamedDilemmas()],
+      needsOpponentDilemmaPile: true,
+    }),
   ]),
 ];
