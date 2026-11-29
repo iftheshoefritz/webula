@@ -110,11 +110,20 @@ export const unlessGroup = (holds: (s: PlayState) => boolean, effect: Play, what
   else effect(s);
 };
 
-/** "Choose a personnel who has <test> to be stopped. If you cannot, <otherwise>." The player chooses. */
+/**
+ * "Choose a personnel who has <test> to be stopped. If you cannot, <otherwise>." The player chooses. The branch runs
+ * when no personnel qualifies, and when the stop of the chosen one was not performed completely, because a response
+ * prevented it (#2077, `PlayContext.prevented`): "if the first effect is not performed completely, you must perform
+ * the second. … If you choose Relam to be stopped by Command Decisions, then use his text to prevent that, you have not
+ * completely performed the first effect, and must then randomly select a personnel to be killed" ("2. Execute Orders"
+ * › "Facing Dilemmas", p. 12). "Only an action by the player facing the dilemma will trigger this text" (p. 12): only
+ * the player's responses prevent; a prevent by the bot's side is not modelled.
+ */
 export const chooseOrElse = (test: Test, otherwise: Play | null): Play => (s) => {
   const candidates = s.unstopped().filter((k) => test(s, k));
-  if (candidates.length) s.stop(s.playerChooses(candidates));
-  else if (otherwise) otherwise(s);
+  if (candidates.length) {
+    if (!s.stop(s.playerChooses(candidates)) && otherwise) otherwise(s);
+  } else if (otherwise) otherwise(s);
   else s.trace?.('  no personnel qualifies: no effect');
 };
 

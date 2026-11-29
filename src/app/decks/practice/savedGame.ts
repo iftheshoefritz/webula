@@ -369,6 +369,13 @@ function repairTable(table: TableState): TableState {
     delete repaired.preventedActions;
     table.attempt = { ...table.attempt!, revealSnapshot: repaired };
   }
+  // A malformed record of the player's choice (#2077) drops alone, and the selection is the choice again.
+  const choosing = table.attempt?.revealSnapshot;
+  if (choosing && choosing.chosen !== undefined && !(Array.isArray(choosing.chosen) && choosing.chosen.every((id) => typeof id === 'string'))) {
+    const repaired = { ...choosing };
+    delete repaired.chosen;
+    table.attempt = { ...table.attempt!, revealSnapshot: repaired };
+  }
   // A bot attempt whose face-up top card has no snapshot, a save from before #1587 too, takes one from
   // the table as it stands. A snapshot of a card that is not the top card stays: `resolveDilemma`
   // ignores it.

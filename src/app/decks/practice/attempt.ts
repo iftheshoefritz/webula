@@ -208,12 +208,15 @@ export function botResolveOf(
 
 // The Resolve and the dilemma's whole list of actions (#2059), the applied ones of the snapshot's progress
 // first. A prevented dilemma is one overcome, and a Roadblock's return one return. No list while pending.
+// The player's choice recorded on the snapshot (#2077, `RevealSnapshot.chosen`) takes the place of the selection.
+// `rand` rolls the selects past the kept roll, for `branchPicksOf` only.
 function botResolveWithActionsOf(
   table: TableState,
   snapshot: RevealSnapshot | undefined,
   selected: ReadonlyArray<string>,
   prevented: string | null,
-): { resolve: BotResolve; actions?: PileAction[] } {
+  rand?: Rand,
+): { resolve: BotResolve; actions?: PileAction[]; branchPicks?: string[][] } {
   const play = snapshot && revealedPlayOf(table, snapshot);
   if (!snapshot || !play || play.top.id !== snapshot.dilemmaId) return { resolve: { resolvable: false, reason: 'the snapshot is not for the revealed dilemma' } };
   // A dilemma prevented and overcome (#1761, `preventionOf`): no effect, whatever its model, and it goes
@@ -243,10 +246,11 @@ function botResolveWithActionsOf(
     where: (id) => resolveWhereOf(table, id),
     revealed: play.revealed,
     rest: play.rest,
-    selected: selected.filter((id) => rowPersonnel.has(id)),
+    selected: (snapshot.chosen ?? selected).filter((id) => rowPersonnel.has(id)),
     ...(snapshot.picks ? { revealPicks: snapshot.picks } : {}),
     ...(snapshot.applied?.length ? { applied: snapshot.applied } : {}),
     ...(snapshot.preventedActions?.length ? { prevented: snapshot.preventedActions } : {}),
+    ...(rand ? { rand } : {}),
   });
   if (!resolve.resolvable) return { resolve };
   const notes = resolveNotesOf(table, resolve.done, resolve.byTable);
@@ -271,7 +275,18 @@ function botResolveWithActionsOf(
       };
     })(),
   };
-  return { resolve: botResolve, ...(resolve.actions ? { actions: resolve.actions } : {}) };
+  return { resolve: botResolve, ...(resolve.actions ? { actions: resolve.actions } : {}), ...(resolve.branchPicks ? { branchPicks: resolve.branchPicks } : {}) };
+}
+
+// The roll of an "if you cannot" branch (#2077): the snapshot's kept roll with each random select past it rolled with
+// `rand`, or undefined when the Resolve of `table` reaches none. Only a prevent makes a play reach such a select: the
+// reveal rolled every select the play reached then (`revealPicksOf`). The page rolls it before the dispatch of the
+// prevent (`withShuffleOrders`), which carries it to the snapshot, so an undo restores the old picks with the table;
+// never at render.
+export function branchPicksOf(table: TableState, rand: Rand, prevented: string | null = null): string[][] | undefined {
+  const snapshot = table.attempt?.revealSnapshot;
+  if (!snapshot || snapshot.resolved || !resolvableSnapshot(table, snapshot.dilemmaId)) return undefined;
+  return botResolveWithActionsOf(table, snapshot, [], prevented, rand).branchPicks;
 }
 
 // The log notes of a Resolve: the personnel of each op the player already handled, then those the table took.
@@ -358,6 +373,26 @@ export function botResolveSplitOf(
   const rest = whole.actions ?? [];
   const applied = snapshot.applied ?? [];
   if (!rest.length || whole.total === undefined) return { press: whole, stops: false, preview: resolve.preview };
+  // The player's choice of a dilemma that waits for it (#2077), when an "about to" response answers the action it
+  // feeds: the press records the choice on the snapshot (`chosen`) and applies no action, so the response stands
+  // before the chosen personnel are stopped. "Choose a personnel … to be stopped": the choice comes first, then the stop.
+  if (!snapshot.chosen && !applied.length) {
+    const bare = botResolveOf(table, undefined, [], prevented);
+    const row = attemptingCards(table, table.attempt!.missionIndex, table.attempt!.shipId) ?? [];
+    const chosen = selected.filter((id) => row.some((c) => c.id === id && c.card?.type === 'personnel'));
+    const withChoice: TableState = { ...table, attempt: { ...table.attempt!, revealSnapshot: { ...snapshot, chosen } } };
+    if (bare.resolvable && bare.pending && chosen.length && pendingAnswered(withChoice)) {
+      const names = chosen.map((id) => {
+        const card = findInstanceAnywhere(table, id)?.instance.card;
+        return card?.originalName ?? cardDisplayName(card);
+      });
+      return {
+        press: { type: 'resolveDilemma', dilemmaId: whole.dilemmaId, dilemma: whole.dilemma, changes: [], notes: [], actions: [], total: whole.total, chosen },
+        stops: true,
+        preview: `Next: chooses ${names.join(', ')}`,
+      };
+    }
+  }
   const all = [...applied, ...rest];
   const rolled = !!snapshot.picks;
   const targeted = new Set(all.flatMap((a) => (a.op ? a.ids : [])));

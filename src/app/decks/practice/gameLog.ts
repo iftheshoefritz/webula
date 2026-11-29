@@ -44,7 +44,8 @@ import { drawSpend, drawSpendText } from './drawSpend';
 import { shipRangeOnTable } from './shipRange';
 import { attemptWarningsOf } from './attemptRules';
 import { drawWarningsOf, ruleNamedFirst, ruleWarningsIn, ruleWarningsOf, ruleWarningText, type RuleWarning } from './playRules';
-import { revealPicksOf } from './attempt';
+import { branchPicksOf, revealPicksOf } from './attempt';
+import { preventionOf } from './dilemmaPrevention';
 import { completionEffectOf, involvedSpecies } from './completionEffects';
 import { CostDestination, CostPlace, costPlayOf, drawCharge, moveCharge, printedCost } from '../../../lib/playCost';
 import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
@@ -497,6 +498,9 @@ interface DilemmaResolvedFields extends DilemmaResolveParts {
   prevented?: string;
   // The card whose name returned it to the dilemma pile (#1789), "Self-Replicating Roadblock".
   returned?: string;
+  // The personnel the player chose (#2077), by name, recorded by a press that stops before the action the choice
+  // feeds (`RevealSnapshot.chosen`): "chose Data".
+  chosen?: string[];
 }
 
 /** One use of an attempt ability (#1835): an `attemptAbilityUsed` entry, or a use nested in a dilemma's entry (#2069). */
@@ -656,7 +660,9 @@ export type GameAction =
   // A take of the trigger offer at `target` (#1904): its use cost, with `ids` the cards of the hand a discard takes,
   // then the stages that need no input, in one `triggerUsed` entry; a stage that needs input is then the pending
   // trigger's, which `effectStep` and `effectSkip` drive.
-  | { type: 'useTrigger'; target: TriggerTarget; ids?: string[] }
+  // `picks` (#2077): the kept roll with the roll of an "if you cannot" branch that a prevent reaches, which the page
+  // rolls before the dispatch (`withShuffleOrders`, `branchPicksOf`); the prevent writes it to the snapshot.
+  | { type: 'useTrigger'; target: TriggerTarget; ids?: string[]; picks?: string[][] }
   // A skip of the trigger offer at `target` (#1904): one `triggerSkipped` entry, undone like any other.
   | { type: 'skipTrigger'; target: TriggerTarget }
   // A Pass in the response window (#2006): every optional offer that stands is skipped, in one `triggersPassed` entry.
@@ -1031,6 +1037,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         kind: 'dilemmaResolved',
         dilemma: action.dilemma,
         ...(!done ? { dilemmaId: action.dilemmaId, progress: { applied: snapshot?.applied?.length ?? 0, total: action.total ?? 0 } } : {}),
+        ...(action.chosen?.length ? { chosen: names(action.chosen) } : {}),
         ...(selects.length ? { selected: selects.map(names) } : {}),
         ...(steps?.checks.length
           ? {
@@ -1447,12 +1454,21 @@ export function withShuffleOrders(
     action.type === 'cancelResolving' ||
     action.type === 'effectSkip' ||
     action.type === 'useOrder' ||
-    action.type === 'useTrigger' ||
     action.type === 'skipTrigger' ||
     action.type === 'passTriggers' ||
     action.type === 'useAttemptAbility'
   ) {
     return action;
+  }
+  if (action.type === 'useTrigger') {
+    // A prevent that sends a dilemma to its "if you cannot" branch (#2077) carries the roll of the random select the
+    // branch reaches, which the reveal never rolled.
+    if (action.picks) return action;
+    const before = table.attempt?.revealSnapshot?.preventedActions?.length ?? 0;
+    const next = gameReducer({ table, log, undo: [], redo: [] }, action).table;
+    if ((next.attempt?.revealSnapshot?.preventedActions?.length ?? 0) <= before) return action;
+    const picks = branchPicksOf(next, Math.random, preventionOf(next, log));
+    return picks ? { ...action, picks } : action;
   }
   if (action.type === 'effectStep') {
     // A stage that shuffles the draw deck (#1863) gets the order of the cards that stay in it.
@@ -1856,7 +1872,9 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
   const prevented = typeof entry.prevented === 'string' ? `prevented and overcome (${entry.prevented})` : '';
   // Named at the mission (#1789): "named by Self-Replicating Roadblock, no effect".
   const returned = typeof entry.returned === 'string' ? `named by ${entry.returned}, no effect` : '';
-  const effects = prevented || returned || overcome || [ops, modifiers].filter(Boolean).join('; ') || 'no effect';
+  // The player's choice (#2077), before the effects: "chose Data". A dilemma that has applied nothing else reads it alone.
+  const chose = isNames(entry.chosen) && entry.chosen.length ? [`chose ${cardsText(entry.chosen)}`] : [];
+  const effects = prevented || returned || overcome || [ops, modifiers].filter(Boolean).join('; ') || (chose.length ? '' : 'no effect');
   // The steps of a kept roll (#1629): each selection, then each check, before the effects. An old
   // entry has none.
   const steps = [
@@ -1893,7 +1911,7 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
         ...[prevented || returned || overcome, modifiers].filter(Boolean),
       ]
     : [...steps, effects];
-  return `${head}: ${parts.join('; ')}${notes}${went}${warningsText(entry.warnings)}`;
+  return `${head}: ${[...chose, ...parts].filter(Boolean).join('; ')}${notes}${went}${warningsText(entry.warnings)}`;
 }
 
 export function logEntryText(entry: LogEntry): string {
@@ -4362,7 +4380,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
 // The take of a trigger offer (#1904): the offer must be one the table lists, and the pick must fit its use cost, or
 // nothing changes. The cost is paid, the `triggerUsed` entry is written, and each stage that needs no input runs at
 // once into that entry, so one undo takes back the cost and those stages.
-function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?: string[] }): GameState {
+function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?: string[]; picks?: string[][] }): GameState {
   const offer = offerInWindow(state, action.target);
   if (!offer) return state;
   const start = state.table;
@@ -4398,7 +4416,9 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
     const ids = offer.row.event.self && offer.source ? [offer.source.id] : preventing.cards.flatMap((c) => (c.id ? [c.id] : []));
     const snapshot = table.attempt.revealSnapshot;
     const record = { index: preventing.action, op: preventing.op, ids };
-    table = { ...table, attempt: { ...table.attempt, revealSnapshot: { ...snapshot, preventedActions: [...(snapshot.preventedActions ?? []), record] } } };
+    // The roll of the "if you cannot" branch the prevent reaches (#2077), which the action carries.
+    const picks = Array.isArray(action.picks) && action.picks.every(isNames) ? { picks: action.picks.map((p) => [...p]) } : {};
+    table = { ...table, attempt: { ...table.attempt, revealSnapshot: { ...snapshot, preventedActions: [...(snapshot.preventedActions ?? []), record], ...picks } } };
     prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)) };
   }
   const entry: Extract<LogEntry, { kind: 'triggerUsed' }> = {
@@ -4605,7 +4625,9 @@ function withResolvePart<T extends DilemmaResolvedFields>(entry: T, part: Dilemm
 // goes into the dilemma's entry (`withDilemmaPart`), so the dilemma keeps one `dilemmaResolved` entry and one undo.
 // Null for a first dispatch, which `logEntryFor` logs as a new entry, and when the log holds no entry in progress.
 function laterResolveState(state: GameState, action: Extract<TableAction, { type: 'resolveDilemma' }>): GameState | null {
-  if (!action.actions || !state.table.attempt?.revealSnapshot?.applied?.length) return null;
+  const snapshot = state.table.attempt?.revealSnapshot;
+  // A press after a recorded choice (#2077) is a later one too: the choice opened the dilemma's entry.
+  if (!action.actions || !(snapshot?.applied?.length || snapshot?.chosen)) return null;
   const table = tableReducer(state.table, action);
   const part = logEntryFor(state.table, action, table);
   if (!part || part.kind !== 'dilemmaResolved') return null;

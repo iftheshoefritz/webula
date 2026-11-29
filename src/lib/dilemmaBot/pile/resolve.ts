@@ -49,6 +49,12 @@ export interface PileResolveInput {
    * it to. Absent: none prevented.
    */
   prevented?: ReadonlyArray<PreventedAction>;
+  /**
+   * Rolls a random select past the kept roll (#2077), which only an "if you cannot" branch reaches after a prevent: the
+   * reveal never rolled it, because the play did not reach it then. The Resolve returns the kept roll with the new picks
+   * after it (`branchPicks`). The page sets it only to take that roll before a dispatch, never at render.
+   */
+  rand?: Rand;
 }
 
 /**
@@ -132,6 +138,8 @@ export type PileResolve =
       byTable: string[];
       /** The selection and the checks of a play with a kept roll (#1628). */
       steps?: PileSteps;
+      /** With `input.rand` (#2077): the kept roll and the selects past it, rolled, in call order. Absent when none was rolled. */
+      branchPicks?: string[][];
       /**
        * The player's choice is not made yet (#1593): a call lacks personnel, or a selected personnel is
        * one no call takes. The preview reads the task, `changes` is empty, and `candidates` are the card
@@ -653,14 +661,26 @@ function choiceOf(input: PileResolveInput, ops: (PileResolveOp | undefined)[]) {
   return { chooses, short, taken };
 }
 
-/** The random picks of a play from card ids (#1594): each select takes its list of `picks`, the ids in its pool, up to its count. */
-function picksFrom(input: PileResolveInput, picks: ReadonlyArray<ReadonlyArray<string>>) {
+/**
+ * The random picks of a play from card ids (#1594): each select takes its list of `picks`, the ids in its pool, up to its
+ * count. With `roll` (#2077), a select past `picks` takes the roll of `roll.rolled` at its place, rolled with `roll.rand`
+ * the first time a play reaches it; without it, such a select picks nobody.
+ */
+function picksFrom(input: PileResolveInput, picks: ReadonlyArray<ReadonlyArray<string>>, roll?: { rand: Rand; rolled: string[][] }) {
   let call = 0;
-  return (count: number, pool: number[]): number[] =>
-    (picks[call++] ?? [])
+  return (count: number, pool: number[]): number[] => {
+    const at = call++;
+    if (roll && at >= picks.length && !roll.rolled[at - picks.length]) {
+      const rest = pool.slice();
+      const ks: number[] = [];
+      while (ks.length < count && rest.length) ks.push(rest.splice(Math.floor(roll.rand() * rest.length), 1)[0]);
+      roll.rolled[at - picks.length] = ks.map((k) => input.personnelIds[k] ?? '');
+    }
+    return ((at < picks.length ? picks[at] : roll?.rolled[at - picks.length]) ?? [])
       .map((id) => input.personnelIds.indexOf(id))
       .filter((k) => pool.includes(k))
       .slice(0, count);
+  };
 }
 
 /**
@@ -737,12 +757,15 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   if (!model) return { resolvable: false, reason: 'the bot has no model of this dilemma' };
   const played = withRevealedCost(attempt, model, input.revealed ?? []);
   const rest = modelsOf(input.rest ?? []);
-  const rolled = !!input.revealPicks;
-  // A fresh reader of the kept roll, and of the applied checks (#2059), for each play.
+  const rolled = !!input.revealPicks || !!input.rand;
+  // A fresh reader of the kept roll, and of the applied checks (#2059), for each play. The selects past the kept roll
+  // that `input.rand` rolls (#2077) are rolled once, and every play reads the same picks.
   const applied = input.applied ?? [];
   const prevented = input.prevented ?? [];
+  const branch: string[][] = [];
+  const keptPicks = input.rand ? { rand: input.rand, rolled: branch } : undefined;
   const kept = () => ({
-    ...(input.revealPicks ? { picks: picksFrom(input, input.revealPicks) } : {}),
+    ...(rolled ? { picks: picksFrom(input, input.revealPicks ?? [], keptPicks) } : {}),
     ...(applied.length ? { checks: checksFrom(input, applied) } : {}),
     ...(prevented.length
       ? { prevented: (op: PersonnelOp, k: number) => prevented.some((p) => p.op === op && p.ids.includes(input.personnelIds[k] ?? '')) }
@@ -802,6 +825,7 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
     ...previewChange,
     ...previewResult,
     ...(rolled ? { steps: stepsOf(actions) } : {}),
+    ...(branch.length ? { branchPicks: [...(input.revealPicks ?? []).map((p) => [...p]), ...branch] } : {}),
     ...(previewModifiers ? { modifiers: previewModifiers } : {}),
     ...(previewClause ? { modifiersClause: previewClause } : {}),
   };

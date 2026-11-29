@@ -340,6 +340,11 @@ export interface RevealSnapshot {
   // re-play leaves their personnel untouched (`pileResolveOf`'s `prevented`), and the rest of the dilemma goes on. The
   // use of the response writes it; an undo takes it back with the table. Absent: none prevented.
   preventedActions?: PreventedAction[];
+  // The player's choice of a dilemma that has the player choose (#2077), card ids, recorded by a press that stops
+  // before the action the choice feeds, because an "about to" response answers it (`botResolveSplitOf`). The Resolve
+  // then plays with it in place of the selection, so the pending action and its offers stand on the table. Absent:
+  // the selection of the attempting row is the choice, as before.
+  chosen?: string[];
 }
 
 // The effects of a dilemma on the attempting cards (#1587), each one or two table actions:
@@ -545,6 +550,8 @@ export type TableAction =
       // #2059: the press applies every action and resolves it.
       actions?: PileAction[];
       total?: number;
+      // The player's choice (#2077), which a press with no actions records on the snapshot (`RevealSnapshot.chosen`).
+      chosen?: string[];
     }
   | { type: 'reset'; cards: CardInstance[]; missions: CardInstance[]; dilemmas: CardInstance[]; opponent?: 'bot'; botPile?: BotPileInfo }
   // Replaces the whole table with a saved game (#975). `fromSavedGame` in `savedGame.ts` builds the
@@ -1088,7 +1095,7 @@ function standingRevealOf(table: TableState): GameEventOf<'dilemmaRevealed'> | n
 // Let's Try That Again and Dessert Disaster interrupt the roll, so they are offered before the dilemma's first action
 // only (#2070): once a Resolve applied an action, the roll stands, and the reducer cases refuse them too.
 function revealTriggerSourceOf(table: TableState, title: string): CardInstance | undefined {
-  if (table.attempt?.revealSnapshot?.applied?.length || table.attempt?.revealSnapshot?.preventedActions?.length) return undefined;
+  if (table.attempt?.revealSnapshot?.applied?.length || table.attempt?.revealSnapshot?.preventedActions?.length || table.attempt?.revealSnapshot?.chosen) return undefined;
   const event = standingRevealOf(table);
   const row = triggerRowsOf(title)[0];
   if (!event || !row || row.event.kind !== 'dilemmaRevealed') return undefined;
@@ -1583,7 +1590,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
           ...resolved,
           attempt: {
             ...resolved.attempt!,
-            revealSnapshot: { ...attempt.revealSnapshot!, applied },
+            revealSnapshot: { ...attempt.revealSnapshot!, applied, ...(action.chosen ? { chosen: [...action.chosen] } : {}) },
             ...(action.modifiers ? { modifiers: action.modifiers } : {}),
           },
         };

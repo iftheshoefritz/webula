@@ -355,8 +355,24 @@ Using a prevent pays its cost, which nothing refunds, and records the action in
 (`PlayContext.prevented`): the verb records the action with no personnel, so the list keeps its
 place, and returns false, the effect not performed completely. The rest of the dilemma goes on.
 After a used prevent the action opens no other response. Between actions the use nests in the
-dilemma's entry, as a "While" use does; before the first action it keeps its own entry. A pending
-action that waits for the player's choice is not derived yet.
+dilemma's entry, as a "While" use does; before the first action it keeps its own entry.
+
+A dilemma that has the player choose, as Command Decisions does, has a pending action only once the
+choice is on the table (#2077). When an "about to" response would answer the action the selection
+feeds, the press records the selection on the snapshot (`RevealSnapshot.chosen`), applies no action,
+and its preview reads "Next: chooses Data"; the log reads "Resolved Command Decisions: chose Data".
+The Resolve then plays with that choice in place of the selection.
+
+A prevent sends a choose-or-else dilemma to its "if you cannot" branch (`chooseOrElse`): "if the
+first effect is not performed completely, you must perform the second. … If you choose Relam to be
+stopped by Command Decisions, then use his text to prevent that, you have not completely performed
+the first effect, and must then randomly select a personnel to be killed" ("2. Execute Orders" ›
+"Facing Dilemmas", p. 12). The reveal never rolled the branch's random select, so the page rolls it
+before it dispatches the prevent (`withShuffleOrders`, `branchPicksOf`). The `useTrigger` action
+carries the kept roll with the new picks after it, and the prevent writes them to the snapshot's
+`picks`, so the preview, the press and a reload select the same personnel, and an undo of the
+prevent restores the old picks. The bot's side never prevents: "Only an action by the player facing
+the dilemma will trigger this text" (p. 12).
 
 When a dilemma has the player choose personnel, the player's selection in the attempting row is the
 choice, and the bot's own pick never shows. A dilemma that changes how the personnel are read for
