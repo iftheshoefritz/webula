@@ -247,6 +247,8 @@ function orderCost(cost: string): OrderCost | null {
   m = /^Lose (\d+) points?$/i.exec(c);
   if (m && Number(m[1]) > 0) return { kind: 'losePoints', count: Number(m[1]) };
   if (/^Destroy this (?:personnel|equipment|ship|event|card)$/i.test(c)) return { kind: 'destroyThis' };
+  // "stop this personnel" (#2026, Krim).
+  if (/^Stop this (?:personnel|ship|card)$/i.test(c)) return { kind: 'stopThis' };
   // "return this personnel to his owner's hand", "return him to his owner's hand" (#2021).
   if (/^Return (?:this (?:personnel|card)|him|her) to (?:his|her|its) owner's hand$/i.test(c)) return { kind: 'returnThisToHand' };
   return null;

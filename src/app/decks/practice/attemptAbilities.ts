@@ -83,7 +83,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: LogEntry[] }
   const open = (source: CardInstance, a: AttemptAbility) =>
     (windowOf(a) === 'attempting' || facing) &&
     missionPasses(a) &&
-    (!a.cost || costPayable(table, a.cost)) &&
+    (!a.cost || costPayable(table, a.cost, source.id)) &&
     abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit);
   const personnel = group.cards.filter((c) => !c.stopped && !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
   const offers: AttemptAbilityOffer[] = [];

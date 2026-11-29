@@ -30,6 +30,8 @@
 //   Cards › Paying Costs, p. 8). A score from 1 to N−1 pays it and falls to 0, as `adjustScore` clamps it.
 // - `returnThisToHand`: the card itself to the hand, with no pick, "return this personnel to his owner's hand" (#2021).
 //   The payment records the ship the card was aboard, if any, for a `placeShip` step after it ("that ship").
+// - `stopThis`: the card itself stopped, with no pick, "stop this personnel" (#2026, Krim Thoughtful Tactician). It
+//   cannot be paid when the card is already stopped, the same as the trigger cost `stopSelf`.
 // - `discardFromHandChoice`: one of several `discardFromHand` options, each with its own count, test and text,
 //   "Discard three non-personnel cards (or two [TN] cards) from hand" (#2016). The player chooses the option, then the
 //   cards; an option the hand cannot pay is not offered, and a pick must be all of the chosen option's.
@@ -39,7 +41,8 @@
 // a pick keeps its own pick. The whole payment is refused when any part cannot be paid or changes nothing. A part is
 // never itself a list.
 // An attempt ability's row (`src/lib/attemptAbilities/`) may carry a cost of this same type, paid the same way.
-// Next, for the orders still in the backlog: stop this card, and Krim's cost of several parts.
+// Next, for the orders still in the backlog: Borg Queen's Vessel Borg Flagship counts "Persistent dilemmas you own
+// beneath an opponent's missions", and the bot has no missions, so its count is always 0 (#2026): it stays unmodelled.
 //
 // The condition is shown and never enforced. An order with a `limit` (#1834) is not offered again that turn once
 // used that many times.
@@ -72,7 +75,8 @@ export type OrderCostPart =
   | { kind: 'placeFromHandOnThis'; test: DownloadTest[]; text: string }
   | { kind: 'discardTop'; count: number }
   | { kind: 'losePoints'; count: number }
-  | { kind: 'returnThisToHand' };
+  | { kind: 'returnThisToHand' }
+  | { kind: 'stopThis' };
 
 /** A cost: one part, or a list of parts paid in their order (#2012). */
 export type OrderCost = OrderCostPart | OrderCostPart[];
@@ -95,6 +99,12 @@ export interface OrderModel {
   /** "You may do this only once each turn": at most `times` uses each turn (#1834). */
   limit?: UseLimit;
   steps: EffectStep[];
+  /**
+   * The order acts on an opponent's dilemma pile (#2026, Krim, Joachim): offered only in a bot game, where the table's
+   * dilemma pile is the bot's. A game of one player has no opponent, so the order is not offered there. Unlike
+   * `condition`, this is enforced.
+   */
+  needsOpponentDilemmaPile?: true;
 }
 
 /**

@@ -224,6 +224,13 @@ export const RESOLVING_FIXTURE_EVENT = PRACTICE_COSTS_LATE_HAND[0];
 // whose play in a bot game reveals the top four cards of the bot's dilemma pile.
 export const PRACTICE_BOT_COSTS_TSV = `1\tPtol`;
 
+// The cards `?fixture=bot-orders` (#2026) adds to the crew of the `?fixture=bot` table: Krim Thoughtful Tactician and
+// Joachim Sensible Challenger, whose orders act on the bot's dilemma pile. The deal then marks Moab IV (slot 0, a planet
+// mission) completed, places a copy of a Chula dilemma beneath it and another on top of the bot's pile, and scores 5:
+// Krim's order takes the third copy beneath Moab IV, and Joachim's reveals the top card and removes it from the game.
+export const PRACTICE_BOT_ORDERS_TSV = `1\tKrim Thoughtful Tactician
+1\tJoachim Sensible Challenger`;
+
 // The card `?fixture=bot-roadblock` (#1789) adds to the end of the hand of the `?fixture=bot` table:
 // Self-Replicating Roadblock, an event that names a dilemma when it is placed on a mission card.
 export const PRACTICE_BOT_ROADBLOCK_TSV = `1\tSelf-Replicating Roadblock`;

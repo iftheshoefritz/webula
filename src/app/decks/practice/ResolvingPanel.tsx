@@ -84,6 +84,11 @@ export type ResolveStep =
   | { step: 'removeDamage'; ship?: CardInstance; cards: CardInstance[]; onRemove: (ids: string[]) => void }
   // A recorded name (#2024): one of the `titles`, "a dilemma" or "a unique personnel you command (except a Hologram)".
   | { step: 'nameCard'; what: string; titles: string[]; onName: (title: string) => void }
+  // Krim's take (#2026): one of the dilemma `titles`, and with more than one of the completed `missions` the one the
+  // copies go beneath. With none, `onTake` gets no slot: no copy moves, and the pile is still shuffled.
+  | { step: 'takeDilemmas'; titles: string[]; missions: { index: number; mission: CardInstance }[]; onTake: (name: string, missionIndex?: number) => void }
+  // Joachim's reveal (#2026): the `revealed` top cards of the bot's dilemma pile and the `removed` ones among them.
+  | { step: 'revealDilemmas'; revealed: CardInstance[]; removed: CardInstance[]; onContinue: () => void }
   // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.
   | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
   // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
@@ -893,21 +898,41 @@ const NAMES_SHOWN = 50;
 
 function NameCardStep({ step }: { step: Extract<ResolveStep, { step: 'nameCard' }> }) {
   const [picked, setPicked] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
   const chosen = picked && step.titles.includes(picked) ? picked : null;
-  const q = query.trim().toLowerCase();
-  const matches = q ? step.titles.filter((t) => t.toLowerCase().includes(q)) : step.titles;
   return (
     <div data-testid="resolve-step-name-card" className="flex min-h-0 flex-col gap-2">
       <p className="text-sm text-text-primary">{step.titles.length ? `Name ${step.what}` : `There is no card to name: ${step.what}.`}</p>
-      {step.titles.length > NAME_SEARCH_FROM && (
+      <NameChips titles={step.titles} what={step.what} chosen={chosen} onPick={setPicked} />
+      {step.titles.length > 0 && (
+        <button
+          type="button"
+          data-testid="resolve-name-card"
+          className="btn-primary w-full whitespace-nowrap text-sm"
+          disabled={!chosen}
+          onClick={() => chosen && step.onName(chosen)}
+        >
+          {chosen ? `Name ${chosen}` : 'Name a card'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// The titles of a name as chips, searched when there are more than `NAME_SEARCH_FROM`, at most `NAMES_SHOWN` shown.
+function NameChips({ titles, what, chosen, onPick }: { titles: string[]; what: string; chosen: string | null; onPick: (title: string) => void }) {
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const matches = q ? titles.filter((t) => t.toLowerCase().includes(q)) : titles;
+  return (
+    <>
+      {titles.length > NAME_SEARCH_FROM && (
         <input
           type="search"
           data-testid="resolve-name-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search"
-          aria-label={`Search: ${step.what}`}
+          aria-label={`Search: ${what}`}
           className="min-h-11 rounded border border-white/10 bg-bg-primary px-2 text-sm text-text-primary"
         />
       )}
@@ -920,24 +945,78 @@ function NameCardStep({ step }: { step: Extract<ResolveStep, { step: 'nameCard' 
             data-name={title}
             aria-pressed={chosen === title}
             className={`rounded-full border px-2 py-0.5 text-xs ${chosen === title ? 'border-accent bg-accent text-white' : 'border-bg-raised text-text-primary'}`}
-            onClick={() => setPicked(title)}
+            onClick={() => onPick(title)}
           >
             {title}
           </button>
         ))}
       </div>
       {matches.length > NAMES_SHOWN && <p className="text-xs text-text-secondary">{matches.length - NAMES_SHOWN} more: narrow the search.</p>}
-      {step.titles.length > 0 && (
-        <button
-          type="button"
-          data-testid="resolve-name-card"
-          className="btn-primary w-full whitespace-nowrap text-sm"
-          disabled={!chosen}
-          onClick={() => chosen && step.onName(chosen)}
-        >
-          {chosen ? `Name ${chosen}` : 'Name a card'}
-        </button>
+    </>
+  );
+}
+
+// Krim's take (#2026): a dilemma named with the chips of `NameChips`, and with more than one completed mission the
+// mission the copies go beneath; the button takes them and shuffles the bot's dilemma pile.
+function TakeDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'takeDilemmas' }> }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [mission, setMission] = useState<number | null>(null);
+  const chosen = picked && step.titles.includes(picked) ? picked : null;
+  const many = step.missions.length > 1;
+  const at = many ? (step.missions.find((m) => m.index === mission) ?? null) : (step.missions[0] ?? null);
+  return (
+    <div data-testid="resolve-step-take-dilemmas" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        {step.missions.length
+          ? "Name a dilemma: each copy of it in the bot's dilemma pile goes beneath your completed mission"
+          : "Name a dilemma: you have no completed mission, so no copy moves, and the bot's dilemma pile is shuffled"}
+      </p>
+      <NameChips titles={step.titles} what="a dilemma" chosen={chosen} onPick={setPicked} />
+      {many && (
+        <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
+          {step.missions.map((m) => (
+            <DownloadOption key={m.mission.id} card={m.mission} on={m.index === at?.index} disabled={false} onToggle={() => setMission((i) => (i === m.index ? null : m.index))} />
+          ))}
+        </div>
       )}
+      <button
+        type="button"
+        data-testid="resolve-take-dilemmas"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        disabled={!chosen || (many && !at)}
+        onClick={() => chosen && step.onTake(chosen, many ? at?.index : undefined)}
+      >
+        {!chosen ? 'Name a dilemma' : many && !at ? 'Choose a mission' : `Name ${chosen}`}
+      </button>
+    </div>
+  );
+}
+
+// Joachim's reveal (#2026): the revealed dilemmas, the ones to remove from the game marked, and one button.
+function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'revealDilemmas' }> }) {
+  const removed = new Set(step.removed.map((c) => c.id));
+  return (
+    <div data-testid="resolve-step-reveal-dilemmas" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        {step.revealed.length
+          ? `Reveal the top ${step.revealed.length === 1 ? 'card' : `${step.revealed.length} cards`} of the bot's dilemma pile: ${
+              step.removed.length ? `${step.removed.length} with a copy beneath your planet mission ${step.removed.length === 1 ? 'is' : 'are'} removed from the game` : 'none has a copy beneath your planet mission'
+            }`
+          : "You have no completed planet mission: nothing is revealed, and the bot's dilemma pile is shuffled"}
+      </p>
+      {step.revealed.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm text-text-primary">
+          {step.revealed.map((c) => (
+            <li key={c.id} data-testid="resolve-revealed-dilemma" data-removed={removed.has(c.id) || undefined}>
+              {cardDisplayName(c.card)}
+              {removed.has(c.id) ? ': removed from the game' : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" data-testid="resolve-reveal-dilemmas" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onContinue()}>
+        {step.revealed.length ? 'Reveal and shuffle' : 'Shuffle'}
+      </button>
     </div>
   );
 }
@@ -1410,6 +1489,10 @@ export function ResolvingPanel({
               <RemoveDamageStep key={`remove-damage-${instance.id}`} step={step} />
             ) : step.step === 'nameCard' ? (
               <NameCardStep key={`name-card-${instance.id}`} step={step} />
+            ) : step.step === 'takeDilemmas' ? (
+              <TakeDilemmasStep key={`take-dilemmas-${instance.id}`} step={step} />
+            ) : step.step === 'revealDilemmas' ? (
+              <RevealDilemmasStep step={step} />
             ) : step.step === 'destroyEvent' ? (
               <DestroyEventStep key={`destroy-event-${instance.id}`} step={step} />
             ) : step.step === 'exchangeTop' ? (

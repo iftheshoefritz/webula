@@ -3,7 +3,7 @@
 // registry is `src/lib/orderModels/`; the log, the reducer and the pending order are in `gameLog.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
+import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import { downloadTakes, isDamageCard, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
@@ -27,7 +27,11 @@ export function orderCardsOf(table: TableState): OrderCard[] {
   const add = (instance: CardInstance, types: string[], group?: CardInstance[]) => {
     if (!instance.card || !types.includes(typeOf(instance))) return;
     const name = cardDisplayName(instance.card);
-    for (const model of orderModelsOf(name)) out.push({ instance, name, model, ...(group ? { group } : {}) });
+    for (const model of orderModelsOf(name)) {
+      // An order on an opponent's dilemma pile (#2026) only in a bot game, where the table's pile is the bot's.
+      if (model.needsOpponentDilemmaPile && table.opponent !== 'bot') continue;
+      out.push({ instance, name, model, ...(group ? { group } : {}) });
+    }
   };
   for (const slot of table.missions) {
     for (const c of slot.awayTeam) add(c, ['personnel', 'equipment'], slot.awayTeam);
@@ -99,11 +103,16 @@ export const payableCostOptions = (table: TableState, cost: OrderCostPart, sourc
 /**
  * Whether the cost can be paid on this table, before any pick (#2020): a `losePoints` part needs a point to lose, "If
  * the cost is losing points, you must have points to lose to pay this cost and play the card." (Play and Draw Cards ›
- * Paying Costs, p. 8). The offer of an order and of an attempt ability leaves out one that cannot; the payment refuses
- * it on its own too.
+ * Paying Costs, p. 8). A `stopThis` part needs its card `sourceId` unstopped (#2026). The offer of an order and of an
+ * attempt ability leaves out one that cannot; the payment refuses it on its own too.
  */
-export const costPayable = (table: TableState, cost: OrderCost): boolean =>
-  costPartsOf(cost).every((part) => part.kind !== 'losePoints' || table.score > 0);
+export const costPayable = (table: TableState, cost: OrderCost, sourceId?: string): boolean =>
+  costPartsOf(cost).every(
+    (part) =>
+      (part.kind !== 'losePoints' || table.score > 0) &&
+      // "stop this personnel" (#2026): not when the card is already stopped.
+      (part.kind !== 'stopThis' || sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped),
+  );
 
 /**
  * The personnel an `unstop` step of the ability of the card `sourceId` may unstop (#2020): the player's stopped
@@ -208,4 +217,35 @@ export function placeShipMissionsOf(table: TableState, step: PlaceShipStep, ship
     return !step.at?.missionType || lower(card.missiontype ?? card.mission) === step.at.missionType[0];
   };
   return table.missions.flatMap((slot, i) => (i !== at && slot.mission && passes(slot.mission.card) ? [i] : []));
+}
+
+// A dilemma's title, as `dilemmaTitleOf` of `dilemmaPrevention.ts` gives it, which imports the log and so cannot be
+// imported here.
+const dilemmaTitleOf = (card: CardInstance['card'] | undefined): string => (card ? cardTitleOf(cardDisplayName(card)) : '');
+
+/** The slots of the player's completed missions (#2026, Krim's "your completed mission"), in slot order. */
+export const completedMissionSlots = (table: TableState): number[] =>
+  table.missions.flatMap((slot, i) => (slot.completed === true && slot.mission ? [i] : []));
+
+/** The cards of the dilemma pile with the dilemma title `name` (#2026), compared by title only (Glossary › naming cards, p. 18). */
+export const namedDilemmaCopies = (table: TableState, name: string): CardInstance[] =>
+  table.dilemmaPile.filter((c) => dilemmaTitleOf(c.card) === name);
+
+const isPlanetSlot = (slot: TableState['missions'][number]): boolean => {
+  const card = slot.mission?.card as Record<string, unknown> | undefined;
+  return !!card && lower(card.missiontype ?? card.mission) === 'p';
+};
+
+/**
+ * What Joachim's order reveals and removes (#2026): the top cards of the dilemma pile, one for each of the player's
+ * completed planet missions, and those of them whose dilemma title is the title of a dilemma beneath any of the
+ * player's planet missions, completed or not.
+ */
+export function revealedDilemmasOf(table: TableState): { revealed: CardInstance[]; removed: CardInstance[] } {
+  const count = table.missions.filter((slot) => slot.completed === true && isPlanetSlot(slot)).length;
+  const revealed = table.dilemmaPile.slice(0, count);
+  const beneath = new Set(
+    table.missions.filter(isPlanetSlot).flatMap((slot) => slot.underMission.filter((c) => typeOf(c) === 'dilemma').map((c) => dilemmaTitleOf(c.card))),
+  );
+  return { revealed, removed: revealed.filter((c) => beneath.has(dilemmaTitleOf(c.card))) };
 }

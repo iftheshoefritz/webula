@@ -51,7 +51,7 @@ import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
+import { chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -148,7 +148,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -197,6 +197,11 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'destroy'; cards: string[] }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
+    // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
+    // they went beneath; no `mission` when there was no completed mission or no copy.
+    | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string }
+    // Joachim's reveal (#2026): the cards revealed from the top of the bot's dilemma pile, and those removed from the game.
+    | { step: 'revealDilemmas'; cards: string[]; removed: string[] }
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
     | { step: 'place'; ship?: string; mission?: string }
     // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
@@ -1391,6 +1396,20 @@ export function withShuffleOrders(
     const steps = subject.stage.steps;
     const download = stepOf(steps, 'download');
     let out = action;
+    // Krim's and Joachim's stage (#2026) shuffles the bot's dilemma pile, less the cards that leave it.
+    const pileStep = steps.find((s) => s.kind === 'takeNamedDilemmas' || s.kind === 'revealRemoveDilemmas');
+    if (!action.order && pileStep) {
+      const name = typeof action.name === 'string' ? action.name.trim() : '';
+      const leaving = new Set(
+        (pileStep.kind === 'revealRemoveDilemmas'
+          ? revealedDilemmasOf(table).removed
+          : completedMissionSlots(table).length
+            ? namedDilemmaCopies(table, name)
+            : []
+        ).map((c) => c.id),
+      );
+      return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
+    }
     if (!action.order && steps.some((s) => s.kind === 'shuffle')) {
       // The cards a `fromDiscardToDeck` step takes (#2015) join the draw deck before its shuffle.
       const joining = stepOf(steps, 'fromDiscardToDeck') && Array.isArray(action.ids) ? table.discard.filter((c) => action.ids!.includes(c.id)) : [];
@@ -2807,6 +2826,10 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'remove'
         : step.kind === 'placeShip'
           ? 'place'
+        : step.kind === 'takeNamedDilemmas'
+          ? 'takeDilemmas'
+        : step.kind === 'revealRemoveDilemmas'
+          ? 'revealDilemmas'
         : step.kind === 'chooseOne'
           ? 'option'
           : step.kind;
@@ -3125,6 +3148,43 @@ function runStage(
       record = { step: 'place', ship: cardName(start, shipId), mission: cardName(start, table.missions[missionIndex].mission!.id) };
       continue;
     }
+    if (step.kind === 'takeNamedDilemmas') {
+      // Krim Thoughtful Tactician (#2026): a dilemma title, each copy of it in the bot's dilemma pile
+      // beneath a completed mission (the player's pick when more than one), then the pile shuffled face down in the
+      // order the action carries. With no completed mission no copy moves, and the pile is still shuffled.
+      if (subject.kind !== 'order' || typeof input.name !== 'string') return null;
+      const named = input.name.trim();
+      // Any title is a name, as for `nameCard`'s dilemma: one with no copy in the pile takes none.
+      if (!named) return null;
+      const missions = completedMissionSlots(table);
+      const missionIndex = missions.length === 1 && input.missionIndex === undefined ? missions[0] : input.missionIndex;
+      if (missions.length ? missionIndex === undefined || !missions.includes(missionIndex) : input.missionIndex !== undefined) return null;
+      const copies = missionIndex === undefined ? [] : namedDilemmaCopies(table, named);
+      table = copies.reduce<TableState>(
+        (t, c) => tableReducer(t, { type: 'move', id: c.id, to: { zone: 'missionPile', missionIndex: missionIndex!, pile: 'underMission' } }),
+        table,
+      );
+      table = tableReducer(table, { type: 'shuffle', location: 'dilemmaPile', ...(input.order ? { order: input.order } : {}) });
+      record = {
+        step: 'takeDilemmas',
+        named,
+        cards: copies.map((c) => cardName(start, c.id)),
+        ...(copies.length ? { mission: cardName(start, table.missions[missionIndex!].mission!.id) } : {}),
+      };
+      continue;
+    }
+    if (step.kind === 'revealRemoveDilemmas') {
+      // Joachim Sensible Challenger (#2026): the reveal of `revealedDilemmasOf`, the matches removed from the game as
+      // `removeDilemma` removes one, and the pile shuffled face down in the order the action carries.
+      if (subject.kind !== 'order') return null;
+      const { revealed, removed } = revealedDilemmasOf(table);
+      for (const c of removed) {
+        table = tableReducer(tableReducer(table, { type: 'move', id: c.id, to: 'discard' }), { type: 'setRemovedFromGame', ids: [c.id], removedFromGame: true });
+      }
+      table = tableReducer(table, { type: 'shuffle', location: 'dilemmaPile', ...(input.order ? { order: input.order } : {}) });
+      record = { step: 'revealDilemmas', cards: revealed.map((c) => cardName(start, c.id)), removed: removed.map((c) => cardName(start, c.id)) };
+      continue;
+    }
     if (step.kind === 'score') {
       const next = tableReducer(table, { type: 'adjustScore', delta: step.points });
       record = { step: 'score', points: next.score - table.score };
@@ -3319,7 +3379,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3342,6 +3402,9 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   }
   if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
   if (s.step === 'remove') return typeof s.removed === 'string' && s.removed !== '';
+  if (s.step === 'takeDilemmas')
+    return typeof s.named === 'string' && s.named !== '' && isNames(s.cards) && (s.mission === undefined ? s.cards.length === 0 : typeof s.mission === 'string' && s.mission !== '');
+  if (s.step === 'revealDilemmas') return isNames(s.cards) && isNames(s.removed) && s.removed.every((r) => (s.cards as string[]).includes(r));
   if (s.step === 'place') return s.ship === undefined ? s.mission === undefined : typeof s.ship === 'string' && typeof s.mission === 'string';
   if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
@@ -3430,6 +3493,18 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`removed ${s.removed} from the game`];
       case 'place':
         return [s.ship ? `placed ${s.ship} at ${s.mission}` : 'placed no ship'];
+      case 'takeDilemmas':
+        return [
+          `named ${s.named}`,
+          s.cards.length ? `placed ${cardsText(s.cards)} beneath ${s.mission}` : 'took no copy',
+          "shuffled the bot's dilemma pile",
+        ];
+      case 'revealDilemmas':
+        return [
+          s.cards.length ? `revealed ${cardsText(s.cards)}` : 'revealed no dilemma',
+          ...(s.removed.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
+          "shuffled the bot's dilemma pile",
+        ];
       case 'option':
         return [`chose to ${s.text}`];
       case 'exchangeTop':
@@ -3815,7 +3890,7 @@ export function availableOrdersOf(state: { table: TableState; log: LogEntry[] })
   const { table, log } = state;
   if (table.segment !== 'orders' || table.attempt || table.resolving || pendingOrderOf(state) || pendingPlayEffectOf(state)) return [];
   return orderCardsOf(table).filter(
-    (o) => abilityUsable(log, table.turn, { kind: 'order', id: o.instance.id, index: o.model.index }, o.model.limit) && costPayable(table, o.model.cost),
+    (o) => abilityUsable(log, table.turn, { kind: 'order', id: o.instance.id, index: o.model.index }, o.model.limit) && costPayable(table, o.model.cost, o.instance.id),
   );
 }
 
@@ -3901,6 +3976,13 @@ function costPartPaid(
     // Borg Nanoprobes (#2013): the source to the discard pile, the core destroy of `CostUseEffect` `'destroy'`.
     table = tableReducer(table, { type: 'move', id: sourceId, to: 'discard' });
     return table === start ? null : { table, record: { destroyed: [sourceName] } };
+  }
+  if (cost.kind === 'stopThis') {
+    // Krim Thoughtful Tactician (#2026): "stop this personnel", refused when the card is already stopped, as the
+    // trigger cost `stopSelf` is.
+    if (findInstanceAnywhere(start, sourceId)?.instance.stopped) return null;
+    table = tableReducer(table, { type: 'setStopped', ids: [sourceId], stopped: true });
+    return table === start ? null : { table, record: { stopped: [sourceName] } };
   }
   if (cost.kind === 'returnThisToHand') {
     // "return him to his owner's hand" (#2021): the source to the hand, and the ship it was aboard, for "that ship".

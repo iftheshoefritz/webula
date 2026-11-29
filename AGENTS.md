@@ -459,6 +459,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=attempt-choose`: the same attempt in the dilemma choice. Use it for the dilemma choice.
 - `?fixture=bot`: the piles table as a bot game with the Chula pile. Use it for a bot game.
 - `?fixture=bot-costs`: the bot table with Ptol in the hand. Use it for a cost that reveals the bot's dilemma pile.
+- `?fixture=bot-orders`: the bot table with Krim and Joachim in the crew and Moab IV completed. Use it for the orders on the bot's dilemma pile.
 - `?fixture=bot-roadblock`: the bot table with Self-Replicating Roadblock in the hand. Use it for an event that names a dilemma.
 - `?fixture=bot-label`: a bot attempt with a revealed dilemma on top of the stack. Use it for the bot's label.
 - `?fixture=bot-resolve-noeffect`: a bot attempt whose revealed dilemma has no effect. Use it for a Resolve that changes nothing.
