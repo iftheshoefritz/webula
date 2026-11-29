@@ -4,7 +4,7 @@
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { missions, type TableView, type ViewCard } from '../../../lib/tableView';
-import { eventMissionIndex, eventSubjects, onRevealedCard, triggerRowsFor, triggerRowsOf } from '../../../lib/triggers';
+import { eventMissionIndex, eventSubjects, onRevealedCard, triggerRowsAt, triggerRowsAtStep, triggerRowsOf } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import { gameEventsOf } from './gameEvents';
 import { abilityUsable, effectiveLog, effectSubjectOf, entrySegment, type LogEntry, type TriggerTarget } from './gameLog';
@@ -114,11 +114,12 @@ function delayedOffered(log: LogEntry[], index: number, id: string, ability: num
   return used >= 0 && !log.slice(used + 1, index).some((e) => e.turn === event.turn - 1 && entrySegment(e) === 'discard');
 }
 
-// The rows that wait for `event`: a `turnStarted` also offers the delayed rows of an old save's turn (#1946).
+// The rows that `event` opens, by its step (#2005): a `turnStarted` also offers the delayed rows of an old save's turn
+// (#1946), which wait for the end of the turn.
 const rowsAt = (event: GameEvent): readonly TriggerRow[] =>
   event.kind === 'turnStarted'
-    ? [...triggerRowsFor('turnStarted'), ...triggerRowsFor('turnEnding').filter((r) => r.afterAbility !== undefined)]
-    : triggerRowsFor(event.kind);
+    ? [...triggerRowsAt(event), ...triggerRowsAtStep('turn.end', 'turnEnding').filter((r) => r.afterAbility !== undefined)]
+    : triggerRowsAt(event);
 
 // The index of the entry that opened the discard segment of the table's turn (#1946), whose end-of-turn offers stand
 // through that segment, or -1 while the table is in another segment.
@@ -153,8 +154,9 @@ export const sameTriggerTarget = (a: TriggerTarget, b: TriggerTarget): boolean =
 const sameTarget = sameTriggerTarget;
 
 /**
- * The trigger offers of the table (#1903): the rows whose event the last action entry of the effective log
- * produced (`gameEventsOf`), whose source card stands in its place, whose filter and condition hold, and which have
+ * The trigger offers of the table (#1903): the rows that the events of the last action entry of the effective log
+ * open (`gameEventsOf`), by the step of each event, through the abilities of the card definitions (`triggerRowsAt`,
+ * #2005), whose source card stands in its place, whose filter and condition hold, and which have
  * no `triggerUsed` or `triggerSkipped` record for that event and source (nor, for a row with a `limit`, as many uses of
  * that card's row this turn, #1834). Any other action ends the offers of the entry before it; a trigger taken or skipped,
  * and the steps and corrections addressed to the action, do not. The end-of-turn offers (`turnEnding`, #1946) of the

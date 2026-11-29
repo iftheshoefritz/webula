@@ -3,8 +3,8 @@
 // files of `titles/` hold the helpers that build them.
 
 import { cardTitleOf } from '../cardTitle';
-import { indexOf } from '../cards';
-import type { GameEventKind, TriggerRow } from './model';
+import { abilitiesOpenedBy, indexOf, type TimingEvent } from '../cards';
+import { STEP_OF_EVENT, type GameEvent, type GameEventKind, type TriggerRow } from './model';
 
 export * from './model';
 export { UNEXPECTED_DIFFICULTIES } from './titles/bot';
@@ -59,6 +59,30 @@ export const triggerRowsOf = (name: string): readonly TriggerRow[] => BY_TITLE.g
 
 /** The rows that wait for an event of `kind`. */
 export const triggerRowsFor = (kind: GameEventKind): readonly TriggerRow[] => BY_EVENT.get(kind) ?? [];
+
+const RANK = new Map(TRIGGER_ROWS.map((r, i) => [r, i]));
+const AT_STEP = new Map<string, readonly TriggerRow[]>();
+
+/**
+ * The trigger rows that the step `step` opens (#2005), for an event of `kind`, in chip order: the abilities of the card
+ * definitions opened `when` that step, and at the start or the end of the turn those opened by `turn` too
+ * (`abilitiesOpenedBy`). A row that waits for another kind of event at the same step is not one of them.
+ */
+export function triggerRowsAtStep(step: TimingEvent, kind: GameEventKind): readonly TriggerRow[] {
+  const key = `${step} ${kind}`;
+  const cached = AT_STEP.get(key);
+  if (cached) return cached;
+  const turn = step === 'turn.start' ? 'start' : step === 'turn.end' ? 'end' : undefined;
+  const abilities = [...abilitiesOpenedBy('when', step), ...(turn ? abilitiesOpenedBy('turn', turn) : [])];
+  const rows = abilities
+    .flatMap(({ ability }) => (ability.model?.concern === 'trigger' && ability.model.row.event.kind === kind ? [ability.model.row] : []))
+    .sort((a, b) => (RANK.get(a) ?? 0) - (RANK.get(b) ?? 0));
+  AT_STEP.set(key, rows);
+  return rows;
+}
+
+/** The rows an event opens: those of its step and its kind (`triggerRowsAtStep`). */
+export const triggerRowsAt = (event: GameEvent): readonly TriggerRow[] => triggerRowsAtStep(event.step ?? STEP_OF_EVENT[event.kind], event.kind);
 
 /** The titles of the registry, in the case of the card data, each once. */
 export const TRIGGER_TITLES: readonly string[] = [...new Set(TRIGGER_ROWS.map((r) => r.title))];

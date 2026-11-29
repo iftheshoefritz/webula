@@ -7,7 +7,7 @@
 import { cardDisplayName } from '../../../lib/cardCount';
 import type { CostTurnPlay } from '../../../lib/costModels/model';
 import { missionAt } from '../../../lib/tableView';
-import type { GameEvent, GameEventCard, GameEventSegment, PlayedPlace } from '../../../lib/triggers/model';
+import { STEP_OF_EVENT, type GameEvent, type GameEventCard, type GameEventSegment, type PlayedPlace } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import { costRecordStopped, entrySegment, type LogEntry, type LogMove, type LogPlace } from './gameLog';
 import { attemptingCards, type CardInstance, type TableState } from './tableReducer';
@@ -224,9 +224,14 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
  * button or by an attempt started in play and draw, ends the segment before it and starts the new one; the next
  * turn ends the last segment, starts the turn and its play and draw; the start of the discard segment ends the
  * turn (`turnEnding`). An entry from before a field existed gives the events it can: a move with no `plays` its
- * plays with no traits, an entry with no `segment` play and draw.
+ * plays with no traits, an entry with no `segment` play and draw. Each event has its `step` (`STEP_OF_EVENT`, #2005).
  */
 export function gameEventsOf(entry: LogEntry, table: TableState, previous?: LogEntry): GameEvent[] {
+  // Each event carries the step of the timing sequences it is (#2005).
+  return untimedEventsOf(entry, table, previous).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] }));
+}
+
+function untimedEventsOf(entry: LogEntry, table: TableState, previous?: LogEntry): GameEvent[] {
   const before: GameEventSegment = previous ? entrySegment(previous) : 'playAndDraw';
   if (entry.kind === 'nextTurn') {
     return [

@@ -1,0 +1,87 @@
+// Where the game is in the rulebook's timing sequences (#2005, part 1 of #2004), derived from the effective log and the
+// table, never stored, as the trigger offers are (`triggers.ts`): the step the game last reached, and the spans that
+// hold now, each with its subjects.
+//
+// The steps are the `TimingEvent`s of `src/lib/cards/model.ts`, one per kind of game event (`STEP_OF_EVENT`):
+// - the turn (Turn Sequence, p. 8): `turn.start`, `segment.started` for each of play and draw cards, execute orders and
+//   discard excess cards, and `turn.end`, the discard segment, where "At the end of each of your turns" actions are
+//   performed after discarding (Discard Excess Cards, p. 13);
+// - Glossary › playing a card (steps 1–10, p. 18): `play.played`, steps 8–9, "When … played" responses; the table
+//   logs no earlier step of a play;
+// - Glossary › attempting missions (steps 1–5, pp. 15–16): `attempt.begins` (1.b), `attempt.drawnDilemmas` (2.c),
+//   `dilemma.revealed` (3.d), `dilemma.resolved` (3.i done, the bot's Resolve), `mission.completed` (5.d); and the
+//   `stopped`, `killed` and `brigged` of a dilemma's actions or the player's;
+// - `cards.drawn`, a card drawn in play and draw cards.
+//
+// The spans (`Span`), each the stretch of a "While":
+// - `attemptingMission`: an attempt is in progress. "(When/While) … is attempting a mission" text "may be used at any
+//   time until the end of step 4.a" (3.h) and again "until the end of the mission attempt" (5.a), so it holds for the
+//   whole attempt, as the `attempting` window of the attempt abilities did (#1956);
+// - `facingDilemma`: a dilemma is faced, `facedDilemmaOf`: from the reveal of the top card of the stack in `'face'`
+//   (3.h) until it leaves the top of the stack, "until the end of step 4.a";
+// - `checkingRequirements`: the stack of an attempt in `'face'` is empty, "it is time to complete the mission" (5),
+//   and "(When/While) … checking … mission requirements" text may be used until the end of the attempt (5.b).
+// `inCombat` never holds: the table has no combat.
+//
+// It imports no React.
+
+import type { Span, TimingEvent } from '../../../lib/cards/model';
+import { stepOfEvent, type GameEvent } from '../../../lib/triggers/model';
+import { gameEventsOf } from './gameEvents';
+import { effectiveLog, type LogEntry } from './gameLog';
+import { lastActionEntry } from './triggers';
+import { attemptingCards, facedDilemmaOf, type TableState, type TurnSegment } from './tableReducer';
+
+/** A span that holds, with its subjects. */
+export type SpanHold =
+  | { span: 'attemptingMission'; missionIndex: number; shipId?: string; personnel: string[] }
+  | { span: 'facingDilemma'; missionIndex: number; dilemmaId: string }
+  | { span: 'checkingRequirements'; missionIndex: number };
+
+export interface Timing {
+  turn: number;
+  segment: TurnSegment;
+  /** The step the game last reached, or null before the first event. */
+  step: TimingEvent | null;
+  spans: SpanHold[];
+}
+
+/** The spans that hold on `table`: they read the attempt in progress alone. */
+export function spansOf(table: TableState): SpanHold[] {
+  const { attempt } = table;
+  if (!attempt) return [];
+  const { missionIndex, shipId } = attempt;
+  const row = attemptingCards(table, missionIndex, shipId) ?? [];
+  const personnel = row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => c.id);
+  const spans: SpanHold[] = [{ span: 'attemptingMission', missionIndex, ...(shipId !== undefined ? { shipId } : {}), personnel }];
+  const faced = facedDilemmaOf(table);
+  if (faced) spans.push({ span: 'facingDilemma', missionIndex, dilemmaId: faced.id });
+  if (attempt.phase === 'face' && table.dilemmaStack.length === 0) spans.push({ span: 'checkingRequirements', missionIndex });
+  return spans;
+}
+
+/** Whether `span` holds; with no span, a "While" whose condition alone gates it, always. */
+export const spanHolds = (spans: readonly SpanHold[], span: Span | undefined): boolean => span === undefined || spans.some((s) => s.span === span);
+
+// The step an entry's events reached: its last event's, but for a change of segment that comes with another event,
+// which is the step (the next turn ends a segment and starts the next after `turn.start`; the discard segment starts
+// before `turn.end`).
+function stepOfEvents(events: GameEvent[]): TimingEvent | null {
+  const steps = events.map(stepOfEvent);
+  const main = steps.filter((s) => s !== 'segment.started' && s !== 'segment.ended');
+  return (main.length ? main : steps).at(-1) ?? null;
+}
+
+/**
+ * Where the game is (#2005): the turn and its segment, the step of the last action entry of the effective log, and the
+ * spans. The step is read as the trigger offers read their events, from the last action (`lastActionEntry`) and the
+ * table now, so it is null when that action is no step of a sequence (a move by hand, a change of the attempt's phase,
+ * the end of the attempt); the spans still say where the attempt is. An earlier entry is not read again: the table
+ * now no longer shows what it did (a revealed dilemma that left the top of the stack).
+ */
+export function timingOf(log: LogEntry[], table: TableState): Timing {
+  const effective = effectiveLog(log);
+  const at = lastActionEntry(effective);
+  const step = at >= 0 ? stepOfEvents(gameEventsOf(effective[at], table, effective[at - 1])) : null;
+  return { turn: table.turn, segment: table.segment, step, spans: spansOf(table) };
+}

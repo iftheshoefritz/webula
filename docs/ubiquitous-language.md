@@ -330,7 +330,7 @@ The terms of a card's game text, as the card definitions of `src/lib/cards/model
 | action | `is: 'action'` | requirements, costs ("listed before the word 'to'") and effects (Glossary › actions, p. 15) |
 | response action, its two special types cost modifier and "prevent" | `opens: { when }`, `response: 'costModifier' \| 'prevent' \| 'other'`, `mandatory` | Glossary › actions › Response actions, p. 15 |
 | activated ability, a "While … you may" action | `is: 'action'` with `opens: { while, during }` | Glossary › attributes, ship, p. 16; today's `AttemptAbility` rows |
-| timing sequence, a step of it | `TimingEvent` (`'play.costRelated'`, `'dilemma.revealed'`), `Span` (`'facingDilemma'`) | Glossary › playing a card, p. 18, and › attempting missions, pp. 15–16 |
+| timing sequence, a step of it | `TimingEvent` (`'play.costRelated'`, `'dilemma.revealed'`), `Span` (`'facingDilemma'`); `GameEvent.step`, `STEP_OF_EVENT`; `timingOf`, `spansOf` and `SpanHold` in `src/app/decks/practice/timing.ts` (#2005) | Glossary › playing a card, p. 18, and › attempting missions, pp. 15–16; Turn Sequence, p. 8. Derived from the log and the table, never stored: the step of the last action entry, and the spans that hold with their subjects. |
 
 The rulebook win score is 100 points. `SCORE_MAX` is 140, so the counter can show a
 score above the win score. See [section 7](#7-names-kept-and-why).
