@@ -4,10 +4,15 @@ jest.mock('next/navigation', () => ({ useSearchParams: () => mockSearchParams })
 // The mock records the datasets of each chart, so a test can read their `hidden`.
 type MockDataset = { label: string; hidden?: boolean };
 const mockCharts: MockDataset[][] = [];
+const mockBars: { labels: string[]; data: number[] }[] = [];
 jest.mock('react-chartjs-2', () => ({
   Line: ({ data }: { data: { datasets: MockDataset[] } }) => {
     mockCharts.push(data.datasets);
     return <div data-testid="line-chart" />;
+  },
+  Bar: ({ data }: { data: { labels: string[]; datasets: { data: number[] }[] } }) => {
+    mockBars.push({ labels: data.labels, data: data.datasets[0].data });
+    return <div data-testid="bar-chart" />;
   },
 }));
 
@@ -85,6 +90,37 @@ describe('StatsClient (#1417)', () => {
     fireEvent.click(buttons[1]);
     expect(buttons[1]).toHaveAttribute('aria-pressed', 'true');
     expect(weeklyChart().some((d) => d.hidden)).toBe(false);
+  });
+
+  it('charts the cycle time of the completed issues of the selected period (#2064)', async () => {
+    env.NODE_ENV = 'development';
+    mockSearchParams = new URLSearchParams('fixture=1');
+    await act(async () => { render(<StatsClient />); });
+    const section = screen.getByTestId('stats-cycle-time');
+    const buttons = within(screen.getByTestId('stats-cycle-time-periods')).getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['Last 7 days', 'Last 30 days', 'Last 90 days', 'All']);
+    expect(buttons[1]).toHaveAttribute('aria-pressed', 'true');
+    const period = (key: string) => STATS_FIXTURE.cycleTime.periods.find((p) => p.period === key)!;
+    expect(mockBars[mockBars.length - 1]).toEqual({ labels: STATS_FIXTURE.cycleTime.buckets, data: period('30d').counts });
+    expect(within(section).getByTestId('stats-cycle-time-caption')).toHaveTextContent(`${period('30d').total} issues closed in the 30 days`);
+
+    fireEvent.click(buttons[0]);
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(buttons[1]).toHaveAttribute('aria-pressed', 'false');
+    expect(mockBars[mockBars.length - 1].data).toEqual(period('7d').counts);
+    expect(period('7d').total).not.toBe(period('30d').total);
+    expect(within(section).getByTestId('stats-cycle-time-caption')).toHaveTextContent(`${period('7d').total} issues closed in the 7 days`);
+  });
+
+  it('shows the empty state for a period with no completed issue (#2064)', async () => {
+    const stats = {
+      ...STATS_FIXTURE,
+      cycleTime: { ...STATS_FIXTURE.cycleTime, periods: STATS_FIXTURE.cycleTime.periods.map((p) => ({ ...p, counts: p.counts.map(() => 0), total: 0 })) },
+    };
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => stats });
+    await act(async () => { render(<StatsClient />); });
+    expect(within(screen.getByTestId('stats-cycle-time')).getByText('No completed issue in this period.')).toBeInTheDocument();
+    expect(screen.queryByTestId('bar-chart')).not.toBeInTheDocument();
   });
 
   it('never renders the fixture in production', async () => {

@@ -3,13 +3,15 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Line } from 'react-chartjs-2';
-import { Chart, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip } from 'chart.js';
-import { formatDuration } from '../lib/stats';
-import type { StatsSummary } from '../lib/stats';
+import { Bar, Line } from 'react-chartjs-2';
+import {
+  BarController, BarElement, Chart, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip,
+} from 'chart.js';
+import { DEFAULT_CYCLE_TIME_PERIOD, formatDuration } from '../lib/stats';
+import type { CycleTimeHistogram, StatsSummary } from '../lib/stats';
 import { STATS_FIXTURE, statsFixtureAllowed } from '../lib/statsFixture';
 
-Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip);
+Chart.register(LineController, LineElement, PointElement, BarController, BarElement, LinearScale, CategoryScale, Tooltip);
 
 type LoadState =
   | { kind: 'loading' }
@@ -98,6 +100,64 @@ function LineChart({ labels, series, yTitle, minutes, legendTestId }: {
           );
         })}
       </ul>
+    </>
+  );
+}
+
+/** A bar chart of one series, with no legend. */
+function BarChart({ labels, data, yTitle }: { labels: string[]; data: number[]; yTitle: string }) {
+  return (
+    <div className="relative h-56 sm:h-72 w-full">
+      <Bar
+        data={{ labels, datasets: [{ label: yTitle, data, backgroundColor: seriesColor(0, 1) }] }}
+        options={{
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: yTitle } },
+          },
+          plugins: { legend: { display: false } },
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * The cycle time of the completed issues, first label to close, as a histogram (#2064), with a filter
+ * of the period by `closed_at`. The periods end at the newest close of the records (`stats.ts`).
+ */
+function CycleTimeChart({ cycleTime }: { cycleTime: CycleTimeHistogram }) {
+  const [selected, setSelected] = useState(DEFAULT_CYCLE_TIME_PERIOD);
+  const period = cycleTime.periods.find((p) => p.period === selected) ?? cycleTime.periods[0];
+  const label = (days: number | null) => (days === null ? 'All' : `Last ${days} days`);
+  return (
+    <>
+      <ul className="mb-2 flex flex-wrap gap-2 text-sm" data-testid="stats-cycle-time-periods">
+        {cycleTime.periods.map((p) => (
+          <li key={p.period}>
+            <button
+              type="button"
+              aria-pressed={p.period === period.period}
+              onClick={() => setSelected(p.period)}
+              className={`rounded px-2 py-0.5 hover:bg-white/20 ${p.period === period.period ? 'bg-white/20 text-white' : 'bg-white/5 text-gray-300'}`}
+            >
+              {label(p.days)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mb-2 text-sm text-gray-400" data-testid="stats-cycle-time-caption">
+        {period.total} {period.total === 1 ? 'issue' : 'issues'} closed
+        {period.days === null ? '' : ` in the ${period.days} days`} to {date(cycleTime.endAt)}.
+      </p>
+      {period.total === 0 ? (
+        <p className="text-sm text-gray-400">No completed issue in this period.</p>
+      ) : (
+        <BarChart labels={cycleTime.buckets} data={period.counts} yTitle="issues" />
+      )}
+      <p className="mt-2 text-xs text-gray-400">
+        Completed issues only, from the first label to the close. The last bar counts every issue over 30 days.
+      </p>
     </>
   );
 }
@@ -236,6 +296,10 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
         ) : (
           <p className="text-sm text-gray-400">No snapshot yet.</p>
         )}
+      </Section>
+
+      <Section title="Cycle time of completed issues" testId="stats-cycle-time">
+        <CycleTimeChart cycleTime={stats.cycleTime} />
       </Section>
 
       <Section title="Slowest issues, first label to close" testId="stats-slowest-issues">

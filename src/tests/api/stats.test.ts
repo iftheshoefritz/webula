@@ -17,7 +17,7 @@ describe('/api/stats (#1417)', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     const body = await response.json();
     expect(Object.keys(body).sort()).toEqual(
-      ['ciJobs', 'latestRunAt', 'latestSnapshot', 'slowestIssues', 'statuses', 'weekly', 'workflows'],
+      ['ciJobs', 'cycleTime', 'latestRunAt', 'latestSnapshot', 'slowestIssues', 'statuses', 'weekly', 'workflows'],
     );
     expect(body.workflows.length).toBeGreaterThan(0);
     expect(body.ciJobs.map((j: { job: string }) => j.job)).toEqual(['test', 'typecheck', 'lint', 'build']);

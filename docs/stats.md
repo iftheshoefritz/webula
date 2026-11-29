@@ -52,8 +52,18 @@ run over the same window changes no byte.
 `/stats` shows the stats to every visitor: per workflow the runs, the median and 90th
 percentile of the duration, the share of runs that did not succeed, and the turns and cost estimate
 where Claude ran; per CI job the median and 90th percentile; the median duration by ISO week; the
-issue counts per status of the latest snapshot and over time; and the 20 completed issues slowest
-from the first label to the close.
+issue counts per status of the latest snapshot and over time; a histogram of the cycle time of the
+completed issues; and the 20 completed issues slowest from the first label to the close.
+
+The cycle time of an issue runs from `first_label_at` to `closed_at`, for a `kind: 'issue'` with
+`state_reason: 'completed'` and a `first_label_at` (`completedIssueCycleTimes` in `stats.ts`, which
+the table uses too). The histogram (#2064) counts the issues per bucket of `CYCLE_TIME_BUCKETS`:
+`<1h`, `1–6h`, `6–24h`, `1–3d`, `3–7d`, `7–14d`, `14–30d` and `more than 30d`. A bucket holds its
+lower bound; exactly 30 days goes into `14–30d`. The cap, `CYCLE_TIME_CAP_SECONDS` (30 days), puts
+every longer cycle time into the last bar, so an outlier does not stretch the axis. A filter picks
+the period by `closed_at`: the last 7, 30 (the default) or 90 days, or all. A period ends at the
+newest `closed_at` of the completed issues, not now, because the records reach a deployment only
+when `stats/update` merges. The filter applies to this chart only.
 
 A run none of whose jobs started (a ghost run, which GitHub ends after 30 days) counts as a run and
 as not-success, but gives no duration to the medians, the 90th percentiles or the weekly chart. The
