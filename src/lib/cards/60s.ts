@@ -12,6 +12,8 @@ import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { REPLACE_PICK_TITLE, replaceable, rolled, SELECT_AGAIN_TITLE } from '../triggers/titles/reveal';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
+import { playDownload, titled } from '../playModels/rows';
+import { resolvedAs, whenPlayed } from './effectAbilities';
 
 export const SET_60S: CardDefinition[] = [
   defineCard('Soliton Wave', [
@@ -148,5 +150,23 @@ export const SET_60S: CardDefinition[] = [
         },
       },
     },
+  ]),
+  defineCard('Tavana Reinvigorated Soldier', [
+    whenPlayed(
+      "When you play this personnel, you may download {The Warrior's Anthem}.",
+      playDownload("The Warrior's Anthem", titled("The Warrior's Anthem"))
+    ),
+  ]),
+  defineCard('Qartum Delegation Transport', [
+    whenPlayed(
+      'When you play this ship, you may download {Latinum Storage}.',
+      playDownload('Latinum Storage', titled('Latinum Storage'))
+    ),
+  ]),
+  defineCard('The Crossing', [
+    // "To play this event, you must command three [SF] personnel or three [Xin] personnel. Replace one of your
+    // personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in
+    // your discard pile. Destroy this event." (#1826) The condition of play is not checked.
+    resolvedAs('To play this event, you must command three [SF] personnel or three [Xin] personnel. Replace one of your personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in your discard pile. Destroy this event.', [{ kind: 'exchange', replacedTo: 'discard' }]),
   ]),
 ];

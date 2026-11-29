@@ -5,6 +5,9 @@ import { hasAffiliation } from '../modifiers/words';
 import { commandsKeywordCard, type TableReader } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, WHILE } from './modifierAbilities';
+import { playDownload } from '../playModels/rows';
+import { ordered, whenPlayed } from './effectAbilities';
+import { destroyEvent } from '../effectSteps';
 
 // "While no player commands a Temporal event" (Morgan Bateson).
 const TEMPORAL_EVENT = commandsKeywordCard({ keyword: 'temporal', type: 'event' });
@@ -41,4 +44,26 @@ export const PP: CardDefinition[] = [
     ),
   ]),
   defineCard('Holding Cell', [mustCommand('event', 6, '[DS9]')]),
+  defineCard('Ibboko Kreetassan Chancellor', [
+    whenPlayed(
+      'When you play this personnel, you may download a Ritual event or a Kreetassan personnel.',
+      playDownload('a Ritual event or a Kreetassan personnel', { types: ['event'], keywords: ['ritual'] }, { types: ['personnel'], species: ['kreetassan'] })
+    ),
+  ]),
+  defineCard('Dukat Cardassian Representative', [
+    // "Order - Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event." (#2016) A hand
+    // holds no dilemma or mission, so the non-personnel cards are its ships, equipment, events and interrupts. His
+    // "when you play" clause is not modelled.
+    ordered({
+      text: 'Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event.',
+      cost: {
+        kind: 'discardFromHandChoice',
+        options: [
+          { count: 3, test: [{ types: ['ship', 'equipment', 'event', 'interrupt'] }], text: 'three non-personnel cards' },
+          { count: 2, test: [{ icons: ['[tn]'] }], text: 'two [TN] cards' },
+        ],
+      },
+      steps: [destroyEvent()],
+    }),
+  ]),
 ];

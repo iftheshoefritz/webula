@@ -4,6 +4,8 @@ import { attributes, rowAt, when } from '../modifiers/builders';
 import { hasIcon, isPersonnel, rowIsNamed } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
+import { playDownload } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 export const Tapestry: CardDefinition[] = [
   defineCard('Beverly Crusher Encouraging Commander', [
@@ -22,6 +24,12 @@ export const Tapestry: CardDefinition[] = [
           )
         )
       )
+    ),
+  ]),
+  defineCard('Toral Arrogant Child', [
+    whenPlayed(
+      'When you play this personnel, you may download a Treachery Klingon.',
+      playDownload('a Treachery Klingon', { species: ['klingon'], skills: ['treachery'] })
     ),
   ]),
 ];

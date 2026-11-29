@@ -8,6 +8,8 @@ import { modifier, WHILE } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { UNEXPECTED_DIFFICULTIES } from '../triggers/titles/bot';
 import { triggered } from './actionAbilities';
+import { discardACard, playDownload, titled } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 export const En: CardDefinition[] = [
   defineCard('Akorem Laan Revered Poet', [
@@ -52,5 +54,41 @@ export const En: CardDefinition[] = [
   ]),
   defineCard('Valt Minor Brute Force', [
     scoreOnComplete('Valt Minor', 'When you complete this mission, if each of your personnel here is a [Kli] personnel, score 5 points.', { kind: 'hereAll', icon: '[kli]' }, 5),
+  ]),
+  defineCard('Natima Lang Professor of Political Ethics', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
+  ]),
+  defineCard('Winn Adami Devious Manipulator', [
+    whenPlayed(
+      'When you play this personnel, you may download a Treachery Bajoran.',
+      playDownload('a Treachery Bajoran', { species: ['bajoran'], skills: ['treachery'] })
+    ),
+  ]),
+  defineCard('Cal Hudson Attache to the Demilitarized Zone', [
+    whenPlayed(
+      'When you play this personnel, you may download a [Maq] ship.',
+      playDownload('a [Maq] ship', { types: ['ship'], icons: ['[maq]'] })
+    ),
+  ]),
+  defineCard('Kargan Rash Captain', [
+    whenPlayed(
+      'When you play this personnel, you may download a Maneuver card.',
+      playDownload('a Maneuver card', { keywords: ['maneuver'] })
+    ),
+  ]),
+  defineCard('Fortune', [
+    whenPlayed(
+      'When you play this ship, you may download a [NA] Archaeology personnel.',
+      playDownload('a [NA] Archaeology personnel', { types: ['personnel'], affiliations: ['non-aligned'], skills: ['archaeology'] })
+    ),
+  ]),
+  defineCard('Niles', [
+    whenPlayed(
+      'When you play this personnel, you may download {Retaliation}.',
+      playDownload('Retaliation', titled('Retaliation'))
+    ),
   ]),
 ];

@@ -4,6 +4,8 @@ import { attributes, completedCount, rowAt, when } from '../modifiers/builders';
 import { COST_RELATED, keywordEvent, standingCost } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
+import { playDownload, titled } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 export const ATtS: CardDefinition[] = [
   defineCard('Nadia Myers', [
@@ -26,5 +28,11 @@ export const ATtS: CardDefinition[] = [
   ]),
   defineCard('Quatal Prime Quiet Mining Colony', [
     standingCost('Quatal Prime', 'When you play an event on a mission, if each of your missions is Region: Demilitarized Zone, it is cost -1.', COST_RELATED),
+  ]),
+  defineCard('Vance Sympathetic Pilot', [
+    whenPlayed(
+      'When you play this personnel, you may download {Not Easily Taken}.',
+      playDownload('Not Easily Taken', titled('Not Easily Taken'))
+    ),
   ]),
 ];

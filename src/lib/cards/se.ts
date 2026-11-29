@@ -1,7 +1,7 @@
 // The card definitions of SE, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { isCommanderOf } from '../commander';
-import { discardFromHand, removeDamage } from '../effectSteps';
+import { discardFromHand, draw, removeDamage } from '../effectSteps';
 import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type MoveContext } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasSkill, hasWord, isPersonnel, rowIsNamed, rowQuadrant } from '../modifiers/words';
@@ -13,6 +13,8 @@ import { ABOUT_TO_MOVE, ALWAYS, modifier, WHILE } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
 import { triggered } from './actionAbilities';
+import { playDownload, titled } from '../playModels/rows';
+import { resolvedAs, whenPlayed } from './effectAbilities';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -163,5 +165,95 @@ export const SE: CardDefinition[] = [
       { kind: 'involvedSkills', anyOf: [{ skill: 'acquisition', count: 2 }, { skill: 'geology', count: 2 }] },
       5
     ),
+  ]),
+  defineCard('Opaka Kai of Bajor', [
+    // "When you play this personnel (or ship), you may download <a test>."
+    whenPlayed(
+      'When you play this personnel, you may download a [Baj] personnel.',
+      playDownload('a [Baj] personnel', { types: ['personnel'], affiliations: ['bajoran'] })
+    ),
+  ]),
+  defineCard('Suran Ambitious Commander', [
+    whenPlayed(
+      'When you play this personnel, you may download a Maneuver card.',
+      playDownload('a Maneuver card', { keywords: ['maneuver'] })
+    ),
+  ]),
+  defineCard('Madred Calculating Captor', [
+    whenPlayed(
+      'When you play this personnel, you may download a Punishment card.',
+      playDownload('a Punishment card', { keywords: ['punishment'] })
+    ),
+  ]),
+  defineCard('Vetar', [
+    whenPlayed(
+      'When you play this ship, you may download a Pursuit card.',
+      playDownload('a Pursuit card', { keywords: ['pursuit'] })
+    ),
+  ]),
+  defineCard('Haakona', [
+    whenPlayed(
+      'When you play this ship, you may download {Engage Cloak} or a Pursuit card.',
+      playDownload('Engage Cloak or a Pursuit card', titled('Engage Cloak'), { keywords: ['pursuit'] })
+    ),
+  ]),
+  defineCard('Gowron Leader of the High Council', [
+    whenPlayed(
+      'When you play this personnel, you may download an Honor Klingon.',
+      playDownload('an Honor Klingon', { species: ['klingon'], skills: ['honor'] })
+    ),
+  ]),
+  defineCard('Benjamin Sisko Defiant Captain', [
+    whenPlayed(
+      'When you play this personnel, you may download a [DS9] ship.',
+      playDownload('a [DS9] ship', { types: ['ship'], icons: ['[ds9]'] })
+    ),
+  ]),
+  defineCard('Leyton Chief of Starfleet Operations', [
+    whenPlayed(
+      'When you play this personnel, you may download an [E] ship.',
+      playDownload('an [E] ship', { types: ['ship'], icons: ['[e]'] })
+    ),
+  ]),
+  defineCard('Furel Resistance Fighter', [
+    whenPlayed(
+      'When you play this personnel, you may download {Resistance Tactics}.',
+      playDownload('Resistance Tactics', titled('Resistance Tactics'))
+    ),
+  ]),
+  defineCard('Lupaza Resistance Fighter', [
+    whenPlayed(
+      'When you play this personnel, you may download {Just Like Old Times}.',
+      playDownload('Just Like Old Times', titled('Just Like Old Times'))
+    ),
+  ]),
+  defineCard('Koroth High Cleric of Boreth', [
+    whenPlayed(
+      'When you play this personnel, you may download {Kahless}.',
+      playDownload('Kahless', titled('Kahless'))
+    ),
+  ]),
+  defineCard('Kor Dahar Master', [
+    whenPlayed(
+      'When you play this personnel, you may download {Jadzia Dax}, {Kang}, or {Koloth}.',
+      playDownload('Jadzia Dax, Kang, or Koloth', titled('Jadzia Dax', 'Kang', 'Koloth'))
+    ),
+  ]),
+  defineCard('Hiren Romulan Praetor', [
+    whenPlayed(
+      'When you play this personnel, you may download {Prejudice and Politics}.',
+      playDownload('Prejudice and Politics', titled('Prejudice and Politics'))
+    ),
+  ]),
+  defineCard('Days of Atonement', [
+    // The four events below each have a condition of play, which the table does not check (#1745).
+    // "To play this event, you must command a [Baj] Anthropology personnel. Discard a card from hand to draw
+    // two cards. Destroy this event."
+    resolvedAs('To play this event, you must command a [Baj] Anthropology personnel. Discard a card from hand to draw two cards. Destroy this event.', [discardFromHand(1), draw(2)]),
+  ]),
+  defineCard("Order of the Bat'leth", [
+    // "To play this event, you must command a [Kli] Honor personnel. Discard a card from hand to draw two
+    // cards. Destroy this event."
+    resolvedAs('To play this event, you must command a [Kli] Honor personnel. Discard a card from hand to draw two cards. Destroy this event.', [discardFromHand(1), draw(2)]),
   ]),
 ];

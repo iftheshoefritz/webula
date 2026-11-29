@@ -5,6 +5,8 @@ import { rowQuadrant } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, modifier, mustCommand } from './modifierAbilities';
 import { usedInAttempt } from './actionAbilities';
+import { whenPlayed } from './effectAbilities';
+import { score } from '../effectSteps';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -29,5 +31,16 @@ export const FT: CardDefinition[] = [
       cost: { kind: 'placeFromHandOnThis', test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' },
       steps: [{ kind: 'gainSkill', target: 'chosenPersonnel' }],
     }),
+  ]),
+  defineCard('Kira Taban Husband and Father', [
+    // "When you play this personnel, if you have a lower score than each of your opponents, score 5 points."
+    whenPlayed(
+      'When you play this personnel, if you have a lower score than each of your opponents, score 5 points.',
+      {
+        steps: [score(5)],
+        condition: { kind: 'unchecked', needs: "needs the opponent's score", text: 'you have a lower score than each of your opponents' },
+        text: 'Score 5 points.',
+      }
+    ),
   ]),
 ];

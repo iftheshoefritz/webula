@@ -1,12 +1,15 @@
 // The card definitions of TITW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { mayCostModel } from '../costModels/titles/mayCost';
-import { bottomFromHand } from '../effectSteps';
+import { bottomFromHand, draw } from '../effectSteps';
 import { attributes, completedCount, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
 import { hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel, vornCrewed } from '../modifiers/words';
 import { commands, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
+import { playDownload } from '../playModels/rows';
+import { ordered, whenPlayed } from './effectAbilities';
+import { ONCE_EACH_TURN } from '../useLimit';
 
 // An [AU][SF] card (Jonathan Archer Defiant Commander).
 const auSf = (c: ViewCard): boolean => hasIcon(c, 'au') && hasAffiliation(c, 'starfleet');
@@ -77,5 +80,20 @@ export const TITW: CardDefinition[] = [
       opens: { order: true },
       model: { concern: 'order', row: { text: 'Place a card from hand on the bottom of your deck.', cost: { kind: 'none' }, steps: [bottomFromHand(1)] } },
     },
+  ]),
+  defineCard('Kira Nerys Ambitious Ally', [
+    whenPlayed(
+      'When you play this personnel, you may download a ship.',
+      playDownload('a ship', { types: ['ship'] })
+    ),
+  ]),
+  defineCard('Damar Ambitious Glinn', [
+    // "Order - Discard a [Car] ship from hand to draw three cards. You may do this only once each turn."
+    ordered({
+      text: 'Discard a [Car] ship from hand to draw three cards. You may do this only once each turn.',
+      cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['ship'], affiliations: ['cardassian'] }], text: 'a [Car] ship' },
+      limit: ONCE_EACH_TURN,
+      steps: [draw(3)],
+    }),
   ]),
 ];

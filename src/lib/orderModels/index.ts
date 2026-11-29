@@ -48,9 +48,9 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import { bottomFromHand, destroyEvent, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, exchangeWithTop, shuffle, stagesOf } from '../effectSteps';
+import { DownloadTest, EffectStage, EffectStep, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
-import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
+import { UseLimit } from '../useLimit';
 
 /** One option of a `discardFromHandChoice` part (#2016): `count` cards of the hand that pass `test`, "two [TN] cards". */
 export interface DiscardOption {
@@ -97,164 +97,11 @@ export interface OrderModel {
   steps: EffectStep[];
 }
 
-const NONE: OrderCost = { kind: 'none' };
-
-export const ORDER_MODELS: OrderModel[] = [
-  // "Order - Discard a [Car] ship from hand to draw three cards. You may do this only once each turn."
-  {
-    title: 'Damar Ambitious Glinn',
-    index: 0,
-    text: 'Discard a [Car] ship from hand to draw three cards. You may do this only once each turn.',
-    cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['ship'], affiliations: ['cardassian'] }], text: 'a [Car] ship' },
-    limit: ONCE_EACH_TURN,
-    steps: [draw(3)],
-  },
-  // "Order - Discard a card from hand to download a [Voy] ship. You may do this only once each turn."
-  {
-    title: 'Finding Our Way',
-    index: 0,
-    text: 'Discard a card from hand to download a [Voy] ship. You may do this only once each turn.',
-    cost: { kind: 'discardFromHand', count: 1, text: 'a card' },
-    limit: ONCE_EACH_TURN,
-    steps: [download(1, 'a [Voy] ship', [{ types: ['ship'], icons: ['[voy]'] }]), shuffle()],
-  },
-  // "Order - Place this personnel on the bottom of his owner's deck to download two unique [Bor] personnel."
-  {
-    title: 'Four of Nine Heuristics Drone',
-    index: 0,
-    text: "Place this personnel on the bottom of his owner's deck to download two unique [Bor] personnel.",
-    cost: { kind: 'placeThisOnBottom' },
-    steps: [download(2, 'two unique [Bor] personnel', [{ types: ['personnel'], affiliations: ['borg'], unique: true }]), shuffle()],
-  },
-  // "Order - Draw a card and then discard a card from hand. You may do this only once each turn."
-  {
-    title: 'Indebtedness',
-    index: 0,
-    text: 'Draw a card and then discard a card from hand. You may do this only once each turn.',
-    cost: NONE,
-    limit: ONCE_EACH_TURN,
-    steps: [draw(1), discardFromHand(1)],
-  },
-  // "Order - Discard a [SF] ship from hand to draw up to two cards. You may do this only once each turn."
-  {
-    title: 'Henry Archer Trailblazing Engineer',
-    index: 0,
-    text: 'Discard a [SF] ship from hand to draw up to two cards. You may do this only once each turn.',
-    cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['ship'], affiliations: ['starfleet'] }], text: 'a [SF] ship' },
-    limit: ONCE_EACH_TURN,
-    steps: [drawUpTo(2, false)],
-  },
-  // "Order - Stop one of your [Fer] personnel to draw a card."
-  {
-    title: 'Rule of Acquisition #6',
-    index: 0,
-    text: 'Stop one of your [Fer] personnel to draw a card.',
-    cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'], affiliations: ['ferengi'] }], text: 'one of your [Fer] personnel' },
-    steps: [draw(1)],
-  },
-  // "Order - Place your equipment present on the bottom of its owner's deck to draw two cards. You may do this
-  // only once each turn."
-  {
-    title: 'Charles Tucker III Horse Trader',
-    index: 0,
-    text: "Place your equipment present on the bottom of its owner's deck to draw two cards. You may do this only once each turn.",
-    cost: { kind: 'placePresentOnBottom', types: ['equipment'], text: 'your equipment present' },
-    limit: ONCE_EACH_TURN,
-    steps: [draw(2)],
-  },
-  // Optimism's first order of three: "Order - Place a card from hand on the bottom of your deck."
-  {
-    title: 'Optimism',
-    index: 0,
-    text: 'Place a card from hand on the bottom of your deck.',
-    cost: NONE,
-    steps: [bottomFromHand(1)],
-  },
-  // "Order - Discard a card titled {The Doctor} or Revised Doctor from hand to download an interrupt." (#1960) The
-  // title test matches a persona by prefix, so "The Doctor Emergency Medical Hologram" passes "the doctor".
-  {
-    title: 'Revised Doctor Mass Murderer',
-    index: 0,
-    text: 'Discard a card titled {The Doctor} or Revised Doctor from hand to download an interrupt.',
-    cost: { kind: 'discardFromHand', count: 1, test: [{ titles: ['the doctor', 'revised doctor'] }], text: 'a card titled {The Doctor} or Revised Doctor' },
-    steps: [download(1, 'an interrupt', [{ types: ['interrupt'] }]), shuffle()],
-  },
-  // "Order - Discard a Decay event from hand to download an non-Decay event or interrupt. You may do this only once
-  // each turn." (#1960) The card data writes the keyword "Decay: 3.", which `downloadTakes` reads as "decay".
-  {
-    title: 'Stewart Rivers Patriotic Engineer',
-    index: 0,
-    text: 'Discard a Decay event from hand to download an non-Decay event or interrupt. You may do this only once each turn.',
-    cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['event'], keywords: ['decay'] }], text: 'a Decay event' },
-    limit: ONCE_EACH_TURN,
-    steps: [download(1, 'a non-Decay event or interrupt', [{ types: ['event', 'interrupt'], notKeywords: ['decay'] }]), shuffle()],
-  },
-  // "Order - Stop one of your personnel present to draw a card." (#1960) Present: in her away team or crew, she too.
-  {
-    title: 'Anij Guiding Light',
-    index: 0,
-    text: 'Stop one of your personnel present to draw a card.',
-    cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel present', present: true },
-    steps: [draw(1)],
-  },
-  // Seven's first order of two: "Order - Examine the top two cards of your deck. Replace those cards in any order."
-  // (#2017) Nothing is taken; the cards go back on top in the player's order.
-  {
-    title: 'Seven of Nine Efficient Analyst',
-    index: 0,
-    text: 'Examine the top two cards of your deck. Replace those cards in any order.',
-    cost: NONE,
-    steps: [examineReplace(2, 'topOrdered')],
-  },
-  // Her second order: "Order - Exchange a card in hand with the top card of your deck." (#2023) No cost; with an empty
-  // hand or draw deck it runs with no effect.
-  {
-    title: 'Seven of Nine Efficient Analyst',
-    index: 1,
-    text: 'Exchange a card in hand with the top card of your deck.',
-    cost: NONE,
-    steps: [exchangeWithTop()],
-  },
-  // "Order - Stop your [Bor] personnel to examine the top card of your deck, then place it on the top or bottom of
-  // your deck." (#2017) The text names no place, so any unstopped [Bor] personnel of the player pays it.
-  {
-    title: 'Foresight',
-    index: 0,
-    text: 'Stop your [Bor] personnel to examine the top card of your deck, then place it on the top or bottom of your deck.',
-    cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'], affiliations: ['borg'] }], text: 'one of your [Bor] personnel' },
-    steps: [examineReplace(1, 'topOrBottom')],
-  },
-  // "Order - Destroy this equipment to choose a dilemma with no cards on it in your core or on your mission and remove
-  // it from the game." (#2013) "Your mission" is any mission of the player's, not only the one where the equipment
-  // stands: the Glossary defines "this mission" by location (p. 19), and the text says "your". Its other clauses, the
-  // play discount and the prevention of a lost command, are not modelled.
-  {
-    title: 'Borg Nanoprobes',
-    index: 0,
-    text: 'Destroy this equipment to choose a dilemma with no cards on it in your core or on your mission and remove it from the game.',
-    cost: { kind: 'destroyThis' },
-    steps: [removeDilemmaFromGame()],
-  },
-  // "Order - Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event." (#2016) A hand
-  // holds no dilemma or mission, so the non-personnel cards are its ships, equipment, events and interrupts. His
-  // "when you play" clause is not modelled.
-  {
-    title: 'Dukat Cardassian Representative',
-    index: 0,
-    text: 'Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event.',
-    cost: {
-      kind: 'discardFromHandChoice',
-      options: [
-        { count: 3, test: [{ types: ['ship', 'equipment', 'event', 'interrupt'] }], text: 'three non-personnel cards' },
-        { count: 2, test: [{ icons: ['[tn]'] }], text: 'two [TN] cards' },
-      ],
-    },
-    steps: [destroyEvent()],
-  },
-  // The definitions' rows (#1997). Read by title in `index` order, which `defineCard` numbers; `availableOrdersOf`
-  // orders by the cards on the table: order across titles does not matter.
-  ...indexOf('order'),
-];
+/**
+ * The order models: the `order` abilities of the card definitions (#1998), each `index` its place among the card's
+ * "Order - " clauses. Read by the cards on the table: order across titles does not matter.
+ */
+export const ORDER_MODELS: OrderModel[] = [...indexOf('order')];
 
 const BY_TITLE = new Map<string, OrderModel[]>();
 for (const m of ORDER_MODELS) {

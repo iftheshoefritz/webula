@@ -9,6 +9,8 @@ import { ALWAYS, modifier } from './modifierAbilities';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
+import { discardACard, otherSpeciesHere, playDownload } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 // The non-Bajorans present with Tahna Los.
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
@@ -68,6 +70,52 @@ export const CA: CardDefinition[] = [
           skills: 'Engineer, Medical, Officer, Physics, Science, Security, Transporters, and Cunning>48',
         },
       }
+    ),
+  ]),
+  defineCard('Kira Nerys Reformed Collaborator', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
+  ]),
+  defineCard('Odo Wayward Link', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
+  ]),
+  defineCard('Quark Resistance Informant', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
+  ]),
+  defineCard('Rom Undercover Spy', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
+  ]),
+  defineCard('Tora Ziyal Beloved Daughter', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
+  ]),
+  defineCard('Mavek Science Officer', [
+    // "When you play this personnel, if your non-Cardassian is at this mission, you may download an equipment."
+    whenPlayed(
+      'When you play this personnel, if your non-Cardassian is at this mission, you may download an equipment.',
+      {
+        ...playDownload('an equipment', { types: ['equipment'] }),
+        condition: otherSpeciesHere('cardassian', 'Cardassian'),
+      }
+    ),
+  ]),
+  defineCard('Founder Leader Forbidding Judge', [
+    whenPlayed(
+      'When you play this personnel, you may download a Changeling.',
+      playDownload('a Changeling', { species: ['changeling'] })
     ),
   ]),
 ];

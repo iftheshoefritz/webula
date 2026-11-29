@@ -1,0 +1,77 @@
+// Issue #1998: the "when you play" rows, the events' resolve rows and the orders moved into the card definitions
+// of `src/lib/cards/`. Each registry holds the rows it held before (`effectStepEquivalence.json`, recorded on `main`
+// before the move with `EFFECT_STEP_EQUIVALENCE=record yarn test effectStepDefinitions`), and nothing but its
+// derived index. A condition is compared by what it reads on each cost fixture table, at no place and at each
+// mission slot.
+import { writeFileSync } from 'fs';
+import { join } from 'path';
+import { costFactsOf } from '../../app/decks/practice/costFacts';
+import { indexOf } from '../../lib/cards';
+import { ORDER_MODELS } from '../../lib/orderModels';
+import { PLAY_MODELS, playConditionOf, type PlayedAt, type PlayModel } from '../../lib/playModels';
+import { RESOLVE_MODELS } from '../../lib/resolveModels';
+import recorded from '../fixtures/effectStepEquivalence.json';
+import { costFixtureTables } from '../fixtures/costTables';
+import { expectSameRegistry } from '../fixtures/registryEquality';
+
+const TABLES = costFixtureTables().map(([, t]) => t.table);
+const PLACES: PlayedAt[] = [{}, { missionIndex: 0 }, { missionIndex: 1 }, { missionIndex: 2 }];
+
+// A row with its functions named and its condition replaced by what it reads on each table and place.
+const shapeOf = (row: object & Pick<PlayModel, 'condition'>): unknown => {
+  const plain = JSON.parse(JSON.stringify(row, (_k, v) => (typeof v === 'function' ? '[function]' : v)));
+  if (!row.condition) return plain;
+  return {
+    ...plain,
+    condition: TABLES.flatMap((table) => {
+      const facts = costFactsOf(table, []);
+      const id = table.hand[0]?.id ?? 'none';
+      return PLACES.map((at) => playConditionOf(row, facts, { id, ...at }));
+    }),
+  };
+};
+
+const shapes = () => ({
+  play: PLAY_MODELS.map(shapeOf),
+  resolve: RESOLVE_MODELS.map((r) => shapeOf({ ...r, condition: undefined })),
+  order: ORDER_MODELS.map(shapeOf),
+});
+
+if (process.env.EFFECT_STEP_EQUIVALENCE === 'record') {
+  writeFileSync(join(process.cwd(), 'src/tests/fixtures/effectStepEquivalence.json'), `${JSON.stringify(shapes(), null, 1)}\n`);
+}
+
+type Shape = { title: string; index?: number };
+const old = recorded as { play: Shape[]; resolve: Shape[]; order: Shape[] };
+
+describe('the registries hold the same rows after their move into the card definitions (#1998)', () => {
+  const now = shapes() as typeof old;
+
+  it('the play models: the rows recorded before the move, each condition by what it reads', () => {
+    expectSameRegistry(old.play, now.play, { orderFree: '`playModelOf` reads by title, one model per title' });
+  });
+
+  it('the resolve models', () => {
+    expectSameRegistry(old.resolve, now.resolve, { orderFree: '`resolveModelOf` reads by title, one model per title' });
+  });
+
+  it('the orders, each with its index', () => {
+    expectSameRegistry(old.order, now.order, {
+      titleOf: (o) => `${o.title} ${o.index}`,
+      orderFree: '`orderModelOf` reads by title and index',
+    });
+  });
+
+  it('the fixture tables make some condition hold and some fail', () => {
+    const statuses = new Set(now.play.flatMap((p) => ((p as { condition?: { status: string }[] }).condition ?? []).map((c) => c?.status)));
+    expect([...statuses].sort()).toEqual(['met', 'notMet', 'unchecked']);
+  });
+});
+
+describe('no row is left in the old arrays (#1998)', () => {
+  it('each registry is its derived index', () => {
+    expect(PLAY_MODELS).toEqual(indexOf('play'));
+    expect(RESOLVE_MODELS).toEqual(indexOf('resolve'));
+    expect(ORDER_MODELS).toEqual(indexOf('order'));
+  });
+});

@@ -6,6 +6,8 @@ import { crewPersonnel, hasIcon, hasWholeIcon } from '../modifiers/words';
 import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
+import { discardACard, playDownload } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 export const MoT: CardDefinition[] = [
   defineCard('Fredericks', [
@@ -29,5 +31,17 @@ export const MoT: CardDefinition[] = [
   ]),
   defineCard('Devidia II Access Temporal Conduit', [
     keywordEvent('Devidia II', 'When you play a Temporal event, if you have completed this mission, that event is cost -1.'),
+  ]),
+  defineCard('Marris', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
+  ]),
+  defineCard('Anthony Braxton Forward-thinking Recruiter', [
+    whenPlayed(
+      'When you play this personnel, you may download a [Fed] personnel.',
+      playDownload('a [Fed] personnel', { types: ['personnel'], affiliations: ['federation'] })
+    ),
   ]),
 ];

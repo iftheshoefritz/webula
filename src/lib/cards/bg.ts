@@ -1,11 +1,12 @@
 // The card definitions of BG, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { score } from '../effectSteps';
+import { discardFromHand, draw, score } from '../effectSteps';
 import { crowded, ganges, rowAt, shipAttributes, weaponsAndShields } from '../modifiers/builders';
 import { crewPersonnel, hasSkill, speciesOf } from '../modifiers/words';
 import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { resolvedAs } from './effectAbilities';
 
 const SHUTTLEPOD = 'While you command more than five personnel aboard this ship, it is Range -2.';
 
@@ -60,5 +61,10 @@ export const BG: CardDefinition[] = [
       ALWAYS,
       { trigger: 'requirements', requirements: { kind: 'replace', icon: '[kli]', affiliation: 'klingon', skills: 'Geology, Officer, Security, and Strength>28' } }
     ),
+  ]),
+  defineCard("That's the Last Time", [
+    // "To play this event, you must command three [SF] personnel. Discard a card from hand to draw two cards.
+    // Destroy this event."
+    resolvedAs('To play this event, you must command three [SF] personnel. Discard a card from hand to draw two cards. Destroy this event.', [discardFromHand(1), draw(2)]),
   ]),
 ];

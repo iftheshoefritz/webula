@@ -4,6 +4,9 @@ import { attributes, rowAt, when } from '../modifiers/builders';
 import { COST_RELATED, standingCost } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, WHILE } from './modifierAbilities';
+import { playDownload, titled } from '../playModels/rows';
+import { resolvedAs, whenPlayed } from './effectAbilities';
+import { bottomFromHand, draw } from '../effectSteps';
 
 export const FotE: CardDefinition[] = [
   defineCard('Martinez', [
@@ -24,4 +27,14 @@ export const FotE: CardDefinition[] = [
   ]),
   defineCard('New Life', [mustCommand('event', 3, '[TNG]')]),
   defineCard('Romulus Patient Stronghold', [standingCost('Romulus', "When you play a {D'deridex-class ship}, it is cost -1.", COST_RELATED)]),
+  defineCard('Varel', [
+    whenPlayed(
+      'When you play this personnel, you may download {Escaping Detection}.',
+      playDownload('Escaping Detection', titled('Escaping Detection'))
+    ),
+  ]),
+  defineCard('Miracle Working', [
+    // "Draw four cards, then place three cards from hand on the bottom of your deck. Destroy this event."
+    resolvedAs('To play this event, you must command a ship with four or more staffing icons. Draw four cards, then place three cards from hand on the bottom of your deck. Destroy this event.', [draw(4), bottomFromHand(3)]),
+  ]),
 ];

@@ -131,7 +131,7 @@ describe('the derived indexes (#1997)', () => {
 
   // An import cycle would leave an index empty while the registry loads: each definition's rows reach the registry.
   it.each(Object.keys(LIVE) as Concern[])('every row of the %s index is in its registry', (concern) => {
-    const defined = CARD_DEFINITIONS.some((d) => d.abilities.some((a) => a.model.concern === concern));
+    const defined = CARD_DEFINITIONS.some((d) => d.abilities.some((a) => a.model?.concern === concern));
     const derived = indexOf(concern);
     expect(derived.length > 0).toBe(defined);
     const titles = new Set(LIVE[concern].map((r) => r.title));
@@ -198,7 +198,17 @@ describe('the tags of the card definitions (#1997)', () => {
     if (turn) expect(a.opens).toEqual({ turn: turn[1] });
     if (kind !== 'when') expect([a.response, a.mandatory]).toEqual([undefined, undefined]);
 
+    expect(a.limit ?? null).toEqual(clauseUseLimit(clause));
+    const tsv = firstRowOf(title);
+    expect(tsv).toBeDefined();
+    expect(squash(tsv!.gametext)).toContain(squash(clause));
+
     const m = a.model;
+    // An order the table does not model (#1998) has no row: it only keeps its place among the card's orders.
+    if (!m) {
+      expect([a.is, a.opens]).toEqual(['action', { order: true }]);
+      return;
+    }
     expect(a.is === 'continuous' ? CONTINUOUS : ACTIONS).toContain(m.concern);
     if (m.concern === 'cost') expect(kind).toBe(a.is === 'action' ? 'when' : kind === 'always' ? 'always' : 'while');
     if (m.concern === 'mission') expect(CONTINUOUS_MISSION.includes(m.row.trigger)).toBe(a.is === 'continuous');
@@ -208,15 +218,11 @@ describe('the tags of the card definitions (#1997)', () => {
 
     const def = cardDefinitionOf(title)!;
     if (m.concern === 'order' || m.concern === 'attemptAbility') {
-      const place = def.abilities.slice(0, i).filter((o) => o.model.concern === m.concern).length;
+      const place = def.abilities.slice(0, i).filter((o) => (m.concern === 'order' ? 'order' in o.opens : o.model?.concern === m.concern)).length;
       expect(m.row.index).toBe(place);
     }
     if (m.concern !== 'mission') expect(m.row.title).toBe(title);
 
-    expect(a.limit ?? null).toEqual(clauseUseLimit(clause));
-    const tsv = firstRowOf(title);
-    expect(tsv).toBeDefined();
-    expect(squash(tsv!.gametext)).toContain(squash(clause));
   });
 
   it('each definition is in the file of its first row in the card data', () => {
