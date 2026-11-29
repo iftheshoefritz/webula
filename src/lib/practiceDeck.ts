@@ -347,14 +347,20 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tTreyam Militia Soldier
 1\tAaron Conor Born Leader
 1\tThey're Still Coming Through!
-1\tB'Elanna Torres Straightforward Engineer`;
+1\tB'Elanna Torres Straightforward Engineer
+1\tDukat Cardassian Representative
+1\tLeeta Rebel Supporter
+1\tModern Galor`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
 export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight', "They're Still Coming Through!"];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 // Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the
-// core: the order destroys the equipment and removes the dilemma from the game. B'Elanna Torres (#2019) ends the crew.
+// core: the order destroys the equipment and removes the dilemma from the game. B'Elanna Torres (#2019) follows in the crew.
+// Dukat Cardassian Representative (#2016) ends the crew, with Leeta Rebel Supporter, a [TN] personnel, and Modern Galor, a
+// [TN] ship, at the end of the hand: his order's [TN] option takes those two, and its non-personnel option every ship,
+// event, interrupt and equipment of the hand but not Leeta. The events of the core are the events it may destroy.
 export const PRACTICE_ORDERS_CREW = [
   'Damar Ambitious Glinn',
   'Quark Resistance Informant',
@@ -367,6 +373,7 @@ export const PRACTICE_ORDERS_CREW = [
   'Treyam Militia Soldier',
   'Aaron Conor Born Leader',
   "B'Elanna Torres Straightforward Engineer",
+  'Dukat Cardassian Representative',
 ];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 // The Damage cards `?fixture=orders` places on that ship (#2019), after the piles deal's event that is no Damage
@@ -376,7 +383,7 @@ export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 // stay those of the piles deal.
 export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 1\tPierce Their Defenses`;
-export const PRACTICE_ORDERS_HAND = ['Galor'];
+export const PRACTICE_ORDERS_HAND = ['Galor', 'Leeta Rebel Supporter', 'Modern Galor'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three
 // [Bor] personnel, at the end of the hand, and Rule of Acquisition #6, which forbids a spend of counters to draw, at
 // the end of the core. Anij Guiding Light (#1917), who "may (and must) play to {Ba'ku Planet}", follows Particle 010 at
