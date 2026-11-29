@@ -3908,13 +3908,20 @@ export const abilityUsable = (log: LogEntry[], turn: number, key: AbilityKey, li
 /**
  * The orders the table offers (#1866): in the orders segment, with no attempt in progress, nothing resolving and
  * no effect or order pending, each order of a card in its own place, less an order used this turn as often as its
- * `limit` allows (#1834), and less one whose cost cannot be paid on this table (`costPayable`, #2020).
+ * `limit` allows (#1834), less one whose cost cannot be paid on this table (`costPayable`, #2020), and less the
+ * orders of a stopped card (#2034): "You may use only unstopped personnel and ships to execute orders; a stopped card
+ * cannot execute any further orders." (Rulebook v4, Turn Sequence › Execute Orders, p. 10). The use of an order checks
+ * this list before its cost, so a card that its own cost stops ("stop this personnel") still pays it once; the reads
+ * after the cost go through `orderCardsOf`, which keeps it.
  */
 export function availableOrdersOf(state: { table: TableState; log: LogEntry[] }): OrderCard[] {
   const { table, log } = state;
   if (table.segment !== 'orders' || table.attempt || table.resolving || pendingOrderOf(state) || pendingPlayEffectOf(state)) return [];
   return orderCardsOf(table).filter(
-    (o) => abilityUsable(log, table.turn, { kind: 'order', id: o.instance.id, index: o.model.index }, o.model.limit) && costPayable(table, o.model.cost, o.instance.id),
+    (o) =>
+      !o.instance.stopped &&
+      abilityUsable(log, table.turn, { kind: 'order', id: o.instance.id, index: o.model.index }, o.model.limit) &&
+      costPayable(table, o.model.cost, o.instance.id),
   );
 }
 
