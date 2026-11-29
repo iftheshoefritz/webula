@@ -51,13 +51,14 @@ import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
-import { chooseSkillOptions, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, shipAboardOf, unstopCandidates } from './orders';
+import { chooseSkillOptions, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
   downloadTakes,
   DownloadTo,
   drawUpToCount,
+  downloadMost,
   drawWanted,
   EffectStage,
   EffectStep,
@@ -147,7 +148,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'place';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -182,6 +183,10 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
     // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card.
     | { step: 'choose'; skill: string }
+    // A Damage card removed from a ship (#2019): the card, the ship, and where it went, the discard pile or (a
+    // dilemma) the bottom of the dilemma pile. With no card, the step had no effect: no Damage card on `ship`, or,
+    // with no `ship` either, the order's card was not aboard a ship.
+    | { step: 'removeDamage'; card?: string; ship?: string; to?: 'discard' | 'dilemmaPile' }
     // An unstop (#2020): the names of the personnel it unstopped, none for a use that picked no one.
     | { step: 'unstop'; cards: string[] }
     // The cards of the discard pile a `fromDiscardToDeck` step put into the draw deck (#2015), none for a pick of 0.
@@ -192,6 +197,12 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'remove'; removed: string }
     // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
     | { step: 'place'; ship?: string; mission?: string }
+    // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
+    // which sets the stages after it, and its words, for the log.
+    | { step: 'option'; option: number; text: string }
+    // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
+    // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
+    | { step: 'exchangeTop'; card?: string }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -496,6 +507,8 @@ export interface OrderCostRecord {
   aboard?: string;
   // A cost of several parts (#2012): the record of each part, in the order it was paid. A one-part cost has none.
   parts?: OrderCostRecord[];
+  // The text of the option a part with options was paid with (#2016), "two [TN] cards".
+  option?: string;
 }
 
 /** The names of the cards a cost stopped (#2012), in a one-part record or any part of a list; a malformed record has none. */
@@ -581,7 +594,8 @@ export type GameAction =
   // An order of the card `id` on the table (#1866), its `order`-th: the cost, with `ids` the cards its pick took,
   // and one `orderUsed` entry, whose steps then run as the pending order's stages.
   // `ids` is the pick of a cost's one part that takes a pick; `picks`, one pick per such part in part order (#2012).
-  | { type: 'useOrder'; id: string; order: number; ids?: string[]; picks?: string[][] }
+  // `option` is the option the player chose of a part with options (#2016), by index.
+  | { type: 'useOrder'; id: string; order: number; ids?: string[]; picks?: string[][]; option?: number }
   // A take of the trigger offer at `target` (#1904): its use cost, with `ids` the cards of the hand a discard takes,
   // then the stages that need no input, in one `triggerUsed` entry; a stage that needs input is then the pending
   // trigger's, which `effectStep` and `effectSkip` drive.
@@ -591,8 +605,8 @@ export type GameAction =
   // A use of the attempt ability `index` of the card `id` (#1835): its change for the rest of the attempt on
   // `Attempt.timed`, in one `attemptAbilityUsed` entry, which also sets up its delayed kill. `targetId` names the
   // offer's target (#1956): a row that changes a chosen personnel is offered once per personnel and needs it.
-  // `ids` is the pick of the row's cost (#1957), as `useOrder`'s.
-  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][] }
+  // `ids` is the pick of the row's cost (#1957), and `option` its option (#2016), as `useOrder`'s.
+  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number }
   // A spend of counters a mission allows (#1754), one entry that one undo takes back: Earth's draw of 2,
   // or Nimbus III's download of the card `id` into its away team, then the shuffle of the draw deck in
   // `order`, which `withShuffleOrders` chooses.
@@ -2725,6 +2739,8 @@ export interface EffectStepInput {
   skill?: string;
   /** The mission slot a `placeShip` step puts the ship at (#2021); absent for a step with no effect. */
   missionIndex?: number;
+  /** The place of the option a `chooseOne` step picks (#2018). */
+  option?: number;
 }
 
 // The effect a stage applies to (#1863): the resolving event when one resolves, as the page shows it, otherwise
@@ -2785,6 +2801,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'remove'
         : step.kind === 'placeShip'
           ? 'place'
+        : step.kind === 'chooseOne'
+          ? 'option'
           : step.kind;
 
 // Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.
@@ -2817,7 +2835,8 @@ function runStage(
   // The cards the stage's download took, for a `discardTop` after it (#1904).
   let downloaded: CardInstance[] = [];
   const tail: EffectStepTail = {};
-  const anyCompleted = start.missions.some((s) => s.completed === true);
+  const completedMissions = start.missions.filter((s) => s.completed === true).length;
+  const anyCompleted = completedMissions > 0;
   for (const [i, step] of subject.stage.steps.entries()) {
     const lead = i === 0;
     if (step.kind === 'draw') {
@@ -2922,7 +2941,7 @@ function runStage(
       }
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
-      const most = step.to.kind === 'hand' ? step.upTo : 1;
+      const most = step.to.kind === 'hand' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
       const of = step.of;
@@ -2975,6 +2994,37 @@ function runStage(
       record = { step: 'choose', skill: input.skill };
       continue;
     }
+    if (step.kind === 'chooseOne') {
+      // Two of Nine Transtator Drone (#2018): the choice changes no card; the option's steps are the stages after it.
+      if (subject.kind !== 'order' || !isIndex(input.option)) return null;
+      const option = step.options[input.option];
+      if (!option) return null;
+      record = { step: 'option', option: input.option, text: option.text };
+      continue;
+    }
+    if (step.kind === 'removeDamage') {
+      // B'Elanna Torres Straightforward Engineer (#2019): one Damage card on her ship, to the discard pile, a
+      // dilemma to the bottom of the dilemma pile, face up (Other Important Rules › Damage, p. 14). With no
+      // candidate the step takes no pick and changes nothing: "you may take that action even if it will have no
+      // effect" (Glossary › actions › Effects, p. 15).
+      if (subject.kind !== 'order' || !Array.isArray(input.ids)) return null;
+      const ship = shipAboardOf(table, subject.pending.id);
+      const candidates = removeDamageCandidates(table, subject.pending.id);
+      const shipName = ship ? { ship: cardName(start, ship.id) } : {};
+      if (candidates.length === 0) {
+        if (input.ids.length !== 0) return null;
+        record = { step: 'removeDamage', ...shipName };
+        continue;
+      }
+      const card = input.ids.length === 1 ? candidates.find((c) => c.id === input.ids![0]) : undefined;
+      if (!card) return null;
+      const dilemma = String(card.card?.type ?? '').toLowerCase() === 'dilemma';
+      const next = tableReducer(table, dilemma ? { type: 'move', id: card.id, to: 'dilemmaPile', position: 'bottom' } : { type: 'move', id: card.id, to: 'discard' });
+      if (next === table) return null;
+      table = next;
+      record = { step: 'removeDamage', card: cardName(start, card.id), ...shipName, to: dilemma ? 'dilemmaPile' : 'discard' };
+      continue;
+    }
     if (step.kind === 'unstop') {
       // Furel Resistance Scout (#2020): from 0 to `upTo` distinct candidates (`unstopCandidates`), unstopped in one
       // `setStopped`. A pick of none is a use that unstops no one.
@@ -3002,6 +3052,25 @@ function runStage(
       if (next === table) return null;
       table = next;
       record = { step: 'destroy', cards: [cardName(start, id)] };
+      continue;
+    }
+    if (step.kind === 'exchangeTop') {
+      // Seven of Nine Efficient Analyst (#2023): the picked hand card on top of the draw deck, the old top card into
+      // the hand. The top card is read before either move, so the picked card is not taken straight back. With an
+      // empty hand or draw deck the stage takes no pick and changes nothing (Glossary › actions › Effects, p. 15).
+      if (table.hand.length === 0 || table.drawDeck.length === 0) {
+        if (input.handId !== undefined) return null;
+        record = { step: 'exchangeTop' };
+        continue;
+      }
+      const fromHand = table.hand.find((c) => c.id === input.handId);
+      if (!fromHand) return null;
+      const top = table.drawDeck[0];
+      const took = tableReducer(table, { type: 'move', id: top.id, to: 'hand' });
+      const put = tableReducer(took, { type: 'move', id: fromHand.id, to: 'drawDeck', position: 'top' });
+      if (took === table || put === took) return null;
+      table = put;
+      record = { step: 'exchangeTop', card: cardName(start, fromHand.id) };
       continue;
     }
     if (step.kind === 'removeDilemma') {
@@ -3233,7 +3302,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'unstop', 'fromDiscard', 'destroy', 'remove', 'place']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3249,8 +3318,15 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
+  if (s.step === 'removeDamage') {
+    if (s.ship !== undefined && (typeof s.ship !== 'string' || s.ship === '')) return false;
+    if (s.card === undefined) return s.to === undefined;
+    return typeof s.card === 'string' && s.card !== '' && typeof s.ship === 'string' && (s.to === 'discard' || s.to === 'dilemmaPile');
+  }
   if (s.step === 'remove') return typeof s.removed === 'string' && s.removed !== '';
   if (s.step === 'place') return s.ship === undefined ? s.mission === undefined : typeof s.ship === 'string' && typeof s.mission === 'string';
+  if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
+  if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   return isNames(s.cards);
 };
 
@@ -3319,6 +3395,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           : [`exchanged ${s.fromHand} for ${s.fromTable}`];
       case 'choose':
         return [`chose ${s.skill}`];
+      case 'removeDamage':
+        // "removed Crippling Attack from U.S.S. Voyager to the bottom of the dilemma pile"
+        if (s.card)
+          return [`removed ${s.card} from ${s.ship} to ${s.to === 'dilemmaPile' ? 'the bottom of the dilemma pile' : 'the discard pile'}`];
+        return [s.ship ? `found no Damage card on ${s.ship}` : 'removed no Damage card (not aboard a ship)'];
       case 'unstop':
         return [`unstopped ${s.cards.length ? cardsText(s.cards) : 'no one'}`];
       case 'fromDiscard':
@@ -3329,6 +3410,10 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`removed ${s.removed} from the game`];
       case 'place':
         return [s.ship ? `placed ${s.ship} at ${s.mission}` : 'placed no ship'];
+      case 'option':
+        return [`chose to ${s.text}`];
+      case 'exchangeTop':
+        return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
     }
   })();
   return [
@@ -3523,7 +3608,7 @@ function effectSkipState(state: GameState): GameState {
   // An order (#1866): every stage left is recorded as skipped. The player chose to use it, so no stage holds it.
   const order = pendingOrderOf(state);
   if (order) {
-    const left = orderStagesOf(order.model).slice(order.steps.length);
+    const left = orderStagesOf(order.model, orderChoicesOf(order.steps)).slice(order.steps.length);
     return withOrderSteps(state, order, left.map((s): EffectStepRecord => ({ step: recordStepName(s.lead), skipped: true })), state.table);
   }
   // A taken trigger (#1904): as a "when you play" effect, a first stage that is no "may" (Li Nalas's discard) is not
@@ -3627,6 +3712,10 @@ function orderRecordOf(log: LogEntry[], entry: number): EffectStepRecord[] {
   return [...own.effect.steps, ...later];
 }
 
+// The options the `chooseOne` stages of an order's record picked (#2018), in order, for `orderStagesOf`.
+const orderChoicesOf = (steps: EffectStepRecord[]): number[] =>
+  steps.flatMap((s) => (s.step === 'option' && !('skipped' in s) ? [s.option] : []));
+
 // The order in progress (#1866), derived from the log so an undo, a redo and a reload agree: the latest
 // `orderUsed` of the current turn's orders segment, while its record lacks a stage. Its card need not be on the
 // table: a cost may have sent it to the bottom of the draw deck (Four of Nine). The end of the segment ends it, and
@@ -3642,7 +3731,7 @@ export function pendingOrderOf(state: { table: TableState; log: LogEntry[] }): P
     const model = orderModelOf(entry.card, entry.order);
     if (!model) return null;
     const steps = orderRecordOf(log, i);
-    const stage = orderStagesOf(model)[steps.length];
+    const stage = orderStagesOf(model, orderChoicesOf(steps))[steps.length];
     const instance = stage ? findInstanceAnywhere(table, entry.id)?.instance : undefined;
     if (!stage || !instance) return null;
     const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id });
@@ -3716,14 +3805,15 @@ export function availableOrdersOf(state: { table: TableState; log: LogEntry[] })
 // of `picks`, one per such part, or `ids` for a cost with one; a payment with a wrong pick, a part that cannot be
 // paid, or a part that changes nothing is refused whole (null), so the state stays unchanged: "You cannot play these
 // cards unless you pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8). The new table and what the
-// cost did, for the log: a one-part cost's record as before, a list's with the record of each part.
+// cost did, for the log: a one-part cost's record as before, a list's with the record of each part. `action.option` is
+// the option of a part with options (#2016).
 function costPaid(
   start: TableState,
   cost: OrderCost,
   sourceId: string,
   sourceName: string,
   groupOf: (table: TableState) => CardInstance[] | undefined,
-  action: { ids?: string[]; picks?: string[][] },
+  action: { ids?: string[]; picks?: string[][]; option?: number },
 ): { table: TableState; record?: OrderCostRecord } | null {
   const parts = costPartsOf(cost);
   const pickCount = parts.filter(partNeedsPick).length;
@@ -3734,7 +3824,7 @@ function costPaid(
   const records: OrderCostRecord[] = [];
   for (const part of parts) {
     const pick = partNeedsPick(part) ? picks[next++] : undefined;
-    const paid = costPartPaid(table, part, sourceId, sourceName, groupOf(table), Array.isArray(pick) ? pick : undefined);
+    const paid = costPartPaid(table, part, sourceId, sourceName, groupOf(table), Array.isArray(pick) ? pick : undefined, action.option);
     if (!paid) return null;
     table = paid.table;
     if (paid.record) records.push(paid.record);
@@ -3744,7 +3834,9 @@ function costPaid(
 }
 
 // The payment of one part of a cost on `start`: the pick `ids` must be `costPickCount` distinct cards of the part's
-// candidates, or it is refused (null), and a payment that changes nothing is refused too.
+// candidates, or it is refused (null), and a payment that changes nothing is refused too. A part with options (#2016)
+// needs `option`, an index of its options: the pick is then the count of that option, all of its candidates, so a
+// pick that mixes the options, or has the other option's count, is refused.
 function costPartPaid(
   start: TableState,
   cost: OrderCostPart,
@@ -3752,17 +3844,21 @@ function costPartPaid(
   sourceName: string,
   group: CardInstance[] | undefined,
   pick: string[] | undefined,
+  option: number | undefined,
 ): { table: TableState; record?: OrderCostRecord } | null {
   let table = start;
   if (partNeedsPick(cost)) {
+    const chosen = cost.kind === 'discardFromHandChoice' ? (isIndex(option) ? cost.options[option] : undefined) : undefined;
+    if (cost.kind === 'discardFromHandChoice' && !chosen) return null;
     const ids = Array.isArray(pick) ? [...new Set(pick)] : [];
-    const allowed = new Set(costCandidates(start, cost, sourceId, group).map((c) => c.id));
-    if (ids.length !== costPickCount(cost) || ids.length !== (pick?.length ?? 0) || !ids.every((id) => allowed.has(id))) return null;
+    const allowed = new Set(costCandidates(start, cost, sourceId, group, option).map((c) => c.id));
+    const count = costPickCount(cost, option);
+    if (count < 1 || ids.length !== count || ids.length !== (pick?.length ?? 0) || !ids.every((id) => allowed.has(id))) return null;
     const names = ids.map((id) => cardName(start, id));
     let record: OrderCostRecord;
-    if (cost.kind === 'discardFromHand') {
+    if (cost.kind === 'discardFromHand' || cost.kind === 'discardFromHandChoice') {
       table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
-      record = { discarded: names };
+      record = { discarded: names, ...(chosen ? { option: chosen.text } : {}) };
     } else if (cost.kind === 'stopPersonnel') {
       table = tableReducer(table, { type: 'setStopped', ids, stopped: true });
       record = { stopped: names };
@@ -3814,7 +3910,7 @@ function costPartPaid(
 // The use of an order (#1866): the order must be one the table offers, and the pick must fit its cost, or nothing
 // changes. The cost is paid at once, and the order's one `orderUsed` entry is written, with no step yet. It is no
 // charge: it spends no counter.
-function orderUseState(state: GameState, action: { id: string; order: number; ids?: string[] }): GameState {
+function orderUseState(state: GameState, action: { id: string; order: number; ids?: string[]; picks?: string[][]; option?: number }): GameState {
   const order = availableOrdersOf(state).find((o) => o.instance.id === action.id && o.model.index === action.order);
   if (!order || orderCardOf(state.table, action.id, action.order) === null) return state;
   const { cost } = order.model;
@@ -3876,10 +3972,12 @@ function costRecordParts(record: OrderCostRecord | undefined): string[] {
   return costPartRecordParts(cost);
 }
 
+// The option of a part with options (#2016) follows its discard: "discarded Leeta and Modern Galor (two [TN] cards)".
 function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
   const cost = record && typeof record === 'object' ? record : {};
+  const option = typeof cost.option === 'string' && cost.option ? ` (${cost.option})` : '';
   return [
-    ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
+    ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}${option}`] : []),
     ...(isNames(cost.stopped) && cost.stopped.length ? [`stopped ${cardsText(cost.stopped)}`] : []),
     ...(isNames(cost.placed) && cost.placed.length ? [`placed ${cardsText(cost.placed)} on the bottom of the draw deck`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
@@ -4029,7 +4127,7 @@ function triggerSkipState(state: GameState, action: { target: TriggerTarget }): 
 // `attemptAbilityUsed` entry, which one undo takes back. Refused unless the table offers it. A use in the
 // `facingDilemma` window (#1956) keys its change to the faced dilemma, so the change ends with that dilemma. A
 // `gainSkill` use (#1958) needs a skill among `gainSkillOptionsOf` of its target, and its change holds that skill.
-function attemptAbilityUseState(state: GameState, action: { id: string; index: number; targetId?: string; skill?: string; ids?: string[] }): GameState {
+function attemptAbilityUseState(state: GameState, action: { id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number }): GameState {
   const offer = attemptAbilitiesOf(state).find(
     (o) =>
       o.id === action.id &&

@@ -67,6 +67,9 @@ import {
   PRACTICE_ORDERS_DISCARD,
   PRACTICE_ORDERS_CREW,
   PRACTICE_ORDERS_HAND,
+  PRACTICE_ORDERS_CREW_LATE,
+  PRACTICE_ORDERS_DRAW_TOP,
+  PRACTICE_ORDERS_ON_SHIP_TSV,
   PRACTICE_ORDERS_TSV,
   PRACTICE_TRIGGERS_CORE,
   PRACTICE_TRIGGERS_CREW,
@@ -247,10 +250,10 @@ import {
 import { endOfTurnTriggerSetUp, pendingTriggersOf } from './triggers';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
-import { costNeedsPick, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
+import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, placeShipMissionsOf, removableDilemmasOf, unstopCandidates } from './orders';
-import { discardableFromHand, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
+import { chooseSkillCardOf, chooseSkillOptions, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
+import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
   NO_CALLOUT_STYLE,
@@ -2526,11 +2529,16 @@ function PracticeDrawContent() {
   // core with Kira Nerys The Intendant in the discard pile, Foresight in the core with Seven of Nine Efficient
   // Analyst and a [Bor] personnel in the crew (#2017), Borg Nanoprobes in the crew with Limited Welcome, a dilemma,
   // at the end of the core (#2013), and Three of Nine Tactician Drone (#2015) in that crew (`PRACTICE_ORDERS_TSV`).
-  // After "Go to orders" the core cards, and Damar, Seven, Borg Nanoprobes and Three of Nine in the crew panel, show
-  // the "Order" badge. For #2020, Furel Resistance Scout, two Bajoran Resistance personnel and a Genetically Enhanced
-  // one end the crew, and They're Still Coming Through! the core: their orders lose 5 points, so they show no "Order"
-  // badge until the score is above 0. For #2021, Geordi La Forge Battleship Engineer and Brunt FCA Liquidator end the
-  // crew: their orders return them to hand, Geordi's to place the ship at another mission, Brunt's to destroy an event.
+  // After "Go to orders" the core cards, and Damar, Seven, Borg Nanoprobes, Three of Nine and Two of Nine in the crew
+  // panel, show the "Order" badge. For #2020, Furel Resistance Scout, two Bajoran Resistance personnel and a
+  // Genetically Enhanced one follow in the crew, and They're Still Coming Through! ends the core: their orders lose 5
+  // points, so they show no "Order" badge until the score is above 0. B'Elanna Torres Straightforward Engineer (#2019)
+  // follows them, and the ship holds, after the piles deal's placed event, Crippling Attack and Pierce Their Defenses
+  // (`PRACTICE_ORDERS_ON_SHIP_TSV`): her order offers those two Damage cards. Dukat (#2016) follows her, and Two of
+  // Nine Transtator Drone follows, before Sulan (#2022): his order chooses one of three effects (#2018).
+  // Seven's second order (#2023) exchanges a card of the hand with the top card of the draw deck.
+  // For #2021, Geordi La Forge Battleship Engineer and Brunt FCA Liquidator follow in the crew: their orders return
+  // them to hand, Geordi's to place the ship at another mission, Brunt's to destroy an event.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -2976,7 +2984,8 @@ function PracticeDrawContent() {
   // cost takes a pick (a discard, a stop, a card present) shows that pick in the panel before it is used.
   const availableOrders = availableOrdersOf(game);
   // A cost of several parts (#2012) shows one pick per part that takes one, in order: `picks` holds those made.
-  const [orderChoice, setOrderChoice] = useState<{ id: string; index: number; picks: string[][] } | null>(null);
+  // `option` is the option chosen of a part with options (#2016).
+  const [orderChoice, setOrderChoice] = useState<{ id: string; index: number; picks: string[][]; option?: number } | null>(null);
   const choosingOrder = orderChoice
     ? (availableOrders.find((o) => o.instance.id === orderChoice.id && o.model.index === orderChoice.index) ?? null)
     : null;
@@ -3065,11 +3074,14 @@ function PracticeDrawContent() {
         // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
         const of = step.of;
         const to = step.to;
+        const max = to.kind === 'hand' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
         return {
           step: 'downloadCards',
           cards: table.drawDeck.filter((c) => downloadTakes(of, c.card)),
-          max: to.kind === 'hand' ? step.upTo : 1,
+          max,
           testText: of.testText,
+          // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
+          ...(max === 0 ? { noneText: 'You command no completed mission: nothing to download.' } : {}),
           ...(to.kind === 'hand'
             ? {}
             : {
@@ -3096,12 +3108,24 @@ function PracticeDrawContent() {
         const card = chooseSkillCardOf(table, sourceId);
         return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step), onChoose: (skill) => send({ skill }) };
       }
+      case 'chooseOne':
+        // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
+        return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
+      case 'removeDamage': {
+        // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard.
+        if (!sourceId) return undefined;
+        const ship = shipAboardOf(table, sourceId);
+        return { step: 'removeDamage', ...(ship ? { ship } : {}), cards: removeDamageCandidates(table, sourceId), onRemove: (ids) => send({ ids }) };
+      }
       case 'fromDiscardToDeck':
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
         return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
       case 'destroyEvent':
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
+      case 'exchangeTop':
+        // Seven of Nine Efficient Analyst (#2023): a hand card for the top card of the draw deck, or none.
+        return { step: 'exchangeTop', hand: table.hand, deck: table.drawDeck.length, onExchange: (id) => send(id ? { handId: id } : {}) };
       case 'removeDilemma':
         // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
         return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
@@ -3216,18 +3240,27 @@ function PracticeDrawContent() {
   // The stage of the trigger in progress (#1904), each amending the trigger's entry.
   const triggerStep: ResolveStep | undefined = pendingTrigger ? stageView(pendingTrigger.stage, null) : undefined;
   const orderCostPart = choosingOrder && orderChoice ? pickPartsOf(choosingOrder.model.cost)[orderChoice.picks.length] : undefined;
+  const orderOffered = choosingOrder && orderCostPart ? payableCostOptions(table, orderCostPart, choosingOrder.instance.id, choosingOrder.group) : [];
+  const orderOption = offeredOption(orderOffered, orderChoice?.option);
   const orderCostStep: ResolveStep | undefined =
     choosingOrder && orderChoice && orderCostPart
       ? {
           step: 'orderCost',
-          ...orderCostWords(orderCostPart),
-          count: costPickCount(orderCostPart),
-          cards: withoutPicked(orderCostCandidates(table, choosingOrder, orderCostPart), orderChoice.picks),
+          ...orderCostWords(orderCostPart, orderOption),
+          count: costPickCount(orderCostPart, orderOption),
+          cards: withoutPicked(orderCostCandidates(table, choosingOrder, orderCostPart, orderOption), orderChoice.picks),
+          ...costOptionChips(orderCostPart, orderOffered, orderOption, (option) => setOrderChoice({ ...orderChoice, option })),
           onPay: (ids) => {
             const picks = [...orderChoice.picks, ids];
             if (picks.length < pickPartsOf(choosingOrder.model.cost).length) return setOrderChoice({ ...orderChoice, picks });
             setOrderChoice(null);
-            dispatch({ type: 'useOrder', id: choosingOrder.instance.id, order: choosingOrder.model.index, ...(picks.length === 1 ? { ids } : { picks }) });
+            dispatch({
+              type: 'useOrder',
+              id: choosingOrder.instance.id,
+              order: choosingOrder.model.index,
+              ...(picks.length === 1 ? { ids } : { picks }),
+              ...(orderOption !== undefined ? { option: orderOption } : {}),
+            });
           },
         }
       : undefined;
@@ -3237,8 +3270,10 @@ function PracticeDrawContent() {
   const abilityOffers = attemptAbilitiesOf(game);
   type AbilityUse = { id: string; index: number; targetId: string; skill?: string };
   const [abilityChoice, setAbilityChoice] = useState<AbilityUse | null>(null);
-  // The picks made of an ability's cost of several parts (#2012), as an order's.
+  // The picks made of an ability's cost of several parts (#2012), and the option of a part with options (#2016), as an
+  // order's.
   const [abilityPicks, setAbilityPicks] = useState<string[][]>([]);
+  const [abilityOption, setAbilityOption] = useState<number | undefined>(undefined);
   const offerOf = (use: AbilityUse): AttemptAbilityOffer | undefined =>
     abilityOffers.find(
       (o) =>
@@ -3254,23 +3289,34 @@ function PracticeDrawContent() {
     if (o.ability.cost && costNeedsPick(o.ability.cost)) {
       setAbilityChoice(use);
       setAbilityPicks([]);
+      setAbilityOption(undefined);
     } else dispatchAbility(use);
   };
   const abilityCost = choosingAbility?.ability.cost;
   const abilityCostPart = abilityCost ? pickPartsOf(abilityCost)[abilityPicks.length] : undefined;
+  const abilityGroup = attemptingGroupOf(table)?.cards;
+  const abilityOffered = choosingAbility && abilityCostPart ? payableCostOptions(table, abilityCostPart, choosingAbility.id, abilityGroup) : [];
+  const abilityCostOption = offeredOption(abilityOffered, abilityOption);
   const abilityCostStep: ResolveStep | undefined =
     abilityChoice && choosingAbility && abilityCost && abilityCostPart
       ? {
           step: 'orderCost',
-          ...orderCostWords(abilityCostPart),
-          count: costPickCount(abilityCostPart),
-          cards: withoutPicked(costCandidates(table, abilityCostPart, choosingAbility.id, attemptingGroupOf(table)?.cards), abilityPicks),
+          ...orderCostWords(abilityCostPart, abilityCostOption),
+          count: costPickCount(abilityCostPart, abilityCostOption),
+          cards: withoutPicked(costCandidates(table, abilityCostPart, choosingAbility.id, abilityGroup, abilityCostOption), abilityPicks),
+          ...costOptionChips(abilityCostPart, abilityOffered, abilityCostOption, setAbilityOption),
           onPay: (ids) => {
             const picks = [...abilityPicks, ids];
             if (picks.length < pickPartsOf(abilityCost).length) return setAbilityPicks(picks);
             setAbilityChoice(null);
             setAbilityPicks([]);
-            dispatch({ type: 'useAttemptAbility', ...abilityChoice, ...(picks.length === 1 ? { ids } : { picks }) });
+            setAbilityOption(undefined);
+            dispatch({
+              type: 'useAttemptAbility',
+              ...abilityChoice,
+              ...(picks.length === 1 ? { ids } : { picks }),
+              ...(abilityCostOption !== undefined ? { option: abilityCostOption } : {}),
+            });
           },
         }
       : undefined;
@@ -3517,6 +3563,7 @@ function PracticeDrawContent() {
       drawTop?: any[];
       discard?: any[];
       ships?: { slot: number; row: any }[];
+      placedOnShip?: any[];
     } | null = fixturePiles
       ? isCostsFixture
         ? costsFixtureExtras()
@@ -3558,9 +3605,12 @@ function PracticeDrawContent() {
             ...(extras.drawTop ?? []),
             ...(extras.discard ?? []),
             ...(extras.ships ?? []).map((s) => s.row),
+            ...(extras.placedOnShip ?? []),
           ].map((c: any) => c.collectorsinfo)
         : []
     );
+    // The cards placed on the ship (#2019) are in the deck, so a reload restores them, but in no pile.
+    const placedOnShipKeys = new Set((extras?.placedOnShip ?? []).map((c: any) => c.collectorsinfo));
     const cards = extractDrawDeck(deck).filter((c: any) => !extraKeys.has(c.collectorsinfo));
     // The extra cards' instances, made after the deal's own, so the ids of every other card are those of
     // the piles deal, and in this order, so the hand's late cards (#1727) take ids after the core's.
@@ -3579,6 +3629,8 @@ function PracticeDrawContent() {
         ...(extras.ships?.length
           ? { extraShips: extras.ships.map(({ slot, row }) => ({ slot, ship: createCardInstances([row])[0] })) }
           : {}),
+        // After the ships (#2019), so every other card keeps its id.
+        ...(extras.placedOnShip?.length ? { extraPlacedOnShip: createCardInstances(extras.placedOnShip) } : {}),
       };
     };
     const deal: TableAction = {
@@ -3589,7 +3641,7 @@ function PracticeDrawContent() {
       // A deck saved before #765 has no `backimagefile` on its missions, so it comes from `data`.
       missions: createCardInstances(withBackImageFiles(extractMissions(deck), data), 'up'),
       dilemmas: createCardInstances(
-        fixturePiles ? extractDilemmas(deck) : shuffleArray(extractDilemmas(deck))
+        fixturePiles ? extractDilemmas(deck).filter((c: any) => !placedOnShipKeys.has(c.collectorsinfo)) : shuffleArray(extractDilemmas(deck))
       ),
       ...(opponent ? { opponent } : {}),
       ...(opponent && dealtBotPile ? { botPile: dealtBotPile } : {}),
@@ -3725,18 +3777,23 @@ function PracticeDrawContent() {
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return { hand: [] as any[], crew: [] as any[], core: named(PRACTICE_PERMISSIONS_CORE), lateHand: named(PRACTICE_PERMISSIONS_HAND) };
   };
-  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, eleven personnel
-  // and an equipment to the crew, a ship to the end of the hand.
+  // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, twelve personnel
+  // and an equipment to the crew, two Damage cards on its ship (#2019), two ships and a personnel to the end of the
+  // hand (#2016). Geordi La Forge and Brunt (#2021) follow in the crew. Sulan (#2022) ends the crew, and a Capture and
+  // a Punishment interrupt go on top of the draw deck.
   const ordersFixtureExtras = () => {
     const deck = deckFromTsv(PRACTICE_ORDERS_TSV, data);
     const rows = extractDrawDeck(deck);
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return {
       hand: [] as any[],
-      crew: named(PRACTICE_ORDERS_CREW),
+      crew: named([...PRACTICE_ORDERS_CREW, ...PRACTICE_ORDERS_CREW_LATE]),
       core: [...named(PRACTICE_ORDERS_CORE), ...extractDilemmas(deck).filter((r: any) => r.originalName === PRACTICE_ORDERS_CORE_DILEMMA)],
       lateHand: named(PRACTICE_ORDERS_HAND),
       discard: named(PRACTICE_ORDERS_DISCARD),
+      drawTop: named(PRACTICE_ORDERS_DRAW_TOP),
+      // Part of the dealt deck (#2019), so a save names them, but kept out of its piles by the deal.
+      placedOnShip: [...extractDilemmas(deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data)), ...extractDrawDeck(deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data))],
     };
   };
   // The cards `?fixture=triggers` adds (#1904): an event to the core, a personnel to the crew, a ship to the ship row
@@ -3813,7 +3870,7 @@ function PracticeDrawContent() {
     if (isCostsFixture) return { ...deck, ...deckFromTsv(PRACTICE_COSTS_TSV, data) };
     if (isAttributesFixture) return { ...deck, ...deckFromTsv(`${PRACTICE_ATTRIBUTES_TSV}\n${PRACTICE_ATTRIBUTES_STORIL_TSV}`, data) };
     if (isDissidentFixture) return { ...deck, ...deckFromTsv(PRACTICE_DISSIDENT_TSV, data) };
-    if (isOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_ORDERS_TSV, data) };
+    if (isOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_ORDERS_TSV, data), ...deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data) };
     if (isTriggersFixture) return { ...deck, ...deckFromTsv(PRACTICE_TRIGGERS_TSV, data) };
     if (isUniqueFixture) return { ...deck, ...deckFromTsv(PRACTICE_UNIQUE_TSV, data) };
     if (isDownloadsFixture) return { ...deck, ...deckFromTsv(PRACTICE_DOWNLOADS_TSV, data) };
@@ -4269,11 +4326,18 @@ function PracticeDrawContent() {
       }
     }
   }
-  // The orders of the cards (#1866), in the orders segment only: a card with several modelled orders offers its
-  // first available one.
-  for (const o of availableOrders) {
-    if (tableCardUses.has(o.instance.id)) continue;
-    tableCardUses.set(o.instance.id, { label: `Order of ${o.name}: ${o.model.text}`, short: 'Order', onUse: () => startOrder(o) });
+  // The orders of the cards (#1866), in the orders segment only. A card with several available orders (#2023, Seven
+  // of Nine Efficient Analyst) shows a badge for each, numbered in the order of its text.
+  const ordersByCard = new Map<string, OrderCard[]>();
+  for (const o of availableOrders) ordersByCard.set(o.instance.id, [...(ordersByCard.get(o.instance.id) ?? []), o]);
+  for (const [id, orders] of ordersByCard) {
+    if (tableCardUses.has(id)) continue;
+    const uses = orders.map((o) => ({
+      label: `Order of ${o.name}: ${o.model.text}`,
+      short: orders.length > 1 ? `Order ${o.model.index + 1}` : 'Order',
+      onUse: () => startOrder(o),
+    }));
+    tableCardUses.set(id, { ...uses[0], ...(uses.length > 1 ? { more: uses.slice(1) } : {}) });
   }
 
   // The spends of counters the missions allow (#1754), in both counter modes: Earth's draw after a play of
@@ -6318,10 +6382,36 @@ function withoutPicked(cards: CardInstance[], picks: string[][]): CardInstance[]
   return cards.filter((c) => !picked.has(c.id));
 }
 
-// The words of the pick of a part of an order's cost (#1866): the task and the button.
-function orderCostWords(cost: OrderCostPart): { task: string; action: string } {
+// The option of a part with options the pick uses (#2016): the one the player chose, while the hand can pay it, or the
+// only one it can pay. Undefined while the player has still to choose, or for a part with no options.
+function offeredOption(offered: number[], chosen: number | undefined): number | undefined {
+  if (chosen !== undefined && offered.includes(chosen)) return chosen;
+  return offered.length === 1 ? offered[0] : undefined;
+}
+
+// The chips of the options of a part with options (#2016), only those the hand can pay; none for any other part.
+function costOptionChips(
+  cost: OrderCostPart,
+  offered: number[],
+  option: number | undefined,
+  choose: (option: number) => void,
+): { options?: { text: string; chosen: boolean; onChoose: () => void }[] } {
+  const options = costOptionsOf(cost);
+  if (!options.length) return {};
+  return { options: offered.map((i) => ({ text: options[i].text, chosen: i === option, onChoose: () => choose(i) })) };
+}
+
+// The words of the pick of a part of an order's cost (#1866): the task and the button. A part with options (#2016)
+// names the chosen option, or every option while none is chosen.
+function orderCostWords(cost: OrderCostPart, option?: number): { task: string; action: string } {
   if (cost.kind === 'discardFromHand') return { task: `Discard ${cost.count === 1 ? cost.text : `${cost.count} × ${cost.text}`} from your hand`, action: 'Discard' };
+  if (cost.kind === 'discardFromHandChoice') {
+    const chosen = option === undefined ? undefined : cost.options[option];
+    return { task: `Discard ${chosen ? chosen.text : cost.options.map((o) => o.text).join(' or ')} from your hand`, action: 'Discard' };
+  }
   if (cost.kind === 'stopPersonnel') return { task: `Stop ${cost.text}`, action: 'Stop' };
+  if (cost.kind === 'placeFromHandOnBottom')
+    return { task: `Place ${cost.text} from your hand on the bottom of your draw deck`, action: 'Place on bottom' };
   if (cost.kind === 'placePresentOnBottom') return { task: `Place ${cost.text} on the bottom of your draw deck`, action: 'Place on bottom' };
   if (cost.kind === 'placeFromDiscardOnThis' || cost.kind === 'placeFromHandOnThis') return { task: `Place ${cost.text} on this card`, action: 'Place' };
   if (cost.kind === 'destroyThis') return { task: 'Destroy this card', action: 'Destroy' };

@@ -11,6 +11,9 @@
 //   with `present`, only one in the order card's own group, "Stop one of your personnel present" (#1960).
 // - `placeThisOnBottom`: the card itself to the bottom of the draw deck, "Place this personnel on the bottom of his
 //   owner's deck".
+// - `placeFromHandOnBottom`: N cards of the hand, never the order's own card, to the bottom of the draw deck one
+//   after another in the order picked, the last picked at the very bottom, "Place two cards from hand on the bottom
+//   of your deck" (#2022). It cannot be paid with fewer than N cards in hand.
 // - `placePresentOnBottom`: one card of a type in the card's own group (its away team or crew), "Place your
 //   equipment present on the bottom of its owner's deck".
 // - `placeFromDiscardOnThis`: one card of the discard pile that passes a test, placed on the order's own card,
@@ -27,14 +30,16 @@
 //   Cards › Paying Costs, p. 8). A score from 1 to N−1 pays it and falls to 0, as `adjustScore` clamps it.
 // - `returnThisToHand`: the card itself to the hand, with no pick, "return this personnel to his owner's hand" (#2021).
 //   The payment records the ship the card was aboard, if any, for a `placeShip` step after it ("that ship").
+// - `discardFromHandChoice`: one of several `discardFromHand` options, each with its own count, test and text,
+//   "Discard three non-personnel cards (or two [TN] cards) from hand" (#2016). The player chooses the option, then the
+//   cards; an option the hand cannot pay is not offered, and a pick must be all of the chosen option's.
 // A cost may also be a list of these parts (#2012), "Place this personnel on the bottom of her owner's deck and
 // discard four cards from the top of your deck": they are paid in their order, as one payment and one undo, each on
 // the table the parts before it left, so a later part never takes a card an earlier one moved. Each part that takes
 // a pick keeps its own pick. The whole payment is refused when any part cannot be paid or changes nothing. A part is
 // never itself a list.
 // An attempt ability's row (`src/lib/attemptAbilities/`) may carry a cost of this same type, paid the same way.
-// Next, for the orders still in the backlog: stop this card, the choice of one of several effects, and Krim's cost
-// of several parts.
+// Next, for the orders still in the backlog: stop this card, and Krim's cost of several parts.
 //
 // The condition is shown and never enforced. An order with a `limit` (#1834) is not offered again that turn once
 // used that many times.
@@ -43,16 +48,25 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import { bottomFromHand, chooseSkill, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, shuffle, stagesOf } from '../effectSteps';
+import { bottomFromHand, chooseSkill, destroyEvent, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, exchangeWithTop, shuffle, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
+
+/** One option of a `discardFromHandChoice` part (#2016): `count` cards of the hand that pass `test`, "two [TN] cards". */
+export interface DiscardOption {
+  count: number;
+  test?: DownloadTest[];
+  text: string;
+}
 
 export type OrderCostPart =
   | { kind: 'none' }
   | { kind: 'discardFromHand'; count: number; test?: DownloadTest[]; text: string }
+  | { kind: 'discardFromHandChoice'; options: DiscardOption[] }
   | { kind: 'stopPersonnel'; test: DownloadTest[]; text: string; present?: true }
   | { kind: 'placeThisOnBottom' }
   | { kind: 'destroyThis' }
+  | { kind: 'placeFromHandOnBottom'; count: number; text: string }
   | { kind: 'placePresentOnBottom'; types: string[]; text: string }
   | { kind: 'placeFromDiscardOnThis'; test: DownloadTest[]; text: string }
   | { kind: 'placeFromHandOnThis'; test: DownloadTest[]; text: string }
@@ -204,6 +218,15 @@ export const ORDER_MODELS: OrderModel[] = [
     cost: NONE,
     steps: [examineReplace(2, 'topOrdered')],
   },
+  // Her second order: "Order - Exchange a card in hand with the top card of your deck." (#2023) No cost; with an empty
+  // hand or draw deck it runs with no effect.
+  {
+    title: 'Seven of Nine Efficient Analyst',
+    index: 1,
+    text: 'Exchange a card in hand with the top card of your deck.',
+    cost: NONE,
+    steps: [exchangeWithTop()],
+  },
   // "Order - Stop your [Bor] personnel to examine the top card of your deck, then place it on the top or bottom of
   // your deck." (#2017) The text names no place, so any unstopped [Bor] personnel of the player pays it.
   {
@@ -224,6 +247,22 @@ export const ORDER_MODELS: OrderModel[] = [
     cost: { kind: 'destroyThis' },
     steps: [removeDilemmaFromGame()],
   },
+  // "Order - Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event." (#2016) A hand
+  // holds no dilemma or mission, so the non-personnel cards are its ships, equipment, events and interrupts. His
+  // "when you play" clause is not modelled.
+  {
+    title: 'Dukat Cardassian Representative',
+    index: 0,
+    text: 'Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event.',
+    cost: {
+      kind: 'discardFromHandChoice',
+      options: [
+        { count: 3, test: [{ types: ['ship', 'equipment', 'event', 'interrupt'] }], text: 'three non-personnel cards' },
+        { count: 2, test: [{ icons: ['[tn]'] }], text: 'two [TN] cards' },
+      ],
+    },
+    steps: [destroyEvent()],
+  },
   // The definitions' rows (#1997). Read by title in `index` order, which `defineCard` numbers; `availableOrdersOf`
   // orders by the cards on the table: order across titles does not matter.
   ...indexOf('order'),
@@ -241,13 +280,15 @@ export const orderModelsOf = (name: string): OrderModel[] => BY_TITLE.get(cardTi
 /** The order `index` of a card, or undefined. */
 export const orderModelOf = (name: string, index: number): OrderModel | undefined => orderModelsOf(name).find((m) => m.index === index);
 
-/** The stages of an order's steps. */
-export const orderStagesOf = (model: OrderModel): EffectStage[] => stagesOf(model.steps);
+/** The stages of an order's steps, with the options its `chooseOne` steps picked so far (#2018). */
+export const orderStagesOf = (model: OrderModel, choices: number[] = []): EffectStage[] => stagesOf(model.steps, choices);
 
 /** Whether the part asks the player for cards: a discard, a personnel to stop, a card present to place. */
 export const partNeedsPick = (part: OrderCostPart): boolean =>
   part.kind === 'discardFromHand' ||
+  part.kind === 'discardFromHandChoice' ||
   part.kind === 'stopPersonnel' ||
+  part.kind === 'placeFromHandOnBottom' ||
   part.kind === 'placePresentOnBottom' ||
   part.kind === 'placeFromDiscardOnThis' ||
   part.kind === 'placeFromHandOnThis';
@@ -258,5 +299,15 @@ export const pickPartsOf = (cost: OrderCost): OrderCostPart[] => costPartsOf(cos
 /** Whether the cost asks the player for cards: whether any of its parts does. */
 export const costNeedsPick = (cost: OrderCost): boolean => pickPartsOf(cost).length > 0;
 
-/** How many cards the part's pick takes. */
-export const costPickCount = (part: OrderCostPart): number => (part.kind === 'discardFromHand' ? part.count : partNeedsPick(part) ? 1 : 0);
+/** The options of a part (#2016): a `discardFromHandChoice` part's, none for any other part. */
+export const costOptionsOf = (part: OrderCostPart): DiscardOption[] => (part.kind === 'discardFromHandChoice' ? part.options : []);
+
+/** How many cards the part's pick takes; for a part with options, the option `option`'s count, 0 with none chosen. */
+export const costPickCount = (part: OrderCostPart, option?: number): number =>
+  part.kind === 'discardFromHand' || part.kind === 'placeFromHandOnBottom'
+    ? part.count
+    : part.kind === 'discardFromHandChoice'
+      ? (option === undefined ? undefined : part.options[option])?.count ?? 0
+      : partNeedsPick(part)
+        ? 1
+        : 0;

@@ -13,6 +13,8 @@ export interface TableCardUse {
   // The badge's own text (#1866), "Order"; absent, the cost change of the label, "−3", or "Use".
   short?: string;
   onUse: () => void;
+  // The other uses of the same card (#2023), each a badge beside the first: the second order of a card with two.
+  more?: TableCardUse[];
 }
 
 const TableCardUseContext = createContext<ReadonlyMap<string, TableCardUse>>(new Map());
@@ -29,6 +31,18 @@ export function useTableCardUse(id: string): TableCardUse | undefined {
 export function TableCardUseBadge({ id, corner = 'topLeft' }: { id: string; corner?: 'topLeft' | 'bottomLeft' }) {
   const use = useTableCardUse(id);
   if (!use) return null;
+  const position = `absolute ${corner === 'topLeft' ? 'top-0.5' : 'bottom-0.5'} left-0.5 z-10`;
+  if (!use.more?.length) return <UseButton id={id} use={use} className={position} />;
+  return (
+    <div className={`${position} flex gap-0.5`}>
+      {[use, ...use.more].map((u) => (
+        <UseButton key={u.label} id={id} use={u} />
+      ))}
+    </div>
+  );
+}
+
+function UseButton({ id, use, className = '' }: { id: string; use: TableCardUse; className?: string }) {
   return (
     <button
       type="button"
@@ -41,7 +55,7 @@ export function TableCardUseBadge({ id, corner = 'topLeft' }: { id: string; corn
       }}
       aria-label={use.label}
       title={use.label}
-      className={`absolute ${corner === 'topLeft' ? 'top-0.5' : 'bottom-0.5'} left-0.5 z-10 min-w-6 h-6 px-1 rounded-full border border-amber-200 bg-amber-500 text-[10px] font-bold leading-none text-black shadow-md`}
+      className={`${className} min-w-6 h-6 px-1 rounded-full border border-amber-200 bg-amber-500 text-[10px] font-bold leading-none text-black shadow-md`}
     >
       {use.short ?? use.label.match(/−\d+$/)?.[0] ?? 'Use'}
     </button>

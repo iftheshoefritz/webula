@@ -352,3 +352,81 @@ describe('a cost that destroys the card and a step that removes a dilemma (#2013
     expect(lastText(skipped)).toBe("Used Borg Nanoprobes's order: destroyed Borg Nanoprobes, skipped the remove");
   });
 });
+
+describe('a cost of cards from hand to the bottom, and a counted download (#2022): Sulan Chief Surgeon', () => {
+  const SULAN = person('sulan', 'Sulan Chief Surgeon', 'vidiian');
+  const A = coreEvent('a', 'Invented A');
+  const B = coreEvent('b', 'Invented B');
+  const C = coreEvent('c', 'Invented C');
+  const deck = () => [
+    deckCard('cap', { keywords: 'Assault. Capture.' }),
+    deckCard('plain'),
+    deckCard('pun', { type: 'interrupt', keywords: 'Punishment.' }),
+    deckCard('cap2', { keywords: 'Capture.' }),
+  ];
+  // Sulan in the away team at mission 0, and the first `completed` of the mission slots completed.
+  const sulanTable = (completed: number, hand: CardInstance[] = [A, B, C]) => {
+    const base = table({ hand, drawDeck: deck() }, [SULAN]);
+    return { ...base, missions: base.missions.map((s, i) => (i < completed ? { ...s, completed: true } : s)) };
+  };
+  const use = (game: GameState, ids: string[]) => dispatch(game, { type: 'useOrder', id: 'sulan', order: 0, ids });
+
+  it('takes its cost from the hand, and puts the pick on the bottom of the draw deck in the order picked', () => {
+    const start = initialGameState(sulanTable(0));
+    expect(offered(start)).toEqual(['Sulan Chief Surgeon#0']);
+    const used = use(start, ['c', 'a']);
+    expect(used.table.hand.map((c) => c.id)).toEqual(['b']);
+    expect(used.table.drawDeck.map((c) => c.id)).toEqual(['cap', 'plain', 'pun', 'cap2', 'c', 'a']);
+    expect(lastText(used)).toBe("Used Sulan Chief Surgeon's order: placed Invented C and Invented A on the bottom of the draw deck");
+  });
+
+  it('refuses a pick of one, a card not in hand, a card twice, and a hand of fewer than two cards', () => {
+    const start = initialGameState(sulanTable(1));
+    expect(use(start, ['a'])).toBe(start);
+    expect(use(start, ['a', 'cap'])).toBe(start);
+    expect(use(start, ['a', 'a'])).toBe(start);
+    expect(use(start, ['a', 'b', 'c'])).toBe(start);
+    const one = initialGameState(sulanTable(1, [A]));
+    expect(use(one, ['a'])).toBe(one);
+  });
+
+  it('downloads one card for each completed mission: none with none completed, so the stage is skipped', () => {
+    const used = use(initialGameState(sulanTable(0)), ['a', 'b']);
+    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('download');
+    expect(dispatch(used, { type: 'effectStep', ids: ['cap'] })).toBe(used);
+    const skipped = dispatch(used, { type: 'effectSkip' });
+    expect(pendingOrderOf(skipped)).toBeNull();
+    expect(skipped.table.hand.map((c) => c.id)).toEqual(['c']);
+    expect(lastText(skipped)).toBe(
+      "Used Sulan Chief Surgeon's order: placed Invented A and Invented B on the bottom of the draw deck, skipped the download"
+    );
+  });
+
+  it('with one completed mission, takes one Capture or Punishment card and refuses two', () => {
+    const used = use(initialGameState(sulanTable(1)), ['a', 'b']);
+    expect(dispatch(used, { type: 'effectStep', ids: ['cap', 'pun'] })).toBe(used);
+    expect(dispatch(used, { type: 'effectStep', ids: ['plain'] })).toBe(used);
+    const done = dispatch(used, { type: 'effectStep', ids: ['pun'] });
+    expect(done.table.hand.map((c) => c.id)).toEqual(['c', 'pun']);
+  });
+
+  it('with two completed missions, takes two, shuffles, and one undo takes back the cost and the download', () => {
+    const start = initialGameState(sulanTable(2));
+    const used = use(start, ['b', 'a']);
+    expect(dispatch(used, { type: 'effectStep', ids: ['cap', 'pun', 'cap2'] })).toBe(used);
+    const done = dispatch(used, { type: 'effectStep', ids: ['cap', 'cap2'] });
+    expect(done.table.hand.map((c) => c.id)).toEqual(['c', 'cap', 'cap2']);
+    expect(done.table.drawDeck.map((c) => c.id).sort()).toEqual(['a', 'b', 'plain', 'pun']);
+    expect(done.log).toHaveLength(1);
+    expect(lastText(done)).toBe(
+      "Used Sulan Chief Surgeon's order: placed Invented B and Invented A on the bottom of the draw deck, downloaded Card cap and Card cap2, shuffled the draw deck"
+    );
+    const undone = dispatch(done, { type: 'undo' });
+    expect(undone.table).toBe(start.table);
+    expect(undone.log).toEqual([]);
+    // A restored log with the new records validates.
+    const restored = JSON.parse(JSON.stringify(done.log[0]));
+    expect(isLogEntry(restored)).toBe(true);
+    expect(logEntryText(restored)).toBe(lastText(done));
+  });
+});

@@ -11,7 +11,8 @@
 //   none taken and all put back on top in the player's order (#2017, Seven of Nine Efficient Analyst), or each on
 //   the top or the bottom, the player's choice (Foresight).
 // - `download`: up to N cards of the draw deck that pass a test, or a copy of a personnel the player commands,
-//   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck.
+//   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck. N is a fixed number, or
+//   (#2022, Sulan Chief Surgeon) one for each completed mission the player commands, read when the stage runs.
 // - `shuffle`: the draw deck.
 // - `discardTop`: the top of the draw deck to the discard pile, as many as the printed cost of the card the download
 //   before it took (#1904, Quintessence).
@@ -23,6 +24,8 @@
 //   those of the order card's own group.
 // - `chooseSkill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
 //   exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll).
+// - `removeDamage`: a Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma
+//   to the bottom of the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer).
 // - `fromDiscardToDeck`: 0 to N cards of the discard pile the player picks, never one removed from the game, into the
 //   draw deck (#2015, Three of Nine Tactician Drone); the `shuffle` after it shuffles them in, a pick of 0 too.
 // - `destroyEvent`: one event in play (#2014), in the core or placed on a mission card, to its owner's discard pile,
@@ -35,6 +38,13 @@
 // - `placeShip`: the ship the order's card was aboard when its `returnThisToHand` cost was paid, with its crew, to a
 //   mission of the player that passes the step's test, "return him to his owner's hand to place that ship at your
 //   mission" (#2021, Geordi La Forge Battleship Engineer).
+// - `chooseOne`: "choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards."
+//   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
+//   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
+//   `chooseOne` of its own.
+// - `exchangeTop`: one card of the hand the player picks to the top of the draw deck, and the old top card into the
+//   hand (#2023, Seven of Nine Efficient Analyst). With an empty hand or draw deck the stage takes no pick and has no
+//   effect.
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -112,6 +122,13 @@ export type DrawCount =
   // `count` when the personnel the step before picked has `icon`, lowercased ("[au]"), else none (#1746).
   | { kind: 'ifPickedIcon'; icon: string; count: number };
 
+/**
+ * The most cards of a download: a fixed number, or `each` for every mission slot of the player marked completed
+ * (#2022, "download a Capture or Punishment card for each completed mission you command"). A practice game has no
+ * opponent's missions. With none completed the count is 0: the stage has no effect and the player ends it.
+ */
+export type DownloadCount = number | { kind: 'perCompletedMission'; each: number };
+
 /** What a download takes: the cards of the draw deck that pass a test, or a copy of a personnel the player commands (#1746). */
 export type DownloadOf = { kind: 'test'; test: DownloadTest[]; testText: string } | { kind: 'copyOfCommanded' };
 
@@ -174,8 +191,8 @@ export interface ExamineStep {
 export interface DownloadStep {
   kind: 'download';
   of: DownloadOf;
-  /** The most cards the player may download. */
-  upTo: number;
+  /** The most cards the player may download, `downloadMost` of the table. */
+  upTo: DownloadCount;
   to: DownloadTo;
   may?: boolean;
 }
@@ -263,6 +280,17 @@ export interface DestroyEventStep {
 }
 
 /**
+ * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
+ * the subject's own card is aboard. Not a "may": with a candidate the player must pick one; with none, or with the card
+ * not aboard a ship, the step has no effect. Rulebook v4, Other Important Rules › Damage (p. 14): "When you remove a
+ * damage card, place it in its owner's discard pile. Exception: Any dilemma is returned face up to the bottom of its
+ * owner's dilemma pile."
+ */
+export interface RemoveDamageStep {
+  kind: 'removeDamage';
+}
+
+/**
  * "take up to four cards from your discard pile and shuffle them into your deck" (#2015): the player picks 0 to `upTo`
  * cards of the discard pile, never one removed from the game, and they go into the draw deck. The row follows it with
  * a `shuffle`, which joins its stage. A cost paid first, such as a discard from the top of the deck, has already put
@@ -284,6 +312,29 @@ export interface RemoveDilemmaStep {
   kind: 'removeDilemma';
 }
 
+/** One option of a `chooseOne` step (#2018): its words, for the panel and the log, and its steps. */
+export interface ChooseOneOption {
+  /** The option as the card writes it, "draw three cards". */
+  text: string;
+  steps: Exclude<EffectStep, ChooseOneStep>[];
+}
+
+/** "choose one: …" (#2018): the player picks one of `options`, and only its steps run. */
+export interface ChooseOneStep {
+  kind: 'chooseOne';
+  options: ChooseOneOption[];
+}
+
+/**
+ * "Exchange a card in hand with the top card of your deck." (#2023, Seven of Nine Efficient Analyst): the player picks
+ * a card of the hand; it goes on top of the draw deck, and the card that was on top goes to the hand. Not a "may".
+ * With an empty hand or draw deck the step has no effect, and the order stays usable (Glossary › actions › Effects,
+ * p. 15). Not `ExchangeStep`, the hand-personnel/table-personnel exchange of Vidiian Organ Bank.
+ */
+export interface ExchangeTopStep {
+  kind: 'exchangeTop';
+}
+
 /**
  * "place that ship at your mission" (#2021): the ship the order's card was aboard when its cost returned it to hand
  * goes, with its crew and the cards on it, to the ship row of a mission the player picks, never the one it is at.
@@ -301,8 +352,11 @@ export interface PlaceShipStep {
 }
 
 export type EffectStep =
+  | ChooseOneStep
+  | ExchangeTopStep
   | ChooseSkillStep
   | PlaceShipStep
+  | RemoveDamageStep
   | FromDiscardToDeckStep
   | DestroyEventStep
   | RemoveDilemmaStep
@@ -336,7 +390,7 @@ export const discardFromHand = (count: number, may = false, test?: DownloadTest[
   ...(test ? { test } : {}),
 });
 export const bottomFromHand = (count: number): BottomFromHandStep => ({ kind: 'bottomFromHand', count, ordered: true });
-export const download = (upTo: number, testText: string, test: DownloadTest[]): DownloadStep => ({
+export const download = (upTo: DownloadCount, testText: string, test: DownloadTest[]): DownloadStep => ({
   kind: 'download',
   of: { kind: 'test', test, testText },
   upTo,
@@ -357,8 +411,11 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
+export const removeDamage = (): RemoveDamageStep => ({ kind: 'removeDamage' });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
+export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
+export const exchangeWithTop = (): ExchangeTopStep => ({ kind: 'exchangeTop' });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
 export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
@@ -370,6 +427,15 @@ export const unstop = (upTo: number, testText: string, test: DownloadTest[], opt
   ...(opts.present ? { present: true as const } : {}),
   may: true,
 });
+
+/**
+ * Whether a card is a Damage card (#2019): its game text holds a "Damage - " clause. The card data gives no Damage
+ * keyword. Rulebook v4, Other Important Rules › Damage (p. 14): "Some cards … instruct you to place them on an
+ * opponent's ship, then use the word **Damage** before describing the effects they have on that ship." A card that
+ * only names Damage cards ("remove a Damage card") is not one. The loaded card data is lowercase, so the test
+ * ignores case.
+ */
+export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean => /\bDamage\s*-\s/i.test(String(card?.gametext ?? ''));
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>
@@ -389,17 +455,31 @@ export interface EffectStage {
   may: boolean;
 }
 
-/** The stages of a list of steps, in order: a new stage at the first step and at every step that is not automatic. */
-export function stagesOf(steps: EffectStep[]): EffectStage[] {
+/**
+ * The stages of a list of steps, in order: a new stage at the first step and at every step that is not automatic.
+ * A `chooseOne` step (#2018) is a stage of its own, and `choices` are the options picked so far, in order: after the
+ * stage of a choice come the stages of the picked option's steps, then those of the steps after it. The stages end at
+ * a choice not made yet, or at a choice of no option, since what follows depends on it.
+ */
+export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectStage[] {
   const stages: EffectStage[] = [];
-  steps.forEach((step, i) => {
-    const last = stages[stages.length - 1];
-    if (i > 0 && last && isAutomaticStep(step)) {
-      last.steps.push(step);
-      return;
+  let chosen = 0;
+  const add = (list: EffectStep[]): boolean => {
+    for (const [i, step] of list.entries()) {
+      const last = stages[stages.length - 1];
+      if (i > 0 && last && last.lead.kind !== 'chooseOne' && isAutomaticStep(step)) {
+        last.steps.push(step);
+        continue;
+      }
+      stages.push({ index: stages.length, lead: step, steps: [step], may: 'may' in step && step.may === true });
+      if (step.kind === 'chooseOne') {
+        const option = step.options[choices[chosen++]];
+        if (!option || !add(option.steps)) return false;
+      }
     }
-    stages.push({ index: stages.length, lead: step, steps: [step], may: 'may' in step && step.may === true });
-  });
+    return true;
+  };
+  add(steps);
   return stages;
 }
 
@@ -414,6 +494,10 @@ export function drawWanted(count: DrawCount, facts: { anyCompleted: boolean; pic
   if (count.kind === 'ifPickedIcon') return facts.pickedIcons?.(count.icon) ? count.count : 0;
   return null;
 }
+
+/** The most cards a download of `upTo` takes, with `completed` missions of the player completed (#2022). */
+export const downloadMost = (upTo: DownloadCount, facts: { completed: number }): number =>
+  typeof upTo === 'number' ? upTo : upTo.each * facts.completed;
 
 /** The cards a draw of `wanted` takes from a draw deck of `deck` cards, the count clamped to `0..most`. */
 export const drawUpToCount = (most: number, wanted: number, deck: number): number => Math.max(0, Math.min(Math.floor(wanted), most, deck));
