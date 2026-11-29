@@ -38,6 +38,9 @@
 // - `nameCard`: a recorded name (#2024): a dilemma title, or the card title of a personnel the player commands that
 //   passes a test, kept on the order's card as its `named` until the card moves or the order is executed again (Data
 //   From the City of Rateg, Roger Korby). What the name does is not enforced yet.
+// - `placeShip`: the ship the order's card was aboard when its `returnThisToHand` cost was paid, with its crew, to a
+//   mission of the player that passes the step's test, "return him to his owner's hand to place that ship at your
+//   mission" (#2021, Geordi La Forge Battleship Engineer).
 // - `chooseOne`: "choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards."
 //   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
 //   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
@@ -354,10 +357,27 @@ export interface NameCardStep {
   of: NameCardOf;
 }
 
+/**
+ * "place that ship at your mission" (#2021): the ship the order's card was aboard when its cost returned it to hand
+ * goes, with its crew and the cards on it, to the ship row of a mission the player picks, never the one it is at.
+ * With `at`, only a mission with that quadrant letter and of that type: Harry Kim's "one of those missions", his
+ * four [DQ] space missions. A placement is not a move, so it uses no Range: even a text that says "move" a ship
+ * "neither requires adequate range remaining nor does it use up a portion of the ship's remaining range" (Execute
+ * Orders › Move a Ship, p. 10). With no ship, or no mission to go to, the step has no effect and the player ends it
+ * (Glossary › actions › Effects, p. 15).
+ */
+export interface PlaceShipStep {
+  kind: 'placeShip';
+  /** The missions the ship may go to, as the panel names them: "your mission", "one of those missions". */
+  atText: string;
+  at?: { quadrant?: string; missionType?: 'space' | 'planet' };
+}
+
 export type EffectStep =
   | ChooseOneStep
   | ExchangeTopStep
   | ChooseSkillStep
+  | PlaceShipStep
   | RemoveDamageStep
   | NameCardStep
   | FromDiscardToDeckStep
@@ -421,6 +441,7 @@ export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 export const exchangeWithTop = (): ExchangeTopStep => ({ kind: 'exchangeTop' });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
+export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 export const unstop = (upTo: number, testText: string, test: DownloadTest[], opts: { present?: true } = {}): UnstopStep => ({
   kind: 'unstop',

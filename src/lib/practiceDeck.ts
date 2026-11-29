@@ -332,6 +332,10 @@ export const PRACTICE_UNIQUE_HAND = [
 // deck. For the orders that name a card (#2024), Data From the City of Rateg, who names a dilemma, and Roger Korby A
 // Shadow of His Former Self, who names a unique personnel of the player's (not a Hologram), follow Two of Nine in that
 // crew, before Sulan: the name shows on the card in the crew's card list panel.
+// For the orders that return their card to hand (#2021), Geordi La Forge Battleship Engineer and Brunt FCA Liquidator
+// follow Korby in that crew, before Sulan. Geordi's order returns him to hand and offers the ship he was aboard
+// for the missions of the other slots: the ship and its crew go to the ship row of the one picked. Brunt's returns him
+// to hand and destroys an event in play.
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOptimism
 1\tRule of Acquisition #6
@@ -360,7 +364,9 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tTorture
 1\tTwo of Nine Transtator Drone
 1\tData From the City of Rateg
-1\tRoger Korby A Shadow of His Former Self`;
+1\tRoger Korby A Shadow of His Former Self
+1\tGeordi La Forge Battleship Engineer
+1\tBrunt FCA Liquidator`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
@@ -389,6 +395,8 @@ export const PRACTICE_ORDERS_CREW = [
   'Two of Nine Transtator Drone',
   'Data From the City of Rateg',
   'Roger Korby A Shadow of His Former Self',
+  'Geordi La Forge Battleship Engineer',
+  'Brunt FCA Liquidator',
 ];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 // The Damage cards `?fixture=orders` places on that ship (#2019), after the piles deal's event that is no Damage

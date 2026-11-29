@@ -4,7 +4,7 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { downloadTakes, isDamageCard, type ChooseSkillStep, type NameCardOf, type UnstopStep } from '../../../lib/effectSteps';
+import { downloadTakes, isDamageCard, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { personnelCandidateGroups } from './personnelChoice';
@@ -145,7 +145,10 @@ export function chooseSkillOptions(table: TableState, sourceId: string, step: Ch
   return SKILLS.filter((s) => !exclude.has(s.toLowerCase()) && new RegExp(`\\b${s.toLowerCase()}\\b`).test(skills));
 }
 
-/** The ship whose crew holds the card `sourceId` (#2019), "this personnel is aboard your ship", or undefined. */
+/**
+ * The ship whose crew holds the card `sourceId` (#2019), "this personnel is aboard your ship", or undefined; also the
+ * ship a `returnThisToHand` cost records, for the `placeShip` step after it (#2021).
+ */
 export function shipAboardOf(table: TableState, sourceId: string): CardInstance | undefined {
   for (const slot of table.missions) for (const ship of slot.ships) if ((ship.crew ?? []).some((c) => c.id === sourceId)) return ship;
   return undefined;
@@ -187,4 +190,22 @@ export function nameCardTitles(table: TableState, of: Extract<NameCardOf, { kind
 export function destroyEventCandidates(table: TableState): CardInstance[] {
   const events = (cards: CardInstance[]) => cards.filter((c) => !c.notInPlay && typeOf(c) === 'event');
   return [...events(table.core), ...table.missions.flatMap((slot) => events(slot.mission?.placedOn ?? []))];
+}
+
+const lower = (value: unknown): string => String(value ?? '').trim().toLowerCase();
+
+/**
+ * The mission slots a `placeShip` step may put the ship `shipId` at (#2021), in slot order: each slot with a mission
+ * card that passes the step's test, never the slot the ship is at. None when the ship is not on a ship row.
+ */
+export function placeShipMissionsOf(table: TableState, step: PlaceShipStep, shipId: string | undefined): number[] {
+  const at = table.missions.findIndex((s) => s.ships.some((c) => c.id === shipId));
+  if (at === -1) return [];
+  const passes = (card: Record<string, unknown> | null | undefined): boolean => {
+    if (!card) return false;
+    if (step.at?.quadrant && lower(card.quadrant) !== step.at.quadrant) return false;
+    // The card data's mission type is `S`, `P` or `H`.
+    return !step.at?.missionType || lower(card.missiontype ?? card.mission) === step.at.missionType[0];
+  };
+  return table.missions.flatMap((slot, i) => (i !== at && slot.mission && passes(slot.mission.card) ? [i] : []));
 }

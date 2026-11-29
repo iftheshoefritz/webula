@@ -252,7 +252,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, removableDilemmasOf, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2539,6 +2539,8 @@ function PracticeDrawContent() {
   // Seven's second order (#2023) exchanges a card of the hand with the top card of the draw deck.
   // For #2024, Data From the City of Rateg and Roger Korby follow Two of Nine in the crew; their orders name a card,
   // which shows "Named: …" on the card in the crew panel.
+  // For #2021, Geordi La Forge Battleship Engineer and Brunt FCA Liquidator follow Korby in the crew: their orders return
+  // them to hand, Geordi's to place the ship at another mission, Brunt's to destroy an event.
   const isOrdersFixture = fixture === 'orders';
   // `?fixture=triggers` (#1904) deals the piles table with VIP Welcome in the core, Enrique Muniz in the crew at
   // Bilana System, U.S.S. Enterprise-E Federation Envoy on the ship row of Moab IV, and a [DS9] Cardassian in hand
@@ -3134,6 +3136,19 @@ function PracticeDrawContent() {
       case 'removeDilemma':
         // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
         return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
+      case 'placeShip': {
+        // Geordi La Forge Battleship Engineer (#2021): the ship his cost recorded, to a mission the player picks.
+        const shipId = pendingOrder?.ship;
+        const ship = shipId ? table.missions.flatMap((s) => s.ships).find((c) => c.id === shipId) : undefined;
+        const missions = placeShipMissionsOf(table, step, shipId).map((index) => ({ index, mission: table.missions[index].mission! }));
+        return {
+          step: 'placeShip',
+          ...(ship ? { ship } : {}),
+          atText: step.atText,
+          missions,
+          onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
+        };
+      }
       case 'exchange':
         return {
           step: 'exchange',
@@ -3771,7 +3786,8 @@ function PracticeDrawContent() {
   };
   // The cards `?fixture=orders` adds (#1866): the order events and a dilemma (#2013) to the core, twelve personnel
   // and an equipment to the crew, two Damage cards on its ship (#2019), two ships and a personnel to the end of the
-  // hand (#2016). Sulan (#2022) ends the crew, and a Capture and a Punishment interrupt go on top of the draw deck.
+  // hand (#2016). Geordi La Forge and Brunt (#2021) follow in the crew. Sulan (#2022) ends the crew, and a Capture and
+  // a Punishment interrupt go on top of the draw deck.
   const ordersFixtureExtras = () => {
     const deck = deckFromTsv(PRACTICE_ORDERS_TSV, data);
     const rows = extractDrawDeck(deck);
