@@ -58,9 +58,11 @@ export type Span = 'facingDilemma' | 'attemptingMission' | 'checkingRequirements
  * The state of a "While" that no `Condition` of `tableView.ts` reads: `played`, while the card itself is being played,
  * the source place `played` of a modifier row (a play requirement, "To play this ship, you must command …"); and
  * `inChange`, the condition a modifier row's change reads itself, in its function, or one a solo table always meets
- * ("While an opponent does not command a ship …") (#2000). Lifting those into `Condition`s is #2004's.
+ * ("While an opponent does not command a ship …") (#2000); `selfAttempting`, "While this personnel is attempting a
+ * mission", and `personnelFacing`, "While your personnel is facing a dilemma", the conditions of an attempt ability,
+ * which `attemptAbilitiesOf` checks itself (#1999). Lifting those into `Condition`s is #2004's.
  */
-export type WhileState = 'played' | 'inChange';
+export type WhileState = 'played' | 'inChange' | 'selfAttempting' | 'personnelFacing';
 
 /** What opens an ability. A `while` with no `during` holds whenever its condition does. */
 export type Opener =

@@ -5,6 +5,9 @@ import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { shipWithCommanderAt } from '../tableView';
+import { scoreOnCompletion } from '../triggers/titles/completion';
+import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
 
 export const NE: CardDefinition[] = [
   defineCard('Jadzia Dax Sworn Ally', [
@@ -48,7 +51,25 @@ export const NE: CardDefinition[] = [
       rowAt('self', 'self', shipAttributes(counted(({ source }) => crewPersonnel(source).filter((p) => hasKeyword(p, 'cadet')).length, 1, 4)))
     ),
   ]),
-  defineCard('VIP Welcome', [mustCommand('event', 3, '[TNG]')]),
+  defineCard('VIP Welcome', [
+    mustCommand('event', 3, '[TNG]'),
+    // "Plays in your core." The player's own plays only (#1904).
+    drawOnPlay(
+      'When a player plays a personnel who costs 3 or more, he or she may draw a card.',
+      'core',
+      (event, { view }) => (playedPersonnel(event, view)?.cost ?? 0) >= 3
+    ),
+  ]),
   defineCard('Getting Under Your Skin', [mustCommand('event', 3, '[Rom]')]),
   defineCard('Power Shift', [mustCommand('event', 3, '[Rom]')]),
+  defineCard('Mission Accomplished', [
+    // "Plays in your core."
+    scoreOnCompletion(
+      'When you complete a mission, if you command a staffed ship at that mission with its Commander aboard, score 5 points.',
+      'core',
+      {},
+      5,
+      { condition: shipWithCommanderAt() }
+    ),
+  ]),
 ];

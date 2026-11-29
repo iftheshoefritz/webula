@@ -1,7 +1,7 @@
 // The card definitions of SE, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { isCommanderOf } from '../commander';
-import { removeDamage } from '../effectSteps';
+import { discardFromHand, removeDamage } from '../effectSteps';
 import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type MoveContext } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasSkill, hasWord, isPersonnel, rowIsNamed, rowQuadrant } from '../modifiers/words';
@@ -9,6 +9,9 @@ import { personnel, viewCardTitleOf } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, WHILE } from './modifierAbilities';
+import { triggerRow } from '../triggers/model';
+import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
+import { triggered } from './actionAbilities';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -136,5 +139,20 @@ export const SE: CardDefinition[] = [
         },
       },
     },
+  ]),
+  defineCard('U.S.S. Enterprise-E Federation Envoy', [
+    scoreOnCompletion(
+      'When you complete a [Fed] planet mission, if this ship is at that mission, score 5 points.',
+      'table',
+      { mission: { type: 'p', where: (m) => m.icons.includes('[fed]') }, where: atThatMission },
+      5
+    ),
+  ]),
+  defineCard('Li Nalas Legend of Bajor', [
+    // "When you play this personnel, you may draw a card." is not modelled here. Only a dilemma Resolve's kill is a kill.
+    triggered(
+      { when: 'killed' },
+      triggerRow('When this personnel is killed, you must discard a card from hand.', 'self', { kind: 'killed', self: true }, [discardFromHand(1)])
+    ),
   ]),
 ];

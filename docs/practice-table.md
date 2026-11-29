@@ -137,7 +137,9 @@ title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each abil
 
 Each registry appends `indexOf(concern)` to its hand-written rows. The index lists them in
 definition order (set file, then card, then ability), and a comment beside each spread says whether
-its reader depends on that order: the trigger chips and the core costs do. `abilitiesOpenedBy` lists
+its reader depends on that order: the core costs do. The trigger chips do too, so `TRIGGER_ROWS` sorts
+the rows by the kind of their event, then by a title list of each kind (`inChipOrder` in
+`src/lib/triggers/index.ts`), since the set files are in alphabetical order. `abilitiesOpenedBy` lists
 the abilities of an opener. Nothing reads `is`, `opens`, `response` or `mandatory` yet;
 `cardDefinitions.test.ts` checks them against the clause and the row, and checks with
 `expectSameRegistry` (`src/tests/fixtures/registryEquality.ts`) that a moved card's registries hold
@@ -151,6 +153,13 @@ requirement "To play this event, you must command three [Bor] personnel." is
 `others`, …) are in `src/lib/modifiers/builders.ts`, a leaf: a set file never imports the registry.
 A "While …" whose condition the row's change reads opens `{ while: 'inChange' }` (`WHILE`), and a
 span change "When … is about to move …" opens `{ when: 'ship.aboutToMove' }`.
+
+The trigger rows and the attempt abilities are all in the definitions too (#1999): `TRIGGER_ROWS` and
+`ATTEMPT_ABILITIES` are their indexes. `triggered(opens, triggerRow(…))` and `usedInAttempt(row)` of
+`cards/actionAbilities.ts` wrap one row; the files of `src/lib/triggers/titles/` hold the helpers of a
+family (`scoreOnCompletion`, `drawOnPlay`, `killedAtEndOfTurn`). An attempt ability opens
+`{ while: 'selfAttempting' }` or `{ while: 'personnelFacing' }`, and the delayed kill it sets up is a
+trigger row beside it in the card's definition.
 
 The backlog tests print what has no model yet, by the number of shipped decks that play it:
 
@@ -250,7 +259,7 @@ A player starts a bot game in Load deck's step 2: Play against the bot lists the
 registry covers (`botPileChoices` in `src/lib/dilemmaBot/botPiles.ts`). A chosen deck's dilemmas, less
 the ignored titles, become the bot's pile, and `TableState.botPile` keeps its id, its name and the
 affiliations of its personnel, which reach the attempt. A bot game with no `botPile` plays the Chula
-pile. A `botDeck` trigger row (`src/lib/triggers/titles/bot.ts`) is a card of the bot's deck that the
+pile. A `botDeck` trigger row (its definition in `src/lib/cards/en.ts`) is a card of the bot's deck that the
 bot uses and the player is never offered: Unexpected Difficulties lets the bot, once a game at Start,
 with 4 or more drawn and a search answer of `'cannot-fail'`, put the drawn dilemmas on the bottom of
 its pile and draw as many again (`botRedraws` in `useBotAttemptStart.ts`).
