@@ -328,6 +328,18 @@ the next action or use writes one `dilemmaContinued` entry addressed to the dile
 later parts amend, so its undo takes back only those parts. An entry in progress gives no
 `dilemmaResolved` event, and a continuation gives none either.
 
+A "When … facing a dilemma" response is offered at the moments too (#2075). An entry in progress
+gives a `facingDilemma` event first, at step `'dilemma.action'`, while the table still faces its
+dilemma. That event opens the trigger rows of `'dilemma.action'` and `'dilemma.aboutToFace'`, and
+the offers go through the response window, at one address for the whole dilemma. A press also stops
+at a moment where such an offer would stand (`facingDilemmaTriggersOf`). The rule limits each of
+these rows to one use per dilemma, whatever its text says: "Response actions triggered "when"
+personnel are "facing a dilemma" can only be used once per dilemma" (Glossary › actions, p. 15). The
+trigger layer adds `UseLimit { per: 'dilemma' }` to each row, and a `triggerUsed` entry records the
+faced dilemma's `dilemmaId`, which the limit counts by. The next dilemma starts again at 0. A "While"
+action keeps only its own text's limit. With no such row on the table, a press and its log are as
+before.
+
 When a dilemma has the player choose personnel, the player's selection in the attempting row is the
 choice, and the bot's own pick never shows. A dilemma that changes how the personnel are read for
 the rest of the attempt keeps the change on the attempt, and each reveal snapshot keeps the changes

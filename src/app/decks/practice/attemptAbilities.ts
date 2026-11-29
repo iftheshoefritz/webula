@@ -20,7 +20,7 @@ import { SKILLS } from '../../../lib/missionRequirements';
 import { missions } from '../../../lib/tableView';
 import { abilityUsable, type LogEntry } from './gameLog';
 import { costPayable } from './orders';
-import type { CardInstance, TableState } from './tableReducer';
+import { facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
 import { spanHolds, spansOf } from './timing';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 
@@ -103,13 +103,15 @@ export function attemptAbilitiesOf(state: { table: TableState; log: LogEntry[] }
   if (!group) return [];
   const missionIndex = table.attempt!.missionIndex;
   const spans = spansOf(table);
+  // A row's own `per: 'dilemma'` limit counts the uses on the faced dilemma (#2075).
+  const faced = facedDilemmaOf(table)?.id;
   let view: ReturnType<typeof tableViewOf> | null = null;
   const missionPasses = (a: AttemptAbility) => !a.mission || missions((view ??= tableViewOf(table)), { ...a.mission, index: missionIndex }).length > 0;
   const open = (source: CardInstance, a: AttemptAbility) =>
     spanHolds(spans, spanOfAttemptAbility(a)) &&
     missionPasses(a) &&
     (!a.cost || costPayable(table, a.cost, source.id)) &&
-    abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit);
+    abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit, faced);
   const personnel = group.cards.filter((c) => !c.stopped && !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
   const offers: AttemptAbilityOffer[] = [];
   const offer = (card: CardInstance, ability: AttemptAbility, target: CardInstance) =>

@@ -2,17 +2,26 @@
 // moment between the revealed dilemma's actions where a "While ... facing a dilemma" offer exists, the offers the
 // revealed dilemma shows (`facingDilemmaOffersOf`). "While attempting a mission" offers never stop a press: they stay
 // on the attempt strip. The page's preview and its press both read it, so the two never disagree.
+// Since #2075 a "When … facing a dilemma" response that would stand at the moment stops it too
+// (`facingDilemmaTriggersOf`), and the trigger offers then show it through the response window. With no such row on
+// the table, the press is the same as before.
 
 import { botResolveSplitOf, type BotResolveSplit } from './attempt';
 import { facingDilemmaOffersOf } from './attemptAbilities';
 import { preventionOf } from './dilemmaPrevention';
 import type { LogEntry } from './gameLog';
 import type { TableState } from './tableReducer';
+import { facingDilemmaTriggersOf } from './triggers';
 
 export function botResolveStepOf(
   game: { table: TableState; log: LogEntry[] },
   selected: ReadonlyArray<string> = [],
   prevented: string | null = preventionOf(game.table, game.log),
 ): BotResolveSplit | null {
-  return botResolveSplitOf(game.table, selected, prevented, (table) => facingDilemmaOffersOf({ table, log: game.log }).length > 0);
+  return botResolveSplitOf(
+    game.table,
+    selected,
+    prevented,
+    (table) => facingDilemmaOffersOf({ table, log: game.log }).length > 0 || facingDilemmaTriggersOf({ table, log: game.log }).length > 0,
+  );
 }

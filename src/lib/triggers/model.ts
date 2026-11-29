@@ -35,6 +35,10 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `dilemmasDrawn`: dilemmas drawn for an attempt: the bot's draw at Start, or the player's draw in the choice;
  * - `dilemmaRevealed`: the top card of the facing stack turned face up, its type and the kept picks;
  * - `dilemmaResolved`: the bot's Resolve of a revealed dilemma;
+ * - `facingDilemma`: a moment of the facing of a revealed dilemma, between two of its actions in a bot's stepped
+ *   Resolve (#2075): the dilemma, the mission slot and the unstopped personnel facing it, the "When … facing a
+ *   dilemma" responses' moment ("2. Execute Orders" › "Facing Dilemmas", p. 11: "only before or after any of these
+ *   actions, not in the middle of one");
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
  *   kill: a drag to the discard pile is not;
  * - `turnStarted` (the first turn too, at Draw 7), `segmentStarted`, `segmentEnded`;
@@ -54,6 +58,7 @@ type GameEventBody =
   | { kind: 'dilemmasDrawn'; count: number; bot?: true }
   | { kind: 'dilemmaRevealed'; dilemma: GameEventCard; dilemmaType: string; picks: string[][] }
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
+  | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
   | { kind: 'stopped' | 'killed' | 'brigged'; cards: GameEventCard[]; byDilemma: boolean }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
@@ -73,6 +78,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   dilemmasDrawn: 'attempt.drawnDilemmas',
   dilemmaRevealed: 'dilemma.revealed',
   dilemmaResolved: 'dilemma.resolved',
+  facingDilemma: 'dilemma.action',
   missionCompleted: 'mission.completed',
   stopped: 'stopped',
   killed: 'killed',
@@ -89,7 +95,10 @@ export const stepOfEvent = (event: GameEvent): TimingEvent => event.step ?? STEP
 /** The event of kind `K`. */
 export type GameEventOf<K extends GameEventKind> = Extract<GameEvent, { kind: K }>;
 
-/** The cards an event is about, for "this personnel": the played card, the stopped, killed or placed in the brig. */
+/**
+ * The cards an event is about, for "this personnel": the played card, the stopped, killed or placed in the brig, the
+ * personnel facing a dilemma.
+ */
 export function eventSubjects(event: GameEvent): GameEventCard[] {
   switch (event.kind) {
     case 'played':
@@ -101,6 +110,8 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'dilemmaRevealed':
     case 'dilemmaResolved':
       return [event.dilemma];
+    case 'facingDilemma':
+      return event.personnel;
     default:
       return [];
   }
@@ -108,7 +119,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
 
 /** The mission slot an event is at, where it has one. */
 export const eventMissionIndex = (event: GameEvent): number | undefined =>
-  event.kind === 'missionCompleted' || event.kind === 'attemptStarted' || event.kind === 'played' ? event.missionIndex : undefined;
+  event.kind === 'missionCompleted' || event.kind === 'attemptStarted' || event.kind === 'played' || event.kind === 'facingDilemma' ? event.missionIndex : undefined;
 
 /**
  * Where the source card must be for its row to listen:

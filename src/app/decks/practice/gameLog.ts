@@ -434,7 +434,8 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // A trigger the player took (#1903): the offer at `target`, its card's name and the record of its steps. No
   // action makes it yet; `pendingTriggersOf` reads it, so a taken offer is no offer.
   // `useTrigger` (#1904) writes it: the use cost (`cost`), then each stage amends it while it is the last entry.
-  | { kind: 'triggerUsed'; target: TriggerTarget; card: string; cost?: TriggerCostRecord; effect: PlayEffectRecord }
+  // `dilemmaId` (#2075): the dilemma faced when it was taken (`facedDilemmaOf`), which a per-dilemma limit counts by.
+  | { kind: 'triggerUsed'; target: TriggerTarget; card: string; cost?: TriggerCostRecord; effect: PlayEffectRecord; dilemmaId?: string }
   // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
   // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
   | { kind: 'triggerEffect'; target: TriggerTarget; card: string; effect: PlayEffectRecord }
@@ -3967,9 +3968,13 @@ const nestedUsesOf = (entry: DilemmaResolvedFields): NestedAttemptAbilityUse[] =
     ? entry.uses.filter((u) => !!u && typeof u === 'object' && typeof u.id === 'string' && typeof u.card === 'string' && isIndex(u.ability))
     : [];
 
-// How many uses of the ability `key` `entry` is or holds.
-function usesOf(entry: LogEntry, key: AbilityKey): number {
-  if (key.kind === 'attemptAbility') return attemptAbilityUsesOf(entry).filter((u) => u.id === key.id && u.ability === key.index).length;
+// How many uses of the ability `key` `entry` is or holds; with `dilemmaId`, only the uses made while that dilemma was
+// faced (#2075), as the entry records it: a trigger's `triggerUsed`, an attempt ability's own entry or a use nested in
+// a dilemma's entry. Another kind of use records no dilemma, so it counts none.
+function usesOf(entry: LogEntry, key: AbilityKey, dilemmaId?: string): number {
+  if (key.kind === 'attemptAbility')
+    return attemptAbilityUsesOf(entry).filter((u) => u.id === key.id && u.ability === key.index && (dilemmaId === undefined || u.dilemmaId === dilemmaId)).length;
+  if (dilemmaId !== undefined && !(entry.kind === 'triggerUsed' && entry.dilemmaId === dilemmaId)) return 0;
   return isUseOf(entry, key) ? 1 : 0;
 }
 
@@ -4001,9 +4006,25 @@ export function abilityUsesThisTurn(log: LogEntry[], turn: number, key: AbilityK
     .reduce((n, e) => n + usesOf(e, key), 0);
 }
 
-/** Whether the ability `key`, with `limit`, may be used again this turn (#1834): always with no limit. */
-export const abilityUsable = (log: LogEntry[], turn: number, key: AbilityKey, limit: UseLimit | undefined): boolean =>
-  !limit || withinUseLimit(limit, abilityUsesThisTurn(log, turn, key));
+/**
+ * The uses of the ability `key` on the dilemma `dilemmaId` (#2075), in the turn `turn`, from the effective log, the
+ * nested uses of a dilemma's entry too: an undo gives the use back, and the next dilemma starts at 0.
+ */
+export function abilityUsesOnDilemma(log: LogEntry[], turn: number, key: AbilityKey, dilemmaId: string): number {
+  return effectiveLog(log)
+    .filter((e) => e.turn === turn)
+    .reduce((n, e) => n + usesOf(e, key, dilemmaId), 0);
+}
+
+/**
+ * Whether the ability `key`, with `limit`, may be used again (#1834): this turn, or, for a `per: 'dilemma'` limit, on
+ * the faced dilemma `dilemmaId` (#2075), which no faced dilemma never limits. Always with no limit.
+ */
+export const abilityUsable = (log: LogEntry[], turn: number, key: AbilityKey, limit: UseLimit | undefined, dilemmaId?: string): boolean =>
+  !limit ||
+  (limit.per === 'dilemma'
+    ? dilemmaId === undefined || withinUseLimit(limit, abilityUsesOnDilemma(log, turn, key, dilemmaId))
+    : withinUseLimit(limit, abilityUsesThisTurn(log, turn, key)));
 
 /**
  * The orders the table offers (#1866): in the orders segment, with no attempt in progress, nothing resolving and
@@ -4327,11 +4348,13 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
     }
     if (table === start) return state;
   }
+  const faced = facedDilemmaOf(start);
   const entry: Extract<LogEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
     card: offer.name,
     ...(cost ? { cost } : {}),
+    ...(faced ? { dilemmaId: faced.id } : {}),
     effect: { steps: [] },
     turn: table.turn,
     segment: table.segment,
