@@ -336,29 +336,13 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // `selected` and `checks`: the steps of a kept roll (#1629), the names of each random select and of
   // the personnel who met each check, captured at dispatch. An entry from before #1629 has neither.
   // `warnings`: the limit its placement broke (#1821), only when it left the stack.
-  | {
-      kind: 'dilemmaResolved';
-      dilemma: string;
-      warnings?: RuleWarning[];
-      selected?: string[][];
-      checks?: ResolveCheck[];
-      ops: { op: ResolveOp; cards: string[] }[];
-      notes?: ResolveNote[];
-      modifiers?: string;
-      went?: string;
-      // What the Resolve did to the stack (#1600): the card it put on top, and how many of the rest
-      // returned to the dilemma pile.
-      added?: string;
-      restReturned?: number;
-      // The mission's cost change overcame it over the spend (#1760), "Stakoron II raised the cost past
-      // the spend", and how many of the rest went beneath the mission with it.
-      overcome?: string;
-      restUnder?: number;
-      // The card that prevented and overcame it (#1761), "Sigma Iotia II".
-      prevented?: string;
-      // The card whose name returned it to the dilemma pile (#1789), "Self-Replicating Roadblock".
-      returned?: string;
-    }
+  | ({ kind: 'dilemmaResolved' } & DilemmaResolvedFields)
+  // The later actions of a dilemma resolved in several dispatches (#2069) that could not amend its `dilemmaResolved`
+  // entry, because another entry came after it (a move by hand, a correction): the entry `target`, and the parts of
+  // this entry, which later dispatches and uses amend, so its undo takes back those parts only. As `orderEffect`, it
+  // follows its target (`followsEntry`), so `lastActionEntry` never lands on it and it gives no `dilemmaResolved`
+  // event, even when its dispatch completes the dilemma; #2070 adds those events if its offers need them.
+  | ({ kind: 'dilemmaContinued'; target: number } & DilemmaResolvedFields)
   // A correction of one charge by the player (#1607): `target` names the charge, `card` its card
   // (null for an unseen card, absent for a draw), `from` and `to` the cost before and after.
   // `source` is the title of the model whose choice the player took (#1654), "Goran". `count` is the
@@ -479,6 +463,47 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       cost?: OrderCostRecord;
     }
 );
+
+// The fields of a `dilemmaResolved` entry, and of its continuation (#2069).
+interface DilemmaResolvedFields extends DilemmaResolveParts {
+  dilemma: string;
+  warnings?: RuleWarning[];
+  selected?: string[][];
+  checks?: ResolveCheck[];
+  ops: { op: ResolveOp; cards: string[] }[];
+  notes?: ResolveNote[];
+  modifiers?: string;
+  went?: string;
+  // What the Resolve did to the stack (#1600): the card it put on top, and how many of the rest
+  // returned to the dilemma pile.
+  added?: string;
+  restReturned?: number;
+  // The mission's cost change overcame it over the spend (#1760), "Stakoron II raised the cost past
+  // the spend", and how many of the rest went beneath the mission with it.
+  overcome?: string;
+  restUnder?: number;
+  // The card that prevented and overcame it (#1761), "Sigma Iotia II".
+  prevented?: string;
+  // The card whose name returned it to the dilemma pile (#1789), "Self-Replicating Roadblock".
+  returned?: string;
+}
+
+/** One use of an attempt ability (#1835): an `attemptAbilityUsed` entry, or a use nested in a dilemma's entry (#2069). */
+export type AttemptAbilityUse = Omit<Extract<LogEntry, { kind: 'attemptAbilityUsed' }>, 'kind' | 'turn' | 'segment'>;
+
+// The parts of a dilemma resolved in several dispatches (#2069), on its `dilemmaResolved` entry and its continuation.
+// `dilemmaId`: the dilemma's instance id, and `progress`: its actions applied so far against `total`, while it is in
+// progress; the dispatch that applies the last action drops `progress`. A press of the whole list, every press the
+// page makes, writes neither, so its entry is the one from before #2069, and an entry without `progress` is complete.
+// `uses`: the attempt abilities used between its actions, each with `at`, the length of `ops` (of each op), `selected`
+// and `checks` when it was used, so the text lists the parts in order.
+interface DilemmaResolveParts {
+  dilemmaId?: string;
+  progress?: { applied: number; total: number };
+  uses?: NestedAttemptAbilityUse[];
+}
+
+type NestedAttemptAbilityUse = AttemptAbilityUse & { at: { ops: number[]; selected: number; checks: number } };
 
 // One trigger offer of the log (#1903), addressed as `ChargeTarget` addresses a play: the index of the action's
 // entry, the instance id of the source card (`botDeck` for the bot's deck), the row among its title's rows, and the
@@ -979,9 +1004,14 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         ids.forEach((id) => seen.add(id));
         return fresh;
       });
+      // A dispatch that leaves the dilemma unresolved (#2069) records its progress, and none of the end fields: the
+      // reducer applies the overcome, the modifiers and the move only with the last action.
+      const snapshot = after.attempt?.revealSnapshot;
+      const done = !!snapshot?.resolved;
       return {
         kind: 'dilemmaResolved',
         dilemma: action.dilemma,
+        ...(!done ? { dilemmaId: action.dilemmaId, progress: { applied: snapshot?.applied?.length ?? 0, total: action.total ?? 0 } } : {}),
         ...(selects.length ? { selected: selects.map(names) } : {}),
         ...(steps?.checks.length
           ? {
@@ -995,8 +1025,9 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
           : {}),
         ops,
         ...(action.notes?.length ? { notes: action.notes } : {}),
-        ...(action.modifiersClause ? { modifiers: action.modifiersClause } : {}),
+        ...(done && action.modifiersClause ? { modifiers: action.modifiersClause } : {}),
         ...(() => {
+          if (!done) return {};
           const went = action.move && !after.dilemmaStack.some((c) => c.id === action.dilemmaId) ? wentText(before, action.move.to, action.move.position) : null;
           const added = action.fetchedId && after.dilemmaStack[0]?.id === action.fetchedId ? cardName(after, action.fetchedId) : null;
           const restReturned = (action.restToPile ?? []).filter((id) => after.dilemmaPile.some((c) => c.id === id)).length;
@@ -1181,6 +1212,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   if (action.type === 'skipTrigger') return triggerSkipState(state, action);
   if (action.type === 'passTriggers') return triggersPassState(state);
   if (action.type === 'useAttemptAbility') return attemptAbilityUseState(state, action);
+  if (action.type === 'resolveDilemma') {
+    const later = laterResolveState(state, action);
+    if (later) return later;
+  }
   if (action.type === 'setNamed') return setNamedState(state, action);
   // The turn waits while a "when you play" effect is pending (#1800), as it does for a resolving event, and while
   // an order is (#1866).
@@ -1754,6 +1789,7 @@ export const LOG_ENTRY_KINDS: Record<LogEntry['kind'], true> = {
   attemptPhase: true,
   botAttempt: true,
   dilemmaResolved: true,
+  dilemmaContinued: true,
   chargeCorrected: true,
   counterLimit: true,
   discountDismissed: true,
@@ -1785,6 +1821,59 @@ export const isLogEntry = (entry: unknown): entry is LogEntry =>
   entry !== null &&
   typeof (entry as LogEntry).turn === 'number' &&
   Object.hasOwn(LOG_ENTRY_KINDS, (entry as LogEntry).kind);
+
+// The text of a dilemma's Resolve, after `head`: "Resolved Bynars' Password: stopped Data; it goes under …". With no
+// nested use (#2069) it reads as before.
+function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string {
+  const opsText = (ops: { op: ResolveOp; cards: string[] }[]) =>
+    ops.filter((o) => o.cards.length).map(({ op, cards }) => `${RESOLVE_OP_TEXT[op]} ${cardsText(cards)}`).join(', ');
+  const allOps = Array.isArray(entry.ops) ? entry.ops : [];
+  const ops = opsText(allOps);
+  const modifiers = typeof entry.modifiers === 'string' ? entry.modifiers : '';
+  // An overcome over the spend (#1760): "Overcome: Stakoron II raised the cost past the spend".
+  const overcome = typeof entry.overcome === 'string' ? `Overcome: ${entry.overcome}` : '';
+  // Prevented and overcome (#1761): "prevented and overcome (Sigma Iotia II)".
+  const prevented = typeof entry.prevented === 'string' ? `prevented and overcome (${entry.prevented})` : '';
+  // Named at the mission (#1789): "named by Self-Replicating Roadblock, no effect".
+  const returned = typeof entry.returned === 'string' ? `named by ${entry.returned}, no effect` : '';
+  const effects = prevented || returned || overcome || [ops, modifiers].filter(Boolean).join('; ') || 'no effect';
+  // The steps of a kept roll (#1629): each selection, then each check, before the effects. An old
+  // entry has none.
+  const steps = [
+    ...(Array.isArray(entry.selected) ? entry.selected.map((names) => `selected ${names.join(', ') || 'no personnel'}`) : []),
+    ...(Array.isArray(entry.checks) ? entry.checks.map(resolveCheckText) : []),
+  ];
+  const went = [
+    typeof entry.went === 'string' ? `it ${entry.went}` : '',
+    typeof entry.added === 'string' ? `adds ${entry.added} on top of the stack` : '',
+    typeof entry.restReturned === 'number' ? 'the rest of the stack returns to the dilemma pile' : '',
+    typeof entry.restUnder === 'number' ? `the ${entry.restUnder} after it ${entry.restUnder === 1 ? 'goes' : 'go'} under the mission` : '',
+  ]
+    .filter(Boolean)
+    .map((part) => `; ${part}`)
+    .join('');
+  const notes = entry.notes?.length ? ` (${entry.notes.map(resolveNoteText).join('; ')})` : '';
+  const uses = nestedUsesOf(entry);
+  // The uses between its actions (#2069): each segment of selections, checks and ops, then the use made after it.
+  const at = (use: NestedAttemptAbilityUse | null) =>
+    !use ? null : use.at && Array.isArray(use.at.ops) && isIndex(use.at.selected) && isIndex(use.at.checks) ? use.at : { ops: [], selected: 0, checks: 0 };
+  const parts = uses.length
+    ? [
+        ...[...uses, null].flatMap((use, i) => {
+          const from = at(uses[i - 1] ?? null) ?? { ops: [], selected: 0, checks: 0 };
+          const to = at(use);
+          const selected = Array.isArray(entry.selected)
+            ? entry.selected.slice(from.selected, to?.selected).map((names) => `selected ${names.join(', ') || 'no personnel'}`)
+            : [];
+          const checked = Array.isArray(entry.checks) ? entry.checks.slice(from.checks, to?.checks).map(resolveCheckText) : [];
+          const segment = opsText(allOps.map((o, k) => ({ op: o.op, cards: o.cards.slice(from.ops[k] ?? 0, to ? (to.ops[k] ?? 0) : undefined) })));
+          return [...selected, ...checked, ...(segment ? [segment] : []), ...(use ? [attemptAbilityUsedText(use)] : [])];
+        }),
+        ...[prevented || returned || overcome, modifiers].filter(Boolean),
+      ]
+    : [...steps, effects];
+  return `${head}: ${parts.join('; ')}${notes}${went}${warningsText(entry.warnings)}`;
+}
 
 export function logEntryText(entry: LogEntry): string {
   switch (entry.kind) {
@@ -1873,34 +1962,10 @@ export function logEntryText(entry: LogEntry): string {
       const returned = Array.isArray(entry.returned) ? entry.returned.length : (entry.returned ?? 0);
       return `${returned ? `${text}, and moved ${dilemmas(returned)} to the bottom of the dilemma pile` : text}${warningsText(entry.warnings)}`;
     }
-    case 'dilemmaResolved': {
-      const ops = entry.ops.map(({ op, cards }) => `${RESOLVE_OP_TEXT[op]} ${cardsText(cards)}`).join(', ');
-      const modifiers = typeof entry.modifiers === 'string' ? entry.modifiers : '';
-      // An overcome over the spend (#1760): "Overcome: Stakoron II raised the cost past the spend".
-      const overcome = typeof entry.overcome === 'string' ? `Overcome: ${entry.overcome}` : '';
-      // Prevented and overcome (#1761): "prevented and overcome (Sigma Iotia II)".
-      const prevented = typeof entry.prevented === 'string' ? `prevented and overcome (${entry.prevented})` : '';
-      // Named at the mission (#1789): "named by Self-Replicating Roadblock, no effect".
-      const returned = typeof entry.returned === 'string' ? `named by ${entry.returned}, no effect` : '';
-      const effects = prevented || returned || overcome || [ops, modifiers].filter(Boolean).join('; ') || 'no effect';
-      // The steps of a kept roll (#1629): each selection, then each check, before the effects. An old
-      // entry has none.
-      const steps = [
-        ...(Array.isArray(entry.selected) ? entry.selected.map((names) => `selected ${names.join(', ') || 'no personnel'}`) : []),
-        ...(Array.isArray(entry.checks) ? entry.checks.map(resolveCheckText) : []),
-      ];
-      const went = [
-        typeof entry.went === 'string' ? `it ${entry.went}` : '',
-        typeof entry.added === 'string' ? `adds ${entry.added} on top of the stack` : '',
-        typeof entry.restReturned === 'number' ? 'the rest of the stack returns to the dilemma pile' : '',
-        typeof entry.restUnder === 'number' ? `the ${entry.restUnder} after it ${entry.restUnder === 1 ? 'goes' : 'go'} under the mission` : '',
-      ]
-        .filter(Boolean)
-        .map((part) => `; ${part}`)
-        .join('');
-      const notes = entry.notes?.length ? ` (${entry.notes.map(resolveNoteText).join('; ')})` : '';
-      return `Resolved ${entry.dilemma}: ${[...steps, effects].join('; ')}${notes}${went}${warningsText(entry.warnings)}`;
-    }
+    case 'dilemmaResolved':
+      return dilemmaResolvedText(entry, `Resolved ${entry.dilemma}`);
+    case 'dilemmaContinued':
+      return dilemmaResolvedText(entry, `Resolved ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'a dilemma'}, continued`);
     case 'attemptPhase': {
       const text =
         entry.phase === 'face'
@@ -3322,7 +3387,7 @@ export function actionWarned(action: GameAction): boolean {
 // placement, malformed ones left out.
 export function entryRuleWarnings(entry: LogEntry | undefined): RuleWarning[] {
   if (entry?.kind === 'move') return entry.moves.flatMap((m) => ruleWarningsIn(m.warnings));
-  if (entry?.kind === 'dilemmaResolved') return ruleWarningsIn(entry.warnings);
+  if (entry?.kind === 'dilemmaResolved' || entry?.kind === 'dilemmaContinued') return ruleWarningsIn(entry.warnings);
   if (entry?.kind === 'draw') return ruleWarningsIn(entry.warnings);
   return [];
 }
@@ -3886,6 +3951,27 @@ export type AbilityKey =
   | { kind: 'prevent'; mission: string; prevented: string }
   | { kind: 'attemptAbility'; id: string; index: number };
 
+/**
+ * The attempt ability uses of an entry (#2069): an `attemptAbilityUsed` entry itself, and the uses nested in a
+ * dilemma's `dilemmaResolved` entry or its continuation, in order. A malformed nested use of a save is left out.
+ */
+export function attemptAbilityUsesOf(entry: LogEntry): AttemptAbilityUse[] {
+  if (entry.kind === 'attemptAbilityUsed') return [entry];
+  if (entry.kind !== 'dilemmaResolved' && entry.kind !== 'dilemmaContinued') return [];
+  return nestedUsesOf(entry);
+}
+
+const nestedUsesOf = (entry: DilemmaResolvedFields): NestedAttemptAbilityUse[] =>
+  Array.isArray(entry.uses)
+    ? entry.uses.filter((u) => !!u && typeof u === 'object' && typeof u.id === 'string' && typeof u.card === 'string' && isIndex(u.ability))
+    : [];
+
+// How many uses of the ability `key` `entry` is or holds.
+function usesOf(entry: LogEntry, key: AbilityKey): number {
+  if (key.kind === 'attemptAbility') return attemptAbilityUsesOf(entry).filter((u) => u.id === key.id && u.ability === key.index).length;
+  return isUseOf(entry, key) ? 1 : 0;
+}
+
 // Whether `entry` is one use of the ability `key`.
 function isUseOf(entry: LogEntry, key: AbilityKey): boolean {
   switch (key.kind) {
@@ -3909,7 +3995,9 @@ function isUseOf(entry: LogEntry, key: AbilityKey): boolean {
  * out, gives the use back, a cancelled play's corrections no longer count, and the next turn starts at 0.
  */
 export function abilityUsesThisTurn(log: LogEntry[], turn: number, key: AbilityKey): number {
-  return effectiveLog(log).filter((e) => e.turn === turn && isUseOf(e, key)).length;
+  return effectiveLog(log)
+    .filter((e) => e.turn === turn)
+    .reduce((n, e) => n + usesOf(e, key), 0);
 }
 
 /** Whether the ability `key`, with `limit`, may be used again this turn (#1834): always with no limit. */
@@ -4321,7 +4409,7 @@ function attemptAbilityUseState(state: GameState, action: { id: string; index: n
         ]
       : paid.table.attempt.timed;
   const table: TableState = { ...paid.table, attempt: { ...paid.table.attempt, ...(timed ? { timed } : {}) } };
-  const entry: LogEntry = {
+  const entry: Extract<LogEntry, { kind: 'attemptAbilityUsed' }> = {
     kind: 'attemptAbilityUsed',
     id: offer.id,
     card: offer.name,
@@ -4335,13 +4423,108 @@ function attemptAbilityUseState(state: GameState, action: { id: string; index: n
     turn: table.turn,
     segment: table.segment,
   };
+  // A use between the actions of a dilemma in progress (#2069) nests in its entry, with the place it fell at. A use
+  // before the first action, or outside a bot Resolve, keeps its own entry.
+  const snapshot = state.table.attempt?.revealSnapshot;
+  if (snapshot?.applied?.length && resolvableSnapshot(state.table, snapshot.dilemmaId)) {
+    const { kind: _kind, turn: _turn, segment: _segment, ...use } = entry;
+    const nested = withDilemmaPart(state, snapshot.dilemmaId, table, (e) => ({
+      ...e,
+      uses: [
+        ...(e.uses ?? []),
+        { ...use, at: { ops: (Array.isArray(e.ops) ? e.ops : []).map((o) => o.cards.length), selected: e.selected?.length ?? 0, checks: e.checks?.length ?? 0 } },
+      ],
+    }));
+    if (nested) return nested;
+  }
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+}
+
+// The `dilemmaResolved` entry of the dilemma `dilemmaId` while it is in progress (#2069): the index of the latest one
+// with a `progress`, or -1.
+function resolvingEntryOf(log: LogEntry[], dilemmaId: string): number {
+  for (let i = log.length - 1; i >= 0; i--) {
+    const e = log[i];
+    if (e.kind === 'dilemmaResolved' && e.dilemmaId === dilemmaId && e.progress) return i;
+  }
+  return -1;
+}
+
+// Adds a part to the record of the dilemma in progress (#2069), with the table it left. While its `dilemmaResolved`
+// entry, or that entry's continuation, is the last of the log, `amend` changes it and the undo snapshot stays, so one
+// undo takes back every part since the entry began. Otherwise the part goes into a new `dilemmaContinued` entry, with
+// its own undo snapshot, which later parts amend. Null when the log holds no entry of the dilemma in progress.
+function withDilemmaPart(
+  state: GameState,
+  dilemmaId: string,
+  table: TableState,
+  amend: <T extends DilemmaResolvedFields>(entry: T) => T,
+): GameState | null {
+  const target = resolvingEntryOf(state.log, dilemmaId);
+  const resolved = state.log[target];
+  if (!resolved || resolved.kind !== 'dilemmaResolved') return null;
+  const last = state.log.length - 1;
+  const entry = state.log[last];
+  if (last === target) return { table, log: [...state.log.slice(0, -1), amend(resolved)], undo: state.undo, redo: [] };
+  if (entry.kind === 'dilemmaContinued' && entry.target === target) {
+    return { table, log: [...state.log.slice(0, -1), amend(entry)], undo: state.undo, redo: [] };
+  }
+  const added: LogEntry = amend({
+    kind: 'dilemmaContinued' as const,
+    target,
+    dilemma: resolved.dilemma,
+    dilemmaId,
+    ...(resolved.progress ? { progress: resolved.progress } : {}),
+    ops: [],
+    turn: state.table.turn,
+    segment: state.table.segment,
+  });
+  return { table, log: [...state.log, added], undo: [...state.undo, state.table], redo: [] };
+}
+
+// The fields a dispatch sets only once the dilemma is resolved, with its last action (#2069).
+const RESOLVE_END_FIELDS = ['modifiers', 'went', 'added', 'restReturned', 'overcome', 'restUnder', 'prevented', 'returned', 'warnings'] as const;
+
+// `entry` with the record of a later dispatch (#2069): its ops merged by op, in order, its selections, checks and
+// notes after the entry's, its progress, or none once it completes the dilemma, and its end fields.
+function withResolvePart<T extends DilemmaResolvedFields>(entry: T, part: DilemmaResolvedFields): T {
+  const ops = (Array.isArray(entry.ops) ? entry.ops : []).map((o) => ({ op: o.op, cards: [...o.cards] }));
+  for (const { op, cards } of part.ops) {
+    const same = ops.find((o) => o.op === op);
+    if (same) same.cards.push(...cards);
+    else ops.push({ op, cards: [...cards] });
+  }
+  const selected = [...(entry.selected ?? []), ...(part.selected ?? [])];
+  const checks = [...(entry.checks ?? []), ...(part.checks ?? [])];
+  const notes = [...(entry.notes ?? []), ...(part.notes ?? [])];
+  const { progress: _progress, ...rest } = entry;
+  const end = Object.fromEntries(RESOLVE_END_FIELDS.filter((k) => part[k] !== undefined).map((k) => [k, part[k]]));
+  return {
+    ...rest,
+    ...(part.progress ? { progress: part.progress } : {}),
+    ...(selected.length ? { selected } : {}),
+    ...(checks.length ? { checks } : {}),
+    ops,
+    ...(notes.length ? { notes } : {}),
+    ...end,
+  } as T;
+}
+
+// A later dispatch of a dilemma resolved in several (#2069): one whose snapshot already applied actions. Its record
+// goes into the dilemma's entry (`withDilemmaPart`), so the dilemma keeps one `dilemmaResolved` entry and one undo.
+// Null for a first dispatch, which `logEntryFor` logs as a new entry, and when the log holds no entry in progress.
+function laterResolveState(state: GameState, action: Extract<TableAction, { type: 'resolveDilemma' }>): GameState | null {
+  if (!action.actions || !state.table.attempt?.revealSnapshot?.applied?.length) return null;
+  const table = tableReducer(state.table, action);
+  const part = logEntryFor(state.table, action, table);
+  if (!part || part.kind !== 'dilemmaResolved') return null;
+  return withDilemmaPart(state, action.dilemmaId, table, (entry) => withResolvePart(entry, part));
 }
 
 // "Storil Courageous Captain: made U.S.S. Saratoga Weapons +5 until the end of this mission attempt; it is killed at
 // the end of this turn" (#1835); "Security Drills: made Tasha Yar gain Security until the end of Ancient Computer"
 // (#1958); a cost first (#1957), "Security Drills: placed Data on it, made …".
-function attemptAbilityUsedText(entry: Extract<LogEntry, { kind: 'attemptAbilityUsed' }>): string {
+function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
   const target = typeof entry.target === 'string' && entry.target ? entry.target : 'a card';
   const changes = entry.changes && typeof entry.changes === 'object' ? changesText(entry.changes) : '';

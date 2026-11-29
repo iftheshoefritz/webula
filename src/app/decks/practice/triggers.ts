@@ -7,7 +7,7 @@ import { missions, type TableView, type ViewCard } from '../../../lib/tableView'
 import { eventMissionIndex, eventSubjects, onRevealedCard, responseOfRow, triggerRowsAt, triggerRowsAtStep, triggerRowsOf } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import { gameEventsOf } from './gameEvents';
-import { abilityUsable, effectiveLog, effectSubjectOf, entrySegment, type LogEntry, type TriggerTarget } from './gameLog';
+import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, type LogEntry, type TriggerTarget } from './gameLog';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf, viewCardOf } from './tableView';
@@ -33,6 +33,7 @@ function followsEntry(entry: LogEntry): { entry?: number } | null {
     case 'chargeCorrected':
       return { entry: entry.target?.entry };
     case 'orderEffect':
+    case 'dilemmaContinued':
       return { entry: entry.target };
     case 'effectStep':
     case 'triggersPassed':
@@ -101,10 +102,11 @@ function eventPasses(row: TriggerRow, event: GameEvent, context: TriggerContext,
 const setUpBefore = (log: LogEntry[], index: number, id: string, ability: number, turn: number): boolean =>
   setUpIndex(log, index, id, ability, turn) >= 0;
 
+// A use nested in a dilemma's entry (#2069) stands at the index of that entry.
 const setUpIndex = (log: LogEntry[], index: number, id: string, ability: number, turn: number): number =>
   log
     .slice(0, index)
-    .findIndex((e) => e.kind === 'attemptAbilityUsed' && e.id === id && e.ability === ability && e.killAtEndOfTurn === true && e.turn === turn);
+    .findIndex((e) => e.turn === turn && attemptAbilityUsesOf(e).some((u) => u.id === id && u.ability === ability && u.killAtEndOfTurn === true));
 
 // Whether a delayed row (#1835) is offered at `event` of the entry `index`: at the end of the turn the ability was used
 // in (#1946); or, for a save from before #1946 whose turn ended with no discard segment after the use, at the start
@@ -143,10 +145,12 @@ export function endOfTurnTriggerSetUp(state: { table: TableState; log: LogEntry[
   const event: GameEvent = { kind: 'turnEnding', turn: table.turn };
   return effectiveLog(state.log).some(
     (e) =>
-      e.kind === 'attemptAbilityUsed' &&
-      e.killAtEndOfTurn === true &&
       e.turn === table.turn &&
-      triggerRowsOf(e.card).some((row) => row.afterAbility === e.ability && sourcesOf(row, event, table).some((s) => s.instance?.id === e.id))
+      attemptAbilityUsesOf(e).some(
+        (u) =>
+          u.killAtEndOfTurn === true &&
+          triggerRowsOf(u.card).some((row) => row.afterAbility === u.ability && sourcesOf(row, event, table).some((s) => s.instance?.id === u.id))
+      )
   );
 }
 
