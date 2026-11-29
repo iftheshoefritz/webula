@@ -9,6 +9,12 @@ import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { threeFerengi } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
+import { MINUS } from '../costModels/titles/common';
+import { forEachChosen, PTOL_REVEALS } from '../costModels/titles/opponentCost';
+import { completedMissionModel, tristanAdams } from '../costModels/titles/completedMission';
+import { costAction, costRule } from './costAbilities';
+import { idsAtDestination, isStarfleet } from '../costModels/titles/tableUse';
+import { mayCostModel } from '../costModels/titles/mayCost';
 
 const points = (mission: { card: { row?: any } | null }) => Number(mission.card?.row?.points) || 0;
 
@@ -27,6 +33,10 @@ export const RTS: CardDefinition[] = [
         attributes(when(({ view, target }) => isPersonnel(target) && hasIcon(target, 'au') && viewMissions(view, { completed: true }).some((m) => points(m) >= 40), 1))
       )
     ),
+    costAction(
+      'When you play this personnel, if you have completed a mission requiring Officer or Treachery, he is cost -4.',
+      completedMissionModel('Nador Curious Commander', 'Nador', 'Officer', 'Treachery')
+    ),
   ]),
   defineCard('Bird-of-Prey', [
     modifier(
@@ -43,6 +53,10 @@ export const RTS: CardDefinition[] = [
       'Each of your [SF] ships is attributes +1.',
       ALWAYS,
       rowAt('commanded', 'shipsOnRows', shipAttributes(({ target }) => (hasAffiliation(target, 'starfleet') ? 1 : 0)))
+    ),
+    costAction(
+      'When you play this personnel, if you have completed a mission requiring Astrometrics or Navigation, he is cost -4.',
+      completedMissionModel('A. G. Robinson Prototype Captain', 'A. G. Robinson', 'Astrometrics', 'Navigation')
     ),
   ]),
   defineCard('Coordinated Counterattack', [mustCommand('event', 6, '[TOS]')]),
@@ -85,6 +99,86 @@ export const RTS: CardDefinition[] = [
           text: () => 'you command a mission worth 40 or more points and three [Fer] personnel',
         },
         text: 'Score 5 points.',
+      }
+    ),
+    costAction(
+      'When you play this personnel, if you have completed a mission requiring Acquisition or Treachery, he is cost -4.',
+      completedMissionModel('Brunt Acting Grand Nagus', 'Brunt', 'Acquisition', 'Treachery')
+    ),
+  ]),
+  defineCard('Tristan Adams Deranged Psychiatrist', [
+    // "…if you command a completed mission requiring Anthropology or Treachery, he is cost -4." (#1749)
+    costAction(
+      'You may play this personnel at cost +2 to name a dilemma.',
+      tristanAdams('Tristan Adams Deranged Psychiatrist', 'Tristan Adams', 'Anthropology', 'Treachery')
+    ),
+  ]),
+  defineCard('Kathryn Janeway Regretful Leader', [
+    costAction(
+      'When you play this personnel, if you have completed a mission requiring Engineer or Science, she is cost -4.',
+      completedMissionModel('Kathryn Janeway Regretful Leader', 'Kathryn Janeway', 'Engineer', 'Science')
+    ),
+  ]),
+  defineCard('William Ross "Temporary" Ally', [
+    costAction(
+      'When you play this personnel, if you have completed a mission requiring Diplomacy or Officer, he is cost -4.',
+      completedMissionModel('William Ross "Temporary" Ally', 'William Ross', 'Diplomacy', 'Officer')
+    ),
+  ]),
+  defineCard('Shakaar Edon First Minister of Bajor', [
+    costAction(
+      'When you play this personnel, if you have completed a mission requiring Anthropology or Leadership, he is cost -4.',
+      completedMissionModel('Shakaar Edon First Minister of Bajor', 'Shakaar Edon', 'Anthropology', 'Leadership')
+    ),
+  ]),
+  defineCard('Karl Jaeger', [
+    costAction(
+      "You may play this personnel at cost +2 to examine and remove four cards in a player's discard pile from the game.",
+      mayCostModel(2, 'Remove four cards')
+    ),
+  ]),
+  defineCard('Nagata', [
+    costAction(
+      'You may play this personnel at cost +1 to draw three cards for each headquarters mission the opponent on your left commands, then place three cards from hand on the bottom of your deck.',
+      mayCostModel(1, 'Draw cards')
+    ),
+  ]),
+  defineCard('Ptol', [
+    // "When you play this personnel, reveal four cards from the top of an opponent's dilemma pile. This
+    // personnel is cost -1 for each dual dilemma revealed."
+    // In a bot game the table holds the opponent's dilemma pile (#1738): the play reveals its top four,
+    // counts the dual dilemmas and puts the four on the bottom of the pile. Elsewhere the player counts.
+    costRule(
+      'This personnel is cost -1 for each dual dilemma revealed.',
+      {
+        family: 'ownCost',
+        playCost: (play, facts) => {
+          const pile = facts.opponentDilemmaPile;
+          if (!pile) return forEachChosen(1, 4, 'Dual dilemmas revealed', `${MINUS}1 for each dual dilemma of four revealed`)(play);
+          const revealed = pile.slice(0, PTOL_REVEALS);
+          const duals = revealed.filter((c) => c.dilemmaType === 'd').length;
+          const cards = revealed.length === 1 ? 'card' : 'cards';
+          return {
+            cost: Math.max(0, play.printed - duals),
+            reason: `${duals} dual ${duals === 1 ? 'dilemma' : 'dilemmas'} of ${revealed.length} ${cards} revealed, put on the bottom of the dilemma pile`,
+            ...(revealed.length ? { reveal: { ids: revealed.map((c) => c.id) } } : {}),
+          };
+        },
+      }
+    ),
+  ]),
+  defineCard('Nathan Samuels Earth Minister', [
+    // "When you play a non-Human [SF] personnel at this mission, you may stop this personnel to make that
+    // personnel cost -2."
+    costAction(
+      'When you play a non-Human [SF] personnel at this mission, you may stop this personnel to make that personnel cost -2.',
+      {
+        label: 'Nathan Samuels',
+        family: 'standingRule',
+        usesForPlay: (play, facts) =>
+          play.type === 'personnel' && isStarfleet(play.affiliation ?? '') && !(play.species ?? []).includes('human')
+            ? idsAtDestination('Nathan Samuels Earth Minister', play, facts).map((id) => ({ id, amount: 2, effect: 'stop' as const }))
+            : [],
       }
     ),
   ]),

@@ -12,6 +12,13 @@ import { triggered } from './actionAbilities';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { downloadSteps, nonHeadquartersInAlpha, nonHeadquartersRequire } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
+import { core } from '../tableView';
+import { coreIds } from '../costModels/titles/tableUse';
+import { costAction, costRule } from './costAbilities';
+import { discardEquipmentOrEventCost } from '../costModels/titles/ownCost';
+import { firstUniquePersonnel, isUniquePersonnel, times } from '../costModels/titles/standingRule';
+import { inCore, withRows } from '../costModels/rows';
+import { missionRequires } from '../costModels/titles/completedMission';
 
 // The personnel of the discard pile with the skill `skill`, a card removed from the game there too.
 const discardedWith = ({ discard }: TableView, skill: string) => discard.filter((c) => c.type === 'personnel' && hasSkill(c, skill)).length;
@@ -60,7 +67,22 @@ export const R2: CardDefinition[] = [
       )
     ),
   ]),
-  defineCard('Disadvantage Into Advantage', [mustCommand('event', 3, '[TNG]')]),
+  defineCard('Disadvantage Into Advantage', [
+    mustCommand('event', 3, '[TNG]'),
+    // "Plays in your core. The first unique personnel played each turn costs -2."
+    costRule(
+      'The first unique personnel played each turn costs -2.',
+      withRows(
+        { title: 'Disadvantage Into Advantage', family: 'standingRule' },
+        inCore(({ play, source }) => {
+          const n = core(source, { title: 'Disadvantage Into Advantage' }).length;
+          return n > 0 && isUniquePersonnel(play) && firstUniquePersonnel.holds(source)
+            ? { cost: play.printed - 2 * n, reason: `${firstUniquePersonnel.text(source)}${times(n)}` }
+            : null;
+        })
+      )
+    ),
+  ]),
   defineCard('Biogenic Weapon', [mustCommand('event', 2, '[Fed][Maq]')]),
   defineCard('Distant Exploration', [
     // "Plays on your headquarters mission."
@@ -137,5 +159,75 @@ export const R2: CardDefinition[] = [
       cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'], affiliations: ['borg'] }], text: 'one of your [Bor] personnel' },
       steps: [examineReplace(1, 'topOrBottom')],
     }),
+  ]),
+  defineCard('U.S.S. Defiant Repurposed Warship', [
+    // "When you play this ship, if each of your non-headquarters missions is a [GQ] mission, you may spend 5
+    // additional counters this turn." The card data marks a [GQ] mission by its quadrant, "G". An empty slot
+    // does not count, and a table with no non-headquarters mission meets the text.
+    costAction(
+      'When you play this ship, if each of your non-headquarters missions is a [GQ] mission, you may spend 5 additional counters this turn.',
+      {
+        label: 'U.S.S. Defiant',
+        family: 'limit',
+        playCost: (play, facts) =>
+          (facts.missions ?? []).every((m) => m.type === '' || m.type === 'h' || m.quadrant === 'g')
+            ? {
+                cost: play.printed,
+                reason: 'each of your non-headquarters missions is a [GQ] mission',
+                choice: { label: 'Raise the limit: +5', limit: 5 },
+              }
+            : null,
+      }
+    ),
+  ]),
+  defineCard('Goran', [
+    // "When you play this personnel, you may discard an equipment or event card from hand to make this
+    // personnel cost -2." A "may": the printed cost, and the choice while the hand holds such a card.
+    costAction(
+      'When you play this personnel, you may discard an equipment or event card from hand to make this personnel cost -2.',
+      {
+        family: 'ownCost',
+        playCost: discardEquipmentOrEventCost,
+      }
+    ),
+  ]),
+  defineCard("Alexander Rozhenko K'mtar", [
+    // "When you play this personnel, if each of your non-headquarters missions requires Diplomacy, you may
+    // download up to two events, then play each of them at cost -3." (#1762) The printed cost, and while each
+    // mission of the player's that is not a headquarters requires Diplomacy (an empty slot is no mission; with
+    // no such mission the condition holds), a choice to download up to 2 events: each leaves a pending discount
+    // of −3 for the play of that card alone (`pendingDiscountsOf`).
+    costAction(
+      'When you play this personnel, if each of your non-headquarters missions requires Diplomacy, you may download up to two events, then play each of them at cost -3.',
+      {
+        label: "K'mtar",
+        family: 'pendingDiscount',
+        playCost: (play, facts) =>
+          (facts.missions ?? []).every((m) => m.type === '' || m.type === 'h' || missionRequires(m, 'Diplomacy'))
+            ? {
+                cost: play.printed,
+                reason: 'each non-headquarters mission requires Diplomacy',
+                choice: { label: 'Download up to 2 events…', download: 'event', max: 2, discount: 3 },
+              }
+            : null,
+      }
+    ),
+  ]),
+  defineCard('The New Resistance', [
+    // "Plays in your core. When you play a Dissident personnel, you may reveal the top card of your deck. If it
+    // is a Dissident, you may play him or her at cost -3." (#1763) A play of a Dissident personnel offers a
+    // reveal of the top card while the draw deck has one; a revealed Dissident personnel then plays from the
+    // draw deck at −3 (`pendingDiscountsOf`), the one play from the draw deck the table charges.
+    costRule(
+      'If it is a Dissident, you may play him or her at cost -3.',
+      {
+        family: 'standingRule',
+        usesForPlay: (play, facts) =>
+          play.type === 'personnel' && (play.keywords ?? []).includes('dissident') && (facts.drawDeckTop ?? []).length > 0
+            ? // One offer per play, however many copies are there: the first copy's.
+              coreIds('The New Resistance', facts).slice(0, 1).map((id) => ({ id, amount: 0, effect: 'revealTop' as const }))
+            : [],
+      }
+    ),
   ]),
 ];

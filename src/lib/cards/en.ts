@@ -10,6 +10,11 @@ import { UNEXPECTED_DIFFICULTIES } from '../triggers/titles/bot';
 import { triggered } from './actionAbilities';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
+import { commandedPersonnel } from '../costModels/titles/commanded';
+import { commands } from '../tableView';
+import { costAction } from './costAbilities';
+import { ownWhen, withRows } from '../costModels/rows';
+import { titledPersonnel } from '../costModels/titles/namedGroup';
 
 export const En: CardDefinition[] = [
   defineCard('Akorem Laan Revered Poet', [
@@ -89,6 +94,13 @@ export const En: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download {Retaliation}.',
       playDownload('Retaliation', titled('Retaliation'))
+    ),
+  ]),
+  defineCard('Khar', [
+    // "When you play this personnel, if you command {Kahless}, this personnel's cost is -1." (#1737)
+    costAction(
+      "When you play this personnel, if you command {Kahless}, this personnel's cost is -1.",
+      withRows({ title: 'Khar', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless'), 1))
     ),
   ]),
 ];

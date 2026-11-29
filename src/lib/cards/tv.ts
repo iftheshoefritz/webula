@@ -11,6 +11,10 @@ import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierA
 import { isNebula, scoreOnCompletion } from '../triggers/titles/completion';
 import { playDownload } from '../playModels/rows';
 import { ordered, unmodelledOrder, whenPlayed } from './effectAbilities';
+import { costAction } from './costAbilities';
+import { mayCostModel } from '../costModels/titles/mayCost';
+import { twoPaKlingons } from '../costModels/titles/namedGroup';
+import { withRows } from '../costModels/rows';
 
 export const TV: CardDefinition[] = [
   defineCard('Jadzia Dax Communications Staffer', [
@@ -35,6 +39,10 @@ export const TV: CardDefinition[] = [
       'This personnel is Strength +1 for each [Pa][Kli] personnel present.',
       ALWAYS,
       rowAt('self', 'self', { strength: (c) => others(c, (p) => hasIcon(p, 'pa') && hasAffiliation(p, 'klingon')) })
+    ),
+    costAction(
+      'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -1.',
+      withRows({ title: 'Korax Instigator', label: 'Korax', family: 'ownCost' }, twoPaKlingons(1))
     ),
   ]),
   defineCard('Organia Secure Strategic Base', [
@@ -83,9 +91,21 @@ export const TV: CardDefinition[] = [
       },
     },
   ]),
-  defineCard('U.S.S. Constitution', [mustCommand('ship', 4, '[TOS]')]),
-  defineCard('U.S.S. Constellation Dead Hulk', [mustCommand('ship', 4, '[TOS]')]),
-  defineCard('U.S.S. Enterprise Beautiful Lady', [mustCommand('ship', 4, '[TOS]')]),
+  defineCard('U.S.S. Constitution', [
+    mustCommand('ship', 4, '[TOS]'),
+    costAction('You may play this ship at cost +3 to draw four cards.', mayCostModel(3, 'Draw four cards')),
+  ]),
+  defineCard('U.S.S. Constellation Dead Hulk', [
+    mustCommand('ship', 4, '[TOS]'),
+    costAction(
+      'You may play this ship at cost +2 to take a card from your discard pile and place it on top of your deck.',
+      mayCostModel(2, 'Take a card from discard')
+    ),
+  ]),
+  defineCard('U.S.S. Enterprise Beautiful Lady', [
+    mustCommand('ship', 4, '[TOS]'),
+    costAction('You may play this ship at cost +4 to score 5 points.', mayCostModel(4, 'Score 5 points')),
+  ]),
   defineCard('D-7 Battlecruiser', [mustCommand('ship', 2, '[Pa][Kli]')]),
   defineCard('Delta Flyer Innovative Vessel', [
     // The crew of the ship on a ship row cannot attempt (#1917).
@@ -161,5 +181,126 @@ export const TV: CardDefinition[] = [
       cost: { kind: 'none' },
       steps: [exchangeWithTop()],
     }),
+  ]),
+  defineCard('George Stocker Starbase Commodore', [
+    costAction(
+      'You may play this personnel at cost +2 to download a [TOS] ship.',
+      mayCostModel(2, 'Download a [TOS] ship')
+    ),
+  ]),
+  defineCard('Matt Decker Vengeful Commodore', [
+    costAction('You may play this personnel at cost +3 to destroy an event.', mayCostModel(3, 'Destroy an event')),
+  ]),
+  defineCard('Pavel A. Chekov Young Navigator', [
+    costAction(
+      "You may play this personnel at cost +1 to return a [TOS] personnel you command to his or her owner's hand.",
+      mayCostModel(1, 'Return a [TOS] personnel')
+    ),
+  ]),
+  defineCard('Leonard H. McCoy Chief Medical Officer', [
+    costAction(
+      "You may play this personnel at cost +3 to take two dilemmas you own from beneath an opponent's mission and return them to your dilemma pile.",
+      mayCostModel(3, 'Take back two dilemmas')
+    ),
+  ]),
+  defineCard('Evans', [
+    costAction(
+      'You may play this personnel at cost +2 to download {Final Cry} or a [TOS] Security personnel.',
+      mayCostModel(2, 'Download a card')
+    ),
+  ]),
+  defineCard('Areel Shaw', [
+    costAction(
+      'You may play this personnel at cost +2 to examine a number of cards from the top of your deck equal to the number of [TOS] personnel you command who have Honor or Officer.',
+      mayCostModel(2, 'Examine your deck')
+    ),
+  ]),
+  defineCard('Hikaru Sulu Senior Helmsman', [
+    costAction(
+      'You may play this personnel at cost +1 to examine the top two cards of your deck and the bottom two cards of your deck.',
+      mayCostModel(1, 'Examine your deck')
+    ),
+  ]),
+  defineCard('James T. Kirk Highly-Decorated Captain', [
+    costAction('You may play this personnel at cost +3 to download two cards.', mayCostModel(3, 'Download two cards')),
+  ]),
+  defineCard("Janice Rand Captain's Yeoman", [
+    costAction(
+      'You may play this personnel at cost +2 to name a unique [TOS] personnel.',
+      mayCostModel(2, 'Name a personnel')
+    ),
+  ]),
+  defineCard('Josephs', [
+    costAction(
+      'You may play this personnel at cost +5 to make each player discard five cards from the top of his or her deck for each headquarters mission he or she commands.',
+      mayCostModel(5, 'Discard from decks')
+    ),
+  ]),
+  defineCard('Montgomery Scott Chief Engineer', [
+    costAction(
+      'You may play this personnel at cost +1 to place any number of cards from your hand on the bottom of your deck in any order and draw an equal number of cards.',
+      mayCostModel(1, 'Replace cards in hand')
+    ),
+  ]),
+  defineCard('Spock Science Officer', [
+    costAction(
+      "You may play this personnel at cost +2 to examine the top four dilemmas of an opponent's dilemma pile and remove one from the game.",
+      mayCostModel(2, 'Remove a dilemma')
+    ),
+  ]),
+  defineCard('Uhura Skilled Technician', [
+    costAction(
+      'You may play this personnel at cost +2 to choose one: download an interrupt; or take an interrupt from your discard pile and shuffle it into your deck.',
+      mayCostModel(2, 'Get an interrupt')
+    ),
+  ]),
+  defineCard('Mark Piper', [
+    costAction(
+      "You may play this personnel at cost +2 to take a [TOS] personnel from your discard pile and place him or her on the bottom of his or her owner's deck.",
+      mayCostModel(2, 'Return a [TOS] personnel')
+    ),
+  ]),
+  defineCard('Kang Vigilant Commander', [
+    costAction(
+      'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
+      withRows({ title: 'Kang Vigilant Commander', label: 'Kang', family: 'ownCost' }, twoPaKlingons(2))
+    ),
+  ]),
+  defineCard('Khod Conniving Captain', [
+    costAction(
+      'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
+      withRows({ title: 'Khod Conniving Captain', label: 'Khod', family: 'ownCost' }, twoPaKlingons(2))
+    ),
+  ]),
+  defineCard('Koloth Ingratiating Captain', [
+    costAction(
+      'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
+      withRows({ title: 'Koloth Ingratiating Captain', label: 'Koloth', family: 'ownCost' }, twoPaKlingons(2))
+    ),
+  ]),
+  defineCard('Kor Courageous Governor', [
+    costAction(
+      'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
+      withRows({ title: 'Kor Courageous Governor', label: 'Kor', family: 'ownCost' }, twoPaKlingons(2))
+    ),
+  ]),
+  defineCard('Kras Merciless Officer', [
+    costAction(
+      'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
+      withRows({ title: 'Kras Merciless Officer', label: 'Kras', family: 'ownCost' }, twoPaKlingons(2))
+    ),
+  ]),
+  defineCard("Ro'suv", [
+    costAction(
+      'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -1.',
+      withRows({ title: "Ro'suv", family: 'ownCost' }, twoPaKlingons(1))
+    ),
+  ]),
+  defineCard('Mara Science Officer', [
+    // "When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2." (#1737)
+    costAction(
+      'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
+      withRows({ title: 'Mara Science Officer', label: 'Mara', family: 'ownCost' }, twoPaKlingons(2))
+    ),
   ]),
 ];

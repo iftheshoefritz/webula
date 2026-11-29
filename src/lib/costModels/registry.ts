@@ -1,59 +1,50 @@
 import { CostFacts, CostModel, CostPlay, CostUse, DiscountOrigin, LimitCap, LimitGrant, ModelCost, PendingDiscount, TurnLimitChoice } from './model';
-import { COMMANDED_MODELS } from './titles/commanded';
-import { COUNTER_LIMIT_MODELS } from './titles/counterLimit';
-import { COMPLETED_MISSION_MODELS } from './titles/completedMission';
-import { DECK_DISCARD_MODELS } from './titles/deckDiscard';
-import { HAND_AND_DISCARD_MODELS } from './titles/handAndDiscard';
-import { LIMIT_MODELS } from './titles/limit';
-import { MAY_COST_MODELS } from './titles/mayCost';
-import { MISSION_COUNT_MODELS } from './titles/missionCount';
-import { MISSION_RULE_MODELS } from './titles/missionRule';
-import { NAMED_GROUP_MODELS } from './titles/namedGroup';
-import { NEXT_OF_KIND_MODELS } from './titles/nextOfKind';
-import { OPPONENT_COST_MODELS } from './titles/opponentCost';
-import { OWN_COST_MODELS } from './titles/ownCost';
-import { OWN_COST_PLACE_MODELS } from './titles/ownCostPlace';
-import { PENDING_DISCOUNT_MODELS } from './titles/pendingDiscount';
-import { PERSONNEL_RULE_MODELS } from './titles/personnelRule';
-import { RECALL_MODELS } from './titles/recall';
-import { STANDING_RULE_MODELS } from './titles/standingRule';
-import { TABLE_USE_MODELS } from './titles/tableUse';
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
 import { rowsByTitle, type ModifierRow, type SourcePlace } from '../modifiers';
 import { costRowAt, nextPlayOf, rowCost, rowLimit } from './rows';
 
-// The cost registry of the practice table (#1654): one model per title, from the lists of `titles/`,
-// as the dilemma registry of the pile bot does. A new list of titles adds itself here. Each model
-// names its family. The static cost changes are modifier rows on their model (#1888, `rows.ts`): the
-// registry is the index of the titles, and the readers below ask each model's rows, or its residual hooks,
-// in the order of the registry.
+// The cost registry of the practice table (#1654): one model per title, each the cost ability of its card definition
+// (#2001), as `src/lib/cards/` holds it. A model's helper is in the file of its family in `titles/`, and each model names
+// its family. The static cost changes are modifier rows on their model (#1888, `rows.ts`): the registry is the index of
+// the titles, and the readers below ask each model's rows, or its residual hooks, in the order of the registry.
 
-const MODELS: CostModel[] = [
-  ...OWN_COST_MODELS,
-  ...COMMANDED_MODELS,
-  ...COMPLETED_MISSION_MODELS,
-  ...LIMIT_MODELS,
-  ...PENDING_DISCOUNT_MODELS,
-  ...NEXT_OF_KIND_MODELS,
-  ...OPPONENT_COST_MODELS,
-  ...DECK_DISCARD_MODELS,
-  ...MISSION_COUNT_MODELS,
-  ...MAY_COST_MODELS,
-  ...HAND_AND_DISCARD_MODELS,
-  ...NAMED_GROUP_MODELS,
-  ...OWN_COST_PLACE_MODELS,
-  ...STANDING_RULE_MODELS,
-  ...TABLE_USE_MODELS,
-  ...RECALL_MODELS,
-  ...COUNTER_LIMIT_MODELS,
-  ...MISSION_RULE_MODELS,
-  ...PERSONNEL_RULE_MODELS,
-  // The definitions' rows (#1997). `coreCostsOf` and `costUsesOf` ask the models in this order, so a migration of a
-  // core cost or a use keeps its place; a cost of the card's own play only (`playCost`, the Defiant's) is read by
-  // `costModelOf` alone, and its place does not matter.
-  ...indexOf('cost'),
+/**
+ * The titles whose order a reader depends on, in that order (#2001). `coreCostsOf` sums a play's core costs and keeps
+ * the choice of the first that offers one; `costUsesOf` lists its uses; and the limit's grants, caps and choices of the
+ * turn are logged and listed in this order. Each reader asks only the models of its hook, so the order of the other
+ * models never shows: they follow in the order of the definitions. `costDefinitions.test.ts` checks the order of each
+ * reader against the registry before the move.
+ */
+const ORDERED: readonly string[] = [
+  // the core costs
+  'Captain on the Bridge',
+  'Disadvantage Into Advantage',
+  'Spiteful Strategy',
+  'Energize',
+  'Hollow Pleasantries',
+  // the uses
+  'The New Resistance',
+  'Delivery Boy',
+  'Nathan Samuels Earth Minister',
+  'Guinan Battleship Bartender',
+  // the limit's grants, caps and choices of the turn
+  'Gint The First Grand Nagus',
+  'Surprise Party',
+  'Unimatrix Zero',
+  'Ledos Preserve Isolated Culture',
+  'Code of the Ushaan',
+  'Blue Skies',
+  'Gaila Arms Dealer',
+  'Par Lenor Lascivious Emissary',
 ];
+
+const rank = (m: CostModel): number => {
+  const i = ORDERED.indexOf(m.title);
+  return i < 0 ? ORDERED.length : i;
+};
+
+const MODELS: CostModel[] = [...indexOf('cost')].sort((a, b) => rank(a) - rank(b));
 
 // The hook each cost place of a row stands for.
 const COST_HOOKS = {

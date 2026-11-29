@@ -3,11 +3,17 @@
 import { rowAt, shipAttributes } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasWholeIcon } from '../modifiers/words';
-import { keywordEvent } from './missionAbilities';
+import { keywordEvent, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
 import { discardACard, playDownload } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
+import { commandedPersonnel } from '../costModels/titles/commanded';
+import { commands } from '../tableView';
+import { costAction, costRule } from './costAbilities';
+import { discardCostModel } from '../costModels/titles/mayCost';
+import { keywordEventRule } from '../costModels/titles/missionRule';
+import { nextPlay, ownWhen, withRows } from '../costModels/rows';
 
 export const MoT: CardDefinition[] = [
   defineCard('Fredericks', [
@@ -31,6 +37,10 @@ export const MoT: CardDefinition[] = [
   ]),
   defineCard('Devidia II Access Temporal Conduit', [
     keywordEvent('Devidia II', 'When you play a Temporal event, if you have completed this mission, that event is cost -1.'),
+    costAction(
+      'When you play a Temporal event, if you have completed this mission, that event is cost -1.',
+      keywordEventRule('Devidia II Access Temporal Conduit', 'Devidia II', 'temporal')
+    ),
   ]),
   defineCard('Marris', [
     whenPlayed(
@@ -42,6 +52,36 @@ export const MoT: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download a [Fed] personnel.',
       playDownload('a [Fed] personnel', { types: ['personnel'], affiliations: ['federation'] })
+    ),
+  ]),
+  defineCard('Tasha Yar Requesting a Transfer', [
+    // "When you play this personnel, if you command a [Pa] card, she is cost -1." An unstopped personnel or a ship
+    // with the icon (#1749).
+    costAction(
+      'When you play this personnel, if you command a [Pa] card, she is cost -1.',
+      withRows({ title: 'Tasha Yar Requesting a Transfer', label: 'Tasha Yar', family: 'ownCost' }, ownWhen(commands([commandedPersonnel({ icon: '[pa]' }), { of: 'ships', icon: '[pa]' }], 'a [Pa] card'), 1))
+    ),
+  ]),
+  defineCard('Daniels Timeline Protector', [
+    costRule(
+      'While this personnel is in your discard pile, you may play him from your discard pile at cost +2.',
+      discardCostModel(2),
+      WHILE_COST
+    ),
+  ]),
+  defineCard('Icheb Second Officer', [
+    // "When you play this personnel, the next Temporal event you play this turn is cost -2." Temporal is a
+    // keyword.
+    costAction(
+      'When you play this personnel, the next Temporal event you play this turn is cost -2.',
+      withRows(
+        { title: 'Icheb Second Officer', label: 'Icheb', family: 'pendingDiscount' },
+        nextPlay({
+        label: 'next Temporal event',
+        amount: 2,
+        applies: (play) => play.type === 'event' && !!play.keywords?.includes('temporal'),
+        })
+      )
     ),
   ]),
 ];

@@ -16,8 +16,7 @@ import {
 import { ORDER_MODELS } from '../../../lib/orderModels';
 import { TRIGGER_ROWS } from '../../../lib/triggers';
 import { MISSION_MODELS } from '../../../lib/missionModels';
-import { TABLE_USE_MODELS } from '../../../lib/costModels/titles/tableUse';
-import { costModelOf } from '../../../lib/costModels/registry';
+import { COST_REGISTRY, costModelOf } from '../../../lib/costModels/registry';
 import { clausesOf } from '../../../lib/modelCoverage';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { clauseUseLimit, isUseLimit, limitPerTurn, ONCE_EACH_TURN, withinUseLimit } from '../../../lib/useLimit';
@@ -184,7 +183,10 @@ describe('the use limits of the registries (#1834)', () => {
   });
 
   it('gives every table use of a play cost the limit its text states', () => {
-    for (const model of TABLE_USE_MODELS) {
+    // The models that offer a table use (#2001: they were the list of `titles/tableUse.ts`).
+    const uses = [...COST_REGISTRY.values()].filter((m) => m.usesForPlay);
+    expect(uses.length).toBeGreaterThanOrEqual(4);
+    for (const model of uses) {
       expect([model.title, model.useLimit ?? null]).toEqual([model.title, clauseUseLimit(textOf(model.title).text)]);
     }
   });

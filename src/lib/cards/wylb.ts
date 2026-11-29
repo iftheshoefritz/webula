@@ -10,6 +10,12 @@ import { downloadSteps } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { download, shuffle } from '../effectSteps';
 import { ONCE_EACH_TURN } from '../useLimit';
+import { commandsEvents } from '../tableView';
+import { completedMissionModel } from '../costModels/titles/completedMission';
+import { costAction } from './costAbilities';
+import { mayCostModel } from '../costModels/titles/mayCost';
+import { own, ownWhen, withRows } from '../costModels/rows';
+import { shipOf } from '../costModels/titles/ownCostPlace';
 
 const points = (mission: ViewMission | undefined) => Number(mission?.card?.row?.points) || 0;
 
@@ -81,5 +87,42 @@ export const WYLB: CardDefinition[] = [
       limit: ONCE_EACH_TURN,
       steps: [download(1, 'a non-Decay event or interrupt', [{ types: ['event', 'interrupt'], notKeywords: ['decay'] }]), shuffle()],
     }),
+  ]),
+  defineCard('Gowron Celebrated Leader', [
+    costAction(
+      'When you play this personnel, if you command three events, he is cost -1.',
+      withRows({ title: 'Gowron Celebrated Leader', label: 'Gowron', family: 'ownCost' }, ownWhen(commandsEvents({ min: 3 }), 1))
+    ),
+  ]),
+  defineCard('Data Lucasian Chair', [
+    costAction(
+      'When you play this personnel, if you have completed a mission requiring Diplomacy or Leadership, he is cost -4.',
+      completedMissionModel('Data Lucasian Chair', 'Data', 'Diplomacy', 'Leadership')
+    ),
+  ]),
+  defineCard('Gorkon Visionary Chancellor', [
+    costAction(
+      'When you play this personnel, if you have completed a mission requiring Diplomacy or Leadership, he is cost -4.',
+      completedMissionModel('Gorkon Visionary Chancellor', 'Gorkon', 'Diplomacy', 'Leadership')
+    ),
+  ]),
+  defineCard('Sarek Vulcan Delegate', [
+    costAction(
+      'You may play this personnel at cost +1 to draw a card for each mission you command that is worth 40 or more points.',
+      mayCostModel(1, 'Draw cards')
+    ),
+  ]),
+  defineCard('Benjamin Finney Bitter Records Officer', [
+    costAction('You may play this personnel at cost +2 to name a skill.', mayCostModel(2, 'Name a skill')),
+  ]),
+  defineCard("Worf Governor of H'atoria", [
+    // "You may play this personnel at cost +2 aboard your [TNG] ship." Applied outright.
+    costAction(
+      'You may play this personnel at cost +2 aboard your [TNG] ship.',
+      withRows(
+        { title: "Worf Governor of H'atoria", label: 'Worf', family: 'ownCost' },
+        own(({ play, facts }) => (shipOf(play, facts)?.icons.includes('[tng]') ? { cost: play.printed + 2, reason: 'aboard a [TNG] ship' } : null))
+      )
+    ),
   ]),
 ];

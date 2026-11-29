@@ -3,7 +3,7 @@ import { COMPLETION_EFFECTS } from '../../app/decks/practice/completionEffects';
 import { SIGMA_IOTIA, SIGMA_IOTIA_TITLE } from '../../app/decks/practice/dilemmaPrevention';
 import { EARTH_TITLE, NIMBUS_TITLE } from '../../app/decks/practice/missionSpends';
 import { cardTitleOf } from '../../lib/cardTitle';
-import { MISSION_RULE_MODELS } from '../../lib/costModels/titles/missionRule';
+import { COST_REGISTRY } from '../../lib/costModels/registry';
 import { MISSION_COST_TITLES, missionCostOf } from '../../lib/dilemmaBot/pile/missionCost';
 import { MISSION_MODELS, MISSION_TRIGGER_READERS, missionModelOf, missionModelsWith, type MissionTrigger } from '../../lib/missionModels';
 import { MODIFIER_ROWS } from '../../lib/modifiers';
@@ -51,8 +51,8 @@ describe('the mission registry', () => {
     expect([EARTH_TITLE, NIMBUS_TITLE].sort()).toEqual(titlesWith('spend').sort());
   });
 
-  it('lists the standing cost rows of missionRule.ts and the attribute rows of the mission place, with no row of its own', () => {
-    expect(MISSION_RULE_MODELS.map((m) => m.title).sort()).toEqual(titlesWith('standingCost').sort());
+  it('lists the standing cost rows of the family missionRule and the attribute rows of the mission place, with no row of its own', () => {
+    expect([...COST_REGISTRY.values()].filter((m) => m.family === 'missionRule').map((m) => m.title).sort()).toEqual(titlesWith('standingCost').sort());
     const attributeTitles = [...new Set(MODIFIER_ROWS.filter((r) => r.source === 'mission' && !r.changes.cost).map((r) => r.title))];
     expect(attributeTitles.sort()).toEqual(titlesWith('attributes').sort());
   });

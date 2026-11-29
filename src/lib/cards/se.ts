@@ -15,6 +15,9 @@ import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion'
 import { triggered } from './actionAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { resolvedAs, whenPlayed } from './effectAbilities';
+import { atThisMission } from '../costModels/titles/ownCostPlace';
+import { costAction } from './costAbilities';
+import { own, withRows } from '../costModels/rows';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -255,5 +258,18 @@ export const SE: CardDefinition[] = [
     // "To play this event, you must command a [Kli] Honor personnel. Discard a card from hand to draw two
     // cards. Destroy this event."
     resolvedAs('To play this event, you must command a [Kli] Honor personnel. Discard a card from hand to draw two cards. Destroy this event.', [discardFromHand(1), draw(2)]),
+  ]),
+  defineCard('Ari', [
+    costAction(
+      "When you play this personnel, if you have a Gul or Legate at this mission, this personnel's cost -1.",
+      withRows(
+        { title: 'Ari', family: 'ownCost' },
+        own(({ play, facts }) =>
+          atThisMission(play, facts).some((p) => p.keywords.includes('gul') || p.keywords.includes('legate'))
+            ? { cost: play.printed - 1, reason: 'a Gul or Legate at this mission' }
+            : null
+        )
+      )
+    ),
   ]),
 ];

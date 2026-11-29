@@ -47,7 +47,7 @@ export function missionAbility(label: string, clause: string, opens: Opener, row
   };
 }
 
-/** A standing cost: its row stays in `costModels/titles/missionRule.ts`, and this ability lists its title. */
+/** A standing cost of the mission registry: its cost model is the card's cost ability beside it (`costRule`, #2001). */
 export const standingCost = (label: string, clause: string, opens: Opener): AbilityInput => missionAbility(label, clause, opens, { trigger: 'standingCost' });
 
 /** "When you play a <keyword> event, if this mission is complete, that event is cost -1." */

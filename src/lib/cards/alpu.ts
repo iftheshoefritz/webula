@@ -5,6 +5,10 @@ import { each } from '../modifiers/model';
 import { commanded, hasAffiliation, hasKeyword, isPersonnel } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
+import { commandedPersonnel } from '../costModels/titles/commanded';
+import { commands } from '../tableView';
+import { costAction } from './costAbilities';
+import { ownWhen, withRows } from '../costModels/rows';
 
 export const ALPU: CardDefinition[] = [
   defineCard('Emanuel Stevens', [
@@ -27,6 +31,12 @@ export const ALPU: CardDefinition[] = [
           isPersonnel(target) && hasAffiliation(target, 'starfleet') && hasKeyword(target, 'dissident') && commanded(view, target) ? 1 : 0
         )
       )
+    ),
+  ]),
+  defineCard('Paul Mayweather Burdened with Command', [
+    costAction(
+      'When you play this personnel, if you command three [SF] Dissident personnel, he is cost -3.',
+      withRows({ title: 'Paul Mayweather Burdened with Command', label: 'Paul Mayweather', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ affiliation: 'starfleet', keyword: 'dissident' }), '[SF] Dissident personnel', { min: 3 }), 3))
     ),
   ]),
 ];

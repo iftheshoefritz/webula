@@ -60,7 +60,7 @@ export type Span = 'facingDilemma' | 'attemptingMission' | 'checkingRequirements
  * the source place `played` of a modifier row (a play requirement, "To play this ship, you must command …"); and
  * `inChange`, the condition a modifier row's change reads itself, in its function, or one a solo table always meets
  * ("While an opponent does not command a ship …") (#2000); `inCost`, the condition a mission's standing cost row
- * reads itself, in `costModels/titles/missionRule.ts` ("While this mission is complete, …") (#2002); `selfAttempting`,
+ * reads itself, in the mission's cost model ("While this mission is complete, …") (#2002, #2001); `selfAttempting`,
  * "While this personnel is attempting a mission", and `personnelFacing`, "While your personnel is facing a dilemma",
  * the conditions of an attempt ability, which `attemptAbilitiesOf` checks itself (#1999). Lifting those into
  * `Condition`s is #2004's.

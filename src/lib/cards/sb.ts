@@ -5,6 +5,12 @@ import { hasAffiliation, isPersonnel } from '../modifiers/words';
 import { missionAbility, REVEALED } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { commandedPersonnel, minusPerCommanded } from '../costModels/titles/commanded';
+import { core } from '../tableView';
+import { costAction } from './costAbilities';
+import { inCore, nextPlay, withRows } from '../costModels/rows';
+import { personnelWith } from '../costModels/titles/nextOfKind';
+import { times } from '../costModels/titles/standingRule';
 
 export const SB: CardDefinition[] = [
   defineCard('Benjamin Sisko Enlightened Supervisor', [
@@ -26,7 +32,21 @@ export const SB: CardDefinition[] = [
       rowAt('core', 'move', { quadrantWaiver: () => true })
     ),
   ]),
-  defineCard('Spiteful Strategy', [mustCommand('event', 3, '[Dom]')]),
+  defineCard('Spiteful Strategy', [
+    mustCommand('event', 3, '[Dom]'),
+    // "Plays in your core. When an event is played, it is cost +1." A rule of both players: on this table it
+    // raises every event the player plays.
+    costAction(
+      'When an event is played, it is cost +1.',
+      withRows(
+        { title: 'Spiteful Strategy', family: 'standingRule' },
+        inCore(({ play, source }) => {
+          const n = core(source, { title: 'Spiteful Strategy' }).length;
+          return n > 0 && play.type === 'event' ? { cost: play.printed + n, reason: `+${n} on an event${times(n)}` } : null;
+        })
+      )
+    ),
+  ]),
   defineCard('Hyperspanner', [
     modifier(
       'While at a [GQ] planet mission, each of your Engineer personnel present gain Anthropology and Geology.',
@@ -41,5 +61,39 @@ export const SB: CardDefinition[] = [
   ]),
   defineCard('Stakoron Strait Patrol Shipping Lane', [
     missionAbility('Stakoron Strait', 'When a dual dilemma is revealed here, it is cost +1.', REVEALED, { trigger: 'onDilemmaReveal', reveal: { kind: 'cost', change: 1, dilemma: { kind: 'dual' } } }, 'costModifier'),
+  ]),
+  defineCard('Lwaxana Troi Extraordinary Ambassador', [
+    costAction(
+      'When you play this personnel, she is cost -1 for each non-[Fed] personnel you command.',
+      withRows({ title: 'Lwaxana Troi Extraordinary Ambassador', family: 'ownCost' }, minusPerCommanded(commandedPersonnel({ where: (p) => p.affiliation !== 'federation' }), 'non-[Fed] personnel'))
+    ),
+  ]),
+  defineCard('Elizabeth Lense Valedictorian', [
+    costAction(
+      'When you play this personnel, the next [Baj][DS9] personnel you play this turn is cost -2.',
+      withRows(
+        { title: 'Elizabeth Lense Valedictorian', label: 'Elizabeth Lense', family: 'pendingDiscount' },
+        nextPlay({
+        label: 'next [Baj][DS9] personnel',
+        amount: 2,
+        applies: (play) => personnelWith(play, '[ds9]') && !!play.affiliation?.includes('bajoran'),
+        })
+      )
+    ),
+  ]),
+  defineCard('Sarish Rez Ministerial Adjutant', [
+    // "When you play this personnel, the next [Fed][DS9] personnel you play this turn is cost -2." The
+    // table checks the next play's Affiliation and Icons; the turn ends the discount.
+    costAction(
+      'When you play this personnel, the next [Fed][DS9] personnel you play this turn is cost -2.',
+      withRows(
+        { title: 'Sarish Rez Ministerial Adjutant', label: 'Sarish Rez', family: 'pendingDiscount' },
+        nextPlay({
+          label: 'next [Fed][DS9] personnel',
+          amount: 2,
+          applies: (play) => play.type === 'personnel' && !!play.affiliation?.includes('federation') && !!play.icons?.includes('[ds9]'),
+        })
+      )
+    ),
   ]),
 ];

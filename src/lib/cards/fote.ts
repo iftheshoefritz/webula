@@ -7,6 +7,8 @@ import { modifier, mustCommand, WHILE } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { resolvedAs, whenPlayed } from './effectAbilities';
 import { bottomFromHand, draw } from '../effectSteps';
+import { costAction } from './costAbilities';
+import { minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 
 export const FotE: CardDefinition[] = [
   defineCard('Martinez', [
@@ -26,7 +28,14 @@ export const FotE: CardDefinition[] = [
     ),
   ]),
   defineCard('New Life', [mustCommand('event', 3, '[TNG]')]),
-  defineCard('Romulus Patient Stronghold', [standingCost('Romulus', "When you play a {D'deridex-class ship}, it is cost -1.", COST_RELATED)]),
+  defineCard('Romulus Patient Stronghold', [
+    standingCost('Romulus', "When you play a {D'deridex-class ship}, it is cost -1.", COST_RELATED),
+    costAction(
+      "When you play a {D'deridex-class ship}, it is cost -1.",
+      missionRuleModel('Romulus Patient Stronghold', 'Romulus', (play) =>
+        play.type === 'ship' && play.shipClass === "d'deridex class" ? minusFor(play, 1, "D'deridex-class ship") : null)
+    ),
+  ]),
   defineCard('Varel', [
     whenPlayed(
       'When you play this personnel, you may download {Escaping Detection}.',

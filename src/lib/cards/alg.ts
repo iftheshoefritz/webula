@@ -4,6 +4,13 @@ import { hasIcon, isPersonnel } from '../playPlaces/words';
 import { defineCard, type CardDefinition } from './model';
 import { whenPlayed } from './effectAbilities';
 import { shuffle } from '../effectSteps';
+import { MINUS } from '../costModels/titles/common';
+import { costAction } from './costAbilities';
+import { ifChosen } from '../costModels/titles/opponentCost';
+import { mayChoice } from '../costModels/titles/handAndDiscard';
+import { mayCostModel } from '../costModels/titles/mayCost';
+import { nextPlay, withRows } from '../costModels/rows';
+import { personnelWith } from '../costModels/titles/nextOfKind';
 
 export const Alg: CardDefinition[] = [
   defineCard('Spock Experienced Officer', [
@@ -21,6 +28,10 @@ export const Alg: CardDefinition[] = [
         },
       },
     },
+    costAction(
+      'You may play this personnel at cost -1 to ignore his next ability.',
+      mayCostModel(-1, 'Ignore his next ability')
+    ),
   ]),
   defineCard('U.S.S. Enterprise Where She Belongs', [
     // "When you play this ship, you may download a [TOS] personnel who has a cost of 4 or more and play him or her at
@@ -32,6 +43,90 @@ export const Alg: CardDefinition[] = [
         steps: [{ kind: 'download', of: { kind: 'test', test: [{ types: ['personnel'], icons: ['[tos]'], costAtLeast: 4 }], testText: 'a [TOS] personnel who has a cost of 4 or more' }, upTo: 1, to: { kind: 'playAboardThis', discount: 4 }, may: true }, shuffle()],
         ignoredByCostChoice: true,
         text: 'You may download a [TOS] personnel who has a cost of 4 or more and play him or her at cost -4 aboard this ship.',
+      }
+    ),
+    // Its second clause, a downloaded [TOS] personnel played at cost −4 aboard it, prices a download, not
+    // the ship's own play: it is left to the batch of downloads with a cost.
+    costAction(
+      'You may play this ship at cost -4 to ignore its next ability.',
+      mayCostModel(-4, 'Ignore its next ability')
+    ),
+  ]),
+  defineCard('Thompson', [
+    // "When you play this personnel, you may lose 5 points to make his cost -3." Only while the score is
+    // at least 5, since a score never goes below 0. The player lowers the score with the score counter.
+    costAction(
+      'When you play this personnel, you may lose 5 points to make his cost -3.',
+      {
+        family: 'ownCost',
+        playCost: (play, facts) => ((facts.score ?? 0) >= 5 ? mayChoice(3, 'Lose 5 points', 'you may lose 5 points')(play) : null),
+      }
+    ),
+  ]),
+  defineCard('Hikaru Sulu Experienced Helmsman', [
+    costAction(
+      'You may play this personnel at cost -2 to ignore his next ability.',
+      mayCostModel(-2, 'Ignore his next ability')
+    ),
+  ]),
+  defineCard('Ilia Finest Navigator in Starfleet', [
+    costAction(
+      'You may play this personnel at cost -2 to ignore her next ability.',
+      mayCostModel(-2, 'Ignore her next ability')
+    ),
+  ]),
+  defineCard('Montgomery Scott Experienced Engineer', [
+    costAction(
+      'You may play this personnel at cost -2 to ignore his next ability.',
+      mayCostModel(-2, 'Ignore his next ability')
+    ),
+  ]),
+  defineCard('Willard Decker Recommended Replacement', [
+    costAction(
+      'You may play this personnel at cost -1 to ignore his next ability.',
+      mayCostModel(-1, 'Ignore his next ability')
+    ),
+  ]),
+  defineCard('James T. Kirk Experienced Commander', [
+    costAction(
+      'You may play this personnel at cost -2 to ignore his next ability.',
+      mayCostModel(-2, 'Ignore his next ability')
+    ),
+  ]),
+  defineCard('Leonard H. McCoy Experienced Advisor', [
+    // "You may play this personnel at cost -2 to ignore his next ability. When you play this personnel, the
+    // next [TOS] personnel you play this turn is cost -3." A "may": the printed cost and the choice. The
+    // ability the choice ignores is the discount, so a taken choice leaves none (`pendingDiscountsOf`).
+    costAction(
+      'You may play this personnel at cost -2 to ignore his next ability.',
+      withRows(
+        {
+          title: 'Leonard H. McCoy Experienced Advisor',
+          label: 'McCoy',
+          family: 'pendingDiscount',
+          playCost: (play) => ({
+            cost: play.printed,
+            reason: 'you may ignore his next ability',
+            choice: { label: `Ignore his next ability: ${MINUS}2`, cost: play.printed - 2 },
+          }),
+        },
+        nextPlay({
+          label: 'next [TOS] personnel',
+          amount: 3,
+          applies: (play) => personnelWith(play, '[tos]'),
+        })
+      )
+    ),
+  ]),
+  defineCard('Quark Vastly Outnumbered', [
+    // "When you play this personnel, if an opponent commands a Maneuver event, he is cost -2." Its download
+    // is not a cost.
+    costAction(
+      'When you play this personnel, if an opponent commands a Maneuver event, he is cost -2.',
+      {
+        label: 'Quark',
+        family: 'ownCost',
+        playCost: ifChosen(2, 'Opponent commands a Maneuver event', `${MINUS}2 if the opponent commands a Maneuver event`),
       }
     ),
   ]),

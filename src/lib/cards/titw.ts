@@ -10,6 +10,9 @@ import { ALWAYS, modifier, mustCommand, PLAYED, WHILE } from './modifierAbilitie
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { ONCE_EACH_TURN } from '../useLimit';
+import { costAction, costRule } from './costAbilities';
+import { countOf, isSpace, ownModel } from '../costModels/titles/missionCount';
+import { own, withRows } from '../costModels/rows';
 
 // An [AU][SF] card (Jonathan Archer Defiant Commander).
 const auSf = (c: ViewCard): boolean => hasIcon(c, 'au') && hasAffiliation(c, 'starfleet');
@@ -57,7 +60,13 @@ export const TITW: CardDefinition[] = [
       )
     ),
   ]),
-  defineCard("U.S.S. Exeter Fleet's Finest", [mustCommand('ship', 4, '[TOS]')]),
+  defineCard("U.S.S. Exeter Fleet's Finest", [
+    mustCommand('ship', 4, '[TOS]'),
+    costAction(
+      'You may play this ship at cost +2 to take up to two equipment cards from your discard pile into hand.',
+      mayCostModel(2, 'Take two equipment')
+    ),
+  ]),
   defineCard('Delta Flyer Rebuilt "Hot Rod"', [
     modifier(
       'To play this ship, you must command four space missions.',
@@ -95,5 +104,36 @@ export const TITW: CardDefinition[] = [
       limit: ONCE_EACH_TURN,
       steps: [draw(3)],
     }),
+  ]),
+  defineCard('Christening', [
+    // "Reveal your hand. If you do not command a ship and you do not reveal a ship from hand, this event is
+    // cost -3." A ship of any ship row is commanded; the played card is not in the hand it reveals.
+    costRule(
+      'If you do not command a ship and you do not reveal a ship from hand, this event is cost -3.',
+      withRows(
+        { title: 'Christening', family: 'ownCost' },
+        own(({ play, facts }) =>
+          (facts.ships ?? []).length === 0 && !facts.hand.some((c) => c.id !== play.id && c.type === 'ship')
+            ? { cost: play.printed - 3, reason: 'no ship on the table or in hand' }
+            : null
+        )
+      )
+    ),
+  ]),
+  defineCard('Ronald Tracey Delusional Captain', [
+    costAction(
+      'You may play this personnel at cost +1 to download a non-Artifact equipment.',
+      mayCostModel(1, 'Download an equipment')
+    ),
+  ]),
+  defineCard('Tom Paris Competitive Pilot', [
+    // "When you play this personnel, if you command four space missions, he is cost -3." Four or more.
+    costAction(
+      'When you play this personnel, if you command four space missions, he is cost -3.',
+      ownModel('Tom Paris Competitive Pilot', 'Tom Paris', ({ play, facts }) => {
+        const n = countOf(facts, isSpace);
+        return n >= 4 ? { cost: play.printed - 3, reason: `you command ${n} space missions` } : null;
+      })
+    ),
   ]),
 ];

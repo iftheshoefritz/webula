@@ -84,7 +84,8 @@ describe('the registries hold the same rows after the Defiant moved (#1997)', ()
     };
     // The registry's models carry the hooks of their rows already; the old model had no rows, so it needs none.
     const live = [...COST_REGISTRY.values()];
-    const before = [...handWritten(live, indexOf('cost')), ...costRegistryOf([old]).values()];
+    // Only the Defiant's model is taken out: every other cost model has moved in since (#2001).
+    const before = [...handWritten(live, indexOf('cost').filter((r) => r.title === DEFIANT)), ...costRegistryOf([old]).values()];
     expectSameRegistry(before, live, {
       args: COST_ARGS,
       orderFree: 'it has only a cost of its own play, which `costModelOf` reads by title; no core cost or use, the readers asked in registry order',

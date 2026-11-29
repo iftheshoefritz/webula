@@ -8,6 +8,9 @@ import { modifier, mustCommand, WHILE } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { destroyEvent } from '../effectSteps';
+import { costAction } from './costAbilities';
+import { inRegion, ownModel, perMission, plural } from '../costModels/titles/missionCount';
+import { mayCostModel } from '../costModels/titles/mayCost';
 
 // "While no player commands a Temporal event" (Morgan Bateson).
 const TEMPORAL_EVENT = commandsKeywordCard({ keyword: 'temporal', type: 'event' });
@@ -65,5 +68,21 @@ export const PP: CardDefinition[] = [
       },
       steps: [destroyEvent()],
     }),
+  ]),
+  defineCard('Giotto Security Chief', [
+    costAction(
+      'You may play this personnel at cost +2 to prevent and overcome the first dilemma he faces this turn that has a cost of 1 or more and does not require a skill.',
+      mayCostModel(2, 'Prevent a dilemma')
+    ),
+  ]),
+  defineCard('Trellium-D', [
+    costAction(
+      'When you play this equipment, it is cost -1 for each Region: Delphic Expanse mission you command.',
+      ownModel(
+        'Trellium-D',
+        undefined,
+        perMission(-1, inRegion('delphic expanse'), (n) => `you command ${plural(n, 'Delphic Expanse mission', 'Delphic Expanse missions')}`)
+      )
+    ),
   ]),
 ];

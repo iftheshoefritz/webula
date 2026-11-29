@@ -6,6 +6,10 @@ import { commanded, hasIcon, hasWord, isPersonnel, isShip } from '../modifiers/w
 import { commandsKeywordCard, ships } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, WHILE } from './modifierAbilities';
+import { MINUS } from '../costModels/titles/common';
+import { costAction, costRule } from './costAbilities';
+import { ifChosen } from '../costModels/titles/opponentCost';
+import { onLimit, withRows } from '../costModels/rows';
 
 // A [TN] ship on a ship row, and a [TN] personnel the player commands (Dark Dissension).
 const tnShip = ({ view, target }: AmountContext) => hasIcon(target, 'tn') && isShip(target) && ships(view).some((s) => s.id === target.id);
@@ -41,6 +45,23 @@ export const SOA: CardDefinition[] = [
       'While you command a Maneuver event, this ship is attributes +1.',
       { while: MANEUVER_EVENT },
       rowAt('self', 'self', shipAttributes(1), { condition: MANEUVER_EVENT })
+    ),
+  ]),
+  defineCard('Code of the Ushaan', [
+    // "Plays in your core. Each player cannot spend more than seven counters during their Play and Draw Cards
+    // segments." While it is in the core, the turn's limit is never above 7, whatever the grants and raises.
+    costRule(
+      'Each player cannot spend more than seven counters during their Play and Draw Cards segments.',
+      withRows({ title: 'Code of the Ushaan', family: 'limit' }, onLimit('core', { cap: () => ({ amount: 7, reason: 'in your core' }) }))
+    ),
+  ]),
+  defineCard('Change of Venue', [
+    costAction(
+      'When you play this event, if you have a lower score than each of your opponents, it is cost -4.',
+      {
+        family: 'ownCost',
+        playCost: ifChosen(4, 'Your score is lower', `${MINUS}4 if your score is lower than the opponent’s`),
+      }
     ),
   ]),
 ];

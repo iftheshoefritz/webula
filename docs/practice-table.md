@@ -90,7 +90,11 @@ One reader counts the uses of an ability this turn from the effective log (`src/
 so the next turn and an undo give a use back. The registries:
 
 - Cost models (`src/lib/costModels/`): what a play costs, what grants counters, and the choices and
-  uses a play offers. Mission spends are in `missionSpends.ts`.
+  uses a play offers. Each model is the cost ability of its card's definition (`costAction`, `costRule`
+  in `src/lib/cards/costAbilities.ts`, #2001), built with the helpers of its family in
+  `costModels/titles/`. The registry asks the models in the order of the definitions, but for the
+  titles of `ORDERED` in `registry.ts`, whose order the readers of the core costs, the uses and the
+  limit show. Mission spends are in `missionSpends.ts`.
 - Play models (`src/lib/playModels/`): the effect of "When you play this …" on a personnel or ship.
 - Resolve models (`src/lib/resolveModels/`): the steps of an event that resolves when played.
 - Effect steps (`src/lib/effectSteps.ts`): the steps that play, resolve, order and trigger models

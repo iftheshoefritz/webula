@@ -10,6 +10,14 @@ import { triggerRow } from '../triggers/model';
 import { COST_4_OR_MORE } from '../triggers/titles/turnStart';
 import { triggered } from './actionAbilities';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
+import { MINUS } from '../costModels/titles/common';
+import { cardTitleOf } from '../cardTitle';
+import { commandedPersonnel } from '../costModels/titles/commanded';
+import { commands, core, personnel } from '../tableView';
+import { costAction, costRule } from './costAbilities';
+import { firstNonTngPersonnel, isNonTngPersonnel } from '../costModels/titles/standingRule';
+import { forEachChosen } from '../costModels/titles/opponentCost';
+import { inCore, onLimit, own, ownWhen, withRows } from '../costModels/rows';
 
 export const IMD: CardDefinition[] = [
   defineCard('Brennan Scott', [
@@ -65,6 +73,10 @@ export const IMD: CardDefinition[] = [
   ]),
   defineCard("T'Pol Not a Slave", [
     modifier('While you have no cards in hand, this personnel is attributes +1.', WHILE, rowAt('self', 'self', attributes(when(({ view }) => view.hand.length === 0, 1)))),
+    costAction(
+      'When you play this personnel, if you command an Officer personnel, this personnel is cost -1.',
+      withRows({ title: "T'Pol Not a Slave", label: "T'Pol", family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'officer' }), 'an Officer personnel'), 1))
+    ),
   ]),
   defineCard('I.S.S. Enterprise Terran Flagship', [
     // Range only.
@@ -87,8 +99,43 @@ export const IMD: CardDefinition[] = [
       )
     ),
   ]),
-  defineCard('Unimatrix Zero', [mustCommand('event', 3, '[Bor]')]),
-  defineCard('Defiant Mirror Warship', [mustCommand('ship', 3, '[AU]')]),
+  defineCard('Unimatrix Zero', [
+    mustCommand('event', 3, '[Bor]'),
+    // "When you play this event, for each unique Borg personnel you command, this event is cost -1. Plays in
+    // your core. You may spend an additional counter each turn." −1 per unique Borg commanded, each name once,
+    // and +1 to the limit while a copy is in the core. The play requirement and the [AU] stay by hand.
+    costAction(
+      'When you play this event, for each unique Borg personnel you command, this event is cost -1.',
+      withRows(
+        { title: 'Unimatrix Zero', family: 'limit' },
+        own(({ play, source }) => {
+          // Each unique Borg personnel you command, each name once.
+          const borg = personnel(source, { unstopped: true, species: 'borg', where: (p) => !!p.unique });
+          const n = new Set(borg.map((p) => cardTitleOf(p.name))).size;
+          return n > 0 ? { cost: play.printed - n, reason: `you command ${n} unique Borg` } : null;
+        }),
+        onLimit('core', { grant: () => ({ amount: 1, reason: 'in your core' }) })
+      )
+    ),
+  ]),
+  defineCard('Defiant Mirror Warship', [
+    mustCommand('ship', 3, '[AU]'),
+    // "When you play this ship, you may discard any number of cards from hand. This ship is cost -1 for each
+    // card discarded this way." The requirement of three [AU] personnel is no cost.
+    costRule(
+      'This ship is cost -1 for each card discarded this way.',
+      {
+        label: 'Defiant',
+        family: 'ownCost',
+        playCost: (play, facts) => {
+          const max = facts.hand.filter((c) => c.id !== play.id).length;
+          return max > 0
+            ? { cost: play.printed, reason: `you may discard cards from hand, ${MINUS}1 each`, choice: { label: 'Cards discarded from hand', step: 1, max } }
+            : null;
+        },
+      }
+    ),
+  ]),
   defineCard("I.S.S. Avenger Admiral's Ship", [mustCommand('ship', 3, '[AU]')]),
   defineCard('Watch Dog', [mustCommand('event', 3, '[AU][SF]')]),
   // "Order - Name a dilemma. While this personnel is facing that dilemma, he cannot be killed or stopped. This effect
@@ -115,6 +162,11 @@ export const IMD: CardDefinition[] = [
         { may: true }
       )
     ),
+    // "When you play this personnel, if you command a unique personnel, she is cost -1."
+    costAction(
+      'When you play this personnel, if you command a unique personnel, he is cost -1.',
+      withRows({ title: 'Six of Ten Invalidation Drone', label: 'Six of Ten', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ where: (p) => p.unique === true }), 'a unique personnel'), 1))
+    ),
   ]),
   defineCard("Keiko O'Brien Botanist", [
     // "… You may reveal a card that has a cost of 4 or more and take it into your hand. …"
@@ -139,5 +191,107 @@ export const IMD: CardDefinition[] = [
       cost: { kind: 'discardFromHand', count: 1, test: [{ titles: ['the doctor', 'revised doctor'] }], text: 'a card titled {The Doctor} or Revised Doctor' },
       steps: [download(1, 'an interrupt', [{ types: ['interrupt'] }]), shuffle()],
     }),
+  ]),
+  defineCard('Elim Garak Crafty Underling', [
+    costAction(
+      'When you play this personnel, if you command a Treachery personnel, he is cost -1.',
+      withRows({ title: 'Elim Garak Crafty Underling', label: 'Elim Garak', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'treachery' }), 'a Treachery personnel'), 1))
+    ),
+  ]),
+  defineCard('Lwaxana Troi Extravagant Ambassador', [
+    costAction(
+      'When you play this personnel, if you command three [Fed] personnel, she is cost -5.',
+      withRows({ title: 'Lwaxana Troi Extravagant Ambassador', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ affiliation: 'federation' }), '[Fed] personnel', { min: 3 }), 5))
+    ),
+  ]),
+  defineCard('Weyoun "Defective" Clone', [
+    costAction(
+      'When you play this personnel, if you command a Law personnel, he is cost -1.',
+      withRows({ title: 'Weyoun "Defective" Clone', label: 'Weyoun', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'law' }), 'a Law personnel'), 1))
+    ),
+  ]),
+  defineCard('Beverly Crusher Battleship Doctor', [
+    costAction(
+      'When you play this personnel, if you command an [AU][TNG] Officer personnel, she is cost -1.',
+      withRows({ title: 'Beverly Crusher Battleship Doctor', label: 'Beverly Crusher', family: 'ownCost' }, ownWhen(
+        commands(commandedPersonnel({ skill: 'officer', where: (p) => p.icons.includes('[au]') && p.icons.includes('[tng]') }), 'an [AU][TNG] Officer personnel'),
+        1
+      ))
+    ),
+  ]),
+  defineCard("Rekar Tool of the Tal'Shiar", [
+    costAction(
+      'When you play this personnel, if you command an Intelligence personnel, he is cost -1.',
+      withRows({ title: "Rekar Tool of the Tal'Shiar", label: 'Rekar', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'intelligence' }), 'an Intelligence personnel'), 1))
+    ),
+  ]),
+  defineCard('Bareil Antos Petty Thief', [
+    // "When you play this personnel, if you command an Anthropology personnel, he is cost -2." (#1749)
+    costAction(
+      'When you play this personnel, if you command an Anthropology personnel, he is cost -2.',
+      withRows({ title: 'Bareil Antos Petty Thief', label: 'Bareil Antos', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'anthropology' }), 'an Anthropology personnel'), 2))
+    ),
+  ]),
+  defineCard('Deyos Ruthless Administrator', [
+    costAction(
+      'When you play this personnel, if you command a Vorta, this personnel is cost -1.',
+      withRows({ title: 'Deyos Ruthless Administrator', label: 'Deyos', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ species: 'vorta' }), 'a Vorta'), 1))
+    ),
+  ]),
+  defineCard('Gint The First Grand Nagus', [
+    // "When you play this personnel, if you command an Acquisition personnel, he is cost -3. While you command
+    // four cards that have a cost of four or more, you may spend an additional counter each turn." The grant
+    // (#1768) is read from the table as it stands, while Gint is unstopped and commanded, he counting himself.
+    costAction(
+      'When you play this personnel, if you command an Acquisition personnel, he is cost -3.',
+      withRows(
+        { title: 'Gint The First Grand Nagus', label: 'Gint', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ skill: 'acquisition' }), 'an Acquisition personnel'), 3),
+        onLimit('unstopped', {
+          grant: ({ facts }) => {
+            const n = (facts.commandedCosts ?? []).filter((cost) => cost >= 4).length;
+            return n >= 4 ? { amount: 1, reason: `you command ${n} cards of cost 4 or more` } : null;
+          },
+        })
+      )
+    ),
+  ]),
+  defineCard('Grilka Glorious Lady', [
+    costAction(
+      'When you play this personnel, if you command an Honor personnel, she is cost -1.',
+      withRows({ title: 'Grilka Glorious Lady', label: 'Grilka', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'honor' }), 'an Honor personnel'), 1))
+    ),
+  ]),
+  defineCard('Julian Bashir Rebel Captain', [
+    // "When you play this personnel, choose an opponent. For each headquarters mission he or she commands,
+    // this personnel is cost -3."
+    costRule(
+      'For each headquarters mission he or she commands, this personnel is cost -3.',
+      {
+        label: 'Julian Bashir',
+        family: 'ownCost',
+        playCost: forEachChosen(3, 5, 'Headquarters of the opponent', `${MINUS}3 for each headquarters mission the opponent commands`),
+      }
+    ),
+  ]),
+  defineCard('Energize', [
+    // "Plays in your core. At the start of each of your turns, place the top card of your deck on this event.
+    // The first non-[TNG] personnel you play each turn is cost -2 for each card on this event." The first such
+    // personnel takes the discount of the cards on Energize as they stand, none when it has none.
+    costRule(
+      'The first non-[TNG] personnel you play each turn is cost -2 for each card on this event.',
+      withRows(
+        { title: 'Energize', family: 'standingRule' },
+        inCore(({ play, source }) => {
+          const placed = core(source, { title: 'Energize' }).reduce((sum, c) => sum + c.placed, 0);
+          return placed > 0 && isNonTngPersonnel(play) && firstNonTngPersonnel.holds(source)
+            ? {
+                cost: play.printed - 2 * placed,
+                reason: `${firstNonTngPersonnel.text(source)}, ${placed} ${placed === 1 ? 'card' : 'cards'} on it`,
+              }
+            : null;
+        })
+      )
+    ),
   ]),
 ];

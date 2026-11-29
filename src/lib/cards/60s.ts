@@ -14,6 +14,8 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { resolvedAs, whenPlayed } from './effectAbilities';
+import { costRule } from './costAbilities';
+import { onLimit, withRows } from '../costModels/rows';
 
 export const SET_60S: CardDefinition[] = [
   defineCard('Soliton Wave', [
@@ -168,5 +170,16 @@ export const SET_60S: CardDefinition[] = [
     // personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in
     // your discard pile. Destroy this event." (#1826) The condition of play is not checked.
     resolvedAs('To play this event, you must command three [SF] personnel or three [Xin] personnel. Replace one of your personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in your discard pile. Destroy this event.', [{ kind: 'exchange', replacedTo: 'discard' }]),
+  ]),
+  defineCard('Blue Skies', [
+    // Blue Skies (#1826): "To play this event, you must command three [Rom] Dissidents or three [TNG] Dissidents.
+    // Plays in your core. You cannot spend more than seven counters during your turn. At the end of an opponent's
+    // Play and Draw Cards segment, if they spent eight or more counters, score 5 points." The counters count in
+    // play and draw only, so "during your turn" caps the same limit as Code of the Ushaan. The condition of play
+    // is not checked, and the points wait for the opponent's counters (#1758).
+    costRule(
+      'You cannot spend more than seven counters during your turn.',
+      withRows({ title: 'Blue Skies', family: 'limit' }, onLimit('core', { cap: () => ({ amount: 7, reason: 'in your core' }) }))
+    ),
   ]),
 ];

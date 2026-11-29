@@ -4,6 +4,11 @@ import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
+import { MINUS } from '../costModels/titles/common';
+import { aboardKlingonOutsideAlpha, isVoyager, shipOf } from '../costModels/titles/ownCostPlace';
+import { costAction, costRule } from './costAbilities';
+import { forEachChosen } from '../costModels/titles/opponentCost';
+import { own, withRows } from '../costModels/rows';
 
 export const Ctkr: CardDefinition[] = [
   defineCard('Ocampa System Salvage Debris', [
@@ -18,6 +23,57 @@ export const Ctkr: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download {Adapt}, {Ascertain}, {Neural Transceiver}, or {Reconfigure}.',
       playDownload('Adapt, Ascertain, Neural Transceiver, or Reconfigure', titled('Adapt', 'Ascertain', 'Neural Transceiver', 'Reconfigure'))
+    ),
+  ]),
+  defineCard('Tricia Jenkins Relaxed Pilot', [
+    // "When you play this personnel, you may spend an additional 5 counters this turn." A "may": the
+    // printed cost, and the choice of +5 to this turn's limit. The opponent's points are not on this table.
+    costAction(
+      'When you play this personnel, you may spend an additional 5 counters this turn.',
+      {
+        label: 'Tricia Jenkins',
+        family: 'limit',
+        playCost: (play) => ({
+          cost: play.printed,
+          reason: 'you may spend 5 more counters this turn',
+          choice: { label: 'Raise the limit: +5', limit: 5 },
+        }),
+      }
+    ),
+  ]),
+  defineCard('Rollins Trusted Subordinate', [
+    // "When you play this personnel, your opponent may draw up to three cards. This personnel is cost -1
+    // for each card drawn this way."
+    costRule(
+      'This personnel is cost -1 for each card drawn this way.',
+      {
+        label: 'Rollins',
+        family: 'ownCost',
+        playCost: forEachChosen(1, 3, 'Cards the opponent drew', `${MINUS}1 for each card the opponent draws, up to three`),
+      }
+    ),
+  ]),
+  defineCard("M'tokra", [
+    costAction(
+      'You may play this personnel aboard your [Kli] ship at a non-[AQ] mission at cost -1.',
+      withRows({ title: "M'tokra", family: 'ownCost' }, own(aboardKlingonOutsideAlpha))
+    ),
+  ]),
+  defineCard('William T. Riker Surprised Witness', [
+    // "You may play this personnel aboard your {U.S.S. Voyager} at cost -2 to choose an opponent; they may
+    // download a Q card." The opponent is not on the table: the printed cost, and the choice aboard Voyager.
+    costRule(
+      'Voyager} at cost -2 to choose an opponent; they may download a Q card.',
+      {
+        label: 'William T. Riker',
+        family: 'ownCost',
+        playCost: (play, facts) => {
+          const ship = shipOf(play, facts);
+          return ship && isVoyager(ship)
+            ? { cost: play.printed, reason: 'aboard U.S.S. Voyager', choice: { label: `Choose an opponent: ${MINUS}2`, cost: play.printed - 2 } }
+            : null;
+        },
+      }
     ),
   ]),
 ];

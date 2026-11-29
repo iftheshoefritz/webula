@@ -4,6 +4,9 @@ import { rowAt, shipAttributes } from '../modifiers/builders';
 import { crewPersonnel, hasKeyword } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier } from './modifierAbilities';
+import { commandedPersonnel, minusPerCommanded } from '../costModels/titles/commanded';
+import { costAction } from './costAbilities';
+import { withRows } from '../costModels/rows';
 
 export const DM: CardDefinition[] = [
   defineCard('Vedek Assembly Transport', [
@@ -12,6 +15,12 @@ export const DM: CardDefinition[] = [
       'This ship is attributes +1 for each of these keywords you have aboard: Kai, Prylar and Vedek.',
       ALWAYS,
       rowAt('self', 'self', shipAttributes(({ source }) => ['kai', 'prylar', 'vedek'].filter((word) => crewPersonnel(source).some((p) => hasKeyword(p, word))).length))
+    ),
+  ]),
+  defineCard('Jadzia Dax Elder', [
+    costAction(
+      'When you play this personnel, for each Vedek you command, she is cost -1.',
+      withRows({ title: 'Jadzia Dax Elder', label: 'Jadzia Dax', family: 'ownCost' }, minusPerCommanded(commandedPersonnel({ keyword: 'vedek' }), 'Vedek'))
     ),
   ]),
 ];

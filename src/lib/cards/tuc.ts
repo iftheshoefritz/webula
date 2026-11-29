@@ -3,6 +3,11 @@
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
+import { cardTitleOf } from '../cardTitle';
+import { costAction, costRule } from './costAbilities';
+import { discardEquipmentOrEventCost } from '../costModels/titles/ownCost';
+import { mayCostModel } from '../costModels/titles/mayCost';
+import { withAbility } from '../costModels/titles/counterLimit';
 
 export const TUC: CardDefinition[] = [
   defineCard('Debate Over Dinner', [
@@ -22,6 +27,38 @@ export const TUC: CardDefinition[] = [
       "When you complete this mission, place up to 12 total cost of your personnel involved beneath their owners' decks.",
       COMPLETED,
       { trigger: 'onComplete', completion: { kind: 'toDeckBottom', cap: 12 } }
+    ),
+  ]),
+  defineCard('Gaila Arms Dealer', [
+    // "At the start of each of your turns, you may take an equipment from beneath your {Ferenginar} and place it
+    // in your discard pile to spend 4 additional counters this turn." A choice of the turn while Gaila is
+    // commanded and Ferenginar is one of the missions. The table puts no equipment beneath a mission, so the
+    // equipment is the player's word.
+    costRule(
+      'you may take an equipment from beneath your {Ferenginar} and place it in your discard pile to spend 4 additional counters this turn.',
+      {
+        label: 'Gaila',
+        family: 'limit',
+        turnChoices: (facts) =>
+          withAbility('gaila arms dealer', facts) &&
+          (facts.missions ?? []).some((m) => cardTitleOf(m.name) === 'Ferenginar Financial Hub')
+            ? [{ label: 'Equipment from Ferenginar: +4', limit: 4 }]
+            : [],
+      }
+    ),
+  ]),
+  defineCard('Kes Experienced Ocampa', [
+    // "When you play this personnel, you may discard an equipment or event card from hand to make this
+    // personnel cost -2." As Goran.
+    costAction(
+      'When you play this personnel, you may discard an equipment or event from hand to make this personnel cost -2.',
+      { label: 'Kes', family: 'ownCost', playCost: discardEquipmentOrEventCost }
+    ),
+  ]),
+  defineCard('Laurence T. Stone Portmaster', [
+    costAction(
+      "You may play this personnel at cost +3 to place up to three of your [TOS] personnel who have a cost of 1 or less on the bottom of their owner's decks.",
+      mayCostModel(3, 'Place three personnel')
     ),
   ]),
 ];

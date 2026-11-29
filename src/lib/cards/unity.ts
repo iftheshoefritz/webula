@@ -5,10 +5,23 @@ import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
+import { MINUS } from '../costModels/titles/common';
+import { byPersonnel, withRows } from '../costModels/rows';
+import { commandedPersonnel, minusPerCommanded } from '../costModels/titles/commanded';
+import { costAction, costRule } from './costAbilities';
+import { events, missionAt } from '../tableView';
+import { forEachChosen } from '../costModels/titles/opponentCost';
+import { idsAtDestination } from '../costModels/titles/tableUse';
+import { keywordEventRule } from '../costModels/titles/missionRule';
+import { mayCostModel } from '../costModels/titles/mayCost';
 
 export const Unity: CardDefinition[] = [
   defineCard('Riese System Resolve Trade Dispute', [
     keywordEvent('Riese System', 'When you play a Commodity event, if this mission is complete, that event is cost -1.'),
+    costAction(
+      'When you play a Commodity event, if this mission is complete, that event is cost -1.',
+      keywordEventRule('Riese System Resolve Trade Dispute', 'Riese System', 'commodity')
+    ),
   ]),
   defineCard('Olarra Chariot of Light', [
     {
@@ -31,6 +44,59 @@ export const Unity: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download {Tongo: Confront}.',
       playDownload('Tongo: Confront', titled('Tongo: Confront'))
+    ),
+  ]),
+  defineCard("Subek'somac Alpha Attack Ship", [
+    costAction(
+      "When you play this ship, for each Alpha Jem'Hadar you command, this ship is cost -1.",
+      withRows({ title: "Subek'somac Alpha Attack Ship", label: "Subek'somac", family: 'ownCost' }, minusPerCommanded(commandedPersonnel({ keyword: 'alpha', species: "jem'hadar" }), "Alpha Jem'Hadar"))
+    ),
+  ]),
+  defineCard('Uhura Experienced Technician', [
+    costAction(
+      'You may play this personnel at cost -2 to ignore her next ability.',
+      mayCostModel(-2, 'Ignore her next ability')
+    ),
+  ]),
+  defineCard('Tacking Into the Wind', [
+    costRule(
+      'This event is cost -2 for each completed mission the opponent on your left commands.',
+      {
+        family: 'ownCost',
+        playCost: forEachChosen(2, 5, 'Completed missions of the opponent', `${MINUS}2 for each completed mission the opponent commands`),
+      }
+    ),
+  ]),
+  defineCard('Anthwara Leader of the Tribal Council', [
+    // "When you are about to play an event on a mission, if you command {For the Cause}, you may play that
+    // event at cost -1 (or cost -2 if it is being played on a Region: Demilitarized Zone mission)." An event
+    // placed on a mission card, while For the Cause is among the events the player commands.
+    costAction(
+      'When you are about to play an event on a mission, if you command {For the Cause}, you may play that event at cost -1 (or cost -2 if it is being played on a Region: Demilitarized Zone mission).',
+      withRows(
+        { title: 'Anthwara Leader of the Tribal Council', label: 'Anthwara', family: 'personnelRule' },
+        byPersonnel(({ play, source }) => {
+          if (play.type !== 'event' || play.onMissionIndex === undefined) return null;
+          if (events(source, { where: (e) => e.title === 'For the Cause' }).length === 0) return null;
+          const dmz = (missionAt(source, play.onMissionIndex)?.regions ?? []).includes('demilitarized zone');
+          return dmz
+            ? { cost: play.printed - 2, reason: 'event on a Demilitarized Zone mission, you command For the Cause' }
+            : { cost: play.printed - 1, reason: 'event on a mission, you command For the Cause' };
+        })
+      )
+    ),
+  ]),
+  defineCard('Guinan Battleship Bartender', [
+    costAction(
+      'When you play an [AU][TNG] card at this mission, you may stop this personnel to make that card cost -2.',
+      {
+        label: 'Guinan',
+        family: 'standingRule',
+        usesForPlay: (play, facts) =>
+          (play.icons ?? []).includes('[au]') && (play.icons ?? []).includes('[tng]')
+            ? idsAtDestination('Guinan Battleship Bartender', play, facts).map((id) => ({ id, amount: 2, effect: 'stop' as const }))
+            : [],
+      }
     ),
   ]),
 ];

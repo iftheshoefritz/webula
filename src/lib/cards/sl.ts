@@ -6,6 +6,8 @@ import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
+import { costAction } from './costAbilities';
+import { mayCostModel } from '../costModels/titles/mayCost';
 
 export const SL: CardDefinition[] = [
   defineCard('Sonak Recommended Science Officer', [
@@ -25,6 +27,12 @@ export const SL: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download {Gagh Tek Or}.',
       playDownload('Gagh Tek Or', titled('Gagh Tek Or'))
+    ),
+  ]),
+  defineCard('Spock Flirting with Danger', [
+    costAction(
+      "You may play this personnel at cost +1 to reveal a player's hand and choose a non-ship card to be shuffled into its owner's deck.",
+      mayCostModel(1, 'Reveal a hand')
     ),
   ]),
 ];
