@@ -16,6 +16,7 @@ import { skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { missions } from '../../../lib/tableView';
 import { abilityUsable, type LogEntry } from './gameLog';
+import { costPayable } from './orders';
 import { facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 
@@ -82,6 +83,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: LogEntry[] }
   const open = (source: CardInstance, a: AttemptAbility) =>
     (windowOf(a) === 'attempting' || facing) &&
     missionPasses(a) &&
+    (!a.cost || costPayable(table, a.cost)) &&
     abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit);
   const personnel = group.cards.filter((c) => !c.stopped && !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
   const offers: AttemptAbilityOffer[] = [];
