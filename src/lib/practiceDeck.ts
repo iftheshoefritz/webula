@@ -361,7 +361,6 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tArrest Order
 1\tTorture
 1\tTwo of Nine Transtator Drone
-
 1\tGeordi La Forge Battleship Engineer
 1\tBrunt FCA Liquidator`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
