@@ -8,7 +8,7 @@ import { arrayMove } from '@dnd-kit/sortable';
 import { shuffleArray } from '../deckBuilderUtils';
 import { botPileHasTrigger, type BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
-import type { PileAction, PileSteps } from '../../../lib/dilemmaBot/pile/resolve';
+import type { PileAction, PileSteps, PreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
 import { moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
 import type { RuleWarning } from './playRules';
@@ -336,6 +336,10 @@ export interface RevealSnapshot {
   // kind and card ids, and for a check who met it). A re-play keeps them and reads the table only for the
   // actions after them (`pileResolveOf`'s `applied`). Absent: nothing applied, as in a save from before #2059.
   applied?: PileAction[];
+  // The actions of its Resolve that a "prevent" response prevented before they applied (#2076), next to `applied`: the
+  // re-play leaves their personnel untouched (`pileResolveOf`'s `prevented`), and the rest of the dilemma goes on. The
+  // use of the response writes it; an undo takes it back with the table. Absent: none prevented.
+  preventedActions?: PreventedAction[];
 }
 
 // The effects of a dilemma on the attempting cards (#1587), each one or two table actions:
@@ -1084,7 +1088,7 @@ function standingRevealOf(table: TableState): GameEventOf<'dilemmaRevealed'> | n
 // Let's Try That Again and Dessert Disaster interrupt the roll, so they are offered before the dilemma's first action
 // only (#2070): once a Resolve applied an action, the roll stands, and the reducer cases refuse them too.
 function revealTriggerSourceOf(table: TableState, title: string): CardInstance | undefined {
-  if (table.attempt?.revealSnapshot?.applied?.length) return undefined;
+  if (table.attempt?.revealSnapshot?.applied?.length || table.attempt?.revealSnapshot?.preventedActions?.length) return undefined;
   const event = standingRevealOf(table);
   const row = triggerRowsOf(title)[0];
   if (!event || !row || row.event.kind !== 'dilemmaRevealed') return undefined;

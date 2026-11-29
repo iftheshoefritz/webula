@@ -340,6 +340,24 @@ faced dilemma's `dilemmaId`, which the limit counts by. The next dilemma starts 
 action keeps only its own text's limit. With no such row on the table, a press and its log are as
 before.
 
+The pending action of a dilemma is the next action of its list after the progress (#2076,
+`pendingDilemmaActionOf`), derived and never stored. It gives an `aboutTo` event at step
+`'dilemma.action'` (`aboutToEventOf`), a kind of its own, so no `stopped` or `killed` subscriber
+hears an action that has not happened. Its rows are the "When … is about to be …" ones, and their
+offers (`aboutToTriggersOf`) stand at the dilemma's entry in progress, or at the flip that revealed
+it before its first action, with the action's index (`TriggerTarget.action`). They go through the
+response window, so a prevent comes first: "In the case of dilemmas, "prevent" response actions can
+be taken before or after any action of the dilemma" (Glossary › actions › Response actions, p. 15).
+A press also stops before an answered action, and the preview then names it, "Next: stops Data";
+when the answered action is the first of the press, a press applies it and so declines the response.
+Using a prevent pays its cost, which nothing refunds, and records the action in
+`RevealSnapshot.preventedActions`. The re-play leaves its personnel untouched
+(`PlayContext.prevented`): the verb records the action with no personnel, so the list keeps its
+place, and returns false, the effect not performed completely. The rest of the dilemma goes on.
+After a used prevent the action opens no other response. Between actions the use nests in the
+dilemma's entry, as a "While" use does; before the first action it keeps its own entry. A pending
+action that waits for the player's choice is not derived yet.
+
 When a dilemma has the player choose personnel, the player's selection in the attempting row is the
 choice, and the bot's own pick never shows. A dilemma that changes how the personnel are read for
 the rest of the attempt keeps the change on the attempt, and each reveal snapshot keeps the changes

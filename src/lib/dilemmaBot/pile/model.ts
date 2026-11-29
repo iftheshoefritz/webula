@@ -285,7 +285,8 @@ export type PersonnelOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | '
  * what fired it, such as Chula: The Game before a Chula dilemma, or Overwhelmed.
  */
 export type PlayEffect = { title: string; why?: string } & (
-  | { op: PersonnelOp; ks: number[] }
+  /** `prevented` (#2076): the personnel a prevent left untouched, out of `ks`, with `PlayContext.prevented`. */
+  | { op: PersonnelOp; ks: number[]; prevented?: number[] }
   /** Every personnel aboard, stopped ones too, and the count of `PileResult` it filled. */
   | { op: 'loseShip'; ks: number[]; count: 'shipLost' | 'moved' }
   | { op: 'returnsToPile' }
@@ -342,6 +343,13 @@ export interface PlayContext {
    * The search and the label never set it.
    */
   checks?: (ks: number[]) => boolean[] | undefined;
+  /**
+   * Whether a response prevented the `op` of the personnel `k` in the first dilemma's own play (#2076), as the Resolve's
+   * progress records it (`RevealSnapshot.preventedActions`). The verb then leaves that personnel untouched, records the
+   * action with the rest of its personnel, and returns false: the effect was not performed completely, which an "if you
+   * cannot" branch reads. A fork never takes it. The search and the label never set it.
+   */
+  prevented?: (op: PersonnelOp, k: number) => boolean;
   /**
    * Reports the modifiers once the first dilemma of the stack is faced (#1597), before the next one: what
    * a Resolve keeps on the table. A fork never reports. The search and the label never set it.

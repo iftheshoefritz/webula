@@ -6,7 +6,8 @@ import { cardTitleOf } from '../../../lib/cardTitle';
 import { missions, type TableView, type ViewCard } from '../../../lib/tableView';
 import { eventMissionIndex, eventSubjects, onRevealedCard, responseOfRow, triggerRowsAt, triggerRowsAtStep, triggerRowsOf } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
-import { facingDilemmaEventOf, gameEventsOf } from './gameEvents';
+import { preventionOf } from './dilemmaPrevention';
+import { aboutToEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
 import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
@@ -121,13 +122,16 @@ function delayedOffered(log: LogEntry[], index: number, id: string, ability: num
 
 // The rows that `event` opens, by its step (#2005): a `turnStarted` also offers the delayed rows of an old save's turn
 // (#1946), which wait for the end of the turn. A moment of a faced dilemma (#2075) opens the "When … facing a dilemma"
-// rows of both steps a clause may read: 3.g, "about to face", and 3.i, an action of the dilemma.
+// rows of both steps a clause may read: 3.g, "about to face", and 3.i, an action of the dilemma. A pending action of a
+// dilemma (#2076) opens the "about to" rows of 3.i.
 const rowsAt = (event: GameEvent): readonly TriggerRow[] =>
   event.kind === 'turnStarted'
     ? [...triggerRowsAt(event), ...triggerRowsAtStep('turn.end', 'turnEnding').filter((r) => r.afterAbility !== undefined)]
     : event.kind === 'facingDilemma'
       ? [...new Set([...triggerRowsAtStep('dilemma.action', 'facingDilemma'), ...triggerRowsAtStep('dilemma.aboutToFace', 'facingDilemma')])]
-      : triggerRowsAt(event);
+      : event.kind === 'aboutTo'
+        ? triggerRowsAtStep('dilemma.action', 'aboutTo')
+        : triggerRowsAt(event);
 
 // The offers of the event `event`, the `k`th of the entry `at`, less those `records` took or skipped: each row it opens
 // whose source card stands in its place, whose limit allows another use, and whose filter and condition hold. A
@@ -142,6 +146,7 @@ function eventOffers(
   k: number,
   records: (TriggerTarget | undefined)[],
   viewOf: () => TableView,
+  action?: number,
 ): TriggerOffer[] {
   const offers: TriggerOffer[] = [];
   const faced = event.kind === 'facingDilemma' ? event.dilemma.id : undefined;
@@ -151,7 +156,7 @@ function eventOffers(
     const rowIndex = triggerRowsOf(row.title).indexOf(row);
     for (const { instance, slot } of sourcesOf(row, event, table)) {
       const source = instance ? instance.id : 'botDeck';
-      const target: TriggerTarget = { entry: at, source, row: rowIndex, event: k };
+      const target: TriggerTarget = { entry: at, source, row: rowIndex, event: k, ...(action !== undefined ? { action } : {}) };
       if (records.some((r) => r && sameTarget(r, target))) continue;
       const key = { kind: 'trigger' as const, id: source, index: rowIndex };
       if (!abilityUsable(log, table.turn, key, row.limit, faced)) continue;
@@ -204,7 +209,7 @@ export function endOfTurnTriggerSetUp(state: { table: TableState; log: LogEntry[
 
 /** Whether two offers' addresses are the same offer. */
 export const sameTriggerTarget = (a: TriggerTarget, b: TriggerTarget): boolean =>
-  a.entry === b.entry && a.source === b.source && a.row === b.row && a.event === b.event;
+  a.entry === b.entry && a.source === b.source && a.row === b.row && a.event === b.event && a.action === b.action;
 const sameTarget = sameTriggerTarget;
 
 /**
@@ -247,7 +252,30 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
   };
   if (discard >= 0 && discard !== index) offersAt(discard, 'turnEnding');
   if (index >= 0) offersAt(index);
+  offers.push(...aboutToTriggersOf(state));
   return offers;
+}
+
+/**
+ * The "When … is about to be …" offers of the pending action of the revealed dilemma (#2076), `aboutToEventOf`: the
+ * rows opened at step `'dilemma.action'` for an `aboutTo` event. An offer has no log entry of its own to stand at, so
+ * its address is the dilemma's entry in progress, or the flip that revealed the dilemma before its first action, with
+ * the action's index in the dilemma's list (`TriggerTarget.action`). `pendingTriggersOf` lists them after the others,
+ * and the response window puts a prevent first. The stepped Resolve's stop predicate (`botResolveStepOf`) reads them
+ * on the table each action of the press leaves, with the log of before the press. Empty with no such row, which reads
+ * no Resolve at all.
+ */
+export function aboutToTriggersOf(state: { table: TableState; log: LogEntry[] }): TriggerOffer[] {
+  if (!triggerRowsAtStep('dilemma.action', 'aboutTo').length) return [];
+  const { table } = state;
+  const log = effectiveLog(state.log);
+  const event = aboutToEventOf(table, preventionOf(table, log));
+  if (!event || event.kind !== 'aboutTo') return [];
+  const progress = log.findLastIndex((e) => e.kind === 'dilemmaResolved' && !!e.progress && e.dilemmaId === event.dilemma.id);
+  const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');
+  if (at < 0) return [];
+  let view: TableView | null = null;
+  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)), event.action);
 }
 
 /**

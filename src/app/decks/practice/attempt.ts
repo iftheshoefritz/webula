@@ -12,6 +12,7 @@ import {
   MoveTarget,
   ResolveChange,
   ResolveNote,
+  resolvableSnapshot,
   RevealSnapshot,
   TableAction,
   TableState,
@@ -245,6 +246,7 @@ function botResolveWithActionsOf(
     selected: selected.filter((id) => rowPersonnel.has(id)),
     ...(snapshot.picks ? { revealPicks: snapshot.picks } : {}),
     ...(snapshot.applied?.length ? { applied: snapshot.applied } : {}),
+    ...(snapshot.preventedActions?.length ? { prevented: snapshot.preventedActions } : {}),
   });
   if (!resolve.resolvable) return { resolve };
   const notes = resolveNotesOf(table, resolve.done, resolve.byTable);
@@ -334,11 +336,20 @@ export interface BotResolveSplit {
   preview: string;
 }
 
+//
+// A pending action (#2076) is the next action of the list after the snapshot's progress (`pendingDilemmaActionOf`).
+// `pendingAnswered` says whether an "about to" response stands for the pending action of a table, and the press also
+// stops before such an action: "In the case of dilemmas, "prevent" response actions can be taken before or after any
+// action of the dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15). When it holds on `table` itself,
+// the first action of the press is the answered one: the press then stops now, its preview names that action ("Next:
+// stops Data"), and pressing applies it, so a press declines the response. With no such response, the split is the
+// same as before.
 export function botResolveSplitOf(
   table: TableState,
   selected: ReadonlyArray<string>,
   prevented: string | null,
   offeredAt: (table: TableState) => boolean,
+  pendingAnswered: (table: TableState) => boolean = () => false,
 ): BotResolveSplit | null {
   const whole = botResolvePressOf(table, selected, prevented);
   const resolve = botResolveOf(table, undefined, selected, prevented);
@@ -380,9 +391,10 @@ export function botResolveSplitOf(
   let stop = -1;
   for (let i = 0; i < rest.length - 1 && stop === -1; i++) {
     at = tableReducer(at, partOf(at, [rest[i]], fresh && i === 0, false));
-    if (offeredAt(at)) stop = i;
+    if (offeredAt(at) || pendingAnswered(at)) stop = i;
   }
-  if (stop === -1 && fresh) return { press: whole, stops: false, preview: resolve.preview };
+  const answered = pendingAnswered(table);
+  if (stop === -1 && fresh && !answered) return { press: whole, stops: false, preview: resolve.preview };
   const stops = stop !== -1;
   const pressed = rest.slice(0, stops ? stop + 1 : rest.length);
   const press = partOf(table, pressed, fresh, !stops);
@@ -392,8 +404,27 @@ export function botResolveSplitOf(
     const card = findInstanceAnywhere(table, id)?.instance.card;
     return card?.originalName ?? cardDisplayName(card);
   };
-  const words = pileActionsText(pressed, nameOf, rolled, mission ? cardDisplayName(mission.card) : 'the mission');
+  const missionName = mission ? cardDisplayName(mission.card) : 'the mission';
+  // The answered action is named (#2076), whatever the roll: the response is about those personnel.
+  const words = answered
+    ? [pileActionsText(pressed.slice(0, 1), nameOf, false, missionName), ...(pressed.length > 1 ? [pileActionsText(pressed.slice(1), nameOf, rolled, missionName)] : [])].join('; ')
+    : pileActionsText(pressed, nameOf, rolled, missionName);
   return { press, stops, preview: `Next: ${[words, press.modifiersClause].filter(Boolean).join('; ')}` };
+}
+
+/**
+ * The pending action of the revealed dilemma (#2076): the next action of its list after the reveal snapshot's progress,
+ * with its index, while the dilemma is unresolved and that action has personnel to apply to; null otherwise. Derived
+ * from the table, never stored. A Resolve that waits for the player's choice has no list, so no pending action.
+ */
+export function pendingDilemmaActionOf(table: TableState, prevented: string | null = null): { index: number; action: PileAction } | null {
+  const snapshot = table.attempt?.revealSnapshot;
+  if (!snapshot || snapshot.resolved || !resolvableSnapshot(table, snapshot.dilemmaId)) return null;
+  const { resolve, actions } = botResolveWithActionsOf(table, snapshot, [], prevented);
+  if (!resolve.resolvable || resolve.pending || !actions) return null;
+  const index = snapshot.applied?.length ?? 0;
+  const action = actions[index];
+  return action?.op && action.ids.length ? { index, action } : null;
 }
 
 // The prompt by Done on the attempt strip (#1600), or null: in a bot game's `'face'`, once the last

@@ -43,6 +43,25 @@ export interface PileResolveInput {
    * back their recorded checks, and the list keeps them as they were applied. Absent: nothing applied.
    */
   applied?: ReadonlyArray<PileAction>;
+  /**
+   * The actions a response prevented (#2076), from the reveal snapshot's progress: the re-play leaves their personnel
+   * untouched (`PlayContext.prevented`), and the action keeps its place in the list, with no personnel left to apply
+   * it to. Absent: none prevented.
+   */
+  prevented?: ReadonlyArray<PreventedAction>;
+}
+
+/**
+ * An action of a dilemma that a response prevented before it applied (#2076): its index in the dilemma's list, its
+ * op, and the card ids it leaves untouched. "In the case of dilemmas, "prevent" response actions can be taken before
+ * or after any action of the dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15). A replacement, such
+ * as Escape's "Those personnel are stopped instead.", would be one more field here, the action done in its place; no
+ * card models one yet.
+ */
+export interface PreventedAction {
+  index: number;
+  op: PileResolveOp;
+  ids: string[];
 }
 
 /**
@@ -79,6 +98,8 @@ export interface PileAction {
   /** The title of the dilemma a `place` fetches on top of the stack. */
   fetched?: string;
   endsStack?: true;
+  /** The card ids of a personnel action that a response prevented (#2076), left out of `ids`. */
+  prevented?: string[];
 }
 
 /**
@@ -326,7 +347,7 @@ function isDone(op: PileResolveOp, where: PileResolveWhere): boolean {
  * with a `why`, which is not the dilemma's own effect, but for Overwhelmed's stops (#1598): those a
  * passing check of this dilemma makes are part of its effect.
  */
-function recordPlay(attempt: PileAttempt, model: DilemmaModel, rest: DilemmaModel[], options: Pick<PlayContext, 'picks' | 'chooses' | 'checks'> = {}) {
+function recordPlay(attempt: PileAttempt, model: DilemmaModel, rest: DilemmaModel[], options: Pick<PlayContext, 'picks' | 'chooses' | 'checks' | 'prevented'> = {}) {
   const all: PlayEffect[] = [];
   let modifiers: PlayModifiers | undefined;
   playPileStack(attempt, [model, ...rest], seededRandom(LABEL_SEED), undefined, 0, {
@@ -445,6 +466,8 @@ function previewOf(attempt: PileAttempt, own: PlayEffect[], done: { op: PileReso
     }
     if (e.op === 'loseShip') e.ks.forEach((k) => hit.add(k));
     if (!isResolveOp(e)) continue;
+    // An action a response prevented whole (#2076) has no clause.
+    if (!e.ks.length) continue;
     const alive = attempt.personnel.length - hit.size;
     if (!e.why) {
       const [verb, tail] = VERBS[e.op];
@@ -498,7 +521,10 @@ export function pileActionsText(actions: ReadonlyArray<PileAction>, nameOf: (id:
     }
     if (a.op) {
       const [verb, tail] = VERBS[a.op];
-      push(`${verb.toLowerCase()} ${rolled ? a.ids.length : a.ids.map(nameOf).join(', ')}${tail}`);
+      // A prevented personnel (#2076): "Data not stopped (prevented)".
+      const prevented = a.prevented?.length ? `${a.prevented.map(nameOf).join(', ')} not ${PAST[a.op]} (prevented)` : '';
+      const done = a.ids.length || !prevented ? `${verb.toLowerCase()} ${rolled ? a.ids.length : a.ids.map(nameOf).join(', ')}${tail}` : '';
+      push([done, prevented].filter(Boolean).join(', '));
     } else if (a.fetched) push(`adds ${a.fetched} on top of the stack`);
     else if (a.kind === 'overcome') push(`overcome; it goes under ${mission}`);
     else if (a.kind === 'return') push(a.endsStack ? 'returns to the dilemma pile with the rest of the stack' : 'returns to the dilemma pile');
@@ -523,13 +549,14 @@ function actionsOf(
   change: ReturnType<typeof stackChangeOf> = {},
 ): PileAction[] {
   const ids = (ks: number[]) => ks.map((k) => personnelIds[k]).filter((id): id is string => !!id);
+  const preventedOf = (e: PlayEffect) => ('prevented' in e && e.prevented?.length ? { prevented: ids(e.prevented) } : {});
   const actions: PileAction[] = [];
   for (const e of records) {
     if (e.op === 'select') actions.push({ kind: 'select', ids: ids(e.ks) });
     else if (e.op === 'check') {
       actions.push({ kind: 'check', ids: ids(e.ks), met: ids(e.ks.filter((_, i) => e.met[i])), text: e.text, ...(e.subject ? { subject: e.subject } : {}) });
-    } else if (e.op === 'stop' || e.op === 'kill' || e.op === 'brig') actions.push({ kind: e.op, op: e.op, ids: ids(e.ks) });
-    else if (PLACE_OPS[e.op] && isResolveOp(e)) actions.push({ kind: 'place', op: e.op, ids: ids(e.ks) });
+    } else if (e.op === 'stop' || e.op === 'kill' || e.op === 'brig') actions.push({ kind: e.op, op: e.op, ids: ids(e.ks), ...preventedOf(e) });
+    else if (PLACE_OPS[e.op] && isResolveOp(e)) actions.push({ kind: 'place', op: e.op, ids: ids(e.ks), ...preventedOf(e) });
   }
   if (change.fetched) actions.push({ kind: 'place', ids: [], fetched: change.fetched.title });
   if (destination === 'under') actions.push({ kind: 'overcome', ids: [] });
@@ -557,8 +584,16 @@ export function isPileAction(value: unknown): value is PileAction {
     (a.subject === undefined || typeof a.subject === 'string') &&
     (a.to === undefined || PLACE_TO.includes(a.to)) &&
     (a.fetched === undefined || typeof a.fetched === 'string') &&
-    (a.endsStack === undefined || a.endsStack === true)
+    (a.endsStack === undefined || a.endsStack === true) &&
+    (a.prevented === undefined || isIds(a.prevented))
   );
+}
+
+/** Is `value` a `PreventedAction` (#2076), as a save holds it? */
+export function isPreventedAction(value: unknown): value is PreventedAction {
+  if (!value || typeof value !== 'object') return false;
+  const a = value as Record<string, unknown>;
+  return typeof a.index === 'number' && Number.isInteger(a.index) && a.index >= 0 && (RESOLVE_OPS as ReadonlyArray<unknown>).includes(a.op) && isIds(a.ids);
 }
 
 /**
@@ -705,9 +740,13 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   const rolled = !!input.revealPicks;
   // A fresh reader of the kept roll, and of the applied checks (#2059), for each play.
   const applied = input.applied ?? [];
+  const prevented = input.prevented ?? [];
   const kept = () => ({
     ...(input.revealPicks ? { picks: picksFrom(input, input.revealPicks) } : {}),
     ...(applied.length ? { checks: checksFrom(input, applied) } : {}),
+    ...(prevented.length
+      ? { prevented: (op: PersonnelOp, k: number) => prevented.some((p) => p.op === op && p.ids.includes(input.personnelIds[k] ?? '')) }
+      : {}),
   });
   const modelPlay = recordPlay(played, model, rest, kept());
   // A mission that raised the cost past the spend (#1760): the dilemma and the rest are overcome.
