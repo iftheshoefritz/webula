@@ -3,6 +3,8 @@
 import { placeShip } from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
 import { mustCommand } from './modifierAbilities';
+import { playDownload, titled } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 const HARRY_ORDER =
   "If you command four [DQ] space missions and this personnel is aboard your [Voy] ship, return him to his owner's hand to place that ship at one of those missions.";
@@ -27,5 +29,11 @@ export const BoT: CardDefinition[] = [
         },
       },
     },
+  ]),
+  defineCard('Anij Eupneic Explorer', [
+    whenPlayed(
+      'When you play this personnel, you may download {Heightened Perception}.',
+      playDownload('Heightened Perception', titled('Heightened Perception'))
+    ),
   ]),
 ];

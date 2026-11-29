@@ -5,6 +5,9 @@ import { counted } from '../modifiers/model';
 import { missions as viewMissions } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
+import { playDownload, titled } from '../playModels/rows';
+import { ordered, whenPlayed } from './effectAbilities';
+import { removeDilemmaFromGame } from '../effectSteps';
 
 export const In: CardDefinition[] = [
   defineCard('Pi Off Course', [
@@ -16,5 +19,28 @@ export const In: CardDefinition[] = [
         range: counted(({ view }) => viewMissions(view).filter((m) => String(m.card?.row?.keywords ?? '').toLowerCase().includes('region: neutral zone')).length, 1, 3),
       })
     ),
+  ]),
+  defineCard('Dulmer Temporal Investigator', [
+    whenPlayed(
+      'When you play this personnel, you may download {Lucsly}.',
+      playDownload('Lucsly', titled('Lucsly'))
+    ),
+  ]),
+  defineCard('Lucsly Temporal Investigator', [
+    whenPlayed(
+      'When you play this personnel, you may download {Dulmer}.',
+      playDownload('Dulmer', titled('Dulmer'))
+    ),
+  ]),
+  defineCard('Borg Nanoprobes', [
+    // "Order - Destroy this equipment to choose a dilemma with no cards on it in your core or on your mission and remove
+    // it from the game." (#2013) "Your mission" is any mission of the player's, not only the one where the equipment
+    // stands: the Glossary defines "this mission" by location (p. 19), and the text says "your". Its other clauses, the
+    // play discount and the prevention of a lost command, are not modelled.
+    ordered({
+      text: 'Destroy this equipment to choose a dilemma with no cards on it in your core or on your mission and remove it from the game.',
+      cost: { kind: 'destroyThis' },
+      steps: [removeDilemmaFromGame()],
+    }),
   ]),
 ];

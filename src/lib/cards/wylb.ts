@@ -6,6 +6,10 @@ import type { ViewMission } from '../tableView';
 import { missionAbility, REVEALED, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, WHILE } from './modifierAbilities';
+import { downloadSteps } from '../playModels/rows';
+import { ordered, whenPlayed } from './effectAbilities';
+import { download, shuffle } from '../effectSteps';
+import { ONCE_EACH_TURN } from '../useLimit';
 
 const points = (mission: ViewMission | undefined) => Number(mission?.card?.row?.points) || 0;
 
@@ -58,5 +62,24 @@ export const WYLB: CardDefinition[] = [
       { trigger: 'onDilemmaReveal', reveal: { kind: 'cost', change: -2, dilemma: { title: 'Unscientific Method' } } },
       'costModifier'
     ),
+  ]),
+  defineCard('Harrad-Sar Slave of the Situation', [
+    whenPlayed(
+      'When you play this personnel, you may download up to three Thief personnel.',
+      {
+        steps: downloadSteps(3, 'up to three Thief personnel', [{ types: ['personnel'], keywords: ['thief'] }]),
+        text: 'You may download up to three Thief personnel.',
+      }
+    ),
+  ]),
+  defineCard('Stewart Rivers Patriotic Engineer', [
+    // "Order - Discard a Decay event from hand to download an non-Decay event or interrupt. You may do this only once
+    // each turn." (#1960) The card data writes the keyword "Decay: 3.", which `downloadTakes` reads as "decay".
+    ordered({
+      text: 'Discard a Decay event from hand to download an non-Decay event or interrupt. You may do this only once each turn.',
+      cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['event'], keywords: ['decay'] }], text: 'a Decay event' },
+      limit: ONCE_EACH_TURN,
+      steps: [download(1, 'a non-Decay event or interrupt', [{ types: ['event', 'interrupt'], notKeywords: ['decay'] }]), shuffle()],
+    }),
   ]),
 ];

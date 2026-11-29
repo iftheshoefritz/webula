@@ -1,6 +1,6 @@
 // The card definitions of TV, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { chooseOne, destroyEvent, download, draw, fromDiscardToDeck, shuffle } from '../effectSteps';
+import { bottomFromHand, chooseOne, destroyEvent, download, draw, examineReplace, exchangeWithTop, fromDiscardToDeck, shuffle } from '../effectSteps';
 import { attributes, others, rowAt, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, hasIcon, hereAt, isPersonnel, printedOf } from '../modifiers/words';
@@ -9,6 +9,8 @@ import { missionAbility, missionAttributes } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { isNebula, scoreOnCompletion } from '../triggers/titles/completion';
+import { playDownload } from '../playModels/rows';
+import { ordered, unmodelledOrder, whenPlayed } from './effectAbilities';
 
 export const TV: CardDefinition[] = [
   defineCard('Jadzia Dax Communications Staffer', [
@@ -119,5 +121,45 @@ export const TV: CardDefinition[] = [
       { when: 'play.played' },
       { trigger: 'spend', spend: { kind: 'earth', counters: 1, condition: { kind: 'playedHereThisTurn', play: { icon: '[tos]' } }, limit: ONCE_EACH_TURN, steps: [draw(2)] } }
     ),
+  ]),
+  defineCard('Kumari A Fine Ship', [
+    whenPlayed(
+      'When you play this ship, you may download a Pursuit card.',
+      playDownload('a Pursuit card', { keywords: ['pursuit'] })
+    ),
+  ]),
+  defineCard('Four of Nine Heuristics Drone', [
+    // "Order - Place this personnel on the bottom of his owner's deck to download two unique [Bor] personnel."
+    ordered({
+      text: "Place this personnel on the bottom of his owner's deck to download two unique [Bor] personnel.",
+      cost: { kind: 'placeThisOnBottom' },
+      steps: [download(2, 'two unique [Bor] personnel', [{ types: ['personnel'], affiliations: ['borg'], unique: true }]), shuffle()],
+    }),
+  ]),
+  defineCard('Optimism', [
+    // Optimism's first order of three: "Order - Place a card from hand on the bottom of your deck."
+    ordered({
+      text: 'Place a card from hand on the bottom of your deck.',
+      cost: { kind: 'none' },
+      steps: [bottomFromHand(1)],
+    }),
+    unmodelledOrder('Order - Shuffle your dilemma pile.'),
+    unmodelledOrder('Order - Discard a card from hand that has the same title as a unique card you command to draw a card.'),
+  ]),
+  defineCard('Seven of Nine Efficient Analyst', [
+    // Seven's first order of two: "Order - Examine the top two cards of your deck. Replace those cards in any order."
+    // (#2017) Nothing is taken; the cards go back on top in the player's order.
+    ordered({
+      text: 'Examine the top two cards of your deck. Replace those cards in any order.',
+      cost: { kind: 'none' },
+      steps: [examineReplace(2, 'topOrdered')],
+    }),
+    // Her second order: "Order - Exchange a card in hand with the top card of your deck." (#2023) No cost; with an empty
+    // hand or draw deck it runs with no effect.
+    ordered({
+      text: 'Exchange a card in hand with the top card of your deck.',
+      cost: { kind: 'none' },
+      steps: [exchangeWithTop()],
+    }),
   ]),
 ];

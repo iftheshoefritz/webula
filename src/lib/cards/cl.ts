@@ -1,12 +1,14 @@
 // The card definitions of CL, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { removeDamage } from '../effectSteps';
+import { download, removeDamage, shuffle } from '../effectSteps';
 import { attributes, others, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
 import { hasIcon, rowIsNamed } from '../modifiers/words';
 import { commandsNone, missions as viewMissions } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, PLAYED, WHILE } from './modifierAbilities';
+import { playDownload } from '../playModels/rows';
+import { ordered, whenPlayed } from './effectAbilities';
 
 export const CL: CardDefinition[] = [
   defineCard('Quark Little Green Man', [
@@ -38,6 +40,13 @@ export const CL: CardDefinition[] = [
       PLAYED,
       toPlay(commandsNone({ of: 'missions', headquarters: true } as const, { text: 'you must not command a headquarters mission' }))
     ),
+    // "Order - Discard a card from hand to download a [Voy] ship. You may do this only once each turn."
+    ordered({
+      text: 'Discard a card from hand to download a [Voy] ship. You may do this only once each turn.',
+      cost: { kind: 'discardFromHand', count: 1, text: 'a card' },
+      limit: ONCE_EACH_TURN,
+      steps: [download(1, 'a [Voy] ship', [{ types: ['ship'], icons: ['[voy]'] }]), shuffle()],
+    }),
   ]),
   // The condition "If this personnel is aboard your ship" is shown and not enforced, like every order condition;
   // not aboard a ship, the order removes nothing (#2019).
@@ -57,5 +66,11 @@ export const CL: CardDefinition[] = [
         },
       },
     },
+  ]),
+  defineCard('Daniel Leonard Cautious Admiral', [
+    whenPlayed(
+      'When you play this personnel, you may download a [SF] ship.',
+      playDownload('a [SF] ship', { types: ['ship'], affiliations: ['starfleet'] })
+    ),
   ]),
 ];

@@ -4,6 +4,8 @@ import { download, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
+import { playDownload, titled } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 export const SL: CardDefinition[] = [
   defineCard('Sonak Recommended Science Officer', [
@@ -17,6 +19,12 @@ export const SL: CardDefinition[] = [
         [download(1, 'a [TOS] personnel', [{ types: ['personnel'], icons: ['[tos]'] }]), shuffle()],
         { may: true }
       )
+    ),
+  ]),
+  defineCard('Kaga Melodious Epicure', [
+    whenPlayed(
+      'When you play this personnel, you may download {Gagh Tek Or}.',
+      playDownload('Gagh Tek Or', titled('Gagh Tek Or'))
     ),
   ]),
 ];

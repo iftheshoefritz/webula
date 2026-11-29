@@ -1,6 +1,6 @@
 // The card definitions of HaD, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { kill, scorePerPick } from '../effectSteps';
+import { draw, kill, scorePerPick } from '../effectSteps';
 import { attributes, rowAt, when } from '../modifiers/builders';
 import { str, titleMatches } from '../playPlaces/words';
 import type { ViewCard } from '../tableView';
@@ -8,6 +8,8 @@ import { isPersonnel } from '../modifiers/words';
 import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustPlayToBakuPlanet } from './modifierAbilities';
+import { playDownload } from '../playModels/rows';
+import { ordered, whenPlayed } from './effectAbilities';
 
 const isUnique = (p: ViewCard) => String(p.row?.unique ?? '').toLowerCase() === 'y';
 
@@ -17,8 +19,22 @@ export const HaD: CardDefinition[] = [
     modifier('Each unique personnel present is attributes +1.', ALWAYS, rowAt('group', 'group', attributes(when(({ target }) => isPersonnel(target) && isUnique(target), 1)))),
     mustPlayToBakuPlanet(),
   ]),
-  defineCard('Anij Guiding Light', [mustPlayToBakuPlanet()]),
-  defineCard('Sojef Pacifistic Luddite', [mustPlayToBakuPlanet()]),
+  defineCard('Anij Guiding Light', [
+    mustPlayToBakuPlanet(),
+    // "Order - Stop one of your personnel present to draw a card." (#1960) Present: in her away team or crew, she too.
+    ordered({
+      text: 'Stop one of your personnel present to draw a card.',
+      cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel present', present: true },
+      steps: [draw(1)],
+    }),
+  ]),
+  defineCard('Sojef Pacifistic Luddite', [
+    mustPlayToBakuPlanet(),
+    whenPlayed(
+      "When you play this personnel, you may download a Dissident or a Son'a.",
+      playDownload("a Dissident or a Son'a", { keywords: ['dissident'] }, { species: ["son'a"] })
+    ),
+  ]),
   defineCard("Ba'ku Planet Collect Metaphasic Particles", [
     // A personnel at this mission: an away team here or a crew of a ship here, stopped or not.
     missionAbility(
@@ -45,5 +61,9 @@ export const HaD: CardDefinition[] = [
         },
       },
     },
+    whenPlayed(
+      'When you play this ship, you may download a [TNG] Dissident.',
+      playDownload('a [TNG] Dissident', { icons: ['[tng]'], keywords: ['dissident'] })
+    ),
   ]),
 ];

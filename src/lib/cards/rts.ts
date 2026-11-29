@@ -1,12 +1,14 @@
 // The card definitions of RTS, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { placeShip } from '../effectSteps';
+import { placeShip, score } from '../effectSteps';
 import { attributes, rowAt, shipAttributes, weaponsAndShields, when } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasIcon, isPersonnel, printedOf } from '../modifiers/words';
-import { missions as viewMissions } from '../tableView';
+import { missions, missions as viewMissions } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { threeFerengi } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 const points = (mission: { card: { row?: any } | null }) => Number(mission.card?.row?.points) || 0;
 
@@ -69,5 +71,21 @@ export const RTS: CardDefinition[] = [
         },
       },
     },
+  ]),
+  defineCard('Brunt Acting Grand Nagus', [
+    // "When you play this personnel, if you command a mission worth 40 or more points and three [Fer] personnel,
+    // score 5 points." His cost clause is a cost model (`completedMission.ts`).
+    whenPlayed(
+      'When you play this personnel, if you have completed a mission requiring Acquisition or Treachery, he is cost -4. When you play this personnel, if you command a mission worth 40 or more points and three [Fer] personnel, score 5 points.',
+      {
+        steps: [score(5)],
+        condition: {
+          kind: 'table',
+          holds: (r) => missions(r, { where: (m) => m.type !== '' && m.points >= 40 }).length > 0 && threeFerengi.holds(r),
+          text: () => 'you command a mission worth 40 or more points and three [Fer] personnel',
+        },
+        text: 'Score 5 points.',
+      }
+    ),
   ]),
 ];

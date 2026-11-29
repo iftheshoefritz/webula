@@ -1,6 +1,6 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { destroyEvent } from '../effectSteps';
+import { destroyEvent, draw } from '../effectSteps';
 import { attributes, hasTrait, others, rowAt, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/words';
@@ -8,6 +8,8 @@ import { distinctTitleCount } from '../tableView';
 import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { discardACard } from '../playModels/rows';
+import { ordered, whenPlayed } from './effectAbilities';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -54,6 +56,12 @@ export const SW: CardDefinition[] = [
     // A charged draw from the draw deck in play and draw warns while it is in the core; an uncharged draw, Draw 7 or
     // a card's own draw, does not.
     modifier('You cannot spend counters to draw cards.', ALWAYS, rowAt('core', 'turnLimit', { spendToDraw: 'forbid' })),
+    // "Order - Stop one of your [Fer] personnel to draw a card."
+    ordered({
+      text: 'Stop one of your [Fer] personnel to draw a card.',
+      cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'], affiliations: ['ferengi'] }], text: 'one of your [Fer] personnel' },
+      steps: [draw(1)],
+    }),
   ]),
   defineCard('Rule of Acquisition #76', [mustCommand('event', 3, '[Fer]')]),
   // "Order - If an opponent commands more events in his or her core than you, return this personnel to his owner's
@@ -83,5 +91,11 @@ export const SW: CardDefinition[] = [
   ]),
   defineCard('Duronom Deliver Prisoners', [
     keywordEvent('Duronom', 'When you play a Capture or Punishment event, if this mission is complete, that event is cost -1.'),
+  ]),
+  defineCard('Tekeny Ghemor Prominent Official', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
   ]),
 ];

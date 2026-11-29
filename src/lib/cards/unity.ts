@@ -3,6 +3,8 @@
 import { headquartersSlots, str } from '../playPlaces/words';
 import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
+import { playDownload, titled } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 export const Unity: CardDefinition[] = [
   defineCard('Riese System Resolve Trade Dispute', [
@@ -18,5 +20,17 @@ export const Unity: CardDefinition[] = [
         row: { aboard: (card, table) => /hologram/.test(str(card.species)) && headquartersSlots(table, card).length > 0 },
       },
     },
+  ]),
+  defineCard('Five of Twelve Axum', [
+    whenPlayed(
+      'When you play this personnel, you may download a Dissident.',
+      playDownload('a Dissident', { keywords: ['dissident'] })
+    ),
+  ]),
+  defineCard('Jadzia Dax Tongo Player', [
+    whenPlayed(
+      'When you play this personnel, you may download {Tongo: Confront}.',
+      playDownload('Tongo: Confront', titled('Tongo: Confront'))
+    ),
   ]),
 ];

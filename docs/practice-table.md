@@ -134,7 +134,8 @@ title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each abil
   (Glossary › actions › Response actions, p. 15). And `limit`, a `UseLimit`.
 - `model`: the row a registry reads today, tagged by its concern (`ConcernRow`). `defineCard`
   stamps the title on it, and an order or attempt ability its `index` among the card's abilities
-  of that concern.
+  of that concern. An order the table does not model has no `model` (`unmodelledOrder`): it keeps
+  its place, so the `index` of each order after it still matches the text (Optimism).
 
 Each registry appends `indexOf(concern)` to its hand-written rows. The index lists them in
 definition order (set file, then card, then ability), and a comment beside each spread says whether
@@ -161,6 +162,12 @@ The trigger rows and the attempt abilities are all in the definitions too (#1999
 family (`scoreOnCompletion`, `drawOnPlay`, `killedAtEndOfTurn`). An attempt ability opens
 `{ while: 'selfAttempting' }` or `{ while: 'personnelFacing' }`, and the delayed kill it sets up is a
 trigger row beside it in the card's definition.
+
+The "when you play" rows, the events' resolve rows and the orders are all in the definitions too (#1998):
+`PLAY_MODELS`, `RESOLVE_MODELS` and `ORDER_MODELS` are their indexes. `whenPlayed(clause, row)`,
+`resolvedAs(clause, steps)` and `ordered(row)` of `cards/effectAbilities.ts` wrap one row; the builders of a
+templated play row (`playDownload`, `discardACard`, `scoreFive`) and its shared conditions are in
+`src/lib/playModels/rows.ts`, a leaf.
 
 The backlog tests print what has no model yet, by the number of shipped decks that play it:
 

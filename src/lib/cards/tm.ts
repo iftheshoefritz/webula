@@ -7,6 +7,8 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, PLAYED } from './modifierAbilities';
+import { discardACard } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 const ORDER = 'Lose 5 points to unstop up to four of your Genetically Enhanced personnel. You may do this only once each turn.';
 
@@ -80,5 +82,17 @@ export const TM: CardDefinition[] = [
   defineCard('Exo III Seek Lost Scientist', [standingCost('Exo III', 'While this mission is complete, the first Android played each turn is cost 1.', WHILE_COST)]),
   defineCard('Cardassia Prime Bastion of Resistance', [
     standingCost('Cardassia Prime', 'You may play [Car] Dissidents, [NA] Dissidents at cost +1, and equipment at this mission.', ALWAYS),
+  ]),
+  defineCard('Borven', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
+  ]),
+  defineCard('Rekelen', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
   ]),
 ];

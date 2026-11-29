@@ -1,0 +1,44 @@
+// The abilities of the effect-step rows (#1998): a "when you play" model, an event's resolve model and an order,
+// each an action that wraps one row. A leaf, as `model.ts` is (it says why): it imports the row types, never a
+// registry.
+
+import type { EffectStep } from '../effectSteps';
+import type { OrderModel } from '../orderModels';
+import type { PlayRow } from '../playModels/rows';
+import type { AbilityInput } from './model';
+
+/**
+ * The "when you play" `row` of `clause`, "When you play this personnel, …": a response to the card's own play
+ * (Glossary › playing a card, steps 8–9, p. 18), of no special type, mandatory when the clause has no "may".
+ */
+export const whenPlayed = (clause: string, row: PlayRow): AbilityInput => ({
+  clause,
+  is: 'action',
+  opens: { when: 'play.played' },
+  response: 'other',
+  ...(/\bmay\b/i.test(clause) ? {} : { mandatory: true }),
+  model: { concern: 'play', row },
+});
+
+/** The effect of an event, `steps`, of `clause`, the text it resolves: the card's own play. */
+export const resolvedAs = (clause: string, steps: EffectStep[]): AbilityInput => ({
+  clause,
+  is: 'action',
+  opens: { play: true },
+  model: { concern: 'resolve', row: { steps } },
+});
+
+/** The order `row`, of the clause "Order - <its text>", with its limit. */
+export const ordered = (row: Omit<OrderModel, 'title' | 'index'>, clause = `Order - ${row.text}`): AbilityInput => ({
+  clause,
+  is: 'action',
+  opens: { order: true },
+  ...(row.limit ? { limit: row.limit } : {}),
+  model: { concern: 'order', row },
+});
+
+/**
+ * An order the table does not model (#1998): it keeps its place, so the `index` of each order after it still
+ * matches the card's text, and `indexOf('order')` yields nothing for it.
+ */
+export const unmodelledOrder = (clause: string): AbilityInput => ({ clause, is: 'action', opens: { order: true } });

@@ -65,6 +65,11 @@ import { CM } from './cm';
 import { Ctkr } from './ctkr';
 import { RtG } from './rtg';
 import { Unity } from './unity';
+import { SM } from './sm';
+import { CC } from './cc';
+import { HT } from './ht';
+import { XX } from './xx';
+import { DS } from './ds';
 
 export * from './model';
 
@@ -126,6 +131,12 @@ export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition
   Ctkr,
   RtG,
   Unity,
+  // The sets of #1998.
+  SM,
+  CC,
+  HT,
+  XX,
+  DS,
 };
 
 const keyOf = (name: string): string => cardTitleOf(name).toLowerCase();
@@ -148,12 +159,12 @@ export function indexOf<C extends Concern>(concern: C, definitions: readonly Car
   if (concern === 'mission') {
     const models: MissionModel[] = [];
     for (const d of definitions) {
-      const abilities = d.abilities.flatMap((a) => (a.model.concern === 'mission' ? [a.model] : []));
+      const abilities = d.abilities.flatMap((a) => (a.model?.concern === 'mission' ? [a.model] : []));
       if (abilities.length) models.push({ title: d.title, label: abilities[0].label, abilities: abilities.map((m) => m.row) });
     }
     return models as ConcernIndex[C][];
   }
-  return definitions.flatMap((d) => d.abilities.flatMap((a) => (a.model.concern === concern ? [a.model.row as ConcernIndex[C]] : [])));
+  return definitions.flatMap((d) => d.abilities.flatMap((a) => (a.model?.concern === concern ? [a.model.row as ConcernIndex[C]] : [])));
 }
 
 /** An ability with the title of its card. */

@@ -5,10 +5,11 @@ import { each } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasKeyword, hasSkill, isPersonnel, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
-import { discardFromHand, download, nameCard, shuffle } from '../effectSteps';
+import { bottomFromHand, discardFromHand, download, drawPersonnelCost, nameCard, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { COST_4_OR_MORE } from '../triggers/titles/turnStart';
 import { triggered } from './actionAbilities';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 
 export const IMD: CardDefinition[] = [
   defineCard('Brennan Scott', [
@@ -114,5 +115,29 @@ export const IMD: CardDefinition[] = [
         { may: true }
       )
     ),
+  ]),
+  defineCard("Keiko O'Brien Botanist", [
+    // "… You may reveal a card that has a cost of 4 or more and take it into your hand. …"
+    whenPlayed(
+      'When you play this personnel, you may examine the top four cards of your deck. You may reveal a card that has a cost of 4 or more and take it into your hand. Place the remaining cards on the bottom of your deck in any order.',
+      {
+        steps: [{ kind: 'examine', count: 4, take: { kind: 'fixed', count: 1 }, mustTake: false, test: { kind: 'costAtLeast', cost: 4 }, testText: 'a card with a cost of 4 or more', rest: 'bottomOrdered', may: true }],
+        text: 'You may examine the top four cards of your deck. You may reveal a card that has a cost of 4 or more and take it into your hand. Place the remaining cards on the bottom of your deck in any order.',
+      }
+    ),
+  ]),
+  defineCard('These Are The Voyages', [
+    // "Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand
+    // on the bottom of your deck in any order. Destroy this event."
+    resolvedAs('Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand on the bottom of your deck in any order. Destroy this event.', [drawPersonnelCost(), bottomFromHand(3)]),
+  ]),
+  defineCard('Revised Doctor Mass Murderer', [
+    // "Order - Discard a card titled {The Doctor} or Revised Doctor from hand to download an interrupt." (#1960) The
+    // title test matches a persona by prefix, so "The Doctor Emergency Medical Hologram" passes "the doctor".
+    ordered({
+      text: 'Discard a card titled {The Doctor} or Revised Doctor from hand to download an interrupt.',
+      cost: { kind: 'discardFromHand', count: 1, test: [{ titles: ['the doctor', 'revised doctor'] }], text: 'a card titled {The Doctor} or Revised Doctor' },
+      steps: [download(1, 'an interrupt', [{ types: ['interrupt'] }]), shuffle()],
+    }),
   ]),
 ];

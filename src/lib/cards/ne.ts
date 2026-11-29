@@ -8,6 +8,9 @@ import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
+import { discardACard, playDownload } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
+import { shuffle } from '../effectSteps';
 
 export const NE: CardDefinition[] = [
   defineCard('Jadzia Dax Sworn Ally', [
@@ -70,6 +73,44 @@ export const NE: CardDefinition[] = [
       {},
       5,
       { condition: shipWithCommanderAt() }
+    ),
+  ]),
+  defineCard('Jake Sisko Reporter Behind the Lines', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
+  ]),
+  defineCard('Leeta Rebel Supporter', [
+    whenPlayed(
+      'When you play this personnel, discard a card from hand.',
+      discardACard()
+    ),
+  ]),
+  defineCard('Lenara Kahn Wormhole Theorist', [
+    // "… you may examine the top four cards of your deck. You may reveal one event and take it into hand. …"
+    whenPlayed(
+      'When you play this personnel, you may examine the top four cards of your deck. You may reveal one event and take it into hand. Place the remaining cards on the bottom of your deck in any order.',
+      {
+        steps: [{ kind: 'examine', count: 4, take: { kind: 'fixed', count: 1 }, mustTake: false, test: { kind: 'typeOrKeyword', types: ['event'] }, testText: 'an event', rest: 'bottomOrdered', may: true }],
+        text: 'You may examine the top four cards of your deck. You may reveal one event and take it into hand. Place the remaining cards on the bottom of your deck in any order.',
+      }
+    ),
+  ]),
+  defineCard("O'Brien Founder Agent Provocateur", [
+    whenPlayed(
+      'When you play this personnel, you may download an Infiltration card.',
+      playDownload('an Infiltration card', { keywords: ['infiltration'] })
+    ),
+  ]),
+  defineCard('Reconnaissance Drone', [
+    // "When you play this personnel, you may download a non-Drone personnel, then place that personnel on top of your deck."
+    whenPlayed(
+      'When you play this personnel, you may download a non-Drone personnel, then place that personnel on top of your deck.',
+      {
+        steps: [{ kind: 'download', of: { kind: 'test', test: [{ types: ['personnel'], notKeywords: ['drone'] }], testText: 'a non-Drone personnel' }, upTo: 1, to: { kind: 'drawDeckTop' }, may: true }, shuffle()],
+        text: 'You may download a non-Drone personnel, then place that personnel on top of your deck.',
+      }
     ),
   ]),
 ];

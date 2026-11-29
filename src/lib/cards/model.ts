@@ -130,7 +130,11 @@ export interface Ability {
   mandatory?: boolean;
   /** "You may do this only once each turn" and the like. */
   limit?: UseLimit;
-  model: ConcernRow;
+  /**
+   * The row its concern's interpreter reads. Absent only for an order the table does not model (#1998), which keeps
+   * its place among the card's orders.
+   */
+  model?: ConcernRow;
 }
 
 export interface CardDefinition {
@@ -148,19 +152,22 @@ export type ConcernRowInput = ConcernRow extends infer C
     : never
   : never;
 
-export type AbilityInput = Omit<Ability, 'model'> & { model: ConcernRowInput };
+export type AbilityInput = Omit<Ability, 'model'> & { model?: ConcernRowInput };
 
 /**
  * The definition of the card `title`: each row gets the title, and an order or an attempt ability its `index`, its
- * place among the card's abilities of that concern, from 0.
+ * place among the card's abilities of that concern, from 0. An order's place counts the orders with no row too
+ * (#1998), so it is the place of its "Order -" clause in the card's text.
  */
 export function defineCard(title: string, abilities: AbilityInput[]): CardDefinition {
   const counts: Partial<Record<Concern, number>> = {};
   return {
     title,
     abilities: abilities.map(({ model, ...ability }): Ability => {
-      const index = counts[model.concern] ?? 0;
-      counts[model.concern] = index + 1;
+      const concern: Concern | undefined = model?.concern ?? ('order' in ability.opens ? 'order' : undefined);
+      const index = concern ? (counts[concern] ?? 0) : 0;
+      if (concern) counts[concern] = index + 1;
+      if (!model) return ability;
       const numbered = model.concern === 'order' || model.concern === 'attemptAbility';
       const row = model.concern === 'mission' ? model.row : { ...model.row, title, ...(numbered ? { index } : {}) };
       return { ...ability, model: { ...model, row } as ConcernRow };

@@ -15,7 +15,7 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import { bottomFromHand, draw, drawIfPickedIcon, drawPersonnelCost, discardFromHand, EffectStage, EffectStep, shuffle, stagesOf } from '../effectSteps';
+import { EffectStage, EffectStep, stagesOf } from '../effectSteps';
 
 export interface ResolveModel {
   /** The title of the event, `cardTitleOf` of its name, the key of the registry. */
@@ -26,39 +26,8 @@ export interface ResolveModel {
 /** The stages of a resolve model, in order (#1863). */
 export const resolveStagesOf = (model: ResolveModel): EffectStage[] => stagesOf(model.steps);
 
-export const RESOLVE_MODELS: ResolveModel[] = [
-  // "Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand
-  // on the bottom of your deck in any order. Destroy this event."
-  { title: 'These Are The Voyages', steps: [drawPersonnelCost(), bottomFromHand(3)] },
-  // "Draw four cards, then place three cards from hand on the bottom of your deck. Destroy this event."
-  { title: 'Miracle Working', steps: [draw(4), bottomFromHand(3)] },
-  // The four events below each have a condition of play, which the table does not check (#1745).
-  // "To play this event, you must command a [Baj] Anthropology personnel. Discard a card from hand to draw
-  // two cards. Destroy this event."
-  { title: 'Days of Atonement', steps: [discardFromHand(1), draw(2)] },
-  // "To play this event, you must command a [Kli] Honor personnel. Discard a card from hand to draw two
-  // cards. Destroy this event."
-  { title: "Order of the Bat'leth", steps: [discardFromHand(1), draw(2)] },
-  // "To play this event, you must command three [SF] personnel. Discard a card from hand to draw two cards.
-  // Destroy this event."
-  { title: "That's the Last Time", steps: [discardFromHand(1), draw(2)] },
-  // "To play this event, you must command a Medical Vidiian. Discard a card from hand to draw two cards (or
-  // draw three cards if you do not command a completed mission). Destroy this event."
-  { title: 'Downfallen Civilization', steps: [discardFromHand(1), draw(2, { withoutCompleted: 3 })] },
-  // "Download a copy of a personnel you command. If that personnel is an [AU] personnel, draw a card.
-  // Destroy this event." A copy is a card of the same title; the brig is not commanded.
-  {
-    title: 'Second Edition',
-    steps: [{ kind: 'download', of: { kind: 'copyOfCommanded' }, upTo: 1, to: { kind: 'hand' } }, shuffle(), drawIfPickedIcon('[au]', 1)],
-  },
-  { title: 'Vidiian Organ Bank', steps: [{ kind: 'exchange', affiliation: 'vidiian', replacedTo: 'hand' }] },
-  // "To play this event, you must command three [SF] personnel or three [Xin] personnel. Replace one of your
-  // personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in
-  // your discard pile. Destroy this event." (#1826) The condition of play is not checked.
-  { title: 'The Crossing', steps: [{ kind: 'exchange', replacedTo: 'discard' }] },
-  // The definitions' rows (#1997), none yet. Read by title, one model per title: order does not matter.
-  ...indexOf('resolve'),
-];
+/** The resolve models: the `resolve` abilities of the card definitions (#1998). Read by title, one model per title. */
+export const RESOLVE_MODELS: ResolveModel[] = [...indexOf('resolve')];
 
 const BY_TITLE = new Map(RESOLVE_MODELS.map((m) => [m.title.toLowerCase(), m]));
 

@@ -4,6 +4,8 @@ import { rowAt, when } from '../modifiers/builders';
 import { hasKeyword, isEquipment } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, WHILE } from './modifierAbilities';
+import { playDownload, titled } from '../playModels/rows';
+import { whenPlayed } from './effectAbilities';
 
 export const ND: CardDefinition[] = [
   defineCard("Miles O'Brien Ill-Equipped Storyteller", [
@@ -16,5 +18,17 @@ export const ND: CardDefinition[] = [
   ]),
   defineCard('Universal Translator', [
     modifier('Each of your Officer personnel present gains Diplomacy.', ALWAYS, rowAt('group', 'group', { skills: { gain: ['Diplomacy'], who: { skill: 'officer' } } })),
+  ]),
+  defineCard("Chu'lak Calculating Killer", [
+    whenPlayed(
+      'When you play this personnel, you may download a Hand Weapon.',
+      playDownload('a Hand Weapon', { keywords: ['hand weapon'] })
+    ),
+  ]),
+  defineCard('Ekoor', [
+    whenPlayed(
+      'When you play this personnel, you may download {Arrest Order}.',
+      playDownload('Arrest Order', titled('Arrest Order'))
+    ),
   ]),
 ];

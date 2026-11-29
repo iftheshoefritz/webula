@@ -4,6 +4,10 @@ import { attributes, others, rowAt, when } from '../modifiers/builders';
 import { hasAffiliation, hasIcon, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, WHILE } from './modifierAbilities';
+import { playDownload, titled } from '../playModels/rows';
+import { ordered, whenPlayed } from './effectAbilities';
+import { discardFromHand, draw } from '../effectSteps';
+import { ONCE_EACH_TURN } from '../useLimit';
 
 export const VP: CardDefinition[] = [
   defineCard('Elim Garak Federation Agent', [
@@ -30,5 +34,20 @@ export const VP: CardDefinition[] = [
       WHILE,
       rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasKeyword(p, 'dissident') || (hasAffiliation(p, 'federation') && hasIcon(p, 'cmd'))) > 0, 1)))
     ),
+  ]),
+  defineCard('Jean-Luc Picard Genial Captain', [
+    whenPlayed(
+      'When you play this personnel, you may download {U.S.S. Enterprise-D}.',
+      playDownload('U.S.S. Enterprise-D', titled('U.S.S. Enterprise-D'))
+    ),
+  ]),
+  defineCard('Indebtedness', [
+    // "Order - Draw a card and then discard a card from hand. You may do this only once each turn."
+    ordered({
+      text: 'Draw a card and then discard a card from hand. You may do this only once each turn.',
+      cost: { kind: 'none' },
+      limit: ONCE_EACH_TURN,
+      steps: [draw(1), discardFromHand(1)],
+    }),
   ]),
 ];

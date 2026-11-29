@@ -1,6 +1,6 @@
 // The card definitions of Ph, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { download, shuffle } from '../effectSteps';
+import { discardFromHand, download, draw, shuffle } from '../effectSteps';
 import { attributes, completedCount, incompleteNonHeadquarters, rowAt, vidiian, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, isPersonnel } from '../modifiers/words';
@@ -8,6 +8,7 @@ import { titleMatches } from '../playPlaces/words';
 import { ATTEMPT_BEGINS, missionAbility, scoreOnComplete, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { resolvedAs } from './effectAbilities';
 
 const VIDIIAN_SHIP = 'This ship is Range -1 and Weapons +1 for each completed mission you command.';
 
@@ -101,5 +102,13 @@ export const Ph: CardDefinition[] = [
         },
       },
     },
+  ]),
+  defineCard('Downfallen Civilization', [
+    // "To play this event, you must command a Medical Vidiian. Discard a card from hand to draw two cards (or
+    // draw three cards if you do not command a completed mission). Destroy this event."
+    resolvedAs('To play this event, you must command a Medical Vidiian. Discard a card from hand to draw two cards (or draw three cards if you do not command a completed mission). Destroy this event.', [discardFromHand(1), draw(2, { withoutCompleted: 3 })]),
+  ]),
+  defineCard('Vidiian Organ Bank', [
+    resolvedAs('To play this event, you must command three [Vid] personnel. Exchange a [Vid] personnel in hand with a [Vid] personnel you command and own. Destroy this event. While you command two completed missions, this card gains Recall: 1. <i>(While this event is in your discard pile, you may play it from your discard pile at cost +1, then remove it from the game.)</i>', [{ kind: 'exchange', affiliation: 'vidiian', replacedTo: 'hand' }]),
   ]),
 ];
