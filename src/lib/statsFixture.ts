@@ -3,7 +3,7 @@
 // is false in production, and the page then ignores `fixture=1`.
 
 import { summarizeStats } from './stats';
-import type { RunRecord, StatsSummary } from './stats';
+import type { ItemRecord, RunRecord, StatsSummary } from './stats';
 
 export function statsFixtureAllowed(): boolean {
   return process.env.NODE_ENV !== 'production';
@@ -54,6 +54,30 @@ runs.push({ ...run('Claude Visual Check', '2026-10-20T16:00:00Z', 30 * 24 * 60, 
 // A rare workflow, below WEEKLY_MIN_RUNS: it is in the table and has no series in the weekly chart.
 runs.push(run('Copilot code review', '2026-10-23T08:00:00Z', 2));
 
+// A completed issue that closed at `closed` after `hours` from its first label.
+function issue(number: number, closed: string, hours: number): ItemRecord {
+  const labelled = new Date(Date.parse(closed) - hours * 3600000).toISOString();
+  return {
+    repository: REPO, kind: 'issue', number, opened_at: labelled, first_label_at: labelled,
+    first_linked_pr_at: labelled, closed_at: closed, state_reason: 'completed',
+  };
+}
+
+// The issues of the cycle-time chart (#2064), beside the 25 that close on 10–11 October. The newest
+// close, 31 October, ends every period, so the periods count 4 (7d), 30 (30d), 32 (90d) and 34 (all)
+// issues. Every bucket holds an issue, and two are over the cap of 30 days (45 and 253 days).
+const cycleTimeIssues: ItemRecord[] = [
+  issue(1401, '2026-10-31T12:00:00Z', 0.5),
+  issue(1402, '2026-10-29T12:00:00Z', 4 * 24),
+  issue(1403, '2026-10-27T12:00:00Z', 10 * 24),
+  issue(1404, '2026-10-26T12:00:00Z', 20),
+  issue(1405, '2026-10-20T12:00:00Z', 45 * 24),
+  issue(1406, '2026-09-15T12:00:00Z', 20 * 24),
+  issue(1407, '2026-08-20T12:00:00Z', 253 * 24),
+  issue(1408, '2026-06-10T12:00:00Z', 5 * 24),
+  issue(1409, '2026-05-01T12:00:00Z', 0.3),
+];
+
 export const STATS_FIXTURE: StatsSummary = summarizeStats({
   runs,
   issues: days.map((date, i) => ({
@@ -62,7 +86,7 @@ export const STATS_FIXTURE: StatsSummary = summarizeStats({
     counts: { completed: 600 + i * 8, 'needs-human-input': 10 - i, 'open-no-status': 58 + i, 'ready-for-dev': 4 + (i % 2), not_planned: 25 },
     open_prs: { draft: 3, ready: 2 },
   })),
-  items: Array.from({ length: 25 }, (_, i) => ({
+  items: [...Array.from({ length: 25 }, (_, i) => ({
     repository: REPO,
     kind: 'issue' as const,
     number: 1300 + i,
@@ -71,5 +95,5 @@ export const STATS_FIXTURE: StatsSummary = summarizeStats({
     first_linked_pr_at: '2026-10-10T10:00:00Z',
     closed_at: new Date(Date.parse('2026-10-10T09:00:00Z') + (i + 1) * 3600000 * 1.7).toISOString(),
     state_reason: 'completed',
-  })),
+  })), ...cycleTimeIssues],
 });

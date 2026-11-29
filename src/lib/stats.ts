@@ -105,12 +105,60 @@ export interface StatsSummary {
   latestSnapshot: LatestSnapshot | null;
   statuses: StatusSeries;
   slowestIssues: SlowIssue[];
+  cycleTime: CycleTimeHistogram;
+}
+
+/** The counts of one period of the cycle-time chart, one per bucket of `CYCLE_TIME_BUCKETS`. */
+export interface CycleTimePeriodCounts {
+  period: string;
+  days: number | null;
+  counts: number[];
+  total: number;
+}
+
+/** The cycle-time chart (#2064): the bucket labels, the end of the periods, and each period's counts. */
+export interface CycleTimeHistogram {
+  buckets: string[];
+  endAt: string | null;
+  periods: CycleTimePeriodCounts[];
 }
 
 /** The jobs of the `CI` workflow, in the order of `.github/workflows/ci.yml`. */
 export const CI_JOBS = ['test', 'typecheck', 'lint', 'build'];
 export const CI_WORKFLOW = 'CI';
 export const SLOWEST_ISSUES = 20;
+
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+/**
+ * The cap of the cycle time (#2064): a cycle time over 30 days is an outlier. The cycle-time chart
+ * counts it in one last bucket, and the weekly median of #2065 uses the same rule, `overCycleTimeCap`.
+ */
+export const CYCLE_TIME_CAP_SECONDS = 30 * DAY;
+export const overCycleTimeCap = (seconds: number) => seconds > CYCLE_TIME_CAP_SECONDS;
+/**
+ * The buckets of the cycle-time chart, in order. A bucket holds its lower bound and not its `below`,
+ * except that exactly the cap goes into the last bounded bucket; the last bucket holds every cycle
+ * time over the cap, so an outlier does not stretch the axis.
+ */
+export const CYCLE_TIME_BUCKETS: { label: string; below: number | null }[] = [
+  { label: '<1h', below: HOUR },
+  { label: '1–6h', below: 6 * HOUR },
+  { label: '6–24h', below: DAY },
+  { label: '1–3d', below: 3 * DAY },
+  { label: '3–7d', below: 7 * DAY },
+  { label: '7–14d', below: 14 * DAY },
+  { label: '14–30d', below: CYCLE_TIME_CAP_SECONDS },
+  { label: 'more than 30d', below: null },
+];
+/** The periods of the cycle-time chart, by `closed_at`; `days: null` counts every issue. */
+export const CYCLE_TIME_PERIODS: { period: string; days: number | null }[] = [
+  { period: '7d', days: 7 },
+  { period: '30d', days: 30 },
+  { period: '90d', days: 90 },
+  { period: 'all', days: null },
+];
+export const DEFAULT_CYCLE_TIME_PERIOD = '30d';
 /**
  * The fewest runs a workflow needs for a series in the weekly chart (#1989). The one-off workflows,
  * such as a Copilot session on one PR, would each take a legend entry for one point. The workflow
@@ -269,16 +317,61 @@ export function statusSeries(snapshots: IssueSnapshot[]): StatusSeries {
 }
 
 /**
- * The completed issues that took longest from the first label to the close. An issue closes when its
- * PR merges through `Closes #n`, so `closed_at` stands in for the merge.
+ * The completed issues with their cycle time, from the first label to the close, in seconds: a
+ * `kind: 'issue'` with `state_reason: 'completed'` and a `first_label_at`. The slowest-issues table,
+ * the cycle-time chart and the weekly median (#2065) all count these.
  */
-export function slowestIssues(items: ItemRecord[], limit = SLOWEST_ISSUES): SlowIssue[] {
-  const out: SlowIssue[] = [];
+export function completedIssueCycleTimes(items: ItemRecord[]): { item: ItemRecord & { first_label_at: string }; seconds: number }[] {
+  const out: { item: ItemRecord & { first_label_at: string }; seconds: number }[] = [];
   for (const item of items) {
     if (item.kind !== 'issue' || item.state_reason !== 'completed' || !item.first_label_at) continue;
     const seconds = secondsBetween(item.first_label_at, item.closed_at);
     if (seconds === null) continue;
-    out.push({
+    out.push({ item: { ...item, first_label_at: item.first_label_at }, seconds });
+  }
+  return out;
+}
+
+/** The index of the bucket of `CYCLE_TIME_BUCKETS` that a cycle time counts in. */
+export function cycleTimeBucket(seconds: number): number {
+  const last = CYCLE_TIME_BUCKETS.length - 1;
+  if (overCycleTimeCap(seconds)) return last;
+  const i = CYCLE_TIME_BUCKETS.findIndex((b) => b.below !== null && seconds < b.below);
+  return i === -1 ? last - 1 : i;
+}
+
+/**
+ * The cycle-time chart's counts per period (#2064). A period ends at the newest `closed_at` of the
+ * completed issues, not now: the records reach the deployment only when `stats/update` merges, so a
+ * period counted back from now could be empty. An issue counts in a period of N days when it closed
+ * later than that end minus N days.
+ */
+export function cycleTimeHistogram(items: ItemRecord[]): CycleTimeHistogram {
+  const issues = completedIssueCycleTimes(items)
+    .map(({ item, seconds }) => ({ closed: Date.parse(item.closed_at), closedAt: item.closed_at, seconds }));
+  let end: { closed: number; closedAt: string } | null = null;
+  for (const issue of issues) if (!end || issue.closed > end.closed) end = issue;
+  return {
+    buckets: CYCLE_TIME_BUCKETS.map((b) => b.label),
+    endAt: end?.closedAt ?? null,
+    periods: CYCLE_TIME_PERIODS.map(({ period, days }) => {
+      const counts = CYCLE_TIME_BUCKETS.map(() => 0);
+      for (const issue of issues) {
+        if (days !== null && end && !(issue.closed > end.closed - days * DAY * 1000)) continue;
+        counts[cycleTimeBucket(issue.seconds)] += 1;
+      }
+      return { period, days, counts, total: counts.reduce((a, b) => a + b, 0) };
+    }),
+  };
+}
+
+/**
+ * The completed issues that took longest from the first label to the close. An issue closes when its
+ * PR merges through `Closes #n`, so `closed_at` stands in for the merge.
+ */
+export function slowestIssues(items: ItemRecord[], limit = SLOWEST_ISSUES): SlowIssue[] {
+  return completedIssueCycleTimes(items)
+    .map(({ item, seconds }) => ({
       repository: item.repository,
       number: item.number,
       url: `https://github.com/${item.repository}/issues/${item.number}`,
@@ -286,9 +379,9 @@ export function slowestIssues(items: ItemRecord[], limit = SLOWEST_ISSUES): Slow
       firstLinkedPrAt: item.first_linked_pr_at ?? null,
       closedAt: item.closed_at,
       seconds,
-    });
-  }
-  return out.sort((a, b) => b.seconds - a.seconds || a.number - b.number).slice(0, limit);
+    }))
+    .sort((a, b) => b.seconds - a.seconds || a.number - b.number)
+    .slice(0, limit);
 }
 
 export function summarizeStats({ runs, issues, items }: StatsRecords): StatsSummary {
@@ -301,6 +394,7 @@ export function summarizeStats({ runs, issues, items }: StatsRecords): StatsSumm
     latestSnapshot: latestSnapshot(issues),
     statuses: statusSeries(issues),
     slowestIssues: slowestIssues(items),
+    cycleTime: cycleTimeHistogram(items),
   };
 }
 

@@ -1,5 +1,5 @@
 import {
-  ciJobStats, formatDuration, isoWeek, latestSnapshot, parseJsonLines, percentile, slowestIssues,
+  CYCLE_TIME_CAP_SECONDS, cycleTimeBucket, cycleTimeHistogram, ciJobStats, formatDuration, isoWeek, latestSnapshot, parseJsonLines, percentile, slowestIssues,
   statusSeries, summarizeStats, WEEKLY_MIN_RUNS, weeklySeries, workflowStats,
 } from '../../lib/stats';
 import type { IssueSnapshot, ItemRecord, RunRecord } from '../../lib/stats';
@@ -140,12 +140,52 @@ describe('stats aggregation (#1417)', () => {
     expect(slowestIssues(items, 1)).toHaveLength(1);
   });
 
+  it('buckets a cycle time, with the cap of 30 days as the last bucket (#2064)', () => {
+    const label = (seconds: number) => cycleTimeHistogram([]).buckets[cycleTimeBucket(seconds)];
+    const DAY = 86400;
+    expect(label(3599)).toBe('<1h');
+    expect(label(3600)).toBe('1–6h');
+    expect(label(DAY - 1)).toBe('6–24h');
+    expect(label(DAY)).toBe('1–3d');
+    expect(label(CYCLE_TIME_CAP_SECONDS)).toBe('14–30d');
+    expect(label(CYCLE_TIME_CAP_SECONDS + 1)).toBe('more than 30d');
+    expect(label(253 * DAY)).toBe('more than 30d');
+  });
+
+  it('counts the completed issues per period back from the newest close (#2064)', () => {
+    const day = 24 * 60;
+    const issue = (number: number, closed: number, minutes: number, state_reason = 'completed'): ItemRecord => ({
+      repository: REPO, kind: 'issue', number, opened_at: at(0), closed_at: at(closed), state_reason,
+      first_label_at: at(closed - minutes), first_linked_pr_at: null,
+    });
+    const end = 200 * day;
+    const items: ItemRecord[] = [
+      issue(1, end, 30), issue(2, end - 3 * day, 2 * day), issue(3, end - 20 * day, 253 * day),
+      issue(4, end - 60 * day, 5 * day), issue(5, end - 150 * day, 10),
+      issue(6, end, 30, 'not_planned'),
+      { ...issue(7, end, 30), first_label_at: null },
+      { ...issue(8, end + day, 30), kind: 'pr' },
+    ];
+    const h = cycleTimeHistogram(items);
+    expect(h.endAt).toBe(at(end));
+    expect(h.buckets).toHaveLength(8);
+    const byPeriod = Object.fromEntries(h.periods.map((p) => [p.period, p]));
+    expect(byPeriod['7d'].total).toBe(2);
+    expect(byPeriod['30d'].total).toBe(3);
+    expect(byPeriod['30d'].counts[h.buckets.indexOf('more than 30d')]).toBe(1);
+    expect(byPeriod['90d'].total).toBe(4);
+    expect(byPeriod.all.total).toBe(5);
+    expect(byPeriod.all.counts).toEqual([2, 0, 0, 1, 1, 0, 0, 1]);
+  });
+
   it('summarizes every part and the latest run time', () => {
     const summary = summarizeStats({ runs: [run('A', 0, 1), run('A', 90, 1)], issues: [], items: [] });
     expect(summary.latestRunAt).toBe(at(90));
     expect(summary.workflows).toHaveLength(1);
     expect(summary.latestSnapshot).toBeNull();
     expect(summary.slowestIssues).toEqual([]);
+    expect(summary.cycleTime.endAt).toBeNull();
+    expect(summary.cycleTime.periods.map((p) => p.total)).toEqual([0, 0, 0, 0]);
   });
 
   it('formats a duration', () => {
