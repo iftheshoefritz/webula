@@ -216,6 +216,7 @@ import {
   attemptDonePromptText,
   botLabelOf,
   botResolveOf,
+  botResolvePressOf,
 } from './attempt';
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
@@ -3491,26 +3492,10 @@ function PracticeDrawContent() {
   const replacePicks = (replaceOptions?.from ?? []).flatMap((from) =>
     replaceOptions!.to.map((to) => ({ from, to, text: `Replace ${pickName(from)} with ${pickName(to)}` }))
   );
+  // One press applies the dilemma's actions from the snapshot's progress to the end (#2059).
   const resolveRevealedDilemma = () => {
-    const top = dilemmaStack[0];
-    const pressed = botResolveOf(table, undefined, selectedCardIds, preventionOf(table, game.log));
-    if (!top || !pressed.resolvable || pressed.pending) return;
-    dispatch({
-      type: 'resolveDilemma',
-      dilemmaId: top.id,
-      dilemma: cardDisplayName(top.card),
-      changes: pressed.changes,
-      notes: pressed.notes,
-      ...(pressed.steps ? { steps: pressed.steps } : {}),
-      ...(pressed.modifiers ? { modifiers: pressed.modifiers } : {}),
-      ...(pressed.modifiersClause ? { modifiersClause: pressed.modifiersClause } : {}),
-      ...(pressed.move ? { move: pressed.move } : {}),
-      ...(pressed.fetchedId ? { fetchedId: pressed.fetchedId } : {}),
-      ...(pressed.restToPile?.length ? { restToPile: pressed.restToPile } : {}),
-      ...(pressed.overcome ? { overcome: pressed.overcome, ...(pressed.restUnder?.length ? { restUnder: pressed.restUnder } : {}) } : {}),
-      ...(pressed.prevented ? { prevented: pressed.prevented } : {}),
-      ...(pressed.returned ? { returned: pressed.returned } : {}),
-    });
+    const pressed = botResolvePressOf(table, selectedCardIds, preventionOf(table, game.log));
+    if (pressed) dispatch(pressed);
   };
 
   // A touch or pen press in a scrolling card list panel splits a scroll from a drag (#788); every

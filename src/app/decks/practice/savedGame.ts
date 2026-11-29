@@ -24,6 +24,7 @@ import {
 } from './tableReducer';
 import { GameState, isLogEntry, LogEntry, RedoStep } from './gameLog';
 import { revealPicksOf } from './attempt';
+import { isPileAction } from '../../../lib/dilemmaBot/pile/resolve';
 import { drawSpend } from './drawSpend';
 import { rebuildSavedHistory, savedHistoryJson } from './gameHistory';
 
@@ -351,6 +352,14 @@ function repairTable(table: TableState): TableState {
   if (kept && kept.modifiers !== undefined && !isValidModifiers(kept.modifiers)) {
     const repaired = { ...kept };
     delete repaired.modifiers;
+    table.attempt = { ...table.attempt!, revealSnapshot: repaired };
+  }
+  // A malformed progress of the Resolve (#2059) drops alone, and reads as nothing applied: the snapshot
+  // and its kept roll stay, so the repair rolls no new picks.
+  const progressed = table.attempt?.revealSnapshot;
+  if (progressed && progressed.applied !== undefined && !(Array.isArray(progressed.applied) && progressed.applied.every(isPileAction))) {
+    const repaired = { ...progressed };
+    delete repaired.applied;
     table.attempt = { ...table.attempt!, revealSnapshot: repaired };
   }
   // A bot attempt whose face-up top card has no snapshot, a save from before #1587 too, takes one from

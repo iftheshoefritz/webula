@@ -40,6 +40,8 @@ export class PlayState {
   readonly picks?: (count: number, pool: number[]) => number[];
   /** The player's choice of a `playerChooses` call of the first dilemma (#1593), or undefined: a fork takes none. */
   readonly chooses?: (count: number, pool: number[]) => number[];
+  /** The recorded outcomes of the first dilemma's checks (#2059), or undefined: a fork takes none. */
+  readonly checks?: (ks: number[]) => boolean[] | undefined;
   /** Reports the modifiers once the first dilemma is faced (#1597), or undefined: a fork reports none. */
   readonly reportModifiers?: (modifiers: PlayModifiers) => void;
   /** 1 while the personnel is unstopped and still in the attempt. */
@@ -132,6 +134,7 @@ export class PlayState {
     this.effects = context.effects;
     this.picks = context.picks;
     this.chooses = context.chooses;
+    this.checks = context.checks;
     this.skillRead = context.skillRead;
     this.reportModifiers = context.modifiers;
     this.alive = new Uint8Array(this.group.length).fill(1);
@@ -379,9 +382,22 @@ export class PlayState {
   /**
    * A test of the selected `ks` (#1628): the recorder notes which of them meet `text`, so the Resolve can
    * name the check. `subject`: a test of them together, such as "the selected personnel".
+   *
+   * It returns the outcome the play goes on with, and every model branches on it, not on its own `met`
+   * (#2059): while the first dilemma is faced, `checks` may give the outcome a Resolve already applied,
+   * so a skill gained since leaves an applied check as it was, and counts only for a later one.
    */
-  check(ks: number[], met: boolean[], text: string, subject?: string) {
-    if (this.effects) this.record({ op: 'check', ks: ks.slice(), met: met.slice(), text, ...(subject ? { subject } : {}) });
+  check(ks: number[], met: boolean[], text: string, subject?: string): boolean[] {
+    const pinned = this.checks && this.faced.length === 1 ? this.checks(ks.slice()) : undefined;
+    const outcome = pinned && pinned.length === ks.length ? pinned : met;
+    if (this.effects) this.record({ op: 'check', ks: ks.slice(), met: outcome.slice(), text, ...(subject ? { subject } : {}) });
+    return outcome;
+  }
+
+  /** A `check` of `ks` together (#1628), whose one result `met` is each one's: it returns the outcome the play goes on with. */
+  checkTogether(ks: number[], met: boolean, text: string, subject: string): boolean {
+    const outcome = this.check(ks, ks.map(() => met), text, subject);
+    return ks.length ? outcome.every(Boolean) : met;
   }
 
   /** A choice the player makes in the play's place (#1588): the recorder notes it, since the table cannot make it. */
@@ -509,6 +525,7 @@ export class PlayState {
     own.effects = undefined;
     own.picks = undefined;
     own.chooses = undefined;
+    own.checks = undefined;
     own.reportModifiers = undefined;
     if (this.attrLoss) f.attrLoss = this.attrLoss.slice();
     // `settle` writes the profiles of the personnel with partner gains, so the copy needs its own.
@@ -759,10 +776,10 @@ export function playPileStack(
   rand: Rand,
   trace?: (line: string) => void,
   notInStack = 0,
-  options: Pick<PlayContext, 'effects' | 'picks' | 'chooses' | 'modifiers' | 'skillRead'> = {},
+  options: Pick<PlayContext, 'effects' | 'picks' | 'chooses' | 'checks' | 'modifiers' | 'skillRead'> = {},
 ): PileResult {
   const state = new PlayState(
-    { attempt, rand, trace, effects: options.effects, picks: options.picks, chooses: options.chooses, modifiers: options.modifiers, skillRead: options.skillRead },
+    { attempt, rand, trace, effects: options.effects, picks: options.picks, chooses: options.chooses, checks: options.checks, modifiers: options.modifiers, skillRead: options.skillRead },
     notInStack,
   );
   state.queue = stack.slice();
