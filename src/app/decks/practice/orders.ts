@@ -3,7 +3,7 @@
 // registry is `src/lib/orderModels/`; the log, the reducer and the pending order are in `gameLog.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { downloadTakes, type ChooseSkillStep, type UnstopStep } from '../../../lib/effectSteps';
+import { downloadTakes, isDamageCard, type ChooseSkillStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { personnelCandidateGroups } from './personnelChoice';
@@ -131,6 +131,20 @@ export function chooseSkillOptions(table: TableState, sourceId: string, step: Ch
   const skills = String(card?.card?.skills ?? '').toLowerCase();
   const exclude = new Set(step.exclude.map((s) => s.toLowerCase()));
   return SKILLS.filter((s) => !exclude.has(s.toLowerCase()) && new RegExp(`\\b${s.toLowerCase()}\\b`).test(skills));
+}
+
+/** The ship whose crew holds the card `sourceId` (#2019), "this personnel is aboard your ship", or undefined. */
+export function shipAboardOf(table: TableState, sourceId: string): CardInstance | undefined {
+  for (const slot of table.missions) for (const ship of slot.ships) if ((ship.crew ?? []).some((c) => c.id === sourceId)) return ship;
+  return undefined;
+}
+
+/**
+ * The cards a `removeDamage` step offers (#2019): the Damage cards (`isDamageCard`) placed on the ship the card
+ * `sourceId` is aboard. None when it is not aboard a ship, or the ship has no Damage card.
+ */
+export function removeDamageCandidates(table: TableState, sourceId: string): CardInstance[] {
+  return (shipAboardOf(table, sourceId)?.placedOn ?? []).filter((c) => isDamageCard(c.card));
 }
 
 /**
