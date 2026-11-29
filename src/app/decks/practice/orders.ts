@@ -3,7 +3,8 @@
 // registry is `src/lib/orderModels/`; the log, the reducer and the pending order are in `gameLog.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { downloadTakes, isDamageCard, type ChooseSkillStep, type PlaceShipStep, type UnstopStep } from '../../../lib/effectSteps';
+import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
+import { downloadTakes, isDamageCard, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { personnelCandidateGroups } from './personnelChoice';
@@ -159,6 +160,26 @@ export function shipAboardOf(table: TableState, sourceId: string): CardInstance 
  */
 export function removeDamageCandidates(table: TableState, sourceId: string): CardInstance[] {
   return (shipAboardOf(table, sourceId)?.placedOn ?? []).filter((c) => isDamageCard(c.card));
+}
+
+/**
+ * The names a `nameCard` step of the `commandedPersonnel` kind offers (#2024, Roger Korby): the card title of each
+ * personnel the player commands, stopped or not, never the brig, that passes the test and has no species of
+ * `notSpecies`, sorted, each once. A `dilemma` step offers every dilemma title (`nameableDilemmaTitles`) and reads
+ * none here.
+ */
+export function nameCardTitles(table: TableState, of: Extract<NameCardOf, { kind: 'commandedPersonnel' }>): string[] {
+  const not = (of.notSpecies ?? []).map((s) => s.toLowerCase());
+  const titles = personnelCandidateGroups(table)
+    .concat(personnelCandidateGroups(table, true))
+    .flatMap((g) => g.cards.map((c) => c.card))
+    .filter((c) => downloadTakes({ test: of.test }, c.card))
+    .filter((c) => {
+      const species = String(c.card?.species ?? '').toLowerCase();
+      return !not.some((s) => new RegExp(`\\b${s}\\b`).test(species));
+    })
+    .map((c) => rowPrintedCardTitleOf(c.card));
+  return Array.from(new Set(titles.filter(Boolean))).sort((a, b) => a.localeCompare(b));
 }
 
 /**

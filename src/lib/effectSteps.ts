@@ -35,6 +35,9 @@
 //   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 // - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
 //   removed from the game (#2013, Borg Nanoprobes).
+// - `nameCard`: a recorded name (#2024): a dilemma title, or the card title of a personnel the player commands that
+//   passes a test, kept on the order's card as its `named` until the card moves or the order is executed again (Data
+//   From the City of Rateg, Roger Korby). What the name does is not enforced yet.
 // - `placeShip`: the ship the order's card was aboard when its `returnThisToHand` cost was paid, with its crew, to a
 //   mission of the player that passes the step's test, "return him to his owner's hand to place that ship at your
 //   mission" (#2021, Geordi La Forge Battleship Engineer).
@@ -335,6 +338,25 @@ export interface ExchangeTopStep {
   kind: 'exchangeTop';
 }
 
+/** What a `nameCard` step names (#2024). */
+export type NameCardOf =
+  // Any dilemma title: the bot's in a bot game, every dilemma title of the card data otherwise (`nameableDilemmaTitles`).
+  | { kind: 'dilemma' }
+  // The card title of a personnel the player commands, stopped or not, never the brig, that passes `test` and has no
+  // species of `notSpecies`, lowercased: "a unique personnel you command (except a Hologram)".
+  | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string };
+
+/**
+ * A recorded name (#2024): "Name a dilemma." The player names a card by its card title alone, "When you name a card,
+ * you do so by card title only, not subtitle." (Glossary › naming cards, p. 18), and the name is kept on the order's
+ * card (`CardInstance.named`), as `ChooseSkillStep` keeps its skill: any move of the card clears it, and a second use
+ * replaces it, "This effect lasts until this order is executed again."
+ */
+export interface NameCardStep {
+  kind: 'nameCard';
+  of: NameCardOf;
+}
+
 /**
  * "place that ship at your mission" (#2021): the ship the order's card was aboard when its cost returned it to hand
  * goes, with its crew and the cards on it, to the ship row of a mission the player picks, never the one it is at.
@@ -357,6 +379,7 @@ export type EffectStep =
   | ChooseSkillStep
   | PlaceShipStep
   | RemoveDamageStep
+  | NameCardStep
   | FromDiscardToDeckStep
   | DestroyEventStep
   | RemoveDilemmaStep
@@ -412,6 +435,7 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
 export const removeDamage = (): RemoveDamageStep => ({ kind: 'removeDamage' });
+export const nameCard = (of: NameCardOf): NameCardStep => ({ kind: 'nameCard', of });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });

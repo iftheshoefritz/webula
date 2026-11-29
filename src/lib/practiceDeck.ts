@@ -329,9 +329,11 @@ export const PRACTICE_UNIQUE_HAND = [
 // control raises it; stop the personnel by selection to give the orders candidates.
 // B'Elanna Torres Straightforward Engineer (#2019) follows in that crew, for her order "remove a Damage card from that
 // ship". Seven's second order (#2023) exchanges a hand card with the top of the draw deck: the piles deal's hand and
-// deck.
+// deck. For the orders that name a card (#2024), Data From the City of Rateg, who names a dilemma, and Roger Korby A
+// Shadow of His Former Self, who names a unique personnel of the player's (not a Hologram), follow Two of Nine in that
+// crew, before Sulan: the name shows on the card in the crew's card list panel.
 // For the orders that return their card to hand (#2021), Geordi La Forge Battleship Engineer and Brunt FCA Liquidator
-// follow Two of Nine in that crew, before Sulan. Geordi's order returns him to hand and offers the ship he was aboard
+// follow Korby in that crew, before Sulan. Geordi's order returns him to hand and offers the ship he was aboard
 // for the missions of the other slots: the ship and its crew go to the ship row of the one picked. Brunt's returns him
 // to hand and destroys an event in play.
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
@@ -361,6 +363,8 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tArrest Order
 1\tTorture
 1\tTwo of Nine Transtator Drone
+1\tData From the City of Rateg
+1\tRoger Korby A Shadow of His Former Self
 1\tGeordi La Forge Battleship Engineer
 1\tBrunt FCA Liquidator`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
@@ -389,6 +393,8 @@ export const PRACTICE_ORDERS_CREW = [
   "B'Elanna Torres Straightforward Engineer",
   'Dukat Cardassian Representative',
   'Two of Nine Transtator Drone',
+  'Data From the City of Rateg',
+  'Roger Korby A Shadow of His Former Self',
   'Geordi La Forge Battleship Engineer',
   'Brunt FCA Liquidator',
 ];
