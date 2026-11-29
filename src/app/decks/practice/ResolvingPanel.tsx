@@ -77,6 +77,8 @@ export type ResolveStep =
   | { step: 'fromDiscard'; max: number; cards: CardInstance[]; onTake: (ids: string[]) => void }
   // A recorded choice (#1837, Renewal Scroll): one of the `skills` of the `card` the order placed on its card.
   | { step: 'chooseSkill'; card?: CardInstance; skills: string[]; onChoose: (skill: string) => void }
+  // "choose one: …" (#2018): one of the `options`, by its place, "draw three cards".
+  | { step: 'chooseOne'; options: string[]; onChoose: (option: number) => void }
   // A Damage card removed from a ship (#2019): one of the `cards` on the `ship` the order's card is aboard. With
   // no card, or no ship, a single Continue sends the empty pick.
   | { step: 'removeDamage'; ship?: CardInstance; cards: CardInstance[]; onRemove: (ids: string[]) => void }
@@ -84,6 +86,10 @@ export type ResolveStep =
   | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
   // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
   | { step: 'removeDilemma'; cards: CardInstance[]; onRemove: (id: string) => void }
+  // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): one card of `hand` goes on
+  // top of a draw deck of `deck` cards, and the top card to the hand. With an empty hand or deck, `onExchange` gets no
+  // id and changes nothing.
+  | { step: 'exchangeTop'; hand: CardInstance[]; deck: number; onExchange: (id?: string) => void }
   // The cost of an order (#1866), before the order is used: `count` of the `cards` it may take, "Discard a [Car]
   // ship from hand", and a button, `action` ("Discard"), that pays it and uses the order. With `upTo` (#2020, the
   // `unstop` step of an order), from 0 to `count` of them: "Unstop up to two stopped Bajoran Resistance personnel".
@@ -853,6 +859,27 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
   );
 }
 
+// "choose one: …" (#2018): one button for each option, and a tap on one picks it and runs on to its steps.
+function ChooseOneStep({ step }: { step: Extract<ResolveStep, { step: 'chooseOne' }> }) {
+  return (
+    <div data-testid="resolve-step-choose-one" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">Choose one</p>
+      {step.options.map((text, i) => (
+        <button
+          key={text}
+          type="button"
+          data-testid="resolve-choose-option"
+          data-option={i}
+          className="btn-primary w-full text-left text-sm"
+          onClick={() => step.onChoose(i)}
+        >
+          {text.charAt(0).toUpperCase() + text.slice(1)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // "Destroy an event." (#2014): the events in play as a row, a tap picks one (another tap moves the pick), and the
 // button destroys it. With no event in play it says so, and Done uses the order with no effect.
 function DestroyEventStep({ step }: { step: Extract<ResolveStep, { step: 'destroyEvent' }> }) {
@@ -891,6 +918,49 @@ function DestroyEventStep({ step }: { step: Extract<ResolveStep, { step: 'destro
         onClick={() => chosen && step.onDestroy(chosen)}
       >
         {chosen ? `Destroy ${cardDisplayName(step.events.find((c) => c.id === chosen)!.card)}` : 'Choose an event'}
+      </button>
+    </div>
+  );
+}
+
+// The exchange with the top of the draw deck (#2023): the hand as a row, a tap picks one card (another tap moves the
+// pick), and the button puts it on top and takes the top card. With an empty hand or deck it says so, and Done ends
+// the order with no effect.
+function ExchangeTopStep({ step }: { step: Extract<ResolveStep, { step: 'exchangeTop' }> }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = step.hand.some((c) => c.id === picked) ? picked : null;
+  if (!step.hand.length || !step.deck)
+    return (
+      <div data-testid="resolve-step-exchange-top" className="flex min-h-0 flex-col gap-2">
+        <p className="text-sm text-text-primary">{step.hand.length ? 'Your draw deck is empty: no card to exchange' : 'Your hand is empty: no card to exchange'}</p>
+        <button type="button" data-testid="resolve-exchange-top" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onExchange()}>
+          Done
+        </button>
+      </div>
+    );
+  return (
+    <div data-testid="resolve-step-exchange-top" className="flex min-h-0 min-w-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">Exchange a card in hand with the top card of your deck</p>
+      <div data-testid="resolve-hand" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+        {step.hand.map((c) => (
+          <HandOption
+            key={c.id}
+            instance={c}
+            order={c.id === chosen ? 0 : null}
+            badge={false}
+            pickedLabel="to the top"
+            onToggle={() => setPicked((id) => (id === c.id ? null : c.id))}
+          />
+        ))}
+      </div>
+      <button
+        type="button"
+        data-testid="resolve-exchange-top"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        disabled={chosen === null}
+        onClick={() => chosen && step.onExchange(chosen)}
+      >
+        {chosen ? `Put ${cardDisplayName(step.hand.find((c) => c.id === chosen)!.card)} on top` : 'Choose a card'}
       </button>
     </div>
   );
@@ -1228,10 +1298,14 @@ export function ResolvingPanel({
               <FromDiscardStep key={`from-discard-${instance.id}`} step={step} />
             ) : step.step === 'chooseSkill' ? (
               <ChooseSkillStep key={`choose-skill-${instance.id}`} step={step} />
+            ) : step.step === 'chooseOne' ? (
+              <ChooseOneStep step={step} />
             ) : step.step === 'removeDamage' ? (
               <RemoveDamageStep key={`remove-damage-${instance.id}`} step={step} />
             ) : step.step === 'destroyEvent' ? (
               <DestroyEventStep key={`destroy-event-${instance.id}`} step={step} />
+            ) : step.step === 'exchangeTop' ? (
+              <ExchangeTopStep key={`exchange-top-${instance.id}`} step={step} />
             ) : step.step === 'removeDilemma' ? (
               <RemoveDilemmaStep key={`remove-dilemma-${instance.id}`} step={step} />
             ) : step.step === 'examineTake' ? (

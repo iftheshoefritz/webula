@@ -328,6 +328,7 @@ export const PRACTICE_UNIQUE_HAND = [
 // and They're Still Coming Through! ends the core. The score starts at 0, so neither order is offered until the score
 // control raises it; stop the personnel by selection to give the orders candidates.
 // B'Elanna Torres Straightforward Engineer (#2019) ends that crew, for her order "remove a Damage card from that ship".
+// Seven's second order (#2023) exchanges a hand card with the top of the draw deck: the piles deal's hand and deck.
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOptimism
 1\tRule of Acquisition #6
@@ -353,7 +354,8 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tModern Galor
 1\tSulan Chief Surgeon
 1\tArrest Order
-1\tTorture`;
+1\tTorture
+1\tTwo of Nine Transtator Drone`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
@@ -364,6 +366,8 @@ export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 // Dukat Cardassian Representative (#2016) follows in the crew, with Leeta Rebel Supporter, a [TN] personnel, and Modern Galor, a
 // [TN] ship, at the end of the hand: his order's [TN] option takes those two, and its non-personnel option every ship,
 // event, interrupt and equipment of the hand but not Leeta. The events of the core are the events it may destroy.
+// Two of Nine Transtator Drone (#2018) follows in the crew: his order places him on the bottom of the draw deck to destroy an
+// event of the core, download a card of cost 5 or more, or draw three cards, as the player chooses.
 export const PRACTICE_ORDERS_CREW = [
   'Damar Ambitious Glinn',
   'Quark Resistance Informant',
@@ -377,6 +381,7 @@ export const PRACTICE_ORDERS_CREW = [
   'Aaron Conor Born Leader',
   "B'Elanna Torres Straightforward Engineer",
   'Dukat Cardassian Representative',
+  'Two of Nine Transtator Drone',
 ];
 export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 // The Damage cards `?fixture=orders` places on that ship (#2019), after the piles deal's event that is no Damage

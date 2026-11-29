@@ -37,8 +37,8 @@
 // a pick keeps its own pick. The whole payment is refused when any part cannot be paid or changes nothing. A part is
 // never itself a list.
 // An attempt ability's row (`src/lib/attemptAbilities/`) may carry a cost of this same type, paid the same way.
-// Next, for the orders still in the backlog: stop this card, return this card to hand, the choice of one of several
-// effects, and Krim's cost of several parts.
+// Next, for the orders still in the backlog: stop this card, return this card to hand, and Krim's cost of several
+// parts.
 //
 // The condition is shown and never enforced. An order with a `limit` (#1834) is not offered again that turn once
 // used that many times.
@@ -47,7 +47,7 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import { bottomFromHand, chooseSkill, destroyEvent, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, shuffle, stagesOf } from '../effectSteps';
+import { bottomFromHand, chooseSkill, destroyEvent, removeDilemmaFromGame, discardFromHand, download, draw, DownloadTest, drawUpTo, EffectStage, EffectStep, examineReplace, exchangeWithTop, shuffle, stagesOf } from '../effectSteps';
 import type { PlayCondition } from '../playModels';
 import { ONCE_EACH_TURN, UseLimit } from '../useLimit';
 
@@ -216,6 +216,15 @@ export const ORDER_MODELS: OrderModel[] = [
     cost: NONE,
     steps: [examineReplace(2, 'topOrdered')],
   },
+  // Her second order: "Order - Exchange a card in hand with the top card of your deck." (#2023) No cost; with an empty
+  // hand or draw deck it runs with no effect.
+  {
+    title: 'Seven of Nine Efficient Analyst',
+    index: 1,
+    text: 'Exchange a card in hand with the top card of your deck.',
+    cost: NONE,
+    steps: [exchangeWithTop()],
+  },
   // "Order - Stop your [Bor] personnel to examine the top card of your deck, then place it on the top or bottom of
   // your deck." (#2017) The text names no place, so any unstopped [Bor] personnel of the player pays it.
   {
@@ -269,8 +278,8 @@ export const orderModelsOf = (name: string): OrderModel[] => BY_TITLE.get(cardTi
 /** The order `index` of a card, or undefined. */
 export const orderModelOf = (name: string, index: number): OrderModel | undefined => orderModelsOf(name).find((m) => m.index === index);
 
-/** The stages of an order's steps. */
-export const orderStagesOf = (model: OrderModel): EffectStage[] => stagesOf(model.steps);
+/** The stages of an order's steps, with the options its `chooseOne` steps picked so far (#2018). */
+export const orderStagesOf = (model: OrderModel, choices: number[] = []): EffectStage[] => stagesOf(model.steps, choices);
 
 /** Whether the part asks the player for cards: a discard, a personnel to stop, a card present to place. */
 export const partNeedsPick = (part: OrderCostPart): boolean =>

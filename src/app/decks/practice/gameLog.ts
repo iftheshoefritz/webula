@@ -148,7 +148,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -195,6 +195,12 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'destroy'; cards: string[] }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
+    // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
+    // which sets the stages after it, and its words, for the log.
+    | { step: 'option'; option: number; text: string }
+    // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
+    // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
+    | { step: 'exchangeTop'; card?: string }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -2725,6 +2731,8 @@ export interface EffectStepInput {
   ruleWarnings?: RuleWarning[];
   /** The skill a `chooseSkill` step records (#1837). */
   skill?: string;
+  /** The place of the option a `chooseOne` step picks (#2018). */
+  option?: number;
 }
 
 // The effect a stage applies to (#1863): the resolving event when one resolves, as the page shows it, otherwise
@@ -2783,6 +2791,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'destroy'
         : step.kind === 'removeDilemma'
           ? 'remove'
+        : step.kind === 'chooseOne'
+          ? 'option'
           : step.kind;
 
 // Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.
@@ -2974,6 +2984,14 @@ function runStage(
       record = { step: 'choose', skill: input.skill };
       continue;
     }
+    if (step.kind === 'chooseOne') {
+      // Two of Nine Transtator Drone (#2018): the choice changes no card; the option's steps are the stages after it.
+      if (subject.kind !== 'order' || !isIndex(input.option)) return null;
+      const option = step.options[input.option];
+      if (!option) return null;
+      record = { step: 'option', option: input.option, text: option.text };
+      continue;
+    }
     if (step.kind === 'removeDamage') {
       // B'Elanna Torres Straightforward Engineer (#2019): one Damage card on her ship, to the discard pile, a
       // dilemma to the bottom of the dilemma pile, face up (Other Important Rules › Damage, p. 14). With no
@@ -3024,6 +3042,25 @@ function runStage(
       if (next === table) return null;
       table = next;
       record = { step: 'destroy', cards: [cardName(start, id)] };
+      continue;
+    }
+    if (step.kind === 'exchangeTop') {
+      // Seven of Nine Efficient Analyst (#2023): the picked hand card on top of the draw deck, the old top card into
+      // the hand. The top card is read before either move, so the picked card is not taken straight back. With an
+      // empty hand or draw deck the stage takes no pick and changes nothing (Glossary › actions › Effects, p. 15).
+      if (table.hand.length === 0 || table.drawDeck.length === 0) {
+        if (input.handId !== undefined) return null;
+        record = { step: 'exchangeTop' };
+        continue;
+      }
+      const fromHand = table.hand.find((c) => c.id === input.handId);
+      if (!fromHand) return null;
+      const top = table.drawDeck[0];
+      const took = tableReducer(table, { type: 'move', id: top.id, to: 'hand' });
+      const put = tableReducer(took, { type: 'move', id: fromHand.id, to: 'drawDeck', position: 'top' });
+      if (took === table || put === took) return null;
+      table = put;
+      record = { step: 'exchangeTop', card: cardName(start, fromHand.id) };
       continue;
     }
     if (step.kind === 'removeDilemma') {
@@ -3232,7 +3269,7 @@ function missionSpendState(
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3254,6 +3291,8 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return typeof s.card === 'string' && s.card !== '' && typeof s.ship === 'string' && (s.to === 'discard' || s.to === 'dilemmaPile');
   }
   if (s.step === 'remove') return typeof s.removed === 'string' && s.removed !== '';
+  if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
+  if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   return isNames(s.cards);
 };
 
@@ -3335,6 +3374,10 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'remove':
         return [`removed ${s.removed} from the game`];
+      case 'option':
+        return [`chose to ${s.text}`];
+      case 'exchangeTop':
+        return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
     }
   })();
   return [
@@ -3529,7 +3572,7 @@ function effectSkipState(state: GameState): GameState {
   // An order (#1866): every stage left is recorded as skipped. The player chose to use it, so no stage holds it.
   const order = pendingOrderOf(state);
   if (order) {
-    const left = orderStagesOf(order.model).slice(order.steps.length);
+    const left = orderStagesOf(order.model, orderChoicesOf(order.steps)).slice(order.steps.length);
     return withOrderSteps(state, order, left.map((s): EffectStepRecord => ({ step: recordStepName(s.lead), skipped: true })), state.table);
   }
   // A taken trigger (#1904): as a "when you play" effect, a first stage that is no "may" (Li Nalas's discard) is not
@@ -3621,6 +3664,10 @@ function orderRecordOf(log: LogEntry[], entry: number): EffectStepRecord[] {
   return [...own.effect.steps, ...later];
 }
 
+// The options the `chooseOne` stages of an order's record picked (#2018), in order, for `orderStagesOf`.
+const orderChoicesOf = (steps: EffectStepRecord[]): number[] =>
+  steps.flatMap((s) => (s.step === 'option' && !('skipped' in s) ? [s.option] : []));
+
 // The order in progress (#1866), derived from the log so an undo, a redo and a reload agree: the latest
 // `orderUsed` of the current turn's orders segment, while its record lacks a stage. Its card need not be on the
 // table: a cost may have sent it to the bottom of the draw deck (Four of Nine). The end of the segment ends it, and
@@ -3636,7 +3683,7 @@ export function pendingOrderOf(state: { table: TableState; log: LogEntry[] }): P
     const model = orderModelOf(entry.card, entry.order);
     if (!model) return null;
     const steps = orderRecordOf(log, i);
-    const stage = orderStagesOf(model)[steps.length];
+    const stage = orderStagesOf(model, orderChoicesOf(steps))[steps.length];
     const instance = stage ? findInstanceAnywhere(table, entry.id)?.instance : undefined;
     if (!stage || !instance) return null;
     const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id });
