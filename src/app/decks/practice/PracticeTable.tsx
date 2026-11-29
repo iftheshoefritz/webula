@@ -2995,10 +2995,6 @@ function PracticeDrawContent() {
   const choosingOrder = orderChoice
     ? (availableOrders.find((o) => o.instance.id === orderChoice.id && o.model.index === orderChoice.index) ?? null)
     : null;
-  const startOrder = (o: OrderCard) => {
-    if (costNeedsPick(o.model.cost)) setOrderChoice({ id: o.instance.id, index: o.model.index, picks: [] });
-    else dispatch({ type: 'useOrder', id: o.instance.id, order: o.model.index });
-  };
   const [prevResolvingId, setPrevResolvingId] = useState(resolvingId);
   if (resolvingId !== prevResolvingId) {
     setPrevResolvingId(resolvingId);
@@ -4383,6 +4379,19 @@ function PracticeDrawContent() {
       }
     }
   }
+  // The use of an order (#1866). One used from a card list panel (a crew, a mission's away team) closes the panel first
+  // (#2038): a card list panel stands above the resolving panel (z-150 against z-147), so its cards would cover the
+  // order's cost pick and its steps. The panel holds no part of the order: its cost and steps show their own cards.
+  const startOrder = (o: OrderCard) => {
+    setOpenPile(null);
+    setOpenFlatLocation(null);
+    setOpenCrewShipId(null);
+    setOpenShipRowMissionIndex(null);
+    setOpenPlacedOnTargetId(null);
+    setSelectedCardIds([]);
+    if (costNeedsPick(o.model.cost)) setOrderChoice({ id: o.instance.id, index: o.model.index, picks: [] });
+    else dispatch({ type: 'useOrder', id: o.instance.id, order: o.model.index });
+  };
   // The orders of the cards (#1866), in the orders segment only. A card with several available orders (#2023, Seven
   // of Nine Efficient Analyst) shows a badge for each, numbered in the order of its text.
   const ordersByCard = new Map<string, OrderCard[]>();
