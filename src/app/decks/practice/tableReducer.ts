@@ -65,6 +65,12 @@ export interface CardInstance {
   // dilemma or an event when it is placed on a mission card. Absent when it named none. Any move of the
   // card clears it, so a card named again names it again.
   named?: string;
+  // The affiliation a card became (#2025), lowercased as the card data writes it: Mitena Haro Planted Observer's
+  // order "this personnel becomes that affiliation … until this order is executed again". It replaces the printed
+  // affiliation: "When a card becomes a different affiliation, it loses its previous affiliation" (How the Card Types
+  // Fit Together › Affiliations, p. 6). Read it only through `inPlayRowOf` (`keptAffiliation.ts`). It ends when the card
+  // leaves play (`pruneKeptAffiliation`), and survives a move inside play, a beam or a ship's move between rows.
+  keptAffiliation?: string;
   // Whether a double-sided mission shows its back face (#765): the image named by the card's
   // `backimagefile`, not the generic card back. It is not `face`: `face: 'down'` means "show
   // cardback.jpg" for every card, and `flip` never applies to a mission. Absent when the front is
@@ -437,6 +443,8 @@ export type TableAction =
   // Sets the card a card named (#1789), or clears it with no `named`. The game reducer logs it, or amends
   // the move that just placed the card, so the placement and its name are one undo.
   | { type: 'setNamed'; id: string; named?: string }
+  // Sets the affiliation a card became (#2025), or clears it with no `affiliation`, as `setNamed` sets a name.
+  | { type: 'setKeptAffiliation'; id: string; affiliation?: string }
   // Marks a mission complete or not complete (#991), by its slot index, to an explicit value like
   // `setStopped`. Does nothing to an index out of range or a slot with no mission card. It never
   // changes the score: the points a mission earns vary, so scoring stays manual (`adjustScore`).
@@ -1121,7 +1129,32 @@ export function applyResolveChange(state: TableState, op: ResolveOp, id: string)
 
 // Every table action, then the end of the changes keyed to a dilemma it stopped facing (#1956).
 export function tableReducer(state: TableState, action: TableAction): TableState {
-  return pruneDilemmaTimed(reduceTable(state, action));
+  return pruneKeptAffiliation(pruneDilemmaTimed(reduceTable(state, action)));
+}
+
+// The zones outside play where a card can hold a kept affiliation (#2025), as `isOutsidePlay` defines them.
+const OUT_OF_PLAY_ZONES = ['drawDeck', 'hand', 'discard', 'brig', 'dilemmaPile', 'dilemmaHand', 'dilemmaStack', 'botBrig'] as const;
+const withoutKept = (c: CardInstance): CardInstance => {
+  if (!c.keptAffiliation) return c;
+  const { keptAffiliation: _kept, ...rest } = c;
+  return rest;
+};
+const anyKept = (cards: readonly CardInstance[]): boolean => cards.some((c) => c.keptAffiliation);
+
+// Ends a kept affiliation on a card that left play (#2025), whichever action moved it: "becomes subject to any
+// applicable conditional effects" is what a card that enters play does (Glossary › playing a card, step 7, p. 18), so
+// a card that comes back into play carries no earlier effect. The rulebook does not say more, so leaving play ends it.
+export function pruneKeptAffiliation(table: TableState): TableState {
+  let next = table;
+  for (const zone of OUT_OF_PLAY_ZONES) {
+    const cards = next[zone] ?? [];
+    if (anyKept(cards)) next = { ...next, [zone]: cards.map(withoutKept) };
+  }
+  if (next.resolving?.keptAffiliation) next = { ...next, resolving: withoutKept(next.resolving) };
+  if (next.missions.some((slot) => anyKept(slot.underMission))) {
+    next = { ...next, missions: next.missions.map((slot) => (anyKept(slot.underMission) ? { ...slot, underMission: slot.underMission.map(withoutKept) } : slot)) };
+  }
+  return next;
 }
 
 function reduceTable(state: TableState, action: TableAction): TableState {
@@ -1319,22 +1352,28 @@ function reduceTable(state: TableState, action: TableAction): TableState {
 
     case 'setStopped':
     case 'setRemovedFromGame':
-    case 'setNamed': {
+    case 'setNamed':
+    case 'setKeptAffiliation': {
       // Each id applies to whatever state the previous id's update left behind, so multiple ids
       // in different zones (say, one card in the core and another in a mission's away team)
       // all update correctly off one action.
-      const ids = action.type === 'setNamed' ? [action.id] : action.ids;
+      const ids = action.type === 'setNamed' || action.type === 'setKeptAffiliation' ? [action.id] : action.ids;
       return ids.reduce((currentState, id) => {
         const found = findInstanceAnywhere(currentState, id);
         if (!found) return currentState;
         if (action.type === 'setNamed' && (found.instance.named ?? '') === (action.named ?? '')) return currentState;
+        if (action.type === 'setKeptAffiliation' && (found.instance.keptAffiliation ?? '') === (action.affiliation ?? '')) return currentState;
         const { zone, instance } = found;
         const updated =
           action.type === 'setStopped'
             ? { ...instance, stopped: action.stopped }
             : action.type === 'setNamed'
               ? { ...instance, named: action.named || undefined }
-              : { ...instance, removedFromGame: action.removedFromGame || undefined };
+              : action.type === 'setKeptAffiliation'
+                ? action.affiliation
+                  ? { ...instance, keptAffiliation: action.affiliation }
+                  : withoutKept(instance)
+                : { ...instance, removedFromGame: action.removedFromGame || undefined };
         if (zone === 'missions') {
           const idx = currentState.missions.findIndex((slot) => slot.mission?.id === id);
           const missions = currentState.missions.map((slot, i) => (i === idx ? { ...slot, mission: updated } : slot));

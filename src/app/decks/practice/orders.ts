@@ -4,9 +4,10 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { downloadTakes, isDamageCard, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type UnstopStep } from '../../../lib/effectSteps';
+import { downloadTakes, isDamageCard, type ChooseAffiliationStep, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
+import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 
@@ -152,6 +153,20 @@ export function chooseSkillOptions(table: TableState, sourceId: string, step: Ch
   const skills = String(card?.card?.skills ?? '').toLowerCase();
   const exclude = new Set(step.exclude.map((s) => s.toLowerCase()));
   return SKILLS.filter((s) => !exclude.has(s.toLowerCase()) && new RegExp(`\\b${s.toLowerCase()}\\b`).test(skills));
+}
+
+/**
+ * The affiliations a `chooseAffiliation` step offers (#2025): each affiliation of which the player commands `min` or
+ * more unstopped personnel (`personnelCandidateGroups`: the away teams and the crews, never the brig), each read as play
+ * reads it, so the order's own card counts with its kept affiliation. Lowercased as the card data writes them, sorted.
+ */
+export function chooseAffiliationOptions(table: TableState, step: ChooseAffiliationStep): string[] {
+  const counts = new Map<string, number>();
+  for (const { card } of personnelCandidateGroups(table).flatMap((g) => g.cards)) {
+    const affiliation = affiliationOf(card);
+    if (affiliation) counts.set(affiliation, (counts.get(affiliation) ?? 0) + 1);
+  }
+  return [...counts].filter(([, n]) => n >= step.min).map(([a]) => a).sort();
 }
 
 /**

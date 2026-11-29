@@ -31,6 +31,7 @@ import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
 import { addedRequirements, replacedRequirementsOf, requirementTextWith } from '../../../lib/requirementRules';
 import { ROADBLOCK_TITLE, roadblockReturnOf } from './selfReplicatingRoadblock';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
+import { inPlayRowOf } from './keptAffiliation';
 import { skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
 import type { TableView, ViewMission, ViewTableCard } from '../../../lib/tableView';
 
@@ -75,7 +76,7 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
           cards: [
             ...snapshot.personnel.map((p) => {
               const found = findInstanceAnywhere(table, p.id)?.instance;
-              return { card: found && personnelRowOnTable(table, found, found.card, cardText), stopped: p.stopped, id: p.id };
+              return { card: found && personnelRowOnTable(table, found, inPlayRowOf(found), cardText), stopped: p.stopped, id: p.id };
             }),
             ...live.cards.filter((c) => c.card?.type !== 'personnel'),
           ],

@@ -2,19 +2,21 @@
 // where a card may be played on it (`playPlacesOfRow` in `src/lib/playPlaces/`).
 
 import { playPlacesOfRow, type PlaceCardRow, type PlaceTable, type PlayPlaces } from '../../../lib/playPlaces';
-import type { TableState } from './tableReducer';
+import { inPlayRowOf } from './keptAffiliation';
+import type { CardInstance, TableState } from './tableReducer';
 
 export type { PlayPlaces } from '../../../lib/playPlaces';
 
 /** The table as the play-place model reads it. The brig is the opponent's, so it commands nothing. */
 export function placeTableOf(table: TableState): PlaceTable {
-  const rows = (cards: { card: PlaceCardRow | null }[]) => cards.flatMap((c) => (c.card ? [c.card] : []));
+  // Each card in play with its kept affiliation (#2025).
+  const rows = (cards: CardInstance[]): PlaceCardRow[] => cards.flatMap((c) => (c.card ? [inPlayRowOf(c)] : []));
   return {
     slots: table.missions.map((slot) => ({
       mission: slot.mission?.card ?? null,
       completed: !!slot.completed,
       awayTeam: rows(slot.awayTeam),
-      ships: slot.ships.map((ship) => ({ id: ship.id, card: ship.card ?? {}, crew: rows(ship.crew ?? []) })),
+      ships: slot.ships.map((ship) => ({ id: ship.id, card: inPlayRowOf(ship) ?? {}, crew: rows(ship.crew ?? []) })),
     })),
     core: rows(table.core),
   };

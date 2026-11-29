@@ -85,7 +85,8 @@ import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
 import { cardIdOfDraggable, panelDraggableId } from './panelDragId';
 import { DILEMMA_STACK_CHOICE_END_LABELS, dilemmaStackInsertPoint } from './dilemmaStackInsert';
 import { CardInstance, MissionPileName } from './tableReducer';
-import TableCard, { RemovedFromGameLabel, STOPPED_IMAGE_CLASSNAME, STOPPED_OVERLAY_CLASSNAME, cardBorderStyle, cardBorderWidth, CropBottomBorder } from './TableCard';
+import { inPlayRowOf } from './keptAffiliation';
+import TableCard, { KeptAffiliationLabel, RemovedFromGameLabel, STOPPED_IMAGE_CLASSNAME, STOPPED_OVERLAY_CLASSNAME, cardBorderStyle, cardBorderWidth, CropBottomBorder } from './TableCard';
 import PersonnelOverlay, { ShipOverlay, ShipRangeLeftBox, WholeCardAttributeBoxes, hasPersonnelOverlay, hasShipOverlay, shipRangeShown } from './PersonnelOverlay';
 import { rangeUsedDisplay } from './shipRange';
 import { useRangeUsed } from './RangeUsedContext';
@@ -425,7 +426,7 @@ function CardListPanelCard({
                 a face-down away team (#964), so the overlay shows on it too. */}
             {hasPersonnelOverlay(card) && (
               <PersonnelOverlay
-                card={card}
+                card={inPlayRowOf(instance)}
                 width={cardWidth}
                 cropHeight={cardHeight}
                 border={cardBorderWidth(cardWidth)}
@@ -472,6 +473,7 @@ function CardListPanelCard({
           />
         )}
         {instance.removedFromGame && <RemovedFromGameLabel />}
+        <KeptAffiliationLabel affiliation={instance.keptAffiliation} />
         {/* Bottom left, clear of the select checkbox; it takes no tap, so the card still selects
             and drags. */}
         {showFaceDownMark && (

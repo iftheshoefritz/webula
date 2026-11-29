@@ -20,6 +20,7 @@ import {
   revealSnapshotOf,
   revealedTopCard,
   pruneDilemmaTimed,
+  pruneKeptAffiliation,
 } from './tableReducer';
 import { GameState, isLogEntry, LogEntry, RedoStep } from './gameLog';
 import { revealPicksOf } from './attempt';
@@ -387,7 +388,7 @@ function repairTable(table: TableState): TableState {
     table.dilemmaStack = [];
   }
   // A timed change keyed to a dilemma (#1956) loads only while that dilemma is faced.
-  return pruneDilemmaTimed(table);
+  return pruneKeptAffiliation(pruneDilemmaTimed(table));
 }
 
 // Turns saved tables back into tables, with the card rows of `dealtDeck`. A saved zone or mission
@@ -397,7 +398,7 @@ function repairTable(table: TableState): TableState {
 function tableRestorer(dealtDeck: DeckList) {
   let maxInstanceId = 0;
   const restore = (saved: SavedCardInstance): CardInstance => {
-    const { key, crew, placedOn, named, ...rest } = saved;
+    const { key, crew, placedOn, named, keptAffiliation, ...rest } = saved;
     const entry = dealtDeck[key];
     if (!entry?.row) throw new MissingKeyError();
     maxInstanceId = Math.max(maxInstanceId, instanceNumber(saved.id));
@@ -408,6 +409,9 @@ function tableRestorer(dealtDeck: DeckList) {
       ...(placedOn ? { placedOn: placedOn.map(restore) } : {}),
       // The name a card named (#1789): kept when it is a title, dropped alone otherwise.
       ...(typeof named === 'string' && named ? { named } : {}),
+      // The affiliation a card became (#2025): kept when it is a word of the card data, dropped alone otherwise; the
+      // table's prune drops it from a card outside play.
+      ...(typeof keptAffiliation === 'string' && /^[a-z][a-z' -]*$/.test(keptAffiliation) ? { keptAffiliation } : {}),
     };
   };
   const restoreResolving = (saved: unknown): CardInstance | null => {

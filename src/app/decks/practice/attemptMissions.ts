@@ -8,6 +8,7 @@ import { cardTitleOf } from '../../../lib/cardTitle';
 import { abilityOf, missionModelOf, missionModelsWith, type AttemptCondition } from '../../../lib/missionModels';
 import { attemptingHolds } from '../../../lib/tableView';
 import type { CardInstance } from './tableReducer';
+import { affiliationOf } from './keptAffiliation';
 
 /** A change of the draw and the spend, named by its mission, "Class 9 Nebula". */
 export interface AttemptMissionChange {
@@ -62,7 +63,7 @@ export const ATTEMPT_MISSION_TITLES: ReadonlySet<string> = new Set(RULES.map(({ 
 // Whether the condition of an ability holds for the unstopped personnel `personnel` and the slot `place`.
 function conditionHolds(condition: AttemptCondition, personnel: CardInstance[], place: AttemptMissionPlace): boolean {
   if (condition.kind === 'noDilemmasBeneath') return !place.underMission.some((c) => c.card?.type === 'dilemma');
-  const attempting = personnel.map((c) => ({ affiliation: String(c.card?.affiliation ?? ''), keywords: keywordsOf(c.card) }));
+  const attempting = personnel.map((c) => ({ affiliation: affiliationOf(c), keywords: keywordsOf(c.card) }));
   return attemptingHolds(attempting, condition.query);
 }
 

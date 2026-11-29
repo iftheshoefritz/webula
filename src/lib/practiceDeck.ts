@@ -343,6 +343,10 @@ export const PRACTICE_UNIQUE_HAND = [
 // follow Korby in that crew, before Sulan. Geordi's order returns him to hand and offers the ship he was aboard
 // for the missions of the other slots: the ship and its crew go to the ship row of the one picked. Brunt's returns him
 // to hand and destroys an event in play.
+// For the kept change of affiliation (#2025), Mitena Haro Planted Observer, a Non-Aligned personnel, ends that crew,
+// after Sulan. The crew holds at least three unstopped Bajoran personnel (Furel, Kulan, Treyam) and three Borg
+// (Annexation Drone, Three of Nine, Two of Nine), so her order offers those affiliations; her new one shows as a label
+// on her card in the crew's card list panel.
 export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tOptimism
 1\tRule of Acquisition #6
@@ -373,7 +377,8 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tData From the City of Rateg
 1\tRoger Korby A Shadow of His Former Self
 1\tGeordi La Forge Battleship Engineer
-1\tBrunt FCA Liquidator`;
+1\tBrunt FCA Liquidator
+1\tMitena Haro Planted Observer`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
@@ -417,7 +422,7 @@ export const PRACTICE_ORDERS_HAND = ['Galor', 'Leeta Rebel Supporter', 'Modern G
 // Sulan Chief Surgeon (#2022) ends the crew, and Arrest Order, a Capture interrupt, and Torture,
 // a Punishment interrupt, are on top of the draw deck in that order: the order places two hand cards on the bottom of
 // the draw deck and downloads one of them for each completed mission, none until a mission is marked completed.
-export const PRACTICE_ORDERS_CREW_LATE = ['Sulan Chief Surgeon'];
+export const PRACTICE_ORDERS_CREW_LATE = ['Sulan Chief Surgeon', 'Mitena Haro Planted Observer'];
 export const PRACTICE_ORDERS_DRAW_TOP = ['Arrest Order', 'Torture'];
 // The cards `?fixture=permissions` (#1916) adds to the `?fixture=piles` table: Particle 010, whose play needs three
 // [Bor] personnel, at the end of the hand, and Rule of Acquisition #6, which forbids a spend of counters to draw, at

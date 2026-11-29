@@ -10,6 +10,7 @@ import type { CostTurnPlay, PendingDiscount } from '../../../lib/costModels/mode
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
 import { personnel, regionsOf } from '../../../lib/tableView';
 import type { TableView, ViewCard, ViewEvent, ViewMission, ViewPileCard, ViewShip, ViewTableCard } from '../../../lib/tableView';
+import { inPlayRowOf } from './keptAffiliation';
 import type { CardInstance, MissionSlot, TableState } from './tableReducer';
 
 const text = (v: unknown): string => String(v ?? '').toLowerCase();
@@ -41,7 +42,8 @@ export const viewCardOf = (c: CardInstance): ViewCard => ({
   cardTitle: c.card ? rowCardTitleOf(c.card) : '',
   type: text(c.card?.type),
   cost: printedCostOf(c),
-  row: c.card,
+  // The kept affiliation in place (#2025): every reader of the view reads the affiliation of a card in play here.
+  row: inPlayRowOf(c),
   placedOn: (c.placedOn ?? []).map(viewCardOf),
   ...(c.named ? { named: c.named } : {}),
   ...(c.notInPlay ? { notInPlay: true as const } : {}),
@@ -54,7 +56,7 @@ const tableCardOf = (c: CardInstance, missionIndex: number, shipId?: string): Vi
   c.card
     ? [
         {
-          ...partnerTraitsOf(c.card),
+          ...partnerTraitsOf(inPlayRowOf(c)),
           ...viewCardOf(c),
           unique: text(c.card.unique) === 'y',
           stopped: !!c.stopped,

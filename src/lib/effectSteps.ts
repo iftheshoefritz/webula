@@ -24,6 +24,9 @@
 //   those of the order card's own group.
 // - `chooseSkill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
 //   exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll).
+// - `chooseAffiliation`: a kept change of affiliation (#2025, Mitena Haro Planted Observer): one affiliation of which
+//   the player commands `min` unstopped personnel, kept on the order's card as its `keptAffiliation` until the order is
+//   executed again or the card leaves play.
 // - `removeDamage`: a Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma
 //   to the bottom of the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer).
 // - `fromDiscardToDeck`: 0 to N cards of the discard pile the player picks, never one removed from the game, into the
@@ -282,6 +285,20 @@ export interface ChooseSkillStep {
   exclude: string[];
 }
 
+/**
+ * A kept change of affiliation (#2025): "If you command three personnel of the same affiliation, this personnel
+ * becomes that affiliation. This effect lasts until this order is executed again." The player picks one affiliation of
+ * which they command `min` unstopped personnel ("You command each card you have in play", Play and Draw Cards ›
+ * Important Game Terms, p. 9; a stopped personnel's characteristics cannot be used, Glossary › stopped, p. 20). The
+ * pick replaces the card's affiliation (`CardInstance.keptAffiliation`); a second use replaces the pick, and a use with
+ * no affiliation to pick ends the earlier effect, so the card is its printed affiliation again.
+ */
+export interface ChooseAffiliationStep {
+  kind: 'chooseAffiliation';
+  /** How many unstopped personnel of one affiliation the player must command for it to be offered. */
+  min: number;
+}
+
 /** "Destroy an event." (#2014): the player picks one event in play, which goes to the discard pile. */
 export interface DestroyEventStep {
   kind: 'destroyEvent';
@@ -407,6 +424,7 @@ export type EffectStep =
   | RevealRemoveDilemmasStep
   | ExchangeTopStep
   | ChooseSkillStep
+  | ChooseAffiliationStep
   | PlaceShipStep
   | RemoveDamageStep
   | NameCardStep
@@ -464,6 +482,7 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
+export const chooseAffiliation = (min: number): ChooseAffiliationStep => ({ kind: 'chooseAffiliation', min });
 export const removeDamage = (): RemoveDamageStep => ({ kind: 'removeDamage' });
 export const nameCard = (of: NameCardOf): NameCardStep => ({ kind: 'nameCard', of });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
