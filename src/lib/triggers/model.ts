@@ -39,6 +39,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   Resolve (#2075): the dilemma, the mission slot and the unstopped personnel facing it, the "When … facing a
  *   dilemma" responses' moment ("2. Execute Orders" › "Facing Dilemmas", p. 11: "only before or after any of these
  *   actions, not in the middle of one");
+ * - `aboutTo`: a pending action of a dilemma in a bot's stepped Resolve (#2076), the next of its list after the
+ *   progress, which has not happened: the op (`stop`, `kill`, `brig`, or a place's), its personnel, the dilemma, the
+ *   mission slot and the action's index in the dilemma's list. The "When … is about to be …" responses wait for it, and
+ *   no subscriber of `stopped`, `killed` or `brigged` hears it. "In the case of dilemmas, "prevent" response actions
+ *   can be taken before or after any action of the dilemma" (Glossary › actions › Response actions, p. 15);
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
  *   kill: a drag to the discard pile is not;
  * - `turnStarted` (the first turn too, at Draw 7), `segmentStarted`, `segmentEnded`;
@@ -60,11 +65,15 @@ type GameEventBody =
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
   | { kind: 'stopped' | 'killed' | 'brigged'; cards: GameEventCard[]; byDilemma: boolean }
+  | { kind: 'aboutTo'; op: AboutToOp; cards: GameEventCard[]; byDilemma: boolean; dilemma: GameEventCard; missionIndex: number; action: number }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
 
 export type GameEventKind = GameEvent['kind'];
+
+/** The op of a pending action of a dilemma (#2076), as the Resolve names it. */
+export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
@@ -79,6 +88,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   dilemmaRevealed: 'dilemma.revealed',
   dilemmaResolved: 'dilemma.resolved',
   facingDilemma: 'dilemma.action',
+  aboutTo: 'dilemma.action',
   missionCompleted: 'mission.completed',
   stopped: 'stopped',
   killed: 'killed',
@@ -106,6 +116,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'stopped':
     case 'killed':
     case 'brigged':
+    case 'aboutTo':
       return event.cards;
     case 'dilemmaRevealed':
     case 'dilemmaResolved':
@@ -119,7 +130,13 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
 
 /** The mission slot an event is at, where it has one. */
 export const eventMissionIndex = (event: GameEvent): number | undefined =>
-  event.kind === 'missionCompleted' || event.kind === 'attemptStarted' || event.kind === 'played' || event.kind === 'facingDilemma' ? event.missionIndex : undefined;
+  event.kind === 'missionCompleted' ||
+  event.kind === 'attemptStarted' ||
+  event.kind === 'played' ||
+  event.kind === 'facingDilemma' ||
+  event.kind === 'aboutTo'
+    ? event.missionIndex
+    : undefined;
 
 /**
  * Where the source card must be for its row to listen:

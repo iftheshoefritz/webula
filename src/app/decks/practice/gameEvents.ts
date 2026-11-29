@@ -10,7 +10,8 @@ import { missionAt } from '../../../lib/tableView';
 import { STEP_OF_EVENT, type GameEvent, type GameEventCard, type GameEventSegment, type PlayedPlace } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import { costRecordStopped, entrySegment, type LogEntry, type LogMove, type LogPlace } from './gameLog';
-import { attemptingCards, facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
+import { pendingDilemmaActionOf } from './attempt';
+import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
 
 const nameOf = (c: CardInstance): string => (c.card ? cardDisplayName(c.card) : '');
@@ -173,6 +174,35 @@ export function facingDilemmaEventOf(table: TableState): GameEvent | null {
     missionIndex: attempt.missionIndex,
     personnel: row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ id: c.id, name: nameOf(c) })),
     step: STEP_OF_EVENT.facingDilemma,
+  };
+}
+
+/**
+ * The pending action of the revealed dilemma as an "about to" event (#2076), or null: the next action of its list after
+ * the progress (`pendingDilemmaActionOf`), with its op, its personnel and its index, at step `'dilemma.action'`. It is
+ * derived, never stored, and no log entry gives it, so no `stopped` or `killed` subscriber hears an action that has not
+ * happened. Null once a prevent was used on that action: "If a card, action, or effect is prevented, no further
+ * response actions to that card, action, or effect may be taken" (Rulebook v4, Glossary › actions › Response actions,
+ * p. 15). `prevented`: the mission that prevents the whole dilemma (`preventionOf`), which leaves it no pending action.
+ */
+export function aboutToEventOf(table: TableState, prevented: string | null = null): GameEvent | null {
+  const attempt = table.attempt;
+  const top = table.dilemmaStack[0];
+  if (!attempt || !top) return null;
+  const pending = pendingDilemmaActionOf(table, prevented);
+  if (!pending?.action.op || attempt.revealSnapshot?.preventedActions?.some((p) => p.index === pending.index)) return null;
+  return {
+    kind: 'aboutTo',
+    op: pending.action.op,
+    cards: pending.action.ids.map((id) => {
+      const instance = findInstanceAnywhere(table, id)?.instance;
+      return { id, name: instance ? nameOf(instance) : '' };
+    }),
+    byDilemma: true,
+    dilemma: { id: top.id, name: nameOf(top) },
+    missionIndex: attempt.missionIndex,
+    action: pending.index,
+    step: STEP_OF_EVENT.aboutTo,
   };
 }
 

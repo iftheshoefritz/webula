@@ -5,13 +5,15 @@
 // Since #2075 a "When … facing a dilemma" response that would stand at the moment stops it too
 // (`facingDilemmaTriggersOf`), and the trigger offers then show it through the response window. With no such row on
 // the table, the press is the same as before.
+// Since #2076 it also stops before a pending action that an "about to" response answers (`aboutToTriggersOf`), the first
+// action too, and the preview then names that action.
 
 import { botResolveSplitOf, type BotResolveSplit } from './attempt';
 import { facingDilemmaOffersOf } from './attemptAbilities';
 import { preventionOf } from './dilemmaPrevention';
 import type { LogEntry } from './gameLog';
 import type { TableState } from './tableReducer';
-import { facingDilemmaTriggersOf } from './triggers';
+import { aboutToTriggersOf, facingDilemmaTriggersOf } from './triggers';
 
 export function botResolveStepOf(
   game: { table: TableState; log: LogEntry[] },
@@ -23,5 +25,6 @@ export function botResolveStepOf(
     selected,
     prevented,
     (table) => facingDilemmaOffersOf({ table, log: game.log }).length > 0 || facingDilemmaTriggersOf({ table, log: game.log }).length > 0,
+    (table) => aboutToTriggersOf({ table, log: game.log }).length > 0,
   );
 }

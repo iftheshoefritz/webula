@@ -42,6 +42,8 @@ export class PlayState {
   readonly chooses?: (count: number, pool: number[]) => number[];
   /** The recorded outcomes of the first dilemma's checks (#2059), or undefined: a fork takes none. */
   readonly checks?: (ks: number[]) => boolean[] | undefined;
+  /** Whether a response prevented an op of a personnel of the first dilemma (#2076), or undefined: a fork takes none. */
+  readonly prevented?: (op: PersonnelOp, k: number) => boolean;
   /** Reports the modifiers once the first dilemma is faced (#1597), or undefined: a fork reports none. */
   readonly reportModifiers?: (modifiers: PlayModifiers) => void;
   /** 1 while the personnel is unstopped and still in the attempt. */
@@ -135,6 +137,7 @@ export class PlayState {
     this.picks = context.picks;
     this.chooses = context.chooses;
     this.checks = context.checks;
+    this.prevented = context.prevented;
     this.skillRead = context.skillRead;
     this.reportModifiers = context.modifiers;
     this.alive = new Uint8Array(this.group.length).fill(1);
@@ -417,10 +420,17 @@ export class PlayState {
     verb: string,
     why?: string,
     quiet = false,
-  ) {
+  ): boolean {
     const done: number[] = [];
+    // A prevented personnel (#2076) stays as it is, in the first dilemma's own play only.
+    const untouched: number[] = [];
+    const prevented = this.prevented && !why && this.faced.length === 1 ? this.prevented : undefined;
     for (const k of ks) {
       if (!this.alive[k]) continue;
+      if (prevented?.(op, k)) {
+        untouched.push(k);
+        continue;
+      }
       this.alive[k] = 0;
       if (what !== 'stopped') this.present[k] = 0;
       this.live--;
@@ -428,29 +438,31 @@ export class PlayState {
       this.dirty = true;
       done.push(k);
     }
-    if (done.length && this.effects) this.record({ op, ks: done }, why);
+    // A prevented action keeps its record, so the Resolve's list of actions keeps its place (#2076).
+    if ((done.length || untouched.length) && this.effects) this.record({ op, ks: done, ...(untouched.length ? { prevented: untouched } : {}) }, why);
     if (done.length && !quiet) this.trace?.(`  ${why ? `${why}: ` : ''}${verb} ${done.map((k) => this.name(k)).join(', ')}`);
+    return !untouched.length;
   }
 
   /**
    * Stop `ks`. `why`, when given, leads the trace line: "selects …, highest Cunning 6: stops …". `quiet`
    * leaves the line out, for a caller that traces its own.
    */
-  stop(ks: number[], why?: string, quiet = false) {
-    this.remove(ks, 'stopped', 'stop', 'stops', why, quiet);
+  stop(ks: number[], why?: string, quiet = false): boolean {
+    return this.remove(ks, 'stopped', 'stop', 'stops', why, quiet);
   }
   stopAll() {
     this.stop(this.unstopped());
   }
-  kill(ks: number[]) {
-    this.remove(ks, 'killed', 'kill', 'kills');
+  kill(ks: number[]): boolean {
+    return this.remove(ks, 'killed', 'kill', 'kills');
   }
   /** Remove `ks` from the game (#1579): it counts as a kill in `PileResult`, and records `remove`. */
   removeFromGame(ks: number[]) {
     this.remove(ks, 'killed', 'remove', 'removes from the game');
   }
-  brig(ks: number[]) {
-    this.remove(ks, 'brig', 'brig', 'places in the bot\'s brig');
+  brig(ks: number[]): boolean {
+    return this.remove(ks, 'brig', 'brig', 'places in the bot\'s brig');
   }
   holdInCore(ks: number[]) {
     this.remove(ks, 'heldInCore', 'holdInCore', 'holds in the core');
@@ -526,6 +538,7 @@ export class PlayState {
     own.picks = undefined;
     own.chooses = undefined;
     own.checks = undefined;
+    own.prevented = undefined;
     own.reportModifiers = undefined;
     if (this.attrLoss) f.attrLoss = this.attrLoss.slice();
     // `settle` writes the profiles of the personnel with partner gains, so the copy needs its own.
@@ -776,10 +789,21 @@ export function playPileStack(
   rand: Rand,
   trace?: (line: string) => void,
   notInStack = 0,
-  options: Pick<PlayContext, 'effects' | 'picks' | 'chooses' | 'checks' | 'modifiers' | 'skillRead'> = {},
+  options: Pick<PlayContext, 'effects' | 'picks' | 'chooses' | 'checks' | 'prevented' | 'modifiers' | 'skillRead'> = {},
 ): PileResult {
   const state = new PlayState(
-    { attempt, rand, trace, effects: options.effects, picks: options.picks, chooses: options.chooses, checks: options.checks, modifiers: options.modifiers, skillRead: options.skillRead },
+    {
+      attempt,
+      rand,
+      trace,
+      effects: options.effects,
+      picks: options.picks,
+      chooses: options.chooses,
+      checks: options.checks,
+      prevented: options.prevented,
+      modifiers: options.modifiers,
+      skillRead: options.skillRead,
+    },
     notInStack,
   );
   state.queue = stack.slice();

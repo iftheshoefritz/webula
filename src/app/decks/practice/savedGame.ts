@@ -24,7 +24,7 @@ import {
 } from './tableReducer';
 import { GameState, isLogEntry, LogEntry, RedoStep } from './gameLog';
 import { revealPicksOf } from './attempt';
-import { isPileAction } from '../../../lib/dilemmaBot/pile/resolve';
+import { isPileAction, isPreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
 import { drawSpend } from './drawSpend';
 import { rebuildSavedHistory, savedHistoryJson } from './gameHistory';
 
@@ -360,6 +360,13 @@ function repairTable(table: TableState): TableState {
   if (progressed && progressed.applied !== undefined && !(Array.isArray(progressed.applied) && progressed.applied.every(isPileAction))) {
     const repaired = { ...progressed };
     delete repaired.applied;
+    table.attempt = { ...table.attempt!, revealSnapshot: repaired };
+  }
+  // A malformed record of the prevented actions (#2076) drops alone, and reads as none prevented.
+  const preventing = table.attempt?.revealSnapshot;
+  if (preventing && preventing.preventedActions !== undefined && !(Array.isArray(preventing.preventedActions) && preventing.preventedActions.every(isPreventedAction))) {
+    const repaired = { ...preventing };
+    delete repaired.preventedActions;
     table.attempt = { ...table.attempt!, revealSnapshot: repaired };
   }
   // A bot attempt whose face-up top card has no snapshot, a save from before #1587 too, takes one from

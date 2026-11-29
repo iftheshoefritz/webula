@@ -72,7 +72,7 @@ import {
   stagesOf,
   stepOf,
 } from '../../../lib/effectSteps';
-import { triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
+import { responseOfRow, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
 import { endOfTurnTriggerSetUp, offerInWindow, pendingTriggersOf, sameTriggerTarget, triggerWindowOf } from './triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, targetsChosenPersonnel } from './attemptAbilities';
 import { changesText, gainsSkill, killsAtEndOfTurn, windowOf } from '../../../lib/attemptAbilities';
@@ -435,7 +435,17 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // action makes it yet; `pendingTriggersOf` reads it, so a taken offer is no offer.
   // `useTrigger` (#1904) writes it: the use cost (`cost`), then each stage amends it while it is the last entry.
   // `dilemmaId` (#2075): the dilemma faced when it was taken (`facedDilemmaOf`), which a per-dilemma limit counts by.
-  | { kind: 'triggerUsed'; target: TriggerTarget; card: string; cost?: TriggerCostRecord; effect: PlayEffectRecord; dilemmaId?: string }
+  // `prevented` (#2076): the pending action of a dilemma a prevent response prevented, its op and the names it left
+  // untouched. A use between the actions of a dilemma in progress nests in its entry (`uses`), as an attempt ability's does.
+  | {
+      kind: 'triggerUsed';
+      target: TriggerTarget;
+      card: string;
+      cost?: TriggerCostRecord;
+      effect: PlayEffectRecord;
+      dilemmaId?: string;
+      prevented?: { op: ResolveOp; cards: string[] };
+    }
   // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
   // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
   | { kind: 'triggerEffect'; target: TriggerTarget; card: string; effect: PlayEffectRecord }
@@ -497,23 +507,31 @@ export type AttemptAbilityUse = Omit<Extract<LogEntry, { kind: 'attemptAbilityUs
 // progress; the dispatch that applies the last action drops `progress`. A press of the whole list, every press the
 // page makes, writes neither, so its entry is the one from before #2069, and an entry without `progress` is complete.
 // `uses`: the attempt abilities used between its actions, each with `at`, the length of `ops` (of each op), `selected`
-// and `checks` when it was used, so the text lists the parts in order.
+// and `checks` when it was used, so the text lists the parts in order. Since #2076 a prevent of a pending action used
+// there nests too, as a trigger use.
 interface DilemmaResolveParts {
   dilemmaId?: string;
   progress?: { applied: number; total: number };
-  uses?: NestedAttemptAbilityUse[];
+  uses?: (NestedAttemptAbilityUse | NestedTriggerUse)[];
 }
 
-type NestedAttemptAbilityUse = AttemptAbilityUse & { at: { ops: number[]; selected: number; checks: number } };
+type NestedAt = { at: { ops: number[]; selected: number; checks: number } };
+type NestedAttemptAbilityUse = AttemptAbilityUse & NestedAt;
+/** A trigger use nested in a dilemma's entry (#2076): a `triggerUsed` entry less its kind, turn and segment. */
+export type TriggerUse = Omit<Extract<LogEntry, { kind: 'triggerUsed' }>, 'kind' | 'turn' | 'segment'>;
+type NestedTriggerUse = TriggerUse & NestedAt;
 
 // One trigger offer of the log (#1903), addressed as `ChargeTarget` addresses a play: the index of the action's
 // entry, the instance id of the source card (`botDeck` for the bot's deck), the row among its title's rows, and the
 // event among the entry's events.
+// `action` (#2076): for an offer of a dilemma's pending action (`aboutToTriggersOf`), which has no entry of its own, the
+// action's index in the dilemma's list; `entry` is then the dilemma's entry in progress, or the flip that revealed it.
 export interface TriggerTarget {
   entry: number;
   source: string;
   row: number;
   event: number;
+  action?: number;
 }
 
 // What the use cost of a trigger did (#1904): its card destroyed or discarded, its card stopped, or the names of the
@@ -1855,9 +1873,9 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
     .map((part) => `; ${part}`)
     .join('');
   const notes = entry.notes?.length ? ` (${entry.notes.map(resolveNoteText).join('; ')})` : '';
-  const uses = nestedUsesOf(entry);
+  const uses = nestedPartsOf(entry);
   // The uses between its actions (#2069): each segment of selections, checks and ops, then the use made after it.
-  const at = (use: NestedAttemptAbilityUse | null) =>
+  const at = (use: NestedAttemptAbilityUse | NestedTriggerUse | null) =>
     !use ? null : use.at && Array.isArray(use.at.ops) && isIndex(use.at.selected) && isIndex(use.at.checks) ? use.at : { ops: [], selected: 0, checks: 0 };
   const parts = uses.length
     ? [
@@ -1869,7 +1887,8 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
             : [];
           const checked = Array.isArray(entry.checks) ? entry.checks.slice(from.checks, to?.checks).map(resolveCheckText) : [];
           const segment = opsText(allOps.map((o, k) => ({ op: o.op, cards: o.cards.slice(from.ops[k] ?? 0, to ? (to.ops[k] ?? 0) : undefined) })));
-          return [...selected, ...checked, ...(segment ? [segment] : []), ...(use ? [attemptAbilityUsedText(use)] : [])];
+          const used = !use ? [] : [isNestedAbilityUse(use) ? attemptAbilityUsedText(use) : triggerUsedText(use)];
+          return [...selected, ...checked, ...(segment ? [segment] : []), ...used];
         }),
         ...[prevented || returned || overcome, modifiers].filter(Boolean),
       ]
@@ -3963,10 +3982,25 @@ export function attemptAbilityUsesOf(entry: LogEntry): AttemptAbilityUse[] {
   return nestedUsesOf(entry);
 }
 
-const nestedUsesOf = (entry: DilemmaResolvedFields): NestedAttemptAbilityUse[] =>
-  Array.isArray(entry.uses)
-    ? entry.uses.filter((u) => !!u && typeof u === 'object' && typeof u.id === 'string' && typeof u.card === 'string' && isIndex(u.ability))
-    : [];
+const isNestedAbilityUse = (u: unknown): u is NestedAttemptAbilityUse => {
+  const x = u as Partial<NestedAttemptAbilityUse> | null;
+  return !!x && typeof x === 'object' && typeof x.id === 'string' && typeof x.card === 'string' && isIndex(x.ability);
+};
+const isNestedTriggerUse = (u: unknown): u is NestedTriggerUse => {
+  const x = u as Partial<NestedTriggerUse> | null;
+  return !!x && typeof x === 'object' && isTriggerTarget(x.target) && typeof x.card === 'string' && isPlayEffectRecord(x.effect);
+};
+const nestedUsesOf = (entry: DilemmaResolvedFields): NestedAttemptAbilityUse[] => (Array.isArray(entry.uses) ? entry.uses.filter(isNestedAbilityUse) : []);
+// Every use nested in a dilemma's entry, in order: the attempt abilities and the trigger uses (#2076).
+const nestedPartsOf = (entry: DilemmaResolvedFields): (NestedAttemptAbilityUse | NestedTriggerUse)[] =>
+  Array.isArray(entry.uses) ? entry.uses.filter((u) => isNestedAbilityUse(u) || isNestedTriggerUse(u)) : [];
+
+/** The trigger uses `entry` is or holds (#2076): a `triggerUsed` entry, or the uses nested in a dilemma's entry. */
+export function triggerUsesOf(entry: LogEntry): TriggerUse[] {
+  if (entry.kind === 'triggerUsed') return [entry];
+  if (entry.kind !== 'dilemmaResolved' && entry.kind !== 'dilemmaContinued') return [];
+  return Array.isArray(entry.uses) ? entry.uses.filter(isNestedTriggerUse) : [];
+}
 
 // How many uses of the ability `key` `entry` is or holds; with `dilemmaId`, only the uses made while that dilemma was
 // faced (#2075), as the entry records it: a trigger's `triggerUsed`, an attempt ability's own entry or a use nested in
@@ -3974,7 +4008,11 @@ const nestedUsesOf = (entry: DilemmaResolvedFields): NestedAttemptAbilityUse[] =
 function usesOf(entry: LogEntry, key: AbilityKey, dilemmaId?: string): number {
   if (key.kind === 'attemptAbility')
     return attemptAbilityUsesOf(entry).filter((u) => u.id === key.id && u.ability === key.index && (dilemmaId === undefined || u.dilemmaId === dilemmaId)).length;
-  if (dilemmaId !== undefined && !(entry.kind === 'triggerUsed' && entry.dilemmaId === dilemmaId)) return 0;
+  if (key.kind === 'trigger')
+    return triggerUsesOf(entry).filter(
+      (u) => !!u.target && u.target.source === key.id && u.target.row === key.index && (dilemmaId === undefined || u.dilemmaId === dilemmaId),
+    ).length;
+  if (dilemmaId !== undefined) return 0;
   return isUseOf(entry, key) ? 1 : 0;
 }
 
@@ -4273,7 +4311,7 @@ export interface PendingTrigger {
 
 const isTriggerTarget = (t: unknown): t is TriggerTarget => {
   const x = t as Partial<TriggerTarget> | null | undefined;
-  return !!x && isIndex(x.entry) && typeof x.source === 'string' && isIndex(x.row) && isIndex(x.event);
+  return !!x && isIndex(x.entry) && typeof x.source === 'string' && isIndex(x.row) && isIndex(x.event) && (x.action === undefined || isIndex(x.action));
 };
 
 const isTriggerUsed = (entry: LogEntry): entry is Extract<LogEntry, { kind: 'triggerUsed' }> =>
@@ -4349,6 +4387,20 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
     if (table === start) return state;
   }
   const faced = facedDilemmaOf(start);
+  // A prevent of a dilemma's pending action (#2076) records the action on the Resolve's progress, so the re-play skips
+  // it and the rest of the dilemma goes on. "In the case of dilemmas, "prevent" response actions can be taken before or
+  // after any action of the dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15). The use cost is paid
+  // above and nothing refunds it: "any costs of the prevented action remain paid" (p. 15). A "this personnel" row
+  // prevents the action for its own card; any other prevents it whole.
+  const preventing = offer.event.kind === 'aboutTo' && responseOfRow(offer.row).kind === 'prevent' ? offer.event : null;
+  let prevented: { op: ResolveOp; cards: string[] } | undefined;
+  if (preventing && table.attempt?.revealSnapshot) {
+    const ids = offer.row.event.self && offer.source ? [offer.source.id] : preventing.cards.flatMap((c) => (c.id ? [c.id] : []));
+    const snapshot = table.attempt.revealSnapshot;
+    const record = { index: preventing.action, op: preventing.op, ids };
+    table = { ...table, attempt: { ...table.attempt, revealSnapshot: { ...snapshot, preventedActions: [...(snapshot.preventedActions ?? []), record] } } };
+    prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)) };
+  }
   const entry: Extract<LogEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
@@ -4356,9 +4408,24 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
     ...(cost ? { cost } : {}),
     ...(faced ? { dilemmaId: faced.id } : {}),
     effect: { steps: [] },
+    ...(prevented ? { prevented } : {}),
     turn: table.turn,
     segment: table.segment,
   };
+  // Between the actions of a dilemma in progress, a prevent with no steps of its own nests in the dilemma's entry, as an
+  // attempt ability's use does, so the dilemma keeps one entry. Before its first action it keeps its own entry.
+  const snapshot = start.attempt?.revealSnapshot;
+  if (preventing && !triggerPlayerSteps(offer.row).length && snapshot?.applied?.length) {
+    const { kind: _kind, turn: _turn, segment: _segment, ...use } = entry;
+    const nested = withDilemmaPart(state, snapshot.dilemmaId, table, (e) => ({
+      ...e,
+      uses: [
+        ...(e.uses ?? []),
+        { ...use, at: { ops: (Array.isArray(e.ops) ? e.ops : []).map((o) => o.cards.length), selected: e.selected?.length ?? 0, checks: e.checks?.length ?? 0 } },
+      ],
+    }));
+    if (nested) return nested;
+  }
   let next: GameState = { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
   // The stages that need no input, in order, each amending the entry.
   for (;;) {
@@ -4586,7 +4653,7 @@ function withTriggerSteps(state: GameState, pending: PendingTrigger, steps: Effe
 }
 
 // "Distant Exploration: scored 5 points", "Hurried Departure: destroyed it, then scored 10 points" (#1904).
-function triggerUsedText(entry: Extract<LogEntry, { kind: 'triggerUsed' }>): string {
+function triggerUsedText(entry: TriggerUse): string {
   const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
   const cost = entry.cost ?? {};
   const costParts = [
@@ -4596,6 +4663,11 @@ function triggerUsedText(entry: Extract<LogEntry, { kind: 'triggerUsed' }>): str
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
-  const parts = [...costParts, ...(steps ? [steps] : [])];
+  // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".
+  const prevented =
+    entry.prevented && isNames(entry.prevented.cards) && Object.hasOwn(RESOLVE_OP_TEXT, entry.prevented.op)
+      ? `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}`
+      : '';
+  const parts = [...costParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : [])];
   return `${card}: ${parts.length ? parts.join(', then ') : 'used'}`;
 }
