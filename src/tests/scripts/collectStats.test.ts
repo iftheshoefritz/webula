@@ -3,8 +3,10 @@ import path from 'path';
 
 import { days, monthWindows, rateLimitWait } from '../../../scripts/stats/backfill.mjs';
 import { countIssues, openIssueStatus } from '../../../scripts/stats/issueStatus.mjs';
+import { closedWithin, isMisfiledItem, itemKindOf, itemRecord } from '../../../scripts/stats/items.mjs';
 import { groupByMonth, mergeLines, monthOf, parseLines } from '../../../scripts/stats/records.mjs';
 import { claudeFromLog, findResultRecord, targetFromLog } from '../../../scripts/stats/resultRecord.mjs';
+import { needsPrLookup, prForRun } from '../../../scripts/stats/runPr.mjs';
 
 const fixtures = path.join(__dirname, 'fixtures');
 const log = (name: string) => fs.readFileSync(path.join(fixtures, name), 'utf8');
@@ -150,7 +152,14 @@ describe('the month files', () => {
     expect(parseLines(mergeLines('issues', mergeLines('issues', '', [snapshot({ a: 1 })]), [snapshot({ a: 2 })]))).toEqual([
       snapshot({ a: 2 }),
     ]);
-    const item = (number: number, kind: string) => ({ repository: 'r', kind, number, closed_at: '2026-10-31T00:00:00Z' });
+    // A PR record always has merged_at; one without it is an issue filed as a PR, and the merge drops it (#2122).
+    const item = (number: number, kind: string) => ({
+      repository: 'r',
+      kind,
+      number,
+      closed_at: '2026-10-31T00:00:00Z',
+      ...(kind === 'pr' ? { merged_at: null } : {}),
+    });
     const text = mergeLines('items', '', [item(5, 'issue'), item(5, 'pr'), item(5, 'issue')]);
     expect(parseLines(text)).toEqual([item(5, 'issue'), item(5, 'pr')]);
   });
@@ -195,5 +204,106 @@ describe('a backfill', () => {
   it('does not wait on a 403 that is not a rate limit, nor on a success', () => {
     expect(rateLimitWait(403, headers({ 'x-ratelimit-remaining': '4000' }))).toBe(0);
     expect(rateLimitWait(200, headers({ 'x-ratelimit-remaining': '0' }))).toBe(0);
+  });
+});
+
+describe('the item records (#2122)', () => {
+  const issueNode = {
+    __typename: 'Issue',
+    number: 1996,
+    createdAt: '2026-11-18T10:00:00Z',
+    closedAt: '2026-11-20T22:50:00Z',
+    stateReason: 'COMPLETED',
+    timelineItems: { nodes: [{ createdAt: '2026-11-18T11:00:00Z' }] },
+    closedByPullRequestsReferences: { nodes: [{ createdAt: '2026-11-19T09:00:00Z' }, { createdAt: '2026-11-18T12:00:00Z' }] },
+  };
+  const prNode = {
+    __typename: 'PullRequest',
+    number: 2047,
+    createdAt: '2026-11-29T04:38:25Z',
+    closedAt: '2026-11-29T05:11:54Z',
+    mergedAt: '2026-11-29T05:11:54Z',
+    headRefName: 'issue-2021-return-to-hand-orders',
+    timelineItems: { nodes: [] },
+  };
+
+  it('takes the kind from __typename, not from the search that found the node', () => {
+    expect(itemKindOf(issueNode)).toBe('issue');
+    expect(itemKindOf(prNode)).toBe('pr');
+    expect(itemKindOf({ __typename: 'Discussion' })).toBeNull();
+    expect(itemRecord('r', { __typename: 'Discussion', number: 1 })).toBeNull();
+  });
+
+  it('files an issue that a PR search returned as an issue, with no merged_at', () => {
+    expect(itemRecord('r', issueNode)).toEqual({
+      repository: 'r',
+      kind: 'issue',
+      number: 1996,
+      opened_at: '2026-11-18T10:00:00Z',
+      closed_at: '2026-11-20T22:50:00Z',
+      state_reason: 'completed',
+      first_label_at: '2026-11-18T11:00:00Z',
+      first_linked_pr_at: '2026-11-18T12:00:00Z',
+    });
+  });
+
+  it('files a PR with merged_at, null when it closed unmerged', () => {
+    expect(itemRecord('r', prNode)).toMatchObject({ kind: 'pr', number: 2047, merged_at: '2026-11-29T05:11:54Z', first_label_at: null });
+    expect(itemRecord('r', { ...prNode, mergedAt: null })).toHaveProperty('merged_at', null);
+  });
+
+  it('drops the issues filed as PRs at every merge, and keeps the real PRs', () => {
+    const misfiled = { repository: 'r', kind: 'pr', number: 1996, opened_at: 'a', closed_at: '2026-11-20T22:50:00Z', state_reason: null, first_label_at: null, pushes: 0, ci_runs: 0 };
+    const issue = itemRecord('r', issueNode);
+    const pr = { ...itemRecord('r', prNode), pushes: 2, ci_runs: 3 };
+    expect(isMisfiledItem(misfiled)).toBe(true);
+    expect(isMisfiledItem(pr)).toBe(false);
+    expect(isMisfiledItem({ ...pr, merged_at: null })).toBe(false);
+    expect(isMisfiledItem(issue)).toBe(false);
+    const text = [misfiled, issue].map((r) => JSON.stringify(r) + '\n').join('');
+    expect(parseLines(mergeLines('items', text, [])).map((r) => [r.kind, r.number])).toEqual([['issue', 1996]]);
+    expect(parseLines(mergeLines('items', '', [misfiled, pr])).map((r) => [r.kind, r.number])).toEqual([['pr', 2047]]);
+  });
+
+  it('puts a close in a window of UTC dates, both ends included', () => {
+    expect(closedWithin('2026-11-01T00:00:00Z', '2026-11-01', '2026-11-30')).toBe(true);
+    expect(closedWithin('2026-11-30T23:59:59Z', '2026-11-01', '2026-11-30')).toBe(true);
+    expect(closedWithin('2026-10-31T23:59:59Z', '2026-11-01', '2026-11-30')).toBe(false);
+    expect(closedWithin(null, '2026-11-01', '2026-11-30')).toBe(false);
+  });
+});
+
+describe('the PR of a run with no pull_requests[] (#2122)', () => {
+  const visualCheck = {
+    number: null,
+    event: 'pull_request',
+    head_branch: 'issue-2021-return-to-hand-orders',
+    created_at: '2026-11-29T04:38:31Z',
+  };
+
+  it('looks up a pull_request run with no number and a branch, and nothing else', () => {
+    expect(needsPrLookup(visualCheck)).toBe(true);
+    expect(needsPrLookup({ ...visualCheck, event: 'pull_request_target' })).toBe(true);
+    expect(needsPrLookup({ ...visualCheck, number: 2047 })).toBe(false);
+    expect(needsPrLookup({ ...visualCheck, event: 'push' })).toBe(false);
+    expect(needsPrLookup({ ...visualCheck, event: 'issues' })).toBe(false);
+    expect(needsPrLookup({ ...visualCheck, head_branch: null })).toBe(false);
+  });
+
+  it('takes the PR of the branch that was open when the run was created', () => {
+    const pulls = [{ number: 2047, created_at: '2026-11-29T04:38:25Z', closed_at: '2026-11-29T05:11:54Z' }];
+    expect(prForRun(pulls, visualCheck.created_at)).toBe(2047);
+    expect(prForRun(pulls, '2026-11-29T04:38:00Z')).toBeNull();
+    expect(prForRun(pulls, '2026-11-29T06:00:00Z')).toBeNull();
+    expect(prForRun([], visualCheck.created_at)).toBeNull();
+  });
+
+  it('takes the latest open PR when a branch was reused', () => {
+    const pulls = [
+      { number: 10, created_at: '2026-11-01T00:00:00Z', closed_at: '2026-11-02T00:00:00Z' },
+      { number: 20, created_at: '2026-11-03T00:00:00Z', closed_at: null },
+    ];
+    expect(prForRun(pulls, '2026-11-01T12:00:00Z')).toBe(10);
+    expect(prForRun(pulls, '2026-11-04T00:00:00Z')).toBe(20);
   });
 });
