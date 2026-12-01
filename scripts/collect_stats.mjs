@@ -26,8 +26,10 @@ import { fileURLToPath } from 'node:url';
 
 import { DAY_MS, days, monthWindows, rateLimitWait } from './stats/backfill.mjs';
 import { countIssues } from './stats/issueStatus.mjs';
+import { closedWithin, itemRecord } from './stats/items.mjs';
 import { KINDS, groupByMonth, mergeLines, monthOf, parseLines } from './stats/records.mjs';
 import { claudeFromLog, targetFromLog } from './stats/resultRecord.mjs';
+import { needsPrLookup, prForRun } from './stats/runPr.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const STATS = path.join(ROOT, 'stats');
@@ -146,13 +148,15 @@ async function readMonth(kind, month) {
   return existsSync(file) ? readFile(file, 'utf8') : '';
 }
 
-/** The keys already filed for the months of the window. */
-async function existingKeys(kind, since, until) {
-  const keys = new Set();
+/** The records already filed for the months of the window, by key, without those the kind drops. */
+async function existingRecords(kind, since, until) {
+  const records = new Map();
   for (const month of monthsOf(since, until)) {
-    for (const record of parseLines(await readMonth(kind, month))) keys.add(KINDS[kind].key(record));
+    for (const record of parseLines(await readMonth(kind, month))) {
+      if (!KINDS[kind].drop?.(record)) records.set(KINDS[kind].key(record), record);
+    }
   }
-  return keys;
+  return records;
 }
 
 async function writeRecords(kind, records) {
@@ -239,9 +243,26 @@ async function listRuns(repo, from, to) {
   }
 }
 
+const pullsByBranch = new Map();
+
+/** The PRs, open or closed, whose head is the branch, one REST list per branch and run. */
+async function pullsOfBranch(repo, branch) {
+  if (!pullsByBranch.has(branch)) {
+    const owner = repo.split('/')[0];
+    const pulls = await restJson(
+      `repos/${repo}/pulls?head=${encodeURIComponent(`${owner}:${branch}`)}&state=all&per_page=100`,
+    );
+    pullsByBranch.set(
+      branch,
+      pulls.map((pull) => ({ number: pull.number, created_at: pull.created_at, closed_at: pull.closed_at })),
+    );
+  }
+  return pullsByBranch.get(branch);
+}
+
 async function collectRuns(repo, since, until) {
   console.log(`runs ${since}..${until}`);
-  const known = await existingKeys('runs', since, until);
+  const known = await existingRecords('runs', since, until);
   for (const day of days(since, until)) {
     // Each day is written as soon as it is fetched, so a backfill that stops keeps the days it
     // finished, and a second run starts where the first stopped.
@@ -252,6 +273,7 @@ async function collectRuns(repo, since, until) {
     let incomplete = 0;
     let filed = 0;
     let withClaude = 0;
+    let numbered = 0;
     for (const run of runs) {
       if (run.conclusion === 'skipped') {
         skipped++;
@@ -261,8 +283,17 @@ async function collectRuns(repo, since, until) {
         incomplete++;
         continue;
       }
-      if (known.has(`${repo}\t${run.id}\t${run.run_attempt}`)) {
+      const filedRecord = known.get(`${repo}\t${run.id}\t${run.run_attempt}`);
+      if (filedRecord) {
         filed++;
+        // A run filed before #2122 with no PR number gets it from its branch.
+        if (needsPrLookup(filedRecord)) {
+          const number = prForRun(await pullsOfBranch(repo, filedRecord.head_branch), filedRecord.created_at);
+          if (number !== null) {
+            records.push({ ...filedRecord, number });
+            numbered++;
+          }
+        }
         continue;
       }
       const jobsBody = await restJson(`repos/${repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
@@ -278,6 +309,9 @@ async function collectRuns(repo, since, until) {
       let number = run.pull_requests?.[0]?.number ?? null;
       if (number === null && log !== null && (run.event === 'issues' || run.event === 'issue_comment')) {
         number = targetFromLog(log);
+      }
+      if (number === null && needsPrLookup({ number, event: run.event, head_branch: run.head_branch })) {
+        number = prForRun(await pullsOfBranch(repo, run.head_branch), run.created_at);
       }
       const completedAt = jobs.map((job) => job.completed_at).filter(Boolean).sort().pop() ?? run.updated_at;
       const record = {
@@ -300,7 +334,8 @@ async function collectRuns(repo, since, until) {
     }
     console.log(
       `  ${day}: ${runs.length} listed, ${skipped} skipped, ${incomplete} not complete, ` +
-        `${filed} already filed, ${runs.length - skipped - incomplete - filed} fetched (${withClaude} with a result record)`,
+        `${filed} already filed (${numbered} given a PR number), ` +
+        `${runs.length - skipped - incomplete - filed} fetched (${withClaude} with a result record)`,
     );
     if (records.length > 0) await writeRecords('runs', records);
   }
@@ -364,23 +399,53 @@ async function collectSnapshot(repo) {
   await writeRecords('issues', [record]);
 }
 
-const CLOSED_ITEMS = `query($q: String!, $after: String) {
+const ITEM_FIELDS = `
+  __typename
+  ... on Issue {
+    number createdAt closedAt stateReason
+    timelineItems(itemTypes: [LABELED_EVENT], first: 1) { nodes { ... on LabeledEvent { createdAt } } }
+    closedByPullRequestsReferences(first: 20, includeClosedPrs: true) { nodes { createdAt } }
+  }
+  ... on PullRequest {
+    number createdAt closedAt mergedAt updatedAt headRefName
+    timelineItems(itemTypes: [LABELED_EVENT], first: 1) { nodes { ... on LabeledEvent { createdAt } } }
+  }`;
+
+const CLOSED_ISSUES_SEARCH = `query($q: String!, $after: String) {
   search(query: $q, type: ISSUE, first: 50, after: $after) {
     pageInfo { hasNextPage endCursor }
-    nodes {
-      __typename
-      ... on Issue {
-        number createdAt closedAt stateReason
-        timelineItems(itemTypes: [LABELED_EVENT], first: 1) { nodes { ... on LabeledEvent { createdAt } } }
-        closedByPullRequestsReferences(first: 20, includeClosedPrs: true) { nodes { createdAt } }
-      }
-      ... on PullRequest {
-        number createdAt closedAt mergedAt headRefName
-        timelineItems(itemTypes: [LABELED_EVENT], first: 1) { nodes { ... on LabeledEvent { createdAt } } }
-      }
+    nodes { ${ITEM_FIELDS} }
+  }
+}`;
+
+// The PRs come from the repository's list, not from the search: from 2026-11-20 the search `is:pr`
+// returned issues and no PR (#2122).
+const CLOSED_PRS = `query($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(states: [CLOSED, MERGED], first: 50, after: $after, orderBy: { field: UPDATED_AT, direction: DESC }) {
+      pageInfo { hasNextPage endCursor }
+      nodes { ${ITEM_FIELDS} }
     }
   }
 }`;
+
+/**
+ * Every PR that closed from `since` on. The list runs from the latest update back, and a PR's last
+ * update is never before its close, so it stops at the first PR last updated before `since`.
+ */
+async function closedPrsSince(repo, since) {
+  const [owner, name] = repo.split('/');
+  const start = `${since}T00:00:00Z`;
+  const nodes = [];
+  let after = null;
+  for (;;) {
+    const connection = (await graphql(CLOSED_PRS, { owner, name, after })).repository.pullRequests;
+    const fresh = connection.nodes.filter((node) => node.updatedAt >= start);
+    nodes.push(...fresh);
+    if (!connection.pageInfo.hasNextPage || fresh.length < connection.nodes.length) return nodes;
+    after = connection.pageInfo.endCursor;
+  }
+}
 
 /** The CI runs of a PR's branch up to the time it closed: every push starts one with the event `push`. */
 async function ciRuns(repo, branch, closedAt) {
@@ -396,44 +461,59 @@ async function ciRuns(repo, branch, closedAt) {
   return { pushes: before.filter((run) => run.event === 'push').length, ci_runs: before.length };
 }
 
-async function collectItems(repo, since, until) {
-  for (const [from, to] of monthWindows(since, until)) await collectItemsOfWindow(repo, from, to);
+/** Writes every item month file again through the merge, which drops the issues filed as PRs (#2122). */
+async function cleanItemFiles() {
+  const dir = path.join(STATS, 'items');
+  if (!existsSync(dir)) return;
+  for (const name of (await readdir(dir)).filter((n) => /^\d{4}-\d{2}\.jsonl$/.test(n)).sort()) {
+    const file = path.join(dir, name);
+    const text = await readFile(file, 'utf8');
+    const cleaned = mergeLines('items', text, []);
+    if (cleaned === text) continue;
+    await writeFile(file, cleaned);
+    const dropped = parseLines(text).length - parseLines(cleaned).length;
+    console.log(`  stats/items/${name}: dropped ${dropped} issues filed as PRs`);
+  }
 }
 
-async function collectItemsOfWindow(repo, since, until) {
+async function collectItems(repo, since, until) {
+  await cleanItemFiles();
+  const prs = await closedPrsSince(repo, since);
+  for (const [from, to] of monthWindows(since, until)) {
+    await collectItemsOfWindow(repo, from, to, prs.filter((node) => closedWithin(node.closedAt, from, to)));
+  }
+}
+
+async function collectItemsOfWindow(repo, since, until, prs) {
   console.log(`items closed ${since}..${until}`);
-  const known = await existingKeys('items', since, until);
+  const known = await existingRecords('items', since, until);
+  const issues = await graphqlAll(
+    CLOSED_ISSUES_SEARCH,
+    { q: `repo:${repo} is:issue is:closed closed:${since}..${until}` },
+    (d) => d.search,
+  );
   const records = [];
-  for (const kind of ['issue', 'pr']) {
-    const nodes = await graphqlAll(
-      CLOSED_ITEMS,
-      { q: `repo:${repo} is:${kind} is:closed closed:${since}..${until}` },
-      (d) => d.search,
-    );
+  for (const [kind, nodes] of [['issue', issues], ['pr', prs]]) {
     let filed = 0;
+    let other = 0;
     for (const node of nodes) {
-      if (known.has(`${repo}\t${node.number}\t${kind}`)) {
+      const record = itemRecord(repo, node);
+      // A search may return a node of the other kind (#2122): it is not filed under this one.
+      if (record === null || record.kind !== kind) {
+        other++;
+        continue;
+      }
+      if (known.has(KINDS.items.key(record))) {
         filed++;
         continue;
       }
-      const record = {
-        repository: repo,
-        kind,
-        number: node.number,
-        opened_at: node.createdAt,
-        closed_at: node.closedAt,
-      };
-      if (kind === 'pr') record.merged_at = node.mergedAt;
-      record.state_reason = node.stateReason ? node.stateReason.toLowerCase() : null;
-      record.first_label_at = node.timelineItems.nodes[0]?.createdAt ?? null;
-      if (kind === 'issue') {
-        record.first_linked_pr_at = node.closedByPullRequestsReferences.nodes.map((pr) => pr.createdAt).sort()[0] ?? null;
-      } else {
-        Object.assign(record, await ciRuns(repo, node.headRefName, node.closedAt));
-      }
+      if (kind === 'pr') Object.assign(record, await ciRuns(repo, node.headRefName, node.closedAt));
       records.push(record);
     }
-    console.log(`  ${kind}: ${nodes.length} closed, ${filed} already filed, ${nodes.length - filed} fetched`);
+    console.log(
+      `  ${kind}: ${nodes.length} closed, ${other} of another kind skipped, ${filed} already filed, ` +
+        `${nodes.length - other - filed} fetched`,
+    );
   }
   if (records.length > 0) await writeRecords('items', records);
 }

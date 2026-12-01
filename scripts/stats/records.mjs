@@ -2,6 +2,8 @@
 // merges them with the lines a file holds already. Two merges of the same records give the same
 // bytes.
 
+import { isMisfiledItem } from './items.mjs';
+
 /** The kinds of record: the folder under `stats/`, the key, the time that picks the month, and the sort. */
 export const KINDS = {
   runs: {
@@ -18,6 +20,9 @@ export const KINDS = {
     key: (r) => `${r.repository}\t${r.number}\t${r.kind}`,
     time: (r) => r.closed_at,
     sort: (r) => [r.closed_at, r.repository, r.kind, r.number],
+    // Every merge drops the issues filed as PRs (#2122), so they leave `main` and every stats
+    // branch at the next run, whatever window it collects.
+    drop: isMisfiledItem,
   },
 };
 
@@ -55,11 +60,13 @@ export function parseLines(text) {
 
 /**
  * The text of a month file: the existing records and the new ones, one per key, a new record
- * taking the place of an old one with its key, sorted, one compact line each.
+ * taking the place of an old one with its key, sorted, one compact line each. A record its kind
+ * drops is left out.
  */
 export function mergeLines(kind, existingText, records) {
   const byKey = new Map();
   for (const record of [...parseLines(existingText ?? ''), ...records]) {
+    if (KINDS[kind].drop?.(record)) continue;
     byKey.set(KINDS[kind].key(record), record);
   }
   const sorted = [...byKey.values()].sort((a, b) => compare(KINDS[kind].sort(a), KINDS[kind].sort(b)));

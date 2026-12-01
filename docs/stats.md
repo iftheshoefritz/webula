@@ -32,7 +32,10 @@ run over the same window changes no byte.
   run that was not `skipped`, keyed by (repository, `run_id`, `run_attempt`), the latest attempt
   when listed. It holds the workflow, event, branch, SHA, `number` (the issue or PR, from
   `pull_requests[]`, or for an `issues` or `issue_comment` run from the log as
-  `classify_agent_failure.sh` finds `target`; `null` otherwise), conclusion, times and `jobs`. A
+  `classify_agent_failure.sh` finds `target`, or for a `pull_request*` run, whose `pull_requests[]`
+  GitHub often leaves empty, from the PR of its branch that was open when the run was created;
+  `null` otherwise), conclusion, times and `jobs`. A run filed with no `number` gets it from its
+  branch at the next run of the collector over its day (#2122). A
   `claude` field, `{subtype, is_error, num_turns, duration_ms, duration_api_ms,
   total_cost_usd_estimate, models: {<model>: {input_tokens, output_tokens}}}`, is there only when
   the log holds a result record, and that is what "Claude ran" means. The cost is the API-price
@@ -45,7 +48,9 @@ run over the same window changes no byte.
   merged or closed PR, keyed by (repository, number, kind), with `opened_at`, `closed_at`,
   `state_reason`, `first_label_at`, and `first_linked_pr_at` for an issue, or `merged_at`, `pushes`
   and `ci_runs` for a PR (the CI runs of its branch until it closed; every push starts one with the
-  event `push`).
+  event `push`). The kind is the node's `__typename`. The issues come from the search `is:issue`, the
+  PRs from the repository's list of closed PRs: from 2026-11-20 the search `is:pr` returned issues
+  (#2122). A PR record without the key `merged_at` is such an issue, and every merge drops it.
 
 ## The page
 
