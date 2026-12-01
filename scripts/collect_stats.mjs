@@ -399,6 +399,12 @@ async function collectSnapshot(repo) {
   await writeRecords('issues', [record]);
 }
 
+const PR_FIELDS = `
+  __typename number createdAt closedAt mergedAt updatedAt headRefName
+  timelineItems(itemTypes: [LABELED_EVENT], first: 1) { nodes { ... on LabeledEvent { createdAt } } }`;
+
+// The search returns nodes of both types, so it spreads a fragment on each. A connection of PRs
+// takes only the PR fields: a fragment on Issue inside it is a GraphQL error.
 const ITEM_FIELDS = `
   __typename
   ... on Issue {
@@ -406,9 +412,7 @@ const ITEM_FIELDS = `
     timelineItems(itemTypes: [LABELED_EVENT], first: 1) { nodes { ... on LabeledEvent { createdAt } } }
     closedByPullRequestsReferences(first: 20, includeClosedPrs: true) { nodes { createdAt } }
   }
-  ... on PullRequest {
-    number createdAt closedAt mergedAt updatedAt headRefName
-    timelineItems(itemTypes: [LABELED_EVENT], first: 1) { nodes { ... on LabeledEvent { createdAt } } }
+  ... on PullRequest {${PR_FIELDS}
   }`;
 
 const CLOSED_ISSUES_SEARCH = `query($q: String!, $after: String) {
@@ -424,7 +428,7 @@ const CLOSED_PRS = `query($owner: String!, $name: String!, $after: String) {
   repository(owner: $owner, name: $name) {
     pullRequests(states: [CLOSED, MERGED], first: 50, after: $after, orderBy: { field: UPDATED_AT, direction: DESC }) {
       pageInfo { hasNextPage endCursor }
-      nodes { ${ITEM_FIELDS} }
+      nodes { ${PR_FIELDS} }
     }
   }
 }`;
