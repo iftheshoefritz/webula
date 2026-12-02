@@ -9,7 +9,7 @@ import { personnel, viewCardTitleOf } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, WHILE } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
 import { triggered } from './actionAbilities';
@@ -270,6 +270,48 @@ export const SE: CardDefinition[] = [
             : null
         )
       )
+    ),
+  ]),
+  defineCard('Rom Diagnostic and Repair Technician', [
+    selfGain(
+      'While this personnel is facing a dilemma, he is attributes +1 and gains Astrometrics, Honor, Physics.',
+      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Astrometrics', 'Honor', 'Physics'] }
+    ),
+  ]),
+  defineCard('Gilora Rejal Subspace Researcher', [
+    selfGain(
+      'While this personnel is facing a dilemma, she gains Physics and Science.',
+      { span: 'facingDilemma', skills: ['Physics', 'Science'] }
+    ),
+  ]),
+  defineCard('Data Aspirer', [
+    selfGain(
+      'While this personnel is facing a dilemma, he is Integrity +2 and gains Honor.',
+      { span: 'facingDilemma', attrs: { integrity: 2 }, skills: ['Honor'] }
+    ),
+  ]),
+  defineCard('Jadzia Dax Science Officer', [
+    selfGain(
+      'While this personnel is facing a dilemma, she gains Geology and Physics.',
+      { span: 'facingDilemma', skills: ['Geology', 'Physics'] }
+    ),
+  ]),
+  defineCard('Wesley Crusher Prodigy', [
+    selfGain(
+      'While this personnel is facing a dilemma, he gains Engineer, Exobiology, Navigation and Science.',
+      { span: 'facingDilemma', skills: ['Engineer', 'Exobiology', 'Navigation', 'Science'] }
+    ),
+  ]),
+  defineCard('William T. Riker Number One', [
+    selfGain(
+      'While this personnel is facing a dilemma, he gains Anthropology and Security.',
+      { span: 'facingDilemma', skills: ['Anthropology', 'Security'] }
+    ),
+  ]),
+  defineCard('Donatra Compassionate Patriot', [
+    selfGain(
+      'While this personnel is facing a dilemma, she gains Honor and Security.',
+      { span: 'facingDilemma', skills: ['Honor', 'Security'] }
     ),
   ]),
 ];

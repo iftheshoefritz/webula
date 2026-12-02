@@ -8,6 +8,7 @@ import { playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
+import { selfGain } from './modifierAbilities';
 
 export const SL: CardDefinition[] = [
   defineCard('Sonak Recommended Science Officer', [
@@ -33,6 +34,12 @@ export const SL: CardDefinition[] = [
     costAction(
       "You may play this personnel at cost +1 to reveal a player's hand and choose a non-ship card to be shuffled into its owner's deck.",
       mayCostModel(1, 'Reveal a hand')
+    ),
+  ]),
+  defineCard('Cyber Drone', [
+    selfGain(
+      'While this personnel is attempting a [DQ] mission, he is attributes +2.',
+      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, mission: { quadrant: 'd' } }
     ),
   ]),
 ];

@@ -6,6 +6,7 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
 import { ordered } from './effectAbilities';
 import { defineCard, type CardDefinition } from './model';
+import { selfGain } from './modifierAbilities';
 
 export const WNOHGB: CardDefinition[] = [
   defineCard('Worf Honorable Explorer', [
@@ -27,5 +28,23 @@ export const WNOHGB: CardDefinition[] = [
       cost: { kind: 'none' },
       steps: [chooseAffiliation(3)],
     }),
+  ]),
+  defineCard('Latara', [
+    selfGain(
+      'While this personnel is attempting a [GQ] mission, she gains Honor and Security.',
+      { span: 'attemptingMission', skills: ['Honor', 'Security'], mission: { quadrant: 'g' } }
+    ),
+  ]),
+  defineCard('Weyoun Faithful Servant', [
+    selfGain(
+      'While this personnel is present with {Odo}, he is attributes +2 and gains Honor.',
+      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, skills: ['Honor'], partner: { anyOf: [{ title: 'odo' }], count: 1 } }
+    ),
+  ]),
+  defineCard('The Doctor Shmullus', [
+    selfGain(
+      'While you do not command a completed mission, this personnel gains Medical and Programming.',
+      { span: 'attemptingMission', skills: ['Medical', 'Programming'], table: { count: 'completedMissions', max: 0 } }
+    ),
   ]),
 ];

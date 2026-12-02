@@ -7,7 +7,7 @@ import { hasAffiliation, isPersonnel } from '../modifiers/words';
 import { titleMatches } from '../playPlaces/words';
 import { ATTEMPT_BEGINS, missionAbility, scoreOnComplete, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { resolvedAs } from './effectAbilities';
 import { cardTitleOf } from '../cardTitle';
 import { costFactsSource } from '../costModels/factsSource';
@@ -39,6 +39,12 @@ export const Ph: CardDefinition[] = [
       'While you command fewer than two completed missions, this personnel is attributes +1.',
       WHILE,
       rowAt('self', 'self', attributes(when(({ view }) => completedCount(view) < 2, 1)))
+    ),
+    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
+    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
+    selfGain(
+      'While you command fewer than two completed missions, this personnel is attributes +1.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, table: { count: 'completedMissions', max: 1 } }
     ),
   ]),
   defineCard('Nirata', [

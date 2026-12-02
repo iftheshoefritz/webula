@@ -7,7 +7,7 @@ import { hasAffiliation, hasIcon, hereAt, isPersonnel, printedOf } from '../modi
 import { ONCE_EACH_TURN } from '../useLimit';
 import { missionAbility, missionAttributes } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { isNebula, scoreOnCompletion } from '../triggers/titles/completion';
 import { playDownload } from '../playModels/rows';
 import { ordered, unmodelledOrder, whenPlayed } from './effectAbilities';
@@ -23,6 +23,12 @@ export const TV: CardDefinition[] = [
       'While this personnel is present with three [Pa] personnel, she is attributes +1 and gains Anthropology.',
       WHILE,
       rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasIcon(p, 'pa')) >= 3, 1)))
+    ),
+    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
+    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
+    selfGain(
+      'While this personnel is present with three [Pa] personnel, she is attributes +1 and gains Anthropology.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Anthropology'], partner: { anyOf: [{ icons: ['[pa]'] }], count: 3 } }
     ),
   ]),
   defineCard('Dukat Pah-Wraith Puppet', [
@@ -301,6 +307,18 @@ export const TV: CardDefinition[] = [
     costAction(
       'When you play this personnel, if you command two [Pa] Klingons, this personnel is cost -2.',
       withRows({ title: 'Mara Science Officer', label: 'Mara', family: 'ownCost' }, twoPaKlingons(2))
+    ),
+  ]),
+  defineCard('Kira Nerys Bit of a Fighter', [
+    selfGain(
+      'While you have ten or more cards in your discard pile, this personnel is Cunning +1 and gains Diplomacy, Leadership, and Officer.',
+      { span: 'attemptingMission', attrs: { cunning: 1 }, skills: ['Diplomacy', 'Leadership', 'Officer'], table: { count: 'discardPile', anyOf: [{}], min: 10 } }
+    ),
+  ]),
+  defineCard('Hideaki Chang Conscientious Corporal', [
+    selfGain(
+      'While this personnel is present with three MACOs, he and each [SF] personnel present are attributes +1.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, partner: { anyOf: [{ traits: ['maco'] }], count: 3 } }
     ),
   ]),
 ];
