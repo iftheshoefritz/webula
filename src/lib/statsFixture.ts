@@ -33,6 +33,20 @@ function run(workflow: string, created: string, minutes: number, conclusion = 's
   };
 }
 
+// The token counts of a run (#2116): an Opus model with most of the tokens in cache reads, and a
+// Haiku model with few.
+function models(scale: number): NonNullable<RunRecord['claude']>['models'] {
+  return {
+    'claude-haiku-4-5-20251001': { input_tokens: 2500, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 300 },
+    'claude-opus-5-5': {
+      input_tokens: 40,
+      cache_creation_input_tokens: Math.round(90000 * scale),
+      cache_read_input_tokens: Math.round(1500000 * scale),
+      output_tokens: Math.round(13000 * scale),
+    },
+  };
+}
+
 const runs: RunRecord[] = [];
 const days = ['2026-10-12', '2026-10-15', '2026-10-20', '2026-10-23', '2026-10-27', '2026-10-30'];
 days.forEach((day, i) => {
@@ -42,12 +56,31 @@ days.forEach((day, i) => {
   for (const hour of [0, 6]) {
     const t = (h: number) => `${day}T${String(h + hour).padStart(2, '0')}:00:00Z`;
     runs.push(run('Claude Issue Implementation', t(11), 12 + i * 3 + hour / 3, i === 4 && !hour ? 'failure' : 'success',
-      { num_turns: 30 + i * 4, total_cost_usd_estimate: 2 + i * 0.3 }));
-    runs.push(run('Claude Implementation Plan', t(9), 3 + i, 'success', { num_turns: 12 + i, total_cost_usd_estimate: 0.8 }));
+      { num_turns: 30 + i * 4, total_cost_usd_estimate: 2 + i * 0.3, models: models(2 + i * 0.3 + hour / 12) }));
+    runs.push(run('Claude Implementation Plan', t(9), 3 + i, 'success',
+      { num_turns: 12 + i, total_cost_usd_estimate: 0.8, models: models(0.6 + i * 0.05) }));
     runs.push(run('Claude Visual Check', t(12), 8 + i, i === 1 && !hour ? 'cancelled' : 'success',
-      { num_turns: 40 + i, total_cost_usd_estimate: 1.5 }));
+      { num_turns: 40 + i, total_cost_usd_estimate: 1.5, models: models(1.2 + (i % 3) * 0.2) }));
+    // Claude Issue Outcome before #2116: a short result record, so null token counts. These runs are
+    // in the token chart's left-out count and give it no series.
+    runs.push(run('Claude Issue Outcome', t(13), 1, 'success', {
+      num_turns: 4,
+      total_cost_usd_estimate: 0.2,
+      models: { 'claude-opus-5-5': { input_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: null } },
+    }));
   }
 });
+// Runs filed before #2116, with no cache keys: left out of the token chart.
+for (const day of ['2026-10-12', '2026-10-13']) {
+  runs.push(run('Claude Implementation Plan', `${day}T20:00:00Z`, 4, 'success',
+    { num_turns: 10, total_cost_usd_estimate: 0.7, models: { 'claude-opus-5-5': { input_tokens: 42, output_tokens: 13000 } } }));
+}
+// Two weeks later, with no run in 2026-W45: the token chart has a gap there, and the duration chart
+// has a point for the week of these runs.
+for (const hour of [10, 15]) {
+  runs.push(run('Claude Issue Implementation', `2026-11-11T${hour}:00:00Z`, 20, 'success',
+    { num_turns: 50, total_cost_usd_estimate: 3, models: models(2.5) }));
+}
 // A ghost run (#1989): no job started, and GitHub ended it after 30 days. It counts in the table's
 // Runs and Not success of Claude Visual Check, and gives no duration to the table or the weekly chart.
 runs.push({ ...run('Claude Visual Check', '2026-10-20T16:00:00Z', 30 * 24 * 60, 'failure'), jobs: [] });

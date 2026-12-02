@@ -145,6 +145,27 @@ describe('StatsClient (#1417)', () => {
     expect(chart()[0].data).not.toEqual(withoutOutliers.medianSeconds.map(hours));
   });
 
+  it('charts the median tokens per run of each Claude workflow by week, with toggles and a caption (#2116)', async () => {
+    env.NODE_ENV = 'development';
+    mockSearchParams = new URLSearchParams('fixture=1');
+    await act(async () => { render(<StatsClient />); });
+    const { weeks, series, leftOut } = STATS_FIXTURE.weeklyTokens;
+    const legend = screen.getByTestId('stats-weekly-tokens-legend');
+    const buttons = within(legend).getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(series.map((s) => s.workflow));
+    expect(buttons.length).toBeGreaterThanOrEqual(2);
+    // Claude Issue Outcome has only null counts in the fixture, so it has no line.
+    expect(within(legend).queryByText('Claude Issue Outcome')).not.toBeInTheDocument();
+    const chart = () => mockCharts.filter((c) => c.length === series.length && c[0].data.length === weeks.length
+      && c[0].data[0] === Math.round((series[0].medianTokens[0] ?? 0) / 1e4) / 100).pop()!;
+    expect(chart()[0].spanGaps).toBe(false);
+    expect(chart()[0].data).toContain(null);
+    fireEvent.click(buttons[0]);
+    expect(chart().filter((d) => d.hidden).map((d) => d.label)).toEqual([series[0].workflow]);
+    expect(leftOut).toBeGreaterThan(0);
+    expect(screen.getByTestId('stats-weekly-tokens-caption')).toHaveTextContent(`${leftOut} Claude runs are left out`);
+  });
+
   it('never renders the fixture in production', async () => {
     env.NODE_ENV = 'production';
     mockSearchParams = new URLSearchParams('fixture=1');
