@@ -3,10 +3,11 @@
 // registry is `src/lib/orderModels/`; the log, the reducer and the pending order are in `gameLog.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
+import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import { downloadTakes, isDamageCard, type ChooseAffiliationStep, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
+import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
@@ -233,10 +234,6 @@ export function placeShipMissionsOf(table: TableState, step: PlaceShipStep, ship
   };
   return table.missions.flatMap((slot, i) => (i !== at && slot.mission && passes(slot.mission.card) ? [i] : []));
 }
-
-// A dilemma's title, as `dilemmaTitleOf` of `dilemmaPrevention.ts` gives it, which imports the log and so cannot be
-// imported here.
-const dilemmaTitleOf = (card: CardInstance['card'] | undefined): string => (card ? cardTitleOf(cardDisplayName(card)) : '');
 
 /** The slots of the player's completed missions (#2026, Krim's "your completed mission"), in slot order. */
 export const completedMissionSlots = (table: TableState): number[] =>

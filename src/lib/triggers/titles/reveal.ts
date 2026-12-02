@@ -4,7 +4,8 @@
 // `replacePickOptionsOf` in `tableReducer.ts` read these rows against the standing reveal, while the card is
 // unresolved, so the buttons, the actions `selectAgain` and `replacePick` and their log entries stay as #1847 made them.
 // The rows are in the card definitions (`src/lib/cards/60s.ts`, #1999); this file keeps their titles and helpers.
-// It also holds the condition of a row that returns a named dilemma when it is revealed (#1789, `namedHere`).
+// It also holds the condition of a row that returns a named dilemma when it is revealed (#1789, `namedHere`), and of
+// a row that prevents a dilemma its source named this turn and faces (#2141, `namedFacedThisTurn`).
 
 import { cardTitleOf } from '../../cardTitle';
 import type { GameEventOf, TriggerContext } from '../model';
@@ -60,3 +61,18 @@ export const firstRevealedHere =
     event.missionIndex !== undefined &&
     context.sourceSlot?.index === event.missionIndex &&
     event.revealed?.find((d) => d.cost >= minCost && !d.requiresSkill)?.id === event.dilemma.id;
+
+/**
+ * "Each copy of that dilemma this personnel faces this turn" (#2141): the source faces the revealed dilemma (it is
+ * among the event's `facing`, unstopped at the reveal), the dilemma is the card it named, and it named it this turn
+ * (`ViewCard.namedTurn`, a `nameDilemma` cost choice's). A copy of the source that named nothing names no card.
+ */
+export const namedFacedThisTurn = (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext): boolean => {
+  const { source, view } = context;
+  return (
+    !!source &&
+    source.namedTurn === view.turn &&
+    (event.facing ?? []).some((p) => p.id === source.id) &&
+    isTheNamedCard(event, context)
+  );
+};

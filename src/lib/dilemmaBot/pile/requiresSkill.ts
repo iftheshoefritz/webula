@@ -6,7 +6,7 @@ import { LABEL_SEED } from './label';
 import { playPileStack } from './play';
 import { modelOf } from './registry';
 
-// Whether a dilemma "requires a skill" (#1761), for Sigma Iotia II's "does not require a skill". The
+// Whether a dilemma "requires a skill" (#1761), for a mission's "does not require a skill". The
 // owner's ruling: read it from the bot's model where one exists, and from the dilemma's text otherwise.
 // Like `label.ts`, this file imports nothing from the practice table.
 

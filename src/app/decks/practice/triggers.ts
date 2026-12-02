@@ -17,7 +17,6 @@ import {
   triggerRowsOf,
 } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
-import { preventionOf } from './dilemmaPrevention';
 import { aboutToEventOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
 import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
@@ -379,7 +378,7 @@ const legacyPreventKey = (instance: CardInstance) => ({
 /** The prevention of the revealed dilemma: the name of its source, and the standing mandatory offer it comes from. */
 export interface RevealedPrevention {
   by: string;
-  /** The mandatory offer the Resolve takes, or null when a use already recorded the prevention, or Tristan Adams. */
+  /** The mandatory offer the Resolve takes, or null when a use already recorded the prevention. */
   offer: TriggerOffer | null;
 }
 
@@ -387,7 +386,7 @@ export interface RevealedPrevention {
  * What prevents and overcomes the revealed top card of a bot attempt's stack (#2140), or null, from, in order: the use
  * of a whole-dilemma prevent offer (`RevealSnapshot.preventedBy`); a mandatory one that stands, at the flip that
  * revealed it, neither used nor skipped, its limit not reached, which the bot's Resolve counts as taken (the owner's
- * decision on #2101); and Tristan Adams (`preventionOf`). An optional ("may") offer prevents only once used. Null
+ * decision on #2101). An optional ("may") offer prevents only once used. Null
  * outside a bot game's `'face'`, with no face-up top card, or once the snapshot is resolved. The botResolve functions
  * of `attempt.ts`, `aboutToEventOf` and the page take its `by` as their `prevented`, and nothing else names it.
  *
@@ -404,9 +403,7 @@ export function revealedPreventionOf(state: { table: TableState; log: LogEntry[]
   if (typeof snapshot.preventedBy === 'string') return { by: snapshot.preventedBy, offer: null };
   const log = effectiveLog(state.log);
   const offer = standingRevealedPreventOf(table, log, top);
-  if (offer) return { by: preventerOf(offer.source, offer.row), offer };
-  const tristan = preventionOf(table, log);
-  return tristan ? { by: tristan, offer: null } : null;
+  return offer ? { by: preventerOf(offer.source, offer.row), offer } : null;
 }
 
 /** The name of what prevents and overcomes the revealed dilemma (`revealedPreventionOf`), or null. */

@@ -1,7 +1,5 @@
-import { tableReducer, initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { botResolveOf } from '../../../app/decks/practice/attempt';
+import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import {
-  GameAction,
   GameState,
   abilityUsesThisTurn,
   gameReducer,
@@ -9,7 +7,6 @@ import {
   logEntryText,
   withShuffleOrders,
 } from '../../../app/decks/practice/gameLog';
-import { TRISTAN_ADAMS, namedDilemmasOf, nameableDilemmaTitles, preventionOf } from '../../../app/decks/practice/dilemmaPrevention';
 import { aboutToEventOf } from '../../../app/decks/practice/gameEvents';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { aboutToTriggersOf, dilemmaPreventionOf, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
@@ -17,8 +14,8 @@ import { dilemmaRequiresSkill, modelRequiresSkill, textRequiresSkill } from '../
 import { modelOf } from '../../../lib/dilemmaBot/pile/registry';
 import { pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 
-// Issue #1761: Sigma Iotia II and Tristan Adams prevent and overcome a dilemma, in a bot game. The
-// personnel and the missions other than the two titles are invented. Since #2140 Sigma Iotia II is a mandatory prevent
+// Issue #1761: Sigma Iotia II prevents and overcomes a dilemma, in a bot game. The personnel and the missions other
+// than its title are invented. Tristan Adams is in `tristanAdams.test.ts`. Since #2140 Sigma Iotia II is a mandatory prevent
 // row of its definition, read through the Resolve's preview and press and the trigger offers.
 
 const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInstance> = {}): CardInstance => ({
@@ -75,24 +72,6 @@ function attemptTable(stack: CardInstance[], { missionTitle = SIGMA, crew = [per
       botRevealed: [],
     },
   };
-}
-
-const reveal = (table: TableState) => tableReducer(table, { type: 'flip', id: table.dilemmaStack[0].id });
-
-// The page's press: the Resolve with the prevention, as one `resolveDilemma`.
-function press(game: GameState): GameState {
-  const top = game.table.dilemmaStack[0];
-  const r = botResolveOf(game.table, undefined, [], preventionOf(game.table, game.log));
-  if (!r.resolvable) throw new Error(r.reason);
-  return gameReducer(game, {
-    type: 'resolveDilemma',
-    dilemmaId: top.id,
-    dilemma: top.card.originalName,
-    changes: r.changes,
-    notes: r.notes,
-    ...(r.move ? { move: r.move } : {}),
-    ...(r.prevented ? { prevented: r.prevented } : {}),
-  });
 }
 
 describe('what requires a skill (#1761)', () => {
@@ -247,82 +226,5 @@ describe('Sigma Iotia II (#1761, #2140)', () => {
     const later = (log: GameState['log']) => flip({ ...resolved, log, table: attemptTable([dilemma('d3', NO_SKILL)]) });
     expect(dilemmaPreventionOf(later([resolved.log[0], old]))).toBeNull();
     expect(dilemmaPreventionOf(later([resolved.log[0], { ...old, prevented: undefined }]))).toBe(SIGMA_IOTIA);
-  });
-});
-
-describe('Tristan Adams (#1761)', () => {
-  const TRISTAN = 'Tristan Adams Deranged Psychiatrist';
-  const tristan = person('t1', TRISTAN, { cost: '2' });
-  const awayTeam = { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } as const;
-  const run = (game: GameState, ...actions: GameAction[]) => actions.reduce((g, a) => gameReducer(g, withShuffleOrders(g.table, a)), game);
-
-  // Tristan Adams played at Moab IV, then his choice: +2, naming `named`.
-  function played(named = NO_SKILL): GameState {
-    const start: TableState = {
-      ...attemptTable([], { missionTitle: 'Moab IV', crew: [person('p1', 'Alpha'), person('p2', 'Beta')] }),
-      attempt: undefined,
-      hand: [tristan],
-    };
-    const game = run(initialGameState(start), { type: 'move', id: 't1', to: awayTeam });
-    return gameReducer(game, { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 4, source: TRISTAN_ADAMS, named });
-  }
-
-  it('offers +2 to name a dilemma, and the choice keeps the title in one entry', () => {
-    const game = played();
-    expect(game.log).toHaveLength(2);
-    expect(logEntryText(game.log[0])).toBe(`Played ${TRISTAN} at Moab IV (cost 2, Tristan Adams: you may name a dilemma)`);
-    expect(logEntryText(game.log[1])).toBe(`Charged ${TRISTAN} 4 counters (was 2) (Tristan Adams, named ${NO_SKILL})`);
-    expect(namedDilemmasOf(game.log, game.table.turn)).toEqual([NO_SKILL]);
-    expect(namedDilemmasOf(gameReducer(game, { type: 'undo' }).log, game.table.turn)).toEqual([]);
-  });
-
-  it('makes no entry for the choice without a title', () => {
-    const start: TableState = { ...attemptTable([], { missionTitle: 'Moab IV' }), attempt: undefined, hand: [tristan] };
-    const game = run(initialGameState(start), { type: 'move', id: 't1', to: awayTeam });
-    expect(gameReducer(game, { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 4, source: TRISTAN_ADAMS })).toBe(game);
-  });
-
-  // The game after the play, now attempting Moab IV with the away team, `title` revealed on top.
-  function facing(game: GameState, title: string, stopTristan = false): GameState {
-    const crew = game.table.missions[0].awayTeam.map((c) => (stopTristan && c.id === 't1' ? { ...c, stopped: true } : c));
-    const table = attemptTable([dilemma('d1', title), dilemma('d2', title)], { missionTitle: 'Moab IV', crew });
-    return { ...game, table: reveal({ ...table, turn: game.table.turn }) };
-  }
-
-  it('prevents each copy of the named dilemma he faces this turn', () => {
-    const game = facing(played(SKILL), SKILL);
-    expect(preventionOf(game.table, game.log)).toBe(TRISTAN_ADAMS);
-    const resolved = press(game);
-    expect(resolved.table.missions[0].underMission.map((c) => c.id)).toEqual(['d1']);
-    expect(logEntryText(resolved.log[resolved.log.length - 1])).toBe(`Resolved ${SKILL}: prevented and overcome (Tristan Adams); it goes under Moab IV`);
-    // The second copy too.
-    const second = { ...resolved, table: reveal(resolved.table) };
-    expect(preventionOf(second.table, second.log)).toBe(TRISTAN_ADAMS);
-  });
-
-  it('does nothing when he was stopped before the reveal, for another title, or another turn', () => {
-    expect(preventionOf(facing(played(SKILL), SKILL, true).table, played(SKILL).log)).toBeNull();
-    const other = facing(played(SKILL), NO_SKILL);
-    expect(preventionOf(other.table, other.log)).toBeNull();
-    const game = facing(played(SKILL), SKILL);
-    expect(preventionOf({ ...game.table, turn: game.table.turn + 1 }, game.log)).toBeNull();
-  });
-
-  it('keeps the prevention when he is stopped by hand after the reveal', () => {
-    const game = facing(played(SKILL), SKILL);
-    const stopped = tableReducer(game.table, { type: 'setStopped', ids: ['t1'], stopped: true });
-    expect(preventionOf(stopped, game.log)).toBe(TRISTAN_ADAMS);
-  });
-});
-
-describe('the titles a dilemma is named from (#1761)', () => {
-  it("lists the bot's dilemmas in a bot game, and every dilemma title otherwise", () => {
-    const table: TableState = {
-      ...attemptTable([dilemma('d1', 'Wall of Fire')]),
-      dilemmaPile: [dilemma('d2', NO_SKILL), dilemma('d3', NO_SKILL), dilemma('d4', SKILL)],
-    };
-    expect(nameableDilemmaTitles(table, [])).toEqual([SKILL, NO_SKILL, 'Wall of Fire']);
-    const all = [dilemma('x', 'Zeta Dilemma').card, person('y', 'Alpha').card, dilemma('z', 'Alpha Dilemma').card];
-    expect(nameableDilemmaTitles({ ...table, opponent: undefined }, all)).toEqual(['Alpha Dilemma', 'Zeta Dilemma']);
   });
 });

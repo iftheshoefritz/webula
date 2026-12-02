@@ -5,7 +5,7 @@ import { LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
 import { useEscapeLayer } from './useEscapeLayer';
 import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 
-// The picker of a dilemma title for Tristan Adams's "+2: name a dilemma" (#1761): a search box over the
+// The picker of a dilemma title for a `nameDilemma` cost choice, "+2: name a dilemma" (#1761): a search box over the
 // titles (`nameableDilemmaTitles`: the bot's pile in a bot game, every dilemma title otherwise), at most
 // `SHOWN` at a time. A choice hands the title to the page, which charges +2 and keeps the title in one log
 // entry. The backdrop, Cancel and Escape close it with no change.
@@ -22,7 +22,7 @@ export function DilemmaNamePicker({
 }: {
   title: string;
   // The heading, "<card title>: name a dilemma or an event" for a placed card named again from its badge (#1789);
-  // Tristan Adams's by default.
+  // the cost choice's by default.
   heading?: string;
   // The words of the close button.
   closeLabel?: string;

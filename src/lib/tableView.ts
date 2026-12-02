@@ -49,6 +49,8 @@ export interface ViewCard {
   placedOn: ViewCard[];
   /** The title the card named, by a `nameCard` step (#1789, #2024), `CardInstance.named`. Absent: none. */
   named?: string;
+  /** The turn a `nameDilemma` cost choice named `named` in (#2141), `CardInstance.namedTurn`. Absent: another name. */
+  namedTurn?: number;
   /** A card placed on a core card from outside play (#1943), `CardInstance.notInPlay`. Absent: in play. */
   notInPlay?: true;
 }
