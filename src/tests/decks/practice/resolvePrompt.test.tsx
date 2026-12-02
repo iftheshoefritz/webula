@@ -38,6 +38,13 @@ describe('presentationOf (#1870)', () => {
     expect(presentationOf(resolveModelOf('These Are The Voyages'), undefined)).toBe('panel');
     expect(presentationOf(undefined, drawStep())).toBe('panel');
   });
+  it('reads the row\'s `prompt` field, not the title (#2112)', () => {
+    const steps = resolveModelOf('These Are The Voyages')!.steps;
+    expect(presentationOf({ title: 'Invented Event', steps, prompt: 'inPlace' }, drawStep())).toBe('prompt');
+    expect(presentationOf({ title: 'Invented Event', steps, prompt: 'inPlace' }, bottom)).toBe('prompt');
+    expect(presentationOf({ title: 'These Are The Voyages', steps }, drawStep())).toBe('panel');
+    expect(resolveModelOf('Miracle Working')?.prompt).toBeUndefined();
+  });
 });
 
 describe('the candidate row and the prompt (#1870)', () => {

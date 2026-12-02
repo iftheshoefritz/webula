@@ -5,6 +5,7 @@
 import type { EffectStep } from '../effectSteps';
 import type { OrderModel } from '../orderModels';
 import type { PlayRow } from '../playModels/rows';
+import type { ResolveModel } from '../resolveModels';
 import type { AbilityInput } from './model';
 
 /**
@@ -20,12 +21,15 @@ export const whenPlayed = (clause: string, row: PlayRow): AbilityInput => ({
   model: { concern: 'play', row },
 });
 
-/** The effect of an event, `steps`, of `clause`, the text it resolves: the card's own play. */
-export const resolvedAs = (clause: string, steps: EffectStep[]): AbilityInput => ({
+/**
+ * The effect of an event, `steps`, of `clause`, the text it resolves: the card's own play. `options.prompt` is how
+ * the table shows the steps (`ResolveModel`'s `prompt`).
+ */
+export const resolvedAs = (clause: string, steps: EffectStep[], options: Pick<ResolveModel, 'prompt'> = {}): AbilityInput => ({
   clause,
   is: 'action',
   opens: { play: true },
-  model: { concern: 'resolve', row: { steps } },
+  model: { concern: 'resolve', row: { steps, ...(options.prompt ? { prompt: options.prompt } : {}) } },
 });
 
 /** The order `row`, of the clause "Order - <its text>", with its limit. */

@@ -194,8 +194,9 @@ export const IMD: CardDefinition[] = [
   ]),
   defineCard('These Are The Voyages', [
     // "Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand
-    // on the bottom of your deck in any order. Destroy this event."
-    resolvedAs('Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand on the bottom of your deck in any order. Destroy this event.', [drawPersonnelCost(), bottomFromHand(3)]),
+    // on the bottom of your deck in any order. Destroy this event." It resolves in the prompt bar, with no panel
+    // (#1870); Miracle Working, of the same kind, keeps the panel.
+    resolvedAs('Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand on the bottom of your deck in any order. Destroy this event.', [drawPersonnelCost(), bottomFromHand(3)], { prompt: 'inPlace' }),
   ]),
   defineCard('Revised Doctor Mass Murderer', [
     // "Order - Discard a card titled {The Doctor} or Revised Doctor from hand to download an interrupt." (#1960) The
