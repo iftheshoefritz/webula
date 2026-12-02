@@ -140,7 +140,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -149,6 +149,9 @@ interface EffectStepTail {
   shuffled?: boolean;
   /** The cards a `discardTop` step sent from the top of the draw deck to the discard pile (#1904, Quintessence). */
   discardedTop?: number;
+  /** The sums of the `changeDraw` and `changeSpend` steps that changed the attempt in progress (#2099), signed. */
+  drawChange?: number;
+  spendChange?: number;
 }
 
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
@@ -205,6 +208,9 @@ export type EffectStepRecord = EffectStepTail &
     // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
     // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
     | { step: 'exchangeTop'; card?: string }
+    // A change of the draw or the spend of the attempt in progress (#2099), its numbers in the tail; with neither,
+    // no attempt was in progress.
+    | { step: 'attemptChange' }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -275,7 +281,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   | { kind: 'segment'; to: TurnSegment }
   | { kind: 'score'; delta: number; score: number }
   // A mission attempt (#1163): the ship only at a space mission.
-  // The draw and the spend (#1759), the mission's changes and the cards Rigel X drew; an entry from
+  // The draw and the spend (#1759), the mission's changes and the cards its draw step drew; an entry from
   // before #1759 has none of them, and reads as N.
   | {
       kind: 'attemptStarted';
@@ -688,8 +694,8 @@ export interface RedoStep {
   table: TableState;
 }
 
-// The draw and the spend an attempt started with (#1759), and the cards Rigel X drew into the hand.
-// `downloadId`: the card Caldos IV downloaded as the attempt began (#1828), which is no draw.
+// The draw and the spend an attempt started with (#1759), and the cards a draw step drew into the hand.
+// `downloadId`: the card a download step took as the attempt began (#1828), which is no draw.
 const attemptStartFields = (
   before: TableState,
   after: TableState,
@@ -705,7 +711,7 @@ const attemptStartFields = (
   };
 };
 
-// "12 personnel − 3 = draw/spend 9", then the mission's changes and Rigel X's draw (#1759). An entry
+// "12 personnel − 3 = draw/spend 9", then the mission's changes and its free draw (#1759). An entry
 // from before #1759 has no draw and spend, and reads as N.
 const attemptNumbersText = (entry: {
   personnel: number;
@@ -1520,7 +1526,7 @@ export function withShuffleOrders(
     return { ...action, actions };
   }
   if ((action.type === 'startAttempt' || action.type === 'botAttempt') && action.downloadId && !action.downloadOrder) {
-    // Caldos IV's download (#1828) shuffles the draw deck in an order the page chooses.
+    // A download as the attempt begins (#1828) shuffles the draw deck in an order the page chooses.
     const { downloadId } = action;
     const ordered = { ...action, downloadOrder: shuffledIds(table.drawDeck.filter((c) => c.id !== downloadId)) };
     return checkRules ? withRuleWarnings(table, [ordered])[0] : ordered;
@@ -2949,6 +2955,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'revealDilemmas'
         : step.kind === 'chooseOne'
           ? 'option'
+        : step.kind === 'changeDraw' || step.kind === 'changeSpend'
+          ? 'attemptChange'
           : step.kind;
 
 // Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.
@@ -3014,6 +3022,19 @@ function runStage(
       table = tableReducer(table, { type: 'shuffle', location: 'drawDeck', ...(input.order ? { order: input.order } : {}) });
       tail.shuffled = true;
       if (lead) record = { step: 'shuffle' };
+      continue;
+    }
+    if (step.kind === 'changeDraw' || step.kind === 'changeSpend') {
+      // "plus or minus any modifiers, minimum 0" (Glossary › attempting missions, 2.b, p. 16). With no attempt in
+      // progress the step has no effect.
+      const attempt = table.attempt;
+      if (attempt) {
+        const field = step.kind === 'changeDraw' ? 'draw' : 'spend';
+        table = { ...table, attempt: { ...attempt, [field]: Math.max(0, attempt[field] + step.n) } };
+        if (step.kind === 'changeDraw') tail.drawChange = (tail.drawChange ?? 0) + step.n;
+        else tail.spendChange = (tail.spendChange ?? 0) + step.n;
+      }
+      if (lead) record = { step: 'attemptChange' };
       continue;
     }
     if (step.kind === 'discardTop') {
@@ -3356,6 +3377,8 @@ function runStage(
       ...record,
       ...(tail.drew !== undefined ? { drew: tail.drew } : {}),
       ...(tail.discardedTop !== undefined ? { discardedTop: tail.discardedTop } : {}),
+      ...(tail.drawChange !== undefined ? { drawChange: tail.drawChange } : {}),
+      ...(tail.spendChange !== undefined ? { spendChange: tail.spendChange } : {}),
       ...shuffledTail,
     }, ...(played ? { played } : {}) };
 }
@@ -3528,7 +3551,7 @@ function missionSpendState(state: GameState, action: { slot: number; ids?: strin
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3538,6 +3561,9 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.skipped === true) return true;
   if (s.drew !== undefined && !isIndex(s.drew)) return false;
   if (s.discardedTop !== undefined && !isIndex(s.discardedTop)) return false;
+  if (s.drawChange !== undefined && !Number.isInteger(s.drawChange)) return false;
+  if (s.spendChange !== undefined && !Number.isInteger(s.spendChange)) return false;
+  if (s.step === 'attemptChange') return true;
   if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
   if (s.step === 'score') return isIndex(s.points);
   if (s.step === 'shuffle') return true;
@@ -3662,13 +3688,19 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`chose to ${s.text}`];
       case 'exchangeTop':
         return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
+      case 'attemptChange':
+        return s.drawChange === undefined && s.spendChange === undefined ? ['changed no attempt'] : [];
     }
   })();
+  // "draw −1", "spend +1", as `attemptChangeText` writes a mission's change.
+  const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
   return [
     ...own,
     ...(isIndex(s.discardedTop) ? [`discarded ${cardsCountText(s.discardedTop)} from the top of the draw deck`] : []),
     ...(s.step !== 'download' && shuffled ? ['shuffled the draw deck'] : []),
     ...(isIndex(s.drew) ? [`drew ${cardsCountText(s.drew)}`] : []),
+    ...(Number.isInteger(s.drawChange) ? [`draw ${signed(s.drawChange!)}`] : []),
+    ...(Number.isInteger(s.spendChange) ? [`spend ${signed(s.spendChange!)}`] : []),
   ];
 }
 
@@ -4387,9 +4419,13 @@ export function pendingTriggerOf(state: { table: TableState; log: LogEntry[] }):
   return null;
 }
 
-// Whether a stage runs with no input of the player (#1904): a score, or a fixed draw. A take runs these at once.
+// Whether a stage runs with no input of the player (#1904): a score, a fixed draw, or a change of the attempt's draw or
+// spend (#2099). A take runs these at once.
 const stageNeedsNoInput = (stage: EffectStage): boolean =>
-  stage.lead.kind === 'score' || (stage.lead.kind === 'draw' && stage.lead.count.kind === 'fixed');
+  stage.lead.kind === 'score' ||
+  stage.lead.kind === 'changeDraw' ||
+  stage.lead.kind === 'changeSpend' ||
+  (stage.lead.kind === 'draw' && stage.lead.count.kind === 'fixed');
 
 // The take of a trigger offer (#1904): the offer must be one the table lists, and the pick must fit its use cost, or
 // nothing changes. The cost is paid, the `triggerUsed` entry is written, and each stage that needs no input runs at

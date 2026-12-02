@@ -308,8 +308,8 @@ export interface AttemptStartExtras {
   spend?: number;
   drawCards?: number;
   changes?: string[];
-  // Caldos IV (#1828): the card of the draw deck the attempt downloads into the hand, and the order the
-  // page chose for the shuffle after it.
+  // A download as the attempt begins (#1828, #2099): the card of the draw deck it takes into the hand, and the order
+  // the page chose for the shuffle after it.
   downloadId?: string;
   downloadOrder?: string[];
   // The rules the attempt breaks as it begins (#1917, `attemptWarningsOf`), which `withShuffleOrders` stamps while
@@ -479,7 +479,7 @@ export type TableAction =
   // Starts a mission attempt (#1163). Does nothing while an attempt is in progress, or at a slot
   // with no mission card. The Attempt button's visibility (`canAttempt`) owns every other rule.
   // A new attempt starts in the choice phase with no dilemma drawn (#1189).
-  // `draw` and `spend` default to `botDraw`/`botSpend`, else N. `drawCards` (Rigel X, #1759) draws that
+  // `draw` and `spend` default to `botDraw`/`botSpend`, else N. `drawCards` (#1759) draws that
   // many cards of the draw deck into the hand, free, fewer when it is short, in the same step, and
   // `changes` names the mission's changes for the log.
   // `cardText` sets the attempt's setting at once, for a fixture's bot attempt (#1959, `BotRevealFixture.cardText`).
@@ -1496,10 +1496,10 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       if (state.attempt || !state.missions[action.missionIndex]?.mission) return state;
       const { missionIndex, shipId, personnel, subtract, botDraw, botSpend } = action;
       const n = drawSpend(personnel, subtract);
-      // Rigel X's free draw (#1759), as `drawOpeningHand` draws: it leaves `openingHand` alone.
+      // A free draw as the attempt begins (#1759), as `drawOpeningHand` draws: it leaves `openingHand` alone.
       const drawnCards = state.drawDeck.slice(0, Math.max(0, action.drawCards ?? 0));
       const rest = state.drawDeck.slice(drawnCards.length);
-      // Caldos IV's download (#1828), then the shuffle in the page's order; a copy no longer there downloads nothing.
+      // A download (#1828), then the shuffle in the page's order; a card no longer there downloads nothing.
       const downloaded = action.downloadId ? rest.find((c) => c.id === action.downloadId) : undefined;
       const handCards = [...drawnCards, ...(downloaded ? [downloaded] : [])];
       // An attempt is an order (#1605): one started in play and draw moves the turn to orders.

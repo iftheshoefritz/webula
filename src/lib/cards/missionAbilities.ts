@@ -62,6 +62,3 @@ export const scoreOnComplete = (label: string, clause: string, condition: Comple
 
 /** The attribute change of a mission: its modifier row is beside it, in the same definition. */
 export const missionAttributes = (label: string, clause: string): AbilityInput => missionAbility(label, clause, ALWAYS, { trigger: 'attributes' });
-
-/** Caldos IV's download: it has no card in the card data yet. */
-export const HOWARD_HEIRLOOM_CANDLE = 'Howard Heirloom Candle';

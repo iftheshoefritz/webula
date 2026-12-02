@@ -1,30 +1,31 @@
-// The missions that change the opponent's dilemma draw and spend as an attempt there begins (#1759):
-// Class 9 Nebula Bypass Disputed Region, Mouth of the Wormhole Form Labor Union and Rigel X Locate
-// Mysterious Contact, and Caldos IV Upgrade Colony's download (#1828), the `onAttemptStart` abilities of the
-// mission registry (#1907). Pure: the popup reads it with the mission card, the cards `attemptCards` finds
-// and the slot, and the reducer never does. A mission is named by its whole title, so the bare "Mouth of the
-// Wormhole" of the two headquarters gets nothing.
-import { cardTitleOf } from '../../../lib/cardTitle';
-import { abilityOf, missionModelOf, missionModelsWith, type AttemptCondition } from '../../../lib/missionModels';
+// The missions whose ability acts as an attempt begins (#1759, #1828): the `onAttemptStart` abilities of the mission
+// registry (#1907), each a list of effect steps (#2099) that change the opponent's dilemma draw and spend, draw cards
+// or download one. Pure: the popup reads it with the mission card, the cards `attemptCards` finds and the slot, and
+// the reducer never does. A mission is named by its whole title, so a mission of another title with the same first
+// words gets nothing.
+import { downloadTakes } from '../../../lib/effectSteps';
+import { abilityOf, missionModelOf, missionModelsWith, type AttemptCondition, type AttemptStartChange } from '../../../lib/missionModels';
 import { attemptingHolds } from '../../../lib/tableView';
 import type { CardInstance } from './tableReducer';
 import { affiliationOf } from './keptAffiliation';
 
-/** A change of the draw and the spend, named by its mission, "Class 9 Nebula". */
+/**
+ * What the steps of an ability do as the attempt begins, named by its mission, "Class 9 Nebula": the sums of its
+ * `changeDraw` and `changeSpend` steps, the cards its fixed `draw` steps draw into the hand, free, and the card of the
+ * draw deck its `download` step takes into the hand.
+ */
 export interface AttemptMissionChange {
   source: string;
   draw: number;
   spend: number;
+  drawCards?: number;
+  downloadId?: string;
 }
 
 /** A change the player may take, a toggle of the popup: "Spend −1", or "Draw 2 cards". */
 export interface AttemptMissionOffer extends AttemptMissionChange {
   key: string;
   label: string;
-  // The cards the player draws into the hand, free, when they take it (Rigel X).
-  drawCards?: number;
-  // The card of the draw deck the player downloads into the hand when they take it (Caldos IV).
-  downloadId?: string;
 }
 
 export interface AttemptMissionRules {
@@ -34,7 +35,7 @@ export interface AttemptMissionRules {
 
 const NONE: AttemptMissionRules = { offers: [] };
 
-// The fewest involved personnel for Rigel X and for Mouth of the Wormhole's Dabo Girls and Waiters.
+// The fewest involved personnel of the `{ min: 6 }` conditions of the missions here.
 export const ATTEMPT_MISSION_MIN_PERSONNEL = 6;
 
 // The card data is lowercased; the keywords read "dabo girl. dissident.".
@@ -49,13 +50,7 @@ export interface AttemptMissionPlace {
   missions?: ({ name?: string; originalName?: string } | undefined)[];
 }
 
-const titleOf = (card: { name?: string; originalName?: string } | undefined): string =>
-  cardTitleOf(String(card?.originalName ?? card?.name ?? '')).toLowerCase();
-
 const RULES = missionModelsWith('onAttemptStart');
-
-// Caldos IV's download, named in braces on the card: it has no card in the card data yet.
-export { HOWARD_HEIRLOOM_CANDLE as CALDOS_IV_DOWNLOAD } from '../../../lib/missionModels';
 
 /** The missions with a rule here, by whole title, lowercased (#1759): the model backlog reads it. */
 export const ATTEMPT_MISSION_TITLES: ReadonlySet<string> = new Set(RULES.map(({ model }) => model.title.toLowerCase()));
@@ -67,11 +62,40 @@ function conditionHolds(condition: AttemptCondition, personnel: CardInstance[], 
   return attemptingHolds(attempting, condition.query);
 }
 
-// Two automatic changes are one: their sources joined, their numbers summed.
-const mergeChanges = (changes: AttemptMissionChange[]): AttemptMissionChange | undefined =>
-  changes.length
-    ? { source: changes.map((c) => c.source).join(', '), draw: changes.reduce((n, c) => n + c.draw, 0), spend: changes.reduce((n, c) => n + c.spend, 0) }
-    : undefined;
+// What the steps of an ability do, read against the draw deck: null when a download finds no card, so the ability
+// is not offered. A download takes the top-most card that passes its test.
+function changeOf(source: string, change: AttemptStartChange, drawDeck: CardInstance[]): AttemptMissionChange | null {
+  let draw = 0;
+  let spend = 0;
+  let drawCards = 0;
+  let downloadId: string | undefined;
+  for (const step of change.steps) {
+    if (step.kind === 'changeDraw') draw += step.n;
+    else if (step.kind === 'changeSpend') spend += step.n;
+    else if (step.kind === 'draw') drawCards += step.count.kind === 'fixed' ? step.count.count : 0;
+    else if (step.kind === 'download') {
+      const of = step.of;
+      const copy = of.kind === 'test' ? drawDeck.find((c) => downloadTakes(of, c.card)) : undefined;
+      if (!copy) return null;
+      downloadId = copy.id;
+    }
+  }
+  return { source, draw, spend, ...(drawCards ? { drawCards } : {}), ...(downloadId ? { downloadId } : {}) };
+}
+
+// Two automatic changes are one: their sources joined, their numbers summed, the first download kept.
+const mergeChanges = (changes: AttemptMissionChange[]): AttemptMissionChange | undefined => {
+  if (!changes.length) return undefined;
+  const drawCards = changes.reduce((n, c) => n + (c.drawCards ?? 0), 0);
+  const downloadId = changes.find((c) => c.downloadId)?.downloadId;
+  return {
+    source: changes.map((c) => c.source).join(', '),
+    draw: changes.reduce((n, c) => n + c.draw, 0),
+    spend: changes.reduce((n, c) => n + c.spend, 0),
+    ...(drawCards ? { drawCards } : {}),
+    ...(downloadId ? { downloadId } : {}),
+  };
+};
 
 // The changes of the attempted mission's own ability, `mission` its card.
 function ownRules(mission: { name?: string; originalName?: string } | undefined, personnel: CardInstance[], place: AttemptMissionPlace): AttemptMissionRules {
@@ -81,25 +105,10 @@ function ownRules(mission: { name?: string; originalName?: string } | undefined,
   const ability = abilityOf(model, 'onAttemptStart');
   if (!model || !ability || ability.anywhere) return NONE;
   if (!conditionHolds(ability.condition, personnel, place)) return NONE;
-  const { draw, spend, offer } = ability.change;
-  const source = model.label;
-  if (!offer) return { auto: { source, draw, spend }, offers: [] };
-  // A download takes the top-most copy of the draw deck, and is no offer without one.
-  const copy = offer.download ? place.drawDeck.find((c) => titleOf(c.card) === offer.download!.toLowerCase()) : undefined;
-  if (offer.download && !copy) return NONE;
-  return {
-    offers: [
-      {
-        key: offer.key,
-        label: offer.label,
-        source,
-        draw,
-        spend,
-        ...(offer.drawCards ? { drawCards: offer.drawCards } : {}),
-        ...(copy ? { downloadId: copy.id } : {}),
-      },
-    ],
-  };
+  const change = changeOf(model.label, ability.change, place.drawDeck);
+  if (!change) return NONE;
+  const { offer } = ability.change;
+  return offer ? { offers: [{ key: offer.key, label: offer.label, ...change }] } : { auto: change, offers: [] };
 }
 
 // The automatic changes of the abilities of every attempt, of the missions of the player's slots, each title once.
@@ -110,7 +119,8 @@ function anywhereChanges(personnel: CardInstance[], place: AttemptMissionPlace):
     const ability = abilityOf(model, 'onAttemptStart');
     if (!model || !ability?.anywhere || seen.has(model.title) || !conditionHolds(ability.condition, personnel, place)) return [];
     seen.add(model.title);
-    return [{ source: model.label, draw: ability.change.draw, spend: ability.change.spend }];
+    const change = changeOf(model.label, ability.change, place.drawDeck);
+    return change ? [change] : [];
   });
 }
 
@@ -132,7 +142,7 @@ export function attemptMissionRules(
   return { ...(auto ? { auto } : {}), offers: own.offers };
 }
 
-/** Whether a change changes the draw or the spend; Caldos IV's download changes neither. */
+/** Whether a change changes the draw or the spend; a draw or a download alone changes neither. */
 export const changesNumbers = (change: AttemptMissionChange): boolean => change.draw !== 0 || change.spend !== 0;
 
 /** The text of a change, "Class 9 Nebula: draw −1, spend −1", for the popup and the log. */

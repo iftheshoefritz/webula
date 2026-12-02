@@ -2,6 +2,7 @@
 
 import { attributes, otherCommanded, rowAt, when } from '../modifiers/builders';
 import { hasAffiliation } from '../modifiers/words';
+import { changeDraw, changeSpend } from '../effectSteps';
 import { ATTEMPT_BEGINS, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
@@ -23,7 +24,7 @@ export const ID: CardDefinition[] = [
       'Alpha 5 Approach',
       "When a player's personnel begin a mission attempt with five or less personnel, the player to the left of that player may draw six extra dilemmas and spend six extra on dilemmas.",
       ATTEMPT_BEGINS,
-      { trigger: 'onAttemptStart', condition: { kind: 'attempting', query: { max: 5 } }, change: { draw: 6, spend: 6 }, anywhere: true }
+      { trigger: 'onAttemptStart', condition: { kind: 'attempting', query: { max: 5 } }, change: { steps: [changeDraw(6), changeSpend(6)] }, anywhere: true }
     ),
   ]),
 ];

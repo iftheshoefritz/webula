@@ -1,10 +1,10 @@
 // The card definitions of 60S, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { chooseSkill, score } from '../effectSteps';
+import { chooseSkill, download, score, shuffle } from '../effectSteps';
 import { rowAt } from '../modifiers/builders';
 import { hasKeyword, printedOf } from '../modifiers/words';
 import { headquartersSlots, str } from '../playPlaces/words';
-import { ATTEMPT_BEGINS, COMPLETED, HOWARD_HEIRLOOM_CANDLE, missionAbility } from './missionAbilities';
+import { ATTEMPT_BEGINS, COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
@@ -94,11 +94,15 @@ export const SET_60S: CardDefinition[] = [
     }),
   ]),
   defineCard('Caldos IV Upgrade Colony', [
-    // The top-most copy of the draw deck.
+    // The top-most copy of the draw deck, into hand, then the shuffle. "Howard Heirloom Candle" has no card in the card
+    // data yet.
     missionAbility('Caldos IV', 'When you begin a mission attempt here, if no dilemmas are beneath this mission, you may download {Howard Heirloom Candle}.', ATTEMPT_BEGINS, {
       trigger: 'onAttemptStart',
       condition: { kind: 'noDilemmasBeneath' },
-      change: { draw: 0, spend: 0, offer: { key: 'caldos-iv', label: `Download ${HOWARD_HEIRLOOM_CANDLE}`, download: HOWARD_HEIRLOOM_CANDLE } },
+      change: {
+        steps: [download(1, 'Howard Heirloom Candle', [titled('Howard Heirloom Candle')]), shuffle()],
+        offer: { key: 'caldos-iv', label: 'Download Howard Heirloom Candle' },
+      },
     }),
   ]),
   defineCard('Crescent Nebula Take Out the Trash', [

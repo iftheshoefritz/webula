@@ -421,8 +421,16 @@
      }
     },
     "change": {
-     "draw": -1,
-     "spend": -1
+     "steps": [
+      {
+       "kind": "changeDraw",
+       "n": -1
+      },
+      {
+       "kind": "changeSpend",
+       "n": -1
+      }
+     ]
     }
    }
   ]
@@ -441,8 +449,16 @@
      }
     },
     "change": {
-     "draw": 6,
-     "spend": 6
+     "steps": [
+      {
+       "kind": "changeDraw",
+       "n": 6
+      },
+      {
+       "kind": "changeSpend",
+       "n": 6
+      }
+     ]
     },
     "anywhere": true
    }
@@ -466,8 +482,12 @@
      }
     },
     "change": {
-     "draw": 0,
-     "spend": -1,
+     "steps": [
+      {
+       "kind": "changeSpend",
+       "n": -1
+      }
+     ],
      "offer": {
       "key": "mouth-of-the-wormhole",
       "label": "Spend −1"
@@ -490,12 +510,26 @@
      }
     },
     "change": {
-     "draw": 1,
-     "spend": 1,
+     "steps": [
+      {
+       "kind": "draw",
+       "count": {
+        "kind": "fixed",
+        "count": 2
+       }
+      },
+      {
+       "kind": "changeDraw",
+       "n": 1
+      },
+      {
+       "kind": "changeSpend",
+       "n": 1
+      }
+     ],
      "offer": {
       "key": "rigel-x",
-      "label": "Draw 2 cards",
-      "drawCards": 2
+      "label": "Draw 2 cards"
      }
     }
    }
@@ -512,12 +546,33 @@
      "kind": "noDilemmasBeneath"
     },
     "change": {
-     "draw": 0,
-     "spend": 0,
+     "steps": [
+      {
+       "kind": "download",
+       "of": {
+        "kind": "test",
+        "test": [
+         {
+          "titles": [
+           "howard heirloom candle"
+          ]
+         }
+        ],
+        "testText": "Howard Heirloom Candle"
+       },
+       "upTo": 1,
+       "to": {
+        "kind": "hand"
+       },
+       "may": true
+      },
+      {
+       "kind": "shuffle"
+      }
+     ],
      "offer": {
       "key": "caldos-iv",
-      "label": "Download Howard Heirloom Candle",
-      "download": "Howard Heirloom Candle"
+      "label": "Download Howard Heirloom Candle"
      }
     }
    }
