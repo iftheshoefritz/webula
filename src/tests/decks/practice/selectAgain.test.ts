@@ -4,13 +4,16 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { cardPileFor, deckFromTsv, extractDilemmas, extractDrawDeck, extractMissions, mergeDeckPiles } from '../../../app/decks/deckBuilderUtils';
-import { PRACTICE_BOT_SELECT_AGAIN_TSV, PRACTICE_DECK_TSV } from '../../../lib/practiceDeck';
+import {
+  PRACTICE_BOT_SELECT_AGAIN_TSV,
+  PRACTICE_DECK_TSV,
+  REPLACE_PICK_FIXTURE_TITLE as REPLACE_PICK_TITLE,
+  SELECT_AGAIN_FIXTURE_TITLE as SELECT_AGAIN_TITLE,
+} from '../../../lib/practiceDeck';
 import { chulaPileDeck } from '../../../lib/dilemmaBot/chulaPile';
 import { collectorsKey } from '../../../lib/dilemmaBot/opponentPile';
 import { BOT_REVEAL_FIXTURES, botResolveOf, fixtureBotLabelAttempt, revealPicksOf } from '../../../app/decks/practice/attempt';
 import {
-  REPLACE_PICK_TITLE,
-  SELECT_AGAIN_TITLE,
   TableAction,
   TableState,
   createCardInstances,

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { tableViewOf } from '../../app/decks/practice/tableView';
+import { REPLACE_PICK_FIXTURE_TITLE as REPLACE_PICK_TITLE, SELECT_AGAIN_FIXTURE_TITLE as SELECT_AGAIN_TITLE } from '../../lib/practiceDeck';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../app/decks/practice/tableReducer';
 import { ATTEMPT_ABILITIES, attemptAbilitiesOfTitle, type AttemptAbility } from '../../lib/attemptAbilities';
 import { CARD_DEFINITIONS, defineCard, indexOf, type CardDefinition } from '../../lib/cards';
@@ -9,8 +10,6 @@ import { discardFromHand, discardTopByDownloadedCost, download, draw, score, shu
 import { personnel, requiresSkill, shipWithCommanderAt, type ViewCard } from '../../lib/tableView';
 import {
   inChipOrder,
-  REPLACE_PICK_TITLE,
-  SELECT_AGAIN_TITLE,
   trigger,
   triggerRow,
   TRIGGER_ROWS,

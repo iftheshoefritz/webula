@@ -200,7 +200,7 @@ describe('the facts the practice table fills for the Championship titles', () =>
       staffedShipAtMission: true,
       shipAtMission: true,
       eventDecayMax: 3,
-      trelliumD: 1,
+      commanded: ['Trellium-D', 'Tricorder'],
       handCostMax: 5,
       onMission: ['Organ Theft'],
       headquartersOtherQuadrant: true,

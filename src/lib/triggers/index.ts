@@ -8,7 +8,7 @@ import type { ViewMission } from '../tableView';
 import { returnsRevealedDilemma, STEP_OF_EVENT, type GameEvent, type GameEventKind, type TriggerRow } from './model';
 
 export * from './model';
-export { isTheNamedCard, namedHere, REPLACE_PICK_TITLE, SELECT_AGAIN_TITLE } from './titles/reveal';
+export { isTheNamedCard, namedHere } from './titles/reveal';
 
 /** What kind of response a row is (#2006): the `response` and `mandatory` of its ability in its card's definition. */
 export interface RowResponse {

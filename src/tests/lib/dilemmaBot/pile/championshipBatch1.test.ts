@@ -210,7 +210,7 @@ describe('the costs that read the table', () => {
 
   it('Elemental Instability kills one per Trellium-D, then the player stops two [Cmd] personnel', () => {
     const crew = [...group(2), ...group(2, { icons: ['[cmd]'] }).map((p, k) => ({ ...p, name: `Cmd${k}` }))];
-    expect(play(attemptOf(crew, { table: { trelliumD: 1 } }), ['Elemental Instability'])).toMatchObject({ killed: 1, stopped: 2 });
+    expect(play(attemptOf(crew, { table: { commanded: ['Trellium-D', 'Tricorder'] } }), ['Elemental Instability'])).toMatchObject({ killed: 1, stopped: 2 });
     expect(play(attemptOf(crew), ['Elemental Instability'])).toMatchObject({ killed: 0, stopped: 2 });
     expect(play(attemptOf(crew.map((p) => ({ ...p, skills: BOT_SKILLS.map((s) => (s === 'engineer' || s === 'science' ? 1 : 0)) }))), ['Elemental Instability']))
       .toMatchObject({ stopped: 0 });

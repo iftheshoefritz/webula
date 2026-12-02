@@ -85,8 +85,8 @@ export interface PileTable {
   eventDecayMax?: number;
   /** The title of the event with `eventDecayMax`, the first in core order (Compromised Experiment's label). Absent: none. */
   eventDecayTitle?: string;
-  /** The Trellium-D the player commands (Elemental Instability). Absent: 0. */
-  trelliumD?: number;
+  /** The titles of the cards the player commands, one per copy (Elemental Instability counts its Trellium-D). Absent: none. */
+  commanded?: string[];
   /** The highest cost among the cards in the player's hand (Gorgan's label). Absent: unknown. */
   handCostMax?: number;
   /** The titles of the dilemmas placed on the attempted mission (Organ Theft, Pattern Loss). Absent: none. */

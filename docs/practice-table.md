@@ -155,8 +155,6 @@ title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each abil
   stamps the title on it, and an order or attempt ability its `index` among the card's abilities
   of that concern. An order the table does not model has no `model` (`unmodelledOrder`): it keeps
   its place, so the `index` of each order after it still matches the text (Optimism).
-- `module`: for an ability that no registry holds, the file of the table that models it, as a path
-  from `src/`, and no `model` (#2003): Tristan Adams' prevention.
 
 Each registry appends `indexOf(concern)` to its hand-written rows. The index lists them in
 definition order (set file, then card, then ability), and a comment beside each spread says whether
@@ -172,6 +170,15 @@ the abilities of an opener. The model backlog reads `is`, `opens` and `response`
 (#2003), and the response window reads `response` and `mandatory` (`responseOfRow`). `cardDefinitions.test.ts` checks them against the clause and the row, and checks with
 `expectSameRegistry` (`src/tests/fixtures/registryEquality.ts`) that a moved card's registries hold
 the rows they held before.
+
+No module outside the definitions names a card (#2105). `src/tests/noCardLogicOutsideDefinitions.test.ts`
+fails on a string literal, outside comments, that equals a card's title or its full name, or on a
+`.startsWith(…)` prefix of a title. It skips `src/lib/cards/`, the pile models
+(`src/lib/dilemmaBot/pile/titles/`), the tests and the deck data of the fixtures. An interpreter finds a card
+by what its row does (Let's Try That Again by its `selectAgain` step), and a list of cards, such as the Chula
+pile, lives beside the cards' models. A literal that only happens to equal a title, such as the key name
+`'Escape'`, goes on the test's `WORDS`, with its reason; a set, a ship class or a species of
+`missionRequirements.ts` passes as it is.
 
 The modifier rows (attributes, Range, span, skills and permissions) are all in the definitions
 (#2000), and `MODIFIER_ROWS` is `indexOf('modifier')`. A modifier ability is one call of

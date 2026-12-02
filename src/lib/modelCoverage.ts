@@ -89,7 +89,7 @@ export interface Clause {
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /**
- * The ability of `definition` that models `clause` (#2003), white space folded; only an ability with a row or a module
+ * The ability of `definition` that models `clause` (#2003), white space folded; only an ability with a row
  * counts, never an order the table does not model. A clause that opens with a trigger, an order or "When you play"
  * is modelled by the ability that quotes its first sentence, or a part of it: the sentences after it ("Then …", "You
  * may do this only once each turn.") belong to that ability; one that only prices the play by any of its sentences,
@@ -97,7 +97,7 @@ const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
  * of its sentences quoted, and the ability returned is the first one's.
  */
 export function abilityOfClause(definition: CardDefinition | undefined, clause: string): Ability | undefined {
-  const abilities = (definition?.abilities ?? []).filter((a) => a.model || a.module);
+  const abilities = (definition?.abilities ?? []).filter((a) => a.model);
   const quoting = (sentence: string) => {
     const t = squash(sentence);
     return abilities.find((a) => {
