@@ -513,6 +513,7 @@ function GameMenu({
   pileCarousel,
   onTogglePileCarousel,
   botGame,
+  botPile,
   botPileName,
   touch,
 }: {
@@ -565,6 +566,8 @@ function GameMenu({
   onTogglePileCarousel: () => void;
   // A game against the dilemma bot (#1289), and the name of the bot's pile (#1520).
   botGame: boolean;
+  // The bot game's pile, absent for the Chula pile: Make available offline keeps it (#2119).
+  botPile?: BotPileInfo;
   botPileName: string;
   // The touch layout, whose corner buttons take the round look of the iPadOS close button (#1394).
   touch: boolean;
@@ -616,6 +619,7 @@ function GameMenu({
               <OfflineMenuView
                 deck={deck}
                 deckName={deckName}
+                botGame={botGame ? { opponent: 'bot', botPile } : undefined}
                 offline={offline}
                 itemClassName={SPLASH_ITEM_CLASS}
                 onBack={() => setView('settings')}
@@ -4249,14 +4253,16 @@ function PracticeDrawContent() {
 
   // An offline deck chosen from the not-available message or from Load deck while offline (#1053).
   // It deals the same way a Drive load does, so Reset deals it again, and the save keeps it as a
-  // Drive game with no file, which restores it with no Drive call.
+  // Drive game with no file, which restores it with no Drive call. A record made during a bot game
+  // deals a bot game with that game's pile, as `playDriveBot` does (#2119); its deck holds the pile.
   const playOfflineDeck = (record: OfflineDeck, confirmFirst: boolean) => {
     if (confirmFirst && !window.confirm('Load this deck? This will throw away the current game.')) return;
     setLoadedDeck(record.deck);
     setDriveFileId(undefined);
     setDilemmaDriveFileId(undefined);
     setDriveFileName(record.name);
-    dealDeck(record.deck);
+    if (record.opponent === 'bot') dealDeck(record.deck, false, null, 'bot', null, record.botPile);
+    else dealDeck(record.deck);
     setMissingCards(0);
     drive.closePicker();
   };
@@ -5313,6 +5319,7 @@ function PracticeDrawContent() {
           pileCarousel={pileCarouselOn}
           onTogglePileCarousel={() => setPileCarouselOn((on) => !on)}
           botGame={table.opponent === 'bot'}
+          botPile={table.botPile}
           botPileName={table.botPile?.name ?? CHULA_BOT_PILE_NAME}
           touch={!finePointer}
         />

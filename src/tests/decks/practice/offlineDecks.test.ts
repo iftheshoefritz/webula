@@ -25,6 +25,10 @@ import {
 import { fingerprint } from '../../../app/decks/practice/savedGame';
 import { cardImageUrl, setPlaytestImageVersions } from '../../../lib/cardImageUrl';
 import { DeckList } from '../../../types';
+import { mergeDeckPiles } from '../../../app/decks/deckBuilderUtils';
+import { chulaPileDeck } from '../../../lib/dilemmaBot/chulaPile';
+import { OPPONENT_DILEMMAS, collectorsKey } from '../../../lib/dilemmaBot/opponentPile';
+import type { BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
 
 const row = (key: string, extra: Record<string, any> = {}) => ({
   collectorsinfo: key,
@@ -431,5 +435,85 @@ describe('the refresh when the card data changes', () => {
     expect(result.current.decks.map((d) => d.dataVersion)).toEqual(['"v2"', '"v2"']);
     expect(result.current.refreshing).toBe(false);
     expect(result.current.progress).toBeNull();
+  });
+});
+
+// A record made during a bot game keeps that game's bot game (#2119).
+describe('the bot game of an offline deck (#2119)', () => {
+  const botPile: BotPileInfo = {
+    id: 'beginner-pile',
+    name: 'Beginner pile',
+    affiliations: ['Federation'],
+    missions: { planet: 2, space: 3 },
+    songCards: 0,
+  };
+  const playerDeck = deckOf(row('m1', { type: 'mission' }), row('p1', { type: 'personnel' }), row('d1', { type: 'dilemma' }));
+
+  const download = async (deck: DeckList, botGame?: { opponent: 'bot'; botPile?: BotPileInfo }) => {
+    mockCaches();
+    global.fetch = jest.fn(async () => response(10)) as any;
+    return makeDeckOffline('My deck', deck, [], undefined, botGame);
+  };
+
+  it('stores the flag and the pile of a beginner or Championship pile', async () => {
+    await download(playerDeck, { opponent: 'bot', botPile });
+    const saved = findOfflineDeck(playerDeck)!;
+    expect(saved.opponent).toBe('bot');
+    expect(saved.botPile).toEqual(botPile);
+  });
+
+  it('stores only the flag for the Chula pile', async () => {
+    await download(playerDeck, { opponent: 'bot' });
+    const saved = findOfflineDeck(playerDeck)!;
+    expect(saved.opponent).toBe('bot');
+    expect('botPile' in saved).toBe(false);
+  });
+
+  it('stores neither field for a plain game', async () => {
+    await download(playerDeck);
+    const saved = findOfflineDeck(playerDeck)!;
+    expect('opponent' in saved).toBe(false);
+    expect('botPile' in saved).toBe(false);
+  });
+
+  it('reads a malformed pile as the Chula pile, and a flag other than bot as a plain game', () => {
+    const a = deckOf(row('a'));
+    const b = deckOf(row('b'));
+    const c = deckOf(row('c'));
+    localStorage.setItem(
+      OFFLINE_DECKS_KEY,
+      JSON.stringify([
+        { ...record(a, []), opponent: 'bot', botPile: { id: 3 } },
+        { ...record(b, []), opponent: 'human', botPile },
+        { ...record(c, []), opponent: 'bot', botPile },
+      ]),
+    );
+    const [ra, rb, rc] = readOfflineDecks();
+    expect(ra.opponent).toBe('bot');
+    expect('botPile' in ra).toBe(false);
+    expect('opponent' in rb).toBe(false);
+    expect('botPile' in rb).toBe(false);
+    expect(rc.botPile).toEqual(botPile);
+  });
+
+  it('lists the image of every dilemma of the Chula pile merged into the deck', () => {
+    const data = OPPONENT_DILEMMAS.map((d, i) => ({
+      collectorsinfo: collectorsKey(d.collectorsInfo),
+      originalName: d.title,
+      type: 'dilemma',
+      imagefile: `chula-${i}`,
+    }));
+    const pile = chulaPileDeck(data);
+    const urls = deckUrls(mergeDeckPiles(playerDeck, pile, ['dilemmaPile']), data);
+    expect(Object.keys(pile)).toHaveLength(data.length);
+    data.forEach((r) => expect(urls).toContain(cardImageUrl(r)));
+    // The player's own dilemma pile is replaced by the bot's.
+    expect(urls).not.toContain(cardImageUrl(row('d1')));
+  });
+
+  it('lists the image of every dilemma of a beginner pile merged into the deck', () => {
+    const pile = deckOf(row('b1', { type: 'dilemma' }), row('b2', { type: 'dilemma' }));
+    const urls = deckUrls(mergeDeckPiles(playerDeck, pile, ['dilemmaPile']), []);
+    expect(urls).toEqual(expect.arrayContaining([cardImageUrl(row('b1')), cardImageUrl(row('b2'))]));
   });
 });

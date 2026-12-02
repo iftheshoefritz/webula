@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DeckList } from '../../../types';
 import { withBackImageFiles } from '../deckBuilderUtils';
-import { fingerprint } from './savedGame';
+import { fingerprint, isValidBotPile } from './savedGame';
+import type { BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
 import { CARD_BACK_URL, CARD_DATA_URL, OFFLINE_CACHE_NAME, PLAYTEST_API_PATH, PLAYTEST_CARDS_URL } from './offlineCache';
 import { cardImageUrl, isPlaytestCard } from '../../../lib/cardImageUrl';
 
@@ -25,6 +26,19 @@ export interface OfflineDeck {
   // The ETag or Last-Modified of the card data file the deck was made with, '' when unknown.
   dataVersion: string;
   savedAt: string;
+  // The bot game of the table at the time of the download (#2119). A record made during a bot game
+  // has `opponent: 'bot'`, and `botPile` too unless the pile was the Chula pile, which the table
+  // models as a bot game with no `botPile`. A pick of the record offline deals that bot game; the
+  // dealt deck already holds the bot's dilemmas, so `urls` caches their images. A record made
+  // during a plain game, or before #2119, has neither field and deals a plain game.
+  opponent?: 'bot';
+  botPile?: BotPileInfo;
+}
+
+// The bot game a record keeps: the table's `opponent` and `botPile`.
+export interface OfflineBotGame {
+  opponent: 'bot';
+  botPile?: BotPileInfo;
 }
 
 export interface DownloadProgress {
@@ -77,12 +91,21 @@ const urlNames = (deck: DeckList, data: any[]): Map<string, string> => {
   return names;
 };
 
+// A record's bot game is untrusted JSON: `opponent` counts only as `'bot'`, and a `botPile` that
+// fails the saved game's shape check is dropped, so the record deals the Chula pile, as a save does.
+const withValidBotGame = (record: OfflineDeck): OfflineDeck => {
+  if (typeof record !== 'object' || record === null) return record;
+  const { opponent, botPile, ...rest } = record;
+  if (opponent !== 'bot') return rest;
+  return isValidBotPile(botPile) ? { ...rest, opponent, botPile } : { ...rest, opponent };
+};
+
 // The record. Every localStorage access is in a try/catch, as the saved game's is (#976).
 export function readOfflineDecks(): OfflineDeck[] {
   try {
     const raw = localStorage.getItem(OFFLINE_DECKS_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.map(withValidBotGame) : [];
   } catch {
     return [];
   }
@@ -317,12 +340,14 @@ export async function refreshOfflineDecks(
 
 // Downloads every URL of the deck and records the deck offline only when all of them are cached.
 // Otherwise it returns the failed URLs with their card names, and calling it again fetches only
-// those.
+// those. `botGame` is the table's bot game at the time of the download (#2119), absent for a plain
+// game.
 export async function makeDeckOffline(
   name: string,
   deck: DeckList,
   data: any[],
   onProgress?: (progress: DownloadProgress) => void,
+  botGame?: OfflineBotGame,
 ): Promise<MakeOfflineResult> {
   const urls = deckUrls(deck, data);
   const { bytes, failed } = await downloadUrls(urls, onProgress);
@@ -338,6 +363,9 @@ export async function makeDeckOffline(
     bytes,
     dataVersion: await cachedDataVersion(),
     savedAt: new Date().toISOString(),
+    ...(botGame?.opponent === 'bot'
+      ? { opponent: 'bot' as const, ...(botGame.botPile ? { botPile: botGame.botPile } : {}) }
+      : {}),
   };
   addOfflineDeck(record);
   return { offline: true, record };
@@ -379,12 +407,12 @@ export function useOfflineDecks(data: any[]) {
   }, [refresh]);
 
   const makeOffline = useCallback(
-    async (name: string, deck: DeckList): Promise<MakeOfflineResult> => {
+    async (name: string, deck: DeckList, botGame?: OfflineBotGame): Promise<MakeOfflineResult> => {
       busyRef.current = true;
       setFailed([]);
       setProgress({ done: 0, total: 0, bytes: 0 });
       try {
-        const result = await makeDeckOffline(name, deck, data, setProgress);
+        const result = await makeDeckOffline(name, deck, data, setProgress, botGame);
         if (!result.offline) setFailed(result.failed);
         setDecks(readOfflineDecks());
         return result;

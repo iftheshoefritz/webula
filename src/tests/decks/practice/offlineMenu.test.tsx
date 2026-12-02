@@ -40,11 +40,11 @@ jest.mock('../../../app/decks/practice/offlineDecks', () => {
       const [decks, setDecks] = useState(() => mockRecord);
       const [progress, setProgress] = useState(null);
       const [failed, setFailed] = useState([]);
-      const makeOffline = async (name: string, deck: unknown) => {
+      const makeOffline = async (name: string, deck: unknown, botGame?: unknown) => {
         setFailed([]);
         setProgress({ done: 0, total: 0, bytes: 0 });
         try {
-          const result = await mockMakeDeckOffline(name, deck, [], setProgress);
+          const result = await mockMakeDeckOffline(name, deck, [], setProgress, botGame);
           if (!result.offline) setFailed(result.failed);
           setDecks(mockRecord);
           return result;
@@ -60,7 +60,7 @@ jest.mock('../../../app/decks/practice/offlineDecks', () => {
 });
 
 import React from 'react';
-import { render, screen, act, fireEvent, within } from '@testing-library/react';
+import { render, screen, act, fireEvent, within, cleanup } from '@testing-library/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import { fingerprint } from '../../../app/decks/practice/savedGame';
 
@@ -292,5 +292,34 @@ describe('the offline items of the game menu (#1052)', () => {
     expect(within(list).queryByText(/Borg Rush/)).not.toBeInTheDocument();
     expect(within(list).getByText('No offline decks yet.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Make available offline' })).toBeEnabled();
+  });
+
+  // The record keeps the table's bot game (#2119): a plain game passes none.
+  it('passes no bot game of a plain game to the download', async () => {
+    mockMakeDeckOffline.mockResolvedValue({ offline: false, failed: [] });
+    await renderPage();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Make available offline' }));
+    });
+    expect(mockMakeDeckOffline.mock.calls[0][4]).toBeUndefined();
+  });
+
+  it('passes the bot game and its pile of a saved bot game to the download', async () => {
+    mockMakeDeckOffline.mockResolvedValue({ offline: false, failed: [] });
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+    // The game is saved; make the save a bot game against a beginner pile, and load it again.
+    const key = Object.keys(localStorage).find((k) => k.startsWith('practiceGame'))!;
+    const save = JSON.parse(localStorage.getItem(key)!);
+    const botPile = { id: 'beginner-pile', name: 'Beginner pile', affiliations: ['Federation'] };
+    save.table = { ...save.table, opponent: 'bot', botPile };
+    localStorage.setItem(key, JSON.stringify(save));
+    cleanup();
+    await renderPage();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Make available offline' }));
+    });
+    expect(mockMakeDeckOffline.mock.calls[0][4]).toEqual({ opponent: 'bot', botPile });
   });
 });
