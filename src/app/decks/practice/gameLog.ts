@@ -73,7 +73,8 @@ import {
   stagesOf,
   stepOf,
 } from '../../../lib/effectSteps';
-import { responseOfRow, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
+import { botDeckRowsOf, botTriggerRowsFor, responseOfRow, triggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
+import { botPileTriggerTitles } from '../../../lib/dilemmaBot/botPiles';
 import { endOfTurnTriggerSetUp, offerInWindow, pendingTriggersOf, preventableSubjectsOf, sameTriggerTarget, triggerWindowOf } from './triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, targetsChosenPersonnel } from './attemptAbilities';
 import { changesText, gainsSkill, killsAtEndOfTurn, windowOf } from '../../../lib/attemptAbilities';
@@ -306,7 +307,10 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // stack is face down. `returned` counts the drawn dilemmas the bot did not choose, which went to the
   // bottom of the dilemma pile face up, and never names them: the player does not see them (#1561). A
   // log saved before #1561 holds their names, and the text gives only how many. `redrew` counts the
-  // dilemmas the bot put back with Unexpected Difficulties before it drew again (#1563).
+  // dilemmas the bot put back with a `botDeck` row before it drew again (#1563), and `trigger` is that use
+  // (#2113): the row's card title and its index among the card's `botDeck` rows (`botDeckRowsOf`). An
+  // entry from before #2113 has `redrew` and no `trigger`: it counts as one use of the `botDeck` row on
+  // `dilemmasDrawn`.
   | {
       kind: 'botAttempt';
       mission: string;
@@ -323,6 +327,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       random?: true;
       returned?: number | string[];
       redrew?: number;
+      trigger?: BotDeckUse;
       // The rules the attempt broke as it began (#1917).
       warnings?: RuleWarning[];
     }
@@ -1259,6 +1264,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   if (action.type === 'reset' || action.type === 'resetWithPiles') {
     return { table: tableReducer(state.table, action), log: [], undo: [], redo: [] };
   }
+  if (action.type === 'botAttempt' && action.redrawn) return botRedrawState(state, action);
   const actions = action.type === 'batch' ? action.actions : [action];
   const table = actions.reduce(tableReducer, state.table);
   const entry = logEntryFor(state.table, action, table);
@@ -1995,7 +2001,7 @@ export function logEntryText(entry: LogEntry): string {
     case 'botAttempt': {
       const dilemmas = (n: number) => `${n} ${n === 1 ? 'dilemma' : 'dilemmas'}`;
       const text = `Attempted ${entry.mission}${entry.ship ? ` with ${entry.ship}` : ''}: ${attemptNumbersText(entry)}; the bot drew ${dilemmas(entry.redrew ?? entry.drew)}${
-        entry.redrew ? `, used Unexpected Difficulties to return them and draw ${entry.drew} more,` : ''
+        entry.redrew ? `, used ${redrawTitleOf(entry)} to return them and draw ${entry.drew} more,` : ''
       } and put ${entry.stacked} in the stack${entry.random ? ' at random' : ''}`;
       const returned = Array.isArray(entry.returned) ? entry.returned.length : (entry.returned ?? 0);
       return `${returned ? `${text}, and moved ${dilemmas(returned)} to the bottom of the dilemma pile` : text}${warningsText(entry.warnings)}`;
@@ -4030,6 +4036,8 @@ export function pendingOrderOf(state: { table: TableState; log: LogEntry[] }): P
  */
 export type AbilityKey =
   | { kind: 'order'; id: string; index: number }
+  // A `botDeck` row (#2113), which has no card instance: by its card title and its index among the card's `botDeck` rows.
+  | { kind: 'botDeck'; title: string; index: number }
   | { kind: 'trigger'; id: string; index: number }
   | { kind: 'tableUse'; id: string; title: string }
   | { kind: 'missionSpend'; mission: string }
@@ -4095,7 +4103,21 @@ function isUseOf(entry: LogEntry, key: AbilityKey): boolean {
       return entry.kind === 'attemptAbilityUsed' && entry.id === key.id && entry.ability === key.index;
     case 'prevent':
       return entry.kind === 'dilemmaResolved' && entry.prevented === key.prevented && typeof entry.went === 'string' && entry.went.includes(key.mission);
+    case 'botDeck': {
+      if (entry.kind !== 'botAttempt' || !entry.redrew) return false;
+      if (isBotDeckUse(entry.trigger)) return entry.trigger.title.toLowerCase() === key.title.toLowerCase() && entry.trigger.row === key.index;
+      // An entry from before #2113: a use of the row on `dilemmasDrawn`.
+      return botDeckRowsOf(key.title)[key.index]?.event.kind === 'dilemmasDrawn';
+    }
   }
+}
+
+/**
+ * The uses of the ability `key` in the whole game (#2113), from the effective log: an undo, which takes the entry out,
+ * gives the use back.
+ */
+export function abilityUsesThisGame(log: LogEntry[], key: AbilityKey): number {
+  return effectiveLog(log).reduce((n, e) => n + usesOf(e, key), 0);
 }
 
 /**
@@ -4120,13 +4142,56 @@ export function abilityUsesOnDilemma(log: LogEntry[], turn: number, key: Ability
 
 /**
  * Whether the ability `key`, with `limit`, may be used again (#1834): this turn, or, for a `per: 'dilemma'` limit, on
- * the faced dilemma `dilemmaId` (#2075), which no faced dilemma never limits. Always with no limit.
+ * the faced dilemma `dilemmaId` (#2075), which no faced dilemma never limits, or, for a `per: 'game'` limit, in the
+ * game (#2113). Always with no limit.
  */
 export const abilityUsable = (log: LogEntry[], turn: number, key: AbilityKey, limit: UseLimit | undefined, dilemmaId?: string): boolean =>
   !limit ||
   (limit.per === 'dilemma'
     ? dilemmaId === undefined || withinUseLimit(limit, abilityUsesOnDilemma(log, turn, key, dilemmaId))
-    : withinUseLimit(limit, abilityUsesThisTurn(log, turn, key)));
+    : limit.per === 'game'
+      ? withinUseLimit(limit, abilityUsesThisGame(log, key))
+      : withinUseLimit(limit, abilityUsesThisTurn(log, turn, key)));
+
+/** A use of a `botDeck` row (#2113): the row's card title and its index among the card's `botDeck` rows. */
+export interface BotDeckUse {
+  title: string;
+  row: number;
+}
+
+const isBotDeckUse = (u: unknown): u is BotDeckUse => {
+  const x = u as Partial<BotDeckUse> | null | undefined;
+  return !!x && typeof x === 'object' && typeof x.title === 'string' && isIndex(x.row);
+};
+
+/**
+ * The `botDeck` row on `dilemmasDrawn` the bot may use to redraw its dilemmas now (#1563, #2113), with its use, or
+ * null: the first row of its pile's trigger titles whose `limit` the uses in the log leave open. `botRedraws` takes
+ * its `botPolicy`, and `gameReducer` refuses a `botAttempt` with `redrawn` when there is none.
+ */
+export function botRedrawUseOf(state: { table: TableState; log: LogEntry[] }): { row: TriggerRow; use: BotDeckUse } | null {
+  for (const row of botTriggerRowsFor(botPileTriggerTitles(state.table.botPile), 'dilemmasDrawn')) {
+    const use = { title: row.title, row: botDeckRowsOf(row.title).indexOf(row) };
+    if (abilityUsable(state.log, state.table.turn, { kind: 'botDeck', title: use.title, index: use.row }, row.limit)) return { row, use };
+  }
+  return null;
+}
+
+// The title of the card a `botAttempt` entry's redraw used: its `trigger`, or, for an entry from before #2113, the
+// title of the `botDeck` row on `dilemmasDrawn`.
+const redrawTitleOf = (entry: { trigger?: unknown }): string =>
+  isBotDeckUse(entry.trigger) ? entry.trigger.title : (triggerRowsFor('dilemmasDrawn').find((r) => r.source === 'botDeck')?.title ?? 'a card');
+
+// A bot attempt with a redraw (#2113): refused when no `botDeck` row is left to use, else applied as any table action,
+// and its entry records the use.
+function botRedrawState(state: GameState, action: Extract<TableAction, { type: 'botAttempt' }>): GameState {
+  const found = botRedrawUseOf(state);
+  if (!found) return state;
+  const table = tableReducer(state.table, action);
+  const entry = logEntryFor(state.table, action, table);
+  if (table === state.table || !entry || entry.kind !== 'botAttempt') return state;
+  return { table, log: [...state.log, { ...entry, trigger: found.use }], undo: [...state.undo, state.table], redo: [] };
+}
 
 /**
  * The orders the table offers (#1866): in the orders segment, with no attempt in progress, nothing resolving and

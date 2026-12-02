@@ -5,7 +5,7 @@ import { TableSearchRequest, answerSearch } from '../../../lib/dilemmaBot/search
 import { seededRandom } from '../../../lib/dilemmaBot/simulator';
 import { useSearchWorker } from '../../../lib/dilemmaBot/useSearchWorker';
 import { useLatest } from '../../../hooks/useLatest';
-import { botPileHasTrigger } from '../../../lib/dilemmaBot/botPiles';
+import type { TriggerRow } from '../../../lib/triggers';
 import { pileTableInputOf } from './attempt';
 import { CardInstance, TableAction, TableState, drawFromDilemmaPile } from './tableReducer';
 
@@ -15,19 +15,13 @@ export type BotStartFields = Pick<BotAttemptAction, 'missionIndex' | 'shipId' | 
 // A new seed for each bot attempt, so two attempts at the same table need not choose alike.
 export const newBotSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 
-// The fewest drawn dilemmas for which the bot uses Unexpected Difficulties (#1563).
-export const UNEXPECTED_DIFFICULTIES_MIN_DRAWN = 4;
-
 /**
- * Whether the bot uses Unexpected Difficulties on its draw (#1563): its pile holds a trigger row of the
- * registry for `dilemmasDrawn` (#1906), it has not used it this game, it drew at least 4, and the search
- * found that no stack can end the attempt.
+ * Whether the bot redraws its dilemmas on its draw (#1563): `row` is the `botDeck` row on `dilemmasDrawn` its pile
+ * holds and the log leaves usable (`botRedrawUseOf`, #1906, #2113), or null, and the draw and the search answer
+ * the row's `botPolicy`.
  */
-export const botRedraws = (table: TableState, drawnCount: number, result: PileSearchResult): boolean =>
-  botPileHasTrigger(table.botPile, 'dilemmasDrawn') &&
-  !table.botUsedUnexpectedDifficulties &&
-  drawnCount >= UNEXPECTED_DIFFICULTIES_MIN_DRAWN &&
-  result.mode === 'cannot-fail';
+export const botRedraws = (row: TriggerRow | null, drawnCount: number, result: PileSearchResult): boolean =>
+  !!row?.botPolicy && drawnCount >= row.botPolicy.minDrawn && result.mode === row.botPolicy.mode;
 
 interface Pending {
   id: number;
@@ -36,7 +30,9 @@ interface Pending {
   action: Omit<BotAttemptAction, 'stack' | 'random'>;
   drawn: CardInstance[];
   request: TableSearchRequest;
-  // The ids of the first draw once the bot used Unexpected Difficulties (#1563): the request is then the redraw's.
+  // The row the bot may redraw with, as the page read it when the draw was made (#2113).
+  redrawRow: TriggerRow | null;
+  // The ids of the first draw once the bot redrew (#1563): the request is then the redraw's.
   redrawn?: string[];
 }
 
@@ -46,12 +42,18 @@ interface Pending {
  * The reply becomes one `botAttempt` action, handed to `onAction`, only when it answers the request
  * still pending and the table has not changed since. `cancel` drops the request. With nothing drawn,
  * or a mission whose requirements the bot cannot read, `start` hands the action over at once.
- * When the first answer lets the bot use Unexpected Difficulties (`botRedraws`, #1563), it puts the
+ * When the first answer lets the bot redraw with `redrawRow` (`botRedraws`, #1563), it puts the
  * drawn dilemmas on the bottom of the pile, face up, draws as many again and asks a second time,
  * under the same pending state, and the action carries both draws. `cardText` is the setting "Apply
- * card text to attributes" (#1668), which the action stamps on the attempt (#1665).
+ * card text to attributes" (#1668), which the action stamps on the attempt (#1665). `redrawRow` is the
+ * page's `botRedrawUseOf` of the game, read from the log (#2113).
  */
-export function useBotAttemptStart(table: TableState, onAction: (action: BotAttemptAction) => void, cardText = false) {
+export function useBotAttemptStart(
+  table: TableState,
+  onAction: (action: BotAttemptAction) => void,
+  cardText = false,
+  redrawRow: TriggerRow | null = null
+) {
   const [choosing, setChoosing] = useState(false);
   const pending = useRef<Pending | null>(null);
   const nextId = useRef(0);
@@ -75,11 +77,11 @@ export function useBotAttemptStart(table: TableState, onAction: (action: BotAtte
   const answer = (id: number, result: PileSearchResult, mainThread: boolean) => {
     const p = pending.current;
     if (!p || p.id !== id) return;
-    if (p.redrawn || tableRef.current !== p.table || !botRedraws(p.table, p.drawn.length, result)) {
+    if (p.redrawn || tableRef.current !== p.table || !botRedraws(p.redrawRow, p.drawn.length, result)) {
       finish(p, result.best.stack);
       return;
     }
-    // Unexpected Difficulties (#1563): the drawn dilemmas go to the bottom of what the draw left, face
+    // The redraw (#1563): the drawn dilemmas go to the bottom of what the draw left, face
     // up, as the switch to `'face'` returns them, and the bot draws an equal number.
     const returned = [...p.action.pile, ...p.drawn.map((c) => ({ ...c, face: 'up' as const }))];
     const { drawn, pile } = drawFromDilemmaPile(returned, p.drawn.length);
@@ -135,7 +137,7 @@ export function useBotAttemptStart(table: TableState, onAction: (action: BotAtte
     }
     const id = ++nextId.current;
     const request: TableSearchRequest = { id, kind: 'table', attempt, drawn: titles, n: fields.botSpend, seed };
-    pending.current = { id, table, action, drawn, request };
+    pending.current = { id, table, action, drawn, request, redrawRow };
     setChoosing(true);
     post(request);
   };

@@ -209,9 +209,6 @@ export interface TableState {
   // affiliations of that deck's personnel. Absent in a bot game: the Chula pile, as `?fixture=bot`
   // and a save from before #1520 deal. Only a new game sets or clears it.
   botPile?: BotPileInfo;
-  // The bot of a bot game used Unexpected Difficulties (#1563), which it may do once a game. Only
-  // `botAttempt` sets it, and a new game clears it.
-  botUsedUnexpectedDifficulties?: true;
   // The range each ship has used this turn (#1634), by the ship's instance id: the span total
   // (`moveSpanTotal`, #1635) of every move of the ship from one mission's ship row to another's. Only
   // that `move` adds to it, and `nextTurn` clears it. Absent when no ship has used range.
@@ -493,10 +490,11 @@ export type TableAction =
   // stack before the dispatch, so the reducer stays deterministic. `pile` is the dilemma pile after
   // the draw, `drawn` the ids of the drawn cards in draw order, taken out of the current pile, and
   // `stack` the ids the bot put in the stack, in stack order. `random` says the bot chose at random.
-  // `redrawn`, when the bot used Unexpected Difficulties (#1563), holds the ids of its first draw, which
-  // it put on the bottom of the pile before it drew `drawn`; `pile` is then the pile after both draws.
-  // It refuses exactly when `startAttempt` does, and when a drawn id is not in the pile, and a redraw
-  // when the bot used the card already or its deck lacks it.
+  // `redrawn`, when the bot used a `botDeck` row on `dilemmasDrawn` (#1563, #1906), holds the ids of its
+  // first draw, which it put on the bottom of the pile before it drew `drawn`; `pile` is then the pile
+  // after both draws. It refuses exactly when `startAttempt` does, and when a drawn id is not in the
+  // pile, and a redraw when its deck lacks the row. The row's once-a-game limit is counted from the log,
+  // so the game layer refuses a second redraw (`botRedrawUseOf` in `gameLog.ts`, #2113).
   | ({ type: 'botAttempt' } & AttemptStartExtras & Omit<Attempt, 'phase' | 'drawn' | 'draw' | 'spend' | 'botDraw' | 'botSpend' | 'botChoseNone' | 'botStack' | 'botRevealed' | 'revealSnapshot'> & {
       botDraw: number;
       botSpend: number;
@@ -1553,7 +1551,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       if (drawnCards.some((c) => !c) || pile.length + drawn.length !== state.dilemmaPile.length) return state;
       const { redrawn } = action;
       if (redrawn) {
-        if (state.botUsedUnexpectedDifficulties || !botPileHasTrigger(state.botPile, 'dilemmasDrawn')) return state;
+        if (!botPileHasTrigger(state.botPile, 'dilemmasDrawn')) return state;
         if (!redrawn.every((id) => state.dilemmaPile.some((c) => c.id === id))) return state;
       }
       // The drawn cards enter the dilemma hand as the choice-phase draw puts them, counted, then the
@@ -1570,7 +1568,6 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       return {
         ...faced,
         attempt: stack.length ? attempt : { ...attempt, botChoseNone: true },
-        ...(redrawn ? { botUsedUnexpectedDifficulties: true as const } : {}),
       };
     }
 

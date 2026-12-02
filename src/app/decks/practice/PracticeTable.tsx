@@ -248,6 +248,7 @@ import {
   availableOrdersOf,
   pendingOrderOf,
   pendingTriggerOf,
+  botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
 import { endOfTurnTriggerSetUp, pendingTriggersOf } from './triggers';
@@ -5109,7 +5110,8 @@ function PracticeDrawContent() {
       dispatch(action);
       closeAfterStart();
     },
-    cardTextOn
+    cardTextOn,
+    botRedrawUseOf(game)?.row ?? null
   );
   // The undo button and Ctrl/Cmd+Z (#1194): the table goes back to the snapshot of the last log
   // entry, and the entry leaves the log. A panel, a hand or a selection may point at cards the

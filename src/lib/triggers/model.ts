@@ -187,8 +187,8 @@ export type TriggerUseCost =
   | { kind: 'killSelf' };
 
 /**
- * A step only the bot takes (#1906), from a `botDeck` row: Unexpected Difficulties's "return the drawn dilemmas to
- * the bottom of the pile, face up, and draw as many". `botRedraws` in `useBotAttemptStart.ts` decides it and the
+ * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face
+ * up, and draw as many". `botRedraws` in `useBotAttemptStart.ts` decides it by the row's `botPolicy` and the
  * `redrawn` of `botAttempt` applies it; no effect subject of the player ever runs it.
  */
 export interface BotRedrawDilemmasStep {
@@ -243,11 +243,16 @@ export interface TriggerRow {
    * Absent, a `self` row prevents the action for its own card and any other row prevents it whole.
    */
   preventsOne?: true;
+  /**
+   * When the bot uses a `botDeck` row of a `botRedrawDilemmas` step (#2113): it drew at least `minDrawn` dilemmas
+   * and the search of its stack ended in `mode` ('cannot-fail': no stack can end the attempt). Absent: never.
+   */
+  botPolicy?: { minDrawn: number; mode: 'cannot-fail' };
   steps: TriggerStep[];
 }
 
 /** The fields of a row beside the four that `trigger` takes in turn. */
-export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne'>>;
+export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'botPolicy'>>;
 
 /** A row with no title, which `defineCard` stamps: it waits for `event` of `kind` while its card is in `source`. */
 export function triggerRow<K extends GameEventKind>(
