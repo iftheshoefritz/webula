@@ -5,7 +5,7 @@ import { defineCard, type CardDefinition } from './model';
 import { playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
-import { aboardKlingonOutsideAlpha, isVoyager, shipOf } from '../costModels/titles/ownCostPlace';
+import { aboardKlingonOutsideAlpha, isShipTitled, shipOf } from '../costModels/titles/ownCostPlace';
 import { costAction, costRule } from './costAbilities';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { own, withRows } from '../costModels/rows';
@@ -70,7 +70,7 @@ export const Ctkr: CardDefinition[] = [
         family: 'ownCost',
         playCost: (play, facts) => {
           const ship = shipOf(play, facts);
-          return ship && isVoyager(ship)
+          return ship && isShipTitled(ship, 'U.S.S. Voyager')
             ? { cost: play.printed, reason: 'aboard U.S.S. Voyager', choice: { label: `Choose an opponent: ${MINUS}2`, cost: play.printed - 2 } }
             : null;
         },

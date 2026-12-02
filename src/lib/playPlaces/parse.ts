@@ -221,3 +221,14 @@ export function atThisMissionCardsOf(rule: string): CardSpec[] {
     throw new Error(`not a headquarters rule: "${rule}"`);
   return read.clause.cards;
 }
+
+/**
+ * The cards of the host clauses of `text`, "you may play [Voy] personnel, [NA] personnel, and equipment aboard this
+ * ship", "… here", "… at this mission", read with no condition; it throws on a text with none, so a definition cannot
+ * quote one the parser does not read.
+ */
+export function hostCardsOf(text: string): CardSpec[] {
+  const cards = placeClausesOf(text).flatMap((c) => (c.kind === 'own' ? [] : c.cards));
+  if (!cards.length) throw new Error(`no host clause: "${text}"`);
+  return cards;
+}

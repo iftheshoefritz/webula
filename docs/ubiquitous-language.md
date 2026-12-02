@@ -348,10 +348,11 @@ The code says "reports to" for the same idea. "Reports to" is not a rulebook ter
 
 | Idea | Code |
 |---|---|
-| the list of headquarters missions | `HQ_NAMES` in `src/lib/hqPlayability.ts`, the headquarters with a rule in their definitions and the no-headquarters values |
-| which cards a headquarters accepts | the headquarters' rule, a `place` ability of the mission's definition (`headquartersRule` in `src/lib/cards/placeAbilities.ts`), and a card's own "at your [HQ] {Mission}"; `headquartersAdmits` in `src/lib/playPlaces/headquarters.ts` reads both, and `reportsToMatches` in `hqPlayability.ts` adds the no-headquarters values |
+| the list of headquarters missions | `HQ_NAMES` in `src/lib/reportsToOptions.ts`, the headquarters with a rule in their definitions and the no-headquarters values |
+| which cards a headquarters accepts | the headquarters' rule, a `place` ability of the mission's definition (`headquartersRule` in `src/lib/cards/placeAbilities.ts`), and a card's own "at your [HQ] {Mission}"; `headquartersAdmits` in `src/lib/playPlaces/headquarters.ts` reads both, and `reportsToMatches` in `src/lib/reportsToOptions.ts` adds the no-headquarters values |
+| a deck with no headquarters (Caretaker's Array with U.S.S. Voyager or U.S.S. Equinox, Curnab Sector with U.S.S. Relativity, Ceti Alpha V with To Rule in Hell) | a `reportsTo` value of a `place` ability of the card that grants it (`reportsToRule` in `src/lib/cards/placeAbilities.ts`), with the cards of the host clause the card prints; `noHeadquartersAdmits` in `src/lib/playPlaces/headquarters.ts` reads it |
 | game text that lets a card play aboard a ship | `DECK_PLAYABILITY` in `src/lib/deckPlayability.ts` |
-| the headquarters options of the loaded deck | `getReportsToOptions` in `src/lib/reportsToOptions.ts` |
+| the headquarters options of the loaded deck | `getReportsToOptions` in `src/lib/reportsToOptions.ts`: the deck's headquarters, and each no-headquarters value whose granting card and mission the deck holds |
 | the search fields | `reportsto:` (`rt:`) and `playable:currentDeck` |
 | where a card may be played on the practice table (play at a headquarters, play aboard a ship, play at a mission) | `playPlacesOfRow` in `src/lib/playPlaces/` (a `PlayPlaces` of away teams, crews and ship rows), `playPlacesOf` in `src/app/decks/practice/playPlaces.ts`. A `{Title}` in the text names a persona: it matches a card whose title is the reference or starts with it and a space, so `{Earth}` is Earth Cradle of the Federation. During a drag from the hand in play and draw the targets it names show `data-highlight="eligible"` and the others `dimmed` (#1856); nothing is enforced |
 

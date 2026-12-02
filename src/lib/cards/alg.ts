@@ -2,6 +2,7 @@
 
 import { hasIcon, isPersonnel } from '../playPlaces/words';
 import { defineCard, type CardDefinition } from './model';
+import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { whenPlayed } from './effectAbilities';
 import { shuffle } from '../effectSteps';
 import { MINUS } from '../costModels/titles/common';
@@ -128,6 +129,14 @@ export const Alg: CardDefinition[] = [
         family: 'ownCost',
         playCost: ifChosen(2, 'Opponent commands a Maneuver event', `${MINUS}2 if the opponent commands a Maneuver event`),
       }
+    ),
+  ]),
+  defineCard('U.S.S. Equinox Determined To Get Home', [
+    // The deck builder's `reportsto:` value for a deck with no headquarters (#2107), with the cards the ship takes.
+    reportsToRule(
+      "While you do not command a headquarters mission, you may play this ship at {Caretaker's Array}. While this ship is at a [DQ] mission, you may play [Voy] Treachery personnel, [NA] personnel, and equipment aboard this ship.",
+      { name: "Caretaker's Array Equinox", label: "Caretaker's Array (Equinox)" },
+      NO_HEADQUARTERS
     ),
   ]),
 ];

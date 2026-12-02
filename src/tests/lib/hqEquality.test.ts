@@ -14,13 +14,24 @@
 //   Specific Kinds of Cards, p. 9), and a mission is none of them.
 // - Cardassia Prime Bastion of Resistance admits no [Car] ship: "You may play [Car] Dissidents, [NA] Dissidents at
 //   cost +1, and equipment at this mission." names none.
+//
+// The differences of #2107, where the four no-headquarters values became abilities of the cards that grant them:
+// - "caretaker's array voyager" admits no ship but those whose own text plays them at {Caretaker's Array}, or at
+//   the same mission as the granting {U.S.S. Voyager} (the two Delta Flyers): U.S.S. Voyager's "you may play [Voy]
+//   personnel, [NA] personnel, and equipment aboard this ship" names no ship, and "Personnel, Ships, and Equipment
+//   are played at a headquarters mission" (Playing Specific Kinds of Cards, p. 9). The [Voy] and [NA] ships whose
+//   text names neither left it, Fortune among them.
+// - "caretaker's array equinox" admits the ships whose own text reads "While you do not command a headquarters
+//   mission, you may play this ship at {Caretaker's Array}": U.S.S. Equinox, U.S.S. Voyager, the Drake and Cochrane
+//   shuttles and the Baxial Salvage Ship.
+// - "ceti alpha v khan" admits Marla McGivers Superior Woman and Pavel A. Chekov Hapless Puppet: "While you command
+//   {Khan Noonien Singh}, you may play this personnel at cost 1 at {Ceti Alpha V}."
 import { createHash } from 'crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { deckFromTsv } from '../../app/decks/deckBuilderUtils';
 import { filterCards } from '../../lib/filterCards';
-import { reportsToMatches } from '../../lib/hqPlayability';
-import { getReportsToOptions } from '../../lib/reportsToOptions';
+import { getReportsToOptions, reportsToMatches } from '../../lib/reportsToOptions';
 import recorded from '../fixtures/hqEquality.json';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));

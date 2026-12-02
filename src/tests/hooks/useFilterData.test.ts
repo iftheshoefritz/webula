@@ -480,22 +480,54 @@ describe('useFilterData — reportsto filter with apostrophes in HQ names', () =
 
 describe('useFilterData — reportsto no-HQ filter (Caretaker\'s Array Voyager)', () => {
   const voyPersonnel = makeCard({ name: 'Chakotay', affiliation: 'federation', icons: '[cmd][voy]', keywords: '', skills: '' });
-  const voyShip = makeCard({ name: 'USS Voyager', affiliation: 'federation', type: 'ship', icons: '[voy]', keywords: '', skills: '' });
+  // A ship is played at a headquarters (Playing Specific Kinds of Cards, p. 9): with none, only a ship whose own text
+  // plays it "at {Caretaker's Array}" (#2107).
+  const voyShip = makeCard({
+    name: 'U.S.S. Voyager Home Away From Home',
+    affiliation: 'federation',
+    type: 'ship',
+    icons: '[voy]',
+    keywords: '',
+    skills: '',
+    gametext: "while you do not command a headquarters mission, you may play this ship at {caretaker's array}.",
+  });
+  const otherVoyShip = makeCard({ name: 'Invented Flyer', affiliation: 'federation', type: 'ship', icons: '[voy]', keywords: '', skills: '' });
+  // A ship whose own text plays it beside the granting card, as Delta Flyer prints it: the deck that holds the value
+  // holds U.S.S. Voyager, so the ship is played at its mission.
+  const besideVoyShip = makeCard({
+    name: 'Invented Shuttle',
+    affiliation: 'federation',
+    type: 'ship',
+    icons: '[voy]',
+    keywords: '',
+    skills: '',
+    gametext: 'while you do not command a headquarters mission, you may play this ship at the same mission as your {u.s.s. voyager}.',
+  });
   const naPersonnel = makeCard({ name: 'Guinan', affiliation: 'non-aligned', icons: '', keywords: '', skills: '' });
   const naShip = makeCard({ name: 'NA Ship', affiliation: 'non-aligned', type: 'ship', icons: '', keywords: '', skills: '' });
   const equipment = makeCard({ name: 'Phaser', type: 'equipment', affiliation: '', icons: '', keywords: '' });
   const fedPersonnel = makeCard({ name: 'Robin Lefler', affiliation: 'federation', icons: '[cmd][tng]', keywords: '', skills: '' });
 
-  const allCards = [voyPersonnel, voyShip, naPersonnel, naShip, equipment, fedPersonnel];
+  const allCards = [voyPersonnel, voyShip, otherVoyShip, besideVoyShip, naPersonnel, naShip, equipment, fedPersonnel];
 
   it('returns [Voy] personnel', () => {
     const result = getFiltered(allCards, 'reportsto:"caretaker\'s array voyager"');
     expect(result.map(c => c.name)).toContain('Chakotay');
   });
 
-  it('returns [Voy] ships', () => {
+  it('returns a ship whose own text plays it at Caretaker\'s Array', () => {
     const result = getFiltered(allCards, 'reportsto:"caretaker\'s array voyager"');
-    expect(result.map(c => c.name)).toContain('USS Voyager');
+    expect(result.map(c => c.name)).toContain('U.S.S. Voyager Home Away From Home');
+  });
+
+  it('returns a ship whose own text plays it at the same mission as U.S.S. Voyager', () => {
+    const result = getFiltered(allCards, 'reportsto:"caretaker\'s array voyager"');
+    expect(result.map(c => c.name)).toContain('Invented Shuttle');
+  });
+
+  it('excludes other [Voy] ships', () => {
+    const result = getFiltered(allCards, 'reportsto:"caretaker\'s array voyager"');
+    expect(result.map(c => c.name)).not.toContain('Invented Flyer');
   });
 
   it('returns [NA] personnel', () => {
@@ -503,9 +535,9 @@ describe('useFilterData — reportsto no-HQ filter (Caretaker\'s Array Voyager)'
     expect(result.map(c => c.name)).toContain('Guinan');
   });
 
-  it('returns [NA] ships', () => {
+  it('excludes [NA] ships', () => {
     const result = getFiltered(allCards, 'reportsto:"caretaker\'s array voyager"');
-    expect(result.map(c => c.name)).toContain('NA Ship');
+    expect(result.map(c => c.name)).not.toContain('NA Ship');
   });
 
   it('returns equipment', () => {

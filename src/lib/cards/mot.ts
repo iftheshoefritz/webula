@@ -5,6 +5,7 @@ import { counted } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasWholeIcon } from '../modifiers/words';
 import { keywordEvent, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
+import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { modifier, WHILE } from './modifierAbilities';
 import { discardACard, playDownload } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
@@ -83,5 +84,17 @@ export const MoT: CardDefinition[] = [
         })
       )
     ),
+  ]),
+  defineCard('U.S.S. Relativity Federation Timeship', [
+    // The deck builder's `reportsto:` value for a deck with no headquarters (#2107): the ship with {Curnab Sector},
+    // whose "While you do not command a [H] mission, you may play Temporal ships here." adds its ships to the value.
+    reportsToRule(
+      'You may play [Fut][Fed] personnel and equipment aboard this ship.',
+      { name: 'Prevent Historical Disruption Relativity', label: 'Prevent Historical Disruption (Relativity)', at: 'Curnab Sector' }
+    ),
+  ]),
+  defineCard('Curnab Sector Prevent Historical Disruption', [
+    // Its ships, in U.S.S. Relativity's `reportsto:` value (#2107).
+    reportsToRule('While you do not command a [H] mission, you may play Temporal ships here.', { name: 'Prevent Historical Disruption Relativity' }, NO_HEADQUARTERS),
   ]),
 ];

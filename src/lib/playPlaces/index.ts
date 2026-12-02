@@ -145,6 +145,24 @@ export interface PlaceModel {
   headquarters?: CardSpec[];
   /** The icons a card gains while a headquarters' rule reads it: Bajor Terok Nor's "[AU]". */
   gains?: (card: PlaceCardRow) => string[];
+  /** A `reportsto:` value for a deck with no headquarters, which the card grants (#2107): `headquarters.ts`. */
+  reportsTo?: NoHeadquartersOption;
+}
+
+/**
+ * A no-headquarters `reportsto:` value (#2107), "While you do not command a headquarters mission, you may play this ship
+ * at {Caretaker's Array}.": the cards the granting card lets the player play, offered in a deck that holds the card in
+ * its draw deck and the mission `at`. A card whose own text plays it at that mission, "you may play this ship at
+ * {Caretaker's Array}", is one of them too. A card that only adds its cards to another card's value has no `label`.
+ */
+export interface NoHeadquartersOption {
+  /** The value in display case, "Caretaker's Array Voyager": the typeahead's; lowercased, the search's. */
+  name: string;
+  /** The deck builder's label, "Caretaker's Array (Voyager)". */
+  label?: string;
+  /** The mission the deck must hold. */
+  at?: string;
+  cards: CardSpec[];
 }
 
 /** The adders a `PlaceModel` uses: a slot's away team and crews (or ship row, for a ship), or one crew. */
@@ -158,10 +176,13 @@ export const PLACE_MODELS: PlaceModel[] = [
   ...indexOf('place'),
 ];
 
-const modelOf = (title: string): PlaceModel | undefined => PLACE_MODELS.find((m) => m.title.toLowerCase() === title.toLowerCase());
+// A model that reads a played card or a crew; a headquarters' rule and a `reportsTo` value are `headquarters.ts`'s.
+const PLAYED_MODELS = PLACE_MODELS.filter((m) => m.places || m.aboard);
 
-/** The titles of `PLACE_MODELS`. */
-export const PLACE_MODEL_TITLES: ReadonlySet<string> = new Set(PLACE_MODELS.map((m) => m.title));
+const modelOf = (title: string): PlaceModel | undefined => PLAYED_MODELS.find((m) => m.title.toLowerCase() === title.toLowerCase());
+
+/** The titles of the `PLACE_MODELS` that read a played card or a crew. */
+export const PLACE_MODEL_TITLES: ReadonlySet<string> = new Set(PLAYED_MODELS.map((m) => m.title));
 
 /**
  * Where `card` may be played on `table`, or null for a card that is no personnel, ship or equipment. A

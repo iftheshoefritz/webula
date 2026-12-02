@@ -36,8 +36,9 @@ export const aboardKlingonOutsideAlpha: CostChange = ({ play, facts }) => {
     : null;
 };
 
-/** Whether a ship is a {U.S.S. Voyager}: its title less its subtitle is "U.S.S. Voyager". */
-export const isVoyager = (ship: CostShip): boolean => {
-  const title = ship.title.toLowerCase();
-  return title === 'u.s.s. voyager' || title.startsWith('u.s.s. voyager ');
+/** Whether a ship is a `{title}`, "{U.S.S. Voyager}": its title less its subtitle is `title`, in any case. */
+export const isShipTitled = (ship: CostShip, title: string): boolean => {
+  const own = ship.title.toLowerCase();
+  const ref = title.toLowerCase();
+  return own === ref || own.startsWith(`${ref} `);
 };

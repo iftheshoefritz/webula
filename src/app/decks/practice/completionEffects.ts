@@ -7,7 +7,7 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { hqRowOf, reportsToMatches } from '../../../lib/hqPlayability';
+import { hqRowOf, reportsToMatches } from '../../../lib/reportsToOptions';
 import { AFFILIATION_ABBREVIATIONS } from '../../../lib/missionRequirements';
 import { downloadTakes, scorePoints, type DownloadTest } from '../../../lib/effectSteps';
 import { abilityOf, missionModelOfCard, missionModelsWith, type CompletionCondition, type CompletionWatch, type MissionCompletion } from '../../../lib/missionModels';

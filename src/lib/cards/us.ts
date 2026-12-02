@@ -5,11 +5,16 @@ import { commandsNone } from '../tableView';
 import { changeDraw, changeSpend, draw } from '../effectSteps';
 import { ATTEMPT_BEGINS, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
+import { reportsToRule } from './placeAbilities';
 import { modifier, PLAYED } from './modifierAbilities';
 import { whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
-import { khan, khanAtCetiAlphaV } from '../costModels/titles/namedGroup';
+import { commandingTitled, commandingTitledAt } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
+
+// The `{…}` references of the Khan clauses below.
+const KHAN = 'Khan Noonien Singh';
+const CETI_ALPHA_V = 'Ceti Alpha V';
 
 export const US: CardDefinition[] = [
   defineCard('To Rule in Hell', [
@@ -18,6 +23,13 @@ export const US: CardDefinition[] = [
       PLAYED,
       toPlay(commandsNone({ of: 'missions', headquarters: true } as const, { text: 'you cannot command a headquarters mission' }))
     ),
+    // The deck builder's `reportsto:` value for a deck with no headquarters (#2107). The event "Plays on your {Ceti
+    // Alpha V}", so "this mission" is Ceti Alpha V.
+    reportsToRule('You may play [NA] Genetically Enhanced personnel and equipment at this mission.', {
+      name: 'Ceti Alpha V Khan',
+      label: 'Ceti Alpha V (Khan)',
+      at: CETI_ALPHA_V,
+    }),
   ]),
   defineCard('Rigel X Locate Mysterious Contact', [
     missionAbility(
@@ -40,25 +52,25 @@ export const US: CardDefinition[] = [
   defineCard('Kati', [
     costAction(
       'When you play this personnel, if you command {Khan Noonien Singh}, she is cost -2.',
-      withRows({ title: 'Kati', family: 'ownCost' }, khan)
+      withRows({ title: 'Kati', family: 'ownCost' }, commandingTitled(KHAN, 2))
     ),
   ]),
   defineCard('McPherson', [
     costAction(
       'When you play this personnel, if you command {Khan Noonien Singh}, he is cost -2.',
-      withRows({ title: 'McPherson', family: 'ownCost' }, khan)
+      withRows({ title: 'McPherson', family: 'ownCost' }, commandingTitled(KHAN, 2))
     ),
   ]),
   defineCard('Otto', [
     costAction(
       'When you play this personnel, if you command {Khan Noonien Singh}, he is cost -2.',
-      withRows({ title: 'Otto', family: 'ownCost' }, khan)
+      withRows({ title: 'Otto', family: 'ownCost' }, commandingTitled(KHAN, 2))
     ),
   ]),
   defineCard('Marla McGivers Superior Woman', [
     costRule(
       'While you command {Khan Noonien Singh}, you may play this personnel at cost -1 to {Ceti Alpha V}.',
-      withRows({ title: 'Marla McGivers Superior Woman', label: 'Marla McGivers', family: 'ownCost' }, khanAtCetiAlphaV((printed) => printed - 1)),
+      withRows({ title: 'Marla McGivers Superior Woman', label: 'Marla McGivers', family: 'ownCost' }, commandingTitledAt(KHAN, CETI_ALPHA_V, (printed) => printed - 1)),
       WHILE_COST
     ),
   ]),
