@@ -190,10 +190,12 @@ function step(table: SavedTable, delta: TableDelta, from: 0 | 1, to: 0 | 1): Sav
 // The saved tables of the undo and the redo chains, rebuilt back from the saved table, or null
 // when the history must be dropped: bad JSON, an unknown version, a log of another length, more
 // undo steps than log entries, a bad redo entry, or a step that does not match the table it reaches.
+// `migrate` maps a saved redo entry before its check, as the log's entries are (`savedGame.ts`).
 export function rebuildSavedHistory(
   table: SavedTable,
   json: string,
-  log: LogEntry[]
+  log: LogEntry[],
+  migrate: (entry: unknown) => unknown = (entry) => entry
 ): { undo: SavedTable[]; redo: { entry: LogEntry; table: SavedTable }[] } | null {
   let parsed: unknown;
   try {
@@ -202,8 +204,9 @@ export function rebuildSavedHistory(
     return null;
   }
   if (!isObject(parsed) || parsed.version !== SAVED_HISTORY_VERSION || parsed.logLength !== log.length) return null;
-  const { undo, redo } = parsed;
-  if (!Array.isArray(undo) || !Array.isArray(redo) || undo.length > log.length) return null;
+  const { undo } = parsed;
+  const redo: any[] | null = Array.isArray(parsed.redo) ? parsed.redo.map((s: unknown) => (isObject(s) ? { ...s, entry: migrate(s.entry) } : s)) : null;
+  if (!Array.isArray(undo) || !redo || undo.length > log.length) return null;
   if (!undo.every(isDelta)) return null;
   if (!redo.every((s) => isObject(s) && isLogEntry(s.entry) && isDelta(s.delta))) return null;
   if (!isObject(table) || !Array.isArray(table.missions)) return null;

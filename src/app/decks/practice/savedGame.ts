@@ -314,7 +314,24 @@ const isValidRangeUsed = (rangeUsed: unknown): boolean =>
 
 // A saved log (#1400) loads only when every entry is an object with a numeric turn and a kind the
 // log knows. A bad log loads as an empty one and never drops the table.
-const restoredLog = (log: unknown): LogEntry[] => (Array.isArray(log) && log.every(isLogEntry) ? log : []);
+const restoredLog = (log: unknown): LogEntry[] => {
+  const entries = Array.isArray(log) ? log.map(migratedSavedEntry) : null;
+  return entries && entries.every(isLogEntry) ? entries : [];
+};
+
+// Only for saves from before #2098: a `missionSpend` entry named its mission's kind, `spend: 'earth'` with the
+// cards it `drew`, or `spend: 'nimbus'` with the card it `downloaded` into the away team (and shuffled the draw
+// deck). It reads as the generic entry, the steps of its records, so its line, its chip and its use read as before.
+// Nothing writes the old fields.
+export function migratedSavedEntry(entry: unknown): unknown {
+  if (!isObject(entry) || entry.kind !== 'missionSpend' || Array.isArray(entry.steps)) return entry;
+  const { spend, drew, downloaded, ...rest } = entry;
+  if (spend === 'earth') return { ...rest, steps: [{ step: 'draw', count: isWhole(drew) ? drew : 0 }] };
+  if (spend === 'nimbus') {
+    return { ...rest, steps: [{ step: 'download', cards: typeof downloaded === 'string' ? [downloaded] : [], placed: 'into its away team' }] };
+  }
+  return entry;
+}
 
 // The repairs of a restored table, the current one and each one of its histories (#1401). `table`
 // is a new object, and the repairs change it in place.
@@ -503,7 +520,7 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
 
   let undo: TableState[] = [];
   let redo: RedoStep[] = [];
-  const history = historyJson ? rebuildSavedHistory(save.table, historyJson, log) : null;
+  const history = historyJson ? rebuildSavedHistory(save.table, historyJson, log, migratedSavedEntry) : null;
   if (history) {
     try {
       undo = history.undo.map(restorer.restoreTable);

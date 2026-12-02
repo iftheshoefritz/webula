@@ -1,8 +1,7 @@
 'use client';
 
-// The spends of counters a mission's text allows (#1754), by mission slot: Earth's "Spend 1: draw 2"
-// after a play of a [TOS] card there, and Nimbus III's download of Caithlin Dar, Korrd or St. John
-// Talbot. `PracticeTable` provides the offers that stand now, and the mission card shows
+// The spends of counters a mission's text allows (#1754, #2098), by mission slot, such as "Spend 1: draw 2".
+// `PracticeTable` provides the offers of `missionSpendOffersOf` that stand now, and the mission card shows
 // `MissionSpendButton` at its top-left corner, a button of its own, so the card's tap, double-tap, hold
 // and drop halves stay as they are. It shows with Counters on or off.
 

@@ -181,7 +181,7 @@ import GameLogPanel from './GameLogPanel';
 import { CHARGE_CHIP_MS, ChargeChip, TurnCounterButton, TurnCountersList, type DeckDiscardHandlers, type UseHandlers } from './TurnCounters';
 import { MissionSpendProvider, type MissionSpendOffer } from './MissionSpendContext';
 import { MissionSpendPicker } from './MissionSpendPicker';
-import { nimbusSpendOf } from './missionSpends';
+import { spendLabelOf, spendShortOf } from './missionSpends';
 import { PersonnelChoicePanel } from './PersonnelChoicePanel';
 import { isDownloadChoice } from '../../../lib/costModels/model';
 import { DownloadChoicePanel } from './DownloadChoicePanel';
@@ -223,7 +223,7 @@ import {
   actionCharged,
   actionWarned,
   entryRuleWarnings,
-  earthSpendOf,
+  missionSpendOffersOf,
   ChargeTarget,
   costUseAvailable,
   entryCharges,
@@ -2505,10 +2505,10 @@ function PracticeDrawContent() {
   const isCompletionFixture = fixture === 'completion';
   // `?fixture=set67` (#1828) deals the piles table with Cheron, Caldos IV and Crescent Nebula, the missions of set 67.
   const isSet67Fixture = fixture === 'set67';
-  // `?fixture=missions` (#1754) deals the piles table with Earth, Lush and Beautiful Home and Nimbus III,
-  // Staff Backwater Embassy, a [TOS] personnel at the end of the hand, and Korrd and Caithlin Dar
-  // (`PRACTICE_MISSIONS_TSV`): Bilana System stays in slot 2, with Metron Arena and Curnab Sector after it,
-  // and a play of Robert Tomlinson at Earth offers Earth's spend.
+  // `?fixture=missions` (#1754) deals the piles table with the two missions whose text spends counters in slots 0
+  // and 1, a [TOS] personnel at the end of the hand, and two personnel the slot-1 mission downloads
+  // (`PRACTICE_MISSIONS_TSV`, which names them): Bilana System stays in slot 2, with Metron Arena and Curnab Sector
+  // after it, and a play of Robert Tomlinson into the slot-0 away team offers that mission's spend.
   const isMissionsFixture = fixture === 'missions';
   // `?fixture=playable` (#1856) deals the piles table with Earth Cradle of the Federation on the crewed ship's
   // slot, a [Rom] ship on another, and four cards at the end of the hand, for the play-place highlight
@@ -2671,8 +2671,8 @@ function PracticeDrawContent() {
   // and the log entry whose placement the player skipped naming, so the picker the placement opens stays shut.
   const [roadblockNamingId, setRoadblockNamingId] = useState<string | null>(null);
   const [roadblockSkipped, setRoadblockSkipped] = useState<object | null>(null);
-  // The picker of Nimbus III's download (#1754), open with the slot it spends at.
-  const [nimbusPickerSlot, setNimbusPickerSlot] = useState<number | null>(null);
+  // The picker of a mission spend's choice (#1754, #2098), open with the slot it spends at.
+  const [spendPickerSlot, setSpendPickerSlot] = useState<number | null>(null);
   // `play` marks the panel a play opened on the cards it revealed (#1738).
   const [openReveal, setOpenReveal] = useState<{ pile: DownloadPile; end: 'top' | 'bottom'; ids: string[]; play?: true } | null>(
     null
@@ -4400,29 +4400,21 @@ function PracticeDrawContent() {
     tableCardUses.set(id, { ...uses[0], ...(uses.length > 1 ? { more: uses.slice(1) } : {}) });
   }
 
-  // The spends of counters the missions allow (#1754), in both counter modes: Earth's draw after a play of
-  // a [TOS] card there, and Nimbus III's download. The mission card shows each as a button.
-  const earthOffer = earthSpendOf(game);
-  const nimbusOffer = nimbusSpendOf(table);
-  const spendAtEarth = () => {
-    if (earthOffer) dispatch({ type: 'missionSpend', spend: 'earth', slot: earthOffer.slot });
-  };
+  // The spends of counters the missions allow (#1754, #2098), in both counter modes, from the offers of
+  // `missionSpendOffersOf`. The mission card shows each as a button. A press spends at once, or, when a step
+  // needs a choice, opens the picker of its candidates.
+  const spendOffers = missionSpendOffersOf(game.table, game.log);
   const missionSpendOffers = new Map<number, MissionSpendOffer>();
-  if (earthOffer) {
-    missionSpendOffers.set(earthOffer.slot, {
-      label: `${cardDisplayName(missions[earthOffer.slot].mission!.card)}: spend 1 counter to draw 2 cards`,
-      short: 'Spend 1: draw 2',
-      onPress: spendAtEarth,
+  for (const offer of spendOffers) {
+    missionSpendOffers.set(offer.slot, {
+      label: `${cardDisplayName(missions[offer.slot].mission!.card)}: ${spendLabelOf(offer.spend)}`,
+      short: spendShortOf(offer.spend),
+      onPress: () => (offer.candidates ? setSpendPickerSlot(offer.slot) : dispatch({ type: 'missionSpend', slot: offer.slot })),
     });
   }
-  if (nimbusOffer) {
-    missionSpendOffers.set(nimbusOffer.slot, {
-      label: `${cardDisplayName(missions[nimbusOffer.slot].mission!.card)}: spend 3 counters to download Caithlin Dar, Korrd or St. John Talbot`,
-      short: 'Spend 3: download',
-      onPress: () => setNimbusPickerSlot(nimbusOffer.slot),
-    });
-  }
-  const nimbusPicker = nimbusPickerSlot !== null && nimbusOffer?.slot === nimbusPickerSlot ? nimbusOffer : null;
+  const spendPicker = spendPickerSlot !== null ? spendOffers.find((o) => o.slot === spendPickerSlot && o.candidates) : undefined;
+  // The offer that a play the charge chip shows enabled, which the chip offers too.
+  const chipSpend = chargeChip ? spendOffers.find((o) => o.entries.includes(chargeChip.entry)) : undefined;
 
   const toggleCardSelection = (id: string) => {
     setSelectedCardIds((ids) => (ids.includes(id) ? ids.filter((cardId) => cardId !== id) : [...ids, id]));
@@ -5364,8 +5356,8 @@ function PracticeDrawContent() {
               },
             }}
             missionSpend={
-              chargeChip && earthOffer?.entries.includes(chargeChip.entry)
-                ? { label: missionSpendOffers.get(earthOffer.slot)!.label, onSpend: spendAtEarth }
+              chipSpend
+                ? { label: missionSpendOffers.get(chipSpend.slot)!.label, short: missionSpendOffers.get(chipSpend.slot)!.short, onSpend: missionSpendOffers.get(chipSpend.slot)!.onPress }
                 : undefined
             }
           />
@@ -5413,15 +5405,16 @@ function PracticeDrawContent() {
             onClose={() => setCompletionPanel(null)}
           />
         )}
-        {nimbusPicker && (
+        {spendPicker?.candidates && (
           <MissionSpendPicker
-            title={cardDisplayName(missions[nimbusPicker.slot].mission!.card)}
-            choices={nimbusPicker.candidates}
+            title={cardDisplayName(missions[spendPicker.slot].mission!.card)}
+            counters={spendPicker.spend.counters}
+            choices={spendPicker.candidates}
             onChoose={(id) => {
-              dispatch({ type: 'missionSpend', spend: 'nimbus', slot: nimbusPicker.slot, id });
-              setNimbusPickerSlot(null);
+              dispatch({ type: 'missionSpend', slot: spendPicker.slot, ids: [id] });
+              setSpendPickerSlot(null);
             }}
-            onClose={() => setNimbusPickerSlot(null)}
+            onClose={() => setSpendPickerSlot(null)}
           />
         )}
         {dilemmaNaming && (

@@ -1,7 +1,6 @@
 import { ATTEMPT_MISSION_TITLES } from '../../app/decks/practice/attemptMissions';
 import { COMPLETION_EFFECTS } from '../../app/decks/practice/completionEffects';
 import { SIGMA_IOTIA, SIGMA_IOTIA_TITLE } from '../../app/decks/practice/dilemmaPrevention';
-import { EARTH_TITLE, NIMBUS_TITLE } from '../../app/decks/practice/missionSpends';
 import { cardTitleOf } from '../../lib/cardTitle';
 import { COST_REGISTRY } from '../../lib/costModels/registry';
 import { MISSION_COST_TITLES, missionCostOf } from '../../lib/dilemmaBot/pile/missionCost';
@@ -48,7 +47,7 @@ describe('the mission registry', () => {
       titlesWith('onDilemmaReveal').map((t) => t.toLowerCase()).sort()
     );
     expect(SIGMA_IOTIA).toBe('Sigma Iotia II');
-    expect([EARTH_TITLE, NIMBUS_TITLE].sort()).toEqual(titlesWith('spend').sort());
+    expect(['Earth Lush and Beautiful Home', 'Nimbus III Staff Backwater Embassy'].sort()).toEqual(titlesWith('spend').sort());
   });
 
   it('lists the standing cost rows of the family missionRule and the attribute rows of the mission place, with no row of its own', () => {

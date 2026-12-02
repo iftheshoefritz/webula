@@ -618,7 +618,6 @@
     "trigger": "spend",
     "text": "When you play a [TOS] card here, you may spend a counter to draw two cards. You may do this only once each turn.",
     "spend": {
-     "kind": "earth",
      "counters": 1,
      "condition": {
       "kind": "playedHereThisTurn",
@@ -651,7 +650,6 @@
     "trigger": "spend",
     "text": "While you do not command Unicomplex, you may spend three counters to download Caithlin Dar, Korrd, or St. John Talbot and place him or her on this planet.",
     "spend": {
-     "kind": "nimbus",
      "counters": 3,
      "condition": {
       "kind": "notCommanding",
@@ -668,9 +666,9 @@
            "personnel"
           ],
           "titles": [
-           "Caithlin Dar",
-           "Korrd",
-           "St. John Talbot"
+           "caithlin dar",
+           "korrd",
+           "st. john talbot"
           ]
          }
         ],

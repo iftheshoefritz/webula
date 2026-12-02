@@ -83,19 +83,9 @@ import { cardHasIcon, chosenPersonnel, downloadCopyOf, exchangeCandidatesOf, exc
 import type { CostSource, CostTurnPlay, CostUse, CostUseEffect, LimitCap, LimitGrant, PendingDiscount, TurnLimitChoice } from '../../../lib/costModels/model';
 import { cappedLimit, firstTurnGrantsOf, limitCapsOf, limitGrantsOf, pendingDiscountOf, turnChoicesOf } from '../../../lib/costModels/registry';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from './costFacts';
-import { playPasses } from '../../../lib/tableView';
-import {
-  EARTH_PLAY_TEST,
-  EARTH_SPEND_COST,
-  EARTH_SPEND_DRAW,
-  EARTH_SPEND_LIMIT,
-  EARTH_TITLE,
-  isNimbusPersonnel,
-  MissionSpendKind,
-  NIMBUS_SPEND_COST,
-  nimbusSpendOf,
-  slotsTitled,
-} from './missionSpends';
+import { playPasses, type PlayTest } from '../../../lib/tableView';
+import { missionModelsWith, type MissionSpendModel } from '../../../lib/missionModels';
+import { commandsMissionTitled, slotsTitled, spendCandidatesOf, spendChoiceStep, type SpendCandidate } from './missionSpends';
 
 // A place a card can be, with the names the text needs captured at the time of the action, so a
 // later move of a ship or a mission card does not change an old entry.
@@ -408,10 +398,10 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // new game: `step` is what the stage did, and `ended` that it was the last, so the event went to the discard
   // pile (or, recalled, was removed from the game: `removed`).
   | { kind: 'effectStep'; event: string; step: EffectStepRecord; ended?: true; removed?: true }
-  // A spend of counters a mission's text allows (#1754): Earth's "spend a counter to draw two cards",
-  // `drew` cards drawn, or Nimbus III's "spend three counters to download …", `downloaded` the card that
-  // went into its away team. `cost` is the charge, which the chip and the list correct as any other.
-  | { kind: 'missionSpend'; mission: string; spend: MissionSpendKind; cost: number; drew?: number; downloaded?: string }
+  // A spend of counters a mission's text allows (#1754, #2098): what the steps of its `spend` row did, one record
+  // each stage, such as a draw of 2 or a download into its away team. `cost` is the charge, which the chip and the
+  // list correct as any other. An entry of a save from before #2098 is mapped on load (`savedGame.ts`).
+  | { kind: 'missionSpend'; mission: string; cost: number; steps: EffectStepRecord[] }
   // Steps of a "when you play" effect (#1800) that could not amend the play's entry, because a correction of a
   // charge came after it: the play at `target`, its card, and the steps of this entry. Its undo takes back
   // those steps only.
@@ -673,11 +663,10 @@ export type GameAction =
   // offer's target (#1956): a row that changes a chosen personnel is offered once per personnel and needs it.
   // `ids` is the pick of the row's cost (#1957), and `option` its option (#2016), as `useOrder`'s.
   | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number }
-  // A spend of counters a mission allows (#1754), one entry that one undo takes back: Earth's draw of 2,
-  // or Nimbus III's download of the card `id` into its away team, then the shuffle of the draw deck in
-  // `order`, which `withShuffleOrders` chooses.
-  | { type: 'missionSpend'; spend: 'earth'; slot: number }
-  | { type: 'missionSpend'; spend: 'nimbus'; slot: number; id: string; order?: string[] }
+  // A spend of counters a mission allows (#1754, #2098), one entry that one undo takes back: the steps of the
+  // `spend` row of the mission at `slot`, `ids` the card a download of it picks, and `order` the shuffle of the
+  // draw deck, which `withShuffleOrders` chooses.
+  | { type: 'missionSpend'; slot: number; ids?: string[]; order?: string[] }
   // A restore of the saved game (#1400) that brings its log back too, and its undo and redo
   // histories (#1401).
   | { type: 'restore'; state: TableState; log?: LogEntry[]; undo?: TableState[]; redo?: RedoStep[] };
@@ -1509,8 +1498,11 @@ export function withShuffleOrders(
     return { ...action, order: shuffledIds(table.drawDeck.filter((c) => !action.ids.includes(c.id))) };
   }
   if (action.type === 'missionSpend') {
-    if (action.spend !== 'nimbus' || action.order) return action;
-    return { ...action, order: shuffledIds(table.drawDeck.filter((c) => c.id !== action.id)) };
+    // A spend whose steps shuffle the draw deck gets the order of the cards that stay in it.
+    const offer = missionSpendOffersOf(table, log).find((o) => o.slot === action.slot);
+    if (action.order || !offer?.spend.steps.some((s) => s.kind === 'shuffle')) return action;
+    const leaving = action.ids ?? [];
+    return { ...action, order: shuffledIds(table.drawDeck.filter((c) => !leaving.includes(c.id))) };
   }
   if (action.type === 'batch') {
     if (!action.actions.some((a) => a.type === 'shuffle' || a.type === 'drawCard' || a.type === 'flip' || a.type === 'move')) {
@@ -1730,7 +1722,7 @@ const movedCostText = (move: LogMove): string => {
   return ` (${parts.join('; ')})`;
 };
 
-// Where a card was played (#1606): " at Earth" for a ship row or an away team, " on Data" for a card,
+// Where a card was played (#1606): " at Bajor" for a ship row or an away team, " on Data" for a card,
 // " to" the crew or the core, and nothing for an event that resolves (#1727).
 const playedPlaceText = (place: LogPlace): string => {
   if (place.kind === 'shipRow' || place.kind === 'awayTeam') return ` at ${place.mission}`;
@@ -2109,13 +2101,11 @@ export function logEntryText(entry: LogEntry): string {
     case 'effectStep':
       return effectStepEntryText(entry);
     case 'missionSpend': {
-      // "Spent 1 counter at Earth Lush and Beautiful Home, and drew 2 cards".
+      // "Spent 1 counter at Invented Planet, and drew 2 cards", "Spent 3 counters at Invented Planet, and downloaded
+      // Korrd Obsolete Consul into its away team".
       const spent = `Spent ${countersText(isIndex(entry.cost) ? entry.cost : 0)} at ${entry.mission}`;
-      if (entry.spend === 'earth') {
-        const n = isIndex(entry.drew) ? entry.drew : 0;
-        return `${spent}, and drew ${n} ${n === 1 ? 'card' : 'cards'}`;
-      }
-      return `${spent}, and downloaded ${entry.downloaded ?? 'a card'} into its away team`;
+      const clauses = missionSpendRecords(entry).flatMap(missionSpendClauses);
+      return clauses.length ? `${spent}, and ${clauses.join(', and ')}` : spent;
     }
     case 'orderUsed':
       return orderUsedText(entry);
@@ -2213,9 +2203,9 @@ export function segmentCounters(entries: LogEntry[]): SegmentCounters | null {
       draws += entry.cost;
       charged = true;
     }
-    // A mission's spend (#1754): Earth's buys draws, Nimbus III's a card.
+    // A mission's spend (#1754): one that draws buys draws, any other a card.
     if (entry.kind === 'missionSpend' && typeof entry.cost === 'number') {
-      if (entry.spend === 'earth') draws += entry.cost;
+      if (missionSpendRecords(entry).some((s) => s.step === 'draw')) draws += entry.cost;
       else cards += entry.cost;
       charged = true;
     }
@@ -2898,6 +2888,9 @@ type EffectSubject =
   | { kind: 'order'; pending: PendingOrder; stage: EffectStage }
   | { kind: 'trigger'; pending: PendingTrigger; stage: EffectStage };
 
+// What `runStage` runs: an effect's stage, or a stage of a mission's spend of counters (#2098) at the mission `slot`.
+type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage };
+
 type PendingSubjectReader = (state: { table: TableState; log: LogEntry[] }) => EffectSubject | null;
 
 const PENDING_ABILITIES: PendingSubjectReader[] = [
@@ -2976,7 +2969,7 @@ function drawFree(table: TableState, wanted: number): { table: TableState; count
 // ship (#1811) gives its charged move as `played`, which joins the play's entry.
 function runStage(
   state: GameState,
-  subject: EffectSubject,
+  subject: StageSubject,
   input: EffectStepInput
 ): { table: TableState; record: EffectStepRecord; played?: Extract<TableAction, { type: 'move' }> } | null {
   const start = state.table;
@@ -3106,6 +3099,14 @@ function runStage(
         // On top of the draw deck (#1811): after the shuffle of its stage.
         if (step.to.kind === 'drawDeckTop') toTop = ids[0];
         record = { step: 'download', cards: names, ...(step.to.kind === 'drawDeckTop' ? { placed: 'on top of the draw deck' } : {}), ...unshuffled };
+        continue;
+      }
+      if (step.to.kind === 'thisAwayTeam') {
+        // A mission's spend (#2098): into the away team of the mission whose spend runs, "place him or her on this planet".
+        if (subject.kind !== 'spend') return null;
+        const slot = subject.slot;
+        table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: { zone: 'missionPile', missionIndex: slot, pile: 'awayTeam' } }), table);
+        record = { step: 'download', cards: names, placed: 'into its away team', ...unshuffled };
         continue;
       }
       if (subject.kind !== 'play') return null;
@@ -3432,86 +3433,98 @@ export function entryRuleWarnings(entry: LogEntry | undefined): RuleWarning[] {
   return [];
 }
 
-// The label of a mission's spend in the chip and the list (#1754), "Earth Lush and Beautiful Home: draw 2".
-export const missionSpendLabel = (entry: Extract<LogEntry, { kind: 'missionSpend' }>): string =>
-  entry.spend === 'earth' ? `${entry.mission}: draw ${entry.drew ?? 0}` : `${entry.mission}: ${entry.downloaded ?? 'download'}`;
+// The records of a mission's spend (#2098), malformed ones left out.
+const missionSpendRecords = (entry: Extract<LogEntry, { kind: 'missionSpend' }>): EffectStepRecord[] =>
+  Array.isArray(entry.steps) ? entry.steps.filter(isEffectStepRecord) : [];
 
-// Earth's offer of a spend (#1754): its slot, and the entries of this turn's plays of a [TOS] card into
-// its away team or onto its mission card, from the effective log, so a cancelled play offers nothing.
-// Null outside play and draw, with no such play this turn, with an empty draw deck, or once the turn has
-// spent at Earth as often as its `limit` allows (#1834). Earth's first slot counts.
-export function earthSpendOf(state: { table: TableState; log: LogEntry[] }): { slot: number; entries: number[] } | null {
-  const { table } = state;
-  if (table.segment !== 'playAndDraw' || table.drawDeck.length === 0) return null;
-  const slot = slotsTitled(table, EARTH_TITLE)[0];
-  if (slot === undefined) return null;
-  const name = missionName(table, slot);
-  const log = effectiveLog(state.log);
-  const turnEntries = log.flatMap((e, i) => (e.turn === table.turn && entrySegment(e) === 'playAndDraw' ? [{ e, i }] : []));
-  if (!abilityUsable(log, table.turn, { kind: 'missionSpend', mission: name, spend: 'earth' }, EARTH_SPEND_LIMIT)) return null;
-  const here = (to: LogPlace): boolean => (to.kind === 'awayTeam' && to.mission === name) || (to.kind === 'on' && to.card === name);
-  const entries = turnEntries.flatMap(({ e, i }) =>
+// The words of one record of a mission's spend, after "Spent 1 counter at …, and": "drew 2 cards", "downloaded Korrd
+// Obsolete Consul into its away team". Its shuffle and a skipped stage add none.
+function missionSpendClauses(s: EffectStepRecord): string[] {
+  if ('skipped' in s) return [];
+  if (s.step === 'draw') return [`drew ${cardsCountText(s.count)}`];
+  if (s.step === 'download') return [`downloaded ${s.cards.length ? cardsText(s.cards) : 'a card'}${typeof s.placed === 'string' && s.placed ? ` ${s.placed}` : ''}`];
+  if (s.step === 'shuffle') return [];
+  return effectStageClauses(s);
+}
+
+// The label of a mission's spend in the chip and the list (#1754), "Invented Planet: draw 2", or the
+// card a download took.
+export const missionSpendLabel = (entry: Extract<LogEntry, { kind: 'missionSpend' }>): string => {
+  const parts = missionSpendRecords(entry).flatMap((s) => ('skipped' in s ? [] : s.step === 'draw' ? [`draw ${s.count}`] : s.step === 'download' ? s.cards : []));
+  return `${entry.mission}: ${parts.join(', ') || 'spend'}`;
+};
+
+/**
+ * An offer of a mission's spend of counters (#1754, #2098): the slot of the mission, its name, its `spend` row, the
+ * entries of this turn's plays that enabled it (for the charge chip; none for another condition), and, when a step
+ * needs the player's choice, the cards it may pick.
+ */
+export interface SpendOffer {
+  slot: number;
+  mission: string;
+  spend: MissionSpendModel;
+  entries: number[];
+  candidates?: SpendCandidate[];
+}
+
+// The entries of this turn's plays of a card that passes `play` into the away team of the mission `mission` or onto
+// its mission card, never into a crew there, in the effective log `log`, so a cancelled play enables nothing.
+function playsHereThisTurn(table: TableState, log: LogEntry[], mission: string, play: PlayTest): number[] {
+  const here = (to: LogPlace): boolean => (to.kind === 'awayTeam' && to.mission === mission) || (to.kind === 'on' && to.card === mission);
+  return log.flatMap((e, i) =>
+    e.turn === table.turn &&
+    entrySegment(e) === 'playAndDraw' &&
     e.kind === 'move' &&
     e.moves.some((m) => {
       const costs = moveCosts(m);
-      return (
-        here(m.to) &&
-        !!costs &&
-        costs.some((c, j) => typeof c === 'number' && playPasses(m.plays?.[j], EARTH_PLAY_TEST))
-      );
+      return here(m.to) && !!costs && costs.some((c, j) => typeof c === 'number' && playPasses(m.plays?.[j], play));
     })
       ? [i]
       : []
   );
-  return entries.length ? { slot, entries } : null;
 }
 
-// A mission's spend (#1754), checked again against the table and the log, so a stale dispatch changes
-// nothing: Earth draws 2 (fewer from a short draw deck) for 1, Nimbus III moves a candidate from the draw
-// deck into its away team and shuffles the draw deck in `order` for 3. One entry, the table before it its
-// undo.
-function missionSpendState(
-  state: GameState,
-  action: { spend: 'earth'; slot: number } | { spend: 'nimbus'; slot: number; id: string; order?: string[] }
-): GameState {
+/**
+ * The spends of counters the missions allow now (#1754, #2098), one offer for each row of the mission registry with a
+ * `spend` ability, at the first slot whose mission has its title. Only in play and draw, while its condition holds,
+ * its `limit` allows another use (#1834), and its steps can do something: a draw needs a card in the draw deck, a
+ * download a card that passes its test.
+ */
+export function missionSpendOffersOf(table: TableState, log: LogEntry[]): SpendOffer[] {
+  if (table.segment !== 'playAndDraw') return [];
+  const effective = effectiveLog(log);
+  return missionModelsWith('spend').flatMap(({ model, ability: { spend } }) => {
+    const slot = slotsTitled(table, model.title)[0];
+    if (slot === undefined) return [];
+    const mission = missionName(table, slot);
+    if (!abilityUsable(effective, table.turn, { kind: 'missionSpend', mission }, spend.limit)) return [];
+    const condition = spend.condition;
+    const entries = condition.kind === 'playedHereThisTurn' ? playsHereThisTurn(table, effective, mission, condition.play) : [];
+    if (condition.kind === 'playedHereThisTurn' ? !entries.length : commandsMissionTitled(table, condition.title)) return [];
+    if (spend.steps.some((s) => s.kind === 'draw') && table.drawDeck.length === 0) return [];
+    const choice = spendChoiceStep(spend.steps);
+    const candidates = choice ? spendCandidatesOf(table, choice) : undefined;
+    if (candidates && !candidates.length) return [];
+    return [{ slot, mission, spend, entries, ...(candidates ? { candidates } : {}) }];
+  });
+}
+
+// A mission's spend (#1754, #2098), checked again against `missionSpendOffersOf`, so a stale dispatch changes
+// nothing: the stages of its `spend` row, each run by `runStage` with the action as its input. One entry, the table
+// before it its undo.
+function missionSpendState(state: GameState, action: { slot: number; ids?: string[]; order?: string[] }): GameState {
+  const offer = missionSpendOffersOf(state.table, state.log).find((o) => o.slot === action.slot);
+  if (!offer) return state;
   let table = state.table;
-  let entry: LogEntry;
-  if (action.spend === 'earth') {
-    const offer = earthSpendOf(state);
-    if (!offer || offer.slot !== action.slot) return state;
-    let drew = 0;
-    while (drew < EARTH_SPEND_DRAW) {
-      const next = tableReducer(table, { type: 'drawCard', from: 'drawDeck', to: 'hand' });
-      if (next === table) break;
-      table = next;
-      drew++;
-    }
-    entry = {
-      kind: 'missionSpend',
-      mission: missionName(state.table, action.slot),
-      spend: 'earth',
-      cost: EARTH_SPEND_COST,
-      drew,
-      turn: table.turn,
-      segment: table.segment,
-    };
-  } else {
-    const offer = nimbusSpendOf(table);
-    const card = table.drawDeck.find((c) => c.id === action.id);
-    if (!offer || offer.slot !== action.slot || !card || !isNimbusPersonnel(card)) return state;
-    table = tableReducer(table, { type: 'move', id: card.id, to: { zone: 'missionPile', missionIndex: action.slot, pile: 'awayTeam' } });
-    if (table === state.table) return state;
-    table = tableReducer(table, { type: 'shuffle', location: 'drawDeck', ...(action.order ? { order: action.order } : {}) });
-    entry = {
-      kind: 'missionSpend',
-      mission: missionName(state.table, action.slot),
-      spend: 'nimbus',
-      cost: NIMBUS_SPEND_COST,
-      downloaded: cardDisplayName(card.card!),
-      turn: table.turn,
-      segment: table.segment,
-    };
+  const steps: EffectStepRecord[] = [];
+  for (const stage of stagesOf(offer.spend.steps)) {
+    const ran = runStage({ ...state, table }, { kind: 'spend', slot: offer.slot, stage }, { ids: action.ids, order: action.order });
+    if (!ran) return state;
+    table = ran.table;
+    steps.push(ran.record);
   }
+  if (table === state.table) return state;
+  const entry: LogEntry = { kind: 'missionSpend', mission: offer.mission, cost: offer.spend.counters, steps, turn: table.turn, segment: table.segment };
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
@@ -3980,14 +3993,14 @@ export function pendingOrderOf(state: { table: TableState; log: LogEntry[] }): P
 /**
  * An ability whose uses `abilityUsesThisTurn` counts (#1834): by card instance and ability index for an order
  * (`orderUsed`), a trigger row (`triggerUsed`) and a table use of a play cost (a `chargeCorrected` with `used`, by
- * the use's model `title`); by mission name and kind for a mission spend (`missionSpend`) and by mission name and
+ * the use's model `title`); by mission name for a mission spend (`missionSpend`) and by mission name and
  * preventing card for a reveal's prevention (`dilemmaResolved` with `prevented`), since those entries name no instance.
  */
 export type AbilityKey =
   | { kind: 'order'; id: string; index: number }
   | { kind: 'trigger'; id: string; index: number }
   | { kind: 'tableUse'; id: string; title: string }
-  | { kind: 'missionSpend'; mission: string; spend: MissionSpendKind }
+  | { kind: 'missionSpend'; mission: string }
   | { kind: 'prevent'; mission: string; prevented: string }
   | { kind: 'attemptAbility'; id: string; index: number };
 
@@ -4045,7 +4058,7 @@ function isUseOf(entry: LogEntry, key: AbilityKey): boolean {
     case 'tableUse':
       return entry.kind === 'chargeCorrected' && isUsedCard(entry.used) && entry.used.id === key.id && entry.source === key.title;
     case 'missionSpend':
-      return entry.kind === 'missionSpend' && entry.spend === key.spend && entry.mission === key.mission;
+      return entry.kind === 'missionSpend' && entry.mission === key.mission;
     case 'attemptAbility':
       return entry.kind === 'attemptAbilityUsed' && entry.id === key.id && entry.ability === key.index;
     case 'prevent':

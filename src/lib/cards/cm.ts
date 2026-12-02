@@ -39,13 +39,12 @@ export const CM: CardDefinition[] = [
       {
         trigger: 'spend',
         spend: {
-          kind: 'nimbus',
           counters: 3,
           condition: { kind: 'notCommanding', title: 'Unicomplex' },
           steps: [
             {
               kind: 'download',
-              of: { kind: 'test', test: [{ types: ['personnel'], titles: ['Caithlin Dar', 'Korrd', 'St. John Talbot'] }], testText: 'Caithlin Dar, Korrd, or St. John Talbot' },
+              of: { kind: 'test', test: [{ types: ['personnel'], titles: ['caithlin dar', 'korrd', 'st. john talbot'] }], testText: 'Caithlin Dar, Korrd, or St. John Talbot' },
               upTo: 1,
               to: { kind: 'thisAwayTeam' },
               may: true,

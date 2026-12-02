@@ -274,8 +274,8 @@ export function ChargeChip({
   onNameDilemma?: OnNameDilemma;
   uses?: UseHandlers;
   deckDiscard?: DeckDiscardHandlers;
-  // Earth's offer after the play the chip shows (#1754), "Spend 1: draw 2".
-  missionSpend?: { label: string; onSpend: () => void };
+  // A mission's spend that the play the chip shows enabled (#1754, #2098), its button text `short`: "Spend 1: draw 2".
+  missionSpend?: { label: string; short: string; onSpend: () => void };
   // The play rules the entry broke (#1821), a line each below the charges. With Counters off the chip
   // shows them alone.
   warnings?: RuleWarning[];
@@ -308,7 +308,7 @@ export function ChargeChip({
           aria-label={missionSpend.label}
           className="btn-icon h-7 w-auto self-start px-2 text-xs"
         >
-          Spend 1: draw 2
+          {missionSpend.short}
         </button>
       )}
       {warnings.map((warning, i) => (
