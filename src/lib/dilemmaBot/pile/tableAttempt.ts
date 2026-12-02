@@ -79,8 +79,6 @@ const decayOf = (row: Row): number => Number(/decay:\s*(\d+)/.exec(String(row?.k
 const isNebula = (row: PileCardRow): boolean =>
   /nebula/.test(String(row.keywords ?? '').toLowerCase()) || /nebula/.test(String(row.name ?? '').toLowerCase());
 
-const GAME = 'Chula: The Game';
-
 /** Whether a row has `keyword` among its keywords, lowercased, such as `'song'`. */
 const hasKeyword = (row: Row, keyword: string): boolean =>
   String(row?.keywords ?? '').toLowerCase().split('.').some((w) => w.trim() === keyword);
@@ -93,7 +91,7 @@ const skillsOf = (branches: RequirementBranch[]) => Array.from(new Set(branches.
 /**
  * The `PileAttempt` of an attempt on the table: the unstopped personnel of `cards` (equipment and every
  * other type left out), each with the gains it has at the mission, the requirements, the mission, the
- * ship at a space mission, the player's table, and the copies of Chula: The Game placed on the mission.
+ * ship at a space mission, and the player's table with the dilemmas placed on the mission (`onMission`).
  * `random` is true when the requirements cannot be read: the caller then chooses a legal stack at
  * random, and the attempt, with no requirements, still gives the costs and the kind of the mission.
  * `personnelIds` holds the card id of each entry of `attempt.personnel`, in the same order (#1579):
@@ -198,7 +196,6 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
         name: String(c.card?.originalName ?? ''),
         keywords: String((c.card as PileCardRow).keywords ?? '').toLowerCase().split('.').map((w) => w.trim()).filter(Boolean),
       })),
-    gameOnMission: input.placedOn.filter((row) => titleOf(row) === GAME).length,
     choice: 'best',
     ...(input.botAffiliations ? { botAffiliations: [...input.botAffiliations] } : {}),
     ...(input.botMissions ? { botMissions: { ...input.botMissions } } : {}),

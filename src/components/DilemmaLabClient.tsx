@@ -134,7 +134,7 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
         ? labPileAttemptOf(
             crew.map((name) => byName.get(name)).filter((p): p is LabPersonnel => !!p),
             mission,
-            { gameOnMission, choice, sphere117 },
+            { placedCopies: gameOnMission, choice, sphere117 },
           )
         : null,
     [crew, byName, mission, gameOnMission, choice, sphere117],

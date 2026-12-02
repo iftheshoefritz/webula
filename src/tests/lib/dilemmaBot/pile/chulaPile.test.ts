@@ -52,10 +52,13 @@ const person = (i: number, c: number, s: number, cost = 2, skills: Record<string
 const three = (i: number, c: number, s: number) => [person(i, c, s), person(i, c, s), person(i, c, s)];
 const anyGroup = parseRequirementBranches('Cunning>0')!;
 
+/** The table with `copies` of Chula: The Game placed on the mission. */
+const onMissionOf = (copies: number) => (copies ? { ...TABLE, onMission: Array<string>(copies).fill('Chula: The Game') } : TABLE);
+
 const attemptOf = (
   personnel: PilePersonnel[],
   { gameOnMission = 0, requirements = anyGroup, choice = 'best' as PlayerChoice } = {},
-): PileAttempt => ({ personnel, requirements, mission: PLANET, table: TABLE, gameOnMission, choice });
+): PileAttempt => ({ personnel, requirements, mission: PLANET, table: onMissionOf(gameOnMission), choice });
 
 const play = (attempt: PileAttempt, titles: string[], rand: () => number, trace?: (line: string) => void): PileResult =>
   playPileStack(attempt, titles.map((t) => REGISTRY.get(t)!), rand, trace);
@@ -235,8 +238,7 @@ describe('the partner gains in a play (#1357)', () => {
     ...partnerGroupOf(cards.map((c) => pilePersonnelOf(c))),
     requirements,
     mission: PLANET,
-    table: TABLE,
-    gameOnMission,
+    table: onMissionOf(gameOnMission),
     choice: 'best',
   });
   const traceOf = (attempt: PileAttempt, titles: string[], rand: () => number) => {

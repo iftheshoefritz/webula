@@ -34,7 +34,7 @@ describe('the attempt modifiers as rows (#1889)', () => {
   it('no modifiers, a bonus of 0 and a loss of 0 give no rows', () => {
     expect(attemptRowsOf({})).toEqual([]);
     expect(attemptRowsOf({ attrBonus: 0, attrLoss: { 'card-1': 0 } })).toEqual([]);
-    expect(attemptRowsOf({ abilitiesOff: true, firstSkillOff: true, overwhelmed: true })).toEqual([]);
+    expect(attemptRowsOf({ abilitiesOff: true, firstSkillOff: true, stopsSkillUsers: 'Overwhelmed' })).toEqual([]);
   });
 
   it('the rows of one target sum', () => {

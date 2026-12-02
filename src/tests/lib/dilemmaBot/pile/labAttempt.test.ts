@@ -1,5 +1,5 @@
 // Issue #1509: the dilemma lab's attempt of the pile bot, and its draw as titles.
-import { LAB_TABLE, drawLabTitles, labPileAttemptOf } from '../../../../lib/dilemmaBot/pile/labAttempt';
+import { LAB_PLACED, LAB_TABLE, drawLabTitles, labPileAttemptOf } from '../../../../lib/dilemmaBot/pile/labAttempt';
 import { pilePersonnelOf } from '../../../../lib/dilemmaBot/pile/pile';
 import { REGISTRY } from '../../../../lib/dilemmaBot/pile/registry';
 import { OPPONENT_DILEMMAS } from '../../../../lib/dilemmaBot/opponentPile';
@@ -22,7 +22,7 @@ describe('labPileAttemptOf (#1509)', () => {
   const mission = { requirements: 'Physics, Cunning>10', missiontype: 's', quadrant: 'a', points: '35', span: 3, nebula: true };
 
   it('plays against the plain table, with no ship, at the mission of the lab', () => {
-    const attempt = labPileAttemptOf([row('A', 'Physics'), row('B', 'Science')], mission, { gameOnMission: 1, choice: 'random' })!;
+    const attempt = labPileAttemptOf([row('A', 'Physics'), row('B', 'Science')], mission, { placedCopies: 0, choice: 'random' })!;
 
     expect(attempt.table).toEqual({
       headquarters: 0,
@@ -39,23 +39,28 @@ describe('labPileAttemptOf (#1509)', () => {
     expect(attempt.table).toBe(LAB_TABLE);
     expect(attempt.mission).toEqual({ kind: 'space', points: 35, span: 3, nebula: true });
     expect(attempt.ship).toBeUndefined();
-    expect(attempt.gameOnMission).toBe(1);
     expect(attempt.choice).toBe('random');
     expect(attempt.personnel.map((p) => p.name)).toEqual(['A', 'B']);
     expect(attempt.requirements.length).toBeGreaterThan(0);
   });
 
+  it('puts the copies of the leading placed title on the mission (#2102)', () => {
+    expect(LAB_PLACED).toBe('Chula: The Game');
+    const attempt = labPileAttemptOf([row('A', 'Physics')], mission, { placedCopies: 2, choice: 'best' })!;
+    expect(attempt.table).toEqual({ ...LAB_TABLE, onMission: ['Chula: The Game', 'Chula: The Game'] });
+  });
+
   it('reads a planet mission, and gives null when the bot cannot read the requirements', () => {
-    const planet = labPileAttemptOf([row('A', 'Physics')], { ...mission, missiontype: 'p', nebula: false }, { gameOnMission: 0, choice: 'best' })!;
+    const planet = labPileAttemptOf([row('A', 'Physics')], { ...mission, missiontype: 'p', nebula: false }, { placedCopies: 0, choice: 'best' })!;
     expect(planet.mission.kind).toBe('planet');
     expect(planet.mission.nebula).toBe(false);
-    expect(labPileAttemptOf([], { ...mission, requirements: 'Something the parser cannot read' }, { gameOnMission: 0, choice: 'best' })).toBeNull();
+    expect(labPileAttemptOf([], { ...mission, requirements: 'Something the parser cannot read' }, { placedCopies: 0, choice: 'best' })).toBeNull();
   });
 
   it('keeps a skill loss suspended when Sphere 117 holds', () => {
     const tuvok = row(LOSS, 'Law, Security');
-    const lost = labPileAttemptOf([tuvok], mission, { gameOnMission: 0, choice: 'best' })!;
-    const kept = labPileAttemptOf([tuvok], mission, { gameOnMission: 0, choice: 'best', sphere117: true })!;
+    const lost = labPileAttemptOf([tuvok], mission, { placedCopies: 0, choice: 'best' })!;
+    const kept = labPileAttemptOf([tuvok], mission, { placedCopies: 0, choice: 'best', sphere117: true })!;
     expect(lost.personnel[0].skills.some(Boolean)).toBe(false);
     expect(kept.personnel[0].skills.some(Boolean)).toBe(true);
   });

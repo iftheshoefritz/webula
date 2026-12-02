@@ -147,7 +147,7 @@ dilemma('Organ Theft', P, 1, 'random-select', (s) => {
 
 // goesUnder: false, never beneath this mission: it returns to the dilemma pile at the end of the turn.
 dilemma('Overwhelmed', D, 4, 'changes-later', (s) => {
-  s.overwhelmed = true;
+  s.stopsSkillUsers = s.current;
   s.trace?.('  each later dilemma check that passes stops the personnel who supplied its skills');
 }, {
   goesUnder: false, placement: 'pileBottom',
@@ -347,9 +347,17 @@ dilemma('Ostensible Malfunction', S, 1, 'no-effect', noEffect, {
 
 // goesUnder: false, never beneath this mission: it is placed on the mission and stays there.
 dilemma('Pattern Loss', S, 1, 'changes-later', (s) => {
-  s.patternLoss = true;
   s.trace?.('  a later dilemma requiring Transporters needs one more level of each of its skills');
-}, { goesUnder: false, placement: 'placedOn' });
+}, {
+  goesUnder: false, placement: 'placedOn',
+  placed: {
+    // A dilemma whose requirements name Transporters needs one more level of each skill they name, in its own check.
+    'dilemma.revealed': (branches) =>
+      branches.some((b) => b.skills[sk('transporters')] > 0)
+        ? branches.map((b) => ({ ...b, skills: b.skills.map((n) => (n > 0 ? n + 1 : 0)) }))
+        : branches,
+  },
+});
 
 dilemma('Quarren Labor Shortage', D, 2, 'unless', unlessGroup(
   (s) => 2 * s.unstopped().filter((k) => s.group[k].affiliation !== 'non-aligned').length >= s.live,

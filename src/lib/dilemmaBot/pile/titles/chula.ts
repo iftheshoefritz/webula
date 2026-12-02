@@ -1,7 +1,7 @@
 import { BOT_SKILLS } from '../../requirements';
 import { Play, sk } from '../families';
 import { Attr, ATTR_NAMES } from '../play';
-import { D, dilemmaList, names } from '../define';
+import { D, dilemmaList, modelOf, names } from '../define';
 
 // The Chula pile (#1507): the 7 Chula titles the two pilot piles lack. Each draws its randoms and traces
 // its lines as the Chula bot of #1282 did, so the hand-worked cases of #1282 and the partner cases of
@@ -72,10 +72,25 @@ dilemma('Chula: Pick One to Save Two', D, 2, 'choose', (s) => {
   }
 });
 
+const GAME = 'Chula: The Game';
+
 // goesUnder: false, never beneath this mission: it is placed on the mission, and goes beneath it only when a later attempt completes it.
-dilemma('Chula: The Game', D, 0, 'changes-later', (s) => {
-  s.gameCopies++;
-  s.trace?.(`  goes onto the mission (${s.gameCopies} there now)`);
-}, { goesUnder: false, placement: 'placedOn', leads: true });
+dilemma(GAME, D, 0, 'changes-later', (s) => {
+  s.trace?.(`  goes onto the mission (${s.placedCopies(modelOf(GAME)!)} there now)`);
+}, {
+  goesUnder: false, placement: 'placedOn', leads: true,
+  placed: {
+    // Before a dilemma whose title begins with "Chula", each copy on the mission stops one random unstopped
+    // personnel. The select is not the dilemma's own, so a kept roll never decides it.
+    'dilemma.aboutToFace': (s, faced, copies) => {
+      if (!faced.title.startsWith('Chula')) return;
+      for (let c = 0; c < copies && s.live > 0; c++) {
+        const [k] = s.select(1, undefined, { why: GAME });
+        s.stop([k], GAME, true);
+        s.trace?.(`  ${GAME} on the mission stops ${s.name(k)}`);
+      }
+    },
+  },
+});
 
 export const CHULA_MODELS = models;

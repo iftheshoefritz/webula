@@ -220,6 +220,12 @@ ability's `is` and `opens`, any other by the pattern of `triggerTagsOf`. These a
 `turnAction`. A pattern can misfile a clause, so read the card before you model it. A dilemma is the pile
 bot's registry's, and a "you may play" that the play-place parser reads needs no row.
 
+A dilemma that stays on a mission and acts later says so in its own model (`titles/`), through the
+`placed` hooks of `DilemmaModel`, keyed by a step of `TimingEvent` (#2102): Chula: The Game stops
+personnel at `dilemma.aboutToFace`, and Pattern Loss raises a check at `dilemma.revealed`. The engine
+(`play.ts`) calls the hooks of every dilemma on the attempted mission and names no title. So does
+`noChoice`, the reason a title gets no Resolve.
+
 A draft never goes into a definition by itself: check it against the card, and paste its block into
 the card's set file with a test.
 

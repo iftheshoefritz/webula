@@ -261,7 +261,7 @@ export function addedModifiers(before: PileModifiers, after: PileModifiers): Pil
     return added > 0 ? [[id, added] as const] : [];
   });
   if (losses.length) out.attrLoss = Object.fromEntries(losses);
-  if (after.overwhelmed && !before.overwhelmed) out.overwhelmed = true;
+  if (after.stopsSkillUsers && !before.stopsSkillUsers) out.stopsSkillUsers = after.stopsSkillUsers;
   if (after.requirements && canonical(after.requirements) !== canonical(before.requirements ?? null)) out.requirements = after.requirements;
   return out;
 }
@@ -272,8 +272,9 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `\u2212${-n}`);
 
 /**
  * The parts of the text of the modifiers (#1598), in a fixed order: "Abilities off", "First skill off",
- * "Navigation, Physics blocked", "+1 attributes", "\u22122 attributes: Data, Worf", "Overwhelmed",
- * "Requirements changed". `nameOf` names a personnel by card id. None for no modifiers.
+ * "Navigation, Physics blocked", "+1 attributes", "\u22122 attributes: Data, Worf", the title that stops the
+ * personnel who use skills ("Overwhelmed"), "Requirements changed". `nameOf` names a personnel by card id.
+ * None for no modifiers.
  */
 export function modifierParts(m: PileModifiers, nameOf: (id: string) => string): string[] {
   const parts: string[] = [];
@@ -286,7 +287,7 @@ export function modifierParts(m: PileModifiers, nameOf: (id: string) => string):
   const byLoss = new Map<number, string[]>();
   for (const [id, loss] of Object.entries(numeric.attrLoss ?? {})) byLoss.set(loss, [...(byLoss.get(loss) ?? []), nameOf(id)]);
   for (const [loss, names] of Array.from(byLoss).sort((a, b) => a[0] - b[0])) parts.push(`${signed(-loss)} attributes: ${names.join(', ')}`);
-  if (m.overwhelmed) parts.push('Overwhelmed');
+  if (m.stopsSkillUsers) parts.push(m.stopsSkillUsers);
   if (m.requirements) parts.push('Requirements changed');
   return parts;
 }
@@ -295,8 +296,8 @@ export function modifierParts(m: PileModifiers, nameOf: (id: string) => string):
 export const modifiersText = (m: PileModifiers | undefined, nameOf: (id: string) => string): string =>
   m ? modifierParts(m, nameOf).join(' \u00b7 ') : '';
 
-/** The parts with no name in them, which a clause writes in lower case. */
-const FIXED_PARTS = new Set(['Abilities off', 'First skill off', 'Overwhelmed', 'Requirements changed']);
+/** The parts with no name in them, which a clause writes in lower case, with the title of `stopsSkillUsers`. */
+const FIXED_PARTS = new Set(['Abilities off', 'First skill off', 'Requirements changed']);
 
 /**
  * The clause of a Resolve that changes the modifiers (#1598), "first skill off for the rest of the
@@ -304,13 +305,12 @@ const FIXED_PARTS = new Set(['Abilities off', 'First skill off', 'Overwhelmed', 
  */
 export function modifiersClause(before: PileModifiers, after: PileModifiers | undefined, nameOf: (id: string) => string): string {
   if (!after) return '';
-  const parts = modifierParts(addedModifiers(before, after), nameOf);
+  const added = addedModifiers(before, after);
+  const parts = modifierParts(added, nameOf);
   if (!parts.length) return '';
-  return `${parts.map((p) => (FIXED_PARTS.has(p) ? p.toLowerCase() : p)).join(', ')} for the rest of the attempt`;
+  const fixed = (p: string) => FIXED_PARTS.has(p) || p === added.stopsSkillUsers;
+  return `${parts.map((p) => (fixed(p) ? p.toLowerCase() : p)).join(', ')} for the rest of the attempt`;
 }
-
-/** The `why` of a stop by Overwhelmed, of a check that passes (`PlayState.passes`). */
-const OVERWHELMED = 'Overwhelmed';
 
 const VERBS: Record<PileResolveOp, [string, string]> = {
   stop: ['Stops', ''],
@@ -352,8 +352,8 @@ function isDone(op: PileResolveOp, where: PileResolveWhere): boolean {
 /**
  * The records of one play of `model`, then the `rest`: those of the top title only, up to the first record
  * of a later title. `own` keeps the stops of Chula: The Game before it too; `kept` leaves out every record
- * with a `why`, which is not the dilemma's own effect, but for Overwhelmed's stops (#1598): those a
- * passing check of this dilemma makes are part of its effect.
+ * with a `why`, which is not the dilemma's own effect, but for the stops of a modifier (#1598, `modifier`),
+ * such as Overwhelmed's: those a passing check of this dilemma makes are part of its effect.
  */
 function recordPlay(attempt: PileAttempt, model: DilemmaModel, rest: DilemmaModel[], options: Pick<PlayContext, 'picks' | 'chooses' | 'checks' | 'prevented'> = {}) {
   const all: PlayEffect[] = [];
@@ -365,28 +365,15 @@ function recordPlay(attempt: PileAttempt, model: DilemmaModel, rest: DilemmaMode
   });
   const end = all.findIndex((e) => e.title !== model.title);
   const own = end === -1 ? all : all.slice(0, end);
-  return { own, kept: own.filter((e) => !e.why || e.why === OVERWHELMED), modifiers };
+  return { own, kept: own.filter((e) => !e.why || e.modifier), modifiers };
 }
 
 type ChoiceEffect = Extract<PlayEffect, { op: 'playerChooses' }>;
 /** A `playerChooses` call of personnel (#1593), which the player makes with the row selection. */
 const isChoice = (e: PlayEffect): e is ChoiceEffect & { count: number; pool: number[]; ks: number[] } => e.op === 'playerChooses' && !!e.pool;
 
-const ROLL_THEN_CHOOSE = 'the choice follows a roll';
 /** The reason of a random select with no roll the reveal kept (#1628). */
 export const NOT_ROLLED = 'the random selection is not rolled yet';
-/**
- * The titles with a player's choice that get no Resolve yet (#1593), whatever the seeded play does: a
- * random selection is the pool of the choice and the table does not check them with a kept roll yet,
- * the count is not known up front, or the choice breaks a tie.
- */
-const NO_CHOICE_RESOLVE: Record<string, string> = {
-  'The Captain\'s "Guest"': ROLL_THEN_CHOOSE,
-  'Toe to Toe': ROLL_THEN_CHOOSE,
-  Distraction: 'the player stops personnel until their costs total 4',
-  'Dramatis Personae': 'the player breaks a tie',
-};
-
 /**
  * Why the table cannot apply the play's records, or null. `rolled`: the selects are the roll the reveal
  * kept (#1594, #1628); a random select with no kept roll gets no Resolve.
@@ -481,8 +468,8 @@ function previewOf(attempt: PileAttempt, own: PlayEffect[], done: { op: PileReso
       const [verb, tail] = VERBS[e.op];
       if (e.op === 'stop' && e.ks.length > 1 && e.ks.length === alive) push(`${verbOf('Stops')} all`);
       else push(`${verbOf(verb)} ${nameAll(e.ks)}${tail}`);
-    } else if (e.why === OVERWHELMED) {
-      push(`${verbOf('Stops')} ${nameAll(e.ks)} (${OVERWHELMED})`);
+    } else if (e.modifier) {
+      push(`${verbOf('Stops')} ${nameAll(e.ks)} (${e.why})`);
     }
     e.ks.forEach((k) => hit.add(k));
   }
@@ -734,7 +721,7 @@ function overcomeResolve(source: string, input: PileResolveInput): PileResolve {
  * The Resolve of `row`, the revealed top card, when the group of `attempt` faces it (#1588). `attempt` is
  * the snapshot's group, with the attempt's spend, as `pileLabelOf` takes it; the cost of `revealed` counts
  * as spent, and the play faces the `rest` after it, as the label's does. No Resolve, with a reason, for a
- * title the registry lacks, a choice the table cannot make (`NO_CHOICE_RESOLVE`, `playerChoice`), one
+ * title the registry lacks, a choice the table cannot make (`DilemmaModel.noChoice`, `playerChoice`), one
  * that moves personnel or takes the ship, and one whose number of personnel depends on the roll.
  *
  * Where the player chooses personnel (#1593), the preview and the press play with `input.selected` as
@@ -774,8 +761,7 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   const modelPlay = recordPlay(played, model, rest, kept());
   // A mission that raised the cost past the spend (#1760): the dilemma and the rest are overcome.
   if (played.missionCost && modelPlay.own.some((e) => e.op === 'overcome')) return overcomeResolve(played.missionCost.source, input);
-  const refused = NO_CHOICE_RESOLVE[model.title];
-  if (refused) return { resolvable: false, reason: refused };
+  if (model.noChoice) return { resolvable: false, reason: model.noChoice };
   const modelReason = noResolveReason(modelPlay.kept, rolled);
   if (modelReason) return { resolvable: false, reason: modelReason };
 

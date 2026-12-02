@@ -287,7 +287,7 @@ const isValidModifiers = (m: unknown): boolean =>
   isObject(m) &&
   isFlag(m.abilitiesOff) &&
   isFlag(m.firstSkillOff) &&
-  isFlag(m.overwhelmed) &&
+  (m.stopsSkillUsers === undefined || (typeof m.stopsSkillUsers === 'string' && m.stopsSkillUsers !== '')) &&
   (m.blockedSkills === undefined || (Array.isArray(m.blockedSkills) && m.blockedSkills.every((i: unknown) => isWhole(i) && (i as number) >= 0))) &&
   (m.attrBonus === undefined || isWhole(m.attrBonus)) &&
   (m.attrLoss === undefined || (isObject(m.attrLoss) && Object.values(m.attrLoss).every(isWhole))) &&
@@ -333,6 +333,15 @@ export function migratedSavedEntry(entry: unknown): unknown {
   return entry;
 }
 
+// Only for saves from before #2102: the modifier `overwhelmed: true` named its card. It reads as the modifier
+// named by its effect, with Overwhelmed as its source, so its text and its stops read as before. Nothing
+// writes the old field.
+export function migratedModifiers<M>(m: M): M {
+  if (!isObject(m) || m.overwhelmed === undefined) return m;
+  const { overwhelmed, ...rest } = m;
+  return (overwhelmed === true && rest.stopsSkillUsers === undefined ? { ...rest, stopsSkillUsers: 'Overwhelmed' } : rest) as M;
+}
+
 // The repairs of a restored table, the current one and each one of its histories (#1401). `table`
 // is a new object, and the repairs change it in place.
 function repairTable(table: TableState): TableState {
@@ -360,6 +369,11 @@ function repairTable(table: TableState): TableState {
   // Malformed timed changes (#1835) drop alone, and the attempt stays.
   if (table.attempt && table.attempt.timed !== undefined && !isValidTimed(table.attempt.timed)) {
     delete table.attempt.timed;
+  }
+  if (table.attempt?.modifiers !== undefined) table.attempt = { ...table.attempt, modifiers: migratedModifiers(table.attempt.modifiers) };
+  if (table.attempt?.revealSnapshot?.modifiers !== undefined) {
+    const snapshot = table.attempt.revealSnapshot;
+    table.attempt = { ...table.attempt, revealSnapshot: { ...snapshot, modifiers: migratedModifiers(snapshot.modifiers) } };
   }
   // Malformed modifiers (#1597) drop alone, from the attempt or from its snapshot, and the attempt stays.
   if (table.attempt && table.attempt.modifiers !== undefined && !isValidModifiers(table.attempt.modifiers)) {

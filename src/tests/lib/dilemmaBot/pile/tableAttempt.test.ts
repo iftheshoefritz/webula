@@ -61,8 +61,8 @@ describe('pileAttemptOf (#1508)', () => {
 
   it('counts the copies of Chula: The Game placed on the mission', () => {
     const placedOn = [named('Chula: The Game'), named('Chula: Echoes'), named('Chula: The Game'), null];
-    expect(pileAttemptOf(input({ placedOn })).attempt.gameOnMission).toBe(2);
-    expect(pileAttemptOf(input()).attempt.gameOnMission).toBe(0);
+    expect(pileAttemptOf(input({ placedOn })).attempt.table.onMission).toEqual(['Chula: The Game', 'Chula: Echoes', 'Chula: The Game']);
+    expect(pileAttemptOf(input()).attempt.table.onMission ?? []).toEqual([]);
   });
 
   it('counts the headquarters and the completed missions, and reads the skills of each non-headquarters mission', () => {
