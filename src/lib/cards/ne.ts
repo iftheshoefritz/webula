@@ -1,11 +1,11 @@
 // The card definitions of NE, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, hasTrait, others, rowAt, shipAttributes, when } from '../modifiers/builders';
+import { attributes, hasTrait, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
 import { shuffle, takeNamedDilemmas } from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { core, shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
@@ -42,14 +42,6 @@ export const NE: CardDefinition[] = [
     },
   ]),
   defineCard('Jadzia Dax Sworn Ally', [
-    // The skill is not modelled here.
-    modifier(
-      'While this personnel is present with an Honor Klingon, she is attributes +1 and gains Honor.',
-      WHILE,
-      rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasSkill(p, 'honor') && hasTrait(p, 'klingon')) > 0, 1)))
-    ),
-    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
-    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
     selfGain(
       'While this personnel is present with an Honor Klingon, she is attributes +1 and gains Honor.',
       { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Honor'], partner: { anyOf: [{ traits: ['klingon'], skills: [SKILL_INDEX.honor] }], count: 1 } }

@@ -2,13 +2,12 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CardInstance, MISSION_SLOTS, MissionSlot } from '../../../app/decks/practice/tableReducer';
 import {
-  ATTRIBUTE_REGISTRY,
   AttributeTable,
   attributeModelOf,
   personnelAttributesOnTable,
 } from '../../../app/decks/practice/attributeModels';
-import { botPersonnelOf } from '../../../lib/dilemmaBot/simulator';
-import type { BotTableFacts } from '../../../lib/dilemmaBot/gains';
+import { modifierCardOf, tableReadOf } from '../../../app/decks/practice/tableView';
+import { skillsGainedOf } from '../../../lib/modifiers';
 import { cardTitleOf } from '../../../lib/cardTitle';
 
 // The attribute models of #1681: 12 personnel held by one shipped deck, with a "present" condition.
@@ -103,6 +102,18 @@ describe('Bruce Maddox Chair of Robotics (#1681)', () => {
     const m = maddox();
     const table = awayTeam([m, personnel('Human', { species: 'human' })], [personnel('Android', { species: 'android' })]);
     expect(of(table, m)).toEqual(PRINTED);
+  });
+
+  // His gain row (#2110): the table reads its skills as well as its attributes.
+  it('gains Exobiology and Science while present with an Android', () => {
+    const skills = (table: AttributeTable, p: CardInstance) => skillsGainedOf(tableReadOf(table).view, modifierCardOf(p));
+    const m = maddox();
+    expect(skills(awayTeam([m, personnel('Android', { species: 'android' })]), m)).toEqual(['Exobiology', 'Science']);
+    expect(skills(awayTeam([m, personnel('Human', { species: 'human' })], [personnel('Android', { species: 'android' })]), m)).toEqual([]);
+    // A stopped Android still counts, as for his attributes; a stopped Maddox gains nothing.
+    expect(skills(awayTeam([m, { ...personnel('Android', { species: 'android' }), stopped: true }]), m)).toEqual(['Exobiology', 'Science']);
+    const stopped = { ...maddox(), stopped: true };
+    expect(skills(awayTeam([stopped, personnel('Android', { species: 'android' })]), stopped)).toEqual([]);
   });
 });
 
@@ -302,17 +313,5 @@ describe('the registry of attribute models (#1681)', () => {
     const rows = data.filter((row) => cardTitleOf(row.originalName) === title);
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(attributeModelOf({ id: 'x', card: row, face: 'up' })?.title).toBe(title);
-  });
-});
-
-describe('the dilemma bot counts the attribute clauses of #1681 once', () => {
-  const facts: BotTableFacts = { completedMissions: [], discardPile: [], coreEvents: 0, commanded: [], attributeTitles: [...ATTRIBUTE_REGISTRY.keys()] };
-
-  it.each(TITLES)('gives %s no attribute change from its parsed gains', (title) => {
-    for (const row of data.filter((r) => cardTitleOf(r.originalName) === title)) {
-      const bot = botPersonnelOf(row, undefined, facts);
-      expect(bot.attrs).toEqual([Number(row.integrity) || 0, Number(row.cunning) || 0, Number(row.strength) || 0]);
-      for (const gain of bot.partnerGains ?? []) expect(gain.attrs).toEqual([0, 0, 0]);
-    }
   });
 });

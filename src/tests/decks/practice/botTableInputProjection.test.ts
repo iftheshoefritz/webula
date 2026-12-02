@@ -4,13 +4,14 @@
 // named Roadblock, the projections give deep-equal results, with "Apply card text to attributes" off and on.
 import { BOT_REVEAL_FIXTURES, botTableFactsOf, pileTableInputOf } from '../../../app/decks/practice/attempt';
 import { attemptingCards, CardInstance, createCardInstances, TableState } from '../../../app/decks/practice/tableReducer';
-import { ATTRIBUTE_REGISTRY, personnelAttributesOnTable, shipAttributesOnTable } from '../../../app/decks/practice/attributeModels';
+import { personnelAttributesOnTable, shipAttributesOnTable } from '../../../app/decks/practice/attributeModels';
 import { shipRangeOnTable } from '../../../app/decks/practice/shipRange';
 import { namedAtMission } from '../../../app/decks/practice/selfReplicatingRoadblock';
 import { addedRequirements, requirementTextWith } from '../../../lib/requirementRules';
 import { BotTableFacts, asSphere117Dissident, isSphere117, sphere117Holds } from '../../../lib/dilemmaBot/gains';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
-import type { PileTableInput } from '../../../lib/dilemmaBot/pile/tableAttempt';
+import { pileAttemptOf, type PileTableInput } from '../../../lib/dilemmaBot/pile/tableAttempt';
+import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
 import { cardData, dealBotFixture, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -34,7 +35,7 @@ function oldMissionRow(table: TableState, missionIndex: number): CardInstance['c
   return added.length ? { ...card, skills: requirementTextWith(String(card.skills ?? ''), added) } : card;
 }
 
-function oldBotTableFactsOf(table: TableState, cardText = false): BotTableFacts {
+function oldBotTableFactsOf(table: TableState): BotTableFacts {
   const sphere = sphere117Holds(
     table.missions.some((s) => s.ships.some((ship) => isSphere117(ship.card))),
     table.missions.flatMap((s) => (s.mission?.card ? [String(s.mission.card.quadrant ?? '')] : [])),
@@ -47,7 +48,6 @@ function oldBotTableFactsOf(table: TableState, cardText = false): BotTableFacts 
       .flatMap((s) => [...s.awayTeam, ...s.ships.flatMap((ship) => ship.crew ?? [])])
       .flatMap((c) => (c.card?.type === 'personnel' ? [partnerTraitsOf(c.card)] : []))
       .map((traits) => (sphere ? asSphere117Dissident(traits) : traits)),
-    ...(cardText ? { attributeTitles: [...ATTRIBUTE_REGISTRY.keys()] } : {}),
   };
 }
 
@@ -66,7 +66,7 @@ function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: s
     discard: table.discard.map((c) => c.card),
     turn: table.turn,
     score: table.score,
-    facts: oldBotTableFactsOf(table, cardText),
+    facts: oldBotTableFactsOf(table),
     core: table.core.map((c) => c.card),
     commanded: table.missions.flatMap((s) => [...s.awayTeam, ...s.ships.flatMap((ship) => ship.crew ?? [])]).map((c) => c.card),
     shipsAtMission: (slot?.ships ?? []).map((ship) => ({ staffed: (ship.crew ?? []).some((c) => c.card?.type === 'personnel') })),
@@ -84,7 +84,7 @@ const declared = (input: PileTableInput) => ({ ...input, cards: input.cards.map(
 function expectSame(table: TableState, missionIndex: number, shipId?: string) {
   for (const cardText of [false, true]) {
     expect(declared(pileTableInputOf(table, missionIndex, shipId, cardText))).toEqual(declared(oldPileTableInputOf(table, missionIndex, shipId, cardText)));
-    expect(botTableFactsOf(table, cardText)).toEqual(oldBotTableFactsOf(table, cardText));
+    expect(botTableFactsOf(table)).toEqual(oldBotTableFactsOf(table));
   }
 }
 
@@ -170,5 +170,42 @@ describe('the bot table input is a projection of the table view (#1879)', () => 
     };
     expect(pileTableInputOf(table, missionIndex, shipId).returnedHere).toEqual(['Wavefront']);
     expectSame(table, missionIndex, shipId);
+  });
+});
+
+// #2110: the row the bot reads leaves out the personnel's own gain rows, which the bot counts itself, so a partner
+// gain counts once with "Apply card text to attributes" on, as with it off.
+describe("the bot counts a personnel's own partner gain once", () => {
+  const maddoxIn = () => {
+    const base = botLabel();
+    const [missionIndex, shipId] = attemptAt(base);
+    const android = cardData.find((r) => r.type === 'personnel' && /android/.test(String(r.species)) && !/maddox/i.test(r.originalName));
+    expect(android).toBeDefined();
+    const [maddox, partner] = createCardInstances([rowNamed('Bruce Maddox Chair of Robotics'), android], 'up');
+    const add = (cards: CardInstance[]) => [...cards, maddox, partner];
+    const table: TableState = {
+      ...base,
+      missions: base.missions.map((s, i) =>
+        i !== missionIndex
+          ? s
+          : shipId === undefined
+            ? { ...s, awayTeam: add(s.awayTeam) }
+            : { ...s, ships: s.ships.map((ship) => (ship.id === shipId ? { ...ship, crew: add(ship.crew ?? []) } : ship)) },
+      ),
+    };
+    return { table, missionIndex, shipId, maddox };
+  };
+
+  it.each([false, true])('with card text %s', (cardText) => {
+    const { table, missionIndex, shipId, maddox } = maddoxIn();
+    // The table shows his gain.
+    expect(personnelAttributesOnTable(table, maddox, true)).toEqual({ integrity: 5, cunning: 7, strength: 6 });
+    const input = pileTableInputOf(table, missionIndex, shipId, cardText);
+    const row = input.cards.find((c) => c.id === maddox.id)?.card;
+    expect([row?.integrity, row?.cunning, row?.strength].map(Number)).toEqual([4, 6, 5]);
+    expect(String(row?.skills)).not.toMatch(/exobiology|science/i);
+    const bot = pileAttemptOf(input).attempt.personnel.find((p) => p.name === 'Bruce Maddox Chair of Robotics');
+    expect(bot?.attrs).toEqual([5, 7, 6]);
+    expect([bot?.skills[SKILL_INDEX.exobiology], bot?.skills[SKILL_INDEX.science]]).toEqual([1, 1]);
   });
 });

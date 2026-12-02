@@ -8,10 +8,13 @@
 // the card definitions of `src/lib/cards/` (#2000).
 
 import { indexOf } from '../cards';
+import { passesPartnerTest, tableConditionHolds, type BotTableFacts, type SelfGain } from '../dilemmaBot/gains';
+import { partnerTraitsOf } from '../dilemmaBot/simulator';
+import { botTableFactsOfView } from '../dilemmaBot/tableFacts';
 import type { TableView, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
 import { cardHasTraits, personnel, regionsOf } from '../tableView';
 import { countedAmount, PERMISSION_QUANTITIES } from './model';
-import type { AmountContext, AmountQuantity, CountedChange, Delta, ModifierCard, ModifierRow, PermissionQuantity, Quantity, SourcePlace, TargetRelation } from './model';
+import type { AmountContext, AmountQuantity, CountedChange, Delta, ModifierCard, ModifierRow, PermissionQuantity, PersonnelQuantity, Quantity, SourcePlace, TargetRelation } from './model';
 import { isEquipment, isPersonnel, printedOf, rowTitleKey } from './words';
 
 export * from './model';
@@ -70,7 +73,8 @@ const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterL
     ['shipRow', 'crew'],
     ['core', 'any'],
   ],
-  // The dilemma bot's gains and loss of a personnel's own (#2109), read by `personnelGainsOf` and `personnelLossOf`.
+  // A personnel's gains and loss of its own (#2109), read by the dilemma bot's `personnelGainsOf` and
+  // `personnelLossOf`, and the gains the table shows by `attributeOf` and `skillsGainedOf` (`selfGainsOn`, #2110).
   selfGain: [['self', 'self']],
   skillLoss: [['self', 'self']],
 };
@@ -91,8 +95,7 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
 /**
  * Every row, by title: the amounts, the span, and the permissions (#1916), each in the `defineCard` block of its card
  * (#2000), with its builders in `builders.ts`. No reader depends on the order across titles: the amounts are summed
- * and then floored, a permission is read on the play of its own card (`forbiddenBy`), `modifierTitles` builds a map,
- * `attributeTitles` is read with `includes`, and `spanOf` applies the set values of the core in core order, then the
+ * and then floored, a permission is read on the play of its own card (`forbiddenBy`), `modifierTitles` builds a map, and `spanOf` applies the set values of the core in core order, then the
  * rows of each card in row order, before the reductions. Within a title the rows keep their order.
  */
 export const MODIFIER_ROWS: readonly ModifierRow[] = indexOf('modifier');
@@ -154,11 +157,14 @@ export function forbiddenBy(view: TableView, card: any, source: SourcePlace, qua
   );
 }
 
-/** The titles with a row of one of `quantities` (a permission's too, #1915), in the case of the card data, each once, in row order. */
-export function modifierTitles(quantities: readonly Quantity[]): Map<string, { title: string }> {
+/**
+ * The titles with a row of one of `quantities` (a permission's too, #1915), or that `also` accepts, in the case of the
+ * card data, each once, in row order.
+ */
+export function modifierTitles(quantities: readonly Quantity[], also?: (r: ModifierRow) => boolean): Map<string, { title: string }> {
   const map = new Map<string, { title: string }>();
   for (const r of MODIFIER_ROWS) {
-    if (quantities.some((q) => q in r.changes) && !map.has(r.title.toLowerCase())) map.set(r.title.toLowerCase(), { title: r.title });
+    if ((quantities.some((q) => q in r.changes) || also?.(r)) && !map.has(r.title.toLowerCase())) map.set(r.title.toLowerCase(), { title: r.title });
   }
   return map;
 }
@@ -262,15 +268,16 @@ export function rangeOf(view: TableView, target: ModifierCard): number {
 /**
  * An attribute of `target` on the table (#1664): its printed value, plus the rows of the events placed on each
  * mission card, each mission card, each ship of each ship row and each event of the core; for a card of an away
- * team or a crew, its own rows, the rows of the personnel and the equipment of its group (itself among them), and
- * its ship's rows of its crew; for a ship on a ship row, its own rows, the rows of its crew, of the events placed on
+ * team or a crew, its own rows, the rows of the personnel and the equipment of its group (itself among them), its
+ * ship's rows of its crew, and, unless `own` says no, its own gains the table counts (`selfGainsOn`, #2110); for a ship on a ship row, its own rows, the rows of its crew, of the events placed on
  * it, and of every personnel the player commands. Never below 0. Only an unstopped personnel or ship is a source
  * (#1942, Glossary › "stopped", p. 20: "You cannot use the game text, attributes, icons, or any other
  * characteristic of any of your personnel or ships that are stopped"), so a stopped personnel shows its printed
  * value plus the rows of other sources; equipment never stops.
  */
-export function attributeOf(view: TableView, target: ModifierCard, quantity: Exclude<AmountQuantity, 'range'>): number {
+export function attributeOf(view: TableView, target: ModifierCard, quantity: Exclude<AmountQuantity, 'range'>, own: OwnGains = {}): number {
   const sum = summer(quantity);
+  let gained = 0;
   const rangeOfShip = (s: ModifierCard) => rangeOf(view, s);
   const base = { rangeOf: rangeOfShip };
   const place = groupOf(view, target.id);
@@ -290,6 +297,7 @@ export function attributeOf(view: TableView, target: ModifierCard, quantity: Exc
       if (isPersonnel(source) || isEquipment(source)) sum.add(view, source, 'group', 'group', c);
     }
     if (place.ship) sum.add(view, place.ship, 'shipRow', 'crew', c);
+    if (own.gains !== false) for (const g of selfGainsOn(view, place)) gained += g.attrs?.[quantity as PersonnelQuantity] ?? 0;
   }
   if (onRow) {
     const c = { ...base, target: onRow.ship, slot: onRow.slot, ship: onRow.ship };
@@ -298,7 +306,40 @@ export function attributeOf(view: TableView, target: ModifierCard, quantity: Exc
     for (const event of onRow.ship.placedOn) sum.add(view, event, 'placedOnShip', 'itsShip', c);
     for (const p of personnel(view, { unstopped: false })) sum.add(view, p, 'commanded', 'shipsOnRows', c);
   }
-  return Math.max(0, printedOf(target, quantity) + sum.total() + timedOf(view, target.id, quantity));
+  return Math.max(0, printedOf(target, quantity) + sum.total() + gained + timedOf(view, target.id, quantity));
+}
+
+/**
+ * Whether the table counts a personnel's own gain (#2110): those with no span of their own (`attemptingMission`) and
+ * no kind of mission, whose partner or table term the table can test. A gain only while facing a dilemma, only while
+ * attempting a mission, or only at some missions waits for the attempt: the bot counts it, the table does not.
+ */
+export const tableCountsGain = (g: SelfGain): boolean => g.span === 'attemptingMission' && !g.mission && (g.partner !== undefined || g.table !== undefined);
+
+/**
+ * Whether the table counts the personnel's own gains, `selfGain` rows (#2110): yes by default. `personnelRowOnTable`
+ * leaves them out of the row the dilemma bot reads, which counts each gain itself, the partner gains settled again
+ * before each dilemma (#1357).
+ */
+export interface OwnGains {
+  gains?: boolean;
+}
+
+/**
+ * The gains to itself (#2110) of the unstopped personnel `place.card` that the table counts (`tableCountsGain`) and
+ * that hold on `view`: each partner term over the printed traits of the other personnel of its group, a stopped one
+ * too (#1667, `othersIn`), and each table term over the facts of the view (`botTableFactsOfView`).
+ */
+function selfGainsOn(view: TableView, place: { card: ViewTableCard; group: ViewTableCard[] }): SelfGain[] {
+  let facts: BotTableFacts | undefined;
+  const others = place.group.filter((p) => p.id !== place.card.id && isPersonnel(p) && p.row).map((p) => partnerTraitsOf(p.row));
+  return rowsAt(view, place.card, 'self', 'self', 'selfGain').flatMap((r) => {
+    const g = r.changes.selfGain!;
+    if (!tableCountsGain(g)) return [];
+    if (g.partner && others.filter((t) => g.partner!.anyOf.some((test) => passesPartnerTest(test, t))).length < g.partner.count) return [];
+    if (g.table && !tableConditionHolds(g.table, (facts ??= botTableFactsOfView(view)))) return [];
+    return [g];
+  });
 }
 
 /** The sum of the changes of `quantity` an ability made to the card `id` for the rest of the attempt (#1835). */
@@ -313,10 +354,11 @@ export const timedSkillsOf = (view: TableView, id: string): string[] =>
  * The skills `target`, a personnel of an away team or a crew, gains on the table (#1836): the `skills` rows of each
  * unstopped personnel and equipment of its group, of its ship for a crew when it is unstopped (#1942), and of each
  * core event, whose condition holds and
- * whose `who` and `where` it passes, in that order. Each skill once per level a row gives; a card off the table
+ * whose `who` and `where` it passes, then, unless `own` says no, its own gains the table counts (`selfGainsOn`,
+ * #2110), in that order. Each skill once per level a row gives; a card off the table
  * gains none.
  */
-export function skillsGainedOf(view: TableView, target: ModifierCard): string[] {
+export function skillsGainedOf(view: TableView, target: ModifierCard, own: OwnGains = {}): string[] {
   const place = groupOf(view, target.id);
   if (!place || !isPersonnel(place.card)) return [];
   const self = place.card;
@@ -336,6 +378,7 @@ export function skillsGainedOf(view: TableView, target: ModifierCard): string[] 
   for (const source of place.group) if (isPersonnel(source) || isEquipment(source)) add(source, 'group', 'group');
   if (place.ship) add(place.ship, 'shipRow', 'crew');
   for (const event of view.core) add(event, 'core', 'any');
+  if (own.gains !== false) for (const g of selfGainsOn(view, place)) gained.push(...(g.skills ?? []));
   return gained;
 }
 

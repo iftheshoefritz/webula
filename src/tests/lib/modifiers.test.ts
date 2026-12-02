@@ -41,9 +41,18 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
     expect(differ.map(([seed]) => seed)).toEqual([]);
   });
 
-  it('indexes the titles of the hook registries, and one more', () => {
+  // The others: the personnel whose own gain of attributes the table counts (#2110), a gain row with no function row.
+  it('indexes the titles of the hook registries, and the later ones', () => {
     const now = [...new Set([...ATTRIBUTE_REGISTRY.keys(), ...RANGE_SPAN_REGISTRY.keys()])].sort();
-    expect(now.filter((t) => !equivalence.titles.includes(t))).toEqual(['biological distinctiveness']);
+    expect(now.filter((t) => !equivalence.titles.includes(t))).toEqual([
+      'anneli',
+      'biological distinctiveness',
+      'deanna troi major rakal',
+      'hideaki chang conscientious corporal',
+      'kira nerys bit of a fighter',
+      'weyoun faithful servant',
+      'weyoun instrument of the founders',
+    ]);
     expect(equivalence.titles.filter((t) => !now.includes(t))).toEqual([]);
   });
 });

@@ -4,7 +4,7 @@
 // `attributeOf` evaluates them over the table view. A module with no import of `tableReducer.ts` but its
 // types, so `MissionRow` can read it without loading the reducer.
 
-import { ATTRIBUTE_QUANTITIES, attributeOf, modifierTitles } from '../../../lib/modifiers';
+import { ATTRIBUTE_QUANTITIES, attributeOf, modifierTitles, tableCountsGain } from '../../../lib/modifiers';
 import type { CardInstance, TableState } from './tableReducer';
 import { titleKeyOf } from './rangeModels';
 import { modifierCardOf, type TableRead, tableReadOf } from './tableView';
@@ -28,9 +28,12 @@ export interface ShipAttributes {
 
 /**
  * The titles with a modifier row of a personnel's attributes or a ship's Weapons or Shields, by title lowercased:
- * a read-only index of the rows (#1887). The bot reads its keys (`attributeTitles`).
+ * a read-only index of the rows (#1887), the personnel's own gains of attributes the table counts too (#2110).
  */
-export const ATTRIBUTE_REGISTRY: ReadonlyMap<string, { title: string }> = modifierTitles(ATTRIBUTE_QUANTITIES);
+export const ATTRIBUTE_REGISTRY: ReadonlyMap<string, { title: string }> = modifierTitles(
+  ATTRIBUTE_QUANTITIES,
+  (r) => r.changes.selfGain?.attrs !== undefined && tableCountsGain(r.changes.selfGain)
+);
 
 /** The attribute title of a card, by its title less the version suffix, or undefined for a title with no row. */
 export const attributeModelOf = (card: CardInstance | null | undefined): { title: string } | undefined =>

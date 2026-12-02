@@ -230,8 +230,8 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
   /** The skills it gives (#1836). */
   skills?: SkillGain;
   /**
-   * A personnel's gain to itself (#2109), the dilemma bot's, read by `personnelGainsOf` of `gains.ts`. No evaluator of
-   * the table reads it.
+   * A personnel's gain to itself (#2109), read by the dilemma bot's `personnelGainsOf` of `gains.ts`, and by
+   * `attributeOf` and `skillsGainedOf` for the gains the table counts (`tableCountsGain`, #2110).
    */
   selfGain?: SelfGain;
   /** A personnel's loss of all of its skills (#1360, #2109), the dilemma bot's, read by `personnelLossOf`. */

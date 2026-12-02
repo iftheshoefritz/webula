@@ -1,8 +1,8 @@
 // The card definitions of CL, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { download, removeDamage, shuffle } from '../effectSteps';
-import { attributes, others, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
-import { hasIcon, rowIsNamed } from '../modifiers/words';
+import { attributes, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
+import { rowIsNamed } from '../modifiers/words';
 import { commandsNone, missions as viewMissions } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
@@ -16,14 +16,6 @@ import { own, withRows } from '../costModels/rows';
 
 export const CL: CardDefinition[] = [
   defineCard('Quark Little Green Man', [
-    // The skills are not modelled here.
-    modifier(
-      'While this personnel is present with a [Pa] personnel, he is attributes +1 and gains Acquisition, Diplomacy, and Treachery.',
-      WHILE,
-      rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasIcon(p, 'pa')) > 0, 1)))
-    ),
-    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
-    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
     selfGain(
       'While this personnel is present with a [Pa] personnel, he is attributes +1 and gains Acquisition, Diplomacy, and Treachery.',
       { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Acquisition', 'Diplomacy', 'Treachery'], partner: { anyOf: [{ icons: ['[pa]'] }], count: 1 } }

@@ -1,9 +1,9 @@
 // The card definitions of VP, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, others, rowAt, when } from '../modifiers/builders';
-import { hasAffiliation, hasIcon, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
+import { attributes, rowAt, when } from '../modifiers/builders';
+import { hasSkill, isPersonnel } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, WHILE, selfGain } from './modifierAbilities';
+import { ALWAYS, modifier, selfGain } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { discardFromHand, draw } from '../effectSteps';
@@ -23,16 +23,6 @@ export const VP: CardDefinition[] = [
     ),
   ]),
   defineCard("S'rrel", [
-    modifier(
-      'While this personnel is present with your Honor personnel, he is Integrity +2. While this personnel is present with your Treachery personnel, he is Strength +2.',
-      WHILE,
-      rowAt('self', 'self', {
-        integrity: when((c) => others(c, (p) => hasSkill(p, 'honor')) > 0, 2),
-        strength: when((c) => others(c, (p) => hasSkill(p, 'treachery')) > 0, 2),
-      })
-    ),
-    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
-    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
     selfGain(
       'While this personnel is present with your Honor personnel, he is Integrity +2.',
       { span: 'attemptingMission', attrs: { integrity: 2 }, partner: { anyOf: [{ skills: [SKILL_INDEX.honor] }], count: 1 } }
@@ -44,13 +34,6 @@ export const VP: CardDefinition[] = [
   ]),
   defineCard('Stefan DeSeve Disillusioned Expatriate', [
     // He is a Dissident himself, and is not present with himself.
-    modifier(
-      'While this personnel is present with a {Dissident} or a [Fed][Cmd] personnel, he is attributes +1.',
-      WHILE,
-      rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasKeyword(p, 'dissident') || (hasAffiliation(p, 'federation') && hasIcon(p, 'cmd'))) > 0, 1)))
-    ),
-    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
-    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
     selfGain(
       'While this personnel is present with a {Dissident} or a [Fed][Cmd] personnel, he is attributes +1.',
       { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, partner: { anyOf: [{ traits: ['dissident'] }, { affiliation: 'federation', icons: ['[cmd]'] }], count: 1 } }

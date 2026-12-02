@@ -1,9 +1,8 @@
 // The card definitions of ATtS, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, completedCount, rowAt, when } from '../modifiers/builders';
 import { COST_RELATED, keywordEvent, standingCost } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE, selfGain } from './modifierAbilities';
+import { selfGain } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { CostMission } from '../costModels/model';
@@ -15,13 +14,6 @@ import { missions } from '../tableView';
 
 export const ATtS: CardDefinition[] = [
   defineCard('Nadia Myers', [
-    modifier(
-      'While you command two completed space missions, this personnel is attributes +2.',
-      WHILE,
-      rowAt('self', 'self', attributes(when(({ view }) => completedCount(view, 's') >= 2, 2)))
-    ),
-    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
-    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
     selfGain(
       'While you command a completed space mission, this personnel gains Navigation.',
       { span: 'attemptingMission', skills: ['Navigation'], table: { count: 'completedMissions', missiontype: 's', min: 1 } }

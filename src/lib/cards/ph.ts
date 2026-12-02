@@ -35,13 +35,6 @@ export const Ph: CardDefinition[] = [
     ),
   ]),
   defineCard('Motura Eminent Sculptor', [
-    modifier(
-      'While you command fewer than two completed missions, this personnel is attributes +1.',
-      WHILE,
-      rowAt('self', 'self', attributes(when(({ view }) => completedCount(view) < 2, 1)))
-    ),
-    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
-    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
     selfGain(
       'While you command fewer than two completed missions, this personnel is attributes +1.',
       { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, table: { count: 'completedMissions', max: 1 } }

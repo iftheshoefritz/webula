@@ -2,12 +2,10 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CardInstance, MISSION_SLOTS, MissionSlot } from '../../../app/decks/practice/tableReducer';
 import {
-  ATTRIBUTE_REGISTRY,
   AttributeTable,
   attributeModelOf,
   personnelAttributesOnTable,
 } from '../../../app/decks/practice/attributeModels';
-import { botPersonnelOf } from '../../../lib/dilemmaBot/simulator';
 import { cardTitleOf } from '../../../lib/cardTitle';
 
 // The attribute models of #1667: the 11 cards held by three or more shipped decks, through the hooks
@@ -305,27 +303,5 @@ describe('the registry of attribute models (#1667)', () => {
     const rows = data.filter((row) => cardTitleOf(row.originalName) === title);
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(attributeModelOf({ id: 'x', card: row, face: 'up' })?.title).toBe(title);
-  });
-});
-
-describe('the dilemma bot counts each attribute clause once (#1667)', () => {
-  const facts = { completedMissions: [], discardPile: [], coreEvents: 0, commanded: [], attributeTitles: [...ATTRIBUTE_REGISTRY.keys()] };
-  const registryPersonnel = data.filter((row) => row.type === 'personnel' && ATTRIBUTE_REGISTRY.has(cardTitleOf(row.originalName).toLowerCase()));
-
-  it('gives no registry title an attribute change from its parsed gains', () => {
-    expect(registryPersonnel.length).toBeGreaterThan(0);
-    for (const row of registryPersonnel) {
-      const bot = botPersonnelOf(row, undefined, facts);
-      expect(bot.attrs).toEqual([Number(row.integrity) || 0, Number(row.cunning) || 0, Number(row.strength) || 0]);
-      for (const gain of bot.partnerGains ?? []) expect(gain.attrs).toEqual([0, 0, 0]);
-    }
-  });
-
-  it("keeps Jadzia Dax's skill and drops her attributes only while the table reads them", () => {
-    const row = registryPersonnel.find((r) => r.originalName === 'Jadzia Dax Communications Staffer');
-    expect(botPersonnelOf(row, undefined, { ...facts, attributeTitles: undefined }).partnerGains?.[0].attrs).toEqual([1, 1, 1]);
-    const gain = botPersonnelOf(row, undefined, facts).partnerGains?.[0];
-    expect(gain?.attrs).toEqual([0, 0, 0]);
-    expect(gain?.skills.some((n) => n > 0)).toBe(true);
   });
 });

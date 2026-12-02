@@ -2,13 +2,10 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CardInstance, MISSION_SLOTS, MissionSlot } from '../../../app/decks/practice/tableReducer';
 import {
-  ATTRIBUTE_REGISTRY,
   AttributeTable,
   attributeModelOf,
   personnelAttributesOnTable,
 } from '../../../app/decks/practice/attributeModels';
-import { botPersonnelOf } from '../../../lib/dilemmaBot/simulator';
-import type { BotTableFacts } from '../../../lib/dilemmaBot/gains';
 import { cardTitleOf } from '../../../lib/cardTitle';
 
 // The attribute models of #1670: the 12 personnel held by exactly two shipped decks. The rows follow
@@ -267,23 +264,5 @@ describe('the registry of attribute models (#1670)', () => {
     const rows = data.filter((row) => cardTitleOf(row.originalName) === title);
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(attributeModelOf({ id: 'x', card: row, face: 'up' })?.title).toBe(title);
-  });
-});
-
-describe('the dilemma bot counts Motura and Nadia Myers once (#1670)', () => {
-  const facts: BotTableFacts = { completedMissions: ['s', 's'], discardPile: [], coreEvents: 0, commanded: [], attributeTitles: [...ATTRIBUTE_REGISTRY.keys()] };
-  const row = (name: string) => data.find((r) => r.originalName === name);
-
-  it.each(['Motura Eminent Sculptor', 'Nadia Myers'])('drops the parsed attributes of %s only while the table reads them', (name) => {
-    const printed = [Number(row(name).integrity), Number(row(name).cunning), Number(row(name).strength)];
-    const parsedFacts = { ...facts, completedMissions: name === 'Nadia Myers' ? ['s', 's'] : [] };
-    expect(botPersonnelOf(row(name), undefined, { ...parsedFacts, attributeTitles: undefined }).attrs).not.toEqual(printed);
-    expect(botPersonnelOf(row(name), undefined, parsedFacts).attrs).toEqual(printed);
-  });
-
-  it('keeps Nadia Myers\'s Navigation', () => {
-    const navigation = (f: BotTableFacts) => botPersonnelOf(row('Nadia Myers'), undefined, f).skills;
-    expect(navigation(facts)).toEqual(navigation({ ...facts, attributeTitles: undefined }));
-    expect(navigation(facts)).not.toEqual(navigation({ ...facts, completedMissions: [] }));
   });
 });
