@@ -11,7 +11,8 @@ import {
   partnerGroupOf,
 } from '../lib/dilemmaBot/simulator';
 import { ThreadedSearchResponse, useSearchWorker } from '../lib/dilemmaBot/useSearchWorker';
-import { LabMissionFacts, drawLabTitles, labPileAttemptOf } from '../lib/dilemmaBot/pile/labAttempt';
+import { LabMissionFacts, drawLabTitles, labPileAttemptOf, labRowOf } from '../lib/dilemmaBot/pile/labAttempt';
+import { lossSuspendedBy, type KeywordChange, type PersonnelGain, type SkillLoss } from '../lib/dilemmaBot/gains';
 import { DAMAGE_WEIGHTS, PileResult } from '../lib/dilemmaBot/pile/model';
 import { playPileStack } from '../lib/dilemmaBot/pile/play';
 import { REGISTRY } from '../lib/dilemmaBot/pile/registry';
@@ -40,8 +41,10 @@ export interface LabPersonnel {
   cunning: string;
   strength: string;
   skills: string;
-  /** The game text, only for a personnel with a gain or a skill loss the bot reads (`personnelGainsOf`, `personnelLossOf`). */
-  gametext?: string;
+  /** The gains of its definition, projected by the page (`personnelGainsOf`, #2111), only when it has one. */
+  gains?: PersonnelGain[];
+  /** The skill loss of its definition, projected by the page (`personnelLossOf`, #2111), only when it has one. */
+  loss?: SkillLoss;
   /** The printed traits a partner test reads, for every personnel, each only when not empty. */
   affiliation?: string;
   species?: string;
@@ -54,11 +57,11 @@ export interface LabDeck {
   personnel: string[];
   missions: string[];
   /**
-   * Whether the condition of Sphere 117 holds for the deck (#1363): a Sphere 117 in its draw deck and
-   * every mission of it, the headquarters too, a [DQ] mission. The lab then assumes the Mostly
-   * Assimilated skill loss (#1360) does not apply.
+   * The keyword changes in force for the deck (#1363, #2111), `keywordChangesInForce`: a card of its draw deck
+   * changes keywords, and the condition holds over its missions, the headquarters too. The lab then assumes a skill
+   * loss (#1360) that excludes a gained trait does not apply (`lossSuspendedBy`).
    */
-  sphere117?: boolean;
+  keywordChanges?: KeywordChange[];
 }
 
 interface Props {
@@ -112,7 +115,7 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
     [deck, missions],
   );
   const mission = deckMissions.find((m) => m.name === missionName);
-  const sphere117 = Boolean(deck?.sphere117);
+  const keywordChanges = deck?.keywordChanges;
   const branches = useMemo(() => (mission ? parseRequirementBranches(mission.requirements) : null), [mission]);
   const crewGroup = useMemo(
     () =>
@@ -120,9 +123,9 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
         crew
           .map((name) => byName.get(name))
           .filter((p): p is LabPersonnel => !!p)
-          .map((p) => botPersonnelOf(p, mission, undefined, sphere117)),
+          .map((p) => botPersonnelOf(labRowOf(p), mission, undefined, lossSuspendedBy(p.loss, keywordChanges ?? []))),
       ),
-    [crew, byName, mission, sphere117],
+    [crew, byName, mission, keywordChanges],
   );
   const crewPersonnel = crewGroup.personnel;
   const meets = branches ? meetsRequirements(branches, crewPersonnel.map(requirementProfileOf)) : false;
@@ -134,10 +137,10 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
         ? labPileAttemptOf(
             crew.map((name) => byName.get(name)).filter((p): p is LabPersonnel => !!p),
             mission,
-            { placedCopies: gameOnMission, choice, sphere117 },
+            { placedCopies: gameOnMission, choice, keywordChanges },
           )
         : null,
-    [crew, byName, mission, gameOnMission, choice, sphere117],
+    [crew, byName, mission, gameOnMission, choice, keywordChanges],
   );
   const stackCount = useMemo(() => (attempt ? countPileStacks(attempt, drawn, n) : 0), [attempt, drawn, n]);
 
@@ -205,7 +208,10 @@ export default function DilemmaLabClient({ missions, personnel, decks, dilemmaCa
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
       const group = pool.slice(0, size);
-      const profiles = partnerGroupOf(group.map((name) => botPersonnelOf(byName.get(name)!, target, undefined, sphere117))).personnel.map(requirementProfileOf);
+      const profiles = partnerGroupOf(group.map((name) => {
+        const p = byName.get(name)!;
+        return botPersonnelOf(labRowOf(p), target, undefined, lossSuspendedBy(p.loss, keywordChanges ?? []));
+      })).personnel.map(requirementProfileOf);
       if (meetsRequirements(targetBranches, profiles)) {
         setCrew(group);
         setMessage('');

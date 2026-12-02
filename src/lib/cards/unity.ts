@@ -15,7 +15,7 @@ import { forEachChosen } from '../costModels/titles/opponentCost';
 import { idsAtDestination } from '../costModels/titles/tableUse';
 import { keywordEventRule } from '../costModels/titles/missionRule';
 import { mayCostModel } from '../costModels/titles/mayCost';
-import { selfGain, borgSkillLoss } from './modifierAbilities';
+import { selfGain, borgSkillLoss, keywordChange } from './modifierAbilities';
 
 export const Unity: CardDefinition[] = [
   defineCard('Riese System Resolve Trade Dispute', [
@@ -138,6 +138,16 @@ export const Unity: CardDefinition[] = [
       'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
       true
     ),
+  ]),
+  // "Each {Drone} you own": the bot reads the personnel the player commands (#1363), and the condition holds with one
+  // mission at least, each a [DQ] mission, the headquarters too.
+  defineCard('Sphere 117 Renegade Borg Sphere', [
+    keywordChange('While each of your missions is a [DQ] mission, each {Drone} you own gains Dissident and loses Drone.', {
+      who: { keyword: 'drone' },
+      gain: ['dissident'],
+      lose: ['drone'],
+      eachMission: { quadrant: 'd' },
+    }),
   ]),
   defineCard('Tuvok Mostly Assimilated', [
     borgSkillLoss(

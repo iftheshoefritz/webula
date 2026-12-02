@@ -2,6 +2,7 @@ import { cardDefinitionOf } from '../cards';
 import type { Span } from '../cards/model';
 import { cardTitleOf } from '../cardTitle';
 import type { PersonnelQuantity } from '../modifiers/model';
+import type { TraitQuery } from '../tableView';
 import { BOT_SKILLS, SKILL_INDEX } from './requirements';
 
 // The skills and attributes a personnel gains from its own game text (#1349, #1350, parts 1 and 2 of
@@ -115,33 +116,10 @@ export interface BotTableFacts {
   coreEvents: number;
   /**
    * The traits of each personnel the player commands (#1360): every away team and every ship's crew,
-   * at every mission. The brig does not count. They are the printed traits, after Sphere 117 (#1363):
-   * while its condition holds, a Drone reads Dissident in place of Drone (`asSphere117Dissident`).
+   * at every mission. The brig does not count. They are the printed traits, after the keyword changes in force on the
+   * table (#1363, #2111): `keywordChangesOn` of `src/lib/modifiers`.
    */
   commanded: PartnerTraits[];
-}
-
-/** The name of Sphere 117, Renegade Borg Sphere (Unity, 25V051), as `originalName` (#1363). */
-export const SPHERE_117 = 'Sphere 117 Renegade Borg Sphere';
-
-/** Whether `card` is a copy of Sphere 117 (#1363). */
-export function isSphere117(card: { originalName?: string } | null | undefined): boolean {
-  return card?.originalName === SPHERE_117;
-}
-
-/**
- * Whether the condition of Sphere 117 holds (#1363), "while each of your missions is a [DQ] mission":
- * the player has a Sphere 117, and at least one mission, each of `quadrants` `d`.
- */
-export function sphere117Holds(hasSphere: boolean, quadrants: string[]): boolean {
-  return hasSphere && quadrants.length > 0 && quadrants.every((q) => q === 'd');
-}
-
-/** `traits` while Sphere 117 holds (#1363): "each {Drone} you own gains Dissident and loses Drone". */
-export function asSphere117Dissident(traits: PartnerTraits): PartnerTraits {
-  if (!traits.keywords.includes('drone')) return traits;
-  const keywords = traits.keywords.filter((k) => k !== 'drone');
-  return { ...traits, keywords: keywords.includes('dissident') ? keywords : [...keywords, 'dissident'] };
 }
 
 export interface PersonnelGain {
@@ -195,6 +173,49 @@ export interface SelfGain {
   nextAbility?: true;
 }
 
+/**
+ * A change of the keywords of the personnel the player commands (#1363, #2111), a change of a modifier row: "While
+ * each of your missions is a [DQ] mission, each {Drone} you own gains Dissident and loses Drone." Plain data, with no
+ * function, so the dilemma lab reads it with no table view, over a deck's list (`keywordChangesInForce`).
+ */
+export interface KeywordChange {
+  /** The printed traits a target must have: "{Drone}" is `{ keyword: 'drone' }`. */
+  who: TraitQuery;
+  /** The keywords it gains, lowercased. */
+  gain?: string[];
+  /** The keywords it loses, lowercased. */
+  lose?: string[];
+  /** The change holds while each of the player's missions, the headquarters too, passes it, and the player has one. */
+  eachMission?: MissionCondition;
+}
+
+/** Whether `change` holds over the player's `missions`, each row's fields (`attemptedMissionOf`). */
+export function keywordChangeHolds(change: KeywordChange, missions: readonly AttemptedMission[]): boolean {
+  const need = change.eachMission;
+  return !need || (missions.length > 0 && missions.every((m) => missionPasses(need, m)));
+}
+
+/** `keywords` after `changes`, each in turn: the lost keywords leave, then each gained one not there joins at the end. */
+export function withKeywordChanges(keywords: readonly string[], changes: readonly KeywordChange[]): string[] {
+  let out = keywords.slice();
+  for (const c of changes) {
+    out = out.filter((k) => !c.lose?.includes(k));
+    for (const k of c.gain ?? []) if (!out.includes(k)) out.push(k);
+  }
+  return out;
+}
+
+/**
+ * Whether the keyword changes in force for a deck suspend `loss` (#1363, #2111), the dilemma lab's rule: the lab has no
+ * table, so it assumes the loss holds, unless a change in force gains a trait that the loss's `commanded` test
+ * excludes. "Dissident" is the trait a "[Bor] non-Dissident" test excludes.
+ */
+export function lossSuspendedBy(loss: SkillLoss | null | undefined, changes: readonly KeywordChange[]): boolean {
+  if (!loss || loss.table.count !== 'commanded') return false;
+  const excluded = (loss.table.anyOf ?? []).flatMap((t) => t.notTraits ?? []);
+  return changes.some((c) => (c.gain ?? []).some((k) => excluded.includes(k)));
+}
+
 /** Whether a personnel with `traits` passes `test`. A partner test reads printed traits and base skills only. */
 export function passesPartnerTest(test: PartnerTest, traits: PartnerTraits): boolean {
   return (
@@ -228,6 +249,11 @@ export function gainHoldsAt(gain: PersonnelGain, mission?: AttemptedMission): bo
   const need = gain.mission;
   if (!need) return true;
   if (!mission) return false;
+  return missionPasses(need, mission);
+}
+
+/** Whether `mission` passes each field set of `need`. */
+function missionPasses(need: MissionCondition, mission: AttemptedMission): boolean {
   const points = Number(mission.points);
   return (
     (!need.missiontype || mission.missiontype === need.missiontype) &&

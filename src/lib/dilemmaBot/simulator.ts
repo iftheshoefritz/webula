@@ -3,6 +3,7 @@ import {
   BotTableFacts,
   PartnerTraits,
   PersonnelGain,
+  SkillLoss,
   gainHoldsAt,
   passesPartnerTest,
   personnelGainsOf,
@@ -140,8 +141,10 @@ export function partnerTraitsOf(card: TraitsRow, skills: number[] = baseSkillsOf
  * table of `facts` (#1352); with no facts, the dilemma lab's case, it always counts. While the condition
  * of a skill loss holds on the same terms (#1360), every skill is 0 in both profiles and the gains of
  * the loss's next ability do not count; `traits` keep the printed skills. With no facts the lab assumes
- * the loss holds, unless `lossSuspended`: the lab sets it for a deck where Sphere 117 holds (#1363), so
- * the loss does not apply while every other table condition still holds.
+ * the loss holds, unless `lossSuspended`: the lab sets it where a keyword change in force for the deck
+ * suspends the loss (`lossSuspendedBy`, #1363, #2111), so the loss does not apply while every other table
+ * condition still holds. A row that carries `gains` and `loss`, the lab's, already projected from the card's
+ * definition (#2111), is read as it is; any other row's are read from its definition.
  */
 export function botPersonnelOf(card: TraitsRow & {
   originalName?: string;
@@ -150,7 +153,8 @@ export function botPersonnelOf(card: TraitsRow & {
   cunning: string | number;
   strength: string | number;
   skills: string | number;
-  gametext?: string | number;
+  gains?: PersonnelGain[];
+  loss?: SkillLoss | null;
 }, mission?: AttemptedMission, facts?: BotTableFacts, lossSuspended = false): BotPersonnel {
   const skills = baseSkillsOf(card.skills);
   const attrs: [number, number, number] = [Number(card.integrity) || 0, Number(card.cunning) || 0, Number(card.strength) || 0];
@@ -158,10 +162,10 @@ export function botPersonnelOf(card: TraitsRow & {
   const facing = { skills: skills.slice(), attrs: [...attrs] as [number, number, number] };
   const requirement = { skills: skills.slice(), attrs: [...attrs] as [number, number, number] };
   const partnerGains: PersonnelGain[] = [];
-  const loss = personnelLossOf(card);
+  const loss = card.loss !== undefined ? card.loss : personnelLossOf(card);
   const lost = loss !== null && !lossSuspended && tableConditionHolds(loss.table, facts);
   if (lost) for (const profile of [facing, requirement]) profile.skills.fill(0);
-  for (const gain of personnelGainsOf(card)) {
+  for (const gain of card.gains ?? personnelGainsOf(card)) {
     if (lost && loss.nextAbility && gain.nextAbility) continue;
     if (!gainHoldsAt(gain, mission) || (gain.table && !tableConditionHolds(gain.table, facts))) continue;
     if (gain.partner) {

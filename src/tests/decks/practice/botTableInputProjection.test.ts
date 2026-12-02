@@ -8,7 +8,7 @@ import { personnelAttributesOnTable, shipAttributesOnTable } from '../../../app/
 import { shipRangeOnTable } from '../../../app/decks/practice/shipRange';
 import { namedAtMission } from '../../../app/decks/practice/selfReplicatingRoadblock';
 import { addedRequirements, requirementTextWith } from '../../../lib/requirementRules';
-import { BotTableFacts, asSphere117Dissident, isSphere117, sphere117Holds } from '../../../lib/dilemmaBot/gains';
+import { BotTableFacts, PartnerTraits } from '../../../lib/dilemmaBot/gains';
 import { partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
 import { pileAttemptOf, type PileTableInput } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { SKILL_INDEX } from '../../../lib/dilemmaBot/requirements';
@@ -33,6 +33,15 @@ function oldMissionRow(table: TableState, missionIndex: number): CardInstance['c
   if (!card) return card;
   const added = addedRequirements(table.missions.map((s) => s.mission?.card))[missionIndex];
   return added.length ? { ...card, skills: requirementTextWith(String(card.skills ?? ''), added) } : card;
+}
+
+// The Sphere 117 helpers of before #2111, frozen: its keyword change is now a row of its definition.
+const isSphere117 = (card: { originalName?: string } | null | undefined) => card?.originalName === 'Sphere 117 Renegade Borg Sphere';
+const sphere117Holds = (hasSphere: boolean, quadrants: string[]) => hasSphere && quadrants.length > 0 && quadrants.every((q) => q === 'd');
+function asSphere117Dissident(traits: PartnerTraits): PartnerTraits {
+  if (!traits.keywords.includes('drone')) return traits;
+  const keywords = traits.keywords.filter((k) => k !== 'drone');
+  return { ...traits, keywords: keywords.includes('dissident') ? keywords : [...keywords, 'dissident'] };
 }
 
 function oldBotTableFactsOf(table: TableState): BotTableFacts {
