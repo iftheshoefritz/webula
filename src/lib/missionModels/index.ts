@@ -8,8 +8,8 @@
 // The triggers and the hook that reads each one (`MISSION_TRIGGER_READERS`):
 // - `onComplete`: `completionEffects.ts`, the completion panel; one `batch`, one `missionCompleted` entry.
 // - `onAttemptStart`: `attemptMissions.ts`, the attempt popup's change and offers.
-// - `onDilemmaReveal`: a cost change (`dilemmaBot/pile/missionCost.ts`) or a prevent-and-overcome
-//   (`dilemmaPrevention.ts`) of a dilemma revealed here.
+// - `onDilemmaReveal`: a cost change (`dilemmaBot/pile/missionCost.ts`) of a dilemma revealed here. A
+//   prevent-and-overcome is a trigger row (#2140, `preventRevealed`), not a row here.
 // - `spend`: `missionSpendOffersOf` in `gameLog.ts`, an action that spends counters, one offer, one picker and one
 //   `missionSpend` entry for every row (#2098).
 // - `standingCost`: the cost models of the family `missionRule`, each the cost ability beside it in its card's
@@ -89,10 +89,7 @@ export interface RevealedDilemmaTest {
   kind?: string;
 }
 
-export type DilemmaReveal =
-  | { kind: 'cost'; change: number; dilemma: RevealedDilemmaTest }
-  // "The first dilemma your personnel face here each turn that has a cost of 1 or more and does not require a skill."
-  | { kind: 'prevent'; minCost: number; requiresNoSkill: true; limit: UseLimit };
+export type DilemmaReveal = { kind: 'cost'; change: number; dilemma: RevealedDilemmaTest };
 
 /**
  * An action that spends counters: its cost, its condition, its limit and its effect steps. `playedHereThisTurn`
@@ -155,7 +152,7 @@ export interface MissionModel {
 export const MISSION_TRIGGER_READERS: Record<MissionTrigger, string> = {
   onComplete: 'completionEffectOf',
   onAttemptStart: 'attemptMissionRules',
-  onDilemmaReveal: 'missionCostOf, preventionOf',
+  onDilemmaReveal: 'missionCostOf',
   spend: 'missionSpendOffersOf',
   standingCost: 'missionCostsOf',
   requirements: 'addedRequirements',

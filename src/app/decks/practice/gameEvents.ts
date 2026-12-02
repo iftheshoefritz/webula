@@ -8,10 +8,19 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { rowCardTitleOf } from '../../../lib/cardTitle';
 import type { CostTurnPlay } from '../../../lib/costModels/model';
 import { missionAt } from '../../../lib/tableView';
-import { STEP_OF_EVENT, type GameEvent, type GameEventCard, type GameEventOf, type GameEventSegment, type PlayedPlace } from '../../../lib/triggers/model';
+import { dilemmaRequiresSkill } from '../../../lib/dilemmaBot/pile/requiresSkill';
+import {
+  STEP_OF_EVENT,
+  type GameEvent,
+  type GameEventCard,
+  type GameEventOf,
+  type GameEventSegment,
+  type PlayedPlace,
+  type RevealedDilemmaFacts,
+} from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import { costRecordStopped, entrySegment, type LogEntry, type LogMove, type LogPlace } from './gameLog';
-import { pendingDilemmaActionOf } from './attempt';
+import { pendingDilemmaActionOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
 
@@ -161,6 +170,7 @@ function revealedEvent(table: TableState, entry: Extract<LogEntry, { kind: 'flip
 
 /** The `dilemmaRevealed` event of `top`, the revealed top card of the facing stack, with the kept `picks`, by name. */
 export function dilemmaRevealedEventOf(table: TableState, top: CardInstance, picks: string[][]): GameEventOf<'dilemmaRevealed'> {
+  const revealed = revealedDilemmasOf(table);
   return {
     kind: 'dilemmaRevealed',
     dilemma: { id: top.id, name: nameOf(top) },
@@ -168,7 +178,38 @@ export function dilemmaRevealedEventOf(table: TableState, top: CardInstance, pic
     picks,
     ...(top.card ? { cardTitle: rowCardTitleOf(top.card) } : {}),
     ...(table.attempt ? { missionIndex: table.attempt.missionIndex } : {}),
+    ...(revealed ? { revealed } : {}),
   };
+}
+
+// The dilemmas a bot attempt revealed (#2140), in order (`Attempt.botRevealed`), each with its printed cost and whether
+// it requires a skill, read once and only when a row asks: "a cost of 1 or more and does not require a skill" (Sigma
+// Iotia II). Undefined outside a bot attempt, so a game by hand never qualifies. A dilemma that cannot be read against
+// the attempt requires a skill, as it qualifies for nothing.
+function revealedDilemmasOf(table: TableState): RevealedDilemmaFacts[] | undefined {
+  const attempt = table.attempt;
+  if (!attempt || attempt.botSpend === undefined) return undefined;
+  let pileAttempt: ReturnType<typeof revealedPileAttemptOf> | null = null;
+  const pileAttemptOf = () => (pileAttempt ??= revealedPileAttemptOf(table));
+  return (attempt.botRevealed ?? []).flatMap((id) => {
+    const card = findInstanceAnywhere(table, id)?.instance.card;
+    if (!card) return [];
+    const n = Number(card.cost);
+    let requires: boolean | undefined;
+    return [
+      {
+        id,
+        cost: Number.isFinite(n) ? n : 0,
+        get requiresSkill() {
+          if (requires === undefined) {
+            const read = pileAttemptOf();
+            requires = !read || dilemmaRequiresSkill(card, read);
+          }
+          return requires;
+        },
+      },
+    ];
+  });
 }
 
 /**
@@ -196,7 +237,7 @@ export function facingDilemmaEventOf(table: TableState): GameEvent | null {
  * derived, never stored, and no log entry gives it, so no `stopped` or `killed` subscriber hears an action that has not
  * happened. Null once a prevent was used on that action: "If a card, action, or effect is prevented, no further
  * response actions to that card, action, or effect may be taken" (Rulebook v4, Glossary › actions › Response actions,
- * p. 15). `prevented`: the mission that prevents the whole dilemma (`preventionOf`), which leaves it no pending action.
+ * p. 15). `prevented`: the card that prevents the whole dilemma (`revealedPreventionOf`), which leaves it no pending action.
  */
 export function aboutToEventOf(table: TableState, prevented: string | null = null): GameEvent | null {
   const attempt = table.attempt;

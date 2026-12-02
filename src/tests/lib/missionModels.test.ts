@@ -1,6 +1,5 @@
 import { ATTEMPT_MISSION_TITLES } from '../../app/decks/practice/attemptMissions';
 import { COMPLETION_EFFECTS } from '../../app/decks/practice/completionEffects';
-import { SIGMA_IOTIA, SIGMA_IOTIA_TITLE } from '../../app/decks/practice/dilemmaPrevention';
 import { cardTitleOf } from '../../lib/cardTitle';
 import { COST_REGISTRY } from '../../lib/costModels/registry';
 import { MISSION_COST_TITLES, missionCostOf } from '../../lib/dilemmaBot/pile/missionCost';
@@ -43,10 +42,7 @@ describe('the mission registry', () => {
   it('is what each hook reads', () => {
     expect([...COMPLETION_EFFECTS.keys()].sort()).toEqual(titlesWith('onComplete').sort());
     expect([...ATTEMPT_MISSION_TITLES].sort()).toEqual(titlesWith('onAttemptStart').map((t) => t.toLowerCase()).sort());
-    expect([...MISSION_COST_TITLES, SIGMA_IOTIA_TITLE.toLowerCase()].sort()).toEqual(
-      titlesWith('onDilemmaReveal').map((t) => t.toLowerCase()).sort()
-    );
-    expect(SIGMA_IOTIA).toBe('Sigma Iotia II');
+    expect([...MISSION_COST_TITLES].sort()).toEqual(titlesWith('onDilemmaReveal').map((t) => t.toLowerCase()).sort());
     expect(['Earth Lush and Beautiful Home', 'Nimbus III Staff Backwater Embassy'].sort()).toEqual(titlesWith('spend').sort());
   });
 

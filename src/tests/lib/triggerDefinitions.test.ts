@@ -282,10 +282,12 @@ const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c]))
 const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer'];
 // The rows of cards whose `module` path became a row since the move: Self-Replicating Roadblock's return (#2114).
 const MODULE_ROWS_SINCE = ['Self-Replicating Roadblock'];
+// The rows of mission abilities that became trigger rows since the move: Sigma Iotia II's prevent (#2140).
+const MISSION_ROWS_SINCE = ['Sigma Iotia II Assess Contamination'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => !ADDED_SINCE.includes(r.title) && !MODULE_ROWS_SINCE.includes(r.title)), {
+    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE].includes(r.title)), {
       args: ARGS,
       orderFree:
         'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',
@@ -343,8 +345,8 @@ describe('the order of the trigger chips (#1999)', () => {
     ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome']],
     ['turnStarted', ['Quintessence', 'Six of Ten Invalidation Drone']],
     ['killed', ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer']],
-    // The mandatory row first (`RESPONSE_STAGES`); it is no chip (`onRevealedCard`).
-    ['dilemmaRevealed', [...MODULE_ROWS_SINCE, SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
+    // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
+    ['dilemmaRevealed', [...MISSION_ROWS_SINCE, ...MODULE_ROWS_SINCE, SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
     ['dilemmasDrawn', ['Unexpected Difficulties']],
     ['turnEnding', [STORIL, WORF, IKATIKA]],
     ['aboutTo', ADDED_SINCE],

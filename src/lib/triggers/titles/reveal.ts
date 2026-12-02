@@ -47,3 +47,16 @@ export const isTheNamedCard = (event: GameEventOf<'dilemmaRevealed'>, { source }
  */
 export const namedHere = (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext): boolean =>
   event.missionIndex !== undefined && context.sourceSlot?.index === event.missionIndex && isTheNamedCard(event, context);
+
+/**
+ * "The first dilemma your personnel face here … that has a cost of 1 or more and does not require a skill" (#2140, Sigma
+ * Iotia II): the source stands at the slot of the attempted mission, and the revealed dilemma is the first of the
+ * attempt's revealed dilemmas (`revealed`, a bot attempt's only) whose printed cost is `minCost` or more and that
+ * requires no skill. Its "each turn" is the row's limit.
+ */
+export const firstRevealedHere =
+  (minCost: number) =>
+  (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext): boolean =>
+    event.missionIndex !== undefined &&
+    context.sourceSlot?.index === event.missionIndex &&
+    event.revealed?.find((d) => d.cost >= minCost && !d.requiresSkill)?.id === event.dilemma.id;

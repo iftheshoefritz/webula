@@ -2,10 +2,20 @@
 // stored: no `TableState` field holds an offer, and a save needs no migration. `TriggerOffers` shows them (#1904).
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { cardTitleOf } from '../../../lib/cardTitle';
+import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import { discardableFromHand } from '../../../lib/effectSteps';
 import { missions, type TableView, type ViewCard } from '../../../lib/tableView';
-import { eventMissionIndex, eventSubjects, onRevealedCard, responseOfRow, returnsRevealedDilemma, triggerRowsAt, triggerRowsAtStep, triggerRowsOf } from '../../../lib/triggers';
+import {
+  eventMissionIndex,
+  eventSubjects,
+  onRevealedCard,
+  responseOfRow,
+  returnsRevealedDilemma,
+  STEP_OF_EVENT,
+  triggerRowsAt,
+  triggerRowsAtStep,
+  triggerRowsOf,
+} from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import { preventionOf } from './dilemmaPrevention';
 import { aboutToEventOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
@@ -161,6 +171,8 @@ function eventOffers(
       if (records.some((r) => r && sameTarget(r, target))) continue;
       const key = { kind: 'trigger' as const, id: source, index: rowIndex };
       if (!abilityUsable(log, table.turn, key, row.limit, faced)) continue;
+      // A save from before #2140 counts a use of a whole dilemma's prevent by its `dilemmaResolved` entry alone.
+      if (instance?.card && preventsRevealedDilemma(row) && !abilityUsable(log, table.turn, legacyPreventKey(instance), row.limit)) continue;
       if (faced !== undefined && !abilityUsable(log, table.turn, key, ONCE_PER_DILEMMA, faced)) continue;
       const sourceCard: ViewCard | null = instance ? viewCardOf(instance) : null;
       const context: TriggerContext = { view: viewOf(), source: sourceCard, ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}) };
@@ -286,7 +298,7 @@ export function aboutToTriggersOf(state: { table: TableState; log: LogEntry[] })
   if (!triggerRowsAtStep('dilemma.action', 'aboutTo').length) return [];
   const { table } = state;
   const log = effectiveLog(state.log);
-  const event = aboutToEventOf(table, preventionOf(table, log));
+  const event = aboutToEventOf(table, revealedPreventionOf(state)?.by ?? null);
   if (!event || event.kind !== 'aboutTo') return [];
   const progress = log.findLastIndex((e) => e.kind === 'dilemmaResolved' && !!e.progress && e.dilemmaId === event.dilemma.id);
   const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');
@@ -345,4 +357,76 @@ export function revealedDilemmaReturnOf(table: TableState): { row: TriggerRow; s
     }
   }
   return null;
+}
+
+/**
+ * Whether a row prevents a whole revealed dilemma (#2140, `preventRevealed`): a "prevent" response to a
+ * `dilemmaRevealed` event. The "about to" prevents (#2082) wait for an `aboutTo` event instead.
+ */
+export const preventsRevealedDilemma = (row: TriggerRow): boolean => row.event.kind === 'dilemmaRevealed' && responseOfRow(row).kind === 'prevent';
+
+/** The name the preview and the log give the source of a whole dilemma's prevention (#2140): its printed card title. */
+export const preventerOf = (instance: CardInstance | null, row: TriggerRow): string => (instance?.card ? rowPrintedCardTitleOf(instance.card) : row.title);
+
+// The ability key of a whole dilemma's prevent in a save from before #2140, whose `dilemmaResolved` entry with
+// `prevented` and the mission's name in `went` was the use.
+const legacyPreventKey = (instance: CardInstance) => ({
+  kind: 'prevent' as const,
+  mission: instance.card ? cardDisplayName(instance.card) : '',
+  prevented: instance.card ? rowPrintedCardTitleOf(instance.card) : '',
+});
+
+/** The prevention of the revealed dilemma: the name of its source, and the standing mandatory offer it comes from. */
+export interface RevealedPrevention {
+  by: string;
+  /** The mandatory offer the Resolve takes, or null when a use already recorded the prevention, or Tristan Adams. */
+  offer: TriggerOffer | null;
+}
+
+/**
+ * What prevents and overcomes the revealed top card of a bot attempt's stack (#2140), or null, from, in order: the use
+ * of a whole-dilemma prevent offer (`RevealSnapshot.preventedBy`); a mandatory one that stands, at the flip that
+ * revealed it, neither used nor skipped, its limit not reached, which the bot's Resolve counts as taken (the owner's
+ * decision on #2101); and Tristan Adams (`preventionOf`). An optional ("may") offer prevents only once used. Null
+ * outside a bot game's `'face'`, with no face-up top card, or once the snapshot is resolved. The botResolve functions
+ * of `attempt.ts`, `aboutToEventOf` and the page take its `by` as their `prevented`, and nothing else names it.
+ *
+ * It reads only the `dilemmaRevealed` offers of the flip, never `pendingTriggersOf`, which calls it through
+ * `aboutToTriggersOf`.
+ */
+export function revealedPreventionOf(state: { table: TableState; log: LogEntry[] }): RevealedPrevention | null {
+  const { table } = state;
+  const { attempt } = table;
+  const top = table.dilemmaStack[0];
+  if (!attempt || attempt.botSpend === undefined || attempt.phase !== 'face' || !top || top.face !== 'up') return null;
+  const snapshot = attempt.revealSnapshot;
+  if (!snapshot || snapshot.dilemmaId !== top.id || snapshot.resolved) return null;
+  if (typeof snapshot.preventedBy === 'string') return { by: snapshot.preventedBy, offer: null };
+  const log = effectiveLog(state.log);
+  const offer = standingRevealedPreventOf(table, log, top);
+  if (offer) return { by: preventerOf(offer.source, offer.row), offer };
+  const tristan = preventionOf(table, log);
+  return tristan ? { by: tristan, offer: null } : null;
+}
+
+/** The name of what prevents and overcomes the revealed dilemma (`revealedPreventionOf`), or null. */
+export const dilemmaPreventionOf = (state: { table: TableState; log: LogEntry[] }): string | null => revealedPreventionOf(state)?.by ?? null;
+
+// The first mandatory whole-dilemma prevent offer of the reveal of `top` that stands: at the last flip of the log, when
+// it revealed `top`, with the records after it; with no flip in the log (a table dealt with none), at the end of it.
+function standingRevealedPreventOf(table: TableState, log: LogEntry[], top: CardInstance): TriggerOffer | null {
+  const flip = log.findLastIndex((e) => e.kind === 'flip');
+  let at = log.length;
+  let k = 0;
+  let event: GameEvent = { ...dilemmaRevealedEventOf(table, top, []), step: STEP_OF_EVENT.dilemmaRevealed };
+  if (flip >= 0) {
+    const events = gameEventsOf(log[flip], table, log[flip - 1]);
+    k = events.findIndex((e) => e.kind === 'dilemmaRevealed' && e.dilemma.id === top.id);
+    if (k < 0) return null;
+    at = flip;
+    event = events[k];
+  }
+  let view: TableView | null = null;
+  const offers = eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
+  return offers.find((o) => preventsRevealedDilemma(o.row) && responseOfRow(o.row).mandatory) ?? null;
 }

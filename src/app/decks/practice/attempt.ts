@@ -221,7 +221,7 @@ function botResolveWithActionsOf(
 ): { resolve: BotResolve; actions?: PileAction[]; branchPicks?: string[][] } {
   const play = snapshot && revealedPlayOf(table, snapshot);
   if (!snapshot || !play || play.top.id !== snapshot.dilemmaId) return { resolve: { resolvable: false, reason: 'the snapshot is not for the revealed dilemma' } };
-  // A dilemma prevented and overcome (#1761, `preventionOf`): no effect, whatever its model, and it goes
+  // A dilemma prevented and overcome (#1761, `revealedPreventionOf` in `triggers.ts`): no effect, whatever its model, and it goes
   // beneath the mission.
   if (prevented) {
     const move = resolveMoveOf(table, 'under');

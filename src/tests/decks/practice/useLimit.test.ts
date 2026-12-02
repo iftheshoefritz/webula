@@ -205,12 +205,13 @@ describe('the use limits of the registries (#1834)', () => {
     }
   });
 
-  it('gives every mission spend and reveal the limit its sentence states', () => {
-    // A standing cost's "the first … each turn" changes a cost, the cost models' concern, and offers no ability.
+  it('gives every mission spend the limit its sentence states', () => {
+    // A standing cost's "the first … each turn" changes a cost, the cost models' concern, and offers no ability. Sigma
+    // Iotia II's prevent is a trigger row since #2140, which the rows' check above covers.
     for (const model of MISSION_MODELS) {
       for (const ability of model.abilities) {
-        if (ability.trigger !== 'spend' && ability.trigger !== 'onDilemmaReveal') continue;
-        const limit = ability.trigger === 'spend' ? ability.spend.limit : ability.reveal.kind === 'prevent' ? ability.reveal.limit : undefined;
+        if (ability.trigger !== 'spend') continue;
+        const limit = ability.spend.limit;
         expect([model.title, ability.trigger, limit ?? null]).toEqual([model.title, ability.trigger, clauseUseLimit(ability.text)]);
       }
     }
