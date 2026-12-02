@@ -27,10 +27,24 @@ if (process.env.MODIFIER_ROW_SHAPES === 'record') {
   writeFileSync(join(process.cwd(), 'src/tests/fixtures/modifierRowShapes.json'), text);
 }
 
+// The nine titles whose attribute row of a function became a gain row of plain data (#2110), which the table reads
+// with the same numbers (`attributeModels*.test.ts`, the equivalence of `modifiers.test.ts`).
+const NOW_GAIN_ROWS = [
+  'Akorem Laan Revered Poet',
+  'Bruce Maddox Chair of Robotics',
+  'Jadzia Dax Communications Staffer',
+  'Jadzia Dax Sworn Ally',
+  'Motura Eminent Sculptor',
+  'Nadia Myers',
+  'Quark Little Green Man',
+  "S'rrel",
+  'Stefan DeSeve Disillusioned Expatriate',
+];
+
 describe('the modifier rows after their move into the card definitions (#2000)', () => {
   it('hold the rows of before, each with the outputs it gave', () => {
     const now = rowShapesOf(TABLE_ROWS, shapeContexts(recorded.titles));
-    expectSameRegistry(recorded.rows, now, { orderFree: ORDER_FREE });
+    expectSameRegistry(recorded.rows.filter((r) => !NOW_GAIN_ROWS.includes(r.title)), now, { orderFree: ORDER_FREE });
   });
 
   it('leaves no row in `modifiers/titles/`', () => {

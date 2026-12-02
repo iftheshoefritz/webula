@@ -1,13 +1,13 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { destroyEvent, draw } from '../effectSteps';
-import { attributes, hasTrait, others, rowAt, when } from '../modifiers/builders';
+import { attributes, rowAt } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/words';
 import { distinctTitleCount } from '../tableView';
 import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
@@ -21,14 +21,6 @@ const BRUNT_ORDER = "If an opponent commands more events in his or her core than
 
 export const SW: CardDefinition[] = [
   defineCard('Bruce Maddox Chair of Robotics', [
-    // The skills are not modelled here.
-    modifier(
-      'While this personnel is present with an Android, he is attributes +1 and gains Exobiology and Science.',
-      WHILE,
-      rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasTrait(p, 'android')) > 0, 1)))
-    ),
-    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
-    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
     selfGain(
       'While this personnel is present with an Android, he is attributes +1 and gains Exobiology and Science.',
       { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Exobiology', 'Science'], partner: { anyOf: [{ traits: ['android'] }], count: 1 } }

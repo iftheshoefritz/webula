@@ -10,8 +10,6 @@ import {
 } from '../../../app/decks/practice/attributeModels';
 import { RANGE_SPAN_REGISTRY, rangeSpanModelOf } from '../../../app/decks/practice/rangeModels';
 import { shipRangeOnTable } from '../../../app/decks/practice/shipRange';
-import { botPersonnelOf } from '../../../lib/dilemmaBot/simulator';
-import type { BotTableFacts } from '../../../lib/dilemmaBot/gains';
 import { cardTitleOf } from '../../../lib/cardTitle';
 
 // The attribute models of #1683: 9 cards held by one shipped deck, that need a hook or a reading of
@@ -293,18 +291,5 @@ describe('the registries of attribute models (#1683)', () => {
   it('keys each title once in each registry', () => {
     expect(ATTRIBUTE_REGISTRY.size).toBe(new Set([...ATTRIBUTE_REGISTRY.values()].map((m) => m.title)).size);
     expect(RANGE_SPAN_REGISTRY.size).toBe(new Set([...RANGE_SPAN_REGISTRY.values()].map((m) => m.title)).size);
-  });
-});
-
-describe('the dilemma bot counts the attribute clauses of #1683 once', () => {
-  const facts: BotTableFacts = { completedMissions: [], discardPile: [], coreEvents: 0, commanded: [], attributeTitles: [...ATTRIBUTE_REGISTRY.keys()] };
-  const PERSONNEL = TITLES.filter((title) => data.some((r) => cardTitleOf(r.originalName) === title && r.type === 'personnel'));
-
-  it.each(PERSONNEL)('gives %s no attribute change from its parsed gains', (title) => {
-    for (const row of data.filter((r) => cardTitleOf(r.originalName) === title)) {
-      const bot = botPersonnelOf(row, undefined, facts);
-      expect(bot.attrs).toEqual([Number(row.integrity) || 0, Number(row.cunning) || 0, Number(row.strength) || 0]);
-      for (const gain of bot.partnerGains ?? []) expect(gain.attrs).toEqual([0, 0, 0]);
-    }
   });
 });

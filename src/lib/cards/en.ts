@@ -1,6 +1,6 @@
 // The card definitions of En, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, rowAt, when } from '../modifiers/builders';
+import { rowAt } from '../modifiers/builders';
 import { hasAffiliation } from '../modifiers/words';
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -20,13 +20,6 @@ import { SKILL_INDEX } from '../dilemmaBot/requirements';
 
 export const En: CardDefinition[] = [
   defineCard('Akorem Laan Revered Poet', [
-    modifier(
-      'While two [Baj] personnel are in your discard pile, this personnel is attributes +2.',
-      WHILE,
-      rowAt('self', 'self', attributes(when(({ view }) => view.discard.filter((c) => c.type === 'personnel' && hasAffiliation(c, 'bajoran')).length >= 2, 2)))
-    ),
-    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
-    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
     selfGain(
       'While two [Baj] personnel are in your discard pile, this personnel is attributes +2.',
       { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, table: { count: 'discardPile', anyOf: [{ affiliation: 'bajoran', personnel: true }], min: 2 } }

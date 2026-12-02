@@ -2,13 +2,10 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CardInstance, MISSION_SLOTS, MissionSlot } from '../../../app/decks/practice/tableReducer';
 import {
-  ATTRIBUTE_REGISTRY,
   AttributeTable,
   attributeModelOf,
   personnelAttributesOnTable,
 } from '../../../app/decks/practice/attributeModels';
-import { botPersonnelOf } from '../../../lib/dilemmaBot/simulator';
-import type { BotTableFacts } from '../../../lib/dilemmaBot/gains';
 import { cardTitleOf } from '../../../lib/cardTitle';
 
 // The attribute models of #1682: 12 personnel held by one shipped deck, with a count or a table condition.
@@ -333,17 +330,5 @@ describe('the registry of attribute models (#1682)', () => {
     const rows = data.filter((row) => cardTitleOf(row.originalName) === title);
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(attributeModelOf({ id: 'x', card: row, face: 'up' })?.title).toBe(title);
-  });
-});
-
-describe('the dilemma bot counts the attribute clauses of #1682 once', () => {
-  const facts: BotTableFacts = { completedMissions: [], discardPile: [], coreEvents: 0, commanded: [], attributeTitles: [...ATTRIBUTE_REGISTRY.keys()] };
-
-  it.each(TITLES)('gives %s no attribute change from its parsed gains', (title) => {
-    for (const row of data.filter((r) => cardTitleOf(r.originalName) === title)) {
-      const bot = botPersonnelOf(row, undefined, facts);
-      expect(bot.attrs).toEqual([Number(row.integrity) || 0, Number(row.cunning) || 0, Number(row.strength) || 0]);
-      for (const gain of bot.partnerGains ?? []) expect(gain.attrs).toEqual([0, 0, 0]);
-    }
   });
 });

@@ -19,14 +19,7 @@ import { printedHeadquartersRule } from './placeAbilities';
 
 export const TV: CardDefinition[] = [
   defineCard('Jadzia Dax Communications Staffer', [
-    // A stopped [Pa] personnel counts. The skill is not modelled here.
-    modifier(
-      'While this personnel is present with three [Pa] personnel, she is attributes +1 and gains Anthropology.',
-      WHILE,
-      rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasIcon(p, 'pa')) >= 3, 1)))
-    ),
-    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
-    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
+    // A stopped [Pa] personnel counts, as a partner of every gain the table counts (`selfGainsOn`).
     selfGain(
       'While this personnel is present with three [Pa] personnel, she is attributes +1 and gains Anthropology.',
       { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Anthropology'], partner: { anyOf: [{ icons: ['[pa]'] }], count: 3 } }

@@ -19,22 +19,23 @@ import {
   tableReducer,
 } from './tableReducer';
 import { cardDisplayName } from '../../../lib/cardCount';
-import { BotTableFacts, asSphere117Dissident, isSphere117, sphere117Holds } from '../../../lib/dilemmaBot/gains';
-import { Rand, partnerTraitsOf } from '../../../lib/dilemmaBot/simulator';
+import type { BotTableFacts } from '../../../lib/dilemmaBot/gains';
+import { botTableFactsOfView, commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
+import { Rand } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
 import { PileAction, PileDestination, PileResolveWhere, PileSteps, modifiersText, pileActionsText, pileResolveOf, pileRevealPicksOf, playModifiersOf, reconcile, stepsOf } from '../../../lib/dilemmaBot/pile/resolve';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import { missionCostOf } from '../../../lib/dilemmaBot/pile/missionCost';
-import { ATTRIBUTE_REGISTRY, personnelAttributesOnTable, shipAttributesOnTable } from './attributeModels';
+import { shipAttributesOnTable } from './attributeModels';
 import { shipRangeOnTable } from './shipRange';
 import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
 import { addedRequirements, replacedRequirementsOf, requirementTextWith } from '../../../lib/requirementRules';
 import { ROADBLOCK_TITLE, roadblockReturnOf } from './selfReplicatingRoadblock';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
-import { skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
+import { PERSONNEL_QUANTITIES, attributeOf, skillsGainedOf, timedSkillsOf, type OwnGains } from '../../../lib/modifiers';
 import type { TableView, ViewMission, ViewTableCard } from '../../../lib/tableView';
 
 // The panel the Attempt button would sit in: a mission's away team, or a ship's crew.
@@ -508,19 +509,25 @@ export function revealPicksOf(table: TableState, rand: Rand): string[][] | undef
   return pileRevealPicksOf(play.top.card, play.attempt, { personnelIds: play.personnelIds, revealed: play.revealed, rest: play.rest, rand });
 }
 
+const NO_OWN_GAINS: OwnGains = { gains: false };
+
 // A personnel's row with its Integrity, Cunning and Strength on the table (#1665), the attribute
 // models of #1664 added to the printed values, when `cardText` is on; the row as it is otherwise, and
 // for any card that is not a personnel. The attribute models read the `TableState` and its instance.
 // The skills the cards on the table give it (#1836), `skillsGainedOf`, and the skills an ability made it gain for a
 // time (#1958), `timedSkillsOf`, follow its printed skills, so the bot counts a skill it gains as one more level. They
 // are not listed skills: `listedSkills` keeps the printed ones, for the pile's first skill.
+// The personnel's own gains, its `selfGain` rows, stay out of the row (#2110): the bot counts each of them itself, from
+// the rows (`personnelGainsOf`), once, and settles the partner gains again before each dilemma (#1357).
 function personnelRowOnTable(table: TableState, card: CardInstance | undefined, row: CardInstance['card'], cardText: boolean): CardInstance['card'] {
   if (!cardText || !card || row?.type !== 'personnel') return row;
   const { view } = tableReadOf(table);
-  const gained = [...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)];
+  const target = modifierCardOf(card);
+  const gained = [...skillsGainedOf(view, target, NO_OWN_GAINS), ...timedSkillsOf(view, card.id)];
   const printed = String(row.skills ?? '').trim();
   const skills = gained.length ? { skills: [printed, ...gained].filter(Boolean).join(' '), listedSkills: printed } : {};
-  return { ...row, ...personnelAttributesOnTable(table, card, true), ...skills };
+  const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, attributeOf(view, target, q, NO_OWN_GAINS)]));
+  return { ...row, ...attributes, ...skills };
 }
 
 // A ship's row with its Range, Weapons and Shields on the table (#1665) when `cardText` is on.
@@ -555,10 +562,6 @@ function attemptingViewCards(mission: ViewMission | undefined, shipId?: string):
   if (shipId === undefined) return mission.type === 'p' ? mission.awayTeam : [];
   return mission.type === 's' ? mission.ships.find((s) => s.id === shipId)?.crew ?? [] : [];
 }
-
-// The cards of every away team and crew of the view, slot by slot, the away team first, then each ship's crew.
-const commandedViewCards = (view: TableView): ViewTableCard[] =>
-  view.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((ship) => ship.crew)]);
 
 // The titles the Self-Replicating Roadblocks on the mission card named (#1789), each once.
 const namedAt = (mission: ViewMission | undefined): string[] =>
@@ -599,7 +602,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
     discard: view.discard.map((c) => c.row),
     turn: view.turn,
     score: view.score,
-    facts: botTableFactsOfView(view, cardText),
+    facts: botTableFactsOfView(view),
     core: view.core.map((c) => c.row),
     commanded: commandedViewCards(view).map((c) => c.row),
     shipsAtMission: (mission?.ships ?? []).map((s) => ({ staffed: s.crew.some((c) => c.type === 'personnel') })),
@@ -615,34 +618,10 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   };
 }
 
-// What the dilemma bot's table conditions read of the table as a bot attempt starts (#1352): the type
-// of each completed mission, the traits and the type of each discard pile card, and the number of
-// events in the core, and the traits of each personnel the player commands: every away team and
-// every ship's crew, at every mission, never the brig (#1360). A card with no row counts nowhere.
-// While the condition of Sphere 117 holds (#1363), a Sphere 117 on any ship row and every mission of
-// the table a [DQ] mission, a commanded Drone reads Dissident in place of Drone. An empty slot holds
-// no mission and does not count.
-// With `cardText` on (#1667), `attributeTitles` names the titles of the attribute registry, whose
-// attributes the rows of `pileTableInputOf` already carry, so the bot drops their parsed attributes.
+// What the dilemma bot's table conditions read of the table as a bot attempt starts (#1352): `botTableFactsOfView`.
 // A projection of the table view (#1879).
-export function botTableFactsOf(table: TableState, cardText = false): BotTableFacts {
-  return botTableFactsOfView(tableViewOf(table), cardText);
-}
-
-function botTableFactsOfView(view: TableView, cardText: boolean): BotTableFacts {
-  const sphere = sphere117Holds(
-    view.missions.some((m) => m.ships.some((ship) => isSphere117(ship.row))),
-    view.missions.flatMap((m) => (m.card?.row ? [String(m.card.row.quadrant ?? '')] : [])),
-  );
-  return {
-    completedMissions: view.missions.flatMap((m) => (m.completed && m.card?.row ? [String(m.card.row.missiontype)] : [])),
-    discardPile: view.discard.flatMap((c) => (c.row ? [{ ...partnerTraitsOf(c.row), type: String(c.row.type) }] : [])),
-    coreEvents: view.core.filter((c) => c.row?.type === 'event').length,
-    commanded: commandedViewCards(view)
-      .flatMap((c) => (c.row?.type === 'personnel' ? [partnerTraitsOf(c.row)] : []))
-      .map((traits) => (sphere ? asSphere117Dissident(traits) : traits)),
-    ...(cardText ? { attributeTitles: [...ATTRIBUTE_REGISTRY.keys()] } : {}),
-  };
+export function botTableFactsOf(table: TableState): BotTableFacts {
+  return botTableFactsOfView(tableViewOf(table));
 }
 
 // A destination of the attempt row's Move to… list (#1341): the `move` a tap dispatches for each
