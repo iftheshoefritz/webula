@@ -2,7 +2,8 @@ import searchQueryParser from 'search-query-parser';
 import { textColumns, textAbbreviations, numericColumns, numericAbbreviations } from './constants';
 import { AFFILIATION_ABBREVIATIONS } from './missionRequirements';
 import { getReportsToOptions, reportsToMatches } from './reportsToOptions';
-import { deckPlayabilityMatches } from './deckPlayability';
+import { deckPlaceTableOf, playableOnDeck } from './playPlaces/deck';
+import type { PlaceTable } from './playPlaces';
 import { isPlaytestCard } from './cardImageUrl';
 
 const QUOTE_CHARS_REGEX = /[""«»\u2018\u2019\u201C\u201D]/g;
@@ -25,15 +26,15 @@ function isAnyAffiliationMatch(row: CardRow): boolean {
 }
 
 // `playable:currentDeck` matches whichever HQ/no-HQ scenario(s) the deck
-// currently qualifies for (see reportsToOptions.ts), OR-ed with per-card
-// predicates for gametext that grants playability aboard an icon-bearing
-// ship elsewhere in the deck (see deckPlayability.ts). Without deckRows
-// (e.g. on the home page, which never passes deckRows), both are always
-// empty, so `playable:currentDeck` matches nothing there.
-function playableMatches(row: CardRow, match: string, currentDeckReportsToValues: string[], deckRows: CardRow[]): boolean {
+// currently qualifies for (see reportsToOptions.ts), OR-ed with the play-place
+// model on a table built from the deck (see playPlaces/deck.ts): a card whose
+// own text, or a ship's or mission's text in the deck, gives it a place there.
+// Without deckRows (e.g. on the home page, which never passes deckRows), both
+// are empty, so `playable:currentDeck` matches nothing there.
+function playableMatches(row: CardRow, match: string, currentDeckReportsToValues: string[], deckTable: PlaceTable | null): boolean {
   if (match !== 'currentdeck') return false;
   return currentDeckReportsToValues.some((value) => reportsToMatches(row, value)) ||
-    deckPlayabilityMatches(row, deckRows);
+    (!!deckTable && playableOnDeck(row, deckTable));
 }
 
 function getReportsToSortRank(card: CardRow): number {
@@ -77,6 +78,7 @@ const colInQuery = (col: string, parsedQuery: ParsedQuery): string => {
 export function filterCards(data: CardRow[], columns: string[], searchQuery: string, deckRows?: CardRow[]): CardRow[] {
   let filtered: CardRow[];
   const currentDeckReportsToValues = deckRows ? getReportsToOptions(deckRows).map((option) => option.value) : [];
+  const deckTable = deckRows ? deckPlaceTableOf(deckRows) : null;
 
   const parsedQuery: ParsedQuery = searchQueryParser.parse((searchQuery.toLowerCase() || '').replace(QUOTE_CHARS_REGEX, '"'), {
     keywords: textColumns.concat(Object.values(textAbbreviations)),
@@ -117,7 +119,7 @@ export function filterCards(data: CardRow[], columns: string[], searchQuery: str
                 return !reportsToMatches(row, match);
               }
               if (column === 'playable') {
-                return !playableMatches(row, match, currentDeckReportsToValues, deckRows || []);
+                return !playableMatches(row, match, currentDeckReportsToValues, deckTable);
               }
               if (column === 'skills') {
                 return !skillTokens(row[column]).includes(match);
@@ -154,7 +156,7 @@ export function filterCards(data: CardRow[], columns: string[], searchQuery: str
                 return reportsToMatches(row, match);
               }
               if (column === 'playable') {
-                return playableMatches(row, match, currentDeckReportsToValues, deckRows || []);
+                return playableMatches(row, match, currentDeckReportsToValues, deckTable);
               }
               if (column === 'skills') {
                 return skillTokens(row[column]).includes(match);

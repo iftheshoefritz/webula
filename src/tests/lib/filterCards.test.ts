@@ -218,14 +218,20 @@ describe('filterCards playable:currentDeck (reportsto superset)', () => {
 });
 
 describe('filterCards playable:currentDeck (icon-gated "aboard your ship" predicates)', () => {
-  const spock = makeCard('spock experienced officer', 'personnel', { affiliation: 'federation' });
+  const spock = makeCard('spock experienced officer', 'personnel', {
+    affiliation: 'federation',
+    icons: '[cmd][tos][pa]',
+    cost: '4',
+    gametext: 'you may play this personnel aboard your [tos] ship that has a [tos] personnel who has a cost of 4 or more aboard.',
+  });
   const worf = makeCard('worf', 'personnel', { affiliation: 'klingon' });
   const tosShip = makeCard('tos ship', 'ship', { icons: '[tos]' });
+  const tosPersonnel = makeCard('tos personnel', 'personnel', { affiliation: 'federation', icons: '[tos]', cost: '4' });
 
   const ICON_CARDS = [spock, worf];
 
-  it('includes an icon-gated personnel when a qualifying ship is in the deck', () => {
-    const result = filterCards(ICON_CARDS, COLUMNS, 'playable:currentDeck', [tosShip]);
+  it('includes an icon-gated personnel when a qualifying ship and crew are in the deck', () => {
+    const result = filterCards(ICON_CARDS, COLUMNS, 'playable:currentDeck', [tosShip, tosPersonnel]);
     expect(result.map(c => c.name)).toContain('spock experienced officer');
   });
 
@@ -240,7 +246,10 @@ describe('filterCards playable:currentDeck (icon-gated "aboard your ship" predic
   });
 
   it('includes a non-Borg-[Voy]-gated personnel when a non-Borg [Voy] ship is in the deck', () => {
-    const telek = makeCard("telek r'mor anachronistic visitor", 'personnel', { affiliation: 'romulan' });
+    const telek = makeCard("telek r'mor anachronistic visitor", 'personnel', {
+      affiliation: 'romulan',
+      gametext: 'you may play this personnel aboard your non-[bor][voy] ship.',
+    });
     const voyagerShip = makeCard('u.s.s. relativity federation timeship', 'ship', {
       affiliation: 'federation', icons: '[voy][fut]',
     });
@@ -249,7 +258,10 @@ describe('filterCards playable:currentDeck (icon-gated "aboard your ship" predic
   });
 
   it('excludes a non-Borg-[Voy]-gated personnel when the only [Voy] ship is Borg-affiliated', () => {
-    const telek = makeCard("telek r'mor anachronistic visitor", 'personnel', { affiliation: 'romulan' });
+    const telek = makeCard("telek r'mor anachronistic visitor", 'personnel', {
+      affiliation: 'romulan',
+      gametext: 'you may play this personnel aboard your non-[bor][voy] ship.',
+    });
     const borgVoyagerShip = makeCard('sphere 117 renegade borg sphere', 'ship', {
       affiliation: 'borg', icons: '[voy]',
     });

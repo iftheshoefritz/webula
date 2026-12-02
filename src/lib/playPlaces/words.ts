@@ -26,8 +26,11 @@ export function titleMatches(card: PlaceCardRow | null, reference: string): bool
   return !!title && (title === ref || title.startsWith(`${ref} `));
 }
 
-/** The affiliation an affiliation icon stands for. Every other icon is read from the `icons` field. */
-const AFFILIATION_ICONS: Record<string, string> = {
+/**
+ * The affiliation an affiliation icon stands for. Every other icon is read from the `icons` field. A reader that wants
+ * the token of an affiliation takes the first key (`gains.test.ts`): "[kli]" before "[klg]".
+ */
+export const AFFILIATION_ICONS: Record<string, string> = {
   '[baj]': 'bajoran',
   '[bor]': 'borg',
   '[car]': 'cardassian',
@@ -40,6 +43,7 @@ const AFFILIATION_ICONS: Record<string, string> = {
   '[non]': 'non-aligned',
   '[rom]': 'romulan',
   '[sf]': 'starfleet',
+  '[sta]': 'starfleet',
   '[vid]': 'vidiian',
   '[xin]': 'xindi',
 };
