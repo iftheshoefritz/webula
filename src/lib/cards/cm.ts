@@ -1,6 +1,6 @@
 // The card definitions of CM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { shuffle } from '../effectSteps';
+import { changeSpend, shuffle } from '../effectSteps';
 import { commandsNone } from '../tableView';
 import { ATTEMPT_BEGINS, missionAbility, REVEALED } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -17,7 +17,7 @@ export const CM: CardDefinition[] = [
       {
         trigger: 'onAttemptStart',
         condition: { kind: 'attempting', query: { min: 6, keywords: ['dabo girl', 'waiter'] } },
-        change: { draw: 0, spend: -1, offer: { key: 'mouth-of-the-wormhole', label: 'Spend −1' } },
+        change: { steps: [changeSpend(-1)], offer: { key: 'mouth-of-the-wormhole', label: 'Spend −1' } },
       }
     ),
   ]),

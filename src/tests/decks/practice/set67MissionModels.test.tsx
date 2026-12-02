@@ -13,7 +13,7 @@ import {
 } from '../../../app/decks/practice/completionEffects';
 import { CompletionEffectPanel } from '../../../app/decks/practice/CompletionEffectPanel';
 import { attemptMissionRulesOf, pileTableInputOf } from '../../../app/decks/practice/attempt';
-import { attemptMissionRules, CALDOS_IV_DOWNLOAD } from '../../../app/decks/practice/attemptMissions';
+import { attemptMissionRules } from '../../../app/decks/practice/attemptMissions';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
 import { toSavedGame, fromSavedGame } from '../../../app/decks/practice/savedGame';
 import { missionRequires } from '../../../lib/costModels/titles/completedMission';
@@ -221,6 +221,8 @@ describe('Crescent Nebula Take Out the Trash (#1828)', () => {
 });
 
 describe('Caldos IV Upgrade Colony (#1828)', () => {
+  // Named in braces on the card: it has no card in the card data yet.
+  const CALDOS_IV_DOWNLOAD = 'Howard Heirloom Candle';
   const caldos = () => inst(rowOf('Caldos IV Upgrade Colony'));
   const candle = () => invented(CALDOS_IV_DOWNLOAD, 'equipment');
   const crew = () => [person('A', 'human'), person('B', 'vulcan')];

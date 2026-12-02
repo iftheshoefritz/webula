@@ -3213,6 +3213,8 @@ function PracticeDrawContent() {
       }
       case 'shuffle':
       case 'discardTop':
+      case 'changeDraw':
+      case 'changeSpend':
         return undefined;
     }
   };

@@ -295,8 +295,10 @@ once the stack of an attempt in facing is empty. An attempt ability is offered w
 definition opens `during` holds (`spanOfAttemptAbility`).
 
 Every attempt keeps its own draw and spend, set at the start, from the popup's numbers, the bot's,
-or a mission that changes them. The personnel row reads the live away team or crew, while the
-numbers of the attempt stay frozen.
+or a mission that changes them. A mission's change is its `changeDraw` and `changeSpend` effect steps
+(#2099), and a trigger row can change the numbers with the same steps while the attempt runs, never below
+0. The personnel row reads the live away team or crew, while the numbers of the attempt stay frozen
+otherwise.
 
 The attempt layout replaces the mission row: the attempted mission drawn whole, the ships and the
 attempting personnel, then the dilemma stack. The mission grows only while the personnel area keeps

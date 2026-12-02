@@ -1,6 +1,6 @@
 // The card definitions of Ph, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { discardFromHand, download, draw, shuffle } from '../effectSteps';
+import { changeDraw, changeSpend, discardFromHand, download, draw, shuffle } from '../effectSteps';
 import { attributes, completedCount, incompleteNonHeadquarters, rowAt, vidiian, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, isPersonnel } from '../modifiers/words';
@@ -86,7 +86,7 @@ export const Ph: CardDefinition[] = [
       'Class 9 Nebula',
       'When you begin a mission attempt here, if all of your personnel involved are of the same affiliation, subtract one from the number of dilemmas your opponent may draw and one from the total cost they may spend on dilemmas.',
       ATTEMPT_BEGINS,
-      { trigger: 'onAttemptStart', condition: { kind: 'attempting', query: { oneAffiliation: true } }, change: { draw: -1, spend: -1 } }
+      { trigger: 'onAttemptStart', condition: { kind: 'attempting', query: { oneAffiliation: true } }, change: { steps: [changeDraw(-1), changeSpend(-1)] } }
     ),
   ]),
   defineCard('Vidiia Locus of Infection', [
