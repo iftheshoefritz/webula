@@ -82,7 +82,10 @@ export const SET_60S: CardDefinition[] = [
       limit: ONCE_EACH_TURN,
       steps: [{ kind: 'modify', target: 'itsShip', changes: { weapons: 5 } }, { kind: 'killAtEndOfTurn' }],
     }),
-    killedAtEndOfTurn(0),
+    {
+      ...killedAtEndOfTurn(0),
+      rank: 10,
+    },
   ]),
   defineCard('Cheron Aid Planetary Recovery', [
     missionAbility('Cheron', 'When you complete this mission, if four or more different species were involved, score 5 points.', COMPLETED, {

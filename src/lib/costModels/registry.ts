@@ -1,6 +1,6 @@
-import { CostFacts, CostModel, CostPlay, CostUse, DiscountOrigin, LimitCap, LimitGrant, ModelCost, PendingDiscount, TurnLimitChoice } from './model';
+import { COST_FAMILIES, CostFacts, CostModel, CostPlay, CostUse, DiscountOrigin, LimitCap, LimitGrant, ModelCost, PendingDiscount, TurnLimitChoice } from './model';
 import { cardTitleOf } from '../cardTitle';
-import { indexOf } from '../cards';
+import { abilityRowsOf, CARD_DEFINITIONS, type Ability, type CardDefinition } from '../cards';
 import { rowsByTitle, type ModifierRow, type SourcePlace } from '../modifiers';
 import { costRowAt, nextPlayOf, rowCost, rowLimit } from './rows';
 
@@ -10,41 +10,22 @@ import { costRowAt, nextPlayOf, rowCost, rowLimit } from './rows';
 // the titles, and the readers below ask each model's rows, or its residual hooks, in the order of the registry.
 
 /**
- * The titles whose order a reader depends on, in that order (#2001). `coreCostsOf` sums a play's core costs and keeps
- * the choice of the first that offers one; `costUsesOf` lists its uses; and the limit's grants, caps and choices of the
- * turn are logged and listed in this order. Each reader asks only the models of its hook, so the order of the other
- * models never shows: they follow in the order of the definitions. `costDefinitions.test.ts` checks the order of each
- * reader against the registry before the move.
+ * The cost models of `definitions` in registry order (#2097): by their family, in the order of `COST_FAMILIES`, then
+ * by the `rank` of their ability; the sort is stable, so the rest stays in definition order. `coreCostsOf` sums a
+ * play's core costs and keeps the choice of the first that offers one; `costUsesOf` lists its uses; and the limit's
+ * grants, caps and choices of the turn are logged and listed in this order. Each reader asks only the models of its
+ * hook, so the order of the other models never shows. A card that must come ahead of another for one of them sets a
+ * `rank` in its own definition. `costDefinitions.test.ts` checks the order of each reader.
  */
-const ORDERED: readonly string[] = [
-  // the core costs
-  'Captain on the Bridge',
-  'Disadvantage Into Advantage',
-  'Spiteful Strategy',
-  'Energize',
-  'Hollow Pleasantries',
-  // the uses
-  'The New Resistance',
-  'Delivery Boy',
-  'Nathan Samuels Earth Minister',
-  'Guinan Battleship Bartender',
-  // the limit's grants, caps and choices of the turn
-  'Gint The First Grand Nagus',
-  'Surprise Party',
-  'Unimatrix Zero',
-  'Ledos Preserve Isolated Culture',
-  'Code of the Ushaan',
-  'Blue Skies',
-  'Gaila Arms Dealer',
-  'Par Lenor Lascivious Emissary',
-];
+export function inCostOrder(definitions: readonly CardDefinition[] = CARD_DEFINITIONS): CostModel[] {
+  const family = (m: CostModel): number => COST_FAMILIES.indexOf(m.family);
+  const rank = (a: Ability): number => a.rank ?? Number.MAX_SAFE_INTEGER;
+  return abilityRowsOf('cost', definitions)
+    .sort((a, b) => family(a.row) - family(b.row) || rank(a.ability) - rank(b.ability))
+    .map((r) => r.row);
+}
 
-const rank = (m: CostModel): number => {
-  const i = ORDERED.indexOf(m.title);
-  return i < 0 ? ORDERED.length : i;
-};
-
-const MODELS: CostModel[] = [...indexOf('cost')].sort((a, b) => rank(a) - rank(b));
+const MODELS: CostModel[] = inCostOrder();
 
 // The hook each cost place of a row stands for.
 const COST_HOOKS = {

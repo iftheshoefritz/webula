@@ -59,13 +59,16 @@ export const TV: CardDefinition[] = [
       ABOUT_TO_MOVE,
       rowAt('core', 'move', { span: { reduce: ({ from }) => (printedOf(from, 'span') >= 4 ? 3 : 0) } })
     ),
-    scoreOnCompletion(
-      'When you complete a Nebula mission, you may destroy this event to score 10 points.',
-      'core',
-      { where: (event, { view }) => isNebula(view.missions[event.missionIndex]) },
-      10,
-      { may: true, useCost: { kind: 'destroySelf' } }
-    ),
+    {
+      ...scoreOnCompletion(
+        'When you complete a Nebula mission, you may destroy this event to score 10 points.',
+        'core',
+        { where: (event, { view }) => isNebula(view.missions[event.missionIndex]) },
+        10,
+        { may: true, useCost: { kind: 'destroySelf' } }
+      ),
+      rank: 10,
+    },
   ]),
   defineCard('Two of Nine Transtator Drone', [
     // The player picks the option once the cost is paid (#2018); only its steps run. The download has no type: any

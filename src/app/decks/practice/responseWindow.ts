@@ -22,10 +22,11 @@
 //
 // The window is derived from the offers, never stored. It imports no React.
 
-import { responseOfRow, type RowResponse } from '../../../lib/triggers';
+import { responseOfRow, type ResponseStage, type RowResponse } from '../../../lib/triggers';
 import type { TriggerOffer } from './triggers';
 
-export type ResponseStage = 'costModifier' | 'prevent' | 'mandatory' | 'optional';
+// The order of the stages is `RESPONSE_STAGES` (`src/lib/triggers`), which the trigger registry sorts its rows by too.
+export type { ResponseStage };
 
 export interface ResponseWindow {
   stage: ResponseStage;
