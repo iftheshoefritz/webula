@@ -16,7 +16,7 @@ import { CARD_DEFINITIONS } from '../../../lib/cards';
 import { defineCard, type AbilityInput, type CardDefinition } from '../../../lib/cards/model';
 import { borgSkillLoss, selfGain } from '../../../lib/cards/modifierAbilities';
 import { SKILLS } from '../../../lib/missionRequirements';
-import { AFFILIATION_ABBREVIATIONS } from '../../../lib/deckPlayability';
+import { AFFILIATION_ICONS } from '../../../lib/playPlaces/words';
 import { BOT_SKILLS, RequirementBranch, SKILL_INDEX, parseRequirementBranches } from '../../../lib/dilemmaBot/requirements';
 import { LAB_TABLE } from '../../../lib/dilemmaBot/pile/labAttempt';
 import { PileAttempt, PilePersonnel } from '../../../lib/dilemmaBot/pile/model';
@@ -69,7 +69,7 @@ const data = (() => {
 const ATTRIBUTE_NAMES = ['integrity', 'cunning', 'strength'];
 
 const affiliationToken = (affiliation: string) =>
-  Object.keys(AFFILIATION_ABBREVIATIONS).find((token) => AFFILIATION_ABBREVIATIONS[token] === affiliation);
+  Object.keys(AFFILIATION_ICONS).find((token) => AFFILIATION_ICONS[token] === affiliation);
 
 /** One partner test in a form to read in review: "[rom] dissident", "[baj] leadership personnel". */
 const testText = (t: PartnerTest) =>

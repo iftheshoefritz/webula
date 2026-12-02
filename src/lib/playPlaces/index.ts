@@ -47,6 +47,11 @@ export interface PlaceSlot {
 export interface PlaceTable {
   slots: PlaceSlot[];
   core: PlaceCardRow[];
+  /**
+   * A table built from a deck (`deck.ts`), not from a game: a condition on where a ship is or whether a mission is
+   * complete holds, because some game may make it hold.
+   */
+  optimistic?: boolean;
 }
 
 /** Where a card may be played: away teams and ship rows by slot index, crews by the ship's instance id. */
@@ -68,7 +73,11 @@ interface ConditionScope {
   slot?: PlaceSlot;
 }
 
+/** The conditions only a game answers: where a ship is, and whether a mission is complete. */
+const GAME_CONDITIONS: ReadonlySet<PlaceCondition['kind']> = new Set(['shipAtIcon', 'shipAtRegion', 'shipAtMissionType', 'missionComplete']);
+
 function conditionHolds(c: PlaceCondition, { table, slot }: ConditionScope): boolean {
+  if (table.optimistic && GAME_CONDITIONS.has(c.kind)) return true;
   switch (c.kind) {
     case 'noHeadquarters':
       return !table.slots.some((s) => isHeadquarters(s.mission));
@@ -112,6 +121,7 @@ function addOwnPlace(places: PlayPlaces, table: PlaceTable, card: PlaceCardRow, 
       table.slots.forEach((slot) => {
         if (place.missionIcon && hasIcon(slot.mission, place.missionIcon.icon) === place.missionIcon.not) return;
         for (const ship of slot.ships) {
+          if (place.without && hasIcon(ship.card, place.without)) continue;
           const has = place.any.some((icons) => icons.every((i) => hasIcon(ship.card, i)));
           if (has !== place.not) places.crews.add(ship.id);
         }

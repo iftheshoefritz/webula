@@ -103,6 +103,14 @@ describe("the played card's own text", () => {
     expect(sorted(playPlacesOf(row("Telek R'Mor Astrophysical Researcher"), table))?.crews).toEqual([rom.id]);
   });
 
+  it("Telek R'Mor Anachronistic Visitor boards a [Voy] ship that is not Borg, and no [Rom] one", () => {
+    const voy = instance('U.S.S. Voyager Home Away From Home');
+    const romName = cards.find((c) => c.type === 'ship' && c.affiliation === 'romulan' && !c.icons.includes('[voy]'))!.originalName;
+    const rom = instance(romName);
+    const table = tableOf([{ mission: instance(MOAB), ships: [voy, rom] }]);
+    expect(sorted(playPlacesOf(row("Telek R'Mor Anachronistic Visitor"), table))?.crews).toEqual([voy.id]);
+  });
+
   it('U.S.S. Reliant Searching for Lifeless Planets plays at Earth while a [TOS] personnel is commanded', () => {
     const lush = 'Earth Lush and Beautiful Home';
     const reliant = row('U.S.S. Reliant Searching for Lifeless Planets');
@@ -178,6 +186,17 @@ describe('the parse', () => {
       'you may play this personnel aboard your {u.s.s. voyager}',
       'order - draw',
     ]);
+  });
+
+  it('reads "non-" as the negation of the one token it is attached to', () => {
+    expect(classifySentence('you may play this personnel aboard your non-[bor][voy] ship')).toEqual({
+      kind: 'place',
+      clause: { kind: 'own', conditions: [], places: [{ kind: 'aboardIconShip', any: [['[voy]']], not: false, without: '[bor]' }] },
+    });
+    expect(classifySentence('you may play this personnel aboard your non-[fed] ship')).toEqual({
+      kind: 'place',
+      clause: { kind: 'own', conditions: [], places: [{ kind: 'aboardIconShip', any: [['[fed]']], not: true }] },
+    });
   });
 
   it('reads an opponent\'s ship as no place, and a condition it cannot read as unread', () => {

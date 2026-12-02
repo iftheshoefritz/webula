@@ -26,6 +26,27 @@
 //   shuttles and the Baxial Salvage Ship.
 // - "ceti alpha v khan" admits Marla McGivers Superior Woman and Pavel A. Chekov Hapless Puppet: "While you command
 //   {Khan Noonien Singh}, you may play this personnel at cost 1 at {Ceti Alpha V}."
+//
+// The differences of #2108, where `playable:currentDeck`'s second half became the play-place model on a table built
+// from the deck (`playPlaces/deck.ts`). Only `decks.*.playable` changed, and each deck only gained cards:
+// - A deck whose headquarters is a `*VP` or `(MAH)` print lists the cards of its headquarters' rule. Its `reportsto:`
+//   value keeps the suffix and matches no card, so the list was empty; the model reads the mission's title. Anij
+//   Guiding Light, Artim Inspirational Child and Sojef Pacifistic Luddite are not among them: "This personnel may
+//   (and must) play to {Ba'ku Planet}."
+// - A card's own text that names a mission of the deck: I.K.S. Negh'Var Infiltrated Flagship and Martok Founder False
+//   Flag Officer ("You may play this ship at {Qo'noS}", "… at your {Qo'noS}"), U.S.S. Oberth ("You may play this ship
+//   at your {Earth}"), and Jadzia Dax Tongo Player ("While you command a [Fer][DS9] personnel, you may play this
+//   personnel at {Mouth of the Wormhole}").
+// - A card's own text that names a ship of the deck: Worf Governor of H'atoria ("You may play this personnel at cost
+//   +2 aboard your [TNG] ship").
+// - The `place` abilities of the definitions: Saavik Seeking Possibilities ("You may play this personnel as if she had
+//   one of the following icons: [TOS], [TNG], [DS9], or [Voy]") at a [TNG] or [DS9] headquarters, and Danara Pel
+//   Loving Life ("aboard the same ship or on the same planet where you command The Doctor") in a deck with The Doctor.
+// - A ship's host clause: Seven of Nine Ideal Candidate, a Think Tank personnel, with Think Tank Ship Ivory Tower ("You
+//   may play Think Tank personnel aboard this ship").
+// No shipped deck lost a card. A deck with a headquarters mission no longer lists the Drake, Cochrane and Baxial
+// shuttles and the Delta Flyers ("While you do not command a headquarters mission"), and Spock Experienced Officer
+// needs a [TOS] personnel of cost 4 or more in the deck; no shipped deck shows either.
 import { createHash } from 'crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';

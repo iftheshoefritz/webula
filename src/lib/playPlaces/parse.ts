@@ -31,7 +31,7 @@ export interface CardSpec {
 
 /** A place the played card's own text names. */
 export type OwnPlace =
-  | { kind: 'aboardIconShip'; any: string[][]; not: boolean; missionIcon?: { icon: string; not: boolean } }
+  | { kind: 'aboardIconShip'; any: string[][]; not: boolean; without?: string; missionIcon?: { icon: string; not: boolean } }
   | { kind: 'aboardShip'; title: string }
   | { kind: 'atMission'; title: string | null; icons: string[] }
   | { kind: 'sameMissionAsShip'; title: string };
@@ -99,7 +99,13 @@ export function conditionOf(text: string): PlaceCondition | null {
 function ownPlaceOf(text: string): OwnPlace | null {
   let m: RegExpMatchArray | null;
   if ((m = text.match(/^aboard your (non-)?((?:\[[a-z0-9]+\])+(?: or (?:\[[a-z0-9]+\])+)*) ship(?: at an? (non-)?(\[[a-z0-9]+\]) mission)?$/))) {
-    const place: OwnPlace = { kind: 'aboardIconShip', any: m[2].split(' or ').map(iconsOf), not: !!m[1] };
+    const any = m[2].split(' or ').map(iconsOf);
+    // "non-" negates the one token it is attached to: "non-[Bor][Voy]" is a [Voy] ship that is not [Bor] (Telek R'Mor
+    // Anachronistic Visitor), and a lone "non-[Fed]" is a ship that is not [Fed].
+    const place: OwnPlace =
+      m[1] && any[0].length > 1
+        ? { kind: 'aboardIconShip', any: [any[0].slice(1), ...any.slice(1)], not: false, without: any[0][0] }
+        : { kind: 'aboardIconShip', any, not: !!m[1] };
     if (m[4]) place.missionIcon = { icon: m[4], not: !!m[3] };
     return place;
   }
@@ -206,9 +212,20 @@ export function placeSentencesOf(gametext: string): { sentence: string; class: S
     .map((sentence) => ({ sentence, class: classifySentence(sentence) }));
 }
 
-/** The clauses of a game text the model reads. */
-export const placeClausesOf = (gametext: string): PlaceClause[] =>
-  placeSentencesOf(gametext).flatMap((s) => (s.class.kind === 'place' ? [s.class.clause] : []));
+const clauseCache = new Map<string, PlaceClause[]>();
+
+/**
+ * The clauses of a game text the model reads. Kept by text: `playable:currentDeck` reads each ship's and mission's
+ * clauses of the deck once for every card of the search (#2108).
+ */
+export function placeClausesOf(gametext: string): PlaceClause[] {
+  let clauses = clauseCache.get(gametext);
+  if (!clauses) {
+    clauses = placeSentencesOf(gametext).flatMap((s) => (s.class.kind === 'place' ? [s.class.clause] : []));
+    clauseCache.set(gametext, clauses);
+  }
+  return clauses;
+}
 
 /**
  * The cards a headquarters' rule admits, "You may play [Kli] cards, [NA] cards, and equipment at this mission.",
