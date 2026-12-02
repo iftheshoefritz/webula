@@ -49,7 +49,7 @@ const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, fiv
 /**
  * The use limit a clause of card text states, or null: "only once each turn", "only do this once each turn" and
  * "only once per turn" are
- * `times: 1`, and so is "the first dilemma … each turn" (Sigma Iotia II); "(limit three per turn)" is `times: 3`.
+ * `times: 1`, and so is "the first dilemma … each turn"; "(limit three per turn)" is `times: 3`.
  * "(limit two cards per turn)" limits cards, not uses, and is none.
  */
 export function clauseUseLimit(text: string): UseLimit | null {

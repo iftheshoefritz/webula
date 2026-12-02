@@ -371,7 +371,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       count?: number;
       counted?: string;
       used?: LogUsedCard;
-      // The dilemma title a `nameDilemma` choice named (#1761): "Tristan Adams" names "Wavefront".
+      // The dilemma title a `nameDilemma` choice named (#1761), "Wavefront". The played card keeps it too (#2141).
       named?: string;
       // The cards a `discardTop` choice discarded from the top of the draw deck (#1744), top first.
       discarded?: string[];
@@ -505,7 +505,7 @@ interface DilemmaResolvedFields extends DilemmaResolveParts {
   // the spend", and how many of the rest went beneath the mission with it.
   overcome?: string;
   restUnder?: number;
-  // The card that prevented and overcame it (#1761), "Sigma Iotia II". Since #2140 a mandatory prevent row's offer that
+  // The card that prevented and overcame it (#1761), by its card title. Since #2140 a mandatory prevent row's offer that
   // the Resolve took nests its use in `uses`, so one undo takes back both; the text names it by `prevented` alone.
   prevented?: string;
   // The card whose name returned it to the dilemma pile (#1789), the source of a `returnRevealedDilemma` row.
@@ -635,7 +635,7 @@ export type GameAction =
   // log, so `gameReducer` handles them and `tableReducer` never sees them.
   // `source` names the model whose choice sets the cost (#1654), and `count` the count of its counted
   // choice (#1695).
-  // `named`: the dilemma title a `nameDilemma` choice names (#1761), Tristan Adams's.
+  // `named`: the dilemma title a `nameDilemma` choice names (#1761).
   | { type: 'correctCharge'; target: ChargeTarget; cost: number; source?: string; count?: number; named?: string }
   // `source` and `target` name the model whose choice changes the limit and its play's charge (#1655).
   | { type: 'adjustCounterLimit'; delta: number; source?: string; target?: ChargeTarget }
@@ -1227,7 +1227,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       redo: state.redo.slice(0, -1),
     };
   }
-  // A correction changes no card, so its undo snapshot is the table as it is (#1607).
+  // A correction changes no card, so its undo snapshot is the table as it is (#1607). A choice that names a dilemma
+  // (#2141) also keeps the name and its turn on the played card, in the same transition, so one undo takes back both.
   if (action.type === 'correctCharge' || action.type === 'adjustCounterLimit' || action.type === 'dismissDiscount') {
     const entry =
       action.type === 'correctCharge'
@@ -1236,7 +1237,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ? counterLimitEntry(state, action)
           : discountDismissedEntry(state, action);
     if (!entry) return state;
-    return { table: state.table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+    const table = entry.kind === 'chargeCorrected' && entry.named ? withChargeNamed(state, entry.target, entry.named) : state.table;
+    return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
   }
   if (action.type === 'choosePersonnel') return choosePersonnelState(state, action);
   if (action.type === 'downloadForCharge') return downloadForChargeState(state, action);
@@ -1884,7 +1886,7 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
   const modifiers = typeof entry.modifiers === 'string' ? entry.modifiers : '';
   // An overcome over the spend (#1760): "Overcome: Stakoron II raised the cost past the spend".
   const overcome = typeof entry.overcome === 'string' ? `Overcome: ${entry.overcome}` : '';
-  // Prevented and overcome (#1761): "prevented and overcome (Sigma Iotia II)".
+  // Prevented and overcome (#1761): "prevented and overcome (<the card title>)".
   const prevented = typeof entry.prevented === 'string' ? `prevented and overcome (${entry.prevented})` : '';
   // Named at the mission (#1789): "named by <the card>, no effect".
   const returned = typeof entry.returned === 'string' ? `named by ${entry.returned}, no effect` : '';
@@ -2594,6 +2596,16 @@ function chargeCorrectionEntry(
   };
 }
 
+// The table with `named` and the turn kept on the card the play at `target` played (#2141), as it stands now. Unchanged
+// when the card is no longer in an away team, a crew, a ship row or on a mission card.
+function withChargeNamed(state: GameState, target: ChargeTarget, named: string): TableState {
+  const entry = effectiveLog(state.log)[target.entry];
+  const move = entry?.kind === 'move' && target.move !== undefined ? entry.moves[target.move] : undefined;
+  const name = move && target.card !== undefined ? move.cards[target.card] : null;
+  const instance = move && name ? playedCardOnTable(state.table, name, move.to) : null;
+  return instance ? tableReducer(state.table, { type: 'setNamed', id: instance.id, named, namedTurn: state.table.turn }) : state.table;
+}
+
 // The entry of a change of the current turn's limit, or null at 0 going down. A change by a model's
 // choice names its source and the charge that offered it (#1655), or no charge for a choice of the turn
 // (#1704), which a model makes once a turn. Under a cap (#1704) a raise still counts, against the uncapped
@@ -3232,8 +3244,8 @@ function runStage(
     }
     if (step.kind === 'nameCard') {
       // Data From the City of Rateg, Roger Korby (#2024): a card title, kept on the order's card, or on the played card
-      // of a "when you play" effect (#1789). A dilemma, or a dilemma or an event, may be any title, as Tristan Adams's
-      // named dilemma; a commanded personnel must be one of `nameCardTitles`.
+      // of a "when you play" effect (#1789). A dilemma, or a dilemma or an event, may be any title, as the named dilemma of a
+      // `nameDilemma` cost choice; a commanded personnel must be one of `nameCardTitles`.
       if ((subject.kind !== 'order' && subject.kind !== 'play') || typeof input.name !== 'string') return null;
       const named = input.name.trim();
       if (!named) return null;

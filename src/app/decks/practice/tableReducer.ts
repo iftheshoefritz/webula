@@ -63,7 +63,12 @@ export interface CardInstance {
   removedFromGame?: boolean;
   // The card a card named (#1789, #2024), "Wavefront": the title a `nameCard` step of its play or of its order
   // recorded. Absent when it named none. Any move of the card clears it, so a card named again names it again.
+  // A name with `namedTurn` is the exception (#2141).
   named?: string;
+  // The turn a `nameDilemma` cost choice of the card's play named `named` in (#2141): "name a dilemma. Each copy of
+  // that dilemma this personnel faces this turn …". Such a name lasts while the card stays in play: a move between
+  // two places in play keeps both, and a move out of play clears both. Absent for every other name.
+  namedTurn?: number;
   // The affiliation a card became (#2025), lowercased as the card data writes it: Mitena Haro Planted Observer's
   // order "this personnel becomes that affiliation … until this order is executed again". It replaces the printed
   // affiliation: "When a card becomes a different affiliation, it loses its previous affiliation" (How the Card Types
@@ -337,7 +342,7 @@ export interface RevealSnapshot {
   // use of the response writes it; an undo takes it back with the table. Absent: none prevented.
   preventedActions?: PreventedAction[];
   // The card that prevented the whole dilemma (#2140), by a use of a `dilemma.revealed` prevent row
-  // (`preventsRevealedDilemma`), as the log names it ("Sigma Iotia II"). The use writes it; an undo takes it back with
+  // (`preventsRevealedDilemma`), as the log names it, by its card title. The use writes it; an undo takes it back with
   // the table. Absent: no such use; a standing mandatory one still prevents it (`revealedPreventionOf`).
   preventedBy?: string;
   // The player's choice of a dilemma that has the player choose (#2077), card ids, recorded by a press that stops
@@ -455,7 +460,7 @@ export type TableAction =
   | { type: 'setRemovedFromGame'; ids: string[]; removedFromGame: boolean }
   // Sets the card a card named (#1789), or clears it with no `named`. The game reducer logs it, or amends
   // the move that just placed the card, so the placement and its name are one undo.
-  | { type: 'setNamed'; id: string; named?: string }
+  | { type: 'setNamed'; id: string; named?: string; namedTurn?: number }
   // Sets the affiliation a card became (#2025), or clears it with no `affiliation`, as `setNamed` sets a name.
   | { type: 'setKeptAffiliation'; id: string; affiliation?: string }
   // Marks a mission complete or not complete (#991), by its slot index, to an explicit value like
@@ -1263,8 +1268,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         ...(card.flipped ? { flipped: undefined } : {}),
         // A card that leaves the discard pile is back in the game (#1564).
         ...(card.removedFromGame && !toSameLocation ? { removedFromGame: undefined } : {}),
-        // A card that moves names its card again (#1789).
-        ...(card.named && !toSameLocation ? { named: undefined } : {}),
+        // A card that moves names its card again (#1789), but a name of its turn stays while it stays in play (#2141).
+        ...(card.named && !toSameLocation && (card.namedTurn === undefined || isOutsidePlay(action.to)) ? { named: undefined, namedTurn: undefined } : {}),
         ...(notInPlayAfter(state, from, action.to, card) ? { notInPlay: true } : card.notInPlay ? { notInPlay: undefined } : {}),
       };
       const releasedCrew = releasesCrew
@@ -1386,14 +1391,15 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       return ids.reduce((currentState, id) => {
         const found = findInstanceAnywhere(currentState, id);
         if (!found) return currentState;
-        if (action.type === 'setNamed' && (found.instance.named ?? '') === (action.named ?? '')) return currentState;
+        if (action.type === 'setNamed' && (found.instance.named ?? '') === (action.named ?? '') && found.instance.namedTurn === action.namedTurn)
+          return currentState;
         if (action.type === 'setKeptAffiliation' && (found.instance.keptAffiliation ?? '') === (action.affiliation ?? '')) return currentState;
         const { zone, instance } = found;
         const updated =
           action.type === 'setStopped'
             ? { ...instance, stopped: action.stopped }
             : action.type === 'setNamed'
-              ? { ...instance, named: action.named || undefined }
+              ? { ...instance, named: action.named || undefined, namedTurn: action.named ? action.namedTurn : undefined }
               : action.type === 'setKeptAffiliation'
                 ? action.affiliation
                   ? { ...instance, keptAffiliation: action.affiliation }

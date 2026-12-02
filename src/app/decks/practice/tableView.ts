@@ -46,6 +46,7 @@ export const viewCardOf = (c: CardInstance): ViewCard => ({
   row: inPlayRowOf(c),
   placedOn: (c.placedOn ?? []).map(viewCardOf),
   ...(c.named ? { named: c.named } : {}),
+  ...(c.named && c.namedTurn !== undefined ? { namedTurn: c.namedTurn } : {}),
   ...(c.notInPlay ? { notInPlay: true as const } : {}),
 });
 

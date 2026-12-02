@@ -171,6 +171,7 @@ function revealedEvent(table: TableState, entry: Extract<LogEntry, { kind: 'flip
 /** The `dilemmaRevealed` event of `top`, the revealed top card of the facing stack, with the kept `picks`, by name. */
 export function dilemmaRevealedEventOf(table: TableState, top: CardInstance, picks: string[][]): GameEventOf<'dilemmaRevealed'> {
   const revealed = revealedDilemmasOf(table);
+  const facing = facingPersonnelOf(table, top);
   return {
     kind: 'dilemmaRevealed',
     dilemma: { id: top.id, name: nameOf(top) },
@@ -179,7 +180,21 @@ export function dilemmaRevealedEventOf(table: TableState, top: CardInstance, pic
     ...(top.card ? { cardTitle: rowCardTitleOf(top.card) } : {}),
     ...(table.attempt ? { missionIndex: table.attempt.missionIndex } : {}),
     ...(revealed ? { revealed } : {}),
+    ...(facing ? { facing } : {}),
   };
+}
+
+// The personnel who face `top` in a bot attempt (#2141): those unstopped in its reveal snapshot, by name. A stop after
+// the reveal does not take a personnel out: "Each copy of that dilemma this personnel faces". Undefined outside a bot
+// attempt or with no snapshot of `top`.
+function facingPersonnelOf(table: TableState, top: CardInstance): GameEventOf<'dilemmaRevealed'>['facing'] {
+  const { attempt } = table;
+  const snapshot = attempt?.revealSnapshot;
+  if (!attempt || attempt.botSpend === undefined || !snapshot || snapshot.dilemmaId !== top.id) return undefined;
+  return snapshot.personnel.flatMap((p) => {
+    const instance = p.stopped ? undefined : findInstanceAnywhere(table, p.id)?.instance;
+    return instance ? [{ id: p.id, name: nameOf(instance) }] : [];
+  });
 }
 
 // The dilemmas a bot attempt revealed (#2140), in order (`Attempt.botRevealed`), each with its printed cost and whether

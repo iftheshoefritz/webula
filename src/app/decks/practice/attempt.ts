@@ -165,7 +165,7 @@ export type BotResolve =
       // for beneath the mission, and the reason, "Stakoron II raised the cost past the spend".
       restUnder?: string[];
       overcome?: string;
-      // The card that prevented and overcame the dilemma (#1761), "Sigma Iotia II" or "Tristan Adams":
+      // The card that prevented and overcame the dilemma (#1761), by its card title:
       // no effect, and it goes beneath the mission.
       prevented?: string;
       // The card whose name returns the dilemma to the dilemma pile (#1789), the title of the source of a

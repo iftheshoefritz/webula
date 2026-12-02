@@ -19,10 +19,10 @@ const ifCompletedRequiring = (...skills: string[]) => minusWhen(completedMission
 export const completedMissionModel = (title: string, label: string, ...skills: string[]): CostModel =>
   withRows({ title, label, family: 'ownCost' }, ownWhen(completedMissionRequiring(skills), 4));
 
-/** Tristan Adams's choice (#1761): "You may play this personnel at cost +2 to name a dilemma." */
+/** The choice of a personnel's play (#1761): "You may play this personnel at cost +2 to name a dilemma." */
 export const NAME_DILEMMA_LABEL = '+2: name a dilemma';
 
-// Tristan Adams (#1761): the −4 above when it applies, and always the choice to play him at cost +2 to
+// A play that names a dilemma (#1761): the −4 above when it applies, and always the choice to play him at cost +2 to
 // name a dilemma, from the cost the play has. A choice, so his own cost stays a hook, not a row.
 export function tristanAdams(title: string, label: string, ...skills: string[]): CostModel {
   const minus = ifCompletedRequiring(...skills);

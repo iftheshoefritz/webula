@@ -3,7 +3,7 @@ import { resolve } from 'path';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { GameState, gameReducer, initialGameState, isLogEntry, LogEntry, logEntryText } from '../../../app/decks/practice/gameLog';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { lastActionEntry, pendingTriggersOf } from '../../../app/decks/practice/triggers';
+import { lastActionEntry, pendingTriggersOf, preventsRevealedDilemma } from '../../../app/decks/practice/triggers';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { clausesOf, TRIGGER_CONCERNS } from '../../../lib/modelCoverage';
 import { TRIGGER_ROWS, TRIGGER_TITLES, triggerRowsOf } from '../../../lib/triggers';
@@ -215,9 +215,14 @@ describe('the trigger registry (#1903)', () => {
         expect([row.title, data!.text.includes(row.text)]).toEqual([row.title, true]);
         continue;
       }
-      // Every clause of a mission is of the concern `mission`, a trigger row's of a `mission` source too (#2140).
+      // Every clause of a mission is of the concern `mission`, a trigger row's of a `mission` source too (#2140). A
+      // personnel's "… is prevented and overcome" reads as `ongoing`, a whole dilemma's prevent row too (#2141).
       const triggers = clausesOf({ name: row.title, type: data!.type, gametext: data!.text }).filter(
-        (c) => TRIGGER_CONCERNS.has(c.concern) || c.concern === 'interrupt' || (row.source === 'mission' && c.concern === 'mission')
+        (c) =>
+          TRIGGER_CONCERNS.has(c.concern) ||
+          c.concern === 'interrupt' ||
+          (row.source === 'mission' && c.concern === 'mission') ||
+          (preventsRevealedDilemma(row) && c.concern === 'ongoing')
       );
       expect([row.title, triggers.some((c) => c.text.endsWith(row.text))]).toEqual([row.title, true]);
     }

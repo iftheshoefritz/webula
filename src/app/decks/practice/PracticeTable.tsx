@@ -188,7 +188,7 @@ import { DownloadChoicePanel } from './DownloadChoicePanel';
 import { CompletionEffectPanel } from './CompletionEffectPanel';
 import { completionBatch, completionEffectOf, flipActions } from './completionEffects';
 import { downloadCopyOf, exchangeCandidatesOf, exchangeMatches, personnelCandidateGroups } from './personnelChoice';
-import { nameableCardTitles, nameableDilemmaTitles } from './dilemmaPrevention';
+import { nameableCardTitles, nameableDilemmaTitles } from './dilemmaTitles';
 import { DilemmaNamePicker } from './DilemmaNamePicker';
 import { NamedCardProvider, type NamedCards } from './NamedCardContext';
 import useLocalStorage from '../../../hooks/useLocalStorage';
@@ -2675,7 +2675,7 @@ function PracticeDrawContent() {
   const [personnelChoice, setPersonnelChoice] = useState<{ target: ChargeTarget; source: string } | null>(null);
   // The charge whose download choice (#1762, K'mtar) the picker is for.
   const [downloadChoice, setDownloadChoice] = useState<{ target: ChargeTarget; source: string } | null>(null);
-  // Tristan Adams's "+2: name a dilemma" (#1761): the charge, the model and the cost the choice sets,
+  // A `nameDilemma` cost choice, "+2: name a dilemma" (#1761): the charge, the model and the cost the choice sets,
   // while the picker of a title is open.
   const [dilemmaNaming, setDilemmaNaming] = useState<{ target: ChargeTarget; source: string; cost: number } | null>(null);
   // The card a tap on its name badge in a panel opens the picker for (#1789): a placed card whose play names a card.
@@ -3479,7 +3479,7 @@ function PracticeDrawContent() {
   // snapshot turns resolved. No Resolve, no preview and no button: the player resolves by hand.
   // Issue #1593: where the player chooses, the row selection is the choice, so the Resolve follows it too,
   // and stays pending, its button disabled, until the choice is made. A selection triggers nothing else.
-  // Issue #1761: Sigma Iotia II or Tristan Adams may prevent and overcome the revealed card, from the
+  // Issue #1761: a whole-dilemma prevent row may prevent and overcome the revealed card, from the
   // table and the log, and the Resolve then has no effect. Since #2140 a prevent row's use or its standing
   // mandatory offer (`revealedPreventionOf`).
   const prevented = useMemo(() => (botLabelCardId ? dilemmaPreventionOf({ table, log: game.log }) : null), [botLabelCardId, table, game.log]);

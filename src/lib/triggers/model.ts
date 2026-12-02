@@ -35,7 +35,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `dilemmasDrawn`: dilemmas drawn for an attempt: the bot's draw at Start, or the player's draw in the choice;
  * - `dilemmaRevealed`: the top card of the facing stack turned face up, its type, the kept picks, its card title
  *   (`rowCardTitleOf`, lowercased) and the attempted mission's slot; in a bot attempt, `revealed`, the dilemmas the
- *   attempt revealed so far, in order, this one last (#2140);
+ *   attempt revealed so far, in order, this one last (#2140), and `facing`, the personnel unstopped in its reveal
+ *   snapshot (`RevealSnapshot.personnel`), who face it whatever stops them later (#2141). They are subjects of the
+ *   event with the dilemma, so a `self` row of a personnel listens to the dilemmas it faces;
  * - `dilemmaResolved`: the bot's Resolve of a revealed dilemma;
  * - `facingDilemma`: a moment of the facing of a revealed dilemma, between two of its actions in a bot's stepped
  *   Resolve (#2075): the dilemma, the mission slot and the unstopped personnel facing it, the "When … facing a
@@ -71,6 +73,7 @@ type GameEventBody =
       cardTitle?: string;
       missionIndex?: number;
       revealed?: RevealedDilemmaFacts[];
+      facing?: GameEventCard[];
     }
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
@@ -140,6 +143,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'aboutTo':
       return event.cards;
     case 'dilemmaRevealed':
+      return [event.dilemma, ...(event.facing ?? [])];
     case 'dilemmaResolved':
       return [event.dilemma];
     case 'facingDilemma':
