@@ -138,7 +138,7 @@ describe('the effects of a play (#1579)', () => {
   });
 
   it('records a stop by Chula: The Game under the Chula dilemma, with why', () => {
-    const { effects } = play(attemptOf('planet', { gameOnMission: 1 }), [model('Chula: Pick One to Save Two')]);
+    const { effects } = play(attemptOf('planet', { table: { onMission: ['Chula: The Game'] } }), [model('Chula: Pick One to Save Two')]);
     // The Game's random select records first (#1588), with the same why, then its stop.
     expect(effects[0]).toMatchObject({ title: 'Chula: Pick One to Save Two', why: 'Chula: The Game', op: 'select' });
     expect(effects[1]).toMatchObject({ title: 'Chula: Pick One to Save Two', why: 'Chula: The Game', op: 'stop' });

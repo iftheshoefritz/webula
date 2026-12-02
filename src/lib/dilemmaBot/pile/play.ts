@@ -1,12 +1,12 @@
-import { BOT_SKILLS, RequirementBranch, RequirementPersonnel, SKILL_INDEX } from '../requirements';
+import { BOT_SKILLS, RequirementBranch, RequirementPersonnel } from '../requirements';
 import { LivePartnerProfile, Rand, requirementProfileOf } from '../simulator';
+import { modelOf } from './define';
 import { DilemmaModel, PersonnelOp, PileAttempt, PilePersonnel, PileResult, PlayContext, PlayEffect, PlayModifiers, lastingDamage, revealCostOf } from './model';
 
 // The state of one play of a stack (#1320, the pilot). A family of the registry acts on it through
 // these verbs: select, stop, kill, place in the brig, ask the player or the bot to choose, test skills.
 
 export type Attr = 0 | 1 | 2;
-const TRANSPORTERS = SKILL_INDEX.transporters;
 export const ATTR_NAMES = ['Integrity', 'Cunning', 'Strength'] as const;
 
 /** The profiles each play reads, built once per attempt: `choosePileStack` plays one attempt thousands of times. */
@@ -20,14 +20,30 @@ function profilesOf(attempt: PileAttempt) {
   return profiles;
 }
 
+/**
+ * The dilemmas on the attempted mission before the play starts (#2102), each model with its copies, in the
+ * order of `PileTable.onMission`: a title the registry lacks has no hook, and is left out. Built once per attempt.
+ */
+const PLACED = new WeakMap<PileAttempt, ReadonlyMap<DilemmaModel, number>>();
+function placedOf(attempt: PileAttempt): ReadonlyMap<DilemmaModel, number> {
+  let placed = PLACED.get(attempt);
+  if (!placed) {
+    const out = new Map<DilemmaModel, number>();
+    for (const title of attempt.table.onMission ?? []) {
+      const model = modelOf(title);
+      if (model) out.set(model, (out.get(model) ?? 0) + 1);
+    }
+    placed = out;
+    PLACED.set(attempt, placed);
+  }
+  return placed;
+}
+
 /** The context of a fork: the copy takes every field from the state it copies. */
 const FORK_CONTEXT = {} as PlayContext;
 
 /** An effect less the title and the why the play adds: an `Omit` over each member of the union. */
 type Untitled<E> = E extends PlayEffect ? Omit<E, 'title' | 'why'> : never;
-
-/** The `why` of a stop by Chula: The Game on the mission, before a Chula dilemma. */
-const GAME = 'Chula: The Game';
 
 export class PlayState {
   readonly attempt: PileAttempt;
@@ -65,15 +81,13 @@ export class PlayState {
   firstSkillOff = false;
   /** The personnel of this cost or less cannot use their skills while facing a dilemma (Bread and Circuses). -1: none. */
   skillsOffCostAtMost = -1;
-  /**
-   * Pattern Loss on the mission: a dilemma whose requirements name Transporters needs one more level of
-   * each skill they name, in its own check (`has`).
-   */
-  patternLoss: boolean;
   /** What each attribute of every personnel gains until the end of the attempt (Parallel Romance). */
   attrBonus = 0;
-  /** Overwhelmed: each dilemma check (`has`) that passes stops the personnel who supplied its skills. */
-  overwhelmed = false;
+  /**
+   * Each dilemma check (`has`) that passes stops the personnel who supplied its skills: the title of the
+   * dilemma that set it (Overwhelmed), the `why` of those stops. '': none.
+   */
+  stopsSkillUsers = '';
   /** The rest of the stack is not faced, and returns to the pile (Lack of Preparation). */
   stackEnded = false;
   /**
@@ -106,8 +120,11 @@ export class PlayState {
   current = '';
   /** The drawn dilemmas the stack does not hold: what the bot could consume (Outmatched). */
   readonly notInStack: number;
-  /** The copies of Chula: The Game on the mission: those there before the attempt, and those this stack placed. */
-  gameCopies: number;
+  /**
+   * The dilemmas placed on the attempted mission, each with its copies (#2102): those there before the
+   * attempt, and those this stack placed. Shared with the attempt and the forks until `place` copies it.
+   */
+  private placed: ReadonlyMap<DilemmaModel, number>;
   private readonly requirementProfiles: RequirementPersonnel[];
   private readonly printedProfiles: RequirementPersonnel[];
   /** The personnel whose partner gains the play settles again (#1357), or null when none has one. */
@@ -145,9 +162,8 @@ export class PlayState {
     this.live = this.group.length;
     this.requirements = context.attempt.requirements;
     this.notInStack = notInStack;
-    this.gameCopies = context.attempt.gameOnMission ?? 0;
+    this.placed = placedOf(context.attempt);
     this.spent = context.attempt.revealedCost ?? 0;
-    this.patternLoss = !!context.attempt.table.onMission?.includes('Pattern Loss');
     const profiles = profilesOf(context.attempt);
     this.printedProfiles = profiles.printed;
     const partnered = context.attempt.livePartners?.length ? context.attempt.livePartners : null;
@@ -178,7 +194,7 @@ export class PlayState {
     for (const i of m.blockedSkills ?? []) this.blockedSkills.add(i);
     if (m.firstSkillOff) this.firstSkillOff = true;
     if (m.attrBonus) this.attrBonus = m.attrBonus;
-    if (m.overwhelmed) this.overwhelmed = true;
+    if (m.stopsSkillUsers) this.stopsSkillUsers = m.stopsSkillUsers;
     if (m.requirements) this.requirements = m.requirements;
     const losses = (m.attrLoss ?? []).filter(({ k, loss }) => loss > 0 && k >= 0 && k < this.group.length);
     if (losses.length) {
@@ -194,7 +210,7 @@ export class PlayState {
     if (this.blockedSkills.size) m.blockedSkills = Array.from(this.blockedSkills).sort((a, b) => a - b);
     if (this.firstSkillOff) m.firstSkillOff = true;
     if (this.attrBonus) m.attrBonus = this.attrBonus;
-    if (this.overwhelmed) m.overwhelmed = true;
+    if (this.stopsSkillUsers) m.stopsSkillUsers = this.stopsSkillUsers;
     if (this.requirements !== this.attempt.requirements) m.requirements = this.requirements;
     const losses: { k: number; loss: number }[] = [];
     if (this.attrLoss) this.attrLoss.forEach((loss, k) => loss > 0 && losses.push({ k, loss }));
@@ -236,7 +252,7 @@ export class PlayState {
 
   /**
    * Do the unstopped personnel meet one branch, as a dilemma reads them? This is the dilemma's own check,
-   * so Pattern Loss raises it and Overwhelmed stops the personnel whose skills pass it.
+   * so the placed dilemmas change its requirements and `stopsSkillUsers` stops the personnel whose skills pass it.
    */
   has(branches: RequirementBranch[]): boolean {
     const skills = this.skillSums.fill(0);
@@ -245,16 +261,32 @@ export class PlayState {
     return this.passes(branches, skills, attrs, () => this.unstopped());
   }
 
-  /** A dilemma's check of summed profiles: Pattern Loss raises it, and Overwhelmed stops the personnel of `pool` who pass it. */
+  /**
+   * A dilemma's check of summed profiles: the `dilemma.revealed` hooks of the placed dilemmas change its
+   * requirements, and `stopsSkillUsers` stops the personnel of `pool` who pass it.
+   */
   private passes(branches: RequirementBranch[], skills: number[], attrs: number[], pool: () => number[]): boolean {
     if (this.skillRead && branches.some((b) => b.skills.some((n) => n > 0))) this.skillRead();
-    const checked =
-      this.patternLoss && branches.some((b) => b.skills[TRANSPORTERS] > 0)
-        ? branches.map((b) => ({ ...b, skills: b.skills.map((n) => (n > 0 ? n + 1 : 0)) }))
-        : branches;
+    let checked = branches;
+    for (const [model, copies] of this.placed) {
+      const change = model.placed?.['dilemma.revealed'];
+      if (change) checked = change(checked, copies);
+    }
     const passed = metBranch(checked, skills, attrs);
-    if (passed && this.overwhelmed) this.stop(this.skillUsers(passed, pool()), 'Overwhelmed');
+    if (passed && this.stopsSkillUsers) this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
     return passed !== undefined;
+  }
+
+  /** The copies of `model` placed on the attempted mission (#2102): those there before the attempt, and those this stack placed. */
+  placedCopies(model: DilemmaModel): number {
+    return this.placed.get(model) ?? 0;
+  }
+
+  /** `model` goes onto the attempted mission (#2102): its hooks act from the next dilemma on. */
+  private place(model: DilemmaModel) {
+    const placed = new Map(this.placed);
+    placed.set(model, (placed.get(model) ?? 0) + 1);
+    this.placed = placed;
   }
 
   /** The fewest personnel of `pool`, chosen greedily, whose skills cover the skills of `branch`. */
@@ -420,6 +452,7 @@ export class PlayState {
     verb: string,
     why?: string,
     quiet = false,
+    modifier = false,
   ): boolean {
     const done: number[] = [];
     // A prevented personnel (#2076) stays as it is, in the first dilemma's own play only.
@@ -439,7 +472,9 @@ export class PlayState {
       done.push(k);
     }
     // A prevented action keeps its record, so the Resolve's list of actions keeps its place (#2076).
-    if ((done.length || untouched.length) && this.effects) this.record({ op, ks: done, ...(untouched.length ? { prevented: untouched } : {}) }, why);
+    if ((done.length || untouched.length) && this.effects) {
+      this.record({ op, ks: done, ...(untouched.length ? { prevented: untouched } : {}), ...(modifier ? { modifier: true as const } : {}) }, why);
+    }
     if (done.length && !quiet) this.trace?.(`  ${why ? `${why}: ` : ''}${verb} ${done.map((k) => this.name(k)).join(', ')}`);
     return !untouched.length;
   }
@@ -611,16 +646,11 @@ export class PlayState {
         continue;
       }
       this.trace?.(`${model.title}:`);
-      // Chula: The Game: before a dilemma whose title begins with "Chula", each copy on the mission stops one
-      // random unstopped personnel.
-      if (model.title.startsWith('Chula')) {
-        for (let c = 0; c < this.gameCopies && this.live > 0; c++) {
-          const [k] = this.select(1, undefined, { why: GAME });
-          this.stop([k], GAME, true);
-          this.trace?.(`  Chula: The Game on the mission stops ${this.name(k)}`);
-        }
-        if (this.live === 0) continue;
-      }
+      // The placed dilemmas act before it is faced (#2102), in the order they were placed.
+      for (const [placed, copies] of this.placed) placed.placed?.['dilemma.aboutToFace']?.(this, model, copies);
+      if (this.live === 0) continue;
+      // A dilemma placed on the mission once faced counts there from its own play on.
+      if (model.placement === 'placedOn') this.place(model);
       this.settleBeforeDilemma();
       model.play(this);
       // What the first dilemma left lasts for the rest of the attempt (#1597).

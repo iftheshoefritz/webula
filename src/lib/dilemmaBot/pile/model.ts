@@ -1,5 +1,6 @@
 import { RequirementBranch } from '../requirements';
 import { BotPersonnel, LivePartnerProfile, PlayerChoice, Profile, Rand } from '../simulator';
+import type { TimingEvent } from '../../cards/model';
 
 // The model of a dilemma pile for the dilemma bot (#1320). It models any title as an entry of a registry,
 // so the bot can play the Chula pile of #1282 and the Championship piles.
@@ -134,15 +135,13 @@ export interface PileMission {
   affiliationIcons?: number;
 }
 
-/** The input of the pile bot: the attempting personnel, the mission, the table, and the copies of Chula: The Game on the mission. */
+/** The input of the pile bot: the attempting personnel, the mission and the table, with the dilemmas placed on the mission. */
 export interface PileAttempt {
   personnel: PilePersonnel[];
   requirements: RequirementBranch[];
   mission: PileMission;
   ship?: PileShip;
   table: PileTable;
-  /** The copies of Chula: The Game already on the mission. Absent: none. */
-  gameOnMission?: number;
   /** The player's choice in Chula: Pick One to Save Two. Absent: `'best'`. */
   choice?: PlayerChoice;
   /**
@@ -214,7 +213,11 @@ export interface PlayModifiers {
   attrBonus?: number;
   /** Each personnel's loss, by index; only those above 0. */
   attrLoss?: { k: number; loss: number }[];
-  overwhelmed?: true;
+  /**
+   * Each dilemma check that passes stops the personnel who use their skills to meet it (#2102): the title
+   * of the dilemma that set it, which names the modifier ("Overwhelmed").
+   */
+  stopsSkillUsers?: string;
   /** The mission requirements, only when a play changed them. */
   requirements?: RequirementBranch[];
 }
@@ -284,7 +287,12 @@ export type PersonnelOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | '
  * One effect of a play, in play order (#1579). `title` is the dilemma being faced; `why`, when given, is
  * what fired it, such as Chula: The Game before a Chula dilemma, or Overwhelmed.
  */
-export type PlayEffect = { title: string; why?: string } & (
+export type PlayEffect = {
+  title: string;
+  why?: string;
+  /** A stop a modifier of the attempt made in a check of the faced dilemma (`stopsSkillUsers`): part of its effect (#2102). */
+  modifier?: true;
+} & (
   /** `prevented` (#2076): the personnel a prevent left untouched, out of `ks`, with `PlayContext.prevented`. */
   | { op: PersonnelOp; ks: number[]; prevented?: number[] }
   /** Every personnel aboard, stopped ones too, and the count of `PileResult` it filled. */
@@ -412,7 +420,40 @@ export interface DilemmaModel {
   discountsNext?: (attempt: PileAttempt) => number;
   /** What it adds to the total cost the stack may spend (Entanglement: 3). */
   extraBudget?: number;
+  /**
+   * Why the table gives no Resolve of it, whatever the seeded play does (#1593, #2102): a random selection is
+   * the pool of a choice, the count is not known up front, or the choice breaks a tie. Absent: the play decides.
+   */
+  noChoice?: string;
+  /**
+   * What the dilemma does while it lies on the attempted mission (#2102), one hook per step: those of
+   * `PileTable.onMission`, and those the stack places there (`placement: 'placedOn'`) from the moment it is
+   * faced. The engine calls them at the step; each decides for itself whether the dilemma at hand qualifies.
+   */
+  placed?: PlacedHooks;
   play: (state: import('./play').PlayState) => void;
+}
+
+/** The steps of `TimingEvent` a placed dilemma acts at (#2102). */
+export type PlacedStep = Extract<TimingEvent, 'dilemma.aboutToFace' | 'dilemma.revealed' | 'dilemma.action' | 'attempt.failed' | 'turn.end'>;
+
+/**
+ * The hooks of a placed dilemma (#2102), keyed by a step of `TimingEvent`. `copies` is the number of copies
+ * of the placed dilemma on the mission. The engine calls `dilemma.aboutToFace` and `dilemma.revealed`; the
+ * other steps are the slots of later issues ("a personnel uses a skill" #2094, "an attempt fails" #2088, "at
+ * the end of each of your turns" #2092), and nothing calls them yet.
+ */
+export interface PlacedHooks {
+  /** 3.g, before `faced` is faced here (Chula: The Game stops one personnel per copy before a Chula dilemma). */
+  'dilemma.aboutToFace'?: (state: import('./play').PlayState, faced: DilemmaModel, copies: number) => void;
+  /**
+   * 3.d, the requirements of a check of the dilemma revealed here: the branches the check reads, changed
+   * or as they are (Pattern Loss raises a dilemma that requires Transporters).
+   */
+  'dilemma.revealed'?: (branches: RequirementBranch[], copies: number) => RequirementBranch[];
+  'dilemma.action'?: (state: import('./play').PlayState, copies: number) => void;
+  'attempt.failed'?: (state: import('./play').PlayState, copies: number) => void;
+  'turn.end'?: (state: import('./play').PlayState, copies: number) => void;
 }
 
 export const costOf = (model: DilemmaModel, attempt: PileAttempt) => (model.cost ? model.cost(attempt) : model.printedCost);

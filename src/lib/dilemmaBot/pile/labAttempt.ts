@@ -5,6 +5,7 @@ import { PlayerChoice, Rand, partnerGroupOf } from '../simulator';
 import { PileAttempt, PileTable } from './model';
 import { PilePersonnelRow } from './tableAttempt';
 import { pilePersonnelOf } from './pile';
+import { modelOf } from './registry';
 
 // The `PileAttempt` of the dilemma lab (#1509). The lab has no table, so the attempt plays against a
 // plain one, and it has no ship.
@@ -32,7 +33,8 @@ export const LAB_TABLE: PileTable = {
 };
 
 export interface LabAttemptOptions {
-  gameOnMission: number;
+  /** The copies of the pile's leading placed dilemma on the mission (`LAB_PLACED`, #2102). */
+  placedCopies: number;
   choice: PlayerChoice;
   /** The condition of Sphere 117 holds for the deck: the skill loss of Mostly Assimilated does not apply (#1363). */
   sphere117?: boolean;
@@ -42,7 +44,7 @@ export interface LabAttemptOptions {
 export function labPileAttemptOf(
   crew: ReadonlyArray<PilePersonnelRow>,
   mission: LabMissionFacts,
-  { gameOnMission, choice, sphere117 = false }: LabAttemptOptions,
+  { placedCopies, choice, sphere117 = false }: LabAttemptOptions,
 ): PileAttempt | null {
   const requirements = parseRequirementBranches(mission.requirements);
   if (!requirements) return null;
@@ -56,27 +58,33 @@ export function labPileAttemptOf(
       span: mission.span ?? 0,
       nebula: Boolean(mission.nebula),
     },
-    table: LAB_TABLE,
-    gameOnMission,
+    table: placedCopies > 0 && LAB_PLACED ? { ...LAB_TABLE, onMission: Array<string>(placedCopies).fill(LAB_PLACED) } : LAB_TABLE,
     choice,
   };
 }
 
-const GAME = 'Chula: The Game';
+/**
+ * The title of the lab pile that leads every stack and is placed on the mission once faced (#2102), found by
+ * its model (`leads`, `placement: 'placedOn'`): the lab's selector sets its copies on the mission.
+ */
+export const LAB_PLACED: string | undefined = OPPONENT_DILEMMAS.map((d) => d.title).find((title) => {
+  const model = modelOf(title);
+  return !!model?.leads && model.placement === 'placedOn';
+});
 
 /**
- * N dilemmas of the Chula pile, as titles, one per copy: 3 of each title, less the copies of Chula: The
- * Game on the mission and `underMission` other copies. A drawn 0-cost dilemma uses one of the N draws too.
+ * N dilemmas of the Chula pile, as titles, one per copy: 3 of each title, less the copies of `LAB_PLACED`
+ * on the mission and `underMission` other copies. A drawn 0-cost dilemma uses one of the N draws too.
  */
-export function drawLabTitles(n: number, gameOnMission: number, underMission: number, rand: Rand): string[] {
+export function drawLabTitles(n: number, placedCopies: number, underMission: number, rand: Rand): string[] {
   const pile = OPPONENT_DILEMMAS.flatMap((d) => Array<string>(COPIES_OF_EACH).fill(d.title));
-  for (let c = 0; c < gameOnMission; c++) pile.splice(pile.indexOf(GAME), 1);
+  for (let c = 0; c < placedCopies; c++) pile.splice(pile.indexOf(LAB_PLACED!), 1);
   for (let i = pile.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [pile[i], pile[j]] = [pile[j], pile[i]];
   }
   for (let u = 0; u < underMission; u++) {
-    const i = pile.findIndex((title) => title !== GAME);
+    const i = pile.findIndex((title) => title !== LAB_PLACED);
     if (i >= 0) pile.splice(i, 1);
   }
   return pile.slice(0, Math.max(0, n));

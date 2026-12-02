@@ -264,7 +264,7 @@ dilemma('Distraction', D, 2, 'choose', (s) => {
     s.stop([k]);
     total += s.group[k].cost;
   }
-});
+}, { noChoice: 'the player stops personnel until their costs total 4' });
 
 // No family fits: the bot chooses between two victims, each found by its own rule.
 dilemma('Dramatis Personae', P, 3, 'own', unless('2 Medical and 2 Science or 2 Archaeology and Transporters', (s) => {
@@ -276,7 +276,7 @@ dilemma('Dramatis Personae', P, 3, 'own', unless('2 Medical and 2 Science or 2 A
   const victims = byDots === byAttrs ? [byDots] : [byDots, byAttrs];
   s.trace?.(`  the bot chooses between ${names(s, victims)}`);
   s.kill(s.botChoice(victims));
-}));
+}), { noChoice: 'the player breaks a tie' });
 
 // No family fits: Restricted Area's shape, with kills, and the bot chooses the third.
 dilemma('Exposed Power Relay', D, 3, 'own', (s) => {

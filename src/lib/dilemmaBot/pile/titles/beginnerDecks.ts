@@ -1,7 +1,7 @@
 import { BOT_SKILLS } from '../../requirements';
 import { botChooses, chooseOrElse, either, hasAny, killRandom, killRandomThenStopAll, noEffect, revealOrElse, selectRandom, selectUntil, sk, speciesIs, stopAll, unless } from '../families';
 import { Attr, skillName } from '../play';
-import { D, P, PLAYER_AHEAD_RULE, S, dilemmaList, mostHeldSkill, names, playerAhead } from '../define';
+import { D, P, PLAYER_AHEAD_RULE, ROLL_THEN_CHOOSE, S, dilemmaList, mostHeldSkill, names, playerAhead } from '../define';
 
 // The 33 titles of the 14 Beginner Decks of trekcc.org (`public/beginner-decks/`, #1513) that the other
 // piles of the registry lack.
@@ -190,7 +190,7 @@ dilemma('Toe to Toe', D, 1, 'own', (s) => {
   const partners = s.unstopped().filter((j) => j !== k && s.group[j].cost === s.group[k].cost);
   if (partners.length) s.stop([k, ...s.playerChooses(partners)]);
   else s.kill([k]);
-});
+}, { noChoice: ROLL_THEN_CHOOSE });
 
 // goesUnder: false, never beneath this mission: it is placed on the mission and stays there.
 dilemma('Tragic Turn', D, 3, 'no-effect', noEffect, {

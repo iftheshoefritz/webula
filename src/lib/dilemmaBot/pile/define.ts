@@ -29,7 +29,14 @@ export interface Extras {
   gap?: string;
   discountsNext?: DilemmaModel['discountsNext'];
   extraBudget?: number;
+  /** Why the table gives no Resolve of it (#2102). */
+  noChoice?: string;
+  /** What it does while placed on the attempted mission (#2102). */
+  placed?: DilemmaModel['placed'];
 }
+
+/** The `noChoice` of a title whose player's choice follows a roll the table does not check yet (#1593). */
+export const ROLL_THEN_CHOOSE = 'the choice follows a roll';
 
 /** A list of models and the builder that adds to it: `dilemma(title, kind, printedCost, family, play, extras)`. */
 /**

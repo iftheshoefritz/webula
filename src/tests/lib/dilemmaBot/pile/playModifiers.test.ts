@@ -150,9 +150,9 @@ describe('the text of the modifiers (#1598)', () => {
     expect(modifiersText({ blockedSkills: [SKILL_INDEX.navigation, PHYSICS] }, nameOf)).toBe('Navigation, Physics blocked');
     expect(modifiersText({ attrBonus: 1 }, nameOf)).toBe('+1 attributes');
     expect(modifiersText({ attrLoss: { 'card-1': 2, 'card-2': 2, 'card-3': 1 } }, nameOf)).toBe('\u22121 attributes: Troi \u00b7 \u22122 attributes: Data, Worf');
-    expect(modifiersText({ overwhelmed: true }, nameOf)).toBe('Overwhelmed');
+    expect(modifiersText({ stopsSkillUsers: 'Overwhelmed' }, nameOf)).toBe('Overwhelmed');
     expect(modifiersText({ requirements: req('Diplomacy') }, nameOf)).toBe('Requirements changed');
-    expect(modifiersText({ abilitiesOff: true, overwhelmed: true, attrBonus: 2 }, nameOf)).toBe('Abilities off \u00b7 +2 attributes \u00b7 Overwhelmed');
+    expect(modifiersText({ abilitiesOff: true, stopsSkillUsers: 'Overwhelmed', attrBonus: 2 }, nameOf)).toBe('Abilities off \u00b7 +2 attributes \u00b7 Overwhelmed');
   });
 
   it('names only what a Resolve adds, for the rest of the attempt', () => {
@@ -187,7 +187,7 @@ describe('the Resolve names the modifiers (#1598)', () => {
     const plain = pileResolveOf({ originalName: 'An Old Debt' }, attempt, input);
     if (!plain.resolvable) throw new Error(plain.reason);
     expect(plain.preview).toBe('No effect');
-    const overwhelmed = pileResolveOf({ originalName: 'An Old Debt' }, { ...attempt, modifiers: { overwhelmed: true } }, input);
+    const overwhelmed = pileResolveOf({ originalName: 'An Old Debt' }, { ...attempt, modifiers: { stopsSkillUsers: 'Overwhelmed' } }, input);
     if (!overwhelmed.resolvable) throw new Error(overwhelmed.reason);
     expect(overwhelmed.preview).toMatch(/^Stops \w+, \w+ \(Overwhelmed\)$/);
     expect(overwhelmed.changes).toEqual([{ op: 'stop', ids: expect.arrayContaining([expect.any(String)]) }]);

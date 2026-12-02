@@ -27,7 +27,7 @@ import {
   unlessGroup,
 } from '../families';
 import { Attr, ATTR_NAMES, PlayState, skillName } from '../play';
-import { D, P, PLAYER_AHEAD_RULE, S, dilemmaList, mostHeldSkill, playerAhead } from '../define';
+import { D, P, PLAYER_AHEAD_RULE, ROLL_THEN_CHOOSE, S, dilemmaList, mostHeldSkill, playerAhead } from '../define';
 
 // The Championship titles of batch 3 (#1517), Shared Hallucination to Zero Hour: the 46 titles of the 52
 // Championship piles that the other files of `titles/` lack, the most played first.
@@ -201,7 +201,7 @@ dilemma('The Captain\'s "Guest"', D, 2, 'random-select', (s) => {
   s.trace?.(`  selects ${sel.map((k) => s.name(k)).join(', ')}`);
   if (named && sel.some((k) => s.group[k].traits?.keywords.includes(named))) s.stop(sel);
   else s.stop(s.playerChooses(sel));
-});
+}, { noChoice: ROLL_THEN_CHOOSE });
 
 // No family fits: the player prevents the bot's stop by stopping two others who share a skill with the
 // chosen personnel, and does it only when that keeps the requirements met and the bot's stop would not.

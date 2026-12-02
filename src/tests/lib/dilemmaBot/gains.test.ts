@@ -176,7 +176,6 @@ const pileAttempt = (personnel: PilePersonnel[], requirements: RequirementBranch
   requirements,
   mission: { kind: 'planet', points: 35, span: 2, nebula: false },
   table: LAB_TABLE,
-  gameOnMission: 0,
   choice: 'best',
 });
 const playTitles = (attempt: PileAttempt, titles: string[], rand: () => number) =>
