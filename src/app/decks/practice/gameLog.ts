@@ -45,7 +45,6 @@ import { shipRangeOnTable } from './shipRange';
 import { attemptWarningsOf } from './attemptRules';
 import { drawWarningsOf, ruleNamedFirst, ruleWarningsIn, ruleWarningsOf, ruleWarningText, type RuleWarning } from './playRules';
 import { branchPicksOf, revealPicksOf } from './attempt';
-import { preventionOf } from './dilemmaPrevention';
 import { completionEffectOf, involvedSpecies } from './completionEffects';
 import { CostDestination, CostPlace, costPlayOf, drawCharge, moveCharge, printedCost } from '../../../lib/playCost';
 import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
@@ -75,7 +74,18 @@ import {
 } from '../../../lib/effectSteps';
 import { botDeckRowsOf, botTriggerRowsFor, responseOfRow, triggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
 import { botPileTriggerTitles } from '../../../lib/dilemmaBot/botPiles';
-import { endOfTurnTriggerSetUp, offerInWindow, pendingTriggersOf, preventableSubjectsOf, sameTriggerTarget, triggerWindowOf } from './triggers';
+import {
+  dilemmaPreventionOf,
+  endOfTurnTriggerSetUp,
+  offerInWindow,
+  pendingTriggersOf,
+  preventableSubjectsOf,
+  preventerOf,
+  preventsRevealedDilemma,
+  revealedPreventionOf,
+  sameTriggerTarget,
+  triggerWindowOf,
+} from './triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, targetsChosenPersonnel } from './attemptAbilities';
 import { changesText, gainsSkill, killsAtEndOfTurn, windowOf } from '../../../lib/attemptAbilities';
 import type { AmountQuantity } from '../../../lib/modifiers/model';
@@ -495,7 +505,8 @@ interface DilemmaResolvedFields extends DilemmaResolveParts {
   // the spend", and how many of the rest went beneath the mission with it.
   overcome?: string;
   restUnder?: number;
-  // The card that prevented and overcame it (#1761), "Sigma Iotia II".
+  // The card that prevented and overcame it (#1761), "Sigma Iotia II". Since #2140 a mandatory prevent row's offer that
+  // the Resolve took nests its use in `uses`, so one undo takes back both; the text names it by `prevented` alone.
   prevented?: string;
   // The card whose name returned it to the dilemma pile (#1789), the source of a `returnRevealedDilemma` row.
   returned?: string;
@@ -1267,7 +1278,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   if (action.type === 'botAttempt' && action.redrawn) return botRedrawState(state, action);
   const actions = action.type === 'batch' ? action.actions : [action];
   const table = actions.reduce(tableReducer, state.table);
-  const entry = logEntryFor(state.table, action, table);
+  const entry = withPreventUse(state, action, logEntryFor(state.table, action, table));
   if (table === state.table && !entry) return state;
   if (!entry) return { ...state, table, redo: [] };
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
@@ -1469,7 +1480,7 @@ export function withShuffleOrders(
     const before = table.attempt?.revealSnapshot?.preventedActions?.length ?? 0;
     const next = gameReducer({ table, log, undo: [], redo: [] }, action).table;
     if ((next.attempt?.revealSnapshot?.preventedActions?.length ?? 0) <= before) return action;
-    const picks = branchPicksOf(next, Math.random, preventionOf(next, log));
+    const picks = branchPicksOf(next, Math.random, dilemmaPreventionOf({ table: next, log }));
     return picks ? { ...action, picks } : action;
   }
   if (action.type === 'effectStep') {
@@ -1896,7 +1907,8 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
     .map((part) => `; ${part}`)
     .join('');
   const notes = entry.notes?.length ? ` (${entry.notes.map(resolveNoteText).join('; ')})` : '';
-  const uses = nestedPartsOf(entry);
+  // The use of a prevent that the Resolve took (#2140) reads as "prevented and overcome", not as a part.
+  const uses = nestedPartsOf(entry).filter((u) => !(prevented && !isNestedAbilityUse(u)));
   // The uses between its actions (#2069): each segment of selections, checks and ops, then the use made after it.
   const at = (use: NestedAttemptAbilityUse | NestedTriggerUse | null) =>
     !use ? null : use.at && Array.isArray(use.at.ops) && isIndex(use.at.selected) && isIndex(use.at.checks) ? use.at : { ops: [], selected: 0, checks: 0 };
@@ -4093,7 +4105,14 @@ function isUseOf(entry: LogEntry, key: AbilityKey): boolean {
     case 'attemptAbility':
       return entry.kind === 'attemptAbilityUsed' && entry.id === key.id && entry.ability === key.index;
     case 'prevent':
-      return entry.kind === 'dilemmaResolved' && entry.prevented === key.prevented && typeof entry.went === 'string' && entry.went.includes(key.mission);
+      // An entry since #2140 that holds the use of a prevent row is counted by the row's `trigger` key instead.
+      return (
+        entry.kind === 'dilemmaResolved' &&
+        entry.prevented === key.prevented &&
+        typeof entry.went === 'string' &&
+        entry.went.includes(key.mission) &&
+        !triggerUsesOf(entry).length
+      );
     case 'botDeck': {
       if (entry.kind !== 'botAttempt' || !entry.redrew) return false;
       if (isBotDeckUse(entry.trigger)) return entry.trigger.title.toLowerCase() === key.title.toLowerCase() && entry.trigger.row === key.index;
@@ -4541,6 +4560,13 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
     table = { ...table, attempt: { ...table.attempt, revealSnapshot: { ...snapshot, preventedActions: [...(snapshot.preventedActions ?? []), record], ...picks } } };
     prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)) };
   }
+  // A prevent of the whole revealed dilemma (#2140, `preventRevealed`) records its source on the reveal snapshot: the
+  // Resolve then overcomes the dilemma with no effect (`revealedPreventionOf`).
+  const revealing = table.attempt;
+  const revealSnapshot = revealing?.revealSnapshot;
+  if (revealing && revealSnapshot && offer.event.kind === 'dilemmaRevealed' && preventsRevealedDilemma(offer.row) && revealSnapshot.dilemmaId === offer.event.dilemma.id) {
+    table = { ...table, attempt: { ...revealing, revealSnapshot: { ...revealSnapshot, preventedBy: preventerOf(offer.source, offer.row) } } };
+  }
   const entry: Extract<LogEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
@@ -4711,6 +4737,22 @@ function withDilemmaPart(
     segment: state.table.segment,
   });
   return { table, log: [...state.log, added], undo: [...state.undo, state.table], redo: [] };
+}
+
+// The Resolve of a dilemma that a mandatory whole-dilemma prevent offer prevents (#2140, `revealedPreventionOf`) takes
+// the offer: its use nests in the dilemma's entry, so the row's limit counts it and one undo takes back both.
+function withPreventUse(state: GameState, action: GameAction, entry: LogEntry | null): LogEntry | null {
+  if (action.type !== 'resolveDilemma' || !action.prevented || entry?.kind !== 'dilemmaResolved') return entry;
+  const offer = revealedPreventionOf(state)?.offer;
+  if (!offer) return entry;
+  const use: NestedTriggerUse = {
+    target: { ...offer.target },
+    card: offer.name,
+    dilemmaId: action.dilemmaId,
+    effect: { steps: [] },
+    at: { ops: [], selected: 0, checks: 0 },
+  };
+  return { ...entry, uses: [...(entry.uses ?? []), use] };
 }
 
 // The fields a dispatch sets only once the dilemma is resolved, with its last action (#2069).

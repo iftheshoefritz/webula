@@ -1,19 +1,25 @@
 import { tableReducer, initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { botResolveOf } from '../../../app/decks/practice/attempt';
-import { GameAction, GameState, gameReducer, initialGameState, logEntryText, withShuffleOrders } from '../../../app/decks/practice/gameLog';
 import {
-  SIGMA_IOTIA,
-  TRISTAN_ADAMS,
-  namedDilemmasOf,
-  nameableDilemmaTitles,
-  preventionOf,
-} from '../../../app/decks/practice/dilemmaPrevention';
+  GameAction,
+  GameState,
+  abilityUsesThisTurn,
+  gameReducer,
+  initialGameState,
+  logEntryText,
+  withShuffleOrders,
+} from '../../../app/decks/practice/gameLog';
+import { TRISTAN_ADAMS, namedDilemmasOf, nameableDilemmaTitles, preventionOf } from '../../../app/decks/practice/dilemmaPrevention';
+import { aboutToEventOf } from '../../../app/decks/practice/gameEvents';
+import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
+import { aboutToTriggersOf, dilemmaPreventionOf, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { dilemmaRequiresSkill, modelRequiresSkill, textRequiresSkill } from '../../../lib/dilemmaBot/pile/requiresSkill';
 import { modelOf } from '../../../lib/dilemmaBot/pile/registry';
 import { pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 
 // Issue #1761: Sigma Iotia II and Tristan Adams prevent and overcome a dilemma, in a bot game. The
-// personnel and the missions other than the two titles are invented.
+// personnel and the missions other than the two titles are invented. Since #2140 Sigma Iotia II is a mandatory prevent
+// row of its definition, read through the Resolve's preview and press and the trigger offers.
 
 const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInstance> = {}): CardInstance => ({
   id,
@@ -27,8 +33,19 @@ const dilemma = (id: string, title: string, cost = '2', gametext = '') =>
   card(id, { type: 'dilemma', name: title.toLowerCase(), originalName: title, cost, gametext }, { face: 'down' });
 
 const SIGMA = 'Sigma Iotia II Assess Contamination';
+// The card title of the card data, which the preview and the log name it by.
+const SIGMA_IOTIA = 'Sigma Iotia II';
 const mission = (title: string) =>
-  card('m0', { type: 'mission', name: title.toLowerCase(), originalName: title, missiontype: 'p', skills: 'Physics', points: 35, span: 3 });
+  card('m0', {
+    type: 'mission',
+    name: title.toLowerCase(),
+    originalName: title,
+    ...(title === SIGMA ? { originalTitle: SIGMA_IOTIA } : {}),
+    missiontype: 'p',
+    skills: 'Physics',
+    points: 35,
+    span: 3,
+  });
 
 // Racial Tension: cost 2, a check of species, no skill. Environmental Contaminants: a check of skills.
 const NO_SKILL = 'Racial Tension';
@@ -116,62 +133,120 @@ describe('what requires a skill (#1761)', () => {
   });
 });
 
-describe('Sigma Iotia II (#1761)', () => {
+describe('Sigma Iotia II (#1761, #2140)', () => {
+  const PREVENTED = `Prevented and overcome (${SIGMA_IOTIA})`;
+  // The flip of the top card of the stack, logged as the page's.
+  const flip = (game: GameState): GameState => gameReducer(game, withShuffleOrders(game.table, { type: 'flip', id: game.table.dilemmaStack[0].id }));
+  const revealed = (table: TableState) => flip(initialGameState(table));
+  const preview = (game: GameState) => botResolveStepOf(game)?.preview;
+  const resolve = (game: GameState) => gameReducer(game, botResolveStepOf(game)!.press);
+  const sigmaOffers = (game: GameState): TriggerOffer[] => pendingTriggersOf(game).filter((o) => o.row.title === SIGMA);
+  const uses = (game: GameState) => abilityUsesThisTurn(game.log, game.table.turn, { kind: 'trigger', id: 'm0', index: 0 });
+
   it('prevents and overcomes the first dilemma of the turn that costs 1 or more and requires no skill', () => {
-    const table = reveal(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)]));
-    expect(preventionOf(table, [])).toBe(SIGMA_IOTIA);
-    expect(botResolveOf(table, undefined, [], SIGMA_IOTIA)).toEqual({
-      resolvable: true,
-      preview: 'Prevented and overcome (Sigma Iotia II)',
-      changes: [],
-      notes: [],
-      prevented: SIGMA_IOTIA,
-      move: { to: { zone: 'missionPile', missionIndex: 0, pile: 'underMission' } },
-    });
+    const game = revealed(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)]));
+    expect(preview(game)).toBe(PREVENTED);
+    expect(botResolveStepOf(game)?.press).toMatchObject({ prevented: SIGMA_IOTIA, move: { to: { zone: 'missionPile', missionIndex: 0, pile: 'underMission' } } });
+    // The mandatory offer stands as a chip, and the Resolve takes it.
+    expect(sigmaOffers(game)).toHaveLength(1);
+    expect(sigmaOffers(game)[0].row.may).toBe(false);
   });
 
-  it('moves it beneath the mission with no effect, in one entry that one undo takes back', () => {
-    const start = initialGameState(reveal(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)])));
-    const resolved = press(start);
+  it('moves it beneath the mission with no effect, and one undo takes back the Resolve and the use', () => {
+    const game = revealed(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)]));
+    const resolved = resolve(game);
     expect(resolved.table.missions[0].underMission.map((c) => c.id)).toEqual(['d1']);
     expect(resolved.table.missions[0].awayTeam.every((c) => !c.stopped)).toBe(true);
-    expect(resolved.log).toHaveLength(1);
-    expect(logEntryText(resolved.log[0])).toBe(`Resolved ${NO_SKILL}: prevented and overcome (Sigma Iotia II); it goes under ${SIGMA}`);
-    expect(gameReducer(resolved, { type: 'undo' }).table).toBe(start.table);
+    expect(resolved.log).toHaveLength(2);
+    expect(logEntryText(resolved.log[1])).toBe(`Resolved ${NO_SKILL}: prevented and overcome (Sigma Iotia II); it goes under ${SIGMA}`);
+    expect(uses(resolved)).toBe(1);
+    const undone = gameReducer(resolved, { type: 'undo' });
+    expect(undone.table).toBe(game.table);
+    expect(uses(undone)).toBe(0);
+    // Prevented again until it is used again.
+    expect(preview(undone)).toBe(PREVENTED);
   });
 
-  it('lets a later dilemma of the turn resolve as usual', () => {
-    const resolved = press(initialGameState(reveal(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)]))));
-    const next = { ...resolved, table: reveal(resolved.table) };
+  it('lets a later dilemma of the turn resolve as usual, and prevents again the next turn', () => {
+    const resolved = resolve(revealed(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)])));
+    const next = flip(resolved);
     expect(next.table.dilemmaStack[0].id).toBe('d2');
-    expect(preventionOf(next.table, next.log)).toBeNull();
+    expect(preview(next)).not.toBe(PREVENTED);
+    expect(sigmaOffers(next)).toEqual([]);
     // In a later attempt of the same turn, too: the log says Sigma Iotia II was used.
-    const again = { ...next, table: reveal(attemptTable([dilemma('d3', NO_SKILL)])) };
-    expect(preventionOf(again.table, again.log)).toBeNull();
+    const again = flip({ ...next, table: attemptTable([dilemma('d3', NO_SKILL)]) });
+    expect(dilemmaPreventionOf(again)).toBeNull();
     // The next turn it prevents again.
-    const nextTurn = { ...again.table, turn: again.table.turn + 1 };
-    expect(preventionOf(nextTurn, again.log)).toBe(SIGMA_IOTIA);
+    const nextTurn = flip({ ...again, table: { ...attemptTable([dilemma('d4', NO_SKILL)]), turn: again.table.turn + 1 } });
+    expect(preview(nextTurn)).toBe(PREVENTED);
   });
 
   it('prevents only the first dilemma that qualifies, not a later one after a dilemma that did not', () => {
     // The first revealed requires a skill, so the second, which does not, is the first that qualifies.
-    const first = reveal(attemptTable([dilemma('d1', SKILL), dilemma('d2', NO_SKILL)]));
-    expect(preventionOf(first, [])).toBeNull();
-    const second = reveal({ ...first, dilemmaStack: first.dilemmaStack.slice(1) });
-    expect(preventionOf(second, [])).toBe(SIGMA_IOTIA);
+    const first = revealed(attemptTable([dilemma('d1', SKILL), dilemma('d2', NO_SKILL)]));
+    expect(dilemmaPreventionOf(first)).toBeNull();
+    expect(sigmaOffers(first)).toEqual([]);
+    const second = flip({ ...first, table: { ...first.table, dilemmaStack: first.table.dilemmaStack.slice(1) } });
+    expect(preview(second)).toBe(PREVENTED);
     // A dilemma of cost 0 does not qualify.
-    expect(preventionOf(reveal(attemptTable([dilemma('d1', NO_SKILL, '0')])), [])).toBeNull();
+    expect(dilemmaPreventionOf(revealed(attemptTable([dilemma('d1', NO_SKILL, '0')])))).toBeNull();
   });
 
   it('reads the text of a dilemma the bot has no model of', () => {
-    expect(preventionOf(reveal(attemptTable([dilemma('d1', 'An Invented Dilemma', '1', 'Unless you have Diplomacy, stop all.')])), [])).toBeNull();
-    expect(preventionOf(reveal(attemptTable([dilemma('d1', 'An Invented Dilemma', '1', 'Randomly select a personnel to be stopped.')])), [])).toBe(SIGMA_IOTIA);
+    expect(dilemmaPreventionOf(revealed(attemptTable([dilemma('d1', 'An Invented Dilemma', '1', 'Unless you have Diplomacy, stop all.')])))).toBeNull();
+    expect(dilemmaPreventionOf(revealed(attemptTable([dilemma('d1', 'An Invented Dilemma', '1', 'Randomly select a personnel to be stopped.')])))).toBe(
+      SIGMA_IOTIA
+    );
   });
 
   it('does nothing at another mission, in a game by hand, or before the card is revealed', () => {
-    expect(preventionOf(reveal(attemptTable([dilemma('d1', NO_SKILL)], { missionTitle: 'Moab IV' })), [])).toBeNull();
-    expect(preventionOf(reveal(attemptTable([dilemma('d1', NO_SKILL)], { bot: false })), [])).toBeNull();
-    expect(preventionOf(attemptTable([dilemma('d1', NO_SKILL)]), [])).toBeNull();
+    const elsewhere = revealed(attemptTable([dilemma('d1', NO_SKILL)], { missionTitle: 'Moab IV' }));
+    expect(dilemmaPreventionOf(elsewhere)).toBeNull();
+    const byHand = revealed(attemptTable([dilemma('d1', NO_SKILL)], { bot: false }));
+    expect(dilemmaPreventionOf(byHand)).toBeNull();
+    expect(sigmaOffers(byHand)).toEqual([]);
+    expect(dilemmaPreventionOf(initialGameState(attemptTable([dilemma('d1', NO_SKILL)])))).toBeNull();
+  });
+
+  it('lets the dilemma resolve as usual once the mandatory offer is skipped', () => {
+    const game = revealed(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)]));
+    const skipped = gameReducer(game, { type: 'skipTrigger', target: sigmaOffers(game)[0].target });
+    expect(skipped.log[skipped.log.length - 1].kind).toBe('triggerSkipped');
+    expect(dilemmaPreventionOf(skipped)).toBeNull();
+    expect(preview(skipped)).not.toBe(PREVENTED);
+    const resolved = resolve(skipped);
+    expect(logEntryText(resolved.log[resolved.log.length - 1])).not.toContain('prevented');
+    expect(uses(resolved)).toBe(0);
+  });
+
+  it('counts one use when the offer is used before the Resolve', () => {
+    const game = revealed(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)]));
+    const used = gameReducer(game, { type: 'useTrigger', target: sigmaOffers(game)[0].target });
+    expect(used.table.attempt?.revealSnapshot?.preventedBy).toBe(SIGMA_IOTIA);
+    expect(sigmaOffers(used)).toEqual([]);
+    expect(preview(used)).toBe(PREVENTED);
+    const resolved = resolve(used);
+    expect(logEntryText(resolved.log[resolved.log.length - 1])).toBe(`Resolved ${NO_SKILL}: prevented and overcome (Sigma Iotia II); it goes under ${SIGMA}`);
+    expect(uses(resolved)).toBe(1);
+    // An undo of the use takes the record back with the table.
+    expect(gameReducer(used, { type: 'undo' }).table.attempt?.revealSnapshot?.preventedBy).toBeUndefined();
+  });
+
+  it('leaves a prevented dilemma no "about to" event and no facing moment', () => {
+    const game = revealed(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)]));
+    expect(aboutToEventOf(game.table, dilemmaPreventionOf(game))).toBeNull();
+    expect(aboutToTriggersOf(game)).toEqual([]);
+    expect(botResolveStepOf(game)?.stops).toBe(false);
+  });
+
+  it("counts a use in a save from before #2140, whose entry holds no row's use", () => {
+    const resolved = resolve(revealed(attemptTable([dilemma('d1', NO_SKILL), dilemma('d2', NO_SKILL)])));
+    const entry = resolved.log[1];
+    if (entry.kind !== 'dilemmaResolved') throw new Error('not a Resolve');
+    const { uses: _uses, ...old } = entry;
+    const later = (log: GameState['log']) => flip({ ...resolved, log, table: attemptTable([dilemma('d3', NO_SKILL)]) });
+    expect(dilemmaPreventionOf(later([resolved.log[0], old]))).toBeNull();
+    expect(dilemmaPreventionOf(later([resolved.log[0], { ...old, prevented: undefined }]))).toBe(SIGMA_IOTIA);
   });
 });
 

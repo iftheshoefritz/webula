@@ -34,7 +34,8 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `missionCompleted`: the slot, its quadrant, its type and its requirements, and the personnel involved;
  * - `dilemmasDrawn`: dilemmas drawn for an attempt: the bot's draw at Start, or the player's draw in the choice;
  * - `dilemmaRevealed`: the top card of the facing stack turned face up, its type, the kept picks, its card title
- *   (`rowCardTitleOf`, lowercased) and the attempted mission's slot;
+ *   (`rowCardTitleOf`, lowercased) and the attempted mission's slot; in a bot attempt, `revealed`, the dilemmas the
+ *   attempt revealed so far, in order, this one last (#2140);
  * - `dilemmaResolved`: the bot's Resolve of a revealed dilemma;
  * - `facingDilemma`: a moment of the facing of a revealed dilemma, between two of its actions in a bot's stepped
  *   Resolve (#2075): the dilemma, the mission slot and the unstopped personnel facing it, the "When … facing a
@@ -62,7 +63,15 @@ type GameEventBody =
   | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
   | { kind: 'missionCompleted'; missionIndex: number; quadrant: string; type: string; requirements: string; involved: string[] }
   | { kind: 'dilemmasDrawn'; count: number; bot?: true }
-  | { kind: 'dilemmaRevealed'; dilemma: GameEventCard; dilemmaType: string; picks: string[][]; cardTitle?: string; missionIndex?: number }
+  | {
+      kind: 'dilemmaRevealed';
+      dilemma: GameEventCard;
+      dilemmaType: string;
+      picks: string[][];
+      cardTitle?: string;
+      missionIndex?: number;
+      revealed?: RevealedDilemmaFacts[];
+    }
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
   | { kind: 'stopped' | 'killed' | 'brigged'; cards: GameEventCard[]; byDilemma: boolean }
@@ -72,6 +81,17 @@ type GameEventBody =
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
 
 export type GameEventKind = GameEvent['kind'];
+
+/**
+ * A dilemma a bot attempt revealed (#2140): its instance id, its printed cost, and whether it requires a skill
+ * (`dilemmaRequiresSkill`: the bot's model where one exists, the text otherwise), read when first asked, since it plays
+ * the dilemma's model.
+ */
+export interface RevealedDilemmaFacts {
+  id: string;
+  cost: number;
+  readonly requiresSkill: boolean;
+}
 
 /** The op of a pending action of a dilemma (#2076), as the Resolve names it. */
 export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 'returnToHand' | 'topOfDeck';

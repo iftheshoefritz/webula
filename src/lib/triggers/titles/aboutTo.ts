@@ -1,7 +1,7 @@
 // The helpers of the "When … is about to be stopped or killed by a dilemma" prevents (#2082, part A1 of #2008): a
 // row that waits for the `aboutTo` event of a dilemma's pending action (#2076) at step `'dilemma.action'`, and whose use
-// records the action as prevented (`RevealSnapshot.preventedActions`). The rows are in the card definitions
-// (`src/lib/cards/`).
+// records the action as prevented (`RevealSnapshot.preventedActions`). Beside them, the prevent of a whole revealed
+// dilemma (#2140, `preventRevealed`). The rows are in the card definitions (`src/lib/cards/`).
 //
 // "You cannot use the game text, attributes, icons, or any other characteristic of any of your personnel or ships
 // that are stopped." (Glossary › stopped, p. 20) So no row here listens while its card is stopped.
@@ -53,3 +53,20 @@ export const preventAboutTo = (
     'prevent'
   );
 };
+
+/**
+ * "… is prevented and overcome.": the prevent row of `text`, from `source`, on a revealed dilemma (`dilemmaRevealed`, at
+ * step `'dilemma.revealed'`) that `where` passes, with no steps of its own. The row names no card: its `may`, its
+ * condition and its `limit` are `extra`. Mandatory with no `may`: "Some response actions are mandatory. These are written
+ * without the word "may"" (Glossary › actions › Response actions, p. 15). A use records the dilemma as prevented
+ * (`RevealSnapshot.preventedBy`), and a mandatory offer that stands counts as taken by the bot's Resolve, which overcomes
+ * the dilemma with no effect and puts it beneath the mission (`revealedPreventionOf` in
+ * `src/app/decks/practice/triggers.ts`). "If a card, action, or effect is prevented, no further response actions to
+ * that card, action, or effect may be taken" (p. 15).
+ */
+export const preventRevealed = (
+  text: string,
+  source: TriggerSource,
+  where: (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext) => boolean,
+  extra: TriggerExtra = {}
+): AbilityInput => triggered({ when: 'dilemma.revealed' }, triggerRow(text, source, { kind: 'dilemmaRevealed', where }, [], extra), 'prevent');

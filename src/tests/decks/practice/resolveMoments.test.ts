@@ -3,7 +3,7 @@
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { BOT_REVEAL_FIXTURES, botResolvePressOf, botResolveSplitOf } from '../../../app/decks/practice/attempt';
 import { attemptAbilitiesOf, facingDilemmaOffersOf, gainSkillOptionsOf } from '../../../app/decks/practice/attemptAbilities';
-import { preventionOf } from '../../../app/decks/practice/dilemmaPrevention';
+import { dilemmaPreventionOf } from '../../../app/decks/practice/triggers';
 import { gameReducer, initialGameState, logEntryText, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
@@ -104,7 +104,7 @@ describe('every bot-resolve fixture resolves in one press (#2070)', () => {
   it.each(Object.keys(BOT_REVEAL_FIXTURES).filter((f) => f.startsWith('bot-resolve-')))('%s', (fixture) => {
     const { table } = dealRevealFixtureWithDeck(fixture, true);
     const step = botResolveStepOf(initialGameState(table));
-    const whole = botResolvePressOf(table, [], preventionOf(table, []));
+    const whole = botResolvePressOf(table, [], dilemmaPreventionOf(initialGameState(table)));
     if (!whole) return expect(step).toBeNull();
     expect(step?.stops).toBe(false);
     expect(step?.press).toEqual(whole);

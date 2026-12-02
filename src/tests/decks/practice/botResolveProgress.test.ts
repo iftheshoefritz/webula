@@ -4,7 +4,7 @@ import { BOT_REVEAL_FIXTURES, botResolveOf, botResolvePressOf } from '../../../a
 import { TableState } from '../../../app/decks/practice/tableReducer';
 import { gameReducer, initialGameState, logEntryText } from '../../../app/decks/practice/gameLog';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
-import { preventionOf } from '../../../app/decks/practice/dilemmaPrevention';
+import { dilemmaPreventionOf } from '../../../app/decks/practice/triggers';
 import { dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -16,7 +16,7 @@ const RESOLVE_FIXTURES = Object.keys(BOT_REVEAL_FIXTURES).filter((f) => f.starts
 describe('one press of Resolve applies the whole list of actions (#2059)', () => {
   it.each(RESOLVE_FIXTURES)('%s resolves in one press, logs as before, and keeps a full progress', (fixture) => {
     const { table } = dealRevealFixtureWithDeck(fixture, true);
-    const press = botResolvePressOf(table, [], preventionOf(table, []));
+    const press = botResolvePressOf(table, [], dilemmaPreventionOf(initialGameState(table)));
     if (!press) {
       // A Resolve that waits for the player's choice has no press.
       expect(botResolveOf(table)).toMatchObject({ pending: true });

@@ -401,6 +401,13 @@ function repairTable(table: TableState): TableState {
     delete repaired.preventedActions;
     table.attempt = { ...table.attempt!, revealSnapshot: repaired };
   }
+  // A malformed record of the whole dilemma's prevention (#2140) drops alone, and reads as no prevent used.
+  const prevented = table.attempt?.revealSnapshot;
+  if (prevented && prevented.preventedBy !== undefined && typeof prevented.preventedBy !== 'string') {
+    const repaired = { ...prevented };
+    delete repaired.preventedBy;
+    table.attempt = { ...table.attempt!, revealSnapshot: repaired };
+  }
   // A malformed record of the player's choice (#2077) drops alone, and the selection is the choice again.
   const choosing = table.attempt?.revealSnapshot;
   if (choosing && choosing.chosen !== undefined && !(Array.isArray(choosing.chosen) && choosing.chosen.every((id) => typeof id === 'string'))) {

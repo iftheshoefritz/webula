@@ -372,7 +372,7 @@ highlight, and a drop always lands. Where the table checks a rule, it warns
 
 Many rulebook terms now have a code name in the sections above: the turn segments
 (`TableState.segment`), counters and cost, an order action on a card (`ORDER_MODELS`),
-a response action (`TriggerRow`), prevent (`preventionOf`, #1761), exchange and
+a response action (`TriggerRow`), prevent (`revealedPreventionOf`, #1761, #2140), exchange and
 replace (`exchange` of `effectSteps.ts`, #1765, #1826; `replacedRequirementsOf`, #1909),
 a download that puts a card into play (`DownloadTo`, #1811), and in play (`inPlay`,
 #1821). The code still has no name for these rulebook terms:

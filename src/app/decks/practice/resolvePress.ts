@@ -10,15 +10,14 @@
 
 import { botResolveSplitOf, type BotResolveSplit } from './attempt';
 import { facingDilemmaOffersOf } from './attemptAbilities';
-import { preventionOf } from './dilemmaPrevention';
 import type { LogEntry } from './gameLog';
 import type { TableState } from './tableReducer';
-import { aboutToTriggersOf, facingDilemmaTriggersOf } from './triggers';
+import { aboutToTriggersOf, dilemmaPreventionOf, facingDilemmaTriggersOf } from './triggers';
 
 export function botResolveStepOf(
   game: { table: TableState; log: LogEntry[] },
   selected: ReadonlyArray<string> = [],
-  prevented: string | null = preventionOf(game.table, game.log),
+  prevented: string | null = dilemmaPreventionOf(game),
 ): BotResolveSplit | null {
   return botResolveSplitOf(
     game.table,

@@ -188,7 +188,7 @@ import { DownloadChoicePanel } from './DownloadChoicePanel';
 import { CompletionEffectPanel } from './CompletionEffectPanel';
 import { completionBatch, completionEffectOf, flipActions } from './completionEffects';
 import { downloadCopyOf, exchangeCandidatesOf, exchangeMatches, personnelCandidateGroups } from './personnelChoice';
-import { nameableCardTitles, nameableDilemmaTitles, preventionOf } from './dilemmaPrevention';
+import { nameableCardTitles, nameableDilemmaTitles } from './dilemmaPrevention';
 import { DilemmaNamePicker } from './DilemmaNamePicker';
 import { NamedCardProvider, type NamedCards } from './NamedCardContext';
 import useLocalStorage from '../../../hooks/useLocalStorage';
@@ -250,7 +250,7 @@ import {
   botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
-import { endOfTurnTriggerSetUp, pendingTriggersOf } from './triggers';
+import { dilemmaPreventionOf, endOfTurnTriggerSetUp, pendingTriggersOf } from './triggers';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
@@ -3480,8 +3480,9 @@ function PracticeDrawContent() {
   // Issue #1593: where the player chooses, the row selection is the choice, so the Resolve follows it too,
   // and stays pending, its button disabled, until the choice is made. A selection triggers nothing else.
   // Issue #1761: Sigma Iotia II or Tristan Adams may prevent and overcome the revealed card, from the
-  // table and the log, and the Resolve then has no effect.
-  const prevented = useMemo(() => (botLabelCardId ? preventionOf(table, game.log) : null), [botLabelCardId, table, game.log]);
+  // table and the log, and the Resolve then has no effect. Since #2140 a prevent row's use or its standing
+  // mandatory offer (`revealedPreventionOf`).
+  const prevented = useMemo(() => (botLabelCardId ? dilemmaPreventionOf({ table, log: game.log }) : null), [botLabelCardId, table, game.log]);
   const botResolve = useMemo(
     () => (botLabelCardId ? botResolveOf(table, undefined, selectedCardIds, prevented) : null),
     [botLabelCardId, table, selectedCardIds, prevented],
@@ -3517,7 +3518,7 @@ function PracticeDrawContent() {
   // One press applies the dilemma's actions from the snapshot's progress (#2059) to the first moment with a facing
   // offer, or to the end (#2070).
   const resolveRevealedDilemma = () => {
-    const pressed = botResolveStepOf(game, selectedCardIds, preventionOf(table, game.log))?.press;
+    const pressed = botResolveStepOf(game, selectedCardIds, dilemmaPreventionOf(game))?.press;
     if (pressed) dispatch(pressed);
   };
 

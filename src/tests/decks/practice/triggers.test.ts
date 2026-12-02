@@ -215,7 +215,10 @@ describe('the trigger registry (#1903)', () => {
         expect([row.title, data!.text.includes(row.text)]).toEqual([row.title, true]);
         continue;
       }
-      const triggers = clausesOf({ name: row.title, type: data!.type, gametext: data!.text }).filter((c) => TRIGGER_CONCERNS.has(c.concern) || c.concern === 'interrupt');
+      // Every clause of a mission is of the concern `mission`, a trigger row's of a `mission` source too (#2140).
+      const triggers = clausesOf({ name: row.title, type: data!.type, gametext: data!.text }).filter(
+        (c) => TRIGGER_CONCERNS.has(c.concern) || c.concern === 'interrupt' || (row.source === 'mission' && c.concern === 'mission')
+      );
       expect([row.title, triggers.some((c) => c.text.endsWith(row.text))]).toEqual([row.title, true]);
     }
   });

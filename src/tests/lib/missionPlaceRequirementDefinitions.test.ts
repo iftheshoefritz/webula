@@ -132,7 +132,9 @@ const OLD_ORDER: OrderModel = {
 
 describe('the registries hold the same rows after their move into the card definitions (#2002)', () => {
   it('the mission registry: the rows recorded before the move', () => {
-    expectSameRegistry(recordedMissions as MissionModel[], MISSION_MODELS, {
+    // Sigma Iotia II's prevent left the registry for a trigger row of its definition (#2140).
+    const recorded = (recordedMissions as MissionModel[]).filter((m) => m.title !== 'Sigma Iotia II Assess Contamination');
+    expectSameRegistry(recorded, MISSION_MODELS, {
       orderFree: '`missionModelOf` reads by title, and the callers of `missionModelsWith` ask about each slot\'s mission',
     });
   });

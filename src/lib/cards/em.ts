@@ -4,7 +4,8 @@ import { score, unstop } from '../effectSteps';
 import { rowAt, shipAttributes } from '../modifiers/builders';
 import { crewPersonnel } from '../modifiers/words';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { missionAbility, REVEALED } from './missionAbilities';
+import { preventRevealed } from '../triggers/titles/aboutTo';
+import { firstRevealedHere } from '../triggers/titles/reveal';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
 import { commandsA, playDownload, tableCondition, threeFerengi, titled } from '../playModels/rows';
@@ -45,13 +46,15 @@ export const EM: CardDefinition[] = [
       },
     },
   ]),
+  // A mandatory prevent of the whole dilemma (#2140): in a bot game, the Resolve of the first revealed dilemma of the
+  // attempt here that costs 1 or more (printed) and requires no skill has no effect and puts it beneath the mission,
+  // once each turn. The offer chip's Skip lets it resolve as usual.
   defineCard('Sigma Iotia II Assess Contamination', [
-    missionAbility(
-      'Sigma Iotia II',
+    preventRevealed(
       'The first dilemma your personnel face here each turn that has a cost of 1 or more and does not require a skill is prevented and overcome.',
-      REVEALED,
-      { trigger: 'onDilemmaReveal', reveal: { kind: 'prevent', minCost: 1, requiresNoSkill: true, limit: ONCE_EACH_TURN } },
-      'prevent'
+      'mission',
+      firstRevealedHere(1),
+      { limit: ONCE_EACH_TURN }
     ),
   ]),
   defineCard('DaiMon Solok Cargo Runner', [
