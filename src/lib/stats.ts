@@ -18,7 +18,22 @@ export interface RunRecord {
   started_at?: string | null;
   completed_at: string | null;
   jobs?: RunJob[];
-  claude?: { num_turns?: number; total_cost_usd_estimate?: number } | null;
+  claude?: {
+    num_turns?: number;
+    total_cost_usd_estimate?: number;
+    models?: Record<string, ModelTokens>;
+  } | null;
+}
+
+/**
+ * The token counts of one model of a run (#2116). A record filed before #2116 has no cache keys; a
+ * short result record (Claude Issue Outcome before #2116) has null counts.
+ */
+export interface ModelTokens {
+  input_tokens?: number | null;
+  cache_creation_input_tokens?: number | null;
+  cache_read_input_tokens?: number | null;
+  output_tokens?: number | null;
 }
 
 export interface IssueSnapshot {
@@ -76,6 +91,16 @@ export interface WeeklySeries {
   series: { workflow: string; medianSeconds: (number | null)[] }[];
 }
 
+/** The token use of the Claude workflows by ISO week (#2116). */
+export interface WeeklyTokens {
+  /** Every ISO week, `YYYY-Www`, from the first to the last week of the runs with tokens, none skipped. */
+  weeks: string[];
+  /** Per workflow and week: the median tokens per run, the runs counted and the week's total; null and 0 for no run. */
+  series: { workflow: string; medianTokens: (number | null)[]; counts: number[]; totals: number[] }[];
+  /** The runs where Claude ran that have no token counts (`runTokens` null), left out of the chart. */
+  leftOut: number;
+}
+
 export interface StatusSeries {
   dates: string[];
   series: { status: string; counts: number[] }[];
@@ -118,6 +143,7 @@ export interface StatsSummary {
   workflows: WorkflowStats[];
   ciJobs: JobStats[];
   weekly: WeeklySeries;
+  weeklyTokens: WeeklyTokens;
   latestSnapshot: LatestSnapshot | null;
   statuses: StatusSeries;
   slowestIssues: SlowIssue[];
@@ -298,6 +324,63 @@ export function weeklySeries(runs: RunRecord[]): WeeklySeries {
   };
 }
 
+const TOKEN_KEYS = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'] as const;
+
+/**
+ * The tokens of a run (#2116): the input, cache creation, cache read and output tokens of all its
+ * models together. Null unless the run has at least one model and every model has all four counts:
+ * a run with no `claude`, with `models: {}` (Claude stopped at once), with a null count (a short
+ * result record) or with no cache keys (filed before #2116) has no figure.
+ */
+export function runTokens(run: RunRecord): number | null {
+  const models = Object.values(run.claude?.models ?? {});
+  if (models.length === 0) return null;
+  let total = 0;
+  for (const model of models) {
+    for (const key of TOKEN_KEYS) {
+      const n = model?.[key];
+      if (typeof n !== 'number') return null;
+      total += n;
+    }
+  }
+  return total;
+}
+
+/**
+ * The median tokens per run of each workflow by ISO week of `created_at` (#2116), with the runs
+ * counted and the week's total. A workflow needs `WEEKLY_MIN_RUNS` runs with tokens for a series;
+ * the workflows come from the data. A week with no run is a gap.
+ */
+export function weeklyTokens(runs: RunRecord[]): WeeklyTokens {
+  const counted: { run: RunRecord; tokens: number; week: string }[] = [];
+  let leftOut = 0;
+  for (const run of runs) {
+    if (!run.claude) continue;
+    const tokens = runTokens(run);
+    if (tokens === null) leftOut++;
+    else counted.push({ run, tokens, week: isoWeek(run.created_at) });
+  }
+  let first: string | null = null;
+  for (const { run } of counted) if (first === null || run.created_at < first) first = run.created_at;
+  const last = counted.map((c) => c.week).sort().pop();
+  const weeks = first && last ? weeksBetween(first, last) : [];
+  const byWorkflow = new Map<string, typeof counted>();
+  for (const c of counted) byWorkflow.set(c.run.workflow, [...(byWorkflow.get(c.run.workflow) ?? []), c]);
+  const series = Array.from(byWorkflow)
+    .filter(([, list]) => list.length >= WEEKLY_MIN_RUNS)
+    .sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b))
+    .map(([workflow, list]) => {
+      const values = weeks.map((week) => list.filter((c) => c.week === week).map((c) => c.tokens));
+      return {
+        workflow,
+        medianTokens: values.map(median),
+        counts: values.map((v) => v.length),
+        totals: values.map((v) => v.reduce((a, b) => a + b, 0)),
+      };
+    });
+  return { weeks, series, leftOut };
+}
+
 /** Sums the snapshots of one date across repositories. */
 function snapshotsByDate(snapshots: IssueSnapshot[]): Map<string, LatestSnapshot> {
   const byDate = new Map<string, LatestSnapshot>();
@@ -446,6 +529,7 @@ export function summarizeStats({ runs, issues, items }: StatsRecords): StatsSumm
     workflows: workflowStats(runs),
     ciJobs: ciJobStats(runs),
     weekly: weeklySeries(runs),
+    weeklyTokens: weeklyTokens(runs),
     latestSnapshot: latestSnapshot(issues),
     statuses: statusSeries(issues),
     slowestIssues: slowestIssues(items),
@@ -466,4 +550,12 @@ export function formatDuration(seconds: number | null): string {
   if (days > 0) return `${days}d ${pad(h)}:${pad(m)}`;
   if (h > 0) return `${h}:${pad(m)}:${pad(sec)}`;
   return `${m}:${pad(sec)}`;
+}
+
+/** A token count as `950`, `950k` or `1.6M`; `–` for none. */
+export function formatTokens(tokens: number | null): string {
+  if (tokens === null) return '–';
+  if (tokens >= 999_500) return `${(tokens / 1e6).toFixed(1)}M`;
+  if (tokens >= 1e3) return `${Math.round(tokens / 1e3)}k`;
+  return String(Math.round(tokens));
 }

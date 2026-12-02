@@ -99,7 +99,9 @@ const orNull = (value) => (value === undefined ? null : value);
 /**
  * The `claude` field of a run record, from the result record, or undefined when there is no
  * record. The cost is the API-price estimate Claude Code prints: the workflows run on a
- * subscription token. Only the input and output tokens of each model are kept.
+ * subscription token. Each model keeps its input, cache creation, cache read and output tokens
+ * (#2116): Claude Code's `inputTokens` counts only the uncached input. A short result record, which
+ * a workflow without `show_full_output` prints, has none of the four, so each is null.
  */
 export function claudeFromRecord(record) {
   if (!record) return undefined;
@@ -108,6 +110,8 @@ export function claudeFromRecord(record) {
     const usage = record.modelUsage[name] ?? {};
     models[name] = {
       input_tokens: orNull(usage.inputTokens),
+      cache_creation_input_tokens: orNull(usage.cacheCreationInputTokens),
+      cache_read_input_tokens: orNull(usage.cacheReadInputTokens),
       output_tokens: orNull(usage.outputTokens),
     };
   }
@@ -120,6 +124,17 @@ export function claudeFromRecord(record) {
     total_cost_usd_estimate: orNull(record.total_cost_usd),
     models,
   };
+}
+
+/**
+ * Whether a filed run record holds a `claude` field of the format before #2116, with a model entry
+ * that lacks the key `cache_read_input_tokens`, so its log is read again. A null value is the new
+ * format (a short result record), which must not be fetched again every day.
+ */
+export function needsCacheTokens(record) {
+  const models = record?.claude?.models;
+  if (!models || typeof models !== 'object') return false;
+  return Object.values(models).some((model) => !model || !('cache_read_input_tokens' in model));
 }
 
 /** The `claude` field of a run whose log text this is, or undefined. */

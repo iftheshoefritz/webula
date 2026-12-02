@@ -7,7 +7,7 @@ import { Bar, Line } from 'react-chartjs-2';
 import {
   BarController, BarElement, Chart, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip,
 } from 'chart.js';
-import { CYCLE_TIME_CAP_SECONDS, DEFAULT_CYCLE_TIME_PERIOD, formatDuration } from '../lib/stats';
+import { CYCLE_TIME_CAP_SECONDS, DEFAULT_CYCLE_TIME_PERIOD, WEEKLY_MIN_RUNS, formatDuration, formatTokens } from '../lib/stats';
 import type { CycleTimeHistogram, StatsSummary } from '../lib/stats';
 import { STATS_FIXTURE, statsFixtureAllowed } from '../lib/statsFixture';
 
@@ -32,13 +32,15 @@ const date = (iso: string | null) => (iso ? iso.slice(0, 10) : '–');
  * room for, with no sign that it did. A hidden series is kept by its label, which stays stable when
  * the data changes.
  */
-function LineChart({ labels, series, yTitle, unitSeconds, countLabel, legendTestId, spanGaps = true }: {
+function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabel, legendTestId, spanGaps = true }: {
   labels: string[];
   /** `counts`, with `countLabel`, adds the count behind each point to its tooltip. */
   series: { label: string; data: (number | null)[]; counts?: number[] }[];
   yTitle: string;
   /** The seconds in one unit of y, for a tooltip that reads as a duration. */
   unitSeconds?: number;
+  /** A tooltip line after the series label, for a point that is not a duration; wins over `unitSeconds`. */
+  formatPoint?: (seriesIndex: number, dataIndex: number, y: number) => string;
   countLabel?: string;
   legendTestId: string;
   /** False leaves a null point as a break in the line, as the weekly completion chart's empty weeks (#2065). */
@@ -76,13 +78,17 @@ function LineChart({ labels, series, yTitle, unitSeconds, countLabel, legendTest
             },
             plugins: {
               legend: { display: false },
-              tooltip: unitSeconds
+              tooltip: unitSeconds || formatPoint
                 ? {
                     callbacks: {
                       label: (ctx) => {
+                        const y = ctx.parsed.y ?? 0;
+                        const value = formatPoint
+                          ? formatPoint(ctx.datasetIndex, ctx.dataIndex, y)
+                          : formatDuration(y * (unitSeconds ?? 1));
                         const n = series[ctx.datasetIndex]?.counts?.[ctx.dataIndex];
                         const count = n === undefined || !countLabel ? '' : ` (${n} ${countLabel})`;
-                        return `${ctx.dataset.label}: ${formatDuration((ctx.parsed.y ?? 0) * unitSeconds)}${count}`;
+                        return `${ctx.dataset.label}: ${value}${count}`;
                       },
                     },
                   }
@@ -227,6 +233,40 @@ function WeeklyCompletionChart({ completion }: { completion: StatsSummary['weekl
   );
 }
 
+/**
+ * The median tokens per run of each Claude workflow by ISO week (#2116): input, cache and output
+ * tokens together, all models of a run together. The tooltip adds the runs counted and the week's total.
+ */
+function WeeklyTokensChart({ tokens }: { tokens: StatsSummary['weeklyTokens'] }) {
+  return (
+    <>
+      <LineChart
+        labels={tokens.weeks}
+        series={tokens.series.map((s) => ({
+          label: s.workflow,
+          data: s.medianTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100)),
+          counts: s.counts,
+        }))}
+        yTitle="million tokens"
+        formatPoint={(i, j) => {
+          const s = tokens.series[i];
+          return `${formatTokens(s?.medianTokens[j] ?? null)} median, ${formatTokens(s?.totals[j] ?? null)} total`;
+        }}
+        countLabel="runs"
+        legendTestId="stats-weekly-tokens-legend"
+        spanGaps={false}
+      />
+      <p className="mt-2 text-xs text-gray-400" data-testid="stats-weekly-tokens-caption">
+        Input, cache and output tokens together, by the week the run was created. A workflow needs{' '}
+        {WEEKLY_MIN_RUNS} runs with tokens for a line, and a week with no run is a gap.{' '}
+        {tokens.leftOut} Claude {tokens.leftOut === 1 ? 'run is' : 'runs are'} left out for no token
+        counts: Claude stopped at once, the log printed a short result record, or the run is older than the
+        90 days of log retention and was filed before the cache counts were kept.
+      </p>
+    </>
+  );
+}
+
 export function StatsView({ stats }: { stats: StatsSummary }) {
   const showCancelled = stats.workflows.some((w) => w.cancelled > 0);
   const showOther = stats.workflows.some((w) => w.other > 0);
@@ -317,6 +357,10 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
           unitSeconds={60}
           legendTestId="stats-weekly-legend"
         />
+      </Section>
+
+      <Section title="Median tokens per run by week" testId="stats-weekly-tokens">
+        <WeeklyTokensChart tokens={stats.weeklyTokens} />
       </Section>
 
       <Section title="Issues by status" testId="stats-statuses">
