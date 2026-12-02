@@ -3,7 +3,7 @@
 import { rowAt, when } from '../modifiers/builders';
 import { hasKeyword, isEquipment } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, WHILE } from './modifierAbilities';
+import { ALWAYS, modifier, WHILE, borgSkillLoss } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
@@ -40,6 +40,12 @@ export const ND: CardDefinition[] = [
     costAction(
       'When you play this equipment, if you command a Ferengi Engineer personnel, it is cost &ndash;1.',
       withRows({ title: 'Keevan', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ species: 'ferengi', skill: 'engineer' }), 'a Ferengi Engineer personnel'), 1))
+    ),
+  ]),
+  defineCard('One Peerless', [
+    borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills.',
+      false
     ),
   ]),
 ];

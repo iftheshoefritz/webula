@@ -107,9 +107,9 @@ so the next turn and an undo give a use back. The registries:
 - Cost models (`src/lib/costModels/`): what a play costs, what grants counters, and the choices and
   uses a play offers. Each model is the cost ability of its card's definition (`costAction`, `costRule`
   in `src/lib/cards/costAbilities.ts`, #2001), built with the helpers of its family in
-  `costModels/titles/`. The registry asks the models in the order of the definitions, but for the
-  titles of `ORDERED` in `registry.ts`, whose order the readers of the core costs, the uses and the
-  limit show. Mission spends are in `missionSpends.ts`.
+  `costModels/titles/`. The registry asks the models by their family (`COST_FAMILIES`), then by the
+  `rank` of their ability, then in the order of the definitions (`inCostOrder` in `registry.ts`): the
+  readers of the core costs, the uses and the limit show that order. Mission spends are in `missionSpends.ts`.
 - Play models (`src/lib/playModels/`): the effect of "When you play this …" on a personnel or ship.
 - Resolve models (`src/lib/resolveModels/`): the steps of an event that resolves when played.
 - Effect steps (`src/lib/effectSteps.ts`): the steps that play, resolve, order and trigger models
@@ -160,11 +160,16 @@ title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each abil
 
 Each registry appends `indexOf(concern)` to its hand-written rows. The index lists them in
 definition order (set file, then card, then ability), and a comment beside each spread says whether
-its reader depends on that order: the core costs do. The trigger chips do too, so `TRIGGER_ROWS` sorts
-the rows by the kind of their event, then by a title list of each kind (`inChipOrder` in
-`src/lib/triggers/index.ts`), since the set files are in alphabetical order. `abilitiesOpenedBy` lists
+its reader depends on that order. The core costs and the trigger chips do, and the set files are in
+alphabetical order, so neither registry keeps it, and neither holds a card title (#2097). `TRIGGER_ROWS`
+sorts the rows by the step of their event's kind in `TIMING_EVENTS`, then by the stage of the response
+window (cost modifier, prevent, mandatory, optional: `RESPONSE_STAGES`), then by the ability's `rank`,
+then in definition order (`inChipOrder` in `src/lib/triggers/index.ts`); `triggerRowsOf` keeps a card's
+rows in definition order, since a log entry saves a row by its index there. The cost registry sorts its
+models the same way, by family and `rank`. A card sets `rank` in its own definition, only where a shown
+order needs it: a new card needs one only to go ahead of a card that has one. `abilitiesOpenedBy` lists
 the abilities of an opener. The model backlog reads `is`, `opens` and `response` to file a clause
-(#2003); no interpreter reads them yet. `cardDefinitions.test.ts` checks them against the clause and the row, and checks with
+(#2003), and the response window reads `response` and `mandatory` (`responseOfRow`). `cardDefinitions.test.ts` checks them against the clause and the row, and checks with
 `expectSameRegistry` (`src/tests/fixtures/registryEquality.ts`) that a moved card's registries hold
 the rows they held before.
 
@@ -295,8 +300,10 @@ once the stack of an attempt in facing is empty. An attempt ability is offered w
 definition opens `during` holds (`spanOfAttemptAbility`).
 
 Every attempt keeps its own draw and spend, set at the start, from the popup's numbers, the bot's,
-or a mission that changes them. The personnel row reads the live away team or crew, while the
-numbers of the attempt stay frozen.
+or a mission that changes them. A mission's change is its `changeDraw` and `changeSpend` effect steps
+(#2099), and a trigger row can change the numbers with the same steps while the attempt runs, never below
+0. The personnel row reads the live away team or crew, while the numbers of the attempt stay frozen
+otherwise.
 
 The attempt layout replaces the mission row: the attempted mission drawn whole, the ships and the
 attempting personnel, then the dilemma stack. The mission grows only while the personnel area keeps

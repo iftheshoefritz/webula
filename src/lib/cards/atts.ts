@@ -3,7 +3,7 @@
 import { attributes, completedCount, rowAt, when } from '../modifiers/builders';
 import { COST_RELATED, keywordEvent, standingCost } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE } from './modifierAbilities';
+import { modifier, WHILE, selfGain } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { CostMission } from '../costModels/model';
@@ -20,6 +20,16 @@ export const ATtS: CardDefinition[] = [
       'While you command two completed space missions, this personnel is attributes +2.',
       WHILE,
       rowAt('self', 'self', attributes(when(({ view }) => completedCount(view, 's') >= 2, 2)))
+    ),
+    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
+    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
+    selfGain(
+      'While you command a completed space mission, this personnel gains Navigation.',
+      { span: 'attemptingMission', skills: ['Navigation'], table: { count: 'completedMissions', missiontype: 's', min: 1 } }
+    ),
+    selfGain(
+      'While you command two completed space missions, this personnel is attributes +2.',
+      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, table: { count: 'completedMissions', missiontype: 's', min: 2 } }
     ),
   ]),
   defineCard("B'hava'el Prevent Systemic Annihilation", [

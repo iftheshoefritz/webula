@@ -58,7 +58,7 @@ function NumberField({
 // A mission that changes the draw and the spend (#1759, `rules`) names its change under the result,
 // and each change the player may take is a toggle, off at first. The result, and a bot game's fields
 // until edited, show the numbers with the changes; `onStart` then gets them as `mission`, with the
-// cards Rigel X draws and the text of each change for the log.
+// cards the changes draw or download and the text of each change for the log.
 export function AttemptDialog({
   mission,
   personnel,
@@ -98,9 +98,9 @@ export function AttemptDialog({
   const changes = [...(rules?.auto ? [rules.auto] : []), ...offers.filter((o) => taken.includes(o.key))];
   const changedDraw = Math.max(0, changes.reduce((sum, c) => sum + c.draw, n));
   const changedSpend = Math.max(0, changes.reduce((sum, c) => sum + c.spend, n));
-  const drawCards = offers.reduce((sum, o) => sum + (taken.includes(o.key) ? (o.drawCards ?? 0) : 0), 0);
-  // Caldos IV's download (#1828): the log names the card, so it is no change of the numbers.
-  const downloadId = offers.find((o) => taken.includes(o.key) && o.downloadId)?.downloadId;
+  const drawCards = changes.reduce((sum, c) => sum + (c.drawCards ?? 0), 0);
+  // A download (#1828): the log names the card, so it is no change of the numbers.
+  const downloadId = changes.find((c) => c.downloadId)?.downloadId;
   const numberChanges = changes.filter(changesNumbers);
   const shownDraw = drawText ?? String(changedDraw);
   const shownSpend = spendText ?? String(changedSpend);

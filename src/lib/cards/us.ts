@@ -2,6 +2,7 @@
 
 import { toPlay } from '../modifiers/builders';
 import { commandsNone } from '../tableView';
+import { changeDraw, changeSpend, draw } from '../effectSteps';
 import { ATTEMPT_BEGINS, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, PLAYED } from './modifierAbilities';
@@ -23,7 +24,7 @@ export const US: CardDefinition[] = [
       'Rigel X',
       'When six or more personnel begin a mission attempt here, you may draw two cards. If you do, your opponent may draw one extra dilemma and spend one extra in total cost on dilemmas.',
       ATTEMPT_BEGINS,
-      { trigger: 'onAttemptStart', condition: { kind: 'attempting', query: { min: 6 } }, change: { draw: 1, spend: 1, offer: { key: 'rigel-x', label: 'Draw 2 cards', drawCards: 2 } } }
+      { trigger: 'onAttemptStart', condition: { kind: 'attempting', query: { min: 6 } }, change: { steps: [draw(2), changeDraw(1), changeSpend(1)], offer: { key: 'rigel-x', label: 'Draw 2 cards' } } }
     ),
   ]),
   defineCard('Sobi Felicium Dealer', [

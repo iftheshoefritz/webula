@@ -4,7 +4,7 @@ import { attributes, rowAt } from '../modifiers/builders';
 import { hereAt, isPersonnel } from '../modifiers/words';
 import { missionAttributes, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier } from './modifierAbilities';
+import { ALWAYS, modifier, selfGain } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { aboardKlingonOutsideAlpha } from '../costModels/titles/ownCostPlace';
@@ -110,6 +110,12 @@ export const LD: CardDefinition[] = [
     costAction(
       'You may play this personnel aboard your [Kli] ship at a non-[AQ] mission at cost -1.',
       withRows({ title: 'Nirok', family: 'ownCost' }, own(aboardKlingonOutsideAlpha))
+    ),
+  ]),
+  defineCard('Isotope Drone', [
+    selfGain(
+      'While this personnel is attempting a mission worth 50 or more points, he is attributes +2.',
+      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, mission: { minPoints: 50 } }
     ),
   ]),
 ];

@@ -22,7 +22,7 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import type { DownloadStep, EffectStep, KillStep, ScoreStep, ShuffleStep } from '../effectSteps';
+import type { ChangeDrawStep, ChangeSpendStep, DownloadStep, DrawStep, EffectStep, KillStep, ScoreStep, ShuffleStep } from '../effectSteps';
 import type { AttemptingQuery, PlayTest } from '../tableView';
 import type { UseLimit } from '../useLimit';
 
@@ -65,18 +65,20 @@ export type CompletionWatch = { missionType: string };
 /** A condition of an attempt's start: the attempting personnel, or the cards beneath the mission. */
 export type AttemptCondition = { kind: 'attempting'; query: AttemptingQuery } | { kind: 'noDilemmasBeneath' };
 
-/** A change of the draw and the spend as an attempt begins; with `offer`, a toggle of the popup. */
+/**
+ * The steps the start of an attempt carries out (#2099), in the one `startAttempt` action: a change of the draw or the
+ * spend, a fixed draw into hand, and a download of the top-most card of the draw deck that passes the test, into hand,
+ * then the shuffle.
+ */
+export type AttemptStartStep = ChangeDrawStep | ChangeSpendStep | DrawStep | DownloadStep | ShuffleStep;
+
+/** What an ability does as an attempt begins: its steps, run automatically, or, with `offer`, a toggle of the popup. */
 export interface AttemptStartChange {
-  draw: number;
-  spend: number;
+  steps: AttemptStartStep[];
   offer?: {
     /** The key of the popup's toggle, `attempt-mission-offer-<key>`. */
     key: string;
     label: string;
-    /** The cards the player draws, free, when they take it (Rigel X). */
-    drawCards?: number;
-    /** The title the player downloads from the draw deck when they take it (Caldos IV). */
-    download?: string;
   };
 }
 
@@ -159,9 +161,6 @@ export const MISSION_TRIGGER_READERS: Record<MissionTrigger, string> = {
   requirements: 'addedRequirements',
   attributes: 'the modifier rows of the mission source place',
 };
-
-/** Caldos IV's download, which its definition offers. */
-export { HOWARD_HEIRLOOM_CANDLE } from '../cards/missionAbilities';
 
 export const MISSION_MODELS: MissionModel[] = [
   // Every row is in the card definitions (#2002). Read by title, and `missionModelsWith` by trigger, whose callers

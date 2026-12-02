@@ -5,7 +5,7 @@ import { crowded, ganges, rowAt, shipAttributes, weaponsAndShields } from '../mo
 import { crewPersonnel, hasSkill, speciesOf } from '../modifiers/words';
 import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { resolvedAs } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
@@ -75,6 +75,36 @@ export const BG: CardDefinition[] = [
     costAction(
       'You may play this personnel at cost +1 to choose a [SF] personnel present.',
       mayCostModel(1, 'Choose a [SF] personnel')
+    ),
+  ]),
+  defineCard("T'Pol Subcommander", [
+    selfGain(
+      'While this personnel is present with a Human, she gains Diplomacy and Exobiology.',
+      { span: 'attemptingMission', skills: ['Diplomacy', 'Exobiology'], partner: { anyOf: [{ traits: ['human'] }], count: 1 } }
+    ),
+  ]),
+  defineCard('Charles Tucker III "Trip"', [
+    selfGain(
+      'While this personnel is facing a dilemma, he gains Leadership and Security.',
+      { span: 'facingDilemma', skills: ['Leadership', 'Security'] }
+    ),
+  ]),
+  defineCard('Jean Hajar Nova Squadron Navigator', [
+    selfGain(
+      'While this personnel is facing a dilemma, she is attributes +1 and gains Astrometrics, Navigation, Physics, Security and Transporters.',
+      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Astrometrics', 'Navigation', 'Physics', 'Security', 'Transporters'] }
+    ),
+  ]),
+  defineCard('Nicholas Locarno Nova Squadron Leader', [
+    selfGain(
+      'While this personnel is facing a dilemma, he gains Diplomacy, Leadership, Navigation, Officer and Treachery and each Cadet present is attributes +1.',
+      { span: 'facingDilemma', skills: ['Diplomacy', 'Leadership', 'Navigation', 'Officer', 'Treachery'] }
+    ),
+  ]),
+  defineCard('Sito Jaxa Nova Squadron Pilot', [
+    selfGain(
+      'While this personnel is facing a dilemma, she is attributes +1 and gains Engineer, Navigation, Programming, Science, and Transporters.',
+      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Engineer', 'Navigation', 'Programming', 'Science', 'Transporters'] }
     ),
   ]),
 ];

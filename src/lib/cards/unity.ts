@@ -15,6 +15,7 @@ import { forEachChosen } from '../costModels/titles/opponentCost';
 import { idsAtDestination } from '../costModels/titles/tableUse';
 import { keywordEventRule } from '../costModels/titles/missionRule';
 import { mayCostModel } from '../costModels/titles/mayCost';
+import { selfGain, borgSkillLoss } from './modifierAbilities';
 
 export const Unity: CardDefinition[] = [
   defineCard('Riese System Resolve Trade Dispute', [
@@ -39,6 +40,10 @@ export const Unity: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may download a Dissident.',
       playDownload('a Dissident', { keywords: ['dissident'] })
+    ),
+    borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
+      true
     ),
   ]),
   defineCard('Jadzia Dax Tongo Player', [
@@ -98,6 +103,50 @@ export const Unity: CardDefinition[] = [
             ? idsAtDestination('Guinan Battleship Bartender', play, facts).map((id) => ({ id, amount: 2, effect: 'stop' as const }))
             : [],
       }
+    ),
+  ]),
+  defineCard("B'Elanna Torres Mostly Assimilated", [
+    borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.',
+      true
+    ),
+  ]),
+  defineCard('Eight of Eleven Laura', [
+    borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.',
+      true
+    ),
+  ]),
+  defineCard('Kathryn Janeway Mostly Assimilated', [
+    borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.',
+      true
+    ),
+  ]),
+  defineCard('Seven of Nine Annika', [
+    borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of her skills and her next ability.',
+      true
+    ),
+    selfGain(
+      'While this personnel is attempting a [DQ] mission, she and each Dissident personnel present are attributes +1.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, mission: { quadrant: 'd' }, nextAbility: true }
+    ),
+  ]),
+  defineCard('Six of Ten Korok', [
+    borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
+      true
+    ),
+  ]),
+  defineCard('Tuvok Mostly Assimilated', [
+    borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
+      true
+    ),
+    selfGain(
+      'While this personnel is facing a dilemma at a [DQ] mission, he gains Law, Leadership, Officer and Security.',
+      { span: 'facingDilemma', skills: ['Law', 'Leadership', 'Officer', 'Security'], mission: { quadrant: 'd' }, nextAbility: true }
     ),
   ]),
 ];

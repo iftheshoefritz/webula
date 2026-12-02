@@ -11,6 +11,7 @@ import { costRule } from './costAbilities';
 import { discardCostModel } from '../costModels/titles/mayCost';
 import { printedHeadquartersRule } from './placeAbilities';
 import { hasIcon, isPersonnel, str } from '../playPlaces/words';
+import { selfGain } from './modifierAbilities';
 
 export const SM: CardDefinition[] = [
   defineCard('Klaa Dauntless Hunter', [
@@ -70,5 +71,11 @@ export const SM: CardDefinition[] = [
         row: { gains: (card) => (isPersonnel(card) && str(card.unique) === 'n' && (hasIcon(card, '[car]') || hasIcon(card, '[kli]')) ? ['[au]'] : []) },
       },
     },
+  ]),
+  defineCard('Julian Bashir Visiting Colleague', [
+    selfGain(
+      'While this personnel is present with an Android, he gains Engineer and Programming.',
+      { span: 'attemptingMission', skills: ['Engineer', 'Programming'], partner: { anyOf: [{ traits: ['android'] }], count: 1 } }
+    ),
   ]),
 ];

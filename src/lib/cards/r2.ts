@@ -5,7 +5,7 @@ import { counted } from '../modifiers/model';
 import { crewPersonnel, hasSkill, speciesOf } from '../modifiers/words';
 import type { TableView } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { discardFromHand, discardTopByDownloadedCost, download, drawUpTo, examineReplace, score, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
@@ -49,49 +49,58 @@ export const R2: CardDefinition[] = [
   defineCard('Quintessence', [
     mustCommand('event', 3, '[Bor]'),
     // "Plays in your core. … When you do this, discard cards from the top of your deck equal to the cost of that card."
-    triggered(
-      { turn: 'start' },
-      triggerRow(
-        'At the start of your turn, you may download a [Bor] personnel or [Bor] ship.',
-        'core',
-        { kind: 'turnStarted' },
-        [
-          download(1, 'a [Bor] personnel or [Bor] ship', [
-            { types: ['personnel'], icons: ['[bor]'] },
-            { types: ['ship'], icons: ['[bor]'] },
-          ]),
-          shuffle(),
-          discardTopByDownloadedCost(),
-        ],
-        { may: true }
-      )
-    ),
+    {
+      ...triggered(
+        { turn: 'start' },
+        triggerRow(
+          'At the start of your turn, you may download a [Bor] personnel or [Bor] ship.',
+          'core',
+          { kind: 'turnStarted' },
+          [
+            download(1, 'a [Bor] personnel or [Bor] ship', [
+              { types: ['personnel'], icons: ['[bor]'] },
+              { types: ['ship'], icons: ['[bor]'] },
+            ]),
+            shuffle(),
+            discardTopByDownloadedCost(),
+          ],
+          { may: true }
+        )
+      ),
+      rank: 10,
+    },
   ]),
   defineCard('Disadvantage Into Advantage', [
     mustCommand('event', 3, '[TNG]'),
     // "Plays in your core. The first unique personnel played each turn costs -2."
-    costRule(
-      'The first unique personnel played each turn costs -2.',
-      withRows(
-        { title: 'Disadvantage Into Advantage', family: 'standingRule' },
-        inCore(({ play, source }) => {
-          const n = core(source, { title: 'Disadvantage Into Advantage' }).length;
-          return n > 0 && isUniquePersonnel(play) && firstUniquePersonnel.holds(source)
-            ? { cost: play.printed - 2 * n, reason: `${firstUniquePersonnel.text(source)}${times(n)}` }
-            : null;
-        })
-      )
-    ),
+    {
+      ...costRule(
+        'The first unique personnel played each turn costs -2.',
+        withRows(
+          { title: 'Disadvantage Into Advantage', family: 'standingRule' },
+          inCore(({ play, source }) => {
+            const n = core(source, { title: 'Disadvantage Into Advantage' }).length;
+            return n > 0 && isUniquePersonnel(play) && firstUniquePersonnel.holds(source)
+              ? { cost: play.printed - 2 * n, reason: `${firstUniquePersonnel.text(source)}${times(n)}` }
+              : null;
+          })
+        )
+      ),
+      rank: 10,
+    },
   ]),
   defineCard('Biogenic Weapon', [mustCommand('event', 2, '[Fed][Maq]')]),
   defineCard('Distant Exploration', [
     // "Plays on your headquarters mission."
-    scoreOnCompletion(
-      'When you complete a mission that has a different quadrant icon than this mission, score 5 points.',
-      'missionCard',
-      { where: (event, { sourceSlot }) => !!sourceSlot && event.quadrant !== sourceSlot.quadrant },
-      5
-    ),
+    {
+      ...scoreOnCompletion(
+        'When you complete a mission that has a different quadrant icon than this mission, score 5 points.',
+        'missionCard',
+        { where: (event, { sourceSlot }) => !!sourceSlot && event.quadrant !== sourceSlot.quadrant },
+        5
+      ),
+      rank: 10,
+    },
   ]),
   defineCard('Annexation Drone', [
     // "When you play this personnel, if each of your non-headquarters missions is an [AQ] mission, score 5 points."
@@ -218,16 +227,31 @@ export const R2: CardDefinition[] = [
     // is a Dissident, you may play him or her at cost -3." (#1763) A play of a Dissident personnel offers a
     // reveal of the top card while the draw deck has one; a revealed Dissident personnel then plays from the
     // draw deck at −3 (`pendingDiscountsOf`), the one play from the draw deck the table charges.
-    costRule(
-      'If it is a Dissident, you may play him or her at cost -3.',
-      {
-        family: 'standingRule',
-        usesForPlay: (play, facts) =>
-          play.type === 'personnel' && (play.keywords ?? []).includes('dissident') && (facts.drawDeckTop ?? []).length > 0
-            ? // One offer per play, however many copies are there: the first copy's.
-              coreIds('The New Resistance', facts).slice(0, 1).map((id) => ({ id, amount: 0, effect: 'revealTop' as const }))
-            : [],
-      }
+    {
+      ...costRule(
+        'If it is a Dissident, you may play him or her at cost -3.',
+        {
+          family: 'standingRule',
+          usesForPlay: (play, facts) =>
+            play.type === 'personnel' && (play.keywords ?? []).includes('dissident') && (facts.drawDeckTop ?? []).length > 0
+              ? // One offer per play, however many copies are there: the first copy's.
+                coreIds('The New Resistance', facts).slice(0, 1).map((id) => ({ id, amount: 0, effect: 'revealTop' as const }))
+              : [],
+        }
+      ),
+      rank: 10,
+    },
+  ]),
+  defineCard('William T. Riker Wistful Admiral', [
+    selfGain(
+      'While this personnel is attempting a space mission, he is attributes +1 and gains Diplomacy and Law.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Diplomacy', 'Law'], mission: { missiontype: 's' } }
+    ),
+  ]),
+  defineCard('Deanna Troi Major Rakal', [
+    selfGain(
+      'While this personnel is present with a [Rom] Dissident, she is attributes +1 and gains Intelligence, Leadership and Security.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Intelligence', 'Leadership', 'Security'], partner: { anyOf: [{ affiliation: 'romulan', traits: ['dissident'] }], count: 1 } }
     ),
   ]),
 ];

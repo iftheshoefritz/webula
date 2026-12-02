@@ -5,7 +5,7 @@ import { REGISTRY } from '../../../../lib/dilemmaBot/pile/registry';
 import { OPPONENT_DILEMMAS } from '../../../../lib/dilemmaBot/opponentPile';
 import { seededRandom } from '../../../../lib/dilemmaBot/simulator';
 
-const row = (name: string, skills: string, gametext?: string) => ({
+const row = (name: string, skills: string) => ({
   originalName: name,
   name,
   cost: '2',
@@ -13,10 +13,10 @@ const row = (name: string, skills: string, gametext?: string) => ({
   cunning: '6',
   strength: '6',
   skills,
-  ...(gametext ? { gametext } : {}),
 });
 
-const LOSS = 'while you command a [bor] non-dissident personnel, this personnel loses all of his skills and his next ability.';
+// A personnel with the skill loss of #1360, the row of his card's definition (#2109).
+const LOSS = 'Tuvok Mostly Assimilated';
 
 describe('labPileAttemptOf (#1509)', () => {
   const mission = { requirements: 'Physics, Cunning>10', missiontype: 's', quadrant: 'a', points: '35', span: 3, nebula: true };
@@ -53,7 +53,7 @@ describe('labPileAttemptOf (#1509)', () => {
   });
 
   it('keeps a skill loss suspended when Sphere 117 holds', () => {
-    const tuvok = row('T', 'Law, Security', LOSS);
+    const tuvok = row(LOSS, 'Law, Security');
     const lost = labPileAttemptOf([tuvok], mission, { gameOnMission: 0, choice: 'best' })!;
     const kept = labPileAttemptOf([tuvok], mission, { gameOnMission: 0, choice: 'best', sphere117: true })!;
     expect(lost.personnel[0].skills.some(Boolean)).toBe(false);
@@ -63,7 +63,7 @@ describe('labPileAttemptOf (#1509)', () => {
 
 describe('pilePersonnelOf with lossSuspended (#1509)', () => {
   it('keeps the skills of a personnel with a skill loss when it is set', () => {
-    const tuvok = row('T', 'Law, Security', LOSS);
+    const tuvok = row(LOSS, 'Law, Security');
     expect(pilePersonnelOf(tuvok).skills.some(Boolean)).toBe(false);
     expect(pilePersonnelOf(tuvok, undefined, undefined, true).skills.some(Boolean)).toBe(true);
   });

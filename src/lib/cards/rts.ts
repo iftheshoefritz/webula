@@ -6,7 +6,7 @@ import { counted } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasIcon, isPersonnel, printedOf } from '../modifiers/words';
 import { missions, missions as viewMissions } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { threeFerengi } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
@@ -131,6 +131,10 @@ export const RTS: CardDefinition[] = [
       'When you play this personnel, if you have completed a mission requiring Diplomacy or Officer, he is cost -4.',
       completedMissionModel('William Ross "Temporary" Ally', 'William Ross', 'Diplomacy', 'Officer')
     ),
+    selfGain(
+      'While facing a dilemma, this personnel gains Intelligence and Treachery.',
+      { span: 'facingDilemma', skills: ['Intelligence', 'Treachery'] }
+    ),
   ]),
   defineCard('Shakaar Edon First Minister of Bajor', [
     costAction(
@@ -187,6 +191,12 @@ export const RTS: CardDefinition[] = [
             ? idsAtDestination('Nathan Samuels Earth Minister', play, facts).map((id) => ({ id, amount: 2, effect: 'stop' as const }))
             : [],
       }
+    ),
+  ]),
+  defineCard('Morak Pilgrim Cynic', [
+    selfGain(
+      'While this personnel is facing a dilemma at a [DQ] mission he gains Security, Transporters, and Treachery.',
+      { span: 'facingDilemma', skills: ['Security', 'Transporters', 'Treachery'], mission: { quadrant: 'd' } }
     ),
   ]),
 ];

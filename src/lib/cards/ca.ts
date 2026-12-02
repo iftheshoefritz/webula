@@ -5,7 +5,7 @@ import { counted, type AmountContext } from '../modifiers/model';
 import { hasWord, isPersonnel } from '../modifiers/words';
 import { missionAbility, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier } from './modifierAbilities';
+import { ALWAYS, modifier, selfGain } from './modifierAbilities';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
@@ -99,6 +99,11 @@ export const CA: CardDefinition[] = [
       'When you play this personnel, discard a card from hand.',
       discardACard()
     ),
+    // The card data misspells Engineer "Enginner": the clause quotes it as printed, and the row reads Engineer.
+    selfGain(
+      'While this personnel is present with your Dissident, he gains Astrometrics, Enginner, and Programming.',
+      { span: 'attemptingMission', skills: ['Astrometrics', 'Engineer', 'Programming'], partner: { anyOf: [{ traits: ['dissident'] }], count: 1 } }
+    ),
   ]),
   defineCard('Tora Ziyal Beloved Daughter', [
     whenPlayed(
@@ -148,5 +153,17 @@ export const CA: CardDefinition[] = [
   ]),
   defineCard('Unicomplex Root of the Hive Mind', [
     printedHeadquartersRule('You may play [Bor] cards and equipment at this mission.'),
+  ]),
+  defineCard('Seven of Nine Representative of the Hive', [
+    selfGain(
+      'While this personnel is facing a dilemma, she is Strength +2 and gains Security.',
+      { span: 'facingDilemma', attrs: { strength: 2 }, skills: ['Security'] }
+    ),
+  ]),
+  defineCard('Weyoun Instrument of the Founders', [
+    selfGain(
+      'While this personnel is present with a Founder, he is attributes +2 and gains Security.',
+      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, skills: ['Security'], partner: { anyOf: [{ traits: ['founder'] }], count: 1 } }
+    ),
   ]),
 ];

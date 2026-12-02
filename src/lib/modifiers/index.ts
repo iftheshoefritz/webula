@@ -16,7 +16,7 @@ import { isEquipment, isPersonnel, printedOf, rowTitleKey } from './words';
 
 export * from './model';
 
-const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterLimit' | 'skills' | PermissionQuantity, [SourcePlace, TargetRelation][]> = {
+const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterLimit' | 'skills' | 'selfGain' | 'skillLoss' | PermissionQuantity, [SourcePlace, TargetRelation][]> = {
   attributes: [
     ['self', 'self'],
     ['group', 'group'],
@@ -70,6 +70,9 @@ const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterL
     ['shipRow', 'crew'],
     ['core', 'any'],
   ],
+  // The dilemma bot's gains and loss of a personnel's own (#2109), read by `personnelGainsOf` and `personnelLossOf`.
+  selfGain: [['self', 'self']],
+  skillLoss: [['self', 'self']],
 };
 
 const isPermission = (q: Quantity): q is PermissionQuantity => (PERMISSION_QUANTITIES as readonly Quantity[]).includes(q);
@@ -81,7 +84,7 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
       ? 'range'
       : q === 'span' || q === 'quadrantWaiver'
         ? 'span'
-        : q === 'cost' || q === 'counterLimit' || q === 'skills'
+        : q === 'cost' || q === 'counterLimit' || q === 'skills' || q === 'selfGain' || q === 'skillLoss'
           ? q
           : 'attributes';
 
@@ -125,7 +128,8 @@ export function rowsByTitle(rows: readonly ModifierRow[]): ReadonlyMap<string, r
       if (!AMOUNT_PLACES[familyOf(q)].some(([s, t]) => s === r.source && t === r.target)) {
         throw new Error(`"${r.title}" changes ${q} from ${r.source} to ${r.target}, a place no evaluator reads`);
       }
-      if (titled.some((o) => o.source === r.source && q in o.changes)) {
+      // Each "While …" clause of a personnel is a gain of its own (S'rrel has two).
+      if (q !== 'selfGain' && titled.some((o) => o.source === r.source && q in o.changes)) {
         throw new Error(`two rows of "${r.title}" change ${q} from ${r.source}`);
       }
     }

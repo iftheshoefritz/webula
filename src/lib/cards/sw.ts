@@ -7,7 +7,7 @@ import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/wor
 import { distinctTitleCount } from '../tableView';
 import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
@@ -26,6 +26,12 @@ export const SW: CardDefinition[] = [
       'While this personnel is present with an Android, he is attributes +1 and gains Exobiology and Science.',
       WHILE,
       rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasTrait(p, 'android')) > 0, 1)))
+    ),
+    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
+    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
+    selfGain(
+      'While this personnel is present with an Android, he is attributes +1 and gains Exobiology and Science.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Exobiology', 'Science'], partner: { anyOf: [{ traits: ['android'] }], count: 1 } }
     ),
   ]),
   defineCard('Calisthenics Opponent', [
@@ -134,5 +140,11 @@ export const SW: CardDefinition[] = [
   ]),
   defineCard('Ferenginar Financial Hub', [
     printedHeadquartersRule('You may play [Fer] cards, [NA] cards, and equipment at this mission.'),
+  ]),
+  defineCard('Dr. Leah Brahms Holographic Representation', [
+    selfGain(
+      'While this personnel is attempting a space mission, she is attributes +1 and gains Engineer.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Engineer'], mission: { missiontype: 's' } }
+    ),
   ]),
 ];

@@ -56,6 +56,10 @@
 // - `exchangeTop`: one card of the hand the player picks to the top of the draw deck, and the old top card into the
 //   hand (#2023, Seven of Nine Efficient Analyst). With an empty hand or draw deck the stage takes no pick and has no
 //   effect.
+// - `changeDraw`, `changeSpend` (#2099): the opponent's dilemma draw or spend of the attempt in progress, by a signed
+//   number, never below 0: "Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus
+//   or minus any modifiers, minimum 0)." (Glossary › attempting missions, 2.b, p. 16). With no attempt in progress
+//   the step has no effect.
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -418,7 +422,21 @@ export interface RevealRemoveDilemmasStep {
   kind: 'revealRemoveDilemmas';
 }
 
+/** A change of the dilemma draw of the attempt in progress (#2099), `n` signed. */
+export interface ChangeDrawStep {
+  kind: 'changeDraw';
+  n: number;
+}
+
+/** A change of the dilemma spend of the attempt in progress (#2099), `n` signed. */
+export interface ChangeSpendStep {
+  kind: 'changeSpend';
+  n: number;
+}
+
 export type EffectStep =
+  | ChangeDrawStep
+  | ChangeSpendStep
   | ChooseOneStep
   | TakeNamedDilemmasStep
   | RevealRemoveDilemmasStep
@@ -477,6 +495,8 @@ export const examineReplace = (count: number, rest: Exclude<ExamineRest, 'bottom
   rest,
 });
 export const shuffle = (): ShuffleStep => ({ kind: 'shuffle' });
+export const changeDraw = (n: number): ChangeDrawStep => ({ kind: 'changeDraw', n });
+export const changeSpend = (n: number): ChangeSpendStep => ({ kind: 'changeSpend', n });
 export const discardTopByDownloadedCost = (): DiscardTopStep => ({ kind: 'discardTop', count: { kind: 'downloadedCost' } });
 export const score = (points: number): ScoreStep => ({ kind: 'score', points, may: true });
 /** A score of `points` for each card the step before picked, which runs with that step. */
@@ -516,6 +536,8 @@ export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean 
 export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'shuffle' ||
   step.kind === 'discardTop' ||
+  step.kind === 'changeDraw' ||
+  step.kind === 'changeSpend' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon'));
 

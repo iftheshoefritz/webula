@@ -3,52 +3,65 @@
 // files of `titles/` hold the helpers that build them.
 
 import { cardTitleOf } from '../cardTitle';
-import { abilitiesOpenedBy, CARD_DEFINITIONS, indexOf, type ResponseKind, type TimingEvent } from '../cards';
+import { abilitiesOpenedBy, abilityRowsOf, CARD_DEFINITIONS, indexOf, TIMING_EVENTS, type Ability, type CardDefinition, type ResponseKind, type TimingEvent } from '../cards';
 import { STEP_OF_EVENT, type GameEvent, type GameEventKind, type TriggerRow } from './model';
 
 export * from './model';
 export { UNEXPECTED_DIFFICULTIES } from './titles/bot';
 export { REPLACE_PICK_TITLE, SELECT_AGAIN_TITLE } from './titles/reveal';
 
-// The order of the offer chips (#1999). `pendingTriggersOf` offers the rows of one event in row order, and the
-// definitions come in the order of the set files, which is alphabetical and which other registries read too. So the
-// rows are sorted by the rank of their event's kind, then by the title lists below, as the rows stood before they
-// moved; a title not listed comes after them, in definition order. A card that adds a row to a listed kind adds its
-// title to the list where its chip should show. `triggerDefinitions.test.ts` pins the titles of each kind.
-const KIND_ORDER: readonly GameEventKind[] = ['missionCompleted', 'played', 'turnStarted', 'killed', 'dilemmaRevealed', 'dilemmasDrawn', 'turnEnding'];
-const CHIP_ORDER: Partial<Record<GameEventKind, readonly string[]>> = {
-  missionCompleted: [
-    'Distant Exploration',
-    'Mission Accomplished',
-    'Hurried Departure',
-    'Debate Over Dinner',
-    'U.S.S. Enterprise-E Federation Envoy',
-    'U.S.S. Enterprise-D Explorer',
-  ],
-  played: ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome'],
-  turnStarted: ['Quintessence', 'Six of Ten Invalidation Drone'],
-  killed: ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer'],
-  dilemmaRevealed: ["Let's Try That Again, Shall We?", 'Dessert Disaster'],
-  turnEnding: ['Storil Courageous Captain', 'Worf Honorable Explorer', "Ikat'ika Honorable Warrior"],
-  // A "this personnel" prevent before one of any personnel present (#2082); the response window puts a prevent first.
-  aboutTo: ['Relam', 'Revised Chakotay Imposturous First Officer'],
-};
+/** What kind of response a row is (#2006): the `response` and `mandatory` of its ability in its card's definition. */
+export interface RowResponse {
+  kind: ResponseKind;
+  mandatory: boolean;
+}
 
-const rankOf = (list: readonly string[], item: string): number => (list.includes(item) ? list.indexOf(item) : list.length);
+const responseOfAbility = (ability: Ability, row: TriggerRow): RowResponse => ({ kind: ability.response ?? 'other', mandatory: ability.mandatory ?? !row.may });
 
-/** `rows` in chip order: by the rank of the event's kind, then by its kind's title list; the sort is stable. */
-export const inChipOrder = (rows: readonly TriggerRow[]): TriggerRow[] =>
-  [...rows].sort(
-    (a, b) =>
-      rankOf(KIND_ORDER, a.event.kind) - rankOf(KIND_ORDER, b.event.kind) ||
-      rankOf(CHIP_ORDER[a.event.kind] ?? [], a.title) - rankOf(CHIP_ORDER[b.event.kind] ?? [], b.title)
-  );
+/**
+ * The stages of the response window (#2006), in the order it offers them: cost modifiers, prevents, then the other
+ * responses, mandatory before optional (`responseWindowOf`). Within a cost modifier or a prevent stage, too, the
+ * window offers the mandatory responses first.
+ */
+export const RESPONSE_STAGES = ['costModifier', 'prevent', 'mandatory', 'optional'] as const;
+export type ResponseStage = (typeof RESPONSE_STAGES)[number];
+
+/** The stage of the window a response is offered in. */
+export const stageOfResponse = (r: RowResponse): ResponseStage => (r.kind !== 'other' ? r.kind : r.mandatory ? 'mandatory' : 'optional');
+
+const STEP_RANK = new Map<TimingEvent, number>(TIMING_EVENTS.map((step, i) => [step, i]));
+
+/**
+ * The trigger rows of `definitions` in chip order (#2097). `pendingTriggersOf` offers the rows of one event in row
+ * order, and the definitions come in the order of the set files, which is alphabetical. So the rows are sorted by
+ * the place of their event's step in `TIMING_EVENTS`, then by the stage of the response window their ability is
+ * offered in (`RESPONSE_STAGES`, mandatory first), then by the ability's `rank`; the sort is stable, so the rest
+ * stays in definition order. A card that must show its chip ahead of another sets a `rank` in its own definition.
+ * `triggerDefinitions.test.ts` pins the titles of each kind.
+ */
+export function inChipOrder(definitions: readonly CardDefinition[] = CARD_DEFINITIONS): TriggerRow[] {
+  const keyed = abilityRowsOf('trigger', definitions).map(({ row, ability }) => {
+    const response = responseOfAbility(ability, row);
+    return {
+      row,
+      key: [
+        STEP_RANK.get(STEP_OF_EVENT[row.event.kind]) ?? TIMING_EVENTS.length,
+        RESPONSE_STAGES.indexOf(stageOfResponse(response)),
+        response.mandatory ? 0 : 1,
+        ability.rank ?? Infinity,
+      ],
+    };
+  });
+  const byKey = (a: number[], b: number[]): number => a.reduce((d, x, i) => d || (x === b[i] ? 0 : x < b[i] ? -1 : 1), 0);
+  return keyed.sort((a, b) => byKey(a.key, b.key)).map((k) => k.row);
+}
 
 /** Every trigger row, in chip order. */
-export const TRIGGER_ROWS: readonly TriggerRow[] = inChipOrder(indexOf('trigger'));
+export const TRIGGER_ROWS: readonly TriggerRow[] = inChipOrder();
 
+// A card's rows stay in definition order, whatever the chip order: a log entry saves a row as its index among them.
 const BY_TITLE = new Map<string, TriggerRow[]>();
-for (const r of TRIGGER_ROWS) {
+for (const r of indexOf('trigger')) {
   const key = r.title.toLowerCase();
   BY_TITLE.set(key, [...(BY_TITLE.get(key) ?? []), r]);
 }
@@ -86,16 +99,7 @@ export function triggerRowsAtStep(step: TimingEvent, kind: GameEventKind): reado
 /** The rows an event opens: those of its step and its kind (`triggerRowsAtStep`). */
 export const triggerRowsAt = (event: GameEvent): readonly TriggerRow[] => triggerRowsAtStep(event.step ?? STEP_OF_EVENT[event.kind], event.kind);
 
-/** What kind of response a row is (#2006): the `response` and `mandatory` of its ability in its card's definition. */
-export interface RowResponse {
-  kind: ResponseKind;
-  mandatory: boolean;
-}
-const RESPONSE = new Map<TriggerRow, RowResponse>(
-  CARD_DEFINITIONS.flatMap((d) =>
-    d.abilities.flatMap((a) => (a.model?.concern === 'trigger' ? [[a.model.row, { kind: a.response ?? 'other', mandatory: a.mandatory ?? !a.model.row.may }] as const] : []))
-  )
-);
+const RESPONSE = new Map<TriggerRow, RowResponse>(abilityRowsOf('trigger').map(({ row, ability }) => [row, responseOfAbility(ability, row)]));
 
 /** The response kind of `row`; a row of no definition (an invented card of a test) is of no special type, mandatory without "may". */
 export const responseOfRow = (row: TriggerRow): RowResponse => RESPONSE.get(row) ?? { kind: 'other', mandatory: !row.may };

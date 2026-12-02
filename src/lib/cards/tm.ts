@@ -6,7 +6,7 @@ import { commandsCardTitled, missionAt } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { COMPLETED, COST_RELATED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, PLAYED } from './modifierAbilities';
+import { ALWAYS, modifier, PLAYED, selfGain } from './modifierAbilities';
 import { discardACard } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
@@ -154,6 +154,12 @@ export const TM: CardDefinition[] = [
       'While you command {Khan Noonien Singh}, you may play this personnel at cost 1 at {Ceti Alpha V}.',
       withRows({ title: 'Pavel A. Chekov Hapless Puppet', label: 'Pavel A. Chekov', family: 'ownCost' }, khanAtCetiAlphaV(() => 1)),
       WHILE_COST
+    ),
+  ]),
+  defineCard('Bronok', [
+    selfGain(
+      'While this personnel is attempting a mission worth 30 or fewer points, he is attributes +1.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, mission: { maxPoints: 30 } }
     ),
   ]),
 ];
