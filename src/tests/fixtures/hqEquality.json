@@ -20,9 +20,9 @@
   "cardassia prime hardscrabble world *vp": "3 3d3ba4496bb1b8a3eb46441684e2d190ed8cda80",
   "cardassia prime subjugated planet": "233 6688f4d4ddeaed0acaedc0fced26fea854d73d2a",
   "cardassia prime subjugated planet (mah)": "3 3d3ba4496bb1b8a3eb46441684e2d190ed8cda80",
-  "caretaker's array equinox": "476 899c3906a2af38d46281e05293482dd73929c2b2",
-  "caretaker's array voyager": "602 2de208195c9a77393251fd6f0bfc1a7102850d10",
-  "ceti alpha v khan": "110 2a04705d826d81cf0f2ba660458085e70bbd8a7a",
+  "caretaker's array equinox": "485 99fa2935bc493e49584872e6b3dd045c1f75c316",
+  "caretaker's array voyager": "550 e35109f9800d2d34321cb86d02bdc773cd408810",
+  "ceti alpha v khan": "112 fd2b630aa714cf32d2007fdbc35246e377ebc672",
   "earth": "0 97d170e1550eee4afc0af065b78cda302a97674c",
   "earth cradle of the federation": "765 b6ac44a9bc191f6391e9f1c1e75500a90f1ed913",
   "earth cradle of the federation (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
@@ -119,7 +119,7 @@
      "value": "caretaker's array voyager"
     }
    ],
-   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+   "playable": "557 1b049f77ddcc1fff411af2bf81787d1c65717793"
   },
   "championship-decks/2026 European Continental - Brave New World 5.0 for Euro 2026 - Cersan.txt": {
    "options": [
@@ -375,7 +375,7 @@
      "value": "caretaker's array voyager"
     }
    ],
-   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+   "playable": "557 1b049f77ddcc1fff411af2bf81787d1c65717793"
   },
   "championship-decks/2026 Worlds Day One - Big Borg Worlds v9 - Eric R.txt": {
    "options": [
@@ -492,7 +492,7 @@
      "value": "caretaker's array voyager"
     }
    ],
-   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+   "playable": "557 1b049f77ddcc1fff411af2bf81787d1c65717793"
   },
   "championship-decks/2026 Worlds Day Two - Astral Plane v2 - Amber Van Breemen.txt": {
    "options": [
@@ -501,7 +501,7 @@
      "value": "caretaker's array voyager"
     }
    ],
-   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+   "playable": "557 1b049f77ddcc1fff411af2bf81787d1c65717793"
   },
   "championship-decks/2026 Worlds Day Two - Big Borg Worlds v10 - Eric R.txt": {
    "options": [
@@ -537,7 +537,7 @@
      "value": "caretaker's array voyager"
     }
    ],
-   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+   "playable": "557 1b049f77ddcc1fff411af2bf81787d1c65717793"
   },
   "championship-decks/2026 Worlds Day Two - Omag Calling Ehrehin - Greg Dillon.txt": {
    "options": [
@@ -636,7 +636,7 @@
      "value": "ceti alpha v khan"
     }
    ],
-   "playable": "110 2a04705d826d81cf0f2ba660458085e70bbd8a7a"
+   "playable": "112 fd2b630aa714cf32d2007fdbc35246e377ebc672"
   },
   "public/beginner-decks/Klingon Beginner Deck - Lucas Thompson.txt": {
    "options": [
@@ -690,7 +690,7 @@
      "value": "caretaker's array voyager"
     }
    ],
-   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+   "playable": "557 1b049f77ddcc1fff411af2bf81787d1c65717793"
   }
  }
 }

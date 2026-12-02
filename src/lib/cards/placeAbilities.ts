@@ -3,8 +3,10 @@
 // [Kli] cards, [NA] cards, and equipment at this mission." (Playing and Drawing Cards › Playing Specific Kinds of
 // Cards, p. 9). `playPlaces/headquarters.ts` reads the rules.
 
-import { atThisMissionCardsOf } from '../playPlaces/parse';
-import type { AbilityInput } from './model';
+import { atThisMissionCardsOf, hostCardsOf } from '../playPlaces/parse';
+import type { NoHeadquartersOption } from '../playPlaces';
+import { commandsNone } from '../tableView';
+import type { AbilityInput, Opener } from './model';
 
 /** A headquarters mission's rule as the card data writes it, "You may play … at this mission.". */
 export const headquartersRule = (clause: string): AbilityInput => ({
@@ -19,3 +21,33 @@ export const headquartersRule = (clause: string): AbilityInput => ({
  * most headquarters' text (#2106). `cardDefinitions.test.ts` accepts the mark on a headquarters' rule only.
  */
 export const printedHeadquartersRule = (clause: string): AbilityInput => ({ ...headquartersRule(clause), printed: true });
+
+/** "While you do not command a headquarters mission, …". */
+export const NO_HEADQUARTERS: Opener = {
+  while: commandsNone({ of: 'missions', headquarters: true } as const, { text: 'you do not command a headquarters mission' }),
+};
+
+/**
+ * A `reportsto:` value for a deck with no headquarters (#2107), with the cards of the host clause the card prints
+ * ("… aboard this ship", "… here", "… at this mission"). The mission the deck must hold is the clause's `{…}`
+ * reference, "you may play this ship at {Caretaker's Array}", or `option.at` for a clause that names none.
+ */
+export const reportsToRule = (
+  clause: string,
+  option: Omit<NoHeadquartersOption, 'cards'>,
+  opens: Opener = { always: true }
+): AbilityInput => ({
+  clause,
+  is: 'continuous',
+  opens,
+  model: {
+    concern: 'place',
+    row: {
+      reportsTo: {
+        ...option,
+        at: option.at ?? clause.match(/\{([^}]+)\}/)?.[1],
+        cards: hostCardsOf(clause),
+      },
+    },
+  },
+});

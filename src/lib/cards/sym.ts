@@ -5,7 +5,7 @@ import { hasAffiliation } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
 import { costAction } from './costAbilities';
-import { khan } from '../costModels/titles/namedGroup';
+import { commandingTitled } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
 
 export const Sym: CardDefinition[] = [
@@ -20,7 +20,7 @@ export const Sym: CardDefinition[] = [
   defineCard('Rodriguez', [
     costAction(
       'When you play this personnel, if you command {Khan Noonien Singh}, he is cost -2.',
-      withRows({ title: 'Rodriguez', family: 'ownCost' }, khan)
+      withRows({ title: 'Rodriguez', family: 'ownCost' }, commandingTitled('Khan Noonien Singh', 2))
     ),
   ]),
 ];

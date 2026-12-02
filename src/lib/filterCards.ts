@@ -1,8 +1,7 @@
 import searchQueryParser from 'search-query-parser';
 import { textColumns, textAbbreviations, numericColumns, numericAbbreviations } from './constants';
 import { AFFILIATION_ABBREVIATIONS } from './missionRequirements';
-import { reportsToMatches } from './hqPlayability';
-import { getReportsToOptions } from './reportsToOptions';
+import { getReportsToOptions, reportsToMatches } from './reportsToOptions';
 import { deckPlayabilityMatches } from './deckPlayability';
 import { isPlaytestCard } from './cardImageUrl';
 

@@ -6,6 +6,7 @@ import { rowIsNamed } from '../modifiers/words';
 import { commandsNone, missions as viewMissions } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
+import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { modifier, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
@@ -99,6 +100,14 @@ export const CL: CardDefinition[] = [
     selfGain(
       'While facing a dilemma at a [DQ] mission, this personnel gains Acquisition and Honor.',
       { span: 'facingDilemma', skills: ['Acquisition', 'Honor'], mission: { quadrant: 'd' } }
+    ),
+  ]),
+  defineCard('U.S.S. Voyager Home Away From Home', [
+    // The deck builder's `reportsto:` value for a deck with no headquarters (#2107), with the cards the ship takes.
+    reportsToRule(
+      "While you do not command a headquarters mission, you may play this ship at {Caretaker's Array}. While this ship is at a [DQ] mission, you may play [Voy] personnel, [NA] personnel, and equipment aboard this ship.",
+      { name: "Caretaker's Array Voyager", label: "Caretaker's Array (Voyager)" },
+      NO_HEADQUARTERS
     ),
   ]),
 ];

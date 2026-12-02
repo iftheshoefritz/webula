@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import searchQueryParser from 'search-query-parser';
 import { textColumns, textAbbreviations, numericColumns, numericAbbreviations } from '../lib/constants';
 import { SKILLS, AFFILIATIONS, SETS, SET_ABBREVIATIONS_TO_NAMES, CARD_TYPES, QUADRANTS, STAFF_OPTIONS, HOF_OPTIONS, UNIQUE_OPTIONS, MISSION_OPTIONS, DILEMMA_TYPES, ICONS, KEYWORDS, AFFILIATION_ICONS, CARD_ICON_IMAGES, DILEMMA_TYPE_ICONS, MISSION_TYPE_ICONS, SHIP_CLASSES, SPECIES } from '../lib/missionRequirements';
-import { HQ_NAMES } from '../lib/hqPlayability';
+import { HQ_NAMES } from '../lib/reportsToOptions';
 import { usePlaytestCards, type PlaytestSetInfo } from '../hooks/usePlaytestCards';
 
 // Create reverse mappings: abbreviation → full keyword

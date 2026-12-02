@@ -5,9 +5,10 @@ import { CostRowSpec, own, ownWhen } from '../rows';
 import { both, commandedPersonnel, species, Test } from './commanded';
 
 // The helpers of the cost models of the personnel that cost less while the player commands a named group (#1701): two [Pa] Klingons,
-// each both a Klingon by species and of the [Pa] icon, or a Khan Noonien Singh, any card of that
-// title, or a Kahless. The facts are the table before the move, so the card being played never counts
-// itself. Two Khan personnel (#1737) cost less only when played to a Ceti Alpha V.
+// each both a Klingon by species and of the [Pa] icon, or a personnel of a named card title, any card of that
+// title, as Khan Noonien Singh. The facts are the table before the move, so the card being played never counts
+// itself. Two Khan personnel (#1737) cost less only when played to a named mission, Ceti Alpha V. The callers pass
+// the titles from their clause's `{…}` references.
 // Each card's model is its cost ability, in its definition in `src/lib/cards/` (#2001).
 
 const paKlingon: Test = both(species('klingon'), (p) => p.icons.includes('[pa]'));
@@ -23,23 +24,27 @@ export const titledPersonnel =
     (p.cardTitle ?? cardTitleOf(p.name).toLowerCase()) === title;
 
 export const twoPaKlingons = (off: number) => ownWhen(commands(commandedPersonnel({ where: paKlingon }), '[Pa] Klingons', { min: 2 }), off);
-const khanTest = titledPersonnel('khan noonien singh');
-const commandsKhan = commands(commandedPersonnel({ where: khanTest }), 'Khan Noonien Singh');
-export const khan = ownWhen(commandsKhan, 2);
 
-/** Whether a mission is of the card title {Ceti Alpha V}, any version and any subtitle, in any case. */
-const isCetiAlphaV = (m: CostMission): boolean => (m.cardTitle ?? cardTitleOf(m.name).toLowerCase()) === 'ceti alpha v';
+/** "if you command {Khan Noonien Singh}": a personnel of the card title `title`, as the clause writes it. */
+export const commandsTitled = (title: string) => commands(commandedPersonnel({ where: titledPersonnel(title.toLowerCase()) }), title);
+
+/** "When you play this personnel, if you command {Khan Noonien Singh}, he is cost -2." */
+export const commandingTitled = (title: string, off: number) => ownWhen(commandsTitled(title), off);
+
+/** Whether a mission is of the card title `title`, any version and any subtitle, in any case. */
+const isMissionTitled = (m: CostMission, title: string): boolean =>
+  (m.cardTitle ?? cardTitleOf(m.name).toLowerCase()) === title.toLowerCase();
 
 /**
  * "While you command {Khan Noonien Singh}, you may play this personnel at <cost> to/at {Ceti Alpha V}."
- * Applied outright when the play lands at a Ceti Alpha V slot, its away team or a ship's crew there.
+ * Applied outright when the play lands at a slot of the mission `mission`, its away team or a ship's crew there.
  * `cost` gives the new cost from the printed one.
  */
-export const khanAtCetiAlphaV = (cost: (printed: number) => number): CostRowSpec =>
+export const commandingTitledAt = (commanded: string, mission: string, cost: (printed: number) => number): CostRowSpec =>
   own(
     ({ play, facts, because }) => {
       const slot = play.missionIndex === undefined ? undefined : facts.missions?.[play.missionIndex];
-      return slot && isCetiAlphaV(slot) ? { cost: cost(play.printed), reason: `${because}, at Ceti Alpha V` } : null;
+      return slot && isMissionTitled(slot, mission) ? { cost: cost(play.printed), reason: `${because}, at ${mission}` } : null;
     },
-    { condition: commandsKhan }
+    { condition: commandsTitled(commanded) }
   );

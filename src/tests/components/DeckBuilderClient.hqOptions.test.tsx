@@ -166,11 +166,12 @@ describe('DeckBuilderClient – hqOptions computation', () => {
     });
   });
 
+  // A no-headquarters option is an ability of the card that grants it (#2107): the rows carry its full name.
   describe("Caretaker's Array combos", () => {
     const caretakers = makeMission('7U001', "caretaker's array", 's');
 
     it('adds equinox option when deck has Caretaker\'s Array + U.S.S. Equinox', async () => {
-      const equinox = makeShip('7U100', 'u.s.s. equinox');
+      const equinox = makeShip('7U100', 'u.s.s. equinox determined to get home');
 
       localStorage.setItem(
         'currentDeck',
@@ -193,7 +194,7 @@ describe('DeckBuilderClient – hqOptions computation', () => {
     });
 
     it('adds voyager option when deck has Caretaker\'s Array + U.S.S. Voyager', async () => {
-      const voyager = makeShip('7U200', 'u.s.s. voyager');
+      const voyager = makeShip('7U200', 'u.s.s. voyager home away from home');
 
       localStorage.setItem(
         'currentDeck',
@@ -233,10 +234,10 @@ describe('DeckBuilderClient – hqOptions computation', () => {
   });
 
   describe('Prevent Historical Disruption combo', () => {
-    const preventHistorical = makeMission('9U001', 'prevent historical disruption', 's');
+    const preventHistorical = makeMission('9U001', 'curnab sector prevent historical disruption', 's');
 
     it('adds relativity option when deck has the mission + U.S.S. Relativity', async () => {
-      const relativity = makeShip('9U100', 'u.s.s. relativity');
+      const relativity = makeShip('9U100', 'u.s.s. relativity federation timeship');
 
       localStorage.setItem(
         'currentDeck',

@@ -12,7 +12,7 @@ import { ordered, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
 import { costFactsSource } from '../costModels/factsSource';
 import { firstAndroid, hasKeyword, isAndroid, isCompleted, isPersonnelPlay, missionRuleModel } from '../costModels/titles/missionRule';
-import { khanAtCetiAlphaV } from '../costModels/titles/namedGroup';
+import { commandingTitledAt } from '../costModels/titles/namedGroup';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { withRows } from '../costModels/rows';
 import { headquartersRule } from './placeAbilities';
@@ -152,7 +152,7 @@ export const TM: CardDefinition[] = [
   defineCard('Pavel A. Chekov Hapless Puppet', [
     costRule(
       'While you command {Khan Noonien Singh}, you may play this personnel at cost 1 at {Ceti Alpha V}.',
-      withRows({ title: 'Pavel A. Chekov Hapless Puppet', label: 'Pavel A. Chekov', family: 'ownCost' }, khanAtCetiAlphaV(() => 1)),
+      withRows({ title: 'Pavel A. Chekov Hapless Puppet', label: 'Pavel A. Chekov', family: 'ownCost' }, commandingTitledAt('Khan Noonien Singh', 'Ceti Alpha V', () => 1)),
       WHILE_COST
     ),
   ]),
