@@ -248,6 +248,17 @@ export const PRACTICE_BOT_SELECT_AGAIN_TSV = `1\t${SELECT_AGAIN_FIXTURE_TITLE}
 export const SECURITY_DRILLS_TITLE = 'Security Drills';
 export const PRACTICE_BOT_DRILLS_TSV = `1\t${SECURITY_DRILLS_TITLE}`;
 
+// The cards `?fixture=bot-responses` (#2093) adds to the `?fixture=bot` table, for the "about to" prevents of #2082:
+// Relam and Revised Chakotay Imposturous First Officer at the end of the crew of the ship at Bilana System, Security
+// Drills at the end of the core, and Chakotay First Officer, a card titled Chakotay, at the end of the hand, for Revised
+// Chakotay's cost. The hand's events (Surprise Party, Tacking Into the Wind) pay Relam's "discard an event from hand".
+// The ids count on from the deal, so a check finds the cards by name.
+export const BOT_RESPONSES_CREW = ['Relam', 'Revised Chakotay Imposturous First Officer'];
+export const PRACTICE_BOT_RESPONSES_TSV = `1\tRelam
+1\tRevised Chakotay Imposturous First Officer
+1\t${SECURITY_DRILLS_TITLE}
+1\tChakotay First Officer`;
+
 // The cards `?fixture=attributes` (#1666) adds to the fixture deck: a [TN] personnel joins the crewed
 // ship's crew, and Dark Dissension, which makes each [TN] personnel Integrity -1 and Cunning +1, the
 // core, for the arrows of the attribute bands. Soliton Wave (#1827), which makes each ship in play

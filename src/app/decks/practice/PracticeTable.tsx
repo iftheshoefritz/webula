@@ -107,6 +107,8 @@ import {
   PRACTICE_BOT_ROADBLOCK_TSV,
   PRACTICE_BOT_SELECT_AGAIN_TSV,
   PRACTICE_BOT_DRILLS_TSV,
+  PRACTICE_BOT_RESPONSES_TSV,
+  BOT_RESPONSES_CREW,
   SECURITY_DRILLS_TITLE,
   SELECT_AGAIN_FIXTURE_TITLE,
   PRACTICE_COSTS_CREW,
@@ -250,7 +252,8 @@ import {
   botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
-import { dilemmaPreventionOf, endOfTurnTriggerSetUp, pendingTriggersOf } from './triggers';
+import { dilemmaPreventionOf, endOfTurnTriggerSetUp, pendingTriggersOf, sameTriggerTarget } from './triggers';
+import { triggerUseNeedsPick, triggerUseStepOf, type TriggerUsePick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
@@ -2612,7 +2615,7 @@ function PracticeDrawContent() {
   // `?fixture=bot-roadblock` (#1789) deals it with Self-Replicating Roadblock at the end of the hand instead.
   // `?fixture=bot-orders` (#2026) deals it with Krim and Joachim in the crew, Moab IV completed, a Chula dilemma beneath
   // it and its copy on top of the bot's pile, and a score of 5 (`PRACTICE_BOT_ORDERS_TSV` says why).
-  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : null;
+  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : fixture === 'bot-responses' ? PRACTICE_BOT_RESPONSES_TSV : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -2992,6 +2995,17 @@ function PracticeDrawContent() {
   const triggerOffers = pendingTriggersOf(game);
   // The response window of those offers (#2006): the ones the player may take now, and whether Pass ends it.
   const triggerWindow = responseWindowOf(triggerOffers);
+  // The picks of a trigger's use that asks for cards first (#2093): a discard from hand, a personnel to prevent for.
+  // The pick ends when its offer leaves the window.
+  const [triggerChoice, setTriggerChoice] = useState<TriggerUsePick | null>(null);
+  const choosingTrigger = triggerChoice ? (triggerWindow?.offers.find((o) => sameTriggerTarget(o.target, triggerChoice.target)) ?? null) : null;
+  const triggerCostStep: ResolveStep | undefined =
+    triggerChoice && choosingTrigger
+      ? triggerUseStepOf(choosingTrigger, table, triggerChoice, setTriggerChoice, (action) => {
+          setTriggerChoice(null);
+          dispatch(action);
+        })
+      : undefined;
   // An "at the end of this turn" trigger (#1946): set up this turn, it takes the turn through discard; offered there,
   // it makes the next-turn button warn, and the turn can still end with it unused.
   const endOfTurn = endOfTurnTriggerSetUp(game);
@@ -3915,11 +3929,18 @@ function PracticeDrawContent() {
   // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
   // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
   // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core.
+  // `?fixture=bot-responses` (#2093): Relam and Revised Chakotay at the end of the crew too.
   const botCostsFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
     const inCore = (r: any) => r.originalName === SELECT_AGAIN_FIXTURE_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
     if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
-    return { hand: [] as any[], crew: [] as any[], core: rows.filter(inCore), lateHand: rows.filter((r: any) => !inCore(r)) };
+    const inCrew = (r: any) => fixture === 'bot-responses' && BOT_RESPONSES_CREW.includes(r.originalName);
+    return {
+      hand: [] as any[],
+      crew: rows.filter(inCrew),
+      core: rows.filter(inCore),
+      lateHand: rows.filter((r: any) => !inCore(r) && !inCrew(r)),
+    };
   };
   const fixtureDeck = (): DeckList => {
     if (isCompletionFixture) return deckFromTsv(PRACTICE_COMPLETION_TSV, data);
@@ -6350,6 +6371,25 @@ function PracticeDrawContent() {
                 }}
               />
             )}
+            {/* A trigger's use that asks for cards first (#2093): the pick of its cost, then of the personnel, with Cancel. */}
+            {choosingTrigger?.source && triggerCostStep && (
+              <ResolvingPanel
+                instance={choosingTrigger.source}
+                hidden={draggingInstance !== null}
+                escapeActive={!gameMenuOpen}
+                onCancel={() => setTriggerChoice(null)}
+                onViewTable={() => setTriggerChoice(null)}
+                step={triggerCostStep}
+                played={{
+                  text: choosingTrigger.row.text,
+                  condition: null,
+                  started: false,
+                  endable: false,
+                  skippable: false,
+                  onEnd: () => setTriggerChoice(null),
+                }}
+              />
+            )}
             {pendingOrder && !resolvingCollapsed && (
               <ResolvingPanel
                 instance={pendingOrder.instance}
@@ -6401,7 +6441,9 @@ function PracticeDrawContent() {
               chipShown={chargeChipShown}
               hidden={draggingInstance !== null}
               escapeActive={!gameMenuOpen}
-              onUse={(offer) => dispatch({ type: 'useTrigger', target: offer.target })}
+              onUse={(offer) =>
+                triggerUseNeedsPick(offer, table) ? setTriggerChoice({ target: offer.target }) : dispatch({ type: 'useTrigger', target: offer.target })
+              }
               onSkip={(offer) => dispatch({ type: 'skipTrigger', target: offer.target })}
             />
             </MissionSpendProvider>
