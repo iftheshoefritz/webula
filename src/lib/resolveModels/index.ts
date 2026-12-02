@@ -21,6 +21,11 @@ export interface ResolveModel {
   /** The title of the event, `cardTitleOf` of its name, the key of the registry. */
   title: string;
   steps: EffectStep[];
+  /**
+   * How the table shows the steps (#2112): `'inPlace'` resolves the free draw and the cards to the bottom in the
+   * thin prompt bar, with no panel (`presentationOf`, #1870); absent, every step shows in the resolving panel.
+   */
+  prompt?: 'inPlace';
 }
 
 /** The stages of a resolve model, in order (#1863). */

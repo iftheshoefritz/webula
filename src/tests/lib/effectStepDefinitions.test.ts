@@ -33,7 +33,8 @@ const shapeOf = (row: object & Pick<PlayModel, 'condition'>): unknown => {
 
 const shapes = () => ({
   play: PLAY_MODELS.map(shapeOf),
-  resolve: RESOLVE_MODELS.map((r) => shapeOf({ ...r, condition: undefined })),
+  // `prompt` (#2112) came after the recording: it moved These Are The Voyages' title out of `ResolvePrompt.tsx`.
+  resolve: RESOLVE_MODELS.map(({ prompt: _prompt, ...r }) => shapeOf({ ...r, condition: undefined })),
   order: ORDER_MODELS.map(shapeOf),
 });
 

@@ -1,5 +1,5 @@
-// The prompt mode of a resolving event (#1870, a spike of #1849): These Are The Voyages resolves in place,
-// with no modal panel. A thin bar at the top centre, below the charge chip, holds the task, the count of the
+// The prompt mode of a resolving event (#1870, a spike of #1849): an event whose resolve row sets
+// `prompt: 'inPlace'` (#2112) resolves in place, with no modal panel. A thin bar at the top centre, below the charge chip, holds the task, the count of the
 // pick, the confirm button and Cancel; the draw step shows a row of the candidate personnel above the bottom
 // row, and the bottom step picks the cards in the hand arc (`CardHand`'s `choice`). `presentationOf` is the
 // one place that decides between the panel and the prompt, so every other event and step keeps the panel.
@@ -20,12 +20,9 @@ import { TABLE_CARD_ART_HEIGHT, TABLE_CARD_WIDTH, TableCardImage } from './Table
 import type { PersonnelCandidate } from './personnelChoice';
 import { TOUCH_CONTROLS_COLUMN } from './tableScale';
 
-// The events that resolve in the prompt. The spike holds one; Miracle Working, of the same kind, keeps the panel.
-const PROMPT_TITLES = new Set(['These Are The Voyages']);
-
 /** Whether the step of the resolving event shows in the modal panel or in the prompt (#1870). */
 export function presentationOf(model: ResolveModel | undefined, step: ResolveStep | undefined): 'panel' | 'prompt' {
-  if (!model || !step || !PROMPT_TITLES.has(model.title)) return 'panel';
+  if (!model || !step || model.prompt !== 'inPlace') return 'panel';
   return (step.step === 'draw' && step.fixed === undefined) || step.step === 'bottom' ? 'prompt' : 'panel';
 }
 

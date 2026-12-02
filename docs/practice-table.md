@@ -194,9 +194,11 @@ prevent the action for the one personnel the use names (`useTrigger`'s `subject`
 
 The "when you play" rows, the events' resolve rows and the orders are all in the definitions too (#1998):
 `PLAY_MODELS`, `RESOLVE_MODELS` and `ORDER_MODELS` are their indexes. `whenPlayed(clause, row)`,
-`resolvedAs(clause, steps)` and `ordered(row)` of `cards/effectAbilities.ts` wrap one row; the builders of a
+`resolvedAs(clause, steps, options)` and `ordered(row)` of `cards/effectAbilities.ts` wrap one row; the builders of a
 templated play row (`playDownload`, `discardACard`, `scoreFive`) and its shared conditions are in
-`src/lib/playModels/rows.ts`, a leaf.
+`src/lib/playModels/rows.ts`, a leaf. A resolve row's `prompt: 'inPlace'` (`resolvedAs`'s third argument, #2112)
+shows the event's free draw (with no `fixed` count) and its cards to the bottom in the thin prompt bar of
+`ResolvePrompt.tsx` instead of the resolving panel; with no `prompt` every step uses the panel.
 
 The backlog tests print what has no model yet, by the number of shipped decks that play it:
 
