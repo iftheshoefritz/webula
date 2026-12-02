@@ -162,7 +162,7 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
       completedSpan4Mission: completed.some((s) => (Number(s.mission.span) || 0) >= 4),
       eventDecayMax,
       ...(eventDecayTitle ? { eventDecayTitle } : {}),
-      trelliumD: (input.commanded ?? []).filter((row) => titleOf(row) === 'Trellium-D').length,
+      commanded: (input.commanded ?? []).map(titleOf).filter((t): t is string => t !== null),
       ...(input.hand.length ? { handCostMax: Math.max(0, ...input.hand.map((row) => Number(row?.cost) || 0)) } : {}),
       onMission: input.placedOn.map(titleOf).filter((t): t is string => t !== null),
       ...(input.returnedHere?.length ? { returnedHere: [...input.returnedHere] } : {}),

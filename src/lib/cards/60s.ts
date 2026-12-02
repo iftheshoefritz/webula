@@ -10,7 +10,7 @@ import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
-import { REPLACE_PICK_TITLE, replaceable, rolled, SELECT_AGAIN_TITLE } from '../triggers/titles/reveal';
+import { replaceable, rolled } from '../triggers/titles/reveal';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { playDownload, titled } from '../playModels/rows';
@@ -49,7 +49,7 @@ export const SET_60S: CardDefinition[] = [
       })
     ),
   ]),
-  defineCard(SELECT_AGAIN_TITLE, [
+  defineCard("Let's Try That Again, Shall We?", [
     // "Plays in your core." The dilemma's own kind is planet (`dilemmatype` `p`), never dual. Taken on the revealed
     // card's own button (`titles/reveal.ts`).
     triggered(
@@ -63,7 +63,7 @@ export const SET_60S: CardDefinition[] = [
       )
     ),
   ]),
-  defineCard(REPLACE_PICK_TITLE, [
+  defineCard('Dessert Disaster', [
     // An interrupt: its use moves it to the discard pile.
     triggered(
       { when: 'dilemma.revealed' },

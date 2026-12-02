@@ -146,7 +146,10 @@ dilemma('Organ Theft', P, 1, 'random-select', (s) => {
 });
 
 // goesUnder: false, never beneath this mission: it returns to the dilemma pile at the end of the turn.
-dilemma('Overwhelmed', D, 4, 'changes-later', (s) => {
+/** Overwhelmed's title: the source of its `stopsSkillUsers` modifier, which `migratedModifiers` of `savedGame.ts` also writes (#2105). */
+export const OVERWHELMED = 'Overwhelmed';
+
+dilemma(OVERWHELMED, D, 4, 'changes-later', (s) => {
   s.stopsSkillUsers = s.current;
   s.trace?.('  each later dilemma check that passes stops the personnel who supplied its skills');
 }, {

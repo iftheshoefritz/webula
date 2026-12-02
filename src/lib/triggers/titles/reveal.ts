@@ -1,17 +1,15 @@
 // The helpers of the trigger rows that change the kept roll of a revealed dilemma (#1905, part 3 of #1867): Let's
 // Try That Again, Shall We? in the core and Dessert Disaster in the hand. They wait for `dilemmaRevealed` and are taken on the revealed
 // card's own buttons (`dilemma-select-again`, `dilemma-replace-pick`), never as offer chips: `selectAgainEventOf` and
-// `replacePickOptionsOf` in `tableReducer.ts` read these rows against the standing reveal, while the card is
+// `replacePickOptionsOf` in `tableReducer.ts` find these rows by their steps (`selectAgain`, `replacePick`), not by
+// a title (#2105), and read them against the standing reveal, while the card is
 // unresolved, so the buttons, the actions `selectAgain` and `replacePick` and their log entries stay as #1847 made them.
-// The rows are in the card definitions (`src/lib/cards/60s.ts`, #1999); this file keeps their titles and helpers.
+// The rows are in the card definitions (`src/lib/cards/60s.ts`, #1999); this file keeps their helpers.
 // It also holds the condition of a row that returns a named dilemma when it is revealed (#1789, `namedHere`), and of
 // a row that prevents a dilemma its source named this turn and faces (#2141, `namedFacedThisTurn`).
 
 import { cardTitleOf } from '../../cardTitle';
 import type { GameEventOf, TriggerContext } from '../model';
-
-export const SELECT_AGAIN_TITLE = "Let's Try That Again, Shall We?";
-export const REPLACE_PICK_TITLE = 'Dessert Disaster';
 
 export const rolled = (event: GameEventOf<'dilemmaRevealed'>): boolean => event.picks.some((p) => p.length > 0);
 

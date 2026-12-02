@@ -26,6 +26,7 @@ import { GameState, isLogEntry, LogEntry, RedoStep } from './gameLog';
 import { revealPicksOf } from './attempt';
 import { isPileAction, isPreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
 import { migratedBotPile } from '../../../lib/dilemmaBot/botPiles';
+import { OVERWHELMED } from '../../../lib/dilemmaBot/pile/titles/championshipBatch2';
 import { drawSpend } from './drawSpend';
 import { rebuildSavedHistory, savedHistoryJson } from './gameHistory';
 
@@ -323,12 +324,14 @@ const restoredLog = (log: unknown): LogEntry[] => {
 // Only for saves from before #2098: a `missionSpend` entry named its mission's kind, `spend: 'earth'` with the
 // cards it `drew`, or `spend: 'nimbus'` with the card it `downloaded` into the away team (and shuffled the draw
 // deck). It reads as the generic entry, the steps of its records, so its line, its chip and its use read as before.
-// Nothing writes the old fields.
+// Nothing writes the old fields. The old kinds are read from `PRE_2098_SPEND`, never by a card title (#2105).
+const PRE_2098_SPEND = { draw: 'earth', download: 'nimbus' } as const;
+
 export function migratedSavedEntry(entry: unknown): unknown {
   if (!isObject(entry) || entry.kind !== 'missionSpend' || Array.isArray(entry.steps)) return entry;
   const { spend, drew, downloaded, ...rest } = entry;
-  if (spend === 'earth') return { ...rest, steps: [{ step: 'draw', count: isWhole(drew) ? drew : 0 }] };
-  if (spend === 'nimbus') {
+  if (spend === PRE_2098_SPEND.draw) return { ...rest, steps: [{ step: 'draw', count: isWhole(drew) ? drew : 0 }] };
+  if (spend === PRE_2098_SPEND.download) {
     return { ...rest, steps: [{ step: 'download', cards: typeof downloaded === 'string' ? [downloaded] : [], placed: 'into its away team' }] };
   }
   return entry;
@@ -340,7 +343,7 @@ export function migratedSavedEntry(entry: unknown): unknown {
 export function migratedModifiers<M>(m: M): M {
   if (!isObject(m) || m.overwhelmed === undefined) return m;
   const { overwhelmed, ...rest } = m;
-  return (overwhelmed === true && rest.stopsSkillUsers === undefined ? { ...rest, stopsSkillUsers: 'Overwhelmed' } : rest) as M;
+  return (overwhelmed === true && rest.stopsSkillUsers === undefined ? { ...rest, stopsSkillUsers: OVERWHELMED } : rest) as M;
 }
 
 // The repairs of a restored table, the current one and each one of its histories (#1401). `table`

@@ -150,8 +150,8 @@ export interface Ability {
   /** "You may do this only once each turn" and the like. */
   limit?: UseLimit;
   /**
-   * The row its concern's interpreter reads. Absent for an order the table does not model (#1998), which keeps its
-   * place among the card's orders, and for an ability that a `module` models.
+   * The row its concern's interpreter reads. Absent only for an order the table does not model (#1998), which keeps
+   * its place among the card's orders: no module outside the definitions reads a card by its title (#2105).
    */
   model?: ConcernRow;
   /**
@@ -159,11 +159,6 @@ export interface Ability {
    * card data leaves out (#2106, `placeAbilities.ts`). No other ability carries it.
    */
   printed?: true;
-  /**
-   * The module that models the clause outside every registry, as a path from `src/`, for an ability with no row
-   * (#2003): the table reads the card by its title there. The backlog counts the clause as modelled.
-   */
-  module?: string;
 }
 
 export interface CardDefinition {

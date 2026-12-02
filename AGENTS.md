@@ -117,8 +117,9 @@ Card pile assignment determined by `cardPileFor()` in `src/app/decks/deckBuilder
 
 ### Card automation
 
-A new card's automation goes in its `defineCard` block in `src/lib/cards/`. Read
-`docs/practice-table.md` › "The card definitions" first.
+A card's behaviour lives only in its `defineCard` block in `src/lib/cards/`, or a dilemma's in its pile
+model. No other module names a card or keeps a list of cards; `noCardLogicOutsideDefinitions.test.ts`
+enforces it. Read `docs/practice-table.md` › "The card definitions" first.
 
 ### Google Drive Integration
 - API routes in `src/app/api/drive/` handle CRUD operations

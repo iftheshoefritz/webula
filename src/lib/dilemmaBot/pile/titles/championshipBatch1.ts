@@ -168,7 +168,7 @@ dilemma('Dangerous Liaisons', D, 4, 'unless', unless('2 Science and 2 Security o
 dilemma('Edo Probe', D, 0, 'no-effect', noEffect, { status: 'ignore' });
 
 dilemma('Elemental Instability', D, 3, 'own', (s) => {
-  botChooses(s.attempt.table.trelliumD ?? 0, 'kill')(s);
+  botChooses((s.attempt.table.commanded ?? []).filter((t) => t === 'Trellium-D').length, 'kill')(s);
   if (!s.live) return;
   unless('2 Engineer and 2 Science or 2 Acquisition and 2 Biology', (t) => t.stop(t.playerChooses(t.unstopped().filter((k) => isCommand(t, k)), 2)))(s);
 });

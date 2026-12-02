@@ -13,7 +13,7 @@ import { moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
 import type { RuleWarning } from './playRules';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { REPLACE_PICK_TITLE, SELECT_AGAIN_TITLE, triggerRowsOf, type GameEventOf, type TriggerContext } from '../../../lib/triggers';
+import { triggerRowsFor, type GameEventOf, type TriggerContext } from '../../../lib/triggers';
 import { tableViewOf, viewCardOf } from './tableView';
 
 export type Face = 'up' | 'down';
@@ -1072,8 +1072,8 @@ export function resolvableSnapshot(table: TableState, dilemmaId: string): boolea
 }
 
 // The player cards that change the kept roll of a bot game's revealed top card (#1847), trigger rows since #1905
-// (their definitions in `src/lib/cards/60s.ts`, their helpers in `src/lib/triggers/titles/reveal.ts`).
-export { REPLACE_PICK_TITLE, SELECT_AGAIN_TITLE };
+// (their definitions in `src/lib/cards/60s.ts`, their helpers in `src/lib/triggers/titles/reveal.ts`), found by the
+// step their row takes, `selectAgain` or `replacePick`, never by a title (#2105).
 
 const titled = (card: CardInstance, title: string) => !!card.card?.originalName && cardTitleOf(card.card.originalName) === title;
 const hasStaffingIcon = (card: CardInstance) => /\[(cmd|stf)\]/.test(String(card.card?.icons ?? '').toLowerCase());
@@ -1096,28 +1096,30 @@ function standingRevealOf(table: TableState): GameEventOf<'dilemmaRevealed'> | n
   return { kind: 'dilemmaRevealed', dilemma: { id: top.id, name }, dilemmaType: String(top.card?.dilemmatype ?? '').toLowerCase(), picks: snapshot.picks! };
 }
 
-// The first card of `title` in its trigger row's source place (the core or the hand) whose row the standing reveal
-// fires (#1905), or undefined: the revealed card's buttons read the rows of the two titles this way.
+// The first card in its trigger row's source place (the core or the hand) whose `dilemmaRevealed` row takes `step`
+// and fires on the standing reveal (#1905), or undefined: the revealed card's buttons read their rows this way.
 // Let's Try That Again and Dessert Disaster interrupt the roll, so they are offered before the dilemma's first action
 // only (#2070): once a Resolve applied an action, the roll stands, and the reducer cases refuse them too.
-function revealTriggerSourceOf(table: TableState, title: string): CardInstance | undefined {
+function revealTriggerSourceOf(table: TableState, step: 'selectAgain' | 'replacePick'): CardInstance | undefined {
   if (table.attempt?.revealSnapshot?.applied?.length || table.attempt?.revealSnapshot?.preventedActions?.length || table.attempt?.revealSnapshot?.preventedBy || table.attempt?.revealSnapshot?.chosen) return undefined;
   const event = standingRevealOf(table);
-  const row = triggerRowsOf(title)[0];
-  if (!event || !row || row.event.kind !== 'dilemmaRevealed') return undefined;
-  const place = row.source === 'core' ? table.core : row.source === 'hand' ? table.hand : [];
-  const source = place.find((c) => titled(c, title));
-  if (!source) return undefined;
-  const view = tableViewOf(table);
-  const passes = !row.event.where || (row.event.where as (e: GameEventOf<'dilemmaRevealed'>, c: TriggerContext) => boolean)(event, { view, source: viewCardOf(source) });
-  return passes ? source : undefined;
+  if (!event) return undefined;
+  for (const row of triggerRowsFor('dilemmaRevealed')) {
+    if (!row.steps.some((s) => s.kind === step)) continue;
+    const place = row.source === 'core' ? table.core : row.source === 'hand' ? table.hand : [];
+    const source = place.find((c) => titled(c, row.title));
+    if (!source) continue;
+    const passes = !row.event.where || (row.event.where as (e: GameEventOf<'dilemmaRevealed'>, c: TriggerContext) => boolean)(event, { view: tableViewOf(table), source: viewCardOf(source) });
+    if (passes) return source;
+  }
+  return undefined;
 }
 
 // The copy of Let's Try That Again in the core that can select again (#1847), or undefined: its trigger row's
 // filter (#1905) holds for the revealed top card, whose own kind is planet (`dilemmatype` `p`, never a dual
 // dilemma), and whose roll is kept.
 export function selectAgainEventOf(table: TableState): CardInstance | undefined {
-  return revealTriggerSourceOf(table, SELECT_AGAIN_TITLE);
+  return revealTriggerSourceOf(table, 'selectAgain');
 }
 
 // The swaps Dessert Disaster offers (#1847), or null: the copy in the hand whose trigger row (#1905) the revealed
@@ -1125,7 +1127,7 @@ export function selectAgainEventOf(table: TableState): CardInstance | undefined 
 // attempting row, by id.
 export function replacePickOptionsOf(table: TableState): { cardId: string; from: string[]; to: string[] } | null {
   const snapshot = rolledSnapshotOf(table);
-  const interrupt = snapshot && revealTriggerSourceOf(table, REPLACE_PICK_TITLE);
+  const interrupt = snapshot && revealTriggerSourceOf(table, 'replacePick');
   const { attempt } = table;
   if (!snapshot || !interrupt || !attempt) return null;
   const picked = new Set(snapshot.picks!.flat());

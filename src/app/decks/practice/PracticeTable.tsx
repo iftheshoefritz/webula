@@ -108,6 +108,7 @@ import {
   PRACTICE_BOT_SELECT_AGAIN_TSV,
   PRACTICE_BOT_DRILLS_TSV,
   SECURITY_DRILLS_TITLE,
+  SELECT_AGAIN_FIXTURE_TITLE,
   PRACTICE_COSTS_CREW,
   PRACTICE_COSTS_TSV,
   PRACTICE_COSTS_CORE,
@@ -153,7 +154,6 @@ import {
   findInstanceAnywhere,
   replacePickOptionsOf,
   selectAgainEventOf,
-  SELECT_AGAIN_TITLE,
   initialTableState,
   seedInstanceIds,
   tableReducer,
@@ -3917,7 +3917,7 @@ function PracticeDrawContent() {
   // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core.
   const botCostsFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
-    const inCore = (r: any) => r.originalName === SELECT_AGAIN_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
+    const inCore = (r: any) => r.originalName === SELECT_AGAIN_FIXTURE_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
     if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
     return { hand: [] as any[], crew: [] as any[], core: rows.filter(inCore), lateHand: rows.filter((r: any) => !inCore(r)) };
   };

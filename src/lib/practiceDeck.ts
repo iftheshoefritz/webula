@@ -238,8 +238,10 @@ export const PRACTICE_BOT_ROADBLOCK_TSV = `1\tSelf-Replicating Roadblock`;
 // The cards `?fixture=bot-select-again` (#1847) adds to the `?fixture=bot` table: Let's Try That Again,
 // Shall We? at the end of the core, and Dessert Disaster at the end of the hand, the two player cards that
 // change the kept roll of a planet dilemma that selects at random.
-export const PRACTICE_BOT_SELECT_AGAIN_TSV = `1\tLet's Try That Again, Shall We?
-1\tDessert Disaster`;
+export const SELECT_AGAIN_FIXTURE_TITLE = "Let's Try That Again, Shall We?";
+export const REPLACE_PICK_FIXTURE_TITLE = 'Dessert Disaster';
+export const PRACTICE_BOT_SELECT_AGAIN_TSV = `1\t${SELECT_AGAIN_FIXTURE_TITLE}
+1\t${REPLACE_PICK_FIXTURE_TITLE}`;
 
 // The card `?fixture=bot-drills` (#1959) adds to the end of the core: Security Drills, whose cost the [Fed]
 // U.S.S. Relativity of the hand pays.
