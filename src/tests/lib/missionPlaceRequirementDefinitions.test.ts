@@ -9,7 +9,8 @@ import { chooseSkill } from '../../lib/effectSteps';
 import { MISSION_MODELS, type MissionModel } from '../../lib/missionModels';
 import { ORDER_MODELS, type OrderModel } from '../../lib/orderModels';
 import { PLACE_MODELS, type PlaceCardRow, type PlaceModel, type PlaceShip, type PlaceTable } from '../../lib/playPlaces';
-import { hasIcon, headquartersSlots, isPersonnel, str, titleMatches } from '../../lib/playPlaces/words';
+import { headquartersSlots } from '../../lib/playPlaces/headquarters';
+import { hasIcon, isPersonnel, str, titleMatches } from '../../lib/playPlaces/words';
 import { CARD_REQUIREMENT_ROWS, type CardRequirementRow } from '../../lib/requirementRules';
 import recordedMissions from '../fixtures/missionEquivalence.json';
 import { expectSameRegistry, handWritten } from '../fixtures/registryEquality';
@@ -72,6 +73,10 @@ const outputsOf = (m: PlaceModel) => ({
   aboard: m.aboard && TABLES.flatMap((table) => PLAYED.map((card) => table.slots.flatMap((s, i) => s.ships.filter((sh) => m.aboard!(card, table, sh, i)).map((sh) => sh.id)))),
 });
 
+// The models of a played card or a ship: the headquarters' rules of #2106 are `headquarters.ts`'s, which
+// `hqEquality.test.ts` checks.
+const PLAYED_PLACES = PLACE_MODELS.filter((m) => m.places || m.aboard);
+
 // The five models as `PLACE_MODELS` held them before #2002.
 const OLD_PLACES: PlaceModel[] = [
   {
@@ -133,11 +138,11 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the place models: the five written the old way, each with what it adds on the tables', () => {
-    expectSameRegistry(OLD_PLACES.map(outputsOf), PLACE_MODELS.map(outputsOf), { orderFree: '`playPlacesOfRow` finds one model by title' });
+    expectSameRegistry(OLD_PLACES.map(outputsOf), PLAYED_PLACES.map(outputsOf), { orderFree: '`playPlacesOfRow` finds one model by title' });
   });
 
   it('the tables make each place model add a place', () => {
-    for (const m of PLACE_MODELS.map(outputsOf)) expect([m.title, [...(m.places ?? []), ...(m.aboard ?? [])].some((o) => o.length > 0)]).toEqual([m.title, true]);
+    for (const m of PLAYED_PLACES.map(outputsOf)) expect([m.title, [...(m.places ?? []), ...(m.aboard ?? [])].some((o) => o.length > 0)]).toEqual([m.title, true]);
   });
 
   it('the harness fails on a place model that adds another place', () => {

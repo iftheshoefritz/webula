@@ -14,6 +14,7 @@ import { whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { minusPerEvent } from '../costModels/titles/commanded';
 import { withRows } from '../costModels/rows';
+import { printedHeadquartersRule } from './placeAbilities';
 
 // The non-Bajorans present with Tahna Los.
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
@@ -138,5 +139,14 @@ export const CA: CardDefinition[] = [
       'When you play this personnel, for each Punishment event you command, he is cost -1.',
       withRows({ title: 'Nerot', family: 'ownCost' }, minusPerEvent('punishment', 'Punishment'))
     ),
+  ]),
+  defineCard("Founders' Homeworld Home of the Great Link", [
+    printedHeadquartersRule('You may play [Dom] cards, [NA] cards, and equipment at this mission.'),
+  ]),
+  defineCard('Mouth of the Wormhole Terok Nor', [
+    printedHeadquartersRule('You may play [TN] cards, [NA] cards, and equipment at this mission.'),
+  ]),
+  defineCard('Unicomplex Root of the Hive Mind', [
+    printedHeadquartersRule('You may play [Bor] cards and equipment at this mission.'),
   ]),
 ];

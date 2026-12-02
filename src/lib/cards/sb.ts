@@ -11,6 +11,7 @@ import { costAction } from './costAbilities';
 import { inCore, nextPlay, withRows } from '../costModels/rows';
 import { personnelWith } from '../costModels/titles/nextOfKind';
 import { times } from '../costModels/titles/standingRule';
+import { printedHeadquartersRule } from './placeAbilities';
 
 export const SB: CardDefinition[] = [
   defineCard('Benjamin Sisko Enlightened Supervisor', [
@@ -95,5 +96,8 @@ export const SB: CardDefinition[] = [
         })
       )
     ),
+  ]),
+  defineCard("Founders' Homeworld Contingent Refuge", [
+    printedHeadquartersRule('You may play [Dom] cards and equipment at this mission.'),
   ]),
 ];

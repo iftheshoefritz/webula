@@ -7,6 +7,13 @@
 // difference is settled by the card's text and listed in the pull request; record the values again with
 // `HQ_EQUALITY=record yarn test hqEquality.test`. An update of the card data changes them too: check the change,
 // then record.
+//
+// The differences of #2106, recorded:
+// - A headquarters mission no longer reports to a headquarters. Its `affiliation` field ("Bajoran Headquarters")
+//   matched "[Baj] cards", but "Personnel, Ships, and Equipment are played at a headquarters mission" (Playing
+//   Specific Kinds of Cards, p. 9), and a mission is none of them.
+// - Cardassia Prime Bastion of Resistance admits no [Car] ship: "You may play [Car] Dissidents, [NA] Dissidents at
+//   cost +1, and equipment at this mission." names none.
 import { createHash } from 'crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';

@@ -1,6 +1,7 @@
 // The card definitions of Unity, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { headquartersSlots, str } from '../playPlaces/words';
+import { headquartersSlots } from '../playPlaces/headquarters';
+import { str } from '../playPlaces/words';
 import { keywordEvent } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { playDownload, titled } from '../playModels/rows';

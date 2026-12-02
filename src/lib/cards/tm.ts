@@ -15,6 +15,7 @@ import { firstAndroid, hasKeyword, isAndroid, isCompleted, isPersonnelPlay, miss
 import { khanAtCetiAlphaV } from '../costModels/titles/namedGroup';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { withRows } from '../costModels/rows';
+import { headquartersRule } from './placeAbilities';
 
 const ORDER = 'Lose 5 points to unstop up to four of your Genetically Enhanced personnel. You may do this only once each turn.';
 
@@ -102,6 +103,9 @@ export const TM: CardDefinition[] = [
     ),
   ]),
   defineCard('Cardassia Prime Bastion of Resistance', [
+    // The headquarters' rule, read on either face as `hqPlayability.ts` read it before #2106. The card data names no
+    // ships, so a [Car] ship is no longer played here.
+    headquartersRule('You may play [Car] Dissidents, [NA] Dissidents at cost +1, and equipment at this mission.'),
     standingCost('Cardassia Prime', 'You may play [Car] Dissidents, [NA] Dissidents at cost +1, and equipment at this mission.', ALWAYS),
     // Its back face: "You may play [Car] Dissidents, [NA] Dissidents at cost +1, and equipment at this
     // mission." A [Car] or [NA] Dissident personnel played at this mission while it is flipped is cost +1.

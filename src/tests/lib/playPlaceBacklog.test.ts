@@ -28,12 +28,18 @@ describe('the play-place coverage', () => {
     ['Tykk'],
     ['Curnab Sector Prevent Historical Disruption'],
     ['Vanden Prime Coordinate Resistance Operations'],
+    // "at your [HQ] {Mouth of the Wormhole}", and Kira's "at [HQ]{Bajor} or [HQ]{Cardassia Prime}" (#2106).
+    ['Yelsar'],
+    ['Odo Bajoran Representative'],
+    ['Kira Nerys Starfleet Emissary'],
   ])('parses %s', (title) => {
     expect(coverage.parsed).toContain(title);
   });
 
   it('reads the headquarters texts, the costs and the plays from elsewhere as what they are', () => {
-    expect(coverage.headquarters).toContain('Kira Nerys Starfleet Emissary');
+    expect(coverage.headquarters).toContain('Cardassia Prime Bastion of Resistance');
+    // A personnel's "… at this mission" is no place the table reads.
+    expect(coverage.unread).toContain("Miles O'Brien Connelly");
     expect(coverage.costOnly).toContain('Tristan Adams Deranged Psychiatrist');
     expect(coverage.costOnly).toContain('Montgomery Scott Chief Engineer');
     expect(coverage.notAPlace).toContain('Bashir Founder Imperturbable Infiltrator');

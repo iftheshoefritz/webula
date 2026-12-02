@@ -9,6 +9,8 @@ import { cardsText, DISCARDS } from '../costModels/titles/deckDiscard';
 import { WHILE_COST } from './missionAbilities';
 import { costRule } from './costAbilities';
 import { discardCostModel } from '../costModels/titles/mayCost';
+import { printedHeadquartersRule } from './placeAbilities';
+import { hasIcon, isPersonnel, str } from '../playPlaces/words';
 
 export const SM: CardDefinition[] = [
   defineCard('Klaa Dauntless Hunter', [
@@ -54,5 +56,19 @@ export const SM: CardDefinition[] = [
       discardCostModel(1),
       WHILE_COST
     ),
+  ]),
+  defineCard('Bajor Terok Nor', [
+    printedHeadquartersRule('You may play [AU][Baj] cards, [AU][Car] cards, [AU][Fer] cards, [AU][Kli] cards, [AU][Non] cards, and equipment at this mission.'),
+    // The [AU] it grants is read by its own rule only: a non-unique [Car] or [Kli] personnel is an [AU][Car] or [AU][Kli]
+    // card there.
+    {
+      clause: 'Each non-unique [Car] personnel and non-unique [Kli] personnel you own gains [AU].',
+      is: 'continuous',
+      opens: { always: true },
+      model: {
+        concern: 'place',
+        row: { gains: (card) => (isPersonnel(card) && str(card.unique) === 'n' && (hasIcon(card, '[car]') || hasIcon(card, '[kli]')) ? ['[au]'] : []) },
+      },
+    },
   ]),
 ];

@@ -3,10 +3,9 @@
 // (`PlaceTable`, which `src/app/decks/practice/playPlaces.ts` builds from a `TableState`) and changes
 // nothing. The sources, any of which makes a place eligible:
 //
-// - the headquarters rules (`reportsToMatches`) of each slot whose mission is a headquarters: a personnel
+// - the headquarters rules (`headquarters.ts`) of each slot whose mission is a headquarters: a personnel
 //   or an equipment there may join its away team and the crew of each ship on its ship row, a ship its
-//   ship row. A card of `CARD_SPECIFIC_HQ_LOCATIONS` (Kira Nerys Starfleet Emissary) is read through that
-//   table, so its own "at [HQ]{Bajor}" text adds nothing more;
+//   ship row;
 // - a mission's own "you may play … here" (Curnab Sector) and a ship's own "you may play … aboard this
 //   ship" (U.S.S. Relativity), with their conditions;
 // - the played card's own text: "aboard your [X] ship", "aboard your {Ship}", "at your {Mission}",
@@ -20,12 +19,12 @@
 // no place. A clause whose condition the parser cannot read adds none either (`parse.ts`).
 
 import { indexOf } from '../cards';
-import { hasCardSpecificHqLocation } from '../hqPlayability';
 import { modifierRowsOf } from '../modifiers';
+import { headquartersSlots } from './headquarters';
 import { placeClausesOf, type CardSpec, type OwnPlace, type PlaceCardRow, type PlaceClause, type PlaceCondition } from './parse';
-import { hasIcon, headquartersSlots, isHeadquarters, slotsWhere, str, titleMatches, titleOf, typeOf } from './words';
+import { hasIcon, isHeadquarters, slotsWhere, specMatches, str, titleMatches, titleOf, typeOf } from './words';
 
-export { hasIcon, titleMatches } from './words';
+export { hasIcon, specMatches, titleMatches } from './words';
 
 export type { PlaceCardRow } from './parse';
 
@@ -62,15 +61,6 @@ const commandedOf = (table: PlaceTable): PlaceCardRow[] => [
   ...table.slots.flatMap((s) => [...s.awayTeam, ...s.ships.flatMap((ship) => [ship.card, ...ship.crew])]),
   ...table.core,
 ];
-
-/** Whether a card is one a host's list names. */
-export function specMatches(spec: CardSpec, card: PlaceCardRow): boolean {
-  if (spec.type !== 'any' && spec.type !== typeOf(card)) return false;
-  if (!spec.icons.every((i) => hasIcon(card, i))) return false;
-  if (!spec.qualifier) return true;
-  const q = spec.qualifier.replace(/s$/, '');
-  return ['keywords', 'species', 'skills', 'class'].some((f) => str(card[f]).includes(q));
-}
 
 /** Where a condition is read: the table, and the slot and ship of the host when it has one. */
 interface ConditionScope {
@@ -151,6 +141,10 @@ export interface PlaceModel {
   places?: (card: PlaceCardRow, table: PlaceTable, add: PlaceAdder) => void;
   /** The crews a ship of this title on the table takes for `card`. */
   aboard?: (card: PlaceCardRow, table: PlaceTable, ship: PlaceShip, slotIndex: number) => boolean;
+  /** A headquarters mission's rule (#2106): the cards it lets the player play there (`headquarters.ts`). */
+  headquarters?: CardSpec[];
+  /** The icons a card gains while a headquarters' rule reads it: Bajor Terok Nor's "[AU]". */
+  gains?: (card: PlaceCardRow) => string[];
 }
 
 /** The adders a `PlaceModel` uses: a slot's away team and crews (or ship row, for a ship), or one crew. */
@@ -191,7 +185,7 @@ export function playPlacesOfRow(card: PlaceCardRow, table: PlaceTable): PlayPlac
 
   const model = modelOf(title);
   if (model?.places) model.places(card, table, add);
-  else if (!hasCardSpecificHqLocation(str(card.name))) {
+  else {
     for (const clause of placeClausesOf(str(card.gametext))) {
       if (clause.kind !== 'own' || !clause.conditions.every((c) => conditionHolds(c, { table }))) continue;
       for (const place of clause.places) addOwnPlace(places, table, card, place);

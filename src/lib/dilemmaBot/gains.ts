@@ -474,8 +474,8 @@ export function attemptedMissionOf(row: AttemptedMission): AttemptedMission {
 }
 
 /**
- * The cards the parser reads wrong, keyed by the lowercased name less its version suffix, as
- * `hqPlayability.ts` keys its map. An entry replaces the parsed gains; `[]` means no gain.
+ * The cards the parser reads wrong, keyed by the lowercased name less its version suffix
+ * (`stripVersionSuffix`). An entry replaces the parsed gains; `[]` means no gain.
  */
 export const GAIN_OVERRIDES: Record<string, PersonnelGain[]> = {};
 

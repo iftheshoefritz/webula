@@ -9,6 +9,7 @@ import { commandedPersonnel } from '../costModels/titles/commanded';
 import { commands } from '../tableView';
 import { costAction } from './costAbilities';
 import { ownWhen, withRows } from '../costModels/rows';
+import { printedHeadquartersRule } from './placeAbilities';
 
 export const ALPU: CardDefinition[] = [
   defineCard('Emanuel Stevens', [
@@ -38,5 +39,8 @@ export const ALPU: CardDefinition[] = [
       'When you play this personnel, if you command three [SF] Dissident personnel, he is cost -3.',
       withRows({ title: 'Paul Mayweather Burdened with Command', label: 'Paul Mayweather', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ affiliation: 'starfleet', keyword: 'dissident' }), '[SF] Dissident personnel', { min: 3 }), 3))
     ),
+  ]),
+  defineCard('Luna Orpheus Mining Facility', [
+    printedHeadquartersRule('You may play [SF] ships, [SF] Dissident personnel, [Non] Human personnel, and equipment at this mission.'),
   ]),
 ];

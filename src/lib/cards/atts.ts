@@ -12,6 +12,7 @@ import { costFactsSource } from '../costModels/factsSource';
 import { hasIcon, ownModel, plural } from '../costModels/titles/missionCount';
 import { hasKeyword, isCompleted, isEvent, isPersonnelPlay, keywordEventRule, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { missions } from '../tableView';
+import { printedHeadquartersRule } from './placeAbilities';
 
 export const ATtS: CardDefinition[] = [
   defineCard('Nadia Myers', [
@@ -47,6 +48,7 @@ export const ATtS: CardDefinition[] = [
     ),
   ]),
   defineCard('Quatal Prime Quiet Mining Colony', [
+    printedHeadquartersRule('You may play [Maq] cards and equipment at this mission.'),
     standingCost('Quatal Prime', 'When you play an event on a mission, if each of your missions is Region: Demilitarized Zone, it is cost -1.', COST_RELATED),
     // "When you play an event on a mission, if each of your missions is Region: Demilitarized Zone, it is
     // cost -1." An event placed on a mission card.
@@ -92,5 +94,8 @@ export const ATtS: CardDefinition[] = [
           : null;
       })
     ),
+  ]),
+  defineCard('Grid 296 Holographic Training Facility', [
+    printedHeadquartersRule('You may play Holograms, equipment, and [NA] ships at this mission.'),
   ]),
 ];

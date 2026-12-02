@@ -347,8 +347,8 @@ The code says "reports to" for the same idea. "Reports to" is not a rulebook ter
 
 | Idea | Code |
 |---|---|
-| the list of headquarters missions | `HQ_NAMES` in `src/lib/hqPlayability.ts` |
-| which cards a headquarters accepts | `HQ_PLAYABILITY` |
+| the list of headquarters missions | `HQ_NAMES` in `src/lib/hqPlayability.ts`, the headquarters with a rule in their definitions and the no-headquarters values |
+| which cards a headquarters accepts | the headquarters' rule, a `place` ability of the mission's definition (`headquartersRule` in `src/lib/cards/placeAbilities.ts`), and a card's own "at your [HQ] {Mission}"; `headquartersAdmits` in `src/lib/playPlaces/headquarters.ts` reads both, and `reportsToMatches` in `hqPlayability.ts` adds the no-headquarters values |
 | game text that lets a card play aboard a ship | `DECK_PLAYABILITY` in `src/lib/deckPlayability.ts` |
 | the headquarters options of the loaded deck | `getReportsToOptions` in `src/lib/reportsToOptions.ts` |
 | the search fields | `reportsto:` (`rt:`) and `playable:currentDeck` |
@@ -358,7 +358,7 @@ The code says "reports to" for the same idea. "Reports to" is not a rulebook ter
 data file.
 
 A bracket token in the game text, such as `[Baj]` or `[Rom]`, means an affiliation.
-An icon column value, such as `[Stf]` or `[DS9]`, means an icon. `hqPlayability.ts`
+An icon column value, such as `[Stf]` or `[DS9]`, means an icon. `src/lib/playPlaces/words.ts`
 holds this rule at the top of the file.
 
 ## 6. Rulebook terms the code does not model

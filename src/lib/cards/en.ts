@@ -15,6 +15,7 @@ import { commands } from '../tableView';
 import { costAction } from './costAbilities';
 import { ownWhen, withRows } from '../costModels/rows';
 import { titledPersonnel } from '../costModels/titles/namedGroup';
+import { printedHeadquartersRule } from './placeAbilities';
 
 export const En: CardDefinition[] = [
   defineCard('Akorem Laan Revered Poet', [
@@ -102,5 +103,8 @@ export const En: CardDefinition[] = [
       "When you play this personnel, if you command {Kahless}, this personnel's cost is -1.",
       withRows({ title: 'Khar', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless'), 1))
     ),
+  ]),
+  defineCard('Athos IV Maquis Base', [
+    printedHeadquartersRule('You may play [Maq] cards, [NA] cards, and equipment at this mission.'),
   ]),
 ];

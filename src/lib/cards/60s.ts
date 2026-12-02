@@ -3,7 +3,8 @@
 import { chooseSkill, score } from '../effectSteps';
 import { rowAt } from '../modifiers/builders';
 import { hasKeyword, printedOf } from '../modifiers/words';
-import { headquartersSlots, str } from '../playPlaces/words';
+import { headquartersSlots } from '../playPlaces/headquarters';
+import { str } from '../playPlaces/words';
 import { ATTEMPT_BEGINS, COMPLETED, HOWARD_HEIRLOOM_CANDLE, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier } from './modifierAbilities';

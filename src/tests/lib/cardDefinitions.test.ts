@@ -46,7 +46,7 @@ const TSV_ROWS = (() => {
     .filter(Boolean)
     .map((line) => line.split('\t').map((cell) => cell.replace(/^"|"$/g, '').replace(/""/g, '"')));
   const col = (h: string) => head.indexOf(h);
-  return rows.map((r) => ({ name: r[col('Name')], set: r[col('Set')], gametext: r[col('gametext')] ?? '' }));
+  return rows.map((r) => ({ name: r[col('Name')], set: r[col('Set')], type: r[col('Type')], mission: r[col('Mission')], gametext: r[col('gametext')] ?? '' }));
 })();
 const firstRowOf = (title: string) => TSV_ROWS.find((r) => cardTitleOf(r.name).toLowerCase() === title.toLowerCase());
 
@@ -202,7 +202,14 @@ describe('the tags of the card definitions (#1997)', () => {
     expect(a.limit ?? null).toEqual(clauseUseLimit(clause));
     const tsv = firstRowOf(title);
     expect(tsv).toBeDefined();
-    expect(squash(tsv!.gametext)).toContain(squash(clause));
+    // A headquarters' play rule that the card data leaves out is quoted from the printed card (#2106), and no other
+    // clause is.
+    if (a.printed) {
+      expect([tsv!.type, tsv!.mission]).toEqual(['Mission', 'H']);
+      expect(clause).toMatch(/^You may play [^.]+ at this mission\.$/);
+      expect(a.model?.concern === 'place' && !!a.model.row.headquarters).toBe(true);
+      expect(squash(tsv!.gametext)).not.toContain(squash(clause));
+    } else expect(squash(tsv!.gametext)).toContain(squash(clause));
 
     const m = a.model;
     // An ability that a module models (#2003) has no row: the module is a file of the table.
@@ -229,6 +236,14 @@ describe('the tags of the card definitions (#1997)', () => {
     }
     if (m.concern !== 'mission') expect(m.row.title).toBe(title);
 
+  });
+
+  it('each headquarters mission of the card data has exactly one play rule (#2106)', () => {
+    const headquarters = [...new Set(TSV_ROWS.filter((r) => r.type === 'Mission' && r.mission === 'H').map((r) => cardTitleOf(r.name)))];
+    expect(headquarters.length).toBeGreaterThan(20);
+    const rules = indexOf('place').filter((m) => m.headquarters);
+    expect(rules.map((m) => m.title).sort()).toEqual(headquarters.sort());
+    for (const m of rules) expect([m.title, firstRowOf(m.title)?.mission]).toEqual([m.title, 'H']);
   });
 
   it('each definition is in the file of its first row in the card data', () => {

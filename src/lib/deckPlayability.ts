@@ -5,8 +5,7 @@
 //
 // Some of these cards have extra location/cost qualifiers in their gametext
 // beyond the icon check (e.g. Spock Experienced Officer also requires a
-// [TOS] personnel costing 4+ aboard that ship). Matching the precedent set
-// by HQ_PLAYABILITY (src/lib/hqPlayability.ts), those extra clauses are
+// [TOS] personnel costing 4+ aboard that ship). Those extra clauses are
 // dropped here — only the icon/affiliation condition is modeled.
 //
 // Card data is lowercased by useDataFetching, so all field comparisons are lowercase.
@@ -21,8 +20,8 @@ function hasShipWithIcon(deckRows: CardRow[], icon: string): boolean {
 }
 
 // "[Bor]" here denotes Borg affiliation, not an icon (Borg ships never carry
-// an icon in this game's data — see HQ_PLAYABILITY's "[Bor] cards" = Borg
-// affiliation convention in hqPlayability.ts), so "non-[Bor][Voy] ship" means
+// an icon in this game's data — see the affiliation convention at the top of
+// src/lib/playPlaces/words.ts), so "non-[Bor][Voy] ship" means
 // a ship with the [Voy] icon that is not Borg-affiliated.
 function hasNonBorgShipWithIcon(deckRows: CardRow[], icon: string): boolean {
   return deckRows.some((row) => row.type === 'ship' && row.icons.includes(icon) && !row.affiliation.includes('borg'));
@@ -32,7 +31,7 @@ const aboardShipWithIcon = (icon: string): DeckPredicate => (_card, deckRows) =>
 
 // Maps affiliation abbreviations that can appear in gametext (e.g. "your
 // [Rom] ship") to the full affiliation name stored in the Affiliation
-// column. Per the convention documented at the top of hqPlayability.ts,
+// column. Per the convention documented at the top of playPlaces/words.ts,
 // these bracket tokens denote affiliation, not an icon — ships never carry
 // an affiliation abbreviation in their Icons column. Covers every
 // affiliation abbreviation known to appear in card gametext, including ones
