@@ -43,7 +43,7 @@ export interface PileTableInput {
   ship?: Row;
   /** The rows placed on the attempted mission. */
   placedOn: ReadonlyArray<Row>;
-  /** The dilemma titles that return to the dilemma pile when revealed at the attempted mission (Self-Replicating Roadblock's name, #1789). Absent: none. */
+  /** The dilemma titles that return to the dilemma pile when revealed at the attempted mission (#1789, `returnedNamesAt` of the trigger rows). Absent: none. */
   returnedHere?: ReadonlyArray<string>;
   /** The rows beneath the attempted mission. */
   underMission: ReadonlyArray<Row>;

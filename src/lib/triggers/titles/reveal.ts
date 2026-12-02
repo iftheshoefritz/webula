@@ -4,7 +4,9 @@
 // `replacePickOptionsOf` in `tableReducer.ts` read these rows against the standing reveal, while the card is
 // unresolved, so the buttons, the actions `selectAgain` and `replacePick` and their log entries stay as #1847 made them.
 // The rows are in the card definitions (`src/lib/cards/60s.ts`, #1999); this file keeps their titles and helpers.
+// It also holds the condition of a row that returns a named dilemma when it is revealed (#1789, `namedHere`).
 
+import { cardTitleOf } from '../../cardTitle';
 import type { GameEventOf, TriggerContext } from '../model';
 
 export const SELECT_AGAIN_TITLE = "Let's Try That Again, Shall We?";
@@ -27,3 +29,21 @@ export function replaceable(event: GameEventOf<'dilemmaRevealed'>, { view }: Tri
     all.some((p) => !picked.has(p.id) && !p.stopped && p.missionIndex === f.missionIndex && p.shipId === f.shipId && iconsOf(p.icons).includes('[stf]'))
   );
 }
+
+/** The card title of the revealed dilemma, lowercased: the event's `cardTitle`, else read from its name. */
+const revealedTitleOf = (event: GameEventOf<'dilemmaRevealed'>): string => event.cardTitle ?? cardTitleOf(event.dilemma.name).toLowerCase();
+
+/**
+ * "The named dilemma" (#1789): the revealed dilemma is the card the source named (`ViewCard.named`, set by a `nameCard`
+ * step), by card title alone, in any case: "When you name a card, you do so by card title only, not subtitle."
+ * (Glossary › naming cards, p. 18). A source that named nothing names no card.
+ */
+export const isTheNamedCard = (event: GameEventOf<'dilemmaRevealed'>, { source }: TriggerContext): boolean =>
+  !!source?.named && source.named.toLowerCase() === revealedTitleOf(event);
+
+/**
+ * "When the named dilemma is revealed here" (#1789): the source stands at the slot of the attempted mission
+ * (`missionCard` source on that mission card), and the revealed dilemma is the card it named.
+ */
+export const namedHere = (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext): boolean =>
+  event.missionIndex !== undefined && context.sourceSlot?.index === event.missionIndex && isTheNamedCard(event, context);

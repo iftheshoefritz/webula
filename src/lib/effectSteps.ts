@@ -38,9 +38,10 @@
 //   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 // - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
 //   removed from the game (#2013, Borg Nanoprobes).
-// - `nameCard`: a recorded name (#2024): a dilemma title, or the card title of a personnel the player commands that
-//   passes a test, kept on the order's card as its `named` until the card moves or the order is executed again (Data
-//   From the City of Rateg, Roger Korby). What the name does is not enforced yet.
+// - `nameCard`: a recorded name (#2024): a dilemma title, a dilemma or an event title, or the card title of a personnel
+//   the player commands that passes a test, kept on the order's or the played card as its `named` until the card
+//   moves or the order is executed again (Data From the City of Rateg, Roger Korby, the play of an event placed on a
+//   mission card). A later row reads it (`namedHere` of `triggers/titles/reveal.ts`); nothing else enforces it.
 // - `placeShip`: the ship the order's card was aboard when its `returnThisToHand` cost was paid, with its crew, to a
 //   mission of the player that passes the step's test, "return him to his owner's hand to place that ship at your
 //   mission" (#2021, Geordi La Forge Battleship Engineer).
@@ -368,6 +369,9 @@ export interface ExchangeTopStep {
 export type NameCardOf =
   // Any dilemma title: the bot's in a bot game, every dilemma title of the card data otherwise (`nameableDilemmaTitles`).
   | { kind: 'dilemma' }
+  // Any dilemma or event title, by card title (`nameableCardTitles`): the bot's dilemmas first in a bot game, then
+  // every other dilemma title of the card data, then every event title. "Name a dilemma or an event."
+  | { kind: 'dilemmaOrEvent' }
   // The card title of a personnel the player commands, stopped or not, never the brig, that passes `test` and has no
   // species of `notSpecies`, lowercased: "a unique personnel you command (except a Hologram)".
   | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string };

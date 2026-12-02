@@ -11,7 +11,7 @@
 // derived from the table and the log, so a reload and an undo agree.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { cardTitleOf } from '../../../lib/cardTitle';
+import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import { dilemmaRequiresSkill } from '../../../lib/dilemmaBot/pile/requiresSkill';
 import { missionModelsWith, type DilemmaReveal } from '../../../lib/missionModels';
 import { revealedPileAttemptOf } from './attempt';
@@ -103,4 +103,19 @@ export function nameableDilemmaTitles(table: TableState, allDilemmas: ReadonlyAr
       : allDilemmas;
   const titles = new Set(cards.filter((c) => c?.type === 'dilemma').map(dilemmaTitleOf).filter(Boolean));
   return Array.from(titles).sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * The titles a `nameCard` step of the `dilemmaOrEvent` kind offers (#1789): in a bot game the dilemmas of the bot's
+ * pile first (`nameableDilemmaTitles`), then every other dilemma title of `allCards`, then every event title, each
+ * once, by card title in its printed case: "When you name a card, you do so by card title only, not subtitle."
+ * (Glossary › naming cards, p. 18).
+ */
+export function nameableCardTitles(table: TableState, allCards: ReadonlyArray<CardInstance['card']>): string[] {
+  const of = (type: string) =>
+    Array.from(new Set(allCards.filter((c) => c?.type === type).map((c) => (c ? rowPrintedCardTitleOf(c) : '')).filter(Boolean))).sort((a, b) =>
+      a.localeCompare(b)
+    );
+  const first = table.opponent === 'bot' ? nameableDilemmaTitles(table, allCards) : [];
+  return Array.from(new Set([...first, ...of('dilemma'), ...of('event')]));
 }

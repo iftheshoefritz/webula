@@ -61,9 +61,8 @@ export interface CardInstance {
   // can carry it, and the next turn leaves it alone. Only a card in the discard pile gains it, and
   // any move out of the discard pile clears it; a drop back into the discard pile keeps it.
   removedFromGame?: boolean;
-  // The card a card named when it was played (#1789), "Wavefront": Self-Replicating Roadblock names a
-  // dilemma or an event when it is placed on a mission card. Absent when it named none. Any move of the
-  // card clears it, so a card named again names it again.
+  // The card a card named (#1789, #2024), "Wavefront": the title a `nameCard` step of its play or of its order
+  // recorded. Absent when it named none. Any move of the card clears it, so a card named again names it again.
   named?: string;
   // The affiliation a card became (#2025), lowercased as the card data writes it: Mitena Haro Planted Observer's
   // order "this personnel becomes that affiliation … until this order is executed again". It replaces the printed
@@ -537,7 +536,7 @@ export type TableAction =
       // The card that prevented and overcame the dilemma (#1761), for the log: the action has no
       // changes and its move goes beneath the mission.
       prevented?: string;
-      // The card that named the dilemma at the mission (#1789), "Self-Replicating Roadblock", for the log:
+      // The card that named the dilemma at the mission (#1789), the source of a `returnRevealedDilemma` row, for the log:
       // the action has no changes and its move goes to the bottom of the dilemma pile.
       returned?: string;
       // The limit its placement breaks (#1821), stamped by the page as on a `move`, for the log.

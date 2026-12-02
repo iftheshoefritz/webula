@@ -132,8 +132,8 @@ export interface LogMove {
   // with none. Each step of the effect amends the play's own entry, so the play and its effect are one entry
   // and one undo. Absent when no card of the move has a record.
   effects?: (PlayEffectRecord | null)[];
-  // The card the moved card named (#1789), "Wavefront": Self-Replicating Roadblock's name, which amends
-  // the move that placed it on a mission card, so the placement and its name are one entry and one undo.
+  // The card the moved card named (#1789), "Wavefront", in a save from before the name became a `nameCard` step of
+  // the play's effect (#2114): it amended the move that placed the card on a mission card. Read, never written.
   named?: string;
   // The play rules the move broke (#1821), recorded while "Check uniqueness and limits" was on: "Unique:
   // Data is already in play". Absent when it broke none, and in an entry from before #1821.
@@ -417,8 +417,8 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // charge came after it: the play at `target`, its card, and the steps of this entry. Its undo takes back
   // those steps only.
   | { kind: 'playEffect'; target: ChargeTarget; card: string; effect: PlayEffectRecord }
-  // A card named a card after its placement's entry (#1789): Self-Replicating Roadblock on the mission
-  // card `on`, named again from the panel, or named after another action.
+  // A card named a card after its placement's entry (#1789): a card placed on the card `on`, named again from the
+  // badge in a card list panel (`NamedCardContext`), or, in a save from before #2114, named after another action.
   | { kind: 'cardNamed'; card: string; named: string; on?: string }
   // Let's Try That Again, Shall We? (#1847): the event `card` went to the discard pile, and the revealed
   // `dilemma` selected again.
@@ -497,7 +497,7 @@ interface DilemmaResolvedFields extends DilemmaResolveParts {
   restUnder?: number;
   // The card that prevented and overcame it (#1761), "Sigma Iotia II".
   prevented?: string;
-  // The card whose name returned it to the dilemma pile (#1789), "Self-Replicating Roadblock".
+  // The card whose name returned it to the dilemma pile (#1789), the source of a `returnRevealedDilemma` row.
   returned?: string;
   // The personnel the player chose (#2077), by name, recorded by a press that stops before the action the choice
   // feeds (`RevealSnapshot.chosen`): "chose Data".
@@ -1875,7 +1875,7 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
   const overcome = typeof entry.overcome === 'string' ? `Overcome: ${entry.overcome}` : '';
   // Prevented and overcome (#1761): "prevented and overcome (Sigma Iotia II)".
   const prevented = typeof entry.prevented === 'string' ? `prevented and overcome (${entry.prevented})` : '';
-  // Named at the mission (#1789): "named by Self-Replicating Roadblock, no effect".
+  // Named at the mission (#1789): "named by <the card>, no effect".
   const returned = typeof entry.returned === 'string' ? `named by ${entry.returned}, no effect` : '';
   // The player's choice (#2077), before the effects: "chose Data". A dilemma that has applied nothing else reads it alone.
   const chose = isNames(entry.chosen) && entry.chosen.length ? [`chose ${cardsText(entry.chosen)}`] : [];
@@ -3219,9 +3219,10 @@ function runStage(
       continue;
     }
     if (step.kind === 'nameCard') {
-      // Data From the City of Rateg, Roger Korby (#2024): a card title, kept on the order's card. A dilemma may be any
-      // title, as Tristan Adams's named dilemma; a commanded personnel must be one of `nameCardTitles`.
-      if (subject.kind !== 'order' || typeof input.name !== 'string') return null;
+      // Data From the City of Rateg, Roger Korby (#2024): a card title, kept on the order's card, or on the played card
+      // of a "when you play" effect (#1789). A dilemma, or a dilemma or an event, may be any title, as Tristan Adams's
+      // named dilemma; a commanded personnel must be one of `nameCardTitles`.
+      if ((subject.kind !== 'order' && subject.kind !== 'play') || typeof input.name !== 'string') return null;
       const named = input.name.trim();
       if (!named) return null;
       if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
@@ -3731,7 +3732,7 @@ function effectStepEntryText(entry: Extract<LogEntry, { kind: 'effectStep' }>): 
 
 // "; drew 7 cards, then discarded Tricorder and Phaser" after a play whose effect has a record (#1800), each
 // card's own for a move of more than one card.
-// ", naming Wavefront" after the placement of a card that named a card (#1789).
+// ", naming Wavefront" after the placement of a card that named a card, in a save from before #2114 (#1789).
 const movedNamedText = (move: LogMove): string => (typeof move.named === 'string' && move.named ? `, naming ${move.named}` : '');
 
 const movedEffectsText = (move: LogMove): string =>
@@ -3775,13 +3776,15 @@ function playEffectRecordOf(log: LogEntry[], target: ChargeTarget): PlayEffectRe
   return { ...(condition ? { condition } : {}), steps: records.flatMap((r) => r.steps) };
 }
 
-// The played card on the table (#1800): in an away team, a crew or a ship row, by its name, the one at the
-// place the play logged first.
+// The played card on the table (#1800): in an away team, a crew or a ship row, or placed on a mission card (#1789), by
+// its name, the one at the place the play logged first.
 function playedCardOnTable(table: TableState, name: string, to: LogPlace): CardInstance | null {
   const found: { instance: CardInstance; here: boolean }[] = [];
   table.missions.forEach((slot, i) => {
     const mission = missionName(table, i);
     const named = (c: CardInstance) => !!c.card && cardDisplayName(c.card) === name;
+    const missionCard = slot.mission?.card ? cardDisplayName(slot.mission.card) : '';
+    (slot.mission?.placedOn ?? []).filter(named).forEach((instance) => found.push({ instance, here: to.kind === 'on' && to.card === missionCard }));
     slot.awayTeam.filter(named).forEach((instance) => found.push({ instance, here: to.kind === 'awayTeam' && to.mission === mission }));
     slot.ships.forEach((ship) => {
       if (named(ship)) found.push({ instance: ship, here: to.kind === 'shipRow' && to.mission === mission });
@@ -3794,7 +3797,7 @@ function playedCardOnTable(table: TableState, name: string, to: LogPlace): CardI
 
 // The pending "when you play" effect (#1800), derived from the effective log so an undo, a redo and a reload
 // agree: the latest play of the current turn's play and draw, when its card has a model, its record does not
-// hold every step yet, and the card still stands in an away team, a crew or a ship row. A later play, the end
+// hold every step yet, and the card still stands in an away team, a crew or a ship row, or on a mission card. A later play, the end
 // of the segment, the card leaving the table and a Cancel of the play (`effectiveLog`) end it. Null otherwise.
 export function pendingPlayEffectOf(state: { table: TableState; log: LogEntry[] }): PendingPlayEffect | null {
   const { table } = state;
@@ -3827,7 +3830,10 @@ export function pendingPlayEffectOf(state: { table: TableState; log: LogEntry[] 
         const instance = playedCardOnTable(table, name, move.to);
         if (!instance) return null;
         const missionIndex = table.missions.findIndex(
-          (slot) => slot.awayTeam.includes(instance) || slot.ships.some((ship) => ship === instance || (ship.crew ?? []).includes(instance))
+          (slot) =>
+            slot.awayTeam.includes(instance) ||
+            slot.ships.some((ship) => ship === instance || (ship.crew ?? []).includes(instance)) ||
+            (slot.mission?.placedOn ?? []).includes(instance)
         );
         const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}) });
         const condition = live && record.condition ? { ...live, status: record.condition } : live;
@@ -3924,9 +3930,9 @@ function effectSkipState(state: GameState): GameState {
   return withPlayEffectSteps(state, pending, steps, state.table);
 }
 
-// A card names a card (#1789). When the last entry is the move that placed the card on a card and named
-// nothing yet, the name amends that move, and the undo snapshot stays the table from before the move, so
-// one undo takes back the placement and the name. Otherwise it is a `cardNamed` entry of its own.
+// A card names a card again (#1789), from its badge in a card list panel: a `cardNamed` entry of its own, whose undo
+// takes back the name only. The first name is the `nameCard` step of the card's play (#2114), recorded in the play's
+// effect. Nothing writes `LogMove.named` any more; an old save's still reads.
 function setNamedState(state: GameState, action: { id: string; named?: string }): GameState {
   const table = tableReducer(state.table, { type: 'setNamed', id: action.id, ...(action.named ? { named: action.named } : {}) });
   if (table === state.table || !action.named) return table === state.table ? state : { ...state, table, redo: [] };
@@ -3934,21 +3940,6 @@ function setNamedState(state: GameState, action: { id: string; named?: string })
   if (!found) return state;
   const name = cardName(table, action.id);
   const on = typeof found.zone === 'object' && found.zone.zone === 'on' ? cardName(table, found.zone.targetId) : undefined;
-  const last = state.log[state.log.length - 1];
-  const move = last?.kind === 'move' ? last.moves[last.moves.length - 1] : undefined;
-  if (
-    last?.kind === 'move' &&
-    move &&
-    move.named === undefined &&
-    move.cards.length === 1 &&
-    move.cards[0] === name &&
-    move.to.kind === 'on' &&
-    move.to.card === on &&
-    !findInstanceAnywhere(state.table, action.id)?.instance.named
-  ) {
-    const amended: LogEntry = { ...last, moves: [...last.moves.slice(0, -1), { ...move, named: action.named }] };
-    return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
-  }
   const entry: LogEntry = {
     kind: 'cardNamed',
     card: name,

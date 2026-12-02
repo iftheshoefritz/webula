@@ -1,8 +1,8 @@
 'use client';
 
-// The name a card named (#1789), shown on the card in a card list panel: Self-Replicating Roadblock on a
-// mission card. `PracticeTable` provides the ids of the cards that may name one and the opener of the
-// picker; each such card shows `NamedCardBadge`, a button of its own, "Named: Wavefront" or "Name a card",
+// The name a card named (#1789), shown on the card in a card list panel: a card on a mission card whose "when you
+// play" effect has a `nameCard` step. `PracticeTable` provides the ids of the cards that may name one and the opener
+// of the picker; each such card shows `NamedCardBadge`, a button of its own, "Named: Wavefront" or "Name a card",
 // so the card's tap, hold and drag stay as they are. An order's card that keeps a name (#2024, Data From the City of
 // Rateg) is in `shown`: it shows "Named: …" as a label that takes no tap, since only its order names it again.
 

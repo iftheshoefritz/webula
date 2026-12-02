@@ -53,12 +53,15 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Mitena Haro Planted Observer 0': '#2025',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
+// The play models since the move, each with the issue that added it: a card whose `module` path became a row.
+const PLAYS_ADDED_SINCE: Record<string, string> = { 'Self-Replicating Roadblock': '#2114' };
 
 describe('the registries hold the same rows after their move into the card definitions (#1998)', () => {
   const now = shapes() as typeof old;
 
   it('the play models: the rows recorded before the move, each condition by what it reads', () => {
-    expectSameRegistry(old.play, now.play, { orderFree: '`playModelOf` reads by title, one model per title' });
+    expect(now.play.filter((p) => p.title in PLAYS_ADDED_SINCE).map((p) => p.title)).toEqual(Object.keys(PLAYS_ADDED_SINCE));
+    expectSameRegistry(old.play, now.play.filter((p) => !(p.title in PLAYS_ADDED_SINCE)), { orderFree: '`playModelOf` reads by title, one model per title' });
   });
 
   it('the resolve models', () => {
