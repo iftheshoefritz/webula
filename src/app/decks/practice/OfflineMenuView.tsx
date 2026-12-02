@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { DeckList } from '../../../types';
 import { isDeckEmpty } from '../deckBuilderUtils';
-import { useOfflineDecks } from './offlineDecks';
+import { OfflineBotGame, useOfflineDecks } from './offlineDecks';
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -61,12 +61,15 @@ export function settingsItemLabel(progress: ReturnType<typeof useOfflineDecks>['
 export function OfflineMenuView({
   deck,
   deckName,
+  botGame,
   offline,
   itemClassName,
   onBack,
 }: {
   deck: DeckList;
   deckName: string;
+  // The table's bot game, absent in a plain game: the record keeps it (#2119).
+  botGame?: OfflineBotGame;
   offline: ReturnType<typeof useOfflineDecks>;
   itemClassName: string;
   onBack: () => void;
@@ -88,7 +91,7 @@ export function OfflineMenuView({
 
   const handleMakeOffline = async () => {
     if (decks.length === 0) void requestPersistentStorage();
-    await makeOffline(deckName, deck);
+    await makeOffline(deckName, deck, botGame);
   };
 
   return (

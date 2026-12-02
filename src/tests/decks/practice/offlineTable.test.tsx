@@ -226,4 +226,57 @@ describe('the practice table while offline (#1053)', () => {
     fireEvent.click(screen.getByTestId('offline-deck-picker-backdrop'));
     expect(screen.queryByTestId('offline-deck-picker')).not.toBeInTheDocument();
   });
+
+  // A record made during a bot game deals a bot game with that game's pile (#2119).
+  describe('a record made during a bot game (#2119)', () => {
+    const botPile = { id: 'beginner-pile', name: 'Beginner pile', affiliations: ['Federation'] };
+    const botGameText = async () => {
+      if (!screen.queryByTestId('game-menu-bot-game')) {
+        await act(async () => {
+          fireEvent.click(screen.getByRole('button', { name: 'Game menu' }));
+        });
+      }
+      return screen.queryByTestId('game-menu-bot-game')?.textContent ?? null;
+    };
+
+    it('deals a bot game with its pile from the not-available list', async () => {
+      localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([{ ...recordOf(offlineDeck, 'Offline deck'), opponent: 'bot', botPile }]));
+      await renderPage();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Play Offline deck' }));
+      });
+
+      expect(await botGameText()).toBe('Offline deck vs the bot (Beginner pile)');
+    });
+
+    it('deals a bot game from Load deck, with the Chula pile for a record with only the flag', async () => {
+      localStorage.setItem(
+        OFFLINE_DECKS_KEY,
+        JSON.stringify([recordOf(builderDeck, 'My deck'), { ...recordOf(offlineDeck, 'Offline deck'), opponent: 'bot' }]),
+      );
+      jest.spyOn(window, 'confirm').mockReturnValue(true);
+      await renderPage();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Load deck' }));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Play Offline deck' }));
+      });
+
+      expect(await botGameText()).toBe('Offline deck vs the bot (Chula)');
+    });
+
+    it('deals a plain game for a record with neither field', async () => {
+      localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([recordOf(offlineDeck, 'Offline deck')]));
+      await renderPage();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Play Offline deck' }));
+      });
+
+      expect(drawPileCount()).toBe('20');
+      expect(await botGameText()).toBeNull();
+    });
+  });
 });

@@ -295,7 +295,7 @@ const isValidModifiers = (m: unknown): boolean =>
     (Array.isArray(m.requirements) &&
       m.requirements.every((b: unknown) => isObject(b) && Array.isArray(b.skills) && b.skills.every(isWhole) && isTriple(b.attrs))));
 
-const isValidBotPile = (botPile: unknown): boolean =>
+export const isValidBotPile = (botPile: unknown): boolean =>
   isObject(botPile) &&
   typeof botPile.id === 'string' &&
   typeof botPile.name === 'string' &&
