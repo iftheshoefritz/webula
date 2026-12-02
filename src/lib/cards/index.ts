@@ -3,8 +3,9 @@
 //
 // `indexOf(concern)` lists the rows of that concern in definition order: the order of the sets, then of the cards
 // in a file, then of the abilities on a card. A registry appends it to its hand-written rows, and the comment
-// beside each spread says whether its reader depends on that order. The trigger registry sorts its index instead
-// (`inChipOrder`), so the order of the set files does not decide the order of the chips.
+// beside each spread says whether its reader depends on that order. The trigger and cost registries sort their rows
+// by properties of the abilities instead (`inChipOrder`, `inCostOrder`, #2097), so the order of the set files decides
+// only their ties.
 //
 // It imports no registry, only leaf modules (`model.ts` says why).
 
@@ -170,6 +171,14 @@ export function indexOf<C extends Concern>(concern: C, definitions: readonly Car
     return models as ConcernIndex[C][];
   }
   return definitions.flatMap((d) => d.abilities.flatMap((a) => (a.model?.concern === concern ? [a.model.row as ConcernIndex[C]] : [])));
+}
+
+/** The rows of a concern with their abilities, in definition order (`indexOf`): what a registry sorts its rows by. */
+export function abilityRowsOf<C extends Exclude<Concern, 'mission'>>(
+  concern: C,
+  definitions: readonly CardDefinition[] = CARD_DEFINITIONS
+): { row: ConcernIndex[C]; ability: Ability }[] {
+  return definitions.flatMap((d) => d.abilities.flatMap((a) => (a.model?.concern === concern ? [{ row: a.model.row as ConcernIndex[C], ability: a }] : [])));
 }
 
 /** An ability with the title of its card. */

@@ -13,9 +13,10 @@ import { isUseLimit, type UseLimit } from '../useLimit';
  * play makes a later card of this turn cheaper (#1656). `'standingRule'`: a card of the core whose text prices
  * the play of another card while it stands there (#1703). `'missionRule'`: a mission of the player's whose text prices
  * the play of another card (#1752). `'personnelRule'`: a personnel of the player's whose text prices the play of
- * another card while it is unstopped (#1756).
+ * another card while it is unstopped (#1756). The registry lists the models in the order of `COST_FAMILIES`.
  */
-export type CostFamily = 'ownCost' | 'limit' | 'pendingDiscount' | 'standingRule' | 'missionRule' | 'personnelRule';
+export const COST_FAMILIES = ['ownCost', 'limit', 'pendingDiscount', 'standingRule', 'missionRule', 'personnelRule'] as const;
+export type CostFamily = (typeof COST_FAMILIES)[number];
 
 /** A card of the hand, as a model reads it: its instance id, its title (`cardTitleOf`) and its type, lowercased. */
 export interface CostHandCard {

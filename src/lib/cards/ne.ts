@@ -28,14 +28,17 @@ export const NE: CardDefinition[] = [
     // still stopped. "If you choose Relam to be stopped by Command Decisions, then use his text to prevent that, you
     // have not completely performed the first effect, and must then randomly select a personnel to be killed."
     // (Execute Orders › Facing Dilemmas, p. 12)
-    preventAboutTo(
-      'When this personnel is about to be stopped by a dilemma, you may discard an event from hand to prevent that.',
-      'self',
-      ['stop'],
-      (_event, { view, source }) => !!unstoppedPersonnel(view, source?.id),
-      [{ types: ['event'] }],
-      { self: true }
-    ),
+    {
+      ...preventAboutTo(
+        'When this personnel is about to be stopped by a dilemma, you may discard an event from hand to prevent that.',
+        'self',
+        ['stop'],
+        (_event, { view, source }) => !!unstoppedPersonnel(view, source?.id),
+        [{ types: ['event'] }],
+        { self: true }
+      ),
+      rank: 10,
+    },
   ]),
   defineCard('Jadzia Dax Sworn Ally', [
     // The skill is not modelled here.

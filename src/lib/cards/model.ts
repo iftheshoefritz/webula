@@ -4,9 +4,9 @@
 // through `indexOf` (`index.ts`), so the interpreters do not change. `docs/practice-table.md` › "The card-text
 // models" gives the rulebook's words for each tag.
 //
-// The model backlog (`modelCoverage.ts`, #2003) reads `is`, `opens` and `response` to file a modelled clause; no
-// interpreter reads them yet: they are data for the follow-ups of #2004, and `cardDefinitions.test.ts` checks that
-// they agree with the clause and the row.
+// The model backlog (`modelCoverage.ts`, #2003) reads `is`, `opens` and `response` to file a modelled clause, the
+// response window reads `response` and `mandatory` (`responseOfRow`), and the trigger and cost registries sort their
+// rows by `rank` (#2097); `cardDefinitions.test.ts` checks that they agree with the clause and the row.
 //
 // It imports the row types only, never a registry: a registry imports this folder, so a value import of one would
 // be a cycle in which the registry's spread of `indexOf` runs before the definitions load.
@@ -25,33 +25,39 @@ import type { TriggerRow } from '../triggers/model';
 import type { UseLimit } from '../useLimit';
 
 /**
- * A step of a timing sequence of the rulebook: Glossary › playing a card (steps 1–10, p. 18), Glossary › attempting
- * missions (steps 1–5, pp. 15–16), and the turn. A response is opened by one. Add a step when a card needs it.
+ * The steps of the timing sequences of the rulebook, in the order they are listed: Glossary › playing a card (steps
+ * 1–10, p. 18), Glossary › attempting missions (steps 1–5, pp. 15–16), and the turn. A response is opened by one. Add
+ * a step when a card needs it, in its place: the trigger registry orders the rows of each kind of event by the place
+ * of its step here (`inChipOrder`).
  */
-export type TimingEvent =
-  | 'play.declared' // playing a card, step 2: where it will enter play, "using gametext that allows the play"
-  | 'play.costRelated' // playing a card, step 3: cost-related actions
-  | 'play.prevent' // steps 5–6: the actions that prevent the play
-  | 'play.played' // steps 8–9: the card is played
-  | 'attempt.begins' // attempting missions, 1.b
-  | 'attempt.drawnDilemmas' // 2.c
-  | 'dilemma.aboutToReveal' // 3.b
-  | 'dilemma.revealed' // 3.d
-  | 'dilemma.aboutToFace' // 3.g
-  | 'dilemma.action' // 3.i: an action about to happen or just happened
-  | 'attempt.failed' // 5.c
-  | 'mission.aboutToComplete' // 5.d
-  | 'mission.completed' // 5.d
-  | 'ship.aboutToMove' // a ship about to move: 2. Execute Orders › "Order – Move a Ship" (p. 10), where the span total is added up
-  | 'dilemma.resolved' // 3.i done: the dilemma's gametext processed, before it is overcome (4.a): the bot's Resolve
-  | 'cards.drawn' // Play and Draw Cards (p. 8): a card drawn into the hand
-  | 'stopped'
-  | 'killed'
-  | 'brigged'
-  | 'turn.start' // Turn Sequence (p. 8): "At the start of each of your turns"
-  | 'segment.started' // a segment of the turn begins: play and draw cards, execute orders, discard excess cards
-  | 'segment.ended'
-  | 'turn.end'; // Discard Excess Cards (p. 13): the "At the end of each of your turns" actions, after discarding
+export const TIMING_EVENTS = [
+  'play.declared', // playing a card, step 2: where it will enter play, "using gametext that allows the play"
+  'play.costRelated', // playing a card, step 3: cost-related actions
+  'play.prevent', // steps 5–6: the actions that prevent the play
+  'play.played', // steps 8–9: the card is played
+  'attempt.begins', // attempting missions, 1.b
+  'attempt.drawnDilemmas', // 2.c
+  'dilemma.aboutToReveal', // 3.b
+  'dilemma.revealed', // 3.d
+  'dilemma.aboutToFace', // 3.g
+  'dilemma.action', // 3.i: an action about to happen or just happened
+  'attempt.failed', // 5.c
+  'mission.aboutToComplete', // 5.d
+  'mission.completed', // 5.d
+  'ship.aboutToMove', // a ship about to move: 2. Execute Orders › "Order – Move a Ship" (p. 10), where the span total is added up
+  'dilemma.resolved', // 3.i done: the dilemma's gametext processed, before it is overcome (4.a): the bot's Resolve
+  'cards.drawn', // Play and Draw Cards (p. 8): a card drawn into the hand
+  'stopped',
+  'killed',
+  'brigged',
+  'turn.start', // Turn Sequence (p. 8): "At the start of each of your turns"
+  'segment.started', // a segment of the turn begins: play and draw cards, execute orders, discard excess cards
+  'segment.ended',
+  'turn.end', // Discard Excess Cards (p. 13): the "At the end of each of your turns" actions, after discarding
+] as const;
+
+/** A step of a timing sequence (`TIMING_EVENTS`). */
+export type TimingEvent = (typeof TIMING_EVENTS)[number];
 
 /**
  * The stretch of a sequence during which a "While" condition can hold: `facingDilemma`, "until the end of step 4.a"
@@ -134,6 +140,13 @@ export interface Ability {
   response?: ResponseKind;
   /** A response without "may": for `opens.when` only. */
   mandatory?: boolean;
+  /**
+   * The place of its row among the rows its registry sorts together, lower first: the trigger rows of one kind of
+   * event and one stage of the response window, or the cost models of one family. A row with no rank comes after the
+   * ranked ones, in definition order. It is set only where a shown order depends on it (a chip row a test pins, a
+   * line of the log), so a new card needs one only to go ahead of a card that has one.
+   */
+  rank?: number;
   /** "You may do this only once each turn" and the like. */
   limit?: UseLimit;
   /**

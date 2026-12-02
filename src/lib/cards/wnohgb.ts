@@ -16,7 +16,10 @@ export const WNOHGB: CardDefinition[] = [
       limit: ONCE_EACH_TURN,
       steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(2) }, { kind: 'killAtEndOfTurn' }],
     }),
-    killedAtEndOfTurn(0),
+    {
+      ...killedAtEndOfTurn(0),
+      rank: 20,
+    },
   ]),
   // Mitena Haro (#2025): "If you command three personnel of the same affiliation" is shown, not enforced, as every
   // order's condition; the pick offers only the affiliations that meet it (`chooseAffiliationOptions`). Her new

@@ -3,8 +3,8 @@ import { join } from 'path';
 import { tableViewOf } from '../../app/decks/practice/tableView';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../app/decks/practice/tableReducer';
 import { ATTEMPT_ABILITIES, attemptAbilitiesOfTitle, type AttemptAbility } from '../../lib/attemptAbilities';
-import { indexOf } from '../../lib/cards';
-import { PERSONNEL_PLUS } from '../../lib/cards/actionAbilities';
+import { CARD_DEFINITIONS, defineCard, indexOf, type CardDefinition } from '../../lib/cards';
+import { PERSONNEL_PLUS, triggered } from '../../lib/cards/actionAbilities';
 import { discardFromHand, discardTopByDownloadedCost, download, draw, score, shuffle } from '../../lib/effectSteps';
 import { personnel, requiresSkill, shipWithCommanderAt, type ViewCard } from '../../lib/tableView';
 import {
@@ -12,8 +12,10 @@ import {
   REPLACE_PICK_TITLE,
   SELECT_AGAIN_TITLE,
   trigger,
+  triggerRow,
   TRIGGER_ROWS,
   triggerRowsFor,
+  triggerRowsOf,
   UNEXPECTED_DIFFICULTIES,
   type GameEvent,
   type GameEventKind,
@@ -280,8 +282,12 @@ const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c]))
 const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
-  it('the trigger rows, the order included', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => !ADDED_SINCE.includes(r.title)), { args: ARGS });
+  it('the trigger rows', () => {
+    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => !ADDED_SINCE.includes(r.title)), {
+      args: ARGS,
+      orderFree:
+        'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',
+    });
   });
 
   it('the attempt abilities', () => {
@@ -316,18 +322,20 @@ describe('the registries hold the same rows after their move into the card defin
 });
 
 // The order of the offer chips (#1999): `pendingTriggersOf` offers the rows of one event in registry order, and the
-// definitions come in the order of the set files, so the registry sorts them (`inChipOrder`).
+// definitions come in the order of the set files, so the registry sorts them (`inChipOrder`, #2097): by the step of
+// the event's kind, by the stage of the response window, then by the `rank` of the ability.
 describe('the order of the trigger chips (#1999)', () => {
   it.each<[GameEventKind, string[]]>([
     [
       'missionCompleted',
+      // The mandatory rows before the optional ones (#2097); the window offers them so, so no chip moved.
       [
         'Distant Exploration',
         'Mission Accomplished',
-        'Hurried Departure',
-        'Debate Over Dinner',
         'U.S.S. Enterprise-E Federation Envoy',
         'U.S.S. Enterprise-D Explorer',
+        'Hurried Departure',
+        'Debate Over Dinner',
       ],
     ],
     ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome']],
@@ -341,9 +349,44 @@ describe('the order of the trigger chips (#1999)', () => {
     expect(triggerRowsFor(kind).map((r) => r.title)).toEqual(titles);
   });
 
-  it('puts a title it does not list after the listed ones of its kind, and keeps the order of the rest', () => {
-    const row = (title: string, kind: 'played' | 'killed') => trigger(title, 'Invented.', 'core', { kind }, []);
-    const rows = [row('Invented Late', 'played'), row('Invented Kill', 'killed'), row('VIP Welcome', 'played'), row('Invented Later', 'played')];
-    expect(inChipOrder(rows).map((r) => r.title)).toEqual(['VIP Welcome', 'Invented Late', 'Invented Later', 'Invented Kill']);
+  // An invented card with a `turn: 'start'` row: its chip takes its place with no edit outside its definition.
+  const invented = (rank?: number): CardDefinition =>
+    defineCard('Invented Drone', [
+      {
+        ...triggered({ turn: 'start' }, triggerRow('At the start of your turn, you may draw a card.', 'core', { kind: 'turnStarted' }, [draw(1)], { may: true })),
+        ...(rank === undefined ? {} : { rank }),
+      },
+    ]);
+  const turnStarted = (definitions: readonly CardDefinition[]) => inChipOrder(definitions).filter((r) => r.event.kind === 'turnStarted');
+
+  it('puts a new card with no rank after the ranked ones of its kind, and moves no other row', () => {
+    const rows = inChipOrder([...CARD_DEFINITIONS, invented()]);
+    expect(turnStarted([...CARD_DEFINITIONS, invented()]).map((r) => r.title)).toEqual(['Quintessence', 'Six of Ten Invalidation Drone', 'Invented Drone']);
+    expect(rows.filter((r) => r.title !== 'Invented Drone')).toEqual(TRIGGER_ROWS);
+  });
+
+  it('puts a new card ahead of the others of its kind by the rank in its definition', () => {
+    expect(turnStarted([...CARD_DEFINITIONS, invented(1)]).map((r) => r.title)).toEqual(['Invented Drone', 'Quintessence', 'Six of Ten Invalidation Drone']);
+  });
+
+  it('puts a prevent before a mandatory row, and a mandatory row before an optional one, of one kind, whatever their ranks', () => {
+    const row = (title: string, may: boolean, response: 'prevent' | 'other', rank: number) =>
+      defineCard(title, [{ ...triggered({ when: 'play.played' }, triggerRow('Invented.', 'core', { kind: 'played' }, [], { may }), response), rank }]);
+    const definitions = [row('Invented Optional', true, 'other', 1), row('Invented Mandatory', false, 'other', 2), row('Invented Prevent', true, 'prevent', 3)];
+    expect(inChipOrder(definitions).map((r) => r.title)).toEqual(['Invented Prevent', 'Invented Mandatory', 'Invented Optional']);
+  });
+
+  it('keeps the rows of each card in definition order: a log entry saves a row as its index among them', () => {
+    for (const d of CARD_DEFINITIONS) {
+      const rows = indexOf('trigger', [d]);
+      expect(triggerRowsOf(d.title)).toHaveLength(rows.length);
+      rows.forEach((r, i) => expect(triggerRowsOf(d.title)[i]).toBe(r));
+    }
+  });
+
+  it('the trigger and cost registries hold no card title', () => {
+    const sources = ['triggers/index.ts', 'costModels/registry.ts'].map((f) => readFileSync(join(__dirname, '../../lib', f), 'utf8'));
+    const quoted = CARD_DEFINITIONS.flatMap((d) => [`'${d.title}'`, `"${d.title}"`, `'${d.title.replace(/'/g, "\\'")}'`]);
+    expect(quoted.filter((q) => sources.some((s) => s.includes(q)))).toEqual([]);
   });
 });
