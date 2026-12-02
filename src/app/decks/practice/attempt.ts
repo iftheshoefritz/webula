@@ -819,6 +819,13 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // [Fed] U.S.S. Relativity in the hand. The preview reads "Stops Data Lucasian Chair *VP"; after Security Drills makes
   // a personnel with Engineer or Programming gain it, "No effect". The attempt applies card text, so the bot reads it.
   'bot-drills': { title: "Bynars' Password", collectorsInfo: '1C012', cardText: true },
+  // Command Decisions, "Choose a personnel who has Leadership or Officer to be stopped. If you cannot, randomly select a
+  // personnel to be killed.", at Bilana System's crew, with Relam and Revised Chakotay at the end of the crew, Security
+  // Drills at the end of the core and Chakotay First Officer at the end of the hand (#2093,
+  // `PRACTICE_BOT_RESPONSES_TSV`). Both are Officers, so the player can choose either. Choosing Relam stops the Resolve
+  // before the stop with the prevents of Relam and Revised Chakotay, Relam first; choosing another personnel offers
+  // Revised Chakotay's alone. A prevent of the stop reaches the "if you cannot" branch's random kill.
+  'bot-responses': { title: 'Command Decisions', collectorsInfo: '1S017' },
 };
 
 export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTURE_BOT_LABEL_DILEMMA, spend?: number, awayTeamSlot?: number): {
