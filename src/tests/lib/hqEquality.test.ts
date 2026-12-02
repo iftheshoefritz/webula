@@ -16,10 +16,11 @@
 //   cost +1, and equipment at this mission." names none.
 //
 // The differences of #2107, where the four no-headquarters values became abilities of the cards that grant them:
-// - "caretaker's array voyager" admits no ship but those whose own text plays them at {Caretaker's Array}: U.S.S.
-//   Voyager's "you may play [Voy] personnel, [NA] personnel, and equipment aboard this ship" names no ship, and
-//   "Personnel, Ships, and Equipment are played at a headquarters mission" (Playing Specific Kinds of Cards, p. 9).
-//   48 [Voy] and [NA] ships left it, the Delta Flyer and Fortune among them.
+// - "caretaker's array voyager" admits no ship but those whose own text plays them at {Caretaker's Array}, or at
+//   the same mission as the granting {U.S.S. Voyager} (the two Delta Flyers): U.S.S. Voyager's "you may play [Voy]
+//   personnel, [NA] personnel, and equipment aboard this ship" names no ship, and "Personnel, Ships, and Equipment
+//   are played at a headquarters mission" (Playing Specific Kinds of Cards, p. 9). The [Voy] and [NA] ships whose
+//   text names neither left it, Fortune among them.
 // - "caretaker's array equinox" admits the ships whose own text reads "While you do not command a headquarters
 //   mission, you may play this ship at {Caretaker's Array}": U.S.S. Equinox, U.S.S. Voyager, the Drake and Cochrane
 //   shuttles and the Baxial Salvage Ship.

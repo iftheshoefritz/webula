@@ -492,12 +492,23 @@ describe('useFilterData — reportsto no-HQ filter (Caretaker\'s Array Voyager)'
     gametext: "while you do not command a headquarters mission, you may play this ship at {caretaker's array}.",
   });
   const otherVoyShip = makeCard({ name: 'Invented Flyer', affiliation: 'federation', type: 'ship', icons: '[voy]', keywords: '', skills: '' });
+  // A ship whose own text plays it beside the granting card, as Delta Flyer prints it: the deck that holds the value
+  // holds U.S.S. Voyager, so the ship is played at its mission.
+  const besideVoyShip = makeCard({
+    name: 'Invented Shuttle',
+    affiliation: 'federation',
+    type: 'ship',
+    icons: '[voy]',
+    keywords: '',
+    skills: '',
+    gametext: 'while you do not command a headquarters mission, you may play this ship at the same mission as your {u.s.s. voyager}.',
+  });
   const naPersonnel = makeCard({ name: 'Guinan', affiliation: 'non-aligned', icons: '', keywords: '', skills: '' });
   const naShip = makeCard({ name: 'NA Ship', affiliation: 'non-aligned', type: 'ship', icons: '', keywords: '', skills: '' });
   const equipment = makeCard({ name: 'Phaser', type: 'equipment', affiliation: '', icons: '', keywords: '' });
   const fedPersonnel = makeCard({ name: 'Robin Lefler', affiliation: 'federation', icons: '[cmd][tng]', keywords: '', skills: '' });
 
-  const allCards = [voyPersonnel, voyShip, otherVoyShip, naPersonnel, naShip, equipment, fedPersonnel];
+  const allCards = [voyPersonnel, voyShip, otherVoyShip, besideVoyShip, naPersonnel, naShip, equipment, fedPersonnel];
 
   it('returns [Voy] personnel', () => {
     const result = getFiltered(allCards, 'reportsto:"caretaker\'s array voyager"');
@@ -507,6 +518,11 @@ describe('useFilterData — reportsto no-HQ filter (Caretaker\'s Array Voyager)'
   it('returns a ship whose own text plays it at Caretaker\'s Array', () => {
     const result = getFiltered(allCards, 'reportsto:"caretaker\'s array voyager"');
     expect(result.map(c => c.name)).toContain('U.S.S. Voyager Home Away From Home');
+  });
+
+  it('returns a ship whose own text plays it at the same mission as U.S.S. Voyager', () => {
+    const result = getFiltered(allCards, 'reportsto:"caretaker\'s array voyager"');
+    expect(result.map(c => c.name)).toContain('Invented Shuttle');
   });
 
   it('excludes other [Voy] ships', () => {

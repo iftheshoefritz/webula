@@ -46,13 +46,16 @@ export const headquartersTitles = (): string[] => indexOf('place').flatMap((m) =
 /** Whether the headquarters `title` (a whole title, lowercased) has a rule in the definitions. */
 export const hasHeadquartersRule = (title: string): boolean => !!headquartersRules().get(title)?.cards.length;
 
+/** The places of a card's own text. */
+const ownPlacesOf = (card: PlaceCardRow) => placeClausesOf(str(card.gametext)).flatMap((c) => (c.kind === 'own' ? c.places : []));
+
 /** The mission titles a card's own text plays it at: "at {Caretaker's Array}", "at your [HQ] {Mouth of the Wormhole}". */
 const ownMissionsOf = (card: PlaceCardRow, headquarters: boolean): string[] =>
-  placeClausesOf(str(card.gametext)).flatMap((c) =>
-    c.kind === 'own'
-      ? c.places.flatMap((p) => (p.kind === 'atMission' && p.title && (!headquarters || p.icons.includes('[hq]')) ? [p.title] : []))
-      : []
-  );
+  ownPlacesOf(card).flatMap((p) => (p.kind === 'atMission' && p.title && (!headquarters || p.icons.includes('[hq]')) ? [p.title] : []));
+
+/** The ships a card's own text plays it beside: "at the same mission as your {U.S.S. Voyager}". */
+const ownSameMissionShipsOf = (card: PlaceCardRow): string[] =>
+  ownPlacesOf(card).flatMap((p) => (p.kind === 'sameMissionAsShip' ? [p.title] : []));
 
 /**
  * Whether `card` may be played at the headquarters mission `title` (lowercased, as `reportsto:` writes it): the
@@ -76,14 +79,20 @@ export const grantedNoHeadquartersOptions = (): { title: string; option: NoHeadq
 /**
  * Whether `card` may be played under the no-headquarters value `value` (lowercased, as `reportsto:` writes it): the
  * host clause of a card that grants or adds to the value admits it, or the card's own text plays it at the value's
- * mission. It needs no deck, so the search reads it on `/`.
+ * mission, or at the same mission as the granting card: Delta Flyer's "While you do not command a headquarters
+ * mission, you may play this ship at the same mission as your {U.S.S. Voyager}." The deck that holds the value holds
+ * the granting card; the practice table plays the card only where that ship is (`playPlaces/index.ts`). It needs no
+ * deck, so the search reads it on `/`.
  */
 export const noHeadquartersAdmits = (card: PlaceCardRow, value: string): boolean => {
   if (typeOf(card) === 'mission') return false;
-  const options = indexOf('place').flatMap((m) => (m.reportsTo?.name.toLowerCase() === value ? [m.reportsTo] : []));
+  const granting = indexOf('place').filter((m) => m.reportsTo?.name.toLowerCase() === value);
+  const options = granting.map((m) => m.reportsTo!);
   if (options.some((o) => o.cards.some((spec) => specMatches(spec, card)))) return true;
   const own = ownMissionsOf(card, false);
-  return options.some(({ at }) => !!at && own.some((ref) => titleMatches({ name: at }, ref)));
+  if (options.some(({ at }) => !!at && own.some((ref) => titleMatches({ name: at }, ref)))) return true;
+  const beside = ownSameMissionShipsOf(card);
+  return granting.some((m) => beside.some((ref) => titleMatches({ name: m.title }, ref)));
 };
 
 /** The headquarters slots a card may be played at by `headquartersAdmits`. */
