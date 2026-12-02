@@ -3,7 +3,7 @@
 import { rowAt } from '../modifiers/builders';
 import { COMPLETED, missionAbility, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier } from './modifierAbilities';
+import { ALWAYS, modifier, selfGain } from './modifierAbilities';
 import { costFactsSource } from '../costModels/factsSource';
 import { costRule } from './costAbilities';
 import { differentAffiliations } from '../costModels/model';
@@ -46,6 +46,24 @@ export const OD: CardDefinition[] = [
           : null;
       }),
       WHILE_COST
+    ),
+  ]),
+  defineCard('Bevvox Ancient Intellect', [
+    selfGain(
+      'While this personnel is attempting a mission worth 50 or more points, he is Cunning +1 and gains 2 Anthropology.',
+      { span: 'attemptingMission', attrs: { cunning: 1 }, skills: ['Anthropology', 'Anthropology'], mission: { minPoints: 50 } }
+    ),
+  ]),
+  defineCard('Kurros Brilliant Tactician', [
+    selfGain(
+      'While this personnel is attempting a mission worth 50 or more points, he is Cunning +1 and gains 2 Leadership.',
+      { span: 'attemptingMission', attrs: { cunning: 1 }, skills: ['Leadership', 'Leadership'], mission: { minPoints: 50 } }
+    ),
+  ]),
+  defineCard('Sullin Gifted Researcher', [
+    selfGain(
+      'While this personnel is attempting a mission worth 50 or more points, she is Cunning +1 and gains 2 Transporters.',
+      { span: 'attemptingMission', attrs: { cunning: 1 }, skills: ['Transporters', 'Transporters'], mission: { minPoints: 50 } }
     ),
   ]),
 ];

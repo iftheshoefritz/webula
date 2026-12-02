@@ -3,6 +3,7 @@
 // registry.
 
 import { mustCommandClause, mustCommandPersonnel, rowAt, toPlay, type ModifierRowInput } from '../modifiers/builders';
+import type { SelfGain, SkillLoss } from '../dilemmaBot/gains';
 import type { AbilityInput, Opener } from './model';
 
 /** A clause with no condition: "Each of your …", "This ship is Range +1 for each …". */
@@ -19,6 +20,22 @@ export const modifier = (clause: string, opens: Opener, row: ModifierRowInput): 
   opens,
   model: { concern: 'modifier', row },
 });
+
+/**
+ * "While …, this personnel is attributes +1 and gains Diplomacy." (#2109): the personnel's gain to itself, as plain
+ * data the dilemma bot reads (`personnelGainsOf`).
+ */
+export const selfGain = (clause: string, gain: SelfGain): AbilityInput => modifier(clause, WHILE, rowAt('self', 'self', { selfGain: gain }));
+
+/** The personnel's loss of all of its skills (#1360, #2109), as plain data the dilemma bot reads (`personnelLossOf`). */
+export const skillLoss = (clause: string, loss: SkillLoss): AbilityInput => modifier(clause, WHILE, rowAt('self', 'self', { skillLoss: loss }));
+
+/**
+ * "While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills (and his next ability)."
+ * The next ability's gains carry `nextAbility` on their own rows.
+ */
+export const borgSkillLoss = (clause: string, nextAbility: boolean): AbilityInput =>
+  skillLoss(clause, { table: { count: 'commanded', anyOf: [{ affiliation: 'borg', notTraits: ['dissident'] }], min: 1 }, nextAbility });
 
 /** "To play this `type`, you must command `n` `icons` personnel." */
 export const mustCommand = (type: string, n: number, icons: string): AbilityInput =>

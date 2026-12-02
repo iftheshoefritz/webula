@@ -16,16 +16,20 @@ const ORDER_FREE =
   'the amounts are summed and then floored, a permission is read on the play of its own card (`forbiddenBy`), ' +
   '`modifierTitles` builds a map, and `spanOf` applies the set values of the core in core order, then the rows of each card in row order';
 
+// The rows of the table's evaluators: the bot's gains and losses of a personnel's own (#2109), which came later, are
+// not among the rows of the move.
+const TABLE_ROWS = MODIFIER_ROWS.filter((r) => !r.changes.selfGain && !r.changes.skillLoss);
+
 if (process.env.MODIFIER_ROW_SHAPES === 'record') {
-  const titles = [...new Set(MODIFIER_ROWS.map((r) => r.title.toLowerCase()))];
-  const rows = rowShapesOf(MODIFIER_ROWS, shapeContexts(titles));
+  const titles = [...new Set(TABLE_ROWS.map((r) => r.title.toLowerCase()))];
+  const rows = rowShapesOf(TABLE_ROWS, shapeContexts(titles));
   const text = `{\n "titles": ${JSON.stringify(titles)},\n "rows": [\n${rows.map((r) => `  ${JSON.stringify(r)}`).join(',\n')}\n ]\n}\n`;
   writeFileSync(join(process.cwd(), 'src/tests/fixtures/modifierRowShapes.json'), text);
 }
 
 describe('the modifier rows after their move into the card definitions (#2000)', () => {
   it('hold the rows of before, each with the outputs it gave', () => {
-    const now = rowShapesOf(MODIFIER_ROWS, shapeContexts(recorded.titles));
+    const now = rowShapesOf(TABLE_ROWS, shapeContexts(recorded.titles));
     expectSameRegistry(recorded.rows, now, { orderFree: ORDER_FREE });
   });
 
@@ -60,7 +64,10 @@ describe('the order of the modifier rows (#2000)', () => {
     const reversed: ModifierRow[] = [...titles].reverse().flatMap((t) => MODIFIER_ROWS.filter((r) => r.title === t));
     const sorted = (m: ReadonlyMap<string, readonly ModifierRow[]>) => [...m.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
     expect(sorted(rowsByTitle(reversed))).toEqual(sorted(rowsByTitle(MODIFIER_ROWS)));
-    const quantities: Quantity[] = ['integrity', 'cunning', 'strength', 'range', 'weapons', 'shields', 'span', 'quadrantWaiver', 'skills', 'play', 'playPlace', 'attempt', 'spendToDraw'];
+    const quantities: Quantity[] = [
+      'integrity', 'cunning', 'strength', 'range', 'weapons', 'shields', 'span', 'quadrantWaiver', 'skills',
+      'play', 'playPlace', 'attempt', 'spendToDraw', 'selfGain', 'skillLoss',
+    ];
     expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
   });
 });

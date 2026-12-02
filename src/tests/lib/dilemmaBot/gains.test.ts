@@ -1,21 +1,24 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
-  PARTNER_TRAIT_WORDS,
   BotTableFacts,
   PartnerRequirement,
   PartnerTest,
   PersonnelGain,
+  SelfGain,
   SkillLoss,
   TableCondition,
   asSphere117Dissident,
   attemptedMissionOf,
-  parseGains,
   personnelGainsOf,
   personnelLossOf,
 } from '../../../lib/dilemmaBot/gains';
+import { CARD_DEFINITIONS } from '../../../lib/cards';
+import { defineCard, type AbilityInput, type CardDefinition } from '../../../lib/cards/model';
+import { borgSkillLoss, selfGain } from '../../../lib/cards/modifierAbilities';
+import { SKILLS } from '../../../lib/missionRequirements';
 import { AFFILIATION_ABBREVIATIONS } from '../../../lib/deckPlayability';
-import { BOT_SKILLS, RequirementBranch, parseRequirementBranches } from '../../../lib/dilemmaBot/requirements';
+import { BOT_SKILLS, RequirementBranch, SKILL_INDEX, parseRequirementBranches } from '../../../lib/dilemmaBot/requirements';
 import { LAB_TABLE } from '../../../lib/dilemmaBot/pile/labAttempt';
 import { PileAttempt, PilePersonnel } from '../../../lib/dilemmaBot/pile/model';
 import { pilePersonnelOf } from '../../../lib/dilemmaBot/pile/pile';
@@ -34,6 +37,16 @@ import {
   seededRandom,
   withPartnerGains,
 } from '../../../lib/dilemmaBot/simulator';
+
+// The definitions of the invented personnel of `row` (#2109), which the projection finds as it finds a real card's.
+const INVENTED = new Map<string, CardDefinition>();
+jest.mock('../../../lib/cards', () => {
+  const actual = jest.requireActual('../../../lib/cards');
+  return { ...actual, cardDefinitionOf: (name: string) => mockInventedDefinitionOf(name) ?? actual.cardDefinitionOf(name) };
+});
+function mockInventedDefinitionOf(name: string): CardDefinition | undefined {
+  return INVENTED.get(name.toLowerCase());
+}
 
 // The rows are read by hand and lowercased as `parseCardData` does: Jest does not load the real d3.
 const data = (() => {
@@ -125,17 +138,33 @@ function gainText(gain: PersonnelGain): string {
 /** A skill loss in a form to read in review: "loses skills while 1+ [bor] non-dissident commanded, and next ability". */
 const lossText = (loss: SkillLoss) => `loses skills while ${tableText(loss.table)}${loss.nextAbility ? ', and next ability' : ''}`;
 
-const gainsOf = (gametext: string) => parseGains(gametext).map(gainText);
+let invented = 0;
+/** An invented personnel whose definition holds `abilities` (#2109): a card of its own, which no other test reads. */
+const row = (abilities: AbilityInput[], skills = '', attrs: [number, number, number] = [5, 5, 5]) => {
+  const name = `Invented Personnel ${++invented}`;
+  INVENTED.set(name.toLowerCase(), defineCard(name, abilities));
+  return {
+    name: name.toLowerCase(),
+    originalName: name,
+    cost: '2',
+    integrity: String(attrs[0]),
+    cunning: String(attrs[1]),
+    strength: String(attrs[2]),
+    skills,
+  };
+};
 
-const row = (gametext: string, skills = '', attrs: [number, number, number] = [5, 5, 5]) => ({
-  name: 'test personnel',
-  cost: '2',
-  integrity: String(attrs[0]),
-  cunning: String(attrs[1]),
-  strength: String(attrs[2]),
-  skills,
-  gametext,
-});
+/** The gains of an invented personnel with `abilities`, in the form of `gainText`. */
+const gainsOf = (...abilities: AbilityInput[]) => personnelGainsOf(row(abilities)).map(gainText);
+
+/** "While this personnel is facing a dilemma, …": an invented clause with `gain`. */
+const facing = (gain: Omit<SelfGain, 'span'>) => selfGain('While this personnel is facing a dilemma, he gains it.', { span: 'facingDilemma', ...gain });
+/** "While this personnel is attempting a mission, …": an invented clause with `gain`. */
+const attempting = (gain: Omit<SelfGain, 'span'>) => selfGain('While this personnel is attempting a mission, he gains it.', { span: 'attemptingMission', ...gain });
+const ALL = (n: number) => ({ integrity: n, cunning: n, strength: n });
+
+/** A real card with no gain: its printed profiles, under an invented name with no definition. */
+const printedOf = <C extends object>(card: C) => ({ ...card, name: 'invented personnel with no gain', originalName: 'Invented Personnel With No Gain' });
 
 const skillOf = (skills: number[], name: string) => skills[BOT_SKILLS.indexOf(name)];
 
@@ -156,88 +185,87 @@ const playTitles = (attempt: PileAttempt, titles: string[], rand: () => number) 
 const tableAttemptOf = (cards: { card: BotCardRow; stopped?: boolean }[], mission: PileCardRow) =>
   pileAttemptOf({ cards, mission, placedOn: [], underMission: [], missions: [], hand: [], discard: [], turn: 1 }).attempt;
 
-describe('parseGains', () => {
+describe('the projection of the gain rows (#2109)', () => {
   it('reads an attribute change and a skill list with a level', () => {
-    expect(
-      gainsOf('while this personnel is facing a dilemma, he is attributes +1 and gains diplomacy, 2 leadership, officer and physics.'),
-    ).toEqual(['facing: attributes +1; diplomacy, 2 leadership, officer, physics']);
-  });
-
-  it('reads one attribute, and the form without "this personnel is"', () => {
-    expect(gainsOf('while this personnel is facing a dilemma, she is strength +2 and gains security.')).toEqual([
-      'facing: strength +2; security',
+    expect(gainsOf(facing({ attrs: ALL(1), skills: ['Diplomacy', 'Leadership', 'Leadership', 'Officer', 'Physics'] }))).toEqual([
+      'facing: attributes +1; diplomacy, 2 leadership, officer, physics',
     ]);
-    expect(gainsOf('while facing a dilemma, this personnel gains intelligence and treachery.')).toEqual([
-      'facing: intelligence, treachery',
-    ]);
+    expect(gainsOf(facing({ attrs: { strength: 2 }, skills: ['Security'] }))).toEqual(['facing: strength +2; security']);
   });
 
-  it('keeps the self part of a sentence and drops the gain of "each … present"', () => {
-    expect(
-      gainsOf('while this personnel is facing a dilemma, he gains diplomacy and officer and each cadet present is attributes +1.'),
-    ).toEqual(['facing: diplomacy, officer']);
-  });
-
-  it('gives no gain for a choice, a count, a loss, a condition or a qualified clause', () => {
-    for (const text of [
-      'while this personnel is facing a dilemma, you may discard a card from hand to make him attributes +2.',
-      'while this personnel is facing a dilemma, he may gain security and a skill from a changeling present.',
-      'while this personnel is facing a dilemma, he is cunning +1 for each equipment he is equipped with (limit +3).',
-      'while this personnel is facing a dilemma, he is cunning -2 and loses astrometrics and navigation.',
-      'while this personnel is facing a dilemma, if another gatherer is present, this personnel is attributes +1.',
-      'while this personnel is facing a dilemma that requires officer or security at a [dq] mission, he is attributes +2 and gains security.',
-      'while this personnel is facing a dilemma, each of your security personnel present is strength +1.',
-      'each of your other [baj] personnel present is integrity +1 (or +2 while facing a dilemma).',
-      'while this personnel is facing a dilemma, he gains flying.',
-    ]) {
-      expect(gainsOf(text)).toEqual([]);
-    }
-  });
-
-  it('reads an attempting clause at every mission, at a space or planet mission, and in a quadrant', () => {
-    expect(gainsOf('while this personnel is attempting a mission, he gains navigation.')).toEqual(['attempting: navigation']);
-    expect(gainsOf('while this personnel is attempting a space mission, he is attributes +1 and gains diplomacy and law.')).toEqual([
+  it('reads an attempting gain at every mission, at a space or planet mission, in a quadrant and by points', () => {
+    expect(gainsOf(attempting({ skills: ['Navigation'] }))).toEqual(['attempting: navigation']);
+    expect(gainsOf(attempting({ attrs: ALL(1), skills: ['Diplomacy', 'Law'], mission: { missiontype: 's' } }))).toEqual([
       'attempting space: attributes +1; diplomacy, law',
     ]);
-    expect(gainsOf('while this personnel is attempting a planet mission, she gains programming.')).toEqual([
-      'attempting planet: programming',
-    ]);
-    expect(gainsOf('while this personnel is attempting an [aq] mission, he is attributes +1.')).toEqual([
-      'attempting [aq]: attributes +1',
-    ]);
-    expect(gainsOf('while attempting a mission, this personnel gains honor.')).toEqual(['attempting: honor']);
-  });
-
-  it('reads the points of the attempted mission', () => {
-    expect(gainsOf('while this personnel is attempting a mission worth 50 or more points, he is cunning +1 and gains 2 leadership.')).toEqual([
+    expect(gainsOf(attempting({ attrs: ALL(1), mission: { quadrant: 'a' } }))).toEqual(['attempting [aq]: attributes +1']);
+    expect(gainsOf(attempting({ attrs: { cunning: 1 }, skills: ['Leadership', 'Leadership'], mission: { minPoints: 50 } }))).toEqual([
       'attempting 50+ points: cunning +1; 2 leadership',
     ]);
-    expect(gainsOf('while this personnel is attempting a mission worth 30 or fewer points, he is attributes +1.')).toEqual([
-      'attempting 30- points: attributes +1',
+    expect(gainsOf(facing({ attrs: ALL(4), mission: { quadrant: 'd' } }))).toEqual(['facing [dq]: attributes +4']);
+  });
+
+  it('reads a partner and its count, and the facing form', () => {
+    const maco = { anyOf: [{ traits: ['maco'] }], count: 3 };
+    expect(gainsOf(attempting({ attrs: ALL(1), partner: maco }))).toEqual(['present with 3 maco: attributes +1']);
+    const honor = { anyOf: [{ skills: [SKILL_INDEX.honor], traits: ['klingon'] }, { title: 'odo' }], count: 1 };
+    expect(gainsOf(attempting({ skills: ['Honor'], partner: honor }))).toEqual(['present with honor klingon or {odo}: honor']);
+    expect(gainsOf(facing({ skills: ['Intelligence'], partner: { anyOf: [{ icons: ['[maq]'] }], count: 1 } }))).toEqual([
+      'facing with [maq]: intelligence',
     ]);
   });
 
-  it('reads a facing clause at a quadrant mission, with a comma and without one', () => {
-    expect(gainsOf('while this personnel is facing a dilemma at a [dq] mission, she is attributes +4.')).toEqual([
-      'facing [dq]: attributes +4',
-    ]);
-    expect(gainsOf('while this personnel is facing a dilemma at a [dq] mission he gains security, transporters, and treachery.')).toEqual([
-      'facing [dq]: security, transporters, treachery',
+  it('reads a table condition', () => {
+    const table: TableCondition = { count: 'discardPile', anyOf: [{ affiliation: 'bajoran', personnel: true }], min: 2 };
+    expect(gainsOf(attempting({ attrs: ALL(2), table }))).toEqual(['while 2+ [baj] personnel in discard: attributes +2']);
+    expect(gainsOf(attempting({ skills: ['Medical'], table: { count: 'completedMissions', max: 0 } }))).toEqual([
+      'while no completed missions: medical',
     ]);
   });
 
-  it('gives no gain for an attempting clause with a choice, a count or another qualifier', () => {
-    for (const text of [
-      'while this personnel is attempting a mission, you may make him attributes +2 until the end of this mission attempt.',
-      'while this personnel is attempting a mission, he is attributes +1 for each non-ferengi personnel present (limit +3).',
-      'while this personnel is attempting a mission with an event on it, he is attributes +2.',
-      'while this personnel is attempting a region: briar patch mission, he is attributes +1.',
-      'while this personnel is attempting a planet mission and the first mission you completed this game was a space mission, she gains exobiology and geology.',
-      'while this personnel is attempting a mission, if there are three or less dilemmas beneath that mission, he is attributes +1.',
-      'while this personnel is attempting a mission, your [sf] human personnel present are integrity +1.',
-    ]) {
-      expect(gainsOf(text)).toEqual([]);
-    }
+  it('keeps the rows in their order, reads the loss, and marks the gain of the next ability', () => {
+    const loss = borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.', true);
+    const card = row([loss, facing({ skills: ['Honor'], nextAbility: true }), attempting({ skills: ['Law'] })]);
+    expect(personnelGainsOf(card).map(gainText)).toEqual(['facing: honor (next ability)', 'attempting: law']);
+    expect(lossText(personnelLossOf(card)!)).toBe('loses skills while 1+ [bor] non-dissident commanded, and next ability');
+  });
+
+  it('gives no gain and no loss for a card with no row, or with no definition', () => {
+    const card = row([]);
+    expect([personnelGainsOf(card), personnelLossOf(card)]).toEqual([[], null]);
+    expect([personnelGainsOf(printedOf({})), personnelLossOf(printedOf({}))]).toEqual([[], null]);
+  });
+});
+
+// The rows of the card definitions (#2109): data the bot reads, so each must be in the words it reads.
+describe('the gain rows of the card definitions (#2109)', () => {
+  const rows = CARD_DEFINITIONS.flatMap((d) =>
+    d.abilities.flatMap((a) => (a.model?.concern === 'modifier' && (a.model.row.changes.selfGain || a.model.row.changes.skillLoss) ? [{ title: d.title, clause: a.clause, changes: a.model.row.changes }] : [])),
+  );
+  const tests = rows.flatMap(({ changes }) => [
+    ...(changes.selfGain?.partner?.anyOf ?? []),
+    ...(changes.selfGain?.table?.anyOf ?? []),
+    ...(changes.skillLoss?.table.anyOf ?? []),
+  ]);
+
+  it('opens each clause with "While"', () => {
+    expect(rows.filter((r) => !/^While\b/.test(r.clause))).toEqual([]);
+  });
+
+  it('spells each skill gained as `SKILLS` does', () => {
+    expect(rows.flatMap((r) => (r.changes.selfGain?.skills ?? []).filter((skill) => !SKILLS.includes(skill)))).toEqual([]);
+  });
+
+  it('reads each trait word of a partner or a table test as a keyword or a species of the card data', () => {
+    const words = new Set(data.flatMap((c) => [...c.keywords.split('.'), ...c.species.split('/')].map((w) => w.trim()).filter(Boolean)));
+    const traits = tests.flatMap((t) => [...(t.traits ?? []), ...(t.notTraits ?? [])]);
+    expect(traits.length).toBeGreaterThan(0);
+    expect(traits.filter((w) => !words.has(w))).toEqual([]);
+  });
+
+  it('leaves every card title out of gains.ts', () => {
+    const source = readFileSync(join(process.cwd(), 'src/lib/dilemmaBot/gains.ts'), 'utf-8').toLowerCase();
+    expect(rows.map((r) => r.title).filter((t) => source.includes(t.toLowerCase()))).toEqual([]);
   });
 });
 
@@ -366,10 +394,10 @@ describe('the gains of the card data', () => {
 });
 
 describe('the two profiles in a play', () => {
-  const MEDICAL = 'while this personnel is facing a dilemma, this personnel gains medical.';
+  const MEDICAL = [facing({ skills: ['Medical'] })];
 
   it('builds the dilemma profile with the gain and the requirements profile without it', () => {
-    const p = botPersonnelOf(row('while this personnel is facing a dilemma, she is strength +2 and gains medical.', 'medical'));
+    const p = botPersonnelOf(row([facing({ attrs: { strength: 2 }, skills: ['Medical'] })], 'medical'));
     expect(p.attrs).toEqual([5, 5, 7]);
     expect(skillOf(p.skills, 'medical')).toBe(2);
     expect(requirementProfileOf(p).attrs).toEqual([5, 5, 5]);
@@ -384,7 +412,7 @@ describe('the two profiles in a play', () => {
 
   it('counts a gained skill in a dilemma check and not in the requirements check', () => {
     // Trickery stops all three unless they have 2 Officer: two of them gain Officer while facing it.
-    const officer = 'while this personnel is facing a dilemma, he gains officer.';
+    const officer = [facing({ skills: ['Officer'] })];
     const group = [pilePersonnelOf(row(officer)), pilePersonnelOf(row(officer)), pilePersonnelOf(row(MEDICAL))];
     const attempt = pileAttempt(group, parseRequirementBranches('2 Officer, Medical')!);
     const result = playTitles(attempt, ['Chula: Trickery'], seededRandom(1));
@@ -392,13 +420,13 @@ describe('the two profiles in a play', () => {
     // The group meets 2 Officer and Medical only with the gains, which the requirements check leaves out.
     expect(result.fail).toBe(true);
 
-    const plain = { ...attempt, personnel: [row(''), row(''), row('')].map((c) => pilePersonnelOf(c)) };
+    const plain = { ...attempt, personnel: [row([]), row([]), row([])].map((c) => pilePersonnelOf(c)) };
     expect(playTitles(plain, ['Chula: Trickery'], seededRandom(1)).stopped).toBe(3);
   });
 
   it('changes a dilemma attribute check and not the requirements check', () => {
     // Move Along Home stops all three when the highest Strength is even: 7 + 2 = 9 is odd.
-    const strength = 'while this personnel is facing a dilemma, he is strength +2.';
+    const strength = [facing({ attrs: { strength: 2 } })];
     const group = [row(strength, '', [5, 5, 7]), row(strength, '', [5, 5, 7]), row(strength, '', [5, 5, 7])].map((c) => pilePersonnelOf(c));
     const attempt = pileAttempt(group, parseRequirementBranches('Strength>21')!);
     const result = playTitles(attempt, ['Chula: Move Along Home'], seededRandom(1));
@@ -406,13 +434,13 @@ describe('the two profiles in a play', () => {
     // 3 × 7 = 21 is not above 21; the gained 3 × 9 = 27 would be.
     expect(result.fail).toBe(true);
 
-    const even = { ...attempt, personnel: [row('', '', [5, 5, 8]), row('', '', [5, 5, 8]), row('', '', [5, 5, 8])].map((c) => pilePersonnelOf(c)) };
+    const even = { ...attempt, personnel: [row([], '', [5, 5, 8]), row([], '', [5, 5, 8]), row([], '', [5, 5, 8])].map((c) => pilePersonnelOf(c)) };
     expect(playTitles(even, ['Chula: Move Along Home'], seededRandom(1)).stopped).toBe(3);
   });
 });
 
 describe('the gains while attempting a mission (#1350)', () => {
-  const NAVIGATION = 'while this personnel is attempting a space mission, he gains navigation.';
+  const NAVIGATION = [attempting({ skills: ['Navigation'], mission: { missiontype: 's' } })];
   const SPACE = { missiontype: 's', quadrant: 'a', points: '35' };
   const PLANET = { missiontype: 'p', quadrant: 'a', points: '35' };
 
@@ -428,7 +456,7 @@ describe('the gains while attempting a mission (#1350)', () => {
   });
 
   it('counts a facing gain at a [dq] mission in the dilemma profile only, and only in that quadrant', () => {
-    const janeway = 'while this personnel is facing a dilemma at a [dq] mission, she is attributes +4.';
+    const janeway = [facing({ attrs: ALL(4), mission: { quadrant: 'd' } })];
     const atDelta = botPersonnelOf(row(janeway), { ...SPACE, quadrant: 'd' });
     expect(atDelta.attrs).toEqual([9, 9, 9]);
     expect(requirementProfileOf(atDelta).attrs).toEqual([5, 5, 5]);
@@ -436,14 +464,14 @@ describe('the gains while attempting a mission (#1350)', () => {
   });
 
   it('reads the points of the mission', () => {
-    const fifty = 'while this personnel is attempting a mission worth 50 or more points, he is attributes +2.';
+    const fifty = [attempting({ attrs: ALL(2), mission: { minPoints: 50 } })];
     expect(botPersonnelOf(row(fifty), { ...SPACE, points: '50' }).attrs).toEqual([7, 7, 7]);
     expect(botPersonnelOf(row(fifty), { ...SPACE, points: 40 }).attrs).toEqual([5, 5, 5]);
   });
 
   it('changes a dilemma check and the requirements check at a space mission, and neither at a planet mission', () => {
     // Move Along Home stops all three when the highest Strength is even: 8 + 1 = 9 is odd.
-    const strength = 'while this personnel is attempting a space mission, he is strength +1 and gains navigation.';
+    const strength = [attempting({ attrs: { strength: 1 }, skills: ['Navigation'], mission: { missiontype: 's' } })];
     const group = (mission: typeof SPACE) =>
       [row(strength, '', [5, 5, 8]), row(strength, '', [5, 5, 8]), row(strength, '', [5, 5, 8])].map((c) =>
         pilePersonnelOf(c, mission),
@@ -475,80 +503,11 @@ describe('the gains while attempting a mission (#1350)', () => {
 });
 
 describe('the gains while present with a partner (#1356)', () => {
-  it('reads a single partner: an affiliation and a keyword, a species, a skill, an icon and a title', () => {
-    expect(gainsOf('while this personnel is present with a [rom] dissident, she is attributes +1 and gains intelligence.')).toEqual([
-      'present with [rom] dissident: attributes +1; intelligence',
-    ]);
-    expect(gainsOf('while this personnel is present with an android, he gains engineer and programming.')).toEqual([
-      'present with android: engineer, programming',
-    ]);
-    expect(gainsOf('while this personnel is present with your honor personnel, he is integrity +2.')).toEqual([
-      'present with honor: integrity +2',
-    ]);
-    expect(gainsOf('while this personnel is present with a [pa] personnel, he is attributes +1.')).toEqual([
-      'present with [pa]: attributes +1',
-    ]);
-    expect(gainsOf('while this personnel is present with {odo}, he is attributes +2 and gains honor.')).toEqual([
-      'present with {odo}: attributes +2; honor',
-    ]);
-    expect(gainsOf('while present with a non-[na] personnel, this personnel gains transporters.')).toEqual([
-      'present with non-[na]: transporters',
-    ]);
-  });
-
-  it('reads a count, and alternatives', () => {
-    expect(gainsOf('while this personnel is present with three [pa] personnel, she is attributes +1 and gains anthropology.')).toEqual([
-      'present with 3 [pa]: attributes +1; anthropology',
-    ]);
-    expect(gainsOf('while this personnel is present with two macos, he gains security.')).toEqual(['present with 2 maco: security']);
-    expect(gainsOf('while this personnel is present with a {dissident} or a [fed][cmd] personnel, he is attributes +1.')).toEqual([
-      'present with dissident or [fed] [cmd]: attributes +1',
-    ]);
-  });
-
-  it('reads the self part of "he and each … present", and the facing form', () => {
-    expect(gainsOf('while this personnel is present with a treachery admiral, he and each cadet present gains intelligence and treachery.')).toEqual([
-      'present with treachery admiral: intelligence, treachery',
-    ]);
-    expect(gainsOf('while this personnel is present with three macos, he and each [sf] personnel present are attributes +1.')).toEqual([
-      'present with 3 maco: attributes +1',
-    ]);
-    expect(gainsOf('while this personnel is attempting a [dq] mission, she and each dissident personnel present are attributes +1.')).toEqual([
-      'attempting [dq]: attributes +1',
-    ]);
-    expect(
-      gainsOf('while this personnel is facing a dilemma and you have a [maq] personnel present, this personnel is attributes +1 and gains intelligence.'),
-    ).toEqual(['facing with [maq]: attributes +1; intelligence']);
-  });
-
-  it('gives no gain for a loss, a count, a stopped partner, an opponent\'s partner or an unknown word', () => {
-    for (const text of [
-      'while this personnel is present with your cadet, he loses honor and gains navigation and treachery.',
-      'while this personnel is present with a thief, this personnel is cunning +1 for each non-artifact equipment present (limit +4).',
-      'while this personnel is present with a stopped [sf] dissident personnel, he is attributes +1 and gains geology.',
-      "while present with an opponent's personnel, this personnel is attributes +1.",
-      'while this personnel is present with a hologram, he gains engineer.',
-      'while this personnel is present with your [fed] personnel, each of your other [baj] personnel present is attributes +1.',
-      'while this personnel is not present with your personnel, he gains honor.',
-      'while this personnel is facing a dilemma and you have a stopped [maq] personnel present, he gains intelligence.',
-      'while this personnel is facing a dilemma, she and each [car] intelligence personnel present adds his or her cunning to his or her integrity.',
-    ]) {
-      expect(gainsOf(text)).toEqual([]);
-    }
-  });
-
   it('gives no gain for the cards with two or three different partners', () => {
     const byName = (name: string) => data.find((c) => c.originalName === name)!;
     for (const name of ['Amanda Cole', 'Sfreett Deadly Flower', "Talak'talan Keen Third"]) {
       expect(personnelGainsOf(byName(name))).toEqual([]);
     }
-  });
-
-  it('reads each bare trait word as a keyword or a species of the card data', () => {
-    const words = new Set(
-      data.flatMap((c) => [...c.keywords.split('.'), ...c.species.split('/')].map((w) => w.trim()).filter(Boolean)),
-    );
-    for (const word of Array.from(PARTNER_TRAIT_WORDS)) expect(words.has(word)).toBe(true);
   });
 });
 
@@ -591,7 +550,7 @@ describe('the partner gains of a group (#1356)', () => {
 
   it('never makes a personnel its own partner', () => {
     const self = {
-      ...row('while this personnel is present with a [rom] dissident, he gains medical.'),
+      ...row([attempting({ skills: ['Medical'], partner: { anyOf: [{ affiliation: 'romulan', traits: ['dissident'] }], count: 1 } })]),
       affiliation: 'romulan',
       keywords: 'dissident.',
     };
@@ -601,6 +560,20 @@ describe('the partner gains of a group (#1356)', () => {
 
     const two = partnerGainEntriesOf([botPersonnelOf(self), botPersonnelOf(self)]);
     expect(two.map((e) => e.partners)).toEqual([[1], [0]]);
+  });
+
+  // The card data misspells his Engineer "Enginner"; his row reads Engineer (#2109).
+  it('gives Rom, Undercover Spy Astrometrics, Engineer and Programming with a Dissident, and nothing without one', () => {
+    const rom = byName('Rom Undercover Spy');
+    const levels = (skills: number[]) => ['astrometrics', 'engineer', 'programming'].map((k) => skillOf(skills, k));
+    const base = levels(botPersonnelOf(rom).skills);
+    const [withDissident] = withPartnerGains([botPersonnelOf(rom), botPersonnelOf(dissident)]);
+    expect(levels(withDissident.skills)).toEqual(base.map((n) => n + 1));
+    expect(levels(requirementProfileOf(withDissident).skills)).toEqual(base.map((n) => n + 1));
+    const [alone] = withPartnerGains([botPersonnelOf(rom), botPersonnelOf(plain)]);
+    expect(levels(alone.skills)).toEqual(base);
+    // His reprint shares the row.
+    expect(personnelGainsOf(byName('Rom Undercover Spy (SS)'))).toEqual(personnelGainsOf(rom));
   });
 
   it('counts no partner gain for one personnel built alone', () => {
@@ -690,46 +663,7 @@ describe('the gains on the player table (#1352)', () => {
   });
   const both = (p: ReturnType<typeof botPersonnelOf>, skill: string) => [skillOf(p.skills, skill), skillOf(requirementProfileOf(p).skills, skill)];
 
-  it('reads the heads on completed missions, the discard pile and the core', () => {
-    expect(gainsOf('while you do not command a completed mission, this personnel gains medical and programming.')).toEqual([
-      'while no completed missions: medical, programming',
-    ]);
-    expect(gainsOf('while you command a completed space mission, this personnel gains navigation.')).toEqual([
-      'while 1+ completed space missions: navigation',
-    ]);
-    expect(gainsOf('while you command two completed space missions, this personnel is attributes +2.')).toEqual([
-      'while 2+ completed space missions: attributes +2',
-    ]);
-    expect(gainsOf('while you command fewer than two completed missions, this personnel is attributes +1.')).toEqual([
-      'while 1- completed missions: attributes +1',
-    ]);
-    expect(gainsOf('while you have a navigation personnel in your discard pile, this personnel gains navigation.')).toEqual([
-      'while 1+ navigation personnel in discard: navigation',
-    ]);
-    expect(gainsOf('while two [baj] personnel are in your discard pile, this personnel is attributes +2.')).toEqual([
-      'while 2+ [baj] personnel in discard: attributes +2',
-    ]);
-    expect(gainsOf('while you have ten or more cards in your discard pile, this personnel is cunning +1 and gains officer.')).toEqual([
-      'while 10+ cards in discard: cunning +1; officer',
-    ]);
-    expect(gainsOf('while you command an event in your core, this personnel is attributes +1.')).toEqual([
-      'while 1+ events in core: attributes +1',
-    ]);
-  });
-
-  it('gives no gain for a condition on an opponent, the hand, an event keyword or a mission keyword', () => {
-    for (const text of [
-      'while you command more events in your core than each of your opponents, this personnel gains leadership and security.',
-      'while each player commands a completed mission, this personnel is attributes +1 and gains science.',
-      'while an opponent commands a completed mission, this personnel gains honor.',
-      'while three or more personnel are in an opponent\'s discard pile, this personnel is attributes +1 and gains acquisition and engineer.',
-      'while you have no cards in your hand, this personnel gains honor.',
-      'while you command a temporal event in your core, this personnel gains honor.',
-      'while you command a completed mirror mission, this personnel is attributes +1 and gains geology.',
-      'while you have more than ten cards in your discard pile, this personnel gains honor.',
-    ]) {
-      expect(gainsOf(text)).toEqual([]);
-    }
+  it('gives no gain for a condition on an opponent or the hand', () => {
     expect(personnelGainsOf(byName('Rusot Proud Nationalist'))).toEqual([]);
     expect(personnelGainsOf(byName('Richardson'))).toEqual([]);
   });
@@ -761,7 +695,7 @@ describe('the gains on the player table (#1352)', () => {
 
   it('counts no gain of Rusot, with facts or without', () => {
     const rusot = byName('Rusot Proud Nationalist');
-    const base = botPersonnelOf({ ...rusot, gametext: '' });
+    const base = botPersonnelOf(printedOf(rusot));
     for (const p of [botPersonnelOf(rusot), botPersonnelOf(rusot, undefined, facts({ coreEvents: 5 }))]) {
       expect(p.skills).toEqual(base.skills);
       expect(requirementProfileOf(p).skills).toEqual(base.skills);
@@ -798,7 +732,7 @@ describe('the skill loss while you command a [bor] non-dissident personnel (#136
   });
   const DQ = attemptedMissionOf({ missiontype: 'p', quadrant: 'd', points: '35' });
   const tuvok = byName('Tuvok Mostly Assimilated');
-  const printed = botPersonnelOf({ ...tuvok, gametext: '' });
+  const printed = botPersonnelOf(printedOf(tuvok));
   const levels = (p: ReturnType<typeof botPersonnelOf>) => [p.skills, requirementProfileOf(p).skills];
   const none = new Array(BOT_SKILLS.length).fill(0);
 
@@ -809,12 +743,6 @@ describe('the skill loss while you command a [bor] non-dissident personnel (#136
     });
     expect(personnelLossOf(byName('One Peerless'))?.nextAbility).toBe(false);
     expect(personnelLossOf(byName('Cyber Drone'))).toBeNull();
-    // A gain in a sentence other than the next one is no part of the loss.
-    expect(
-      parseGains(
-        'while you command a [bor] non-dissident personnel, this personnel loses all of his skills and his next ability. when you play this personnel, draw a card. while this personnel is facing a dilemma, he gains honor.',
-      ).map((g) => g.nextAbility),
-    ).toEqual([undefined]);
   });
 
   it('takes every skill of Tuvok and his [dq] gain while the player commands a Borg non-Dissident', () => {
@@ -892,7 +820,7 @@ describe('the skill loss while you command a [bor] non-dissident personnel (#136
 
   it('drops the attributes of Seven of Nine, Annika, the gain of her next ability, with her skills', () => {
     const seven = byName('Seven of Nine Annika');
-    const base = botPersonnelOf({ ...seven, gametext: '' });
+    const base = botPersonnelOf(printedOf(seven));
     expect(botPersonnelOf(seven, DQ, facts(['Cyber Drone'])).attrs).toEqual(base.attrs);
     expect(botPersonnelOf(seven, DQ, facts([])).attrs).toEqual(base.attrs.map((n) => n + 1));
   });

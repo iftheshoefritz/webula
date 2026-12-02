@@ -5,7 +5,7 @@ import { counted } from '../modifiers/model';
 import { crewPersonnel, hasSkill, speciesOf } from '../modifiers/words';
 import type { TableView } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { discardFromHand, discardTopByDownloadedCost, download, drawUpTo, examineReplace, score, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
@@ -241,5 +241,17 @@ export const R2: CardDefinition[] = [
       ),
       rank: 10,
     },
+  ]),
+  defineCard('William T. Riker Wistful Admiral', [
+    selfGain(
+      'While this personnel is attempting a space mission, he is attributes +1 and gains Diplomacy and Law.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Diplomacy', 'Law'], mission: { missiontype: 's' } }
+    ),
+  ]),
+  defineCard('Deanna Troi Major Rakal', [
+    selfGain(
+      'While this personnel is present with a [Rom] Dissident, she is attributes +1 and gains Intelligence, Leadership and Security.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Intelligence', 'Leadership', 'Security'], partner: { anyOf: [{ affiliation: 'romulan', traits: ['dissident'] }], count: 1 } }
+    ),
   ]),
 ];

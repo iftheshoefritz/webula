@@ -3,7 +3,7 @@
 import { attributes, rowAt, when } from '../modifiers/builders';
 import { hasIcon, isPersonnel, rowIsNamed } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE } from './modifierAbilities';
+import { modifier, WHILE, borgSkillLoss } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
@@ -47,6 +47,12 @@ export const Tapestry: CardDefinition[] = [
         applies: (play) => !!play.species?.includes('android'),
         })
       )
+    ),
+  ]),
+  defineCard('Locutus Almost Human', [
+    borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
+      true
     ),
   ]),
 ];

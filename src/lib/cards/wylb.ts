@@ -5,7 +5,7 @@ import { crewPersonnel, hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel }
 import type { ViewMission } from '../tableView';
 import { missionAbility, REVEALED, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, mustCommand, WHILE } from './modifierAbilities';
+import { modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { downloadSteps } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { download, shuffle } from '../effectSteps';
@@ -123,6 +123,12 @@ export const WYLB: CardDefinition[] = [
         { title: "Worf Governor of H'atoria", label: 'Worf', family: 'ownCost' },
         own(({ play, facts }) => (shipOf(play, facts)?.icons.includes('[tng]') ? { cost: play.printed + 2, reason: 'aboard a [TNG] ship' } : null))
       )
+    ),
+  ]),
+  defineCard('Beverly Crusher Captain Picard', [
+    selfGain(
+      'While this personnel is attempting a mission worth 40 or more points, she is attributes +1 and gains Medical.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Medical'], mission: { minPoints: 40 } }
     ),
   ]),
 ];

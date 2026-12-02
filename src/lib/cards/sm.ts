@@ -9,6 +9,7 @@ import { cardsText, DISCARDS } from '../costModels/titles/deckDiscard';
 import { WHILE_COST } from './missionAbilities';
 import { costRule } from './costAbilities';
 import { discardCostModel } from '../costModels/titles/mayCost';
+import { selfGain } from './modifierAbilities';
 
 export const SM: CardDefinition[] = [
   defineCard('Klaa Dauntless Hunter', [
@@ -53,6 +54,12 @@ export const SM: CardDefinition[] = [
       'While this personnel is in your discard pile, you may play him from your discard pile at cost +1.',
       discardCostModel(1),
       WHILE_COST
+    ),
+  ]),
+  defineCard('Julian Bashir Visiting Colleague', [
+    selfGain(
+      'While this personnel is present with an Android, he gains Engineer and Programming.',
+      { span: 'attemptingMission', skills: ['Engineer', 'Programming'], partner: { anyOf: [{ traits: ['android'] }], count: 1 } }
     ),
   ]),
 ];

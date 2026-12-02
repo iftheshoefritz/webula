@@ -4,7 +4,7 @@ import { attributes, rowAt, when } from '../modifiers/builders';
 import { hasAffiliation } from '../modifiers/words';
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE } from './modifierAbilities';
+import { modifier, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { UNEXPECTED_DIFFICULTIES } from '../triggers/titles/bot';
 import { triggered } from './actionAbilities';
@@ -15,6 +15,7 @@ import { commands } from '../tableView';
 import { costAction } from './costAbilities';
 import { ownWhen, withRows } from '../costModels/rows';
 import { titledPersonnel } from '../costModels/titles/namedGroup';
+import { SKILL_INDEX } from '../dilemmaBot/requirements';
 
 export const En: CardDefinition[] = [
   defineCard('Akorem Laan Revered Poet', [
@@ -22,6 +23,12 @@ export const En: CardDefinition[] = [
       'While two [Baj] personnel are in your discard pile, this personnel is attributes +2.',
       WHILE,
       rowAt('self', 'self', attributes(when(({ view }) => view.discard.filter((c) => c.type === 'personnel' && hasAffiliation(c, 'bajoran')).length >= 2, 2)))
+    ),
+    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
+    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
+    selfGain(
+      'While two [Baj] personnel are in your discard pile, this personnel is attributes +2.',
+      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, table: { count: 'discardPile', anyOf: [{ affiliation: 'bajoran', personnel: true }], min: 2 } }
     ),
   ]),
   defineCard('Thomas Riker Defiant Leader', [
@@ -101,6 +108,18 @@ export const En: CardDefinition[] = [
     costAction(
       "When you play this personnel, if you command {Kahless}, this personnel's cost is -1.",
       withRows({ title: 'Khar', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless'), 1))
+    ),
+  ]),
+  defineCard('Varis Sul Tetrarch of the Paqu', [
+    selfGain(
+      'While a [Baj] Leadership personnel is in your discard pile, this personnel gains Diplomacy and Leadership.',
+      { span: 'attemptingMission', skills: ['Diplomacy', 'Leadership'], table: { count: 'discardPile', anyOf: [{ affiliation: 'bajoran', personnel: true, skills: [SKILL_INDEX.leadership] }], min: 1 } }
+    ),
+  ]),
+  defineCard('Jural', [
+    selfGain(
+      'While this personnel is present with a Gul, he gains Physics.',
+      { span: 'attemptingMission', skills: ['Physics'], partner: { anyOf: [{ traits: ['gul'] }], count: 1 } }
     ),
   ]),
 ];

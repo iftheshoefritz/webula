@@ -9,6 +9,7 @@ import { aboardKlingonOutsideAlpha, isVoyager, shipOf } from '../costModels/titl
 import { costAction, costRule } from './costAbilities';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { own, withRows } from '../costModels/rows';
+import { borgSkillLoss } from './modifierAbilities';
 
 export const Ctkr: CardDefinition[] = [
   defineCard('Ocampa System Salvage Debris', [
@@ -74,6 +75,12 @@ export const Ctkr: CardDefinition[] = [
             : null;
         },
       }
+    ),
+  ]),
+  defineCard('Third of Five Altruistic Individual', [
+    borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
+      true
     ),
   ]),
 ];

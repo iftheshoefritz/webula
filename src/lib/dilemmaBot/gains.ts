@@ -1,6 +1,7 @@
-import { stripVersionSuffix } from '../cardCount';
+import { cardDefinitionOf } from '../cards';
+import type { Span } from '../cards/model';
 import { cardTitleOf } from '../cardTitle';
-import { AFFILIATION_ABBREVIATIONS } from '../deckPlayability';
+import type { PersonnelQuantity } from '../modifiers/model';
 import { BOT_SKILLS, SKILL_INDEX } from './requirements';
 
 // The skills and attributes a personnel gains from its own game text (#1349, #1350, parts 1 and 2 of
@@ -8,8 +9,9 @@ import { BOT_SKILLS, SKILL_INDEX } from './requirements';
 // mission, …", each perhaps narrowed to a kind of mission, and "while this personnel is present with
 // <partner>, …" (#1356, part 3a), and the heads that read the player's own table: completed missions,
 // the discard pile and the core (#1352, part 4), and the loss of every skill "while you command a [bor]
-// non-dissident personnel" (#1360). The gain and the loss are plain data: it crosses into the search Web Worker with
-// the `PileAttempt`.
+// non-dissident personnel" (#1360). Each clause is a row of its card's definition (#2109): a `SelfGain`
+// or a `SkillLoss` on a modifier row, which `personnelGainsOf` and `personnelLossOf` read. The gain and
+// the loss are plain data: they cross into the search Web Worker with the `PileAttempt`.
 
 /**
  * When a gain applies. `'facing'`: in every check of a dilemma the personnel faces, and not in the
@@ -176,150 +178,28 @@ export interface SkillLoss {
   nextAbility: boolean;
 }
 
-const ATTRIBUTE_WORDS: Record<string, number[]> = {
-  attributes: [0, 1, 2],
-  integrity: [0],
-  cunning: [1],
-  strength: [2],
-};
-
-const items = (list: string) => list.split(/\s*,\s*(?:and\s+)?|\s+and\s+/).filter(Boolean);
+/** The span of a `SelfGain`: `facingDilemma` is the gain `'facing'`, `attemptingMission` the gain `'attempting'`. */
+export type GainSpan = Extract<Span, 'facingDilemma' | 'attemptingMission'>;
 
 /**
- * The gain of one clause after "while this personnel is facing a dilemma, " or "while this personnel
- * is attempting a space mission, ", such as "she is
- * attributes +1 and gains anthropology, 2 engineer and honor". Null for a clause that is not a fixed
- * gain of this personnel: a choice ("you may"), a count ("for each", "limit"), a loss, a condition
- * ("if …"), or a word the bot does not know.
+ * A personnel's gain to itself, a change of a modifier row of its card (#2109): "While this personnel is facing a
+ * dilemma, he is attributes +1 and gains Diplomacy." Plain data, with no function, so the bot reads it in the worker
+ * and the lab reads it with no table view. The span says when the bot counts the gain, not when the table shows it:
+ * a table or partner head with no facing wording is `attemptingMission`.
  */
-function parseGainClause(
-  clause: string,
-  condition: GainCondition,
-  mission?: MissionCondition,
-  partner?: PartnerRequirement,
-): PersonnelGain | null {
-  // "he and each cadet present gains …": the gain of the others is dropped, and "are" reads as "is".
-  const self = /^(?:he|she|this personnel)( and each [^,]*? present)? (.*)$/.exec(clause.trim());
-  if (!self) return null;
-  // "… and each cadet present is attributes +1" gives other personnel a gain: drop that part.
-  const body = (self[1] ? self[2].replace(/^are /, 'is ') : self[2]).replace(/\s+and each .*$/, '');
-  if (/\byou may\b|\bfor each\b|\blimit\b|\bloses?\b/.test(body)) return null;
-  const parts = /^(?:is (.+?)(?: and gains (.+))?|gains (.+))$/.exec(body);
-  if (!parts) return null;
-  const attrText = parts[1];
-  const skillText = parts[2] ?? parts[3];
-
-  const gain: PersonnelGain = {
-    condition,
-    ...(mission ? { mission } : {}),
-    ...(partner ? { partner } : {}),
-    skills: new Array(BOT_SKILLS.length).fill(0),
-    attrs: [0, 0, 0],
-  };
-  for (const item of attrText ? items(attrText) : []) {
-    const match = /^([a-z]+) \+(\d+)$/.exec(item);
-    const indices = match ? ATTRIBUTE_WORDS[match[1]] : undefined;
-    if (!match || !indices) return null;
-    for (const i of indices) gain.attrs[i] += Number(match[2]);
-  }
-  for (const item of skillText ? items(skillText) : []) {
-    const match = /^(?:(\d+)\s+)?([a-z]+)$/.exec(item);
-    const i = match ? SKILL_INDEX[match[2]] : undefined;
-    if (!match || i === undefined) return null;
-    gain.skills[i] += match[1] ? Number(match[1]) : 1;
-  }
-  return gain;
-}
-
-/**
- * The bare words a partner test reads as a keyword or a species. Each is a keyword or a species in the
- * card data; a word that is neither, and no skill, gives no gain.
- */
-export const PARTNER_TRAIT_WORDS = new Set([
-  'admiral',
-  'android',
-  'cadet',
-  'dissident',
-  'founder',
-  'gul',
-  'human',
-  'klingon',
-  'maco',
-  'thief',
-  'vorta',
-  'vulcan',
-]);
-
-const COUNT_WORDS: Record<string, number> = { a: 1, an: 1, your: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10 };
-
-/**
- * One alternative of a partner, such as "three [pa] personnel" or "an honor klingon". `inPile`: a test
- * of the discard pile's cards, where "personnel" is a test of the type, "cards" means any card, and
- * "ten or more" is a count.
- */
-function parsePartnerTest(text: string, inPile = false): { test: PartnerTest; count: number } | null {
-  const words = (inPile ? text.trim().replace(/^(six|ten) or more /, '$1 ') : text.trim()).split(/\s+/);
-  const count = COUNT_WORDS[words[0]];
-  if (count !== undefined) words.shift();
-  const test: PartnerTest = {};
-  const icons: string[] = [];
-  const traits: string[] = [];
-  const skills: number[] = [];
-  for (const word of words) {
-    if (inPile && word === 'personnel') test.personnel = true;
-    if (word === 'personnel' || (inPile && /^cards?$/.test(word))) continue;
-    const notTrait = /^non-([a-z]+)$/.exec(word);
-    if (notTrait && PARTNER_TRAIT_WORDS.has(notTrait[1])) {
-      (test.notTraits ??= []).push(notTrait[1]);
-      continue;
-    }
-    const negated = /^non-(\[[a-z]+\])$/.exec(word);
-    if (negated) {
-      const affiliation = AFFILIATION_ABBREVIATIONS[negated[1]];
-      if (!affiliation || test.notAffiliation) return null;
-      test.notAffiliation = affiliation;
-      continue;
-    }
-    if (/^(?:\[[a-z]+\])+$/.test(word)) {
-      for (const token of word.match(/\[[a-z]+\]/g)!) {
-        const affiliation = AFFILIATION_ABBREVIATIONS[token];
-        if (!affiliation) icons.push(token);
-        else if (test.affiliation) return null;
-        else test.affiliation = affiliation;
-      }
-      continue;
-    }
-    // "{odo}" names a title; "{dissident}" names a keyword in braces, as older cards write it.
-    const braced = /^\{(.+)\}$/.exec(word);
-    if (braced && !PARTNER_TRAIT_WORDS.has(braced[1])) {
-      if (test.title) return null;
-      test.title = braced[1];
-      continue;
-    }
-    const bare = braced ? braced[1] : word;
-    if (SKILL_INDEX[bare] !== undefined) skills.push(SKILL_INDEX[bare]);
-    else if (PARTNER_TRAIT_WORDS.has(bare)) traits.push(bare);
-    // "three macos", "two vulcans": a plural after a count.
-    else if ((count ?? 1) > 1 && bare.endsWith('s') && PARTNER_TRAIT_WORDS.has(bare.slice(0, -1))) traits.push(bare.slice(0, -1));
-    // "stopped", "opponent's", "other" and every other word: no gain.
-    else return null;
-  }
-  if (icons.length) test.icons = icons;
-  if (traits.length) test.traits = traits;
-  if (skills.length) test.skills = skills;
-  return inPile || Object.keys(test).length ? { test, count: count ?? 1 } : null;
-}
-
-/**
- * The partner of "present with <partner>" or "you have <partner> present": one or more alternatives
- * joined by "or", each with the same count. Null for a partner the bot cannot read.
- */
-export function parsePartner(text: string, inPile = false): PartnerRequirement | null {
-  const alternatives = text.split(/\s+or\s+(?!more\b)/).map((t) => parsePartnerTest(t, inPile));
-  if (alternatives.some((a) => !a)) return null;
-  const count = alternatives[0]!.count;
-  if (alternatives.some((a) => a!.count !== count)) return null;
-  return { anyOf: alternatives.map((a) => a!.test), count };
+export interface SelfGain {
+  span: GainSpan;
+  /**
+   * The skills gained, each spelled as `SKILLS` spells it, once per level. A gained skill is one more level and is not
+   * a listed skill (Rulebook v4, "Important Game Terms" › Skills, p. 9).
+   */
+  skills?: string[];
+  attrs?: Partial<Record<PersonnelQuantity, number>>;
+  mission?: MissionCondition;
+  partner?: PartnerRequirement;
+  table?: TableCondition;
+  /** The gain is the next ability of the card's `SkillLoss`. */
+  nextAbility?: true;
 }
 
 /** Whether a personnel with `traits` passes `test`. A partner test reads printed traits and base skills only. */
@@ -336,49 +216,6 @@ export function passesPartnerTest(test: PartnerTest, traits: PartnerTraits): boo
   );
 }
 
-// "[space |planet |[dq] ]mission[ worth 50 or more points]": the only qualifiers of a mission read.
-const MISSION = String.raw`(?:(?:space|planet|\[[adg]q\]) )?mission(?: worth \d+ or (?:more|fewer) points)?`;
-// The heads, in order: facing with a partner (group 2), present with a partner (group 3), facing, and
-// attempting. The partner forms come first, so "facing a dilemma" does not take the facing head.
-const WHILE = new RegExp(
-  String.raw`(?:^|[.:]\s*)while (?:this personnel is )?(facing a dilemma and you have ([^,.]+?) present,|present with ([^,.]+),|facing a dilemma(?: at an? ${MISSION})?|attempting an? ${MISSION}),? ([^.]*)`,
-  'g',
-);
-
-// Any "while <head>, <clause>": `tableConditionOf` keeps the heads that read the player's own table.
-const TABLE_WHILE = /(?:^|[.:]\s*)while ([^,.]+), ([^.]*)/g;
-
-const COMPLETED_COUNTS: Record<string, Pick<TableCondition, 'min' | 'max'>> = {
-  a: { min: 1 },
-  an: { min: 1 },
-  two: { min: 2 },
-  'fewer than two': { max: 1 },
-};
-
-/**
- * The table condition of a "while" head (#1352), or null for a head that does not read the player's
- * own table, or reads it in a way the bot does not know: "you (do not) command a completed (space)
- * mission", "two completed space missions", "fewer than two completed missions", "you have <cards> in
- * your discard pile", "<cards> is/are in your discard pile", "you command an event in your core". A
- * head that compares with an opponent ("than each of your opponents", "each player") is not one.
- */
-function tableConditionOf(head: string): TableCondition | null {
-  const completed = /^you (do not )?command (.+?) completed (?:(space|planet) )?missions?$/.exec(head);
-  if (completed) {
-    const counts = COMPLETED_COUNTS[completed[2]];
-    if (!counts || (completed[1] && counts.min !== 1)) return null;
-    return {
-      count: 'completedMissions',
-      ...(completed[3] ? { missiontype: completed[3] === 'space' ? 's' : 'p' } : {}),
-      ...(completed[1] ? { max: 0 } : counts),
-    };
-  }
-  if (head === 'you command an event in your core') return { count: 'coreEvents', min: 1 };
-  const discard = /^(?:you have )?(.+?) (?:is |are )?in your discard pile$/.exec(head);
-  const cards = discard && parsePartner(discard[1], true);
-  return cards ? { count: 'discardPile', anyOf: cards.anyOf, min: cards.count } : null;
-}
-
 /** Whether `condition` holds on the table of `facts`. With no facts, the dilemma lab's case, it holds. */
 export function tableConditionHolds(condition: TableCondition, facts?: BotTableFacts): boolean {
   if (!facts) return true;
@@ -391,67 +228,6 @@ export function tableConditionHolds(condition: TableCondition, facts?: BotTableF
           ? facts.commanded.filter((card) => condition.anyOf!.some((test) => passesPartnerTest(test, card))).length
           : facts.coreEvents;
   return (condition.min === undefined || n >= condition.min) && (condition.max === undefined || n <= condition.max);
-}
-
-/** The mission condition of a "while" head such as "attempting a [dq] mission". */
-function missionConditionOf(head: string): MissionCondition | undefined {
-  const mission: MissionCondition = {};
-  const kind = /(space|planet|\[([adg])q\]) mission/.exec(head);
-  if (kind?.[1] === 'space') mission.missiontype = 's';
-  else if (kind?.[1] === 'planet') mission.missiontype = 'p';
-  else if (kind?.[2]) mission.quadrant = kind[2] as MissionCondition['quadrant'];
-  const worth = /worth (\d+) or (more|fewer) points/.exec(head);
-  if (worth?.[2] === 'more') mission.minPoints = Number(worth[1]);
-  else if (worth) mission.maxPoints = Number(worth[1]);
-  return Object.keys(mission).length ? mission : undefined;
-}
-
-// "While you command a [bor] non-dissident personnel, this personnel loses all of his skills[ and his
-// next ability]" (#1360). It ends before the sentence's period, so the next match starts at it.
-const LOSS =
-  /while you command (an? [^,.]+? personnel), this personnel loses all of (?:his|her) skills( and (?:his|her) next ability)?(?=\.|$)/;
-
-/**
- * The gains a lowercased game text gives its own personnel. A clause whose mission has another
- * qualifier ("that requires …", "with an event on it", "region: …", "[kli]") gives none: the clause
- * after it does not begin with its subject. Morak's "[dq] mission he gains …" has no comma, so the
- * comma is optional. "While … present with <partner>, …" is `'attempting'`, and "while … facing a
- * dilemma and you have <partner> present, …" is `'facing'`, each with its `PartnerRequirement`. A head
- * on the player's own table (`tableConditionOf`) gives an `'attempting'` gain with its `TableCondition`.
- */
-export function parseGains(gametext: string): PersonnelGain[] {
-  const gains: PersonnelGain[] = [];
-  // The sentence after a loss's own is its "next ability": a gain that starts there is marked. A match
-  // starts at the period before its "while", which is the end of the loss's sentence.
-  const loss = LOSS.exec(gametext);
-  const next = loss?.[2] ? loss.index + loss[0].length : -1;
-  const nextEnd = next < 0 ? -1 : gametext.indexOf('.', next + 1);
-  const mark = (gain: PersonnelGain, index: number): PersonnelGain =>
-    next >= 0 && index >= next && (nextEnd < 0 || index < nextEnd) ? { ...gain, nextAbility: true } : gain;
-  for (const match of gametext.matchAll(WHILE)) {
-    const head = match[1];
-    const partnerText = match[2] ?? match[3];
-    const partner = partnerText === undefined ? undefined : parsePartner(partnerText);
-    if (partner === null) continue;
-    const condition = head.startsWith('facing') ? 'facing' : 'attempting';
-    const gain = parseGainClause(match[4], condition, partner ? undefined : missionConditionOf(head), partner);
-    if (gain) gains.push(mark(gain, match.index));
-  }
-  // A table gain is `'attempting'`: nothing in a play changes the table, so it holds for the whole attempt.
-  for (const match of gametext.matchAll(TABLE_WHILE)) {
-    const table = tableConditionOf(match[1]);
-    const gain = table && parseGainClause(match[2], 'attempting');
-    if (gain) gains.push(mark({ ...gain, table }, match.index));
-  }
-  return gains;
-}
-
-/** The loss of a lowercased game text, or null. */
-export function parseSkillLoss(gametext: string): SkillLoss | null {
-  const match = LOSS.exec(gametext);
-  const personnel = match && parsePartner(match[1]);
-  if (!personnel) return null;
-  return { table: { count: 'commanded', anyOf: personnel.anyOf, min: personnel.count }, nextAbility: Boolean(match![2]) };
 }
 
 /** Whether `gain` holds at `mission`. With no mission, only a gain with no mission condition holds. */
@@ -473,21 +249,38 @@ export function attemptedMissionOf(row: AttemptedMission): AttemptedMission {
   return { missiontype: row.missiontype, quadrant: row.quadrant, points: row.points };
 }
 
-/**
- * The cards the parser reads wrong, keyed by the lowercased name less its version suffix, as
- * `hqPlayability.ts` keys its map. An entry replaces the parsed gains; `[]` means no gain.
- */
-export const GAIN_OVERRIDES: Record<string, PersonnelGain[]> = {};
 
-// Rom, Undercover Spy misspells "Enginner", so the parser rejects his skill list.
-GAIN_OVERRIDES['rom undercover spy'] = parseGains('while this personnel is present with your dissident, he gains astrometrics, engineer, and programming.');
+const CONDITION_OF_SPAN: Record<GainSpan, GainCondition> = { facingDilemma: 'facing', attemptingMission: 'attempting' };
 
-/** The gains of a lowercased card row: its override when it has one, else its parsed game text. */
-export function personnelGainsOf(card: { name: string; gametext?: string | number }): PersonnelGain[] {
-  return GAIN_OVERRIDES[stripVersionSuffix(card.name)] ?? parseGains(String(card.gametext ?? '').toLowerCase());
+/** The `PersonnelGain` the bot reads of a `SelfGain` row (#2109). */
+export function personnelGainOf(row: SelfGain): PersonnelGain {
+  const skills = new Array(BOT_SKILLS.length).fill(0);
+  for (const skill of row.skills ?? []) skills[SKILL_INDEX[skill.toLowerCase()]] += 1;
+  const attrs = row.attrs ?? {};
+  return {
+    condition: CONDITION_OF_SPAN[row.span],
+    ...(row.mission ? { mission: row.mission } : {}),
+    ...(row.partner ? { partner: row.partner } : {}),
+    ...(row.table ? { table: row.table } : {}),
+    skills,
+    attrs: [attrs.integrity ?? 0, attrs.cunning ?? 0, attrs.strength ?? 0],
+    ...(row.nextAbility ? { nextAbility: true as const } : {}),
+  };
 }
 
-/** The skill loss of a lowercased card row (#1360), or null. Its gains of the next ability carry `nextAbility`. */
-export function personnelLossOf(card: { name: string; gametext?: string | number }): SkillLoss | null {
-  return parseSkillLoss(String(card.gametext ?? '').toLowerCase());
+/**
+ * The modifier changes of a card's definition, looked up by its name less the version suffix (`cardDefinitionOf`):
+ * a reprint ("*VP", "(Promo)", "(SS)") shares the definition of its title.
+ */
+const changesOf = (card: { name: string; originalName?: string }) =>
+  (cardDefinitionOf(String(card.originalName ?? card.name))?.abilities ?? []).flatMap((a) => (a.model?.concern === 'modifier' ? [a.model.row.changes] : []));
+
+/** The gains of a card row (#2109): the `selfGain` rows of its definition, in their order. A card with none gives `[]`. */
+export function personnelGainsOf(card: { name: string; originalName?: string }): PersonnelGain[] {
+  return changesOf(card).flatMap((c) => (c.selfGain ? [personnelGainOf(c.selfGain)] : []));
+}
+
+/** The skill loss of a card row (#1360): the `skillLoss` row of its definition, or null. */
+export function personnelLossOf(card: { name: string; originalName?: string }): SkillLoss | null {
+  return changesOf(card).find((c) => c.skillLoss)?.skillLoss ?? null;
 }

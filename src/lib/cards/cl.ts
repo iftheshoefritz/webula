@@ -6,7 +6,7 @@ import { hasIcon, rowIsNamed } from '../modifiers/words';
 import { commandsNone, missions as viewMissions } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, PLAYED, WHILE } from './modifierAbilities';
+import { modifier, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
@@ -21,6 +21,12 @@ export const CL: CardDefinition[] = [
       'While this personnel is present with a [Pa] personnel, he is attributes +1 and gains Acquisition, Diplomacy, and Treachery.',
       WHILE,
       rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasIcon(p, 'pa')) > 0, 1)))
+    ),
+    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
+    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
+    selfGain(
+      'While this personnel is present with a [Pa] personnel, he is attributes +1 and gains Acquisition, Diplomacy, and Treachery.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Acquisition', 'Diplomacy', 'Treachery'], partner: { anyOf: [{ icons: ['[pa]'] }], count: 1 } }
     ),
   ]),
   defineCard('Tog Lecherous DaiMon', [
@@ -89,6 +95,18 @@ export const CL: CardDefinition[] = [
           )
         )
       )
+    ),
+  ]),
+  defineCard('Kathryn Janeway Forceful Captain', [
+    selfGain(
+      'While this personnel is facing a dilemma at a [DQ] mission, she is attributes +4.',
+      { span: 'facingDilemma', attrs: { integrity: 4, cunning: 4, strength: 4 }, mission: { quadrant: 'd' } }
+    ),
+  ]),
+  defineCard('Neelix Morale Officer', [
+    selfGain(
+      'While facing a dilemma at a [DQ] mission, this personnel gains Acquisition and Honor.',
+      { span: 'facingDilemma', skills: ['Acquisition', 'Honor'], mission: { quadrant: 'd' } }
     ),
   ]),
 ];

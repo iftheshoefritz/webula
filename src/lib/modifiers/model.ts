@@ -2,6 +2,7 @@
 // definitions of `src/lib/cards/` build their rows from it with no import of `index.ts`, which imports them.
 
 import type { CostFacts, CostPlay, ModelCost } from '../costModels/model';
+import type { SelfGain, SkillLoss } from '../dilemmaBot/gains';
 import type { Condition, TableSource, TableView, TraitQuery, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
 import type { CrewedCard } from './words';
 
@@ -15,7 +16,7 @@ export type AmountQuantity = PersonnelQuantity | ShipQuantity;
  * Every quantity: the amounts, the span total of a move and the 2 between quadrants it adds, the cost of a play
  * and the counters of the turn (#1888).
  */
-export type Quantity = AmountQuantity | 'span' | 'quadrantWaiver' | 'cost' | 'counterLimit' | 'skills' | PermissionQuantity;
+export type Quantity = AmountQuantity | 'span' | 'quadrantWaiver' | 'cost' | 'counterLimit' | 'skills' | 'selfGain' | 'skillLoss' | PermissionQuantity;
 
 /**
  * The actions a permission allows or forbids (#1915): the play of the card ("To play this event, you must …"), the
@@ -228,6 +229,13 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
   counterLimit?: LimitChange;
   /** The skills it gives (#1836). */
   skills?: SkillGain;
+  /**
+   * A personnel's gain to itself (#2109), the dilemma bot's, read by `personnelGainsOf` of `gains.ts`. No evaluator of
+   * the table reads it.
+   */
+  selfGain?: SelfGain;
+  /** A personnel's loss of all of its skills (#1360, #2109), the dilemma bot's, read by `personnelLossOf`. */
+  skillLoss?: SkillLoss;
 }
 
 export interface ModifierRow {

@@ -5,7 +5,7 @@ import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
 import { shuffle, takeNamedDilemmas } from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { core, shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
@@ -21,6 +21,7 @@ import { inCore, own, withRows } from '../costModels/rows';
 import { isCommanderOf } from '../commander';
 import { shipOf } from '../costModels/titles/ownCostPlace';
 import { times } from '../costModels/titles/standingRule';
+import { SKILL_INDEX } from '../dilemmaBot/requirements';
 
 export const NE: CardDefinition[] = [
   defineCard('Relam', [
@@ -46,6 +47,12 @@ export const NE: CardDefinition[] = [
       'While this personnel is present with an Honor Klingon, she is attributes +1 and gains Honor.',
       WHILE,
       rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasSkill(p, 'honor') && hasTrait(p, 'klingon')) > 0, 1)))
+    ),
+    // The bot's gain of the same clause as the row above (#2109). Part 2 of #2103 replaces that function row with
+    // this one; until then `BotTableFacts.attributeTitles` keeps the bot from counting its attributes twice.
+    selfGain(
+      'While this personnel is present with an Honor Klingon, she is attributes +1 and gains Honor.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Honor'], partner: { anyOf: [{ traits: ['klingon'], skills: [SKILL_INDEX.honor] }], count: 1 } }
     ),
   ]),
   defineCard('The Sword of Kahless', [
@@ -172,11 +179,19 @@ export const NE: CardDefinition[] = [
       'When you play this personnel, for each event in your discard pile, he is cost -1.',
       withRows({ title: 'Treyam Militia Soldier', label: 'Treyam', family: 'ownCost' }, own(forEachEventInDiscard))
     ),
+    selfGain(
+      'While you have a Medical personnel in your discard pile, this personnel gains Medical.',
+      { span: 'attemptingMission', skills: ['Medical'], table: { count: 'discardPile', anyOf: [{ personnel: true, skills: [SKILL_INDEX.medical] }], min: 1 } }
+    ),
   ]),
   defineCard('Kulan Militia Soldier', [
     costAction(
       'When you play this personnel, for each event in your discard pile, he is cost -1.',
       withRows({ title: 'Kulan Militia Soldier', label: 'Kulan', family: 'ownCost' }, own(forEachEventInDiscard))
+    ),
+    selfGain(
+      'While you have a Navigation personnel in your discard pile, this personnel gains Navigation.',
+      { span: 'attemptingMission', skills: ['Navigation'], table: { count: 'discardPile', anyOf: [{ personnel: true, skills: [SKILL_INDEX.navigation] }], min: 1 } }
     ),
   ]),
   defineCard('Aaron Conor Born Leader', [
@@ -222,6 +237,42 @@ export const NE: CardDefinition[] = [
             : null;
         })
       )
+    ),
+  ]),
+  defineCard('Anneli', [
+    selfGain(
+      'While you command an event in your core, this personnel is attributes +1.',
+      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, table: { count: 'coreEvents', min: 1 } }
+    ),
+  ]),
+  defineCard('Dorian Collins Acting Chief Petty Officer', [
+    selfGain(
+      'While this personnel is facing a dilemma, she is attributes +1 and gains Anthropology, Engineer, Geology, Honor and Transporters.',
+      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Anthropology', 'Engineer', 'Geology', 'Honor', 'Transporters'] }
+    ),
+  ]),
+  defineCard('Karen Farris Rigorous Leader', [
+    selfGain(
+      'While this personnel is facing a dilemma, she is attributes +1 and gains Astrometrics, Engineer, Leadership, Officer, and Security.',
+      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Astrometrics', 'Engineer', 'Leadership', 'Officer', 'Security'] }
+    ),
+  ]),
+  defineCard('Riley Shepard Confident Cadet', [
+    selfGain(
+      'While this personnel is facing a dilemma, he is attributes +1 and gains Biology, 2 Navigation, Programming and Security.',
+      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Biology', 'Navigation', 'Navigation', 'Programming', 'Security'] }
+    ),
+  ]),
+  defineCard('Seth Matthews Red Squad Cadet', [
+    selfGain(
+      'While this personnel is facing a dilemma, he gains Exobiology and Science.',
+      { span: 'facingDilemma', skills: ['Exobiology', 'Science'] }
+    ),
+  ]),
+  defineCard('Tim Watters Valiant Captain', [
+    selfGain(
+      'While this personnel is facing a dilemma, he is attributes +1 and gains Diplomacy, 2 Leadership, Officer and Physics.',
+      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Diplomacy', 'Leadership', 'Leadership', 'Officer', 'Physics'] }
     ),
   ]),
 ];
