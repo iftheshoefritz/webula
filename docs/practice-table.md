@@ -404,6 +404,13 @@ registry covers (`botPileChoices` in `src/lib/dilemmaBot/botPiles.ts`). A chosen
 the ignored titles, become the bot's pile, and `TableState.botPile` keeps its id, its name and the
 affiliations of its personnel, which reach the attempt. A bot game with no `botPile` plays the Chula
 pile. A `botDeck` trigger row (its definition in `src/lib/cards/en.ts`) is a card of the bot's deck that the
-bot uses and the player is never offered: Unexpected Difficulties lets the bot, once a game at Start,
-with 4 or more drawn and a search answer of `'cannot-fail'`, put the drawn dilemmas on the bottom of
-its pile and draw as many again (`botRedraws` in `useBotAttemptStart.ts`).
+bot uses and the player is never offered: Unexpected Difficulties lets the bot, at Start,
+with 4 or more drawn and a search answer of `'cannot-fail'` (the row's `botPolicy`), put the drawn
+dilemmas on the bottom of its pile and draw as many again (`botRedraws` in `useBotAttemptStart.ts`).
+Its row's `limit` is `ONCE_PER_GAME`, a `per: 'game'` use limit (#2113): the count runs over the whole
+effective log, with no turn filter, so an undo of the attempt gives the use back. The `botAttempt`
+entry records the use as its `trigger`, the row's title and its index among the card's `botDeck`
+rows (`AbilityKey` `botDeck`); an entry from before #2113 with `redrew` counts as one use of the row
+on `dilemmasDrawn`. The page reads the usable row from the log (`botRedrawUseOf` in `gameLog.ts`),
+and `gameReducer` refuses a second redraw. A save's `botUsedUnexpectedDifficulties` and its boolean
+pile flag from before #1906 are migrations on load.

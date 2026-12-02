@@ -82,7 +82,7 @@ function sourcesOf(row: TriggerRow, event: GameEvent, table: TableState): { inst
         return instance && titled(instance) ? [{ instance }] : [];
       });
     case 'botDeck':
-      // The bot decides its own rows where it acts (Unexpected Difficulties: `botRedraws`, #1906), so they are never
+      // The bot decides its own rows where it acts (a redraw: `botRedraws`, #1906), so they are never
       // the player's offers, and a game by hand has no bot deck.
       return [];
   }

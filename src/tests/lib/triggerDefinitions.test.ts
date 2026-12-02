@@ -16,7 +16,6 @@ import {
   TRIGGER_ROWS,
   triggerRowsFor,
   triggerRowsOf,
-  UNEXPECTED_DIFFICULTIES,
   type GameEvent,
   type GameEventKind,
   type TriggerContext,
@@ -172,12 +171,13 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     { may: true, useCost: { kind: 'discardSelf' } }
   ),
   trigger(
-    UNEXPECTED_DIFFICULTIES,
+    'Unexpected Difficulties',
     'When you have drawn dilemmas, you may destroy this event to return them to your dilemma pile and draw an equal number of dilemmas.',
     'botDeck',
     { kind: 'dilemmasDrawn', where: (event) => event.bot === true },
     [{ kind: 'botRedrawDilemmas' }],
-    { may: true, useCost: { kind: 'destroySelf' } }
+    // The once-a-game limit and the bot's policy, on the row since #2113.
+    { may: true, useCost: { kind: 'destroySelf' }, limit: { per: 'game', times: 1 }, botPolicy: { minDrawn: 4, mode: 'cannot-fail' } }
   ),
   delayed(STORIL),
   delayed(WORF),
@@ -342,7 +342,7 @@ describe('the order of the trigger chips (#1999)', () => {
     ['turnStarted', ['Quintessence', 'Six of Ten Invalidation Drone']],
     ['killed', ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer']],
     ['dilemmaRevealed', [SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
-    ['dilemmasDrawn', [UNEXPECTED_DIFFICULTIES]],
+    ['dilemmasDrawn', ['Unexpected Difficulties']],
     ['turnEnding', [STORIL, WORF, IKATIKA]],
     ['aboutTo', ADDED_SINCE],
   ])('%s', (kind, titles) => {

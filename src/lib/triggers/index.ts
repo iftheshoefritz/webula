@@ -7,7 +7,6 @@ import { abilitiesOpenedBy, abilityRowsOf, CARD_DEFINITIONS, indexOf, TIMING_EVE
 import { STEP_OF_EVENT, type GameEvent, type GameEventKind, type TriggerRow } from './model';
 
 export * from './model';
-export { UNEXPECTED_DIFFICULTIES } from './titles/bot';
 export { REPLACE_PICK_TITLE, SELECT_AGAIN_TITLE } from './titles/reveal';
 
 /** What kind of response a row is (#2006): the `response` and `mandatory` of its ability in its card's definition. */
@@ -112,6 +111,9 @@ export const TRIGGER_TITLES: readonly string[] = [...new Set(TRIGGER_ROWS.map((r
  * in the case of the card data.
  */
 export const BOT_TRIGGER_TITLES: readonly string[] = [...new Set(TRIGGER_ROWS.filter((r) => r.source === 'botDeck').map((r) => r.title))];
+
+/** The `botDeck` rows of a card, by its name or title, in row order: a log entry saves a use by its index among them (#2113). */
+export const botDeckRowsOf = (name: string): readonly TriggerRow[] => triggerRowsOf(name).filter((r) => r.source === 'botDeck');
 
 /** The `botDeck` rows among `titles` that wait for an event of `kind`, in row order. */
 export const botTriggerRowsFor = (titles: readonly string[], kind: GameEventKind): readonly TriggerRow[] => {

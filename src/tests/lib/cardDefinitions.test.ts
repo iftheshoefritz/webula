@@ -199,7 +199,9 @@ describe('the tags of the card definitions (#1997)', () => {
     if (turn) expect(a.opens).toEqual({ turn: turn[1] });
     if (kind !== 'when') expect([a.response, a.mandatory]).toEqual([undefined, undefined]);
 
-    expect(a.limit ?? null).toEqual(clauseUseLimit(clause));
+    // A `botDeck` row's once-a-game limit (#2113) stands for the event the bot destroys to use it: its clause states none.
+    const botDeckOnce = a.model?.concern === 'trigger' && a.model.row.source === 'botDeck' && a.limit?.per === 'game';
+    expect(a.limit ?? null).toEqual(botDeckOnce ? a.limit : clauseUseLimit(clause));
     const tsv = firstRowOf(title);
     expect(tsv).toBeDefined();
     // A headquarters' play rule that the card data leaves out is quoted from the printed card (#2106), and no other

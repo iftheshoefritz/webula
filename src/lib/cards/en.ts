@@ -6,7 +6,7 @@ import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
-import { UNEXPECTED_DIFFICULTIES } from '../triggers/titles/bot';
+import { ONCE_PER_GAME } from '../useLimit';
 import { triggered } from './actionAbilities';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
@@ -32,9 +32,11 @@ export const En: CardDefinition[] = [
       rowAt('aboard', 'itsShip', { range: ({ target }) => (hasAffiliation(target, 'federation') ? 2 : 0) })
     ),
   ]),
-  defineCard(UNEXPECTED_DIFFICULTIES, [
-    // "Plays in your core." The bot uses it once a game, from its deck with no card on the table, when it drew 4 or
-    // more and no stack can fail the attempt (`botRedraws`), and returns them to the bottom, face up.
+  defineCard('Unexpected Difficulties', [
+    // "Plays in your core." The bot uses it from its deck with no card on the table, when it drew 4 or more and no
+    // stack can fail the attempt (`botPolicy`, read by `botRedraws`), and returns them to the bottom, face up. It does
+    // so once a game (`ONCE_PER_GAME`, #2113): the use destroys the event, and the table keeps no copy of the bot's
+    // deck to count. The use is counted from the log, by the `trigger` of the `botAttempt` entry.
     triggered(
       { when: 'attempt.drawnDilemmas' },
       triggerRow(
@@ -42,7 +44,7 @@ export const En: CardDefinition[] = [
         'botDeck',
         { kind: 'dilemmasDrawn', where: (event) => event.bot === true },
         [{ kind: 'botRedrawDilemmas' }],
-        { may: true, useCost: { kind: 'destroySelf' } }
+        { may: true, useCost: { kind: 'destroySelf' }, limit: ONCE_PER_GAME, botPolicy: { minDrawn: 4, mode: 'cannot-fail' } }
       )
     ),
   ]),

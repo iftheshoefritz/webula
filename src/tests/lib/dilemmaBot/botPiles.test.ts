@@ -4,7 +4,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import {
   CHULA_BOT_PILE,
-  UNEXPECTED_DIFFICULTIES,
+  migratedBotPile,
   botPileChoices,
   botPileDeckOf,
   botPileHasTrigger,
@@ -118,13 +118,14 @@ describe('botPileDeckOf (#1520)', () => {
   });
 });
 
+const UNEXPECTED_DIFFICULTIES = 'Unexpected Difficulties';
+
 describe('Unexpected Difficulties in the bot\'s deck (#1563)', () => {
   const tos = beginnerDecks.find((d) => d.file.startsWith('TOS Beginner Deck'))!;
 
   it('is held by the TOS Beginner Deck, whose Deck: section lists it with a version suffix', () => {
     const text = beginnerText(tos);
     expect(deckSectionHolds(text, UNEXPECTED_DIFFICULTIES)).toBe(true);
-    expect(botPileDeckOf(text, deckFromTsv(text, data), data).unexpectedDifficulties).toBe(true);
     // The trigger titles of the registry's `botDeck` rows its Deck: section holds (#1906).
     expect(botPileDeckOf(text, deckFromTsv(text, data), data).triggers).toEqual([UNEXPECTED_DIFFICULTIES]);
   });
@@ -132,7 +133,6 @@ describe('Unexpected Difficulties in the bot\'s deck (#1563)', () => {
   it('is not held by a deck that lacks it, or lists it only outside its Deck: section', () => {
     const lacking = beginnerDecks.find((d) => !/Unexpected Difficulties/.test(beginnerText(d)))!;
     const text = beginnerText(lacking);
-    expect(botPileDeckOf(text, deckFromTsv(text, data), data).unexpectedDifficulties).toBe(false);
     expect(botPileDeckOf(text, deckFromTsv(text, data), data).triggers).toEqual([]);
     expect(deckSectionHolds('Dilemmas:\n1\tUnexpected Difficulties\n', UNEXPECTED_DIFFICULTIES)).toBe(false);
     expect(deckSectionHolds('Deck:\n1\tUnexpected Difficulties (Promo)\n', UNEXPECTED_DIFFICULTIES)).toBe(true);
@@ -140,10 +140,13 @@ describe('Unexpected Difficulties in the bot\'s deck (#1563)', () => {
 });
 
 describe('the trigger rows of a bot pile (#1906)', () => {
-  it('reads the trigger titles, and the boolean of a save from before', () => {
+  it('reads the trigger titles, and migrates the boolean of a save from before (#2113)', () => {
     expect(botPileHasTrigger({ triggers: [UNEXPECTED_DIFFICULTIES] }, 'dilemmasDrawn')).toBe(true);
-    expect(botPileHasTrigger({ unexpectedDifficulties: true }, 'dilemmasDrawn')).toBe(true);
-    expect(botPileTriggerTitles({ triggers: [UNEXPECTED_DIFFICULTIES], unexpectedDifficulties: true })).toEqual([UNEXPECTED_DIFFICULTIES]);
+    expect(migratedBotPile({ id: 'x', name: 'X', unexpectedDifficulties: true })).toEqual({ id: 'x', name: 'X', triggers: [UNEXPECTED_DIFFICULTIES] });
+    expect(migratedBotPile({ id: 'x', name: 'X', triggers: [UNEXPECTED_DIFFICULTIES], unexpectedDifficulties: true })).toEqual({ id: 'x', name: 'X', triggers: [UNEXPECTED_DIFFICULTIES] });
+    const plain = { id: 'x', name: 'X' };
+    expect(migratedBotPile(plain)).toBe(plain);
+    expect(botPileTriggerTitles({ triggers: [UNEXPECTED_DIFFICULTIES, UNEXPECTED_DIFFICULTIES] })).toEqual([UNEXPECTED_DIFFICULTIES]);
     expect(botPileHasTrigger({ triggers: [UNEXPECTED_DIFFICULTIES] }, 'missionCompleted')).toBe(false);
     expect(botPileHasTrigger({ triggers: ['Distant Exploration'] }, 'missionCompleted')).toBe(false);
     expect(botPileHasTrigger({}, 'dilemmasDrawn')).toBe(false);
@@ -152,7 +155,14 @@ describe('the trigger rows of a bot pile (#1906)', () => {
 
   it('is a botDeck row of the registry for dilemmasDrawn', () => {
     const [row] = triggerRowsOf(UNEXPECTED_DIFFICULTIES);
-    expect(row).toMatchObject({ source: 'botDeck', event: { kind: 'dilemmasDrawn' }, may: true, useCost: { kind: 'destroySelf' } });
+    expect(row).toMatchObject({
+      source: 'botDeck',
+      event: { kind: 'dilemmasDrawn' },
+      may: true,
+      useCost: { kind: 'destroySelf' },
+      limit: { per: 'game', times: 1 },
+      botPolicy: { minDrawn: 4, mode: 'cannot-fail' },
+    });
     expect(row.steps).toEqual([{ kind: 'botRedrawDilemmas' }]);
     expect(BOT_TRIGGER_TITLES).toEqual([UNEXPECTED_DIFFICULTIES]);
   });

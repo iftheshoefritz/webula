@@ -7,9 +7,7 @@ import { BeginnerDeck, beginnerDeckId, beginnerDeckTitle } from '../beginnerDeck
 import { ChampionshipDeck, championshipDeckId, championshipDeckTitle } from '../championshipDecks';
 import { DeckCardRow, botAffiliationsOf, botMissionsAndSongsOf, botPileOf } from './pile/pile';
 import { pileTitleOf } from './pile/registry';
-import { BOT_TRIGGER_TITLES, UNEXPECTED_DIFFICULTIES, botTriggerRowsFor, type GameEventKind } from '../triggers';
-
-export { UNEXPECTED_DIFFICULTIES };
+import { BOT_TRIGGER_TITLES, botTriggerRowsFor, triggerRowsFor, type GameEventKind } from '../triggers';
 
 /** The id of the Chula pile, the default bot pile. */
 export const CHULA_BOT_PILE_ID = 'chula';
@@ -30,25 +28,35 @@ export interface BotPileInfo extends BotPileChoice {
   affiliations?: string[];
   /**
    * The trigger cards of the deck's `Deck:` section the bot can use (#1906), the titles of the registry's `botDeck`
-   * rows: Unexpected Difficulties lets it redraw its dilemmas once a game. Absent: none.
+   * rows, such as a row that lets it redraw its dilemmas once a game. Absent: none. A save from before #1906 held a
+   * boolean `unexpectedDifficulties` instead, which the load turns into these titles (`migratedBotPile`).
    */
   triggers?: string[];
-  // A save from before #1906: the deck's `Deck:` section holds Unexpected Difficulties (#1563). It still reads, as
-  // `triggers` holding the title (`botPileTriggerTitles`); a new game writes `triggers` instead.
-  unexpectedDifficulties?: true;
   /** The planet and the space missions of the deck's `Missions:` section (#1846). Absent: none, as in a save from before #1846. */
   missions?: { planet: number; space: number };
   /** The different Song cards of its `Deck:` section (#1846). Absent: none. */
   songCards?: number;
 }
 
-/** The trigger titles a bot pile holds (#1906): its `triggers`, and Unexpected Difficulties for a save's old boolean. */
-export const botPileTriggerTitles = (pile: Pick<BotPileInfo, 'triggers' | 'unexpectedDifficulties'> | undefined): string[] =>
-  pile ? [...new Set([...(pile.triggers ?? []), ...(pile.unexpectedDifficulties ? [UNEXPECTED_DIFFICULTIES] : [])])] : [];
+/** The trigger titles a bot pile holds (#1906): its `triggers`, each once. */
+export const botPileTriggerTitles = (pile: Pick<BotPileInfo, 'triggers'> | undefined): string[] => (pile ? [...new Set(pile.triggers ?? [])] : []);
 
 /** Whether the bot pile holds a trigger row of the registry for an event of `kind` (#1906). */
-export const botPileHasTrigger = (pile: Pick<BotPileInfo, 'triggers' | 'unexpectedDifficulties'> | undefined, kind: GameEventKind): boolean =>
+export const botPileHasTrigger = (pile: Pick<BotPileInfo, 'triggers'> | undefined, kind: GameEventKind): boolean =>
   botTriggerRowsFor(botPileTriggerTitles(pile), kind).length > 0;
+
+/**
+ * A saved bot pile with the boolean `unexpectedDifficulties` of a save from before #1906 (#1563), which said the
+ * deck's `Deck:` section held the card of the `botDeck` row on `dilemmasDrawn`: the pile with `triggers` holding the
+ * titles of those rows instead, and no boolean (#2113). Any other pile as it is.
+ */
+export function migratedBotPile<P extends object>(pile: P): P {
+  if (!('unexpectedDifficulties' in pile)) return pile;
+  const { unexpectedDifficulties, ...rest } = pile as P & { unexpectedDifficulties?: unknown; triggers?: string[] };
+  if (unexpectedDifficulties !== true) return rest as P;
+  const titles = triggerRowsFor('dilemmasDrawn').filter((r) => r.source === 'botDeck').map((r) => r.title);
+  return { ...rest, triggers: [...new Set([...(rest.triggers ?? []), ...titles])] } as P;
+}
 
 /**
  * Whether a deck file's `Deck:` section, its draw deck, holds `title`, matched through `pileTitleOf` as
@@ -99,15 +107,14 @@ export function botPileChoices(
 /**
  * The bot's dilemma pile from a deck file: the dilemma rows of `deck`, the deck file parsed by
  * `deckFromTsv`, less every row whose title the registry marks `'ignore'` (#1320), and the
- * affiliations of its `Deck:` section, the trigger titles of the registry that section holds (#1906), and
- * whether it holds Unexpected Difficulties (#1563).
+ * affiliations of its `Deck:` section, and the trigger titles of the registry that section holds (#1906).
  * Titles match through `pileTitleOf`, as `botPileOf` keys them.
  */
 export function botPileDeckOf(
   deckText: string,
   deck: DeckList,
   rows: ReadonlyArray<DeckCardRow>,
-): { pile: DeckList; affiliations: string[]; triggers: string[]; unexpectedDifficulties: boolean; missions: { planet: number; space: number }; songCards: number } {
+): { pile: DeckList; affiliations: string[]; triggers: string[]; missions: { planet: number; space: number }; songCards: number } {
   const ignored = new Set(botPileOf(deckText).ignored);
   const pile: DeckList = {};
   for (const [key, entry] of Object.entries(deck)) {
@@ -119,7 +126,6 @@ export function botPileDeckOf(
     pile,
     affiliations: botAffiliationsOf(deckText, rows),
     triggers: BOT_TRIGGER_TITLES.filter((title) => deckSectionHolds(deckText, title)),
-    unexpectedDifficulties: deckSectionHolds(deckText, UNEXPECTED_DIFFICULTIES),
     ...botMissionsAndSongsOf(deckText, rows),
   };
 }
