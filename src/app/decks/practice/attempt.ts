@@ -20,7 +20,7 @@ import {
 } from './tableReducer';
 import { cardDisplayName } from '../../../lib/cardCount';
 import type { BotTableFacts } from '../../../lib/dilemmaBot/gains';
-import { botTableFactsOfView, commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
+import { commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
 import { Rand } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
 import { PileAction, PileDestination, PileResolveWhere, PileSteps, modifiersText, pileActionsText, pileResolveOf, pileRevealPicksOf, playModifiersOf, reconcile, stepsOf } from '../../../lib/dilemmaBot/pile/resolve';
@@ -35,7 +35,7 @@ import { addedRequirements, replacedRequirementsOf, requirementTextWith } from '
 import { ROADBLOCK_TITLE, roadblockReturnOf } from './selfReplicatingRoadblock';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
-import { PERSONNEL_QUANTITIES, attributeOf, skillsGainedOf, timedSkillsOf, type OwnGains } from '../../../lib/modifiers';
+import { PERSONNEL_QUANTITIES, attributeOf, skillsGainedOf, tableFactsOf, timedSkillsOf, type OwnGains } from '../../../lib/modifiers';
 import type { TableView, ViewMission, ViewTableCard } from '../../../lib/tableView';
 
 // The panel the Attempt button would sit in: a mission's away team, or a ship's crew.
@@ -602,7 +602,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
     discard: view.discard.map((c) => c.row),
     turn: view.turn,
     score: view.score,
-    facts: botTableFactsOfView(view),
+    facts: tableFactsOf(view),
     core: view.core.map((c) => c.row),
     commanded: commandedViewCards(view).map((c) => c.row),
     shipsAtMission: (mission?.ships ?? []).map((s) => ({ staffed: s.crew.some((c) => c.type === 'personnel') })),
@@ -618,10 +618,10 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   };
 }
 
-// What the dilemma bot's table conditions read of the table as a bot attempt starts (#1352): `botTableFactsOfView`.
-// A projection of the table view (#1879).
+// What the dilemma bot's table conditions read of the table as a bot attempt starts (#1352): `tableFactsOf`, the
+// keyword changes in force (#2111). A projection of the table view (#1879).
 export function botTableFactsOf(table: TableState): BotTableFacts {
-  return botTableFactsOfView(tableViewOf(table));
+  return tableFactsOf(tableViewOf(table));
 }
 
 // A destination of the attempt row's Move to… list (#1341): the `move` a tap dispatches for each

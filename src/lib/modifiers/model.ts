@@ -2,7 +2,7 @@
 // definitions of `src/lib/cards/` build their rows from it with no import of `index.ts`, which imports them.
 
 import type { CostFacts, CostPlay, ModelCost } from '../costModels/model';
-import type { SelfGain, SkillLoss } from '../dilemmaBot/gains';
+import type { KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
 import type { Condition, TableSource, TableView, TraitQuery, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
 import type { CrewedCard } from './words';
 
@@ -16,7 +16,7 @@ export type AmountQuantity = PersonnelQuantity | ShipQuantity;
  * Every quantity: the amounts, the span total of a move and the 2 between quadrants it adds, the cost of a play
  * and the counters of the turn (#1888).
  */
-export type Quantity = AmountQuantity | 'span' | 'quadrantWaiver' | 'cost' | 'counterLimit' | 'skills' | 'selfGain' | 'skillLoss' | PermissionQuantity;
+export type Quantity = AmountQuantity | 'span' | 'quadrantWaiver' | 'cost' | 'counterLimit' | 'skills' | 'selfGain' | 'skillLoss' | 'keywords' | PermissionQuantity;
 
 /**
  * The actions a permission allows or forbids (#1915): the play of the card ("To play this event, you must …"), the
@@ -83,7 +83,8 @@ export type SourcePlace =
  * source is aboard or placed on (`itsShip`), every ship on a ship row (`shipsOnRows`), any card, a card off the
  * table too (`any`), or a move: its two missions and its ship (`move`), the card being played (`play`, #1888), or
  * the counters the player may spend this turn (`turnLimit`, #1888); for an `attempt` row, every attempting
- * personnel (`attempting`) or the one card of `targetId` (`card`), which no evaluator reads (#1889).
+ * personnel (`attempting`) or the one card of `targetId` (`card`), which no evaluator reads (#1889); every personnel
+ * the player commands, in an away team or a crew, a stopped one too (`commanded`, #2111).
  */
 export type TargetRelation =
   | 'self'
@@ -96,7 +97,8 @@ export type TargetRelation =
   | 'play'
   | 'turnLimit'
   | 'attempting'
-  | 'card';
+  | 'card'
+  | 'commanded';
 
 /**
  * How long a row applies: while its source stands in its place, for the next play of the turn that passes its
@@ -236,6 +238,11 @@ export interface ModifierChanges extends Partial<Record<AmountQuantity, Delta>>,
   selfGain?: SelfGain;
   /** A personnel's loss of all of its skills (#1360, #2109), the dilemma bot's, read by `personnelLossOf`. */
   skillLoss?: SkillLoss;
+  /**
+   * The keywords the targets gain and lose (#1363, #2111), read by `keywordChangesOn` for the dilemma bot's table
+   * facts, and by `keywordChangesInForce` for the dilemma lab's decks. No other trait reader of the table reads it.
+   */
+  keywords?: KeywordChange;
 }
 
 export interface ModifierRow {

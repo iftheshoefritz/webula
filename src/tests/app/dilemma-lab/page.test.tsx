@@ -26,7 +26,7 @@ describe('the dilemma lab page (#1327)', () => {
   });
 });
 
-describe('the condition of Sphere 117 in the dilemma lab (#1363)', () => {
+describe('the keyword changes of the deck in the dilemma lab: Sphere 117 (#1363, #2111)', () => {
   const BORG = rows.find((row) => row.deckName === 'ECC 2026 | Borg Dissident')!;
   // The five missions of the Borg Dissident deck, Unicomplex its headquarters.
   const mission = (originalName: string, missiontype: string, quadrant = 'd') => ({
@@ -55,11 +55,14 @@ describe('the condition of Sphere 117 in the dilemma lab (#1363)', () => {
 
   it('holds for the Borg Dissident deck, with Sphere 117 in its draw deck and only [DQ] missions, and for no other deck', () => {
     const decks = decksOf(missions('d'));
-    expect(decks.filter((deck) => deck.sphere117).map((deck) => deck.label)).toEqual([label(BORG)]);
+    expect(decks.filter((deck) => deck.keywordChanges).map((deck) => deck.label)).toEqual([label(BORG)]);
+    expect(decks.find((deck) => deck.label === label(BORG))!.keywordChanges).toEqual([
+      { who: { keyword: 'drone' }, gain: ['dissident'], lose: ['drone'], eachMission: { quadrant: 'd' } },
+    ]);
   });
 
   it('reads the headquarters too, which the mission list leaves out', () => {
     const decks = decksOf(missions('a'));
-    expect(decks.find((deck) => deck.label === label(BORG))!.sphere117).toBeUndefined();
+    expect(decks.find((deck) => deck.label === label(BORG))!.keywordChanges).toBeUndefined();
   });
 });

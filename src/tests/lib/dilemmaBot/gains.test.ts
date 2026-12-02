@@ -8,7 +8,6 @@ import {
   SelfGain,
   SkillLoss,
   TableCondition,
-  asSphere117Dissident,
   attemptedMissionOf,
   personnelGainsOf,
   personnelLossOf,
@@ -242,7 +241,7 @@ describe('the projection of the gain rows (#2109)', () => {
 // The rows of the card definitions (#2109): data the bot reads, so each must be in the words it reads.
 describe('the gain rows of the card definitions (#2109)', () => {
   const rows = CARD_DEFINITIONS.flatMap((d) =>
-    d.abilities.flatMap((a) => (a.model?.concern === 'modifier' && (a.model.row.changes.selfGain || a.model.row.changes.skillLoss) ? [{ title: d.title, clause: a.clause, changes: a.model.row.changes }] : [])),
+    d.abilities.flatMap((a) => (a.model?.concern === 'modifier' && (a.model.row.changes.selfGain || a.model.row.changes.skillLoss || a.model.row.changes.keywords) ? [{ title: d.title, clause: a.clause, changes: a.model.row.changes }] : [])),
   );
   const tests = rows.flatMap(({ changes }) => [
     ...(changes.selfGain?.partner?.anyOf ?? []),
@@ -265,9 +264,13 @@ describe('the gain rows of the card definitions (#2109)', () => {
     expect(traits.filter((w) => !words.has(w))).toEqual([]);
   });
 
-  it('leaves every card title out of gains.ts', () => {
-    const source = readFileSync(join(process.cwd(), 'src/lib/dilemmaBot/gains.ts'), 'utf-8').toLowerCase();
+  it.each(['src/lib/dilemmaBot/gains.ts', 'src/app/decks/practice/attempt.ts', 'src/app/dilemma-lab/page.tsx'])('leaves every card title of these rows out of %s (#2111)', (file) => {
+    const source = readFileSync(join(process.cwd(), file), 'utf-8').toLowerCase();
     expect(rows.map((r) => r.title).filter((t) => source.includes(t.toLowerCase()))).toEqual([]);
+  });
+
+  it('holds the keyword change of Sphere 117 (#2111)', () => {
+    expect(rows.filter((r) => r.changes.keywords).map((r) => r.title)).toEqual(['Sphere 117 Renegade Borg Sphere']);
   });
 });
 
@@ -793,7 +796,8 @@ describe('the skill loss while you command a [bor] non-dissident personnel (#136
       expect(drone(tableOf())).not.toContain('drone');
       expect(drone(tableOf({ quadrant: 'a' }))).toEqual(['drone']);
       expect(drone(tableOf({ ship: 'Cyber Drone' }))).toEqual(['drone']);
-      expect(asSphere117Dissident(partnerTraitsOf(byName('Borg Queen Bringer of Order'))).keywords).not.toContain('dissident');
+      const queen = (t: TableState) => botTableFactsOf(t).commanded.find((c) => c.cardTitle === 'borg queen')!.keywords;
+      expect(queen(tableOf({ crew: ['Cyber Drone', 'Borg Queen Bringer of Order'] }))).not.toContain('dissident');
     });
 
     it('keeps Tuvok\'s skills and his [dq] gain when his only [Bor] non-Dissident is a Drone', () => {

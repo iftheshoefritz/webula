@@ -8,7 +8,7 @@
 // the card definitions of `src/lib/cards/` (#2000).
 
 import { indexOf } from '../cards';
-import { passesPartnerTest, tableConditionHolds, type BotTableFacts, type SelfGain } from '../dilemmaBot/gains';
+import { attemptedMissionOf, keywordChangeHolds, passesPartnerTest, tableConditionHolds, withKeywordChanges, type AttemptedMission, type BotTableFacts, type KeywordChange, type SelfGain } from '../dilemmaBot/gains';
 import { partnerTraitsOf } from '../dilemmaBot/simulator';
 import { botTableFactsOfView } from '../dilemmaBot/tableFacts';
 import type { TableView, ViewCard, ViewMission, ViewShip, ViewTableCard } from '../tableView';
@@ -19,7 +19,7 @@ import { isEquipment, isPersonnel, printedOf, rowTitleKey } from './words';
 
 export * from './model';
 
-const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterLimit' | 'skills' | 'selfGain' | 'skillLoss' | PermissionQuantity, [SourcePlace, TargetRelation][]> = {
+const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterLimit' | 'skills' | 'selfGain' | 'skillLoss' | 'keywords' | PermissionQuantity, [SourcePlace, TargetRelation][]> = {
   attributes: [
     ['self', 'self'],
     ['group', 'group'],
@@ -77,6 +77,9 @@ const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterL
   // `personnelLossOf`, and the gains the table shows by `attributeOf` and `skillsGainedOf` (`selfGainsOn`, #2110).
   selfGain: [['self', 'self']],
   skillLoss: [['self', 'self']],
+  // The keyword changes (#2111), read by `keywordChangesOn` and `keywordChangesInForce`: a ship of a ship row changes
+  // every personnel the player commands.
+  keywords: [['shipRow', 'commanded']],
 };
 
 const isPermission = (q: Quantity): q is PermissionQuantity => (PERMISSION_QUANTITIES as readonly Quantity[]).includes(q);
@@ -88,7 +91,7 @@ const familyOf = (q: Quantity): keyof typeof AMOUNT_PLACES =>
       ? 'range'
       : q === 'span' || q === 'quadrantWaiver'
         ? 'span'
-        : q === 'cost' || q === 'counterLimit' || q === 'skills' || q === 'selfGain' || q === 'skillLoss'
+        : q === 'cost' || q === 'counterLimit' || q === 'skills' || q === 'selfGain' || q === 'skillLoss' || q === 'keywords'
           ? q
           : 'attributes';
 
@@ -328,7 +331,7 @@ export interface OwnGains {
 /**
  * The gains to itself (#2110) of the unstopped personnel `place.card` that the table counts (`tableCountsGain`) and
  * that hold on `view`: each partner term over the printed traits of the other personnel of its group, a stopped one
- * too (#1667, `othersIn`), and each table term over the facts of the view (`botTableFactsOfView`).
+ * too (#1667, `othersIn`), and each table term over the facts of the view (`tableFactsOf`).
  */
 function selfGainsOn(view: TableView, place: { card: ViewTableCard; group: ViewTableCard[] }): SelfGain[] {
   let facts: BotTableFacts | undefined;
@@ -337,7 +340,7 @@ function selfGainsOn(view: TableView, place: { card: ViewTableCard; group: ViewT
     const g = r.changes.selfGain!;
     if (!tableCountsGain(g)) return [];
     if (g.partner && others.filter((t) => g.partner!.anyOf.some((test) => passesPartnerTest(test, t))).length < g.partner.count) return [];
-    if (g.table && !tableConditionHolds(g.table, (facts ??= botTableFactsOfView(view)))) return [];
+    if (g.table && !tableConditionHolds(g.table, (facts ??= tableFactsOf(view)))) return [];
     return [g];
   });
 }
@@ -380,6 +383,47 @@ export function skillsGainedOf(view: TableView, target: ModifierCard, own: OwnGa
   for (const event of view.core) add(event, 'core', 'any');
   if (own.gains !== false) for (const g of selfGainsOn(view, place)) gained.push(...(g.skills ?? []));
   return gained;
+}
+
+// The fields of each mission of the view's slots that a keyword change's condition reads; an empty slot holds none.
+const missionsOfView = (view: TableView): AttemptedMission[] =>
+  view.missions.flatMap((m) => (m.card?.row ? [attemptedMissionOf(m.card.row)] : []));
+
+/**
+ * The keyword changes in force on `target`, a personnel the player commands (#1363, #2111): the `keywords` rows of
+ * each unstopped ship of each ship row (#1942) whose condition holds over the missions of the view and whose `who`
+ * the target's printed traits pass, in slot and ship order. A card of no away team or crew gets none.
+ */
+export function keywordChangesOn(view: TableView, target: ModifierCard): KeywordChange[] {
+  const place = groupOf(view, target.id);
+  if (!place || !isPersonnel(place.card)) return [];
+  const missions = missionsOfView(view);
+  return view.missions.flatMap((slot) =>
+    slot.ships.flatMap((ship) =>
+      rowsAt(view, ship, 'shipRow', 'commanded', 'keywords').flatMap((r) => {
+        const k = r.changes.keywords!;
+        return keywordChangeHolds(k, missions) && cardHasTraits(k.who, place.card) ? [k] : [];
+      })
+    )
+  );
+}
+
+/** The facts of the view that the dilemma bot's table conditions read (`botTableFactsOfView`), the keyword changes in force (#2111). */
+export const tableFactsOf = (view: TableView): BotTableFacts => botTableFactsOfView(view, (c) => keywordChangesOn(view, c));
+
+/** The keywords of `target` on the table (#2111), lowercased: its printed ones after `keywordChangesOn`. */
+export const keywordsOf = (view: TableView, target: ViewTableCard): string[] =>
+  withKeywordChanges(target.keywords, keywordChangesOn(view, target));
+
+/**
+ * The keyword changes in force for a deck with no table (#2111), the dilemma lab's fact: the `keywords` rows of each
+ * title of `titles` (the deck's list, each less its version suffix) whose condition holds over `missions`, the
+ * deck's missions, the headquarters too.
+ */
+export function keywordChangesInForce(titles: readonly string[], missions: readonly AttemptedMission[]): KeywordChange[] {
+  return titles.flatMap((title) =>
+    modifierRowsOf(rowTitleKey({ name: title })).flatMap((r) => (r.changes.keywords && keywordChangeHolds(r.changes.keywords, missions) ? [r.changes.keywords] : []))
+  );
 }
 
 /** What a move adds between two different quadrants (#1635). */
