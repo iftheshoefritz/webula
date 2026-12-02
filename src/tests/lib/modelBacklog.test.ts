@@ -168,7 +168,8 @@ describe('the tags of a trigger or a "While" clause (#2003)', () => {
     expect(clausesOf(card, cardDefinitionOf('Security Drills')).map((c) => [c.concern, c.span])).toEqual([['whileAction', 'facingDilemma']]);
   });
 
-  it('counts the clauses a module models, Self-Replicating Roadblock and Tristan Adams, which were `BESPOKE`', () => {
+  // Self-Replicating Roadblock's clauses are a play row and a trigger row since #2114; Tristan Adams keeps a module.
+  it('counts the clauses Self-Replicating Roadblock and Tristan Adams model, which were `BESPOKE`', () => {
     const modelledOf = (title: string) => {
       const card = rows.find((r) => r.name === title)!;
       return clausesOf(card, cardDefinitionOf(title)).map((c) => [

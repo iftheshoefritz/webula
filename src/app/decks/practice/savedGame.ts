@@ -25,6 +25,7 @@ import {
 import { GameState, isLogEntry, LogEntry, RedoStep } from './gameLog';
 import { revealPicksOf } from './attempt';
 import { isPileAction, isPreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
+import { migratedBotPile } from '../../../lib/dilemmaBot/botPiles';
 import { drawSpend } from './drawSpend';
 import { rebuildSavedHistory, savedHistoryJson } from './gameHistory';
 
@@ -295,7 +296,7 @@ const isValidModifiers = (m: unknown): boolean =>
     (Array.isArray(m.requirements) &&
       m.requirements.every((b: unknown) => isObject(b) && Array.isArray(b.skills) && b.skills.every(isWhole) && isTriple(b.attrs))));
 
-const isValidBotPile = (botPile: unknown): boolean =>
+export const isValidBotPile = (botPile: unknown): boolean =>
   isObject(botPile) &&
   typeof botPile.id === 'string' &&
   typeof botPile.name === 'string' &&
@@ -426,8 +427,12 @@ function repairTable(table: TableState): TableState {
   if (table.opponent !== 'bot') delete table.opponent;
   // The bot's pile (#1520) loads only in a bot game and only when sound. Absent: the Chula pile.
   if (table.opponent !== 'bot' || !isValidBotPile(table.botPile)) delete table.botPile;
-  // The bot's use of Unexpected Difficulties (#1563) loads only in a bot game.
-  if (table.opponent !== 'bot' || table.botUsedUnexpectedDifficulties !== true) delete table.botUsedUnexpectedDifficulties;
+  // The boolean pile flag of a save from before #1906 loads as the titles of its rows (#2113).
+  else table.botPile = migratedBotPile(table.botPile!);
+  // A save from before #2113 kept the bot's once-a-game redraw (#1563) as `botUsedUnexpectedDifficulties`. The log
+  // holds the same use, as the `redrew` of its `botAttempt` entry, and an undo of that entry restored a table without
+  // the flag, so the count from the log (`botRedrawUseOf`) agrees with it: the flag is dropped.
+  delete (table as { botUsedUnexpectedDifficulties?: unknown }).botUsedUnexpectedDifficulties;
   // The pending opening hand (#1736) loads only as `'pending'`; absent means drawn.
   if (table.openingHand !== 'pending') delete table.openingHand;
   // The segment of the turn (#1605): a save from before it, or one with a value the table does not

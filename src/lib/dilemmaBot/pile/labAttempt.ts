@@ -1,4 +1,4 @@
-import { AttemptedMission } from '../gains';
+import { AttemptedMission, KeywordChange, PersonnelGain, SkillLoss, lossSuspendedBy } from '../gains';
 import { COPIES_OF_EACH, OPPONENT_DILEMMAS } from '../opponentPile';
 import { parseRequirementBranches } from '../requirements';
 import { PlayerChoice, Rand, partnerGroupOf } from '../simulator';
@@ -36,21 +36,34 @@ export interface LabAttemptOptions {
   /** The copies of the pile's leading placed dilemma on the mission (`LAB_PLACED`, #2102). */
   placedCopies: number;
   choice: PlayerChoice;
-  /** The condition of Sphere 117 holds for the deck: the skill loss of Mostly Assimilated does not apply (#1363). */
-  sphere117?: boolean;
+  /** The keyword changes in force for the deck (`LabDeck.keywordChanges`, #2111), which may suspend a skill loss (`lossSuspendedBy`). */
+  keywordChanges?: readonly KeywordChange[];
 }
+
+/** The gains and the skill loss the lab page projected for a personnel (#2111), each absent when it has none. */
+export interface LabGains {
+  gains?: PersonnelGain[];
+  loss?: SkillLoss;
+}
+
+/** A lab row as `botPersonnelOf` reads it (#2111): its projected gains and loss, none where absent, never its definition's. */
+export const labRowOf = <R extends LabGains>(row: R): R & { gains: PersonnelGain[]; loss: SkillLoss | null } => ({
+  ...row,
+  gains: row.gains ?? [],
+  loss: row.loss ?? null,
+});
 
 /** The lab's attempt of `crew` at `mission`, or null when the bot cannot read the mission's requirements. */
 export function labPileAttemptOf(
-  crew: ReadonlyArray<PilePersonnelRow>,
+  crew: ReadonlyArray<PilePersonnelRow & LabGains>,
   mission: LabMissionFacts,
-  { placedCopies, choice, sphere117 = false }: LabAttemptOptions,
+  { placedCopies, choice, keywordChanges = [] }: LabAttemptOptions,
 ): PileAttempt | null {
   const requirements = parseRequirementBranches(mission.requirements);
   if (!requirements) return null;
   const attempted: AttemptedMission = { missiontype: mission.missiontype, quadrant: mission.quadrant, points: mission.points };
   return {
-    ...partnerGroupOf(crew.map((row) => pilePersonnelOf(row, attempted, undefined, sphere117))),
+    ...partnerGroupOf(crew.map((row) => pilePersonnelOf(labRowOf(row), attempted, undefined, lossSuspendedBy(row.loss, keywordChanges)))),
     requirements,
     mission: {
       kind: mission.missiontype === 's' ? 'space' : 'planet',

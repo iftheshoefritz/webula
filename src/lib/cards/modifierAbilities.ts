@@ -3,7 +3,7 @@
 // registry.
 
 import { mustCommandClause, mustCommandPersonnel, rowAt, toPlay, type ModifierRowInput } from '../modifiers/builders';
-import type { SelfGain, SkillLoss } from '../dilemmaBot/gains';
+import type { KeywordChange, SelfGain, SkillLoss } from '../dilemmaBot/gains';
 import type { AbilityInput, Opener } from './model';
 
 /** A clause with no condition: "Each of your …", "This ship is Range +1 for each …". */
@@ -29,6 +29,13 @@ export const selfGain = (clause: string, gain: SelfGain): AbilityInput => modifi
 
 /** The personnel's loss of all of its skills (#1360, #2109), as plain data the dilemma bot reads (`personnelLossOf`). */
 export const skillLoss = (clause: string, loss: SkillLoss): AbilityInput => modifier(clause, WHILE, rowAt('self', 'self', { skillLoss: loss }));
+
+/**
+ * "While …, each {Drone} you own gains Dissident and loses Drone." (#2111): a ship's change of the keywords of every
+ * personnel the player commands, as plain data the dilemma bot's table facts and the dilemma lab read.
+ */
+export const keywordChange = (clause: string, change: KeywordChange): AbilityInput =>
+  modifier(clause, WHILE, rowAt('shipRow', 'commanded', { keywords: change }));
 
 /**
  * "While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills (and his next ability)."

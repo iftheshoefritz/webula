@@ -73,7 +73,8 @@ import {
   stagesOf,
   stepOf,
 } from '../../../lib/effectSteps';
-import { responseOfRow, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
+import { botDeckRowsOf, botTriggerRowsFor, responseOfRow, triggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
+import { botPileTriggerTitles } from '../../../lib/dilemmaBot/botPiles';
 import { endOfTurnTriggerSetUp, offerInWindow, pendingTriggersOf, preventableSubjectsOf, sameTriggerTarget, triggerWindowOf } from './triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, targetsChosenPersonnel } from './attemptAbilities';
 import { changesText, gainsSkill, killsAtEndOfTurn, windowOf } from '../../../lib/attemptAbilities';
@@ -131,8 +132,8 @@ export interface LogMove {
   // with none. Each step of the effect amends the play's own entry, so the play and its effect are one entry
   // and one undo. Absent when no card of the move has a record.
   effects?: (PlayEffectRecord | null)[];
-  // The card the moved card named (#1789), "Wavefront": Self-Replicating Roadblock's name, which amends
-  // the move that placed it on a mission card, so the placement and its name are one entry and one undo.
+  // The card the moved card named (#1789), "Wavefront", in a save from before the name became a `nameCard` step of
+  // the play's effect (#2114): it amended the move that placed the card on a mission card. Read, never written.
   named?: string;
   // The play rules the move broke (#1821), recorded while "Check uniqueness and limits" was on: "Unique:
   // Data is already in play". Absent when it broke none, and in an entry from before #1821.
@@ -306,7 +307,10 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // stack is face down. `returned` counts the drawn dilemmas the bot did not choose, which went to the
   // bottom of the dilemma pile face up, and never names them: the player does not see them (#1561). A
   // log saved before #1561 holds their names, and the text gives only how many. `redrew` counts the
-  // dilemmas the bot put back with Unexpected Difficulties before it drew again (#1563).
+  // dilemmas the bot put back with a `botDeck` row before it drew again (#1563), and `trigger` is that use
+  // (#2113): the row's card title and its index among the card's `botDeck` rows (`botDeckRowsOf`). An
+  // entry from before #2113 has `redrew` and no `trigger`: it counts as one use of the `botDeck` row on
+  // `dilemmasDrawn`.
   | {
       kind: 'botAttempt';
       mission: string;
@@ -323,6 +327,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       random?: true;
       returned?: number | string[];
       redrew?: number;
+      trigger?: BotDeckUse;
       // The rules the attempt broke as it began (#1917).
       warnings?: RuleWarning[];
     }
@@ -412,8 +417,8 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // charge came after it: the play at `target`, its card, and the steps of this entry. Its undo takes back
   // those steps only.
   | { kind: 'playEffect'; target: ChargeTarget; card: string; effect: PlayEffectRecord }
-  // A card named a card after its placement's entry (#1789): Self-Replicating Roadblock on the mission
-  // card `on`, named again from the panel, or named after another action.
+  // A card named a card after its placement's entry (#1789): a card placed on the card `on`, named again from the
+  // badge in a card list panel (`NamedCardContext`), or, in a save from before #2114, named after another action.
   | { kind: 'cardNamed'; card: string; named: string; on?: string }
   // Let's Try That Again, Shall We? (#1847): the event `card` went to the discard pile, and the revealed
   // `dilemma` selected again.
@@ -492,7 +497,7 @@ interface DilemmaResolvedFields extends DilemmaResolveParts {
   restUnder?: number;
   // The card that prevented and overcame it (#1761), "Sigma Iotia II".
   prevented?: string;
-  // The card whose name returned it to the dilemma pile (#1789), "Self-Replicating Roadblock".
+  // The card whose name returned it to the dilemma pile (#1789), the source of a `returnRevealedDilemma` row.
   returned?: string;
   // The personnel the player chose (#2077), by name, recorded by a press that stops before the action the choice
   // feeds (`RevealSnapshot.chosen`): "chose Data".
@@ -1259,6 +1264,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   if (action.type === 'reset' || action.type === 'resetWithPiles') {
     return { table: tableReducer(state.table, action), log: [], undo: [], redo: [] };
   }
+  if (action.type === 'botAttempt' && action.redrawn) return botRedrawState(state, action);
   const actions = action.type === 'batch' ? action.actions : [action];
   const table = actions.reduce(tableReducer, state.table);
   const entry = logEntryFor(state.table, action, table);
@@ -1869,7 +1875,7 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
   const overcome = typeof entry.overcome === 'string' ? `Overcome: ${entry.overcome}` : '';
   // Prevented and overcome (#1761): "prevented and overcome (Sigma Iotia II)".
   const prevented = typeof entry.prevented === 'string' ? `prevented and overcome (${entry.prevented})` : '';
-  // Named at the mission (#1789): "named by Self-Replicating Roadblock, no effect".
+  // Named at the mission (#1789): "named by <the card>, no effect".
   const returned = typeof entry.returned === 'string' ? `named by ${entry.returned}, no effect` : '';
   // The player's choice (#2077), before the effects: "chose Data". A dilemma that has applied nothing else reads it alone.
   const chose = isNames(entry.chosen) && entry.chosen.length ? [`chose ${cardsText(entry.chosen)}`] : [];
@@ -1995,7 +2001,7 @@ export function logEntryText(entry: LogEntry): string {
     case 'botAttempt': {
       const dilemmas = (n: number) => `${n} ${n === 1 ? 'dilemma' : 'dilemmas'}`;
       const text = `Attempted ${entry.mission}${entry.ship ? ` with ${entry.ship}` : ''}: ${attemptNumbersText(entry)}; the bot drew ${dilemmas(entry.redrew ?? entry.drew)}${
-        entry.redrew ? `, used Unexpected Difficulties to return them and draw ${entry.drew} more,` : ''
+        entry.redrew ? `, used ${redrawTitleOf(entry)} to return them and draw ${entry.drew} more,` : ''
       } and put ${entry.stacked} in the stack${entry.random ? ' at random' : ''}`;
       const returned = Array.isArray(entry.returned) ? entry.returned.length : (entry.returned ?? 0);
       return `${returned ? `${text}, and moved ${dilemmas(returned)} to the bottom of the dilemma pile` : text}${warningsText(entry.warnings)}`;
@@ -3213,9 +3219,10 @@ function runStage(
       continue;
     }
     if (step.kind === 'nameCard') {
-      // Data From the City of Rateg, Roger Korby (#2024): a card title, kept on the order's card. A dilemma may be any
-      // title, as Tristan Adams's named dilemma; a commanded personnel must be one of `nameCardTitles`.
-      if (subject.kind !== 'order' || typeof input.name !== 'string') return null;
+      // Data From the City of Rateg, Roger Korby (#2024): a card title, kept on the order's card, or on the played card
+      // of a "when you play" effect (#1789). A dilemma, or a dilemma or an event, may be any title, as Tristan Adams's
+      // named dilemma; a commanded personnel must be one of `nameCardTitles`.
+      if ((subject.kind !== 'order' && subject.kind !== 'play') || typeof input.name !== 'string') return null;
       const named = input.name.trim();
       if (!named) return null;
       if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
@@ -3725,7 +3732,7 @@ function effectStepEntryText(entry: Extract<LogEntry, { kind: 'effectStep' }>): 
 
 // "; drew 7 cards, then discarded Tricorder and Phaser" after a play whose effect has a record (#1800), each
 // card's own for a move of more than one card.
-// ", naming Wavefront" after the placement of a card that named a card (#1789).
+// ", naming Wavefront" after the placement of a card that named a card, in a save from before #2114 (#1789).
 const movedNamedText = (move: LogMove): string => (typeof move.named === 'string' && move.named ? `, naming ${move.named}` : '');
 
 const movedEffectsText = (move: LogMove): string =>
@@ -3769,13 +3776,15 @@ function playEffectRecordOf(log: LogEntry[], target: ChargeTarget): PlayEffectRe
   return { ...(condition ? { condition } : {}), steps: records.flatMap((r) => r.steps) };
 }
 
-// The played card on the table (#1800): in an away team, a crew or a ship row, by its name, the one at the
-// place the play logged first.
+// The played card on the table (#1800): in an away team, a crew or a ship row, or placed on a mission card (#1789), by
+// its name, the one at the place the play logged first.
 function playedCardOnTable(table: TableState, name: string, to: LogPlace): CardInstance | null {
   const found: { instance: CardInstance; here: boolean }[] = [];
   table.missions.forEach((slot, i) => {
     const mission = missionName(table, i);
     const named = (c: CardInstance) => !!c.card && cardDisplayName(c.card) === name;
+    const missionCard = slot.mission?.card ? cardDisplayName(slot.mission.card) : '';
+    (slot.mission?.placedOn ?? []).filter(named).forEach((instance) => found.push({ instance, here: to.kind === 'on' && to.card === missionCard }));
     slot.awayTeam.filter(named).forEach((instance) => found.push({ instance, here: to.kind === 'awayTeam' && to.mission === mission }));
     slot.ships.forEach((ship) => {
       if (named(ship)) found.push({ instance: ship, here: to.kind === 'shipRow' && to.mission === mission });
@@ -3788,7 +3797,7 @@ function playedCardOnTable(table: TableState, name: string, to: LogPlace): CardI
 
 // The pending "when you play" effect (#1800), derived from the effective log so an undo, a redo and a reload
 // agree: the latest play of the current turn's play and draw, when its card has a model, its record does not
-// hold every step yet, and the card still stands in an away team, a crew or a ship row. A later play, the end
+// hold every step yet, and the card still stands in an away team, a crew or a ship row, or on a mission card. A later play, the end
 // of the segment, the card leaving the table and a Cancel of the play (`effectiveLog`) end it. Null otherwise.
 export function pendingPlayEffectOf(state: { table: TableState; log: LogEntry[] }): PendingPlayEffect | null {
   const { table } = state;
@@ -3821,7 +3830,10 @@ export function pendingPlayEffectOf(state: { table: TableState; log: LogEntry[] 
         const instance = playedCardOnTable(table, name, move.to);
         if (!instance) return null;
         const missionIndex = table.missions.findIndex(
-          (slot) => slot.awayTeam.includes(instance) || slot.ships.some((ship) => ship === instance || (ship.crew ?? []).includes(instance))
+          (slot) =>
+            slot.awayTeam.includes(instance) ||
+            slot.ships.some((ship) => ship === instance || (ship.crew ?? []).includes(instance)) ||
+            (slot.mission?.placedOn ?? []).includes(instance)
         );
         const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}) });
         const condition = live && record.condition ? { ...live, status: record.condition } : live;
@@ -3918,9 +3930,9 @@ function effectSkipState(state: GameState): GameState {
   return withPlayEffectSteps(state, pending, steps, state.table);
 }
 
-// A card names a card (#1789). When the last entry is the move that placed the card on a card and named
-// nothing yet, the name amends that move, and the undo snapshot stays the table from before the move, so
-// one undo takes back the placement and the name. Otherwise it is a `cardNamed` entry of its own.
+// A card names a card again (#1789), from its badge in a card list panel: a `cardNamed` entry of its own, whose undo
+// takes back the name only. The first name is the `nameCard` step of the card's play (#2114), recorded in the play's
+// effect. Nothing writes `LogMove.named` any more; an old save's still reads.
 function setNamedState(state: GameState, action: { id: string; named?: string }): GameState {
   const table = tableReducer(state.table, { type: 'setNamed', id: action.id, ...(action.named ? { named: action.named } : {}) });
   if (table === state.table || !action.named) return table === state.table ? state : { ...state, table, redo: [] };
@@ -3928,21 +3940,6 @@ function setNamedState(state: GameState, action: { id: string; named?: string })
   if (!found) return state;
   const name = cardName(table, action.id);
   const on = typeof found.zone === 'object' && found.zone.zone === 'on' ? cardName(table, found.zone.targetId) : undefined;
-  const last = state.log[state.log.length - 1];
-  const move = last?.kind === 'move' ? last.moves[last.moves.length - 1] : undefined;
-  if (
-    last?.kind === 'move' &&
-    move &&
-    move.named === undefined &&
-    move.cards.length === 1 &&
-    move.cards[0] === name &&
-    move.to.kind === 'on' &&
-    move.to.card === on &&
-    !findInstanceAnywhere(state.table, action.id)?.instance.named
-  ) {
-    const amended: LogEntry = { ...last, moves: [...last.moves.slice(0, -1), { ...move, named: action.named }] };
-    return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
-  }
   const entry: LogEntry = {
     kind: 'cardNamed',
     card: name,
@@ -4030,6 +4027,8 @@ export function pendingOrderOf(state: { table: TableState; log: LogEntry[] }): P
  */
 export type AbilityKey =
   | { kind: 'order'; id: string; index: number }
+  // A `botDeck` row (#2113), which has no card instance: by its card title and its index among the card's `botDeck` rows.
+  | { kind: 'botDeck'; title: string; index: number }
   | { kind: 'trigger'; id: string; index: number }
   | { kind: 'tableUse'; id: string; title: string }
   | { kind: 'missionSpend'; mission: string }
@@ -4095,7 +4094,21 @@ function isUseOf(entry: LogEntry, key: AbilityKey): boolean {
       return entry.kind === 'attemptAbilityUsed' && entry.id === key.id && entry.ability === key.index;
     case 'prevent':
       return entry.kind === 'dilemmaResolved' && entry.prevented === key.prevented && typeof entry.went === 'string' && entry.went.includes(key.mission);
+    case 'botDeck': {
+      if (entry.kind !== 'botAttempt' || !entry.redrew) return false;
+      if (isBotDeckUse(entry.trigger)) return entry.trigger.title.toLowerCase() === key.title.toLowerCase() && entry.trigger.row === key.index;
+      // An entry from before #2113: a use of the row on `dilemmasDrawn`.
+      return botDeckRowsOf(key.title)[key.index]?.event.kind === 'dilemmasDrawn';
+    }
   }
+}
+
+/**
+ * The uses of the ability `key` in the whole game (#2113), from the effective log: an undo, which takes the entry out,
+ * gives the use back.
+ */
+export function abilityUsesThisGame(log: LogEntry[], key: AbilityKey): number {
+  return effectiveLog(log).reduce((n, e) => n + usesOf(e, key), 0);
 }
 
 /**
@@ -4120,13 +4133,56 @@ export function abilityUsesOnDilemma(log: LogEntry[], turn: number, key: Ability
 
 /**
  * Whether the ability `key`, with `limit`, may be used again (#1834): this turn, or, for a `per: 'dilemma'` limit, on
- * the faced dilemma `dilemmaId` (#2075), which no faced dilemma never limits. Always with no limit.
+ * the faced dilemma `dilemmaId` (#2075), which no faced dilemma never limits, or, for a `per: 'game'` limit, in the
+ * game (#2113). Always with no limit.
  */
 export const abilityUsable = (log: LogEntry[], turn: number, key: AbilityKey, limit: UseLimit | undefined, dilemmaId?: string): boolean =>
   !limit ||
   (limit.per === 'dilemma'
     ? dilemmaId === undefined || withinUseLimit(limit, abilityUsesOnDilemma(log, turn, key, dilemmaId))
-    : withinUseLimit(limit, abilityUsesThisTurn(log, turn, key)));
+    : limit.per === 'game'
+      ? withinUseLimit(limit, abilityUsesThisGame(log, key))
+      : withinUseLimit(limit, abilityUsesThisTurn(log, turn, key)));
+
+/** A use of a `botDeck` row (#2113): the row's card title and its index among the card's `botDeck` rows. */
+export interface BotDeckUse {
+  title: string;
+  row: number;
+}
+
+const isBotDeckUse = (u: unknown): u is BotDeckUse => {
+  const x = u as Partial<BotDeckUse> | null | undefined;
+  return !!x && typeof x === 'object' && typeof x.title === 'string' && isIndex(x.row);
+};
+
+/**
+ * The `botDeck` row on `dilemmasDrawn` the bot may use to redraw its dilemmas now (#1563, #2113), with its use, or
+ * null: the first row of its pile's trigger titles whose `limit` the uses in the log leave open. `botRedraws` takes
+ * its `botPolicy`, and `gameReducer` refuses a `botAttempt` with `redrawn` when there is none.
+ */
+export function botRedrawUseOf(state: { table: TableState; log: LogEntry[] }): { row: TriggerRow; use: BotDeckUse } | null {
+  for (const row of botTriggerRowsFor(botPileTriggerTitles(state.table.botPile), 'dilemmasDrawn')) {
+    const use = { title: row.title, row: botDeckRowsOf(row.title).indexOf(row) };
+    if (abilityUsable(state.log, state.table.turn, { kind: 'botDeck', title: use.title, index: use.row }, row.limit)) return { row, use };
+  }
+  return null;
+}
+
+// The title of the card a `botAttempt` entry's redraw used: its `trigger`, or, for an entry from before #2113, the
+// title of the `botDeck` row on `dilemmasDrawn`.
+const redrawTitleOf = (entry: { trigger?: unknown }): string =>
+  isBotDeckUse(entry.trigger) ? entry.trigger.title : (triggerRowsFor('dilemmasDrawn').find((r) => r.source === 'botDeck')?.title ?? 'a card');
+
+// A bot attempt with a redraw (#2113): refused when no `botDeck` row is left to use, else applied as any table action,
+// and its entry records the use.
+function botRedrawState(state: GameState, action: Extract<TableAction, { type: 'botAttempt' }>): GameState {
+  const found = botRedrawUseOf(state);
+  if (!found) return state;
+  const table = tableReducer(state.table, action);
+  const entry = logEntryFor(state.table, action, table);
+  if (table === state.table || !entry || entry.kind !== 'botAttempt') return state;
+  return { table, log: [...state.log, { ...entry, trigger: found.use }], undo: [...state.undo, state.table], redo: [] };
+}
 
 /**
  * The orders the table offers (#1866): in the orders segment, with no attempt in progress, nothing resolving and

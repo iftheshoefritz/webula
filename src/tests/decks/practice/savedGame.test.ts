@@ -188,16 +188,17 @@ describe('savedGame', () => {
     expect('botPile' in fromSavedGame(JSON.stringify(bad), deck)!.table).toBe(false);
   });
 
-  it('keeps the bot\'s Unexpected Difficulties and its use in a bot game, and drops them outside one (#1563)', () => {
+  it('loads the bot\'s old Unexpected Difficulties flags as migrations in a bot game, and drops them outside one (#1563, #2113)', () => {
     const botPile = { id: 'beginner:tos.txt', name: 'TOS', affiliations: ['federation'], unexpectedDifficulties: true as const };
     const used = { ...dealtTable(), opponent: 'bot' as const, botPile, botUsedUnexpectedDifficulties: true as const };
-    const restored = fromSavedGame(JSON.stringify(toSavedGame(used, deck, 'builder')), deck)!.table;
-    expect(restored.botPile).toEqual(botPile);
-    expect(restored.botUsedUnexpectedDifficulties).toBe(true);
-    const solo = fromSavedGame(JSON.stringify(toSavedGame({ ...used, opponent: undefined }, deck, 'builder')), deck)!.table;
+    const restored = fromSavedGame(JSON.stringify(toSavedGame(used as TableState, deck, 'builder')), deck)!.table;
+    // The pile's boolean from before #1906 becomes the titles of its rows; the use flag is the log's.
+    expect(restored.botPile).toEqual({ id: 'beginner:tos.txt', name: 'TOS', affiliations: ['federation'], triggers: ['Unexpected Difficulties'] });
+    expect('botUsedUnexpectedDifficulties' in restored).toBe(false);
+    const solo = fromSavedGame(JSON.stringify(toSavedGame({ ...used, opponent: undefined } as TableState, deck, 'builder')), deck)!.table;
     expect('botUsedUnexpectedDifficulties' in solo).toBe(false);
     expect('botPile' in solo).toBe(false);
-    const bad: any = toSavedGame(used, deck, 'builder');
+    const bad: any = toSavedGame(used as TableState, deck, 'builder');
     bad.table.botUsedUnexpectedDifficulties = 'yes';
     bad.table.botPile.unexpectedDifficulties = 1;
     const repaired = fromSavedGame(JSON.stringify(bad), deck)!.table;

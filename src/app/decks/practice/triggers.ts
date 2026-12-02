@@ -5,10 +5,10 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { discardableFromHand } from '../../../lib/effectSteps';
 import { missions, type TableView, type ViewCard } from '../../../lib/tableView';
-import { eventMissionIndex, eventSubjects, onRevealedCard, responseOfRow, triggerRowsAt, triggerRowsAtStep, triggerRowsOf } from '../../../lib/triggers';
+import { eventMissionIndex, eventSubjects, onRevealedCard, responseOfRow, returnsRevealedDilemma, triggerRowsAt, triggerRowsAtStep, triggerRowsOf } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import { preventionOf } from './dilemmaPrevention';
-import { aboutToEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
+import { aboutToEventOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
 import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
@@ -82,7 +82,7 @@ function sourcesOf(row: TriggerRow, event: GameEvent, table: TableState): { inst
         return instance && titled(instance) ? [{ instance }] : [];
       });
     case 'botDeck':
-      // The bot decides its own rows where it acts (Unexpected Difficulties: `botRedraws`, #1906), so they are never
+      // The bot decides its own rows where it acts (a redraw: `botRedraws`, #1906), so they are never
       // the player's offers, and a game by hand has no bot deck.
       return [];
   }
@@ -319,3 +319,30 @@ export const triggerWindowOf = (state: { table: TableState; log: LogEntry[] }): 
 /** Whether the offer at `target` is in the window now, the one offer a use or a skip may address. */
 export const offerInWindow = (state: { table: TableState; log: LogEntry[] }, target: TriggerTarget): TriggerOffer | undefined =>
   triggerWindowOf(state)?.offers.find((o) => sameTriggerTarget(o.target, target));
+
+/**
+ * The row that returns the revealed dilemma of a bot attempt to its owner's dilemma pile (#1789,
+ * `returnsRevealedDilemma`), and its source card, or null: the first mandatory row opened at `dilemma.revealed` whose
+ * source stands in its place and whose filter and condition hold for the face-up top card of the stack. Such a row is
+ * no offer chip (`onRevealedCard`): the bot's Resolve reads it (`botResolveOf`), with no effect from the dilemma. Null
+ * outside a bot game's `'face'`, or with no face-up top card.
+ */
+export function revealedDilemmaReturnOf(table: TableState): { row: TriggerRow; source: CardInstance } | null {
+  const { attempt } = table;
+  const top = table.dilemmaStack[0];
+  if (!attempt || attempt.botSpend === undefined || attempt.phase !== 'face' || !top || top.face !== 'up') return null;
+  const event = dilemmaRevealedEventOf(table, top, []);
+  let view: TableView | null = null;
+  const viewOf = () => (view ??= tableViewOf(table));
+  for (const row of triggerRowsAtStep('dilemma.revealed', 'dilemmaRevealed')) {
+    if (!returnsRevealedDilemma(row) || !responseOfRow(row).mandatory) continue;
+    for (const { instance, slot } of sourcesOf(row, event, table)) {
+      if (!instance) continue;
+      const context: TriggerContext = { view: viewOf(), source: viewCardOf(instance), ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}) };
+      if (!eventPasses(row, event, context, instance.id)) continue;
+      if (row.condition && !row.condition.holds(viewOf(), { missionIndex: attempt.missionIndex, id: instance.id })) continue;
+      return { row, source: instance };
+    }
+  }
+  return null;
+}

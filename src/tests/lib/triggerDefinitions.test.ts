@@ -16,7 +16,6 @@ import {
   TRIGGER_ROWS,
   triggerRowsFor,
   triggerRowsOf,
-  UNEXPECTED_DIFFICULTIES,
   type GameEvent,
   type GameEventKind,
   type TriggerContext,
@@ -172,12 +171,13 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     { may: true, useCost: { kind: 'discardSelf' } }
   ),
   trigger(
-    UNEXPECTED_DIFFICULTIES,
+    'Unexpected Difficulties',
     'When you have drawn dilemmas, you may destroy this event to return them to your dilemma pile and draw an equal number of dilemmas.',
     'botDeck',
     { kind: 'dilemmasDrawn', where: (event) => event.bot === true },
     [{ kind: 'botRedrawDilemmas' }],
-    { may: true, useCost: { kind: 'destroySelf' } }
+    // The once-a-game limit and the bot's policy, on the row since #2113.
+    { may: true, useCost: { kind: 'destroySelf' }, limit: { per: 'game', times: 1 }, botPolicy: { minDrawn: 4, mode: 'cannot-fail' } }
   ),
   delayed(STORIL),
   delayed(WORF),
@@ -280,10 +280,12 @@ const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c]))
 
 // The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082.
 const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer'];
+// The rows of cards whose `module` path became a row since the move: Self-Replicating Roadblock's return (#2114).
+const MODULE_ROWS_SINCE = ['Self-Replicating Roadblock'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => !ADDED_SINCE.includes(r.title)), {
+    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => !ADDED_SINCE.includes(r.title) && !MODULE_ROWS_SINCE.includes(r.title)), {
       args: ARGS,
       orderFree:
         'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',
@@ -341,8 +343,9 @@ describe('the order of the trigger chips (#1999)', () => {
     ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome']],
     ['turnStarted', ['Quintessence', 'Six of Ten Invalidation Drone']],
     ['killed', ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer']],
-    ['dilemmaRevealed', [SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
-    ['dilemmasDrawn', [UNEXPECTED_DIFFICULTIES]],
+    // The mandatory row first (`RESPONSE_STAGES`); it is no chip (`onRevealedCard`).
+    ['dilemmaRevealed', [...MODULE_ROWS_SINCE, SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
+    ['dilemmasDrawn', ['Unexpected Difficulties']],
     ['turnEnding', [STORIL, WORF, IKATIKA]],
     ['aboutTo', ADDED_SINCE],
   ])('%s', (kind, titles) => {

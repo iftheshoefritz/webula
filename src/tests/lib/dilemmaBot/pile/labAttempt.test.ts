@@ -1,5 +1,7 @@
 // Issue #1509: the dilemma lab's attempt of the pile bot, and its draw as titles.
 import { LAB_PLACED, LAB_TABLE, drawLabTitles, labPileAttemptOf } from '../../../../lib/dilemmaBot/pile/labAttempt';
+import { personnelLossOf } from '../../../../lib/dilemmaBot/gains';
+import { keywordChangesInForce } from '../../../../lib/modifiers';
 import { pilePersonnelOf } from '../../../../lib/dilemmaBot/pile/pile';
 import { REGISTRY } from '../../../../lib/dilemmaBot/pile/registry';
 import { OPPONENT_DILEMMAS } from '../../../../lib/dilemmaBot/opponentPile';
@@ -57,12 +59,23 @@ describe('labPileAttemptOf (#1509)', () => {
     expect(labPileAttemptOf([], { ...mission, requirements: 'Something the parser cannot read' }, { placedCopies: 0, choice: 'best' })).toBeNull();
   });
 
-  it('keeps a skill loss suspended when Sphere 117 holds', () => {
-    const tuvok = row(LOSS, 'Law, Security');
+  it('keeps a skill loss suspended when a keyword change in force gains the excluded trait: Sphere 117 (#2111)', () => {
+    // The page projects the loss onto the row; the lab reads no definition.
+    const tuvok = { ...row(LOSS, 'Law, Security'), loss: personnelLossOf({ name: LOSS })! };
+    const keywordChanges = keywordChangesInForce(['Sphere 117 Renegade Borg Sphere'], [{ quadrant: 'd' }]);
+    expect(keywordChanges).toHaveLength(1);
     const lost = labPileAttemptOf([tuvok], mission, { placedCopies: 0, choice: 'best' })!;
-    const kept = labPileAttemptOf([tuvok], mission, { placedCopies: 0, choice: 'best', sphere117: true })!;
+    const kept = labPileAttemptOf([tuvok], mission, { placedCopies: 0, choice: 'best', keywordChanges })!;
     expect(lost.personnel[0].skills.some(Boolean)).toBe(false);
     expect(kept.personnel[0].skills.some(Boolean)).toBe(true);
+    // With no loss on the row, the lab reads none, even of a title whose definition has one.
+    expect(labPileAttemptOf([row(LOSS, 'Law, Security')], mission, { placedCopies: 0, choice: 'best' })!.personnel[0].skills.some(Boolean)).toBe(true);
+  });
+
+  it('reads no keyword change whose condition fails, or of a deck with no such card', () => {
+    expect(keywordChangesInForce(['Sphere 117 Renegade Borg Sphere'], [{ quadrant: 'd' }, { quadrant: 'a' }])).toEqual([]);
+    expect(keywordChangesInForce(['Sphere 117 Renegade Borg Sphere'], [])).toEqual([]);
+    expect(keywordChangesInForce([LOSS], [{ quadrant: 'd' }])).toEqual([]);
   });
 });
 

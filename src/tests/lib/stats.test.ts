@@ -1,6 +1,6 @@
 import {
-  CYCLE_TIME_CAP_SECONDS, cycleTimeBucket, cycleTimeHistogram, ciJobStats, formatDuration, isoWeek, latestSnapshot, parseJsonLines, percentile, slowestIssues,
-  statusSeries, summarizeStats, weeklyCompletion, WEEKLY_MIN_RUNS, weeklySeries, workflowStats,
+  CYCLE_TIME_CAP_SECONDS, cycleTimeBucket, cycleTimeHistogram, ciJobStats, formatDuration, isoWeek, latestSnapshot, parseJsonLines, percentile, runTokens, slowestIssues,
+  statusSeries, summarizeStats, weeklyCompletion, WEEKLY_MIN_RUNS, weeklySeries, weeklyTokens, workflowStats, formatTokens,
 } from '../../lib/stats';
 import type { IssueSnapshot, ItemRecord, RunRecord } from '../../lib/stats';
 
@@ -245,5 +245,83 @@ describe('stats aggregation (#1417)', () => {
     expect(formatDuration(65)).toBe('1:05');
     expect(formatDuration(3725)).toBe('1:02:05');
     expect(formatDuration(90000 + 120)).toBe('1d 01:02');
+  });
+});
+
+describe('the token use of the Claude workflows by week (#2116)', () => {
+  const full = (scale: number) => ({
+    'claude-haiku-4-5-20251001': { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 10 },
+    'claude-opus-5-5': {
+      input_tokens: 40 * scale, cache_creation_input_tokens: 1000 * scale, cache_read_input_tokens: 10000 * scale, output_tokens: 500 * scale,
+    },
+  });
+  const tokenRun = (workflow: string, start: number, scale: number): RunRecord =>
+    run(workflow, start, 5, 'success', { claude: { num_turns: 10, models: full(scale) } });
+  const WEEK = 7 * 24 * 60;
+
+  it('sums the four counts over the models of a run', () => {
+    expect(runTokens(tokenRun('A', 0, 1))).toBe(110 + 40 + 1000 + 10000 + 500);
+  });
+
+  it('gives no tokens to a run with no claude field, no model, a null count or no cache keys', () => {
+    expect(runTokens(run('A', 0, 5))).toBeNull();
+    expect(runTokens(run('A', 0, 5, 'success', { claude: { num_turns: 1, models: {} } }))).toBeNull();
+    expect(runTokens(run('A', 0, 5, 'success', {
+      claude: {
+        models: {
+          'claude-opus-5-5': { input_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: null },
+        },
+      },
+    }))).toBeNull();
+    expect(runTokens(run('A', 0, 5, 'success', {
+      claude: { models: { 'claude-opus-5-5': { input_tokens: 42, output_tokens: 13293 } } },
+    }))).toBeNull();
+    // One model with a count missing leaves the whole run out.
+    expect(runTokens(run('A', 0, 5, 'success', {
+      claude: { models: { ...full(1), 'claude-haiku-4-5-20251001': { input_tokens: 1, output_tokens: 1 } } },
+    }))).toBeNull();
+  });
+
+  it('takes the median per run, the count and the total per week, with a gap for an empty week', () => {
+    const perRun = (scale: number) => runTokens(tokenRun('A', 0, scale))!;
+    const runs = [
+      // Week 1: WEEKLY_MIN_RUNS runs of A, scales 1 to WEEKLY_MIN_RUNS.
+      ...Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => tokenRun('A', i * 10, i + 1)),
+      // Week 3: two runs of A. Week 2 has none.
+      tokenRun('A', 2 * WEEK, 3), tokenRun('A', 2 * WEEK + 10, 5),
+      // Under WEEKLY_MIN_RUNS runs with tokens: no series.
+      ...Array.from({ length: WEEKLY_MIN_RUNS - 1 }, (_, i) => tokenRun('B', i * 10, 1)),
+      // Claude ran with no token counts: left out, and B still has too few.
+      run('B', 100, 5, 'success', { claude: { num_turns: 1, models: {} } }),
+      run('B', 110, 5, 'success', { claude: { models: { 'claude-opus-5-5': { input_tokens: null, output_tokens: null } } } }),
+      // No claude field: neither counted nor left out.
+      run('C', 0, 5),
+    ];
+    const result = weeklyTokens(runs);
+    expect(result.weeks).toEqual([isoWeek(at(0)), isoWeek(at(WEEK)), isoWeek(at(2 * WEEK))]);
+    expect(result.series.map((s) => s.workflow)).toEqual(['A']);
+    const [a] = result.series;
+    expect(a.medianTokens).toEqual([perRun(Math.ceil(WEEKLY_MIN_RUNS / 2)), null, perRun(3)]);
+    expect(a.counts).toEqual([WEEKLY_MIN_RUNS, 0, 2]);
+    const firstWeek = Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => perRun(i + 1)).reduce((x, y) => x + y, 0);
+    expect(a.totals).toEqual([firstWeek, 0, perRun(3) + perRun(5)]);
+    expect(result.leftOut).toBe(2);
+  });
+
+  it('has no week and no series with no run with tokens', () => {
+    expect(weeklyTokens([run('A', 0, 5)])).toEqual({ weeks: [], series: [], leftOut: 0 });
+  });
+
+  it('formats a token count', () => {
+    expect(formatTokens(null)).toBe('–');
+    expect(formatTokens(950)).toBe('950');
+    expect(formatTokens(950_400)).toBe('950k');
+    expect(formatTokens(999_700)).toBe('1.0M');
+    expect(formatTokens(1_612_345)).toBe('1.6M');
+  });
+
+  it('carries the series in the summary', () => {
+    const runs = Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => tokenRun('A', i * 10, 1));
+    expect(summarizeStats({ runs, issues: [], items: [] }).weeklyTokens).toEqual(weeklyTokens(runs));
   });
 });

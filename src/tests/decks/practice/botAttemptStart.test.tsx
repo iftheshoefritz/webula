@@ -61,7 +61,8 @@ import {
   initialTableState,
   tableReducer,
 } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, initialGameState, logEntryText } from '../../../app/decks/practice/gameLog';
+import { botRedrawUseOf, gameReducer, initialGameState, logEntryText, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { botDeckRowsOf } from '../../../lib/triggers';
 import { botRedraws } from '../../../app/decks/practice/useBotAttemptStart';
 import { PileSearchResult } from '../../../lib/dilemmaBot/pile/search';
 
@@ -197,9 +198,9 @@ describe('the botAttempt action (#1299)', () => {
   });
 });
 
-// --- Unexpected Difficulties (#1563) ----------------------------------------------------------
+// --- Unexpected Difficulties (#1563, #2113) --------------------------------------------------
 
-const udTable = (): TableState => ({ ...botTable(), botPile: { id: 'beginner:tos.txt', name: 'TOS', unexpectedDifficulties: true } });
+const udTable = (): TableState => ({ ...botTable(), botPile: { id: 'beginner:tos.txt', name: 'TOS', triggers: ['Unexpected Difficulties'] } });
 // The page's redraw: the first draw goes to the bottom of the pile, face up, and as many are drawn again.
 const redrawAction = (table: TableState, count = 6) => {
   const first = drawFromDilemmaPile(table.dilemmaPile, count);
@@ -213,11 +214,14 @@ const redrawAction = (table: TableState, count = 6) => {
     redrawn: first.drawn.map((c) => c.id),
   };
 };
+// The attempt ended and the next turn begun, so the bot may attempt again.
+const nextTurnOf = (game: GameState): GameState =>
+  gameReducer(gameReducer(game, { type: 'endAttempt' }), { type: 'nextTurn' });
+const sameTurnOf = (game: GameState): GameState => gameReducer(game, { type: 'endAttempt' });
 
 describe('the botAttempt action with Unexpected Difficulties (#1563)', () => {
-  it('deals the second draw, keeps the first at the bottom of the pile face up, and sets the flag', () => {
+  it('deals the second draw and keeps the first at the bottom of the pile face up', () => {
     const after = tableReducer(udTable(), redrawAction(udTable()));
-    expect(after.botUsedUnexpectedDifficulties).toBe(true);
     expect(after.dilemmaStack.map((c) => c.id)).toEqual(['d7', 'd9']);
     expect(after.attempt).toMatchObject({ phase: 'face', drawn: 6 });
     // The first draw at the bottom, face up, then the rest of the second draw.
@@ -225,41 +229,71 @@ describe('the botAttempt action with Unexpected Difficulties (#1563)', () => {
     expect(after.dilemmaPile.every((c) => c.face === 'up')).toBe(true);
   });
 
-  it('refuses a redraw when the bot used the card already, or its deck lacks it', () => {
-    const used = { ...udTable(), botUsedUnexpectedDifficulties: true as const };
-    expect(tableReducer(used, redrawAction(used))).toBe(used);
+  it('refuses a redraw when the deck lacks the card', () => {
     const chula = botTable();
     expect(tableReducer(chula, redrawAction(chula))).toBe(chula);
-    // An attempt with no redraw leaves the flag as it is.
-    expect(tableReducer(udTable(), botAction(udTable(), ['d4'])).botUsedUnexpectedDifficulties).toBeUndefined();
+    const game = initialGameState(chula);
+    expect(gameReducer(game, redrawAction(chula))).toBe(game);
+    expect(botRedrawUseOf(game)).toBeNull();
   });
 
-  it('logs the card and the count, names no dilemma, and one undo clears the flag', () => {
+  it('logs the card and the count, names no dilemma, and records the use of the row', () => {
     const before = initialGameState(udTable());
     const game = gameReducer(before, redrawAction(before.table));
     expect(game.log).toHaveLength(1);
+    expect(game.log[0]).toMatchObject({ kind: 'botAttempt', redrew: 6, trigger: { title: 'Unexpected Difficulties', row: 0 } });
     const text = logEntryText(game.log[0]);
     expect(text).toMatch(/the bot drew 6 dilemmas, used Unexpected Difficulties to return them and draw 6 more, and put 2 in the stack/);
     expect(text).not.toMatch(/Dilemma \d/);
+  });
+
+  it('redraws once a game: not again in the same turn or a later one, and again after an undo (#2113)', () => {
+    const before = initialGameState(udTable());
+    expect(botRedrawUseOf(before)?.use).toEqual({ title: 'Unexpected Difficulties', row: 0 });
+    const game = gameReducer(before, redrawAction(before.table));
+    expect(game.log).toHaveLength(1);
+    expect(botRedrawUseOf(game)).toBeNull();
+    for (const later of [sameTurnOf(game), nextTurnOf(game)]) {
+      expect(later.table.attempt).toBeUndefined();
+      expect(botRedrawUseOf(later)).toBeNull();
+      expect(gameReducer(later, redrawAction(later.table))).toBe(later);
+      // An attempt with no redraw still starts.
+      expect(gameReducer(later, botAction(later.table, ['d4'])).table.attempt).toBeDefined();
+    }
     const undone = gameReducer(game, { type: 'undo' });
     expect(undone.table).toBe(before.table);
-    expect(undone.table.botUsedUnexpectedDifficulties).toBeUndefined();
+    expect(botRedrawUseOf(undone)).not.toBeNull();
+    expect(gameReducer(undone, redrawAction(undone.table)).log).toHaveLength(1);
+  });
+
+  it('counts an old entry with `redrew` and no record as the use, and keeps its text', () => {
+    const before = initialGameState(udTable());
+    const game = gameReducer(before, redrawAction(before.table));
+    const { trigger: _dropped, ...old } = game.log[0] as Extract<LogEntry, { kind: 'botAttempt' }>;
+    const oldGame = { ...game, log: [old] };
+    expect(botRedrawUseOf(oldGame)).toBeNull();
+    const ended = sameTurnOf(oldGame);
+    expect(gameReducer(ended, redrawAction(ended.table))).toBe(ended);
+    expect(logEntryText(old)).toBe(logEntryText(game.log[0]));
   });
 });
 
 describe('botRedraws (#1563)', () => {
   const result = (mode: PileSearchResult['mode']) => ({ mode }) as PileSearchResult;
+  const [row] = botDeckRowsOf('Unexpected Difficulties');
 
-  it('redraws with 4 or more drawn, the card held and unused, when no stack can end the attempt', () => {
-    expect(botRedraws(udTable(), 4, result('cannot-fail'))).toBe(true);
-    expect(botRedraws(udTable(), 3, result('cannot-fail'))).toBe(false);
-    expect(botRedraws(udTable(), 9, result('probability'))).toBe(false);
-    expect(botRedraws(udTable(), 9, result('confident'))).toBe(false);
-    expect(botRedraws({ ...udTable(), botUsedUnexpectedDifficulties: true }, 9, result('cannot-fail'))).toBe(false);
-    expect(botRedraws(botTable(), 9, result('cannot-fail'))).toBe(false);
-    expect(botRedraws({ ...udTable(), botPile: { id: 'beginner:x.txt', name: 'X' } }, 9, result('cannot-fail'))).toBe(false);
-    // The trigger titles of a pile since #1906 read as the boolean of before.
-    expect(botRedraws({ ...udTable(), botPile: { id: 'beginner:x.txt', name: 'X', triggers: ['Unexpected Difficulties'] } }, 9, result('cannot-fail'))).toBe(true);
+  it('redraws with 4 or more drawn and a usable row, when no stack can end the attempt', () => {
+    expect(botRedraws(row, 4, result('cannot-fail'))).toBe(true);
+    expect(botRedraws(row, 3, result('cannot-fail'))).toBe(false);
+    expect(botRedraws(row, 9, result('probability'))).toBe(false);
+    expect(botRedraws(row, 9, result('confident'))).toBe(false);
+    expect(botRedraws(null, 9, result('cannot-fail'))).toBe(false);
+    expect(botRedraws({ ...row, botPolicy: undefined }, 9, result('cannot-fail'))).toBe(false);
+  });
+
+  it('reads the row from the pile and the log', () => {
+    expect(botRedrawUseOf(initialGameState(udTable()))?.row).toBe(row);
+    expect(botRedrawUseOf(initialGameState({ ...udTable(), botPile: { id: 'beginner:x.txt', name: 'X' } }))).toBeNull();
   });
 });
 
@@ -303,6 +337,9 @@ const mockAttemptDeck = (skills: string) => {
 };
 
 const saved = (fixture: string) => JSON.parse(localStorage.getItem(`practiceGame:fixture=${fixture}`)!).table;
+// Whether the saved log holds a redraw of the bot (#2113).
+const savedRedrew = (fixture: string): boolean =>
+  (JSON.parse(localStorage.getItem(`practiceGame:fixture=${fixture}`)!).log as LogEntry[]).some((e) => e.kind === 'botAttempt' && !!e.redrew);
 
 const openPopup = async (fixture: string, skills = 'Physics, 2 Science') => {
   mockAttemptDeck(skills);
@@ -538,7 +575,7 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
     await replyAs(mockRequests[1], 'cannot-fail');
     expect(mockRequests).toHaveLength(2);
     const table = saved('bot');
-    expect(table.botUsedUnexpectedDifficulties).toBe(true);
+    expect(savedRedrew('bot')).toBe(true);
     expect(table.attempt).toMatchObject({ phase: 'face', drawn: 9 });
     expect(table.dilemmaPile.length + table.dilemmaStack.length).toBe(pileBefore);
     expect(screen.getByTestId('undo-button')).toHaveAttribute('aria-label', expect.stringMatching(/used Unexpected Difficulties to return them and draw 9 more/));
@@ -556,13 +593,42 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
     expect(screen.getByTestId('undo-button')).not.toHaveAttribute('aria-label', expect.stringMatching(/Unexpected Difficulties/));
   });
 
+  it('does not redraw after a reload of a save from before #2113 that used the card (#2113)', async () => {
+    await openUdGame();
+    await openAttempt();
+    await start();
+    await replyAs(mockRequests[0], 'cannot-fail');
+    await replyAs(mockRequests[1], 'cannot-fail');
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('attempt-done'));
+    });
+    // The save as #1563 wrote it: the flag on the table, and an entry with `redrew` and no record of the use.
+    const save = JSON.parse(localStorage.getItem(key)!);
+    save.table.botUsedUnexpectedDifficulties = true;
+    for (const e of save.log) delete e.trigger;
+    localStorage.setItem(key, JSON.stringify(save));
+    localStorage.removeItem(`${key}:history`);
+    cleanup();
+    mockSearchParamsValue = new URLSearchParams('fixture=bot&menu=0');
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+    expect('botUsedUnexpectedDifficulties' in saved('bot')).toBe(false);
+    await openAttempt();
+    await start();
+    expect(mockRequests).toHaveLength(3);
+    await replyAs(mockRequests[2], 'cannot-fail');
+    expect(mockRequests).toHaveLength(3);
+    expect(saved('bot').attempt).toMatchObject({ phase: 'face' });
+  });
+
   it('does not redraw when a stack can end the attempt, or with 3 drawn', async () => {
     await openUdGame();
     await openAttempt();
     await start();
     await replyAs(mockRequests[0], 'probability');
     expect(mockRequests).toHaveLength(1);
-    expect(saved('bot').botUsedUnexpectedDifficulties).toBeUndefined();
+    expect(savedRedrew('bot')).toBe(false);
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-done'));
     });
@@ -572,7 +638,7 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
     await replyAs(mockRequests[1], 'cannot-fail');
     expect(mockRequests).toHaveLength(2);
     expect(saved('bot').attempt).toMatchObject({ phase: 'face', drawn: 3 });
-    expect(saved('bot').botUsedUnexpectedDifficulties).toBeUndefined();
+    expect(savedRedrew('bot')).toBe(false);
   });
 
   it('does not redraw on the random path', async () => {
@@ -581,7 +647,7 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
     await start();
     expect(mockRequests).toHaveLength(0);
     expect(saved('bot').attempt).toMatchObject({ phase: 'face', drawn: 9 });
-    expect(saved('bot').botUsedUnexpectedDifficulties).toBeUndefined();
+    expect(savedRedrew('bot')).toBe(false);
   });
 
   it('never redraws with the Chula pile', async () => {
@@ -589,6 +655,6 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
     await start();
     await replyAs(mockRequests[0], 'cannot-fail');
     expect(mockRequests).toHaveLength(1);
-    expect(saved('bot').botUsedUnexpectedDifficulties).toBeUndefined();
+    expect(savedRedrew('bot')).toBe(false);
   });
 });

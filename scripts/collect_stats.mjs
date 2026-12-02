@@ -28,7 +28,7 @@ import { DAY_MS, days, monthWindows, rateLimitWait } from './stats/backfill.mjs'
 import { countIssues } from './stats/issueStatus.mjs';
 import { closedWithin, itemRecord } from './stats/items.mjs';
 import { KINDS, groupByMonth, mergeLines, monthOf, parseLines } from './stats/records.mjs';
-import { claudeFromLog, targetFromLog } from './stats/resultRecord.mjs';
+import { claudeFromLog, needsCacheTokens, targetFromLog } from './stats/resultRecord.mjs';
 import { needsPrLookup, prForRun } from './stats/runPr.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -274,6 +274,7 @@ async function collectRuns(repo, since, until) {
     let filed = 0;
     let withClaude = 0;
     let numbered = 0;
+    let recached = 0;
     for (const run of runs) {
       if (run.conclusion === 'skipped') {
         skipped++;
@@ -286,14 +287,25 @@ async function collectRuns(repo, since, until) {
       const filedRecord = known.get(`${repo}\t${run.id}\t${run.run_attempt}`);
       if (filedRecord) {
         filed++;
+        let revisited = filedRecord;
         // A run filed before #2122 with no PR number gets it from its branch.
         if (needsPrLookup(filedRecord)) {
           const number = prForRun(await pullsOfBranch(repo, filedRecord.head_branch), filedRecord.created_at);
           if (number !== null) {
-            records.push({ ...filedRecord, number });
+            revisited = { ...revisited, number };
             numbered++;
           }
         }
+        // A run filed before #2116 with no cache tokens gets them from its log, while GitHub keeps it.
+        if (needsCacheTokens(filedRecord) && !logExpired(filedRecord)) {
+          const log = await runLog(repo, run.id, run.run_attempt);
+          const claude = log === null ? undefined : claudeFromLog(log);
+          if (claude) {
+            revisited = { ...revisited, claude };
+            recached++;
+          }
+        }
+        if (revisited !== filedRecord) records.push(revisited);
         continue;
       }
       const jobsBody = await restJson(`repos/${repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
@@ -334,7 +346,7 @@ async function collectRuns(repo, since, until) {
     }
     console.log(
       `  ${day}: ${runs.length} listed, ${skipped} skipped, ${incomplete} not complete, ` +
-        `${filed} already filed (${numbered} given a PR number), ` +
+        `${filed} already filed (${numbered} given a PR number, ${recached} given cache tokens), ` +
         `${runs.length - skipped - incomplete - filed} fetched (${withClaude} with a result record)`,
     );
     if (records.length > 0) await writeRecords('runs', records);

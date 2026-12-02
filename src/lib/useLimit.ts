@@ -9,11 +9,14 @@
 // text, so no clause reads as one: the trigger layer (`pendingTriggersOf`) adds it to every "When … facing a dilemma"
 // row. A "While" action keeps only its own text's limit.
 //
+// A limit may also count the uses of the whole game (`per: 'game'`, #2113): "once a game", the bot's use of a
+// `botDeck` row. Its count runs over the whole effective log, so an undo of the use gives it back.
+//
 // It imports no React and no reducer.
 
-/** At most `times` uses each turn, or on each dilemma faced. */
+/** At most `times` uses each turn, on each dilemma faced, or in the whole game. */
 export interface UseLimit {
-  per: 'turn' | 'dilemma';
+  per: 'turn' | 'dilemma' | 'game';
   times: number;
 }
 
@@ -29,13 +32,16 @@ export const limitPerDilemma = (times: number): UseLimit => ({ per: 'dilemma', t
 /** "Once per dilemma": the rule's limit of a "When … facing a dilemma" response (Glossary › actions, p. 15). */
 export const ONCE_PER_DILEMMA: UseLimit = limitPerDilemma(1);
 
+/** "Once a game" (#2113): at most one use in the whole game. */
+export const ONCE_PER_GAME: UseLimit = { per: 'game', times: 1 };
+
 /** Whether `limit` is a well-formed use limit, so a malformed save reads as no limit. */
 export const isUseLimit = (limit: unknown): limit is UseLimit => {
   const l = limit as UseLimit | null | undefined;
-  return !!l && (l.per === 'turn' || l.per === 'dilemma') && typeof l.times === 'number' && Number.isInteger(l.times) && l.times >= 1;
+  return !!l && (l.per === 'turn' || l.per === 'dilemma' || l.per === 'game') && typeof l.times === 'number' && Number.isInteger(l.times) && l.times >= 1;
 };
 
-/** Whether an ability used `uses` times this turn, or on this dilemma, may be used again: always with no limit. */
+/** Whether an ability used `uses` times this turn, on this dilemma or in the game, may be used again: always with no limit. */
 export const withinUseLimit = (limit: UseLimit | undefined, uses: number): boolean => !limit || uses < limit.times;
 
 const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };

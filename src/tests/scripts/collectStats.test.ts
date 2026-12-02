@@ -5,7 +5,7 @@ import { days, monthWindows, rateLimitWait } from '../../../scripts/stats/backfi
 import { countIssues, openIssueStatus } from '../../../scripts/stats/issueStatus.mjs';
 import { closedWithin, isMisfiledItem, itemKindOf, itemRecord } from '../../../scripts/stats/items.mjs';
 import { groupByMonth, mergeLines, monthOf, parseLines } from '../../../scripts/stats/records.mjs';
-import { claudeFromLog, findResultRecord, targetFromLog } from '../../../scripts/stats/resultRecord.mjs';
+import { claudeFromLog, claudeFromRecord, findResultRecord, needsCacheTokens, targetFromLog } from '../../../scripts/stats/resultRecord.mjs';
 import { needsPrLookup, prForRun } from '../../../scripts/stats/runPr.mjs';
 
 const fixtures = path.join(__dirname, 'fixtures');
@@ -20,8 +20,12 @@ describe('the result record parser', () => {
     duration_api_ms: 150020,
     total_cost_usd_estimate: 0.6852023999999999,
     models: {
-      'claude-haiku-4-5-20251001': { input_tokens: 2480, output_tokens: 15 },
-      'claude-opus-5-5': { input_tokens: 28, output_tokens: 7222 },
+      'claude-haiku-4-5-20251001': {
+        input_tokens: 2480, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: 15,
+      },
+      'claude-opus-5-5': {
+        input_tokens: 28, cache_creation_input_tokens: 41250, cache_read_input_tokens: 703097, output_tokens: 7222,
+      },
     },
   };
 
@@ -42,6 +46,39 @@ describe('the result record parser', () => {
 
   it('gives no claude field for a log with no result record', () => {
     expect(claudeFromLog(log('result-none.log'))).toBeUndefined();
+  });
+
+  it('gives null for all four token counts of a short result record (#2116)', () => {
+    // Claude Issue Outcome printed this record before it set show_full_output.
+    const claude = claudeFromRecord({
+      type: 'result',
+      subtype: 'success',
+      total_cost_usd: 0.2,
+      modelUsage: { 'claude-opus-5-5': { contextWindow: 200000, maxOutputTokens: 32000 } },
+    });
+    expect(claude?.models).toEqual({
+      'claude-opus-5-5': {
+        input_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: null,
+      },
+    });
+  });
+
+  it('reads a filed run again only when a model lacks the cache keys (#2116)', () => {
+    const old = { claude: { models: { 'claude-opus-5-5': { input_tokens: 42, output_tokens: 13293 } } } };
+    expect(needsCacheTokens(old)).toBe(true);
+    const short = {
+      claude: {
+        models: {
+          'claude-opus-5-5': {
+            input_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: null,
+          },
+        },
+      },
+    };
+    expect(needsCacheTokens(short)).toBe(false);
+    expect(needsCacheTokens({ claude: claudeFromLog(log('result-type-first.log')) })).toBe(false);
+    expect(needsCacheTokens({ claude: { models: {} } })).toBe(false);
+    expect(needsCacheTokens({})).toBe(false);
   });
 
   it('finds the target as the classifier does', () => {

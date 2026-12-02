@@ -33,7 +33,8 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `attemptStarted`: the mission slot, the ship at a space mission, the attempting personnel; `bot` in a bot game;
  * - `missionCompleted`: the slot, its quadrant, its type and its requirements, and the personnel involved;
  * - `dilemmasDrawn`: dilemmas drawn for an attempt: the bot's draw at Start, or the player's draw in the choice;
- * - `dilemmaRevealed`: the top card of the facing stack turned face up, its type and the kept picks;
+ * - `dilemmaRevealed`: the top card of the facing stack turned face up, its type, the kept picks, its card title
+ *   (`rowCardTitleOf`, lowercased) and the attempted mission's slot;
  * - `dilemmaResolved`: the bot's Resolve of a revealed dilemma;
  * - `facingDilemma`: a moment of the facing of a revealed dilemma, between two of its actions in a bot's stepped
  *   Resolve (#2075): the dilemma, the mission slot and the unstopped personnel facing it, the "When … facing a
@@ -61,7 +62,7 @@ type GameEventBody =
   | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
   | { kind: 'missionCompleted'; missionIndex: number; quadrant: string; type: string; requirements: string; involved: string[] }
   | { kind: 'dilemmasDrawn'; count: number; bot?: true }
-  | { kind: 'dilemmaRevealed'; dilemma: GameEventCard; dilemmaType: string; picks: string[][] }
+  | { kind: 'dilemmaRevealed'; dilemma: GameEventCard; dilemmaType: string; picks: string[][]; cardTitle?: string; missionIndex?: number }
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
   | { kind: 'stopped' | 'killed' | 'brigged'; cards: GameEventCard[]; byDilemma: boolean }
@@ -134,7 +135,8 @@ export const eventMissionIndex = (event: GameEvent): number | undefined =>
   event.kind === 'attemptStarted' ||
   event.kind === 'played' ||
   event.kind === 'facingDilemma' ||
-  event.kind === 'aboutTo'
+  event.kind === 'aboutTo' ||
+  event.kind === 'dilemmaRevealed'
     ? event.missionIndex
     : undefined;
 
@@ -187,8 +189,8 @@ export type TriggerUseCost =
   | { kind: 'killSelf' };
 
 /**
- * A step only the bot takes (#1906), from a `botDeck` row: Unexpected Difficulties's "return the drawn dilemmas to
- * the bottom of the pile, face up, and draw as many". `botRedraws` in `useBotAttemptStart.ts` decides it and the
+ * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face
+ * up, and draw as many". `botRedraws` in `useBotAttemptStart.ts` decides it by the row's `botPolicy` and the
  * `redrawn` of `botAttempt` applies it; no effect subject of the player ever runs it.
  */
 export interface BotRedrawDilemmasStep {
@@ -206,11 +208,28 @@ export interface RevealedCardStep {
   kind: 'selectAgain' | 'replacePick';
 }
 
-/** A step of a trigger row: an effect step, a step of the bot's own, or a step on the revealed dilemma's roll. */
-export type TriggerStep = EffectStep | BotRedrawDilemmasStep | RevealedCardStep;
+/**
+ * "Return it to its owner's dilemma pile" (#1789): the revealed dilemma has no effect and goes to the bottom of the
+ * dilemma pile, face up. The bot's Resolve of the revealed dilemma takes it (`revealedDilemmaReturnOf` in
+ * `src/app/decks/practice/triggers.ts`), and the bot's search plays the dilemma that way (`PileTable.returnedHere`),
+ * so it is never an offer chip. A game by hand applies nothing.
+ */
+export interface ReturnRevealedDilemmaStep {
+  kind: 'returnRevealedDilemma';
+}
 
-/** Whether a row is taken on the revealed dilemma's own buttons (#1905) rather than as an offer chip. */
-export const onRevealedCard = (row: TriggerRow): boolean => row.steps.some((s) => s.kind === 'selectAgain' || s.kind === 'replacePick');
+/** A step of a trigger row: an effect step, a step of the bot's own, or a step on the revealed dilemma. */
+export type TriggerStep = EffectStep | BotRedrawDilemmasStep | RevealedCardStep | ReturnRevealedDilemmaStep;
+
+/** Whether a row returns the revealed dilemma to its owner's dilemma pile (#1789). */
+export const returnsRevealedDilemma = (row: TriggerRow): boolean => row.steps.some((s) => s.kind === 'returnRevealedDilemma');
+
+/**
+ * Whether a row is taken on the revealed dilemma itself rather than as an offer chip: on its own buttons (#1905), or
+ * in its Resolve (`returnsRevealedDilemma`).
+ */
+export const onRevealedCard = (row: TriggerRow): boolean =>
+  row.steps.some((s) => s.kind === 'selectAgain' || s.kind === 'replacePick') || returnsRevealedDilemma(row);
 
 export interface TriggerRow {
   /** The title, less its version suffix, as the card data names it ("Distant Exploration"). */
@@ -243,11 +262,16 @@ export interface TriggerRow {
    * Absent, a `self` row prevents the action for its own card and any other row prevents it whole.
    */
   preventsOne?: true;
+  /**
+   * When the bot uses a `botDeck` row of a `botRedrawDilemmas` step (#2113): it drew at least `minDrawn` dilemmas
+   * and the search of its stack ended in `mode` ('cannot-fail': no stack can end the attempt). Absent: never.
+   */
+  botPolicy?: { minDrawn: number; mode: 'cannot-fail' };
   steps: TriggerStep[];
 }
 
 /** The fields of a row beside the four that `trigger` takes in turn. */
-export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne'>>;
+export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'botPolicy'>>;
 
 /** A row with no title, which `defineCard` stamps: it waits for `event` of `kind` while its card is in `source`. */
 export function triggerRow<K extends GameEventKind>(

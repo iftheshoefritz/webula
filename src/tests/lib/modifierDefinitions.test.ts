@@ -16,9 +16,9 @@ const ORDER_FREE =
   'the amounts are summed and then floored, a permission is read on the play of its own card (`forbiddenBy`), ' +
   '`modifierTitles` builds a map, and `spanOf` applies the set values of the core in core order, then the rows of each card in row order';
 
-// The rows of the table's evaluators: the bot's gains and losses of a personnel's own (#2109), which came later, are
-// not among the rows of the move.
-const TABLE_ROWS = MODIFIER_ROWS.filter((r) => !r.changes.selfGain && !r.changes.skillLoss);
+// The rows of the table's evaluators: the bot's gains and losses of a personnel's own (#2109) and the keyword changes
+// (#2111), which came later, are not among the rows of the move.
+const TABLE_ROWS = MODIFIER_ROWS.filter((r) => !r.changes.selfGain && !r.changes.skillLoss && !r.changes.keywords);
 
 if (process.env.MODIFIER_ROW_SHAPES === 'record') {
   const titles = [...new Set(TABLE_ROWS.map((r) => r.title.toLowerCase()))];
@@ -80,7 +80,7 @@ describe('the order of the modifier rows (#2000)', () => {
     expect(sorted(rowsByTitle(reversed))).toEqual(sorted(rowsByTitle(MODIFIER_ROWS)));
     const quantities: Quantity[] = [
       'integrity', 'cunning', 'strength', 'range', 'weapons', 'shields', 'span', 'quadrantWaiver', 'skills',
-      'play', 'playPlace', 'attempt', 'spendToDraw', 'selfGain', 'skillLoss',
+      'play', 'playPlace', 'attempt', 'spendToDraw', 'selfGain', 'skillLoss', 'keywords',
     ];
     expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
   });

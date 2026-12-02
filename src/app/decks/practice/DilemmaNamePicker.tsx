@@ -21,9 +21,10 @@ export function DilemmaNamePicker({
   onClose,
 }: {
   title: string;
-  // The heading, "Self-Replicating Roadblock: name a dilemma or an event" (#1789); Tristan Adams's by default.
+  // The heading, "<card title>: name a dilemma or an event" for a placed card named again from its badge (#1789);
+  // Tristan Adams's by default.
   heading?: string;
-  // The words of the close button, "Skip" for a name the card asks for once it is played (#1789).
+  // The words of the close button.
   closeLabel?: string;
   titles: string[];
   onChoose: (title: string) => void;

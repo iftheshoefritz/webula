@@ -188,10 +188,9 @@ import { DownloadChoicePanel } from './DownloadChoicePanel';
 import { CompletionEffectPanel } from './CompletionEffectPanel';
 import { completionBatch, completionEffectOf, flipActions } from './completionEffects';
 import { downloadCopyOf, exchangeCandidatesOf, exchangeMatches, personnelCandidateGroups } from './personnelChoice';
-import { nameableDilemmaTitles, preventionOf } from './dilemmaPrevention';
+import { nameableCardTitles, nameableDilemmaTitles, preventionOf } from './dilemmaPrevention';
 import { DilemmaNamePicker } from './DilemmaNamePicker';
 import { NamedCardProvider, type NamedCards } from './NamedCardContext';
-import { ROADBLOCK_TITLE, isRoadblock, nameableCardTitles, roadblockToNameOf } from './selfReplicatingRoadblock';
 import useLocalStorage from '../../../hooks/useLocalStorage';
 import { attemptWarningsOf } from './attemptRules';
 import { ruleWarningText } from './playRules';
@@ -248,15 +247,16 @@ import {
   availableOrdersOf,
   pendingOrderOf,
   pendingTriggerOf,
+  botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
 import { endOfTurnTriggerSetUp, pendingTriggersOf } from './triggers';
 import { TriggerOffers } from './TriggerOffers';
-import { playConditionLine } from '../../../lib/playModels';
+import { playConditionLine, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
 import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, shipAboardOf, unstopCandidates } from './orders';
-import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf } from '../../../lib/effectSteps';
+import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf, type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
   NO_CALLOUT_STYLE,
@@ -513,6 +513,7 @@ function GameMenu({
   pileCarousel,
   onTogglePileCarousel,
   botGame,
+  botPile,
   botPileName,
   touch,
 }: {
@@ -565,6 +566,8 @@ function GameMenu({
   onTogglePileCarousel: () => void;
   // A game against the dilemma bot (#1289), and the name of the bot's pile (#1520).
   botGame: boolean;
+  // The bot game's pile, absent for the Chula pile: Make available offline keeps it (#2119).
+  botPile?: BotPileInfo;
   botPileName: string;
   // The touch layout, whose corner buttons take the round look of the iPadOS close button (#1394).
   touch: boolean;
@@ -616,6 +619,7 @@ function GameMenu({
               <OfflineMenuView
                 deck={deck}
                 deckName={deckName}
+                botGame={botGame ? { opponent: 'bot', botPile } : undefined}
                 offline={offline}
                 itemClassName={SPLASH_ITEM_CLASS}
                 onBack={() => setView('settings')}
@@ -2463,6 +2467,13 @@ const CLOSED_FAN_ANCHOR = '[data-testid="flat-rows"]';
 // The content column's `p-4`.
 const CONTENT_PADDING = 16; // px
 
+// The `nameCard` step of a card's "when you play" effect (#1789), or undefined: a placed card with one shows its name
+// badge in a card list panel, where a tap names it again.
+const playNameStepOf = (c: CardInstance): NameCardStep | undefined => {
+  const model = c.card ? playModelOf(cardDisplayName(c.card)) : undefined;
+  return model?.steps.find((s): s is NameCardStep => s.kind === 'nameCard');
+};
+
 function PracticeDrawContent() {
   const searchParams = useSearchParams();
   const fixture = searchParams.get('fixture');
@@ -2667,10 +2678,15 @@ function PracticeDrawContent() {
   // Tristan Adams's "+2: name a dilemma" (#1761): the charge, the model and the cost the choice sets,
   // while the picker of a title is open.
   const [dilemmaNaming, setDilemmaNaming] = useState<{ target: ChargeTarget; source: string; cost: number } | null>(null);
-  // Self-Replicating Roadblock's name (#1789): the card a tap on its badge in a panel opens the picker for,
-  // and the log entry whose placement the player skipped naming, so the picker the placement opens stays shut.
-  const [roadblockNamingId, setRoadblockNamingId] = useState<string | null>(null);
-  const [roadblockSkipped, setRoadblockSkipped] = useState<object | null>(null);
+  // The card a tap on its name badge in a panel opens the picker for (#1789): a placed card whose play names a card.
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  // What a `nameCard` step names (#2024, #1789), "a dilemma", and the titles its picker offers.
+  const nameCardOptionsOf = (of: NameCardOf): { what: string; titles: string[] } =>
+    of.kind === 'dilemma'
+      ? { what: 'a dilemma', titles: nameableDilemmaTitles(table, data) }
+      : of.kind === 'dilemmaOrEvent'
+        ? { what: 'a dilemma or an event', titles: nameableCardTitles(table, data) }
+        : { what: of.text, titles: nameCardTitles(table, of) };
   // The picker of a mission spend's choice (#1754, #2098), open with the slot it spends at.
   const [spendPickerSlot, setSpendPickerSlot] = useState<number | null>(null);
   // `play` marks the panel a play opened on the cards it revealed (#1738).
@@ -3135,10 +3151,9 @@ function PracticeDrawContent() {
         return { step: 'removeDamage', ...(ship ? { ship } : {}), cards: removeDamageCandidates(table, sourceId), onRemove: (ids) => send({ ids }) };
       }
       case 'nameCard':
-        // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands.
-        return step.of.kind === 'dilemma'
-          ? { step: 'nameCard', what: 'a dilemma', titles: nameableDilemmaTitles(table, data), onName: (name) => send({ name }) }
-          : { step: 'nameCard', what: step.of.text, titles: nameCardTitles(table, step.of), onName: (name) => send({ name }) };
+        // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands; the
+        // play of an event on a mission card (#1789): a dilemma or an event.
+        return { step: 'nameCard', ...nameCardOptionsOf(step.of), onName: (name) => send({ name }) };
       case 'takeNamedDilemmas':
         // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath.
         return {
@@ -4249,14 +4264,16 @@ function PracticeDrawContent() {
 
   // An offline deck chosen from the not-available message or from Load deck while offline (#1053).
   // It deals the same way a Drive load does, so Reset deals it again, and the save keeps it as a
-  // Drive game with no file, which restores it with no Drive call.
+  // Drive game with no file, which restores it with no Drive call. A record made during a bot game
+  // deals a bot game with that game's pile, as `playDriveBot` does (#2119); its deck holds the pile.
   const playOfflineDeck = (record: OfflineDeck, confirmFirst: boolean) => {
     if (confirmFirst && !window.confirm('Load this deck? This will throw away the current game.')) return;
     setLoadedDeck(record.deck);
     setDriveFileId(undefined);
     setDilemmaDriveFileId(undefined);
     setDriveFileName(record.name);
-    dealDeck(record.deck);
+    if (record.opponent === 'bot') dealDeck(record.deck, false, null, 'bot', null, record.botPile);
+    else dealDeck(record.deck);
     setMissingCards(0);
     drive.closePicker();
   };
@@ -4352,14 +4369,14 @@ function PracticeDrawContent() {
   };
   // The cards that offer a use for a charge of this turn's play and draw (#1713), each for the latest
   // charge it can still serve, so its badge takes that one.
-  // Issue #1789: a Self-Replicating Roadblock just placed on a mission card asks for its name, and every
-  // Roadblock on a mission card shows its name, or "Name a card", in the panel, where a tap changes it.
-  const roadblockToName = roadblockToNameOf(table, game.log);
-  const lastEntry = game.log[game.log.length - 1];
-  const roadblockNaming = roadblockNamingId ?? (roadblockToName && lastEntry !== roadblockSkipped ? roadblockToName.id : null);
+  // Issue #1789: the play of a card placed on a mission card whose "when you play" effect names a card asks for the
+  // name through its `nameCard` step. Each such card on a mission card shows its name, or "Name a card", in the
+  // panel, where a tap names it again (`playNameStepOf`).
+  const renaming = renamingId ? findInstanceAnywhere(table, renamingId)?.instance : undefined;
+  const renamingStep = renaming ? playNameStepOf(renaming) : undefined;
   const namedCards: NamedCards = {
-    ids: new Set(missions.flatMap((m) => (m.mission?.placedOn ?? []).filter((c) => isRoadblock(c.card)).map((c) => c.id))),
-    onName: setRoadblockNamingId,
+    ids: new Set(missions.flatMap((m) => (m.mission?.placedOn ?? []).filter((c) => playNameStepOf(c)).map((c) => c.id))),
+    onName: setRenamingId,
     // Issue #2024: the name an order's `nameCard` step keeps on its card, shown on the card.
     shown: new Set(orderCardsOf(table).filter((o) => o.instance.named && o.model.steps.some((st) => st.kind === 'nameCard')).map((o) => o.instance.id)),
   };
@@ -5103,7 +5120,8 @@ function PracticeDrawContent() {
       dispatch(action);
       closeAfterStart();
     },
-    cardTextOn
+    cardTextOn,
+    botRedrawUseOf(game)?.row ?? null
   );
   // The undo button and Ctrl/Cmd+Z (#1194): the table goes back to the snapshot of the last log
   // entry, and the entry leaves the log. A panel, a hand or a selection may point at cards the
@@ -5313,6 +5331,7 @@ function PracticeDrawContent() {
           pileCarousel={pileCarouselOn}
           onTogglePileCarousel={() => setPileCarouselOn((on) => !on)}
           botGame={table.opponent === 'bot'}
+          botPile={table.botPile}
           botPileName={table.botPile?.name ?? CHULA_BOT_PILE_NAME}
           touch={!finePointer}
         />
@@ -5430,20 +5449,16 @@ function PracticeDrawContent() {
             onClose={() => setDilemmaNaming(null)}
           />
         )}
-        {roadblockNaming && !dilemmaNaming && (
+        {renaming && renamingStep && !dilemmaNaming && (
           <DilemmaNamePicker
-            title={ROADBLOCK_TITLE}
-            heading={`${ROADBLOCK_TITLE}: name a dilemma or an event`}
-            closeLabel={roadblockNamingId ? 'Cancel' : 'Skip'}
-            titles={nameableCardTitles(table.opponent === 'bot' ? nameableDilemmaTitles(table, data) : [], data)}
+            title={cardDisplayName(renaming.card)}
+            heading={`${cardTitleOf(cardDisplayName(renaming.card))}: name ${nameCardOptionsOf(renamingStep.of).what}`}
+            titles={nameCardOptionsOf(renamingStep.of).titles}
             onChoose={(named) => {
-              dispatch({ type: 'setNamed', id: roadblockNaming, named });
-              setRoadblockNamingId(null);
+              dispatch({ type: 'setNamed', id: renaming.id, named });
+              setRenamingId(null);
             }}
-            onClose={() => {
-              if (!roadblockNamingId) setRoadblockSkipped(lastEntry ?? null);
-              setRoadblockNamingId(null);
-            }}
+            onClose={() => setRenamingId(null)}
           />
         )}
         {personnelChoice && (

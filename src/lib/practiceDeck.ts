@@ -232,7 +232,7 @@ export const PRACTICE_BOT_ORDERS_TSV = `1\tKrim Thoughtful Tactician
 1\tJoachim Sensible Challenger`;
 
 // The card `?fixture=bot-roadblock` (#1789) adds to the end of the hand of the `?fixture=bot` table:
-// Self-Replicating Roadblock, an event that names a dilemma when it is placed on a mission card.
+// Self-Replicating Roadblock, an event that names a dilemma when it is played on a mission card.
 export const PRACTICE_BOT_ROADBLOCK_TSV = `1\tSelf-Replicating Roadblock`;
 
 // The cards `?fixture=bot-select-again` (#1847) adds to the `?fixture=bot` table: Let's Try That Again,

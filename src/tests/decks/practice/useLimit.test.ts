@@ -19,7 +19,7 @@ import { MISSION_MODELS } from '../../../lib/missionModels';
 import { COST_REGISTRY, costModelOf } from '../../../lib/costModels/registry';
 import { clausesOf } from '../../../lib/modelCoverage';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { clauseUseLimit, isUseLimit, limitPerDilemma, limitPerTurn, ONCE_EACH_TURN, ONCE_PER_DILEMMA, withinUseLimit } from '../../../lib/useLimit';
+import { clauseUseLimit, isUseLimit, limitPerDilemma, limitPerTurn, ONCE_EACH_TURN, ONCE_PER_DILEMMA, ONCE_PER_GAME, withinUseLimit } from '../../../lib/useLimit';
 
 // Issue #1834: one use limit for every ability the table offers, and one reader of the log that counts its uses this
 // turn. With invented cards, and the titles of the registries as their keys.
@@ -43,7 +43,14 @@ describe('the use limit (#1834)', () => {
     expect(withinUseLimit(limitPerTurn(2), 2)).toBe(false);
     expect(isUseLimit(ONCE_EACH_TURN)).toBe(true);
     expect(isUseLimit({ per: 'turn', times: 0 })).toBe(false);
-    expect(isUseLimit({ per: 'game', times: 1 })).toBe(false);
+    expect(isUseLimit({ per: 'week', times: 1 })).toBe(false);
+  });
+
+  it('accepts a limit per game (#2113)', () => {
+    expect(isUseLimit(ONCE_PER_GAME)).toBe(true);
+    expect(isUseLimit({ per: 'game', times: 0 })).toBe(false);
+    expect(withinUseLimit(ONCE_PER_GAME, 0)).toBe(true);
+    expect(withinUseLimit(ONCE_PER_GAME, 1)).toBe(false);
   });
 
   it('accepts a limit per dilemma (#2075), and reads a malformed one as no limit', () => {
@@ -192,7 +199,9 @@ describe('the use limits of the registries (#1834)', () => {
     for (const row of TRIGGER_ROWS) {
       const data = textOf(row.title);
       const clause = clausesOf({ name: row.title, type: data.type, gametext: data.text }).find((c) => c.text.endsWith(row.text));
-      expect([row.title, row.limit ?? null]).toEqual([row.title, clauseUseLimit(clause?.text ?? row.text)]);
+      // A `botDeck` row's once-a-game limit (#2113) stands for the event the bot destroys to use it: its clause states none.
+      const stated = row.source === 'botDeck' && row.limit?.per === 'game' ? row.limit : clauseUseLimit(clause?.text ?? row.text);
+      expect([row.title, row.limit ?? null]).toEqual([row.title, stated]);
     }
   });
 

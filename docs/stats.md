@@ -37,9 +37,14 @@ run over the same window changes no byte.
   `null` otherwise), conclusion, times and `jobs`. A run filed with no `number` gets it from its
   branch at the next run of the collector over its day (#2122). A
   `claude` field, `{subtype, is_error, num_turns, duration_ms, duration_api_ms,
-  total_cost_usd_estimate, models: {<model>: {input_tokens, output_tokens}}}`, is there only when
-  the log holds a result record, and that is what "Claude ran" means. The cost is the API-price
-  estimate: the workflows run on a subscription token. A run whose log expired has no `claude`.
+  total_cost_usd_estimate, models: {<model>: {input_tokens, cache_creation_input_tokens,
+  cache_read_input_tokens, output_tokens}}}`, is there only when the log holds a result record, and
+  that is what "Claude ran" means. The cost is the API-price estimate: the workflows run on a
+  subscription token. A run whose log expired has no `claude`. `input_tokens` is the uncached input
+  only; the cache reads are most of a run's tokens. A record filed before #2116 lacks the two cache
+  keys: the collector reads the log of such a run again while GitHub keeps it (`needsCacheTokens`),
+  so a record older than the 90 days keeps the old format. A short result record, which a workflow
+  without `show_full_output` prints, gives null for all four counts.
 - `stats/issues/<YYYY-MM>.jsonl`: one snapshot per UTC date, `{repository, date, counts, open_prs:
   {draft, ready}}`. An open issue counts once, under the status label added last
   (`STATUS_LABELS` and `agent-error:*` in `scripts/stats/issueStatus.mjs`), or as `open-with-pr` or
@@ -58,7 +63,8 @@ run over the same window changes no byte.
 percentile of the duration, the share of runs that did not succeed, and the turns and cost estimate
 where Claude ran; per CI job the median and 90th percentile; the median duration by ISO week; the
 issue counts per status of the latest snapshot and over time; a histogram of the cycle time of the
-completed issues; the median cycle time of the issues completed in each ISO week; and the 20
+completed issues; the median cycle time of the issues completed in each ISO week; the median
+tokens per run of each Claude workflow by ISO week; and the 20
 completed issues slowest from the first label to the close.
 
 The cycle time of an issue runs from `first_label_at` to `closed_at`, for a `kind: 'issue'` with
@@ -81,6 +87,13 @@ as not-success, but gives no duration to the medians, the 90th percentiles or th
 weekly chart leaves out a workflow with fewer than `WEEKLY_MIN_RUNS` (10) runs; the workflow table
 keeps it. Each chart's legend is a wrapping list of toggles under the canvas, one per series, that
 hide and show the series (#1989).
+
+The token chart (#2116) counts a run's input, cache creation, cache read and output tokens of all
+its models together (`runTokens`). A run has tokens only when it has at least one model and every
+model has all four counts as numbers; the caption counts the Claude runs left out. Each point is the
+median per run of the week of `created_at`, with the runs counted and the week's total in the
+tooltip. It has every week from the first to the last with tokens, a gap for a week with no run, and
+a series for each workflow with `WEEKLY_MIN_RUNS` runs with tokens, taken from the data.
 
 It reads `/api/stats`. The page and the route are public, with no sign-in (#1990): the records are
 on the public branch `stats/update`, every figure but the cost estimate comes from GitHub's public

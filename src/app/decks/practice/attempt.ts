@@ -20,7 +20,7 @@ import {
 } from './tableReducer';
 import { cardDisplayName } from '../../../lib/cardCount';
 import type { BotTableFacts } from '../../../lib/dilemmaBot/gains';
-import { botTableFactsOfView, commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
+import { commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
 import { Rand } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
 import { PileAction, PileDestination, PileResolveWhere, PileSteps, modifiersText, pileActionsText, pileResolveOf, pileRevealPicksOf, playModifiersOf, reconcile, stepsOf } from '../../../lib/dilemmaBot/pile/resolve';
@@ -32,10 +32,11 @@ import { shipAttributesOnTable } from './attributeModels';
 import { shipRangeOnTable } from './shipRange';
 import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
 import { addedRequirements, replacedRequirementsOf, requirementTextWith } from '../../../lib/requirementRules';
-import { ROADBLOCK_TITLE, roadblockReturnOf } from './selfReplicatingRoadblock';
+import { revealedDilemmaReturnOf } from './triggers';
+import { returnedNamesAt } from '../../../lib/triggers';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
-import { PERSONNEL_QUANTITIES, attributeOf, skillsGainedOf, timedSkillsOf, type OwnGains } from '../../../lib/modifiers';
+import { PERSONNEL_QUANTITIES, attributeOf, skillsGainedOf, tableFactsOf, timedSkillsOf, type OwnGains } from '../../../lib/modifiers';
 import type { TableView, ViewMission, ViewTableCard } from '../../../lib/tableView';
 
 // The panel the Attempt button would sit in: a mission's away team, or a ship's crew.
@@ -167,8 +168,8 @@ export type BotResolve =
       // The card that prevented and overcame the dilemma (#1761), "Sigma Iotia II" or "Tristan Adams":
       // no effect, and it goes beneath the mission.
       prevented?: string;
-      // The card whose name returns the dilemma to the dilemma pile (#1789), "Self-Replicating Roadblock":
-      // no effect, and it goes to the bottom of the dilemma pile.
+      // The card whose name returns the dilemma to the dilemma pile (#1789), the title of the source of a
+      // `returnRevealedDilemma` row: no effect, and it goes to the bottom of the dilemma pile.
       returned?: string;
     };
 
@@ -208,7 +209,7 @@ export function botResolveOf(
 }
 
 // The Resolve and the dilemma's whole list of actions (#2059), the applied ones of the snapshot's progress
-// first. A prevented dilemma is one overcome, and a Roadblock's return one return. No list while pending.
+// first. A prevented dilemma is one overcome, and a return to the dilemma pile one return. No list while pending.
 // The player's choice recorded on the snapshot (#2077, `RevealSnapshot.chosen`) takes the place of the selection.
 // `rand` rolls the selects past the kept roll, for `branchPicksOf` only.
 function botResolveWithActionsOf(
@@ -229,10 +230,12 @@ function botResolveWithActionsOf(
       actions: [{ kind: 'overcome', ids: [] }],
     };
   }
-  // A dilemma a Self-Replicating Roadblock on the attempted mission named (#1789): no effect, whatever its
-  // model, and it returns to the bottom of the dilemma pile, face up.
-  const returned = roadblockReturnOf(table);
-  if (returned) {
+  // A dilemma a mandatory `returnRevealedDilemma` row returns (#1789, `revealedDilemmaReturnOf`), "When the named
+  // dilemma is revealed here, return it to its owner's dilemma pile": no effect, whatever its model, and it returns
+  // to the bottom of the dilemma pile, face up. The source's title names it in the preview and the log.
+  const returning = revealedDilemmaReturnOf(table);
+  if (returning) {
+    const returned = returning.row.title;
     const move = resolveMoveOf(table, 'pileBottom');
     return {
       resolve: { resolvable: true, preview: `Named by ${returned}: no effect; returns to the dilemma pile`, changes: [], notes: [], returned, ...(move ? { move } : {}) },
@@ -563,10 +566,6 @@ function attemptingViewCards(mission: ViewMission | undefined, shipId?: string):
   return mission.type === 's' ? mission.ships.find((s) => s.id === shipId)?.crew ?? [] : [];
 }
 
-// The titles the Self-Replicating Roadblocks on the mission card named (#1789), each once.
-const namedAt = (mission: ViewMission | undefined): string[] =>
-  Array.from(new Set((mission?.placedOn ?? []).flatMap((c) => (c.title === ROADBLOCK_TITLE && c.named ? [c.named] : []))));
-
 // What `pileAttemptOf` reads of the table for an attempt at `missionIndex` with `shipId` (#1508): the
 // bot's stack as the attempt starts, and the label of each dilemma the player faces (#1519). With
 // `cardText`, the setting "Apply card text to attributes" (#1668) as the attempt froze it, the
@@ -591,7 +590,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
     mission: missionRowOnTable(view, missionIndex, attempting.map((c) => String(c.row.affiliation ?? ''))),
     ship: ship && shipRowOnTable(table, shipInstance, ship.row, cardText),
     placedOn: (mission?.placedOn ?? []).map((c) => c.row),
-    returnedHere: namedAt(mission),
+    returnedHere: returnedNamesAt(mission),
     underMission: (mission?.underMission ?? []).map((c) => c.row),
     missions: view.missions.map((m, i) => ({
       mission: m.card?.row,
@@ -602,7 +601,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
     discard: view.discard.map((c) => c.row),
     turn: view.turn,
     score: view.score,
-    facts: botTableFactsOfView(view),
+    facts: tableFactsOf(view),
     core: view.core.map((c) => c.row),
     commanded: commandedViewCards(view).map((c) => c.row),
     shipsAtMission: (mission?.ships ?? []).map((s) => ({ staffed: s.crew.some((c) => c.type === 'personnel') })),
@@ -618,10 +617,10 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   };
 }
 
-// What the dilemma bot's table conditions read of the table as a bot attempt starts (#1352): `botTableFactsOfView`.
-// A projection of the table view (#1879).
+// What the dilemma bot's table conditions read of the table as a bot attempt starts (#1352): `tableFactsOf`, the
+// keyword changes in force (#2111). A projection of the table view (#1879).
 export function botTableFactsOf(table: TableState): BotTableFacts {
-  return botTableFactsOfView(tableViewOf(table));
+  return tableFactsOf(tableViewOf(table));
 }
 
 // A destination of the attempt row's Move to… list (#1341): the `move` a tap dispatches for each
