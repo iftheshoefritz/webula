@@ -5,9 +5,10 @@
 // still holds it, and an event keeps the name alone where it does not.
 
 import { cardDisplayName } from '../../../lib/cardCount';
+import { rowCardTitleOf } from '../../../lib/cardTitle';
 import type { CostTurnPlay } from '../../../lib/costModels/model';
 import { missionAt } from '../../../lib/tableView';
-import { STEP_OF_EVENT, type GameEvent, type GameEventCard, type GameEventSegment, type PlayedPlace } from '../../../lib/triggers/model';
+import { STEP_OF_EVENT, type GameEvent, type GameEventCard, type GameEventOf, type GameEventSegment, type PlayedPlace } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import { costRecordStopped, entrySegment, type LogEntry, type LogMove, type LogPlace } from './gameLog';
 import { pendingDilemmaActionOf } from './attempt';
@@ -155,7 +156,19 @@ function revealedEvent(table: TableState, entry: Extract<LogEntry, { kind: 'flip
   if (!Array.isArray(entry.cards) || !entry.cards.some((c) => c?.face === 'up' && c.name === name)) return null;
   const snapshot = table.attempt.revealSnapshot;
   const picks = snapshot && snapshot.dilemmaId === top.id && Array.isArray(snapshot.picks) ? snapshot.picks.map(names) : [];
-  return { kind: 'dilemmaRevealed', dilemma: { id: top.id, name }, dilemmaType: String(top.card?.dilemmatype ?? '').toLowerCase(), picks };
+  return dilemmaRevealedEventOf(table, top, picks);
+}
+
+/** The `dilemmaRevealed` event of `top`, the revealed top card of the facing stack, with the kept `picks`, by name. */
+export function dilemmaRevealedEventOf(table: TableState, top: CardInstance, picks: string[][]): GameEventOf<'dilemmaRevealed'> {
+  return {
+    kind: 'dilemmaRevealed',
+    dilemma: { id: top.id, name: nameOf(top) },
+    dilemmaType: String(top.card?.dilemmatype ?? '').toLowerCase(),
+    picks,
+    ...(top.card ? { cardTitle: rowCardTitleOf(top.card) } : {}),
+    ...(table.attempt ? { missionIndex: table.attempt.missionIndex } : {}),
+  };
 }
 
 /**

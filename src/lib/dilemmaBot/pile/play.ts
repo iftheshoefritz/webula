@@ -633,10 +633,10 @@ export class PlayState {
       }
       this.current = model.title;
       this.faced.push(model.title);
-      // A title Self-Replicating Roadblock named at the mission returns to the dilemma pile when revealed,
-      // with no effect (#1789): its cost is spent.
+      // A title a card named at the mission returns to the dilemma pile when revealed, with no effect (#1789,
+      // `returnedHere`): its cost is spent.
       if (this.attempt.table.returnedHere?.includes(model.title)) {
-        this.trace?.(`${model.title}: named by Self-Replicating Roadblock`);
+        this.trace?.(`${model.title}: named at the mission, it returns to the dilemma pile`);
         this.returnsToPile();
         continue;
       }

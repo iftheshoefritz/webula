@@ -156,7 +156,7 @@ title. `cardDefinitionOf(name)` finds one by whole title, in any case. Each abil
   of that concern. An order the table does not model has no `model` (`unmodelledOrder`): it keeps
   its place, so the `index` of each order after it still matches the text (Optimism).
 - `module`: for an ability that no registry holds, the file of the table that models it, as a path
-  from `src/`, and no `model` (#2003): Self-Replicating Roadblock and Tristan Adams' prevention.
+  from `src/`, and no `model` (#2003): Tristan Adams' prevention.
 
 Each registry appends `indexOf(concern)` to its hand-written rows. The index lists them in
 definition order (set file, then card, then ability), and a comment beside each spread says whether
@@ -191,6 +191,12 @@ trigger row beside it in the card's definition. A "prevent" response passes `'pr
 `preventAboutTo` (`src/lib/triggers/titles/aboutTo.ts`, #2082) builds an "about to be stopped or killed by a
 dilemma" prevent with a `discardFromHand` use cost whose `test` filters the hand, and `preventsOne` makes it
 prevent the action for the one personnel the use names (`useTrigger`'s `subject`), not the whole action.
+A `returnRevealedDilemma` step (#2114) returns the revealed dilemma of a bot attempt to the bottom of the dilemma
+pile with no effect: its row is no offer chip (`onRevealedCard`), and the bot's Resolve reads it
+(`revealedDilemmaReturnOf` in `triggers.ts`) and the bot's search its names (`returnedNamesAt`).
+`namedHere` (`titles/reveal.ts`) is its condition, "the named dilemma is revealed here": the source, placed on the
+attempted mission's card, named the dilemma's card title. A play's `nameCard` step of the `dilemmaOrEvent` kind
+sets that name when the card is played on a mission card, and the card's badge in the panel renames it.
 
 The "when you play" rows, the events' resolve rows and the orders are all in the definitions too (#1998):
 `PLAY_MODELS`, `RESOLVE_MODELS` and `ORDER_MODELS` are their indexes. `whenPlayed(clause, row)`,

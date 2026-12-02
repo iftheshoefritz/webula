@@ -136,7 +136,7 @@ describe('the game events of a log entry (#1903)', () => {
       },
     });
     expect(untimed(entry({ kind: 'flip', cards: [{ name: 'Pit', face: 'up' }] }), t)).toEqual([
-      { kind: 'dilemmaRevealed', dilemma: { id: 'dil', name: 'Pit' }, dilemmaType: 'p', picks: [['alice']] },
+      { kind: 'dilemmaRevealed', dilemma: { id: 'dil', name: 'Pit' }, dilemmaType: 'p', picks: [['alice']], cardTitle: 'pit', missionIndex: 1 },
     ]);
     expect(untimed(entry({ kind: 'flip', cards: [{ name: 'Pit', face: 'up' }] }), { ...t, attempt: { ...t.attempt!, phase: 'choose' } })).toEqual([]);
     expect(untimed(entry({ kind: 'flip', cards: [{ name: 'Other', face: 'up' }] }), t)).toEqual([]);
