@@ -15,6 +15,7 @@ import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { twoPaKlingons } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
+import { printedHeadquartersRule } from './placeAbilities';
 
 export const TV: CardDefinition[] = [
   defineCard('Jadzia Dax Communications Staffer', [
@@ -142,6 +143,7 @@ export const TV: CardDefinition[] = [
     },
   ]),
   defineCard('Earth Lush and Beautiful Home', [
+    printedHeadquartersRule('You may play [TOS] cards, [NA] cards, and equipment at this mission.'),
     // Offered after a play of a [TOS] card into Earth's away team or onto Earth's mission card, never into a crew at
     // Earth.
     missionAbility(

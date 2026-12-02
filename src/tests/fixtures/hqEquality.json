@@ -1,0 +1,696 @@
+{
+ "reportsTo": {
+  "athos iv": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "athos iv maquis base": "549 c075140235eac17333c8d3df2b677fe6f42f1e64",
+  "athos iv maquis base (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "athos iv maquis base (promo)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "bajor": "2 58e37bd613cefa76d450f7f933aad743ff68e2c7",
+  "bajor blessed of the prophets": "262 aa7de4f1ac46113bde6cc1db75c05a4b158fc139",
+  "bajor blessed of the prophets (mah)": "2 58e37bd613cefa76d450f7f933aad743ff68e2c7",
+  "bajor gift of the prophets": "673 c6cc53fd712d6dd20ab88cb6b1fbacc58e86f603",
+  "bajor gift of the prophets (mah)": "2 58e37bd613cefa76d450f7f933aad743ff68e2c7",
+  "bajor gift of the prophets (promo)": "2 58e37bd613cefa76d450f7f933aad743ff68e2c7",
+  "bajor terok nor": "195 63efef049c32b41ba362ae5d31bbf59bdb3aec4d",
+  "bajor terok nor (mah)": "2 58e37bd613cefa76d450f7f933aad743ff68e2c7",
+  "cardassia prime": "3 3d3ba4496bb1b8a3eb46441684e2d190ed8cda80",
+  "cardassia prime bastion of resistance": "111 959f7537dcae125a39f6d845f0ca89e65df21a78",
+  "cardassia prime hardscrabble world": "648 67a5fc7d90607732153e551d72d81e6f72b4df2b",
+  "cardassia prime hardscrabble world (mah)": "3 3d3ba4496bb1b8a3eb46441684e2d190ed8cda80",
+  "cardassia prime hardscrabble world (promo)": "3 3d3ba4496bb1b8a3eb46441684e2d190ed8cda80",
+  "cardassia prime hardscrabble world *vp": "3 3d3ba4496bb1b8a3eb46441684e2d190ed8cda80",
+  "cardassia prime subjugated planet": "233 6688f4d4ddeaed0acaedc0fced26fea854d73d2a",
+  "cardassia prime subjugated planet (mah)": "3 3d3ba4496bb1b8a3eb46441684e2d190ed8cda80",
+  "caretaker's array equinox": "476 899c3906a2af38d46281e05293482dd73929c2b2",
+  "caretaker's array voyager": "602 2de208195c9a77393251fd6f0bfc1a7102850d10",
+  "ceti alpha v khan": "110 2a04705d826d81cf0f2ba660458085e70bbd8a7a",
+  "earth": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth cradle of the federation": "765 b6ac44a9bc191f6391e9f1c1e75500a90f1ed913",
+  "earth cradle of the federation (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth cradle of the federation (promo)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth cradle of the federation (sr)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth cradle of the federation *vp": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth home of starfleet command": "699 b359f78f2c5b0594ffce4d61485d89ce8274329a",
+  "earth home of starfleet command (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth home of starfleet command (promo)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth humanity's home": "614 e5703fc376fcd375161720a8a0712fbcbab3e7c5",
+  "earth humanity's home (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth humanity's home (promo)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth humanity's home *vp": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth lush and beautiful home": "611 d8cd0b963e2a148e6c4948f66e7f64e52b52a44e",
+  "earth lush and beautiful home (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth lush and beautiful home (promo)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "earth lush and beautiful home *vp": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "ferenginar": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "ferenginar financial hub": "614 68498a301a849fc33264ac861bef987962d94816",
+  "ferenginar financial hub (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "ferenginar financial hub (promo)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "founders' homeworld": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "founders' homeworld contingent refuge": "230 4711eb4f2cc8e4b8529c0ce73a15026bbe74fda1",
+  "founders' homeworld contingent refuge (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "founders' homeworld home of the great link": "641 e9f805f5f957f57a28f4310eca74e1cd2a03888b",
+  "founders' homeworld home of the great link (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "founders' homeworld home of the great link (promo)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "grid 296": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "grid 296 holographic training facility": "190 38b01eedc9393118ce0217fcb55377938f24a06d",
+  "grid 296 holographic training facility (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "luna": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "luna orpheus mining facility": "190 da0a5a24eeb598a055bbefd9511fca56a36736e5",
+  "luna orpheus mining facility (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "mouth of the wormhole": "5 a8075475beb8748646317e40eb4ca6951ac5231e",
+  "mouth of the wormhole deep space 9": "700 8ba30d6904be33cb4a009c74fe5d34e576570637",
+  "mouth of the wormhole deep space 9 (mah)": "5 a8075475beb8748646317e40eb4ca6951ac5231e",
+  "mouth of the wormhole deep space 9 (promo)": "5 a8075475beb8748646317e40eb4ca6951ac5231e",
+  "mouth of the wormhole deep space 9 (sr)": "5 a8075475beb8748646317e40eb4ca6951ac5231e",
+  "mouth of the wormhole deep space 9 *vp": "5 a8075475beb8748646317e40eb4ca6951ac5231e",
+  "mouth of the wormhole terok nor": "562 5b3173faba32e2444882a23c1e55ed0cac5fb637",
+  "mouth of the wormhole terok nor (mah)": "5 a8075475beb8748646317e40eb4ca6951ac5231e",
+  "mouth of the wormhole terok nor (promo)": "5 a8075475beb8748646317e40eb4ca6951ac5231e",
+  "orias iii": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "orias iii hidden base": "166 5339b415fa946a9aaba3a9eaf9316cf6dadec1fb",
+  "prevent historical disruption relativity": "124 feab9fbbf2ac087c079b7f37af4c69d7c71e82cc",
+  "qo'nos": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "qo'nos heart of the empire": "687 ad6b003bf3a64a0f04175dd6b1bb091391b6c790",
+  "qo'nos heart of the empire (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "qo'nos heart of the empire (promo)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "qo'nos heart of the empire (sr)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "qo'nos heart of the empire *vp": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "quatal prime": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "quatal prime quiet mining colony": "151 8c292248fc7f69d2430bbe05291e56363fad6ccf",
+  "quatal prime quiet mining colony (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "romulus": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "romulus patient stronghold": "260 07bec48a898945f632b6613c4ae26851a70fc29d",
+  "romulus patient stronghold (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "romulus seat of power": "671 444c590d65e6e5387f4f07d76f1cd8efdbbe555c",
+  "romulus seat of power (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "romulus seat of power (promo)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "romulus seat of power (sr)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "unicomplex": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "unicomplex root of the hive mind": "192 ff3ef278aeee39f10b5e79844c61da743c7a2f55",
+  "unicomplex root of the hive mind (mah)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "unicomplex root of the hive mind (promo)": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "unicomplex root of the hive mind *vp": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "vidiia": "0 97d170e1550eee4afc0af065b78cda302a97674c",
+  "vidiia locus of infection": "514 8e21faaf5e26c81e9e33644695e391a157fd81d9",
+  "vidiia locus of infection *vp": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+ },
+ "decks": {
+  "championship-decks/2026 European Continental - ...unto the breach - Nicholas Yankovec.txt": {
+   "options": [
+    {
+     "label": "qo'nos heart of the empire",
+     "value": "qo'nos heart of the empire"
+    }
+   ],
+   "playable": "687 ad6b003bf3a64a0f04175dd6b1bb091391b6c790"
+  },
+  "championship-decks/2026 European Continental - Bashir is back - Oliver Thust.txt": {
+   "options": [
+    {
+     "label": "cardassia prime hardscrabble world (mah)",
+     "value": "cardassia prime hardscrabble world (mah)"
+    }
+   ],
+   "playable": "4 1bb875672e23d8f8551af9583fb5ac89116a5862"
+  },
+  "championship-decks/2026 European Continental - Bierbadewanne - European Continentals 2026 Edition - Benjamin Liebich.txt": {
+   "options": [
+    {
+     "label": "Caretaker's Array (Voyager)",
+     "value": "caretaker's array voyager"
+    }
+   ],
+   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+  },
+  "championship-decks/2026 European Continental - Brave New World 5.0 for Euro 2026 - Cersan.txt": {
+   "options": [
+    {
+     "label": "earth humanity's home",
+     "value": "earth humanity's home"
+    }
+   ],
+   "playable": "615 a83658cd62d677016c9cfc112c864079984bfcb0"
+  },
+  "championship-decks/2026 European Continental - Cardassian in Gamma Quadrant for EM 2026 - Matthias Weller.txt": {
+   "options": [
+    {
+     "label": "cardassia prime hardscrabble world",
+     "value": "cardassia prime hardscrabble world"
+    }
+   ],
+   "playable": "649 9f9c910d5b9519d271e53e26ef432db5e3e05fc8"
+  },
+  "championship-decks/2026 European Continental - Deep Gamma - Jens Beilstein.txt": {
+   "options": [
+    {
+     "label": "mouth of the wormhole deep space 9 (promo)",
+     "value": "mouth of the wormhole deep space 9 (promo)"
+    }
+   ],
+   "playable": "9 0bf75b6ff99859a7d1af61397eceed06aec382c7"
+  },
+  "championship-decks/2026 European Continental - ECC 2026 - Borg Dissident - Thorsten Wanek.txt": {
+   "options": [
+    {
+     "label": "unicomplex root of the hive mind",
+     "value": "unicomplex root of the hive mind"
+    }
+   ],
+   "playable": "192 ff3ef278aeee39f10b5e79844c61da743c7a2f55"
+  },
+  "championship-decks/2026 European Continental - ECC 2026 - First Contact Gone Wrong - Thomas Vorwerk.txt": {
+   "options": [
+    {
+     "label": "romulus seat of power",
+     "value": "romulus seat of power"
+    }
+   ],
+   "playable": "672 65c62a91aa3fbd3ecfe93d35d9b5a5bbf52e81fb"
+  },
+  "championship-decks/2026 European Continental - ECC 2026 - Klingons - Sandra Wanek.txt": {
+   "options": [
+    {
+     "label": "qo'nos heart of the empire (mah)",
+     "value": "qo'nos heart of the empire (mah)"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 European Continental - ECC 2026 - Next Generation - Holger Janusch.txt": {
+   "options": [
+    {
+     "label": "earth cradle of the federation *vp",
+     "value": "earth cradle of the federation *vp"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 European Continental - Eine Frage der Farbe 2E Chairs Challenge 2025 - Jonas Eberlein.txt": {
+   "options": [
+    {
+     "label": "earth cradle of the federation",
+     "value": "earth cradle of the federation"
+    }
+   ],
+   "playable": "766 4d591f55b3c8222af3dad99075b82f7dfc9a27ca"
+  },
+  "championship-decks/2026 European Continental - Expand the Fleet - William Hoskin.txt": {
+   "options": [
+    {
+     "label": "earth humanity's home",
+     "value": "earth humanity's home"
+    }
+   ],
+   "playable": "615 a83658cd62d677016c9cfc112c864079984bfcb0"
+  },
+  "championship-decks/2026 European Continental - First Contact II - Markus Eberlein.txt": {
+   "options": [
+    {
+     "label": "earth humanity's home",
+     "value": "earth humanity's home"
+    }
+   ],
+   "playable": "615 a83658cd62d677016c9cfc112c864079984bfcb0"
+  },
+  "championship-decks/2026 European Continental - Futurama Reloaded - UK Nationals 2025 - Thorsten Wanek.txt": {
+   "options": [
+    {
+     "label": "Prevent Historical Disruption (Relativity)",
+     "value": "prevent historical disruption relativity"
+    }
+   ],
+   "playable": "125 b23ef9de248eacc4720834d8b2609eb831374800"
+  },
+  "championship-decks/2026 European Continental - Klingon Attack Solver (Continentals 2026) - Andreas Rheinländer.txt": {
+   "options": [
+    {
+     "label": "qo'nos heart of the empire",
+     "value": "qo'nos heart of the empire"
+    }
+   ],
+   "playable": "687 ad6b003bf3a64a0f04175dd6b1bb091391b6c790"
+  },
+  "championship-decks/2026 European Continental - Where the oak tree will burn and die, the moba tree will live again. 08-26 - Tjark Ott.txt": {
+   "options": [
+    {
+     "label": "bajor blessed of the prophets (mah)",
+     "value": "bajor blessed of the prophets (mah)"
+    }
+   ],
+   "playable": "6 35980e34f5813f8f6c8cf358eabd2b78e51a6f50"
+  },
+  "championship-decks/2026 North American Continental - Big Borg Worlds - Eric R.txt": {
+   "options": [
+    {
+     "label": "unicomplex root of the hive mind *vp",
+     "value": "unicomplex root of the hive mind *vp"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 North American Continental - Big Borg v8 - Will Hawkins.txt": {
+   "options": [
+    {
+     "label": "unicomplex root of the hive mind *vp",
+     "value": "unicomplex root of the hive mind *vp"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 North American Continental - DS9 Skittles Mk II - Maggie Geppert.txt": {
+   "options": [
+    {
+     "label": "mouth of the wormhole deep space 9",
+     "value": "mouth of the wormhole deep space 9"
+    }
+   ],
+   "playable": "700 8ba30d6904be33cb4a009c74fe5d34e576570637"
+  },
+  "championship-decks/2026 North American Continental - Fed prototype stealers v2026 - John Paul Veasey.txt": {
+   "options": [
+    {
+     "label": "earth lush and beautiful home",
+     "value": "earth lush and beautiful home"
+    }
+   ],
+   "playable": "619 e5ffadae7b8c89d9ceeff4075ddc4bb0a1838d1f"
+  },
+  "championship-decks/2026 North American Continental - Notulans 2026 - Nathan Miracle.txt": {
+   "options": [
+    {
+     "label": "romulus seat of power",
+     "value": "romulus seat of power"
+    }
+   ],
+   "playable": "672 65c62a91aa3fbd3ecfe93d35d9b5a5bbf52e81fb"
+  },
+  "championship-decks/2026 North American Continental - Terran Empire - Scott Baughman.txt": {
+   "options": [
+    {
+     "label": "earth humanity's home (mah)",
+     "value": "earth humanity's home (mah)"
+    }
+   ],
+   "playable": "2 749243c28cf4d7390bd85e116f1e76f879f4af0b"
+  },
+  "championship-decks/2026 Trek Masters - Achy Breaky Heart - Nathan Miracle.txt": {
+   "options": [
+    {
+     "label": "vidiia locus of infection",
+     "value": "vidiia locus of infection"
+    }
+   ],
+   "playable": "514 8e21faaf5e26c81e9e33644695e391a157fd81d9"
+  },
+  "championship-decks/2026 Trek Masters - Big Borg Worlds - Eric R.txt": {
+   "options": [
+    {
+     "label": "unicomplex root of the hive mind *vp",
+     "value": "unicomplex root of the hive mind *vp"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 Trek Masters - Cardie NSA - Brian Sykes.txt": {
+   "options": [
+    {
+     "label": "cardassia prime hardscrabble world (mah)",
+     "value": "cardassia prime hardscrabble world (mah)"
+    }
+   ],
+   "playable": "4 1bb875672e23d8f8551af9583fb5ac89116a5862"
+  },
+  "championship-decks/2026 Trek Masters - Put Dilemmas Under My Missions - The New Mix - Michael Van Breemen.txt": {
+   "options": [
+    {
+     "label": "earth cradle of the federation (mah)",
+     "value": "earth cradle of the federation (mah)"
+    },
+    {
+     "label": "qo'nos heart of the empire (mah)",
+     "value": "qo'nos heart of the empire (mah)"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 Trek Masters - Red Red Wine - Scott Baughman.txt": {
+   "options": [
+    {
+     "label": "earth cradle of the federation *vp",
+     "value": "earth cradle of the federation *vp"
+    }
+   ],
+   "playable": "1 08a0d353e38379ecf3dae9089101ed6bde3e2fe3"
+  },
+  "championship-decks/2026 Trek Masters - Think Tank 50's - Matt S.txt": {
+   "options": [
+    {
+     "label": "vidiia locus of infection *vp",
+     "value": "vidiia locus of infection *vp"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 Trek Masters - Vidiians v1.3.1 - Jared Hoffman.txt": {
+   "options": [
+    {
+     "label": "vidiia locus of infection",
+     "value": "vidiia locus of infection"
+    }
+   ],
+   "playable": "514 8e21faaf5e26c81e9e33644695e391a157fd81d9"
+  },
+  "championship-decks/2026 Worlds Day One - A census taker once tried to test me. I ate his liver with some fava beans and a nice chianti. - Mark Muston.txt": {
+   "options": [
+    {
+     "label": "earth cradle of the federation",
+     "value": "earth cradle of the federation"
+    }
+   ],
+   "playable": "765 b6ac44a9bc191f6391e9f1c1e75500a90f1ed913"
+  },
+  "championship-decks/2026 Worlds Day One - Astral Plane - Amber Van Breemen.txt": {
+   "options": [
+    {
+     "label": "Caretaker's Array (Voyager)",
+     "value": "caretaker's array voyager"
+    }
+   ],
+   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+  },
+  "championship-decks/2026 Worlds Day One - Big Borg Worlds v9 - Eric R.txt": {
+   "options": [
+    {
+     "label": "unicomplex root of the hive mind *vp",
+     "value": "unicomplex root of the hive mind *vp"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 Worlds Day One - Cardassian - Jedi Barnes.txt": {
+   "options": [
+    {
+     "label": "cardassia prime hardscrabble world (mah)",
+     "value": "cardassia prime hardscrabble world (mah)"
+    }
+   ],
+   "playable": "4 1bb875672e23d8f8551af9583fb5ac89116a5862"
+  },
+  "championship-decks/2026 Worlds Day One - Cardie NSA 2026 Day 1 - Jared Hoffman.txt": {
+   "options": [
+    {
+     "label": "cardassia prime hardscrabble world (mah)",
+     "value": "cardassia prime hardscrabble world (mah)"
+    }
+   ],
+   "playable": "4 1bb875672e23d8f8551af9583fb5ac89116a5862"
+  },
+  "championship-decks/2026 Worlds Day One - Common Ledos Deck - Michael Van Breemen.txt": {
+   "options": [
+    {
+     "label": "mouth of the wormhole deep space 9 *vp",
+     "value": "mouth of the wormhole deep space 9 *vp"
+    }
+   ],
+   "playable": "9 0bf75b6ff99859a7d1af61397eceed06aec382c7"
+  },
+  "championship-decks/2026 Worlds Day One - DS9 v1 - Justin Ford.txt": {
+   "options": [
+    {
+     "label": "mouth of the wormhole deep space 9",
+     "value": "mouth of the wormhole deep space 9"
+    }
+   ],
+   "playable": "700 8ba30d6904be33cb4a009c74fe5d34e576570637"
+  },
+  "championship-decks/2026 Worlds Day One - Futurama Reloaded - UK Nationals 2025 - Thorsten Wanek.txt": {
+   "options": [
+    {
+     "label": "Prevent Historical Disruption (Relativity)",
+     "value": "prevent historical disruption relativity"
+    }
+   ],
+   "playable": "125 b23ef9de248eacc4720834d8b2609eb831374800"
+  },
+  "championship-decks/2026 Worlds Day One - Just Like Old Times at Worlds ‘26 - Steve Nelson.txt": {
+   "options": [
+    {
+     "label": "bajor blessed of the prophets",
+     "value": "bajor blessed of the prophets"
+    }
+   ],
+   "playable": "265 5be30fb67f4d6006b2c6290c4929e5186a27f1df"
+  },
+  "championship-decks/2026 Worlds Day One - Nothing New - MVB.txt": {
+   "options": [
+    {
+     "label": "cardassia prime hardscrabble world (mah)",
+     "value": "cardassia prime hardscrabble world (mah)"
+    }
+   ],
+   "playable": "4 1bb875672e23d8f8551af9583fb5ac89116a5862"
+  },
+  "championship-decks/2026 Worlds Day One - Romulans - Strength v1.2 (Worlds 2026) - Christopher Jansa.txt": {
+   "options": [
+    {
+     "label": "romulus seat of power",
+     "value": "romulus seat of power"
+    }
+   ],
+   "playable": "672 65c62a91aa3fbd3ecfe93d35d9b5a5bbf52e81fb"
+  },
+  "championship-decks/2026 Worlds Day One - Rousing Starfleet - Greg Dillon.txt": {
+   "options": [
+    {
+     "label": "earth humanity's home (mah)",
+     "value": "earth humanity's home (mah)"
+    }
+   ],
+   "playable": "4 e1aad059a00307bfd8f2512a7dc659b6a00d31cd"
+  },
+  "championship-decks/2026 Worlds Day One - Shattered Mirror v 1.3 - Richard New.txt": {
+   "options": [
+    {
+     "label": "earth cradle of the federation *vp",
+     "value": "earth cradle of the federation *vp"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 Worlds Day One - Spirited Away by Shran and McCoy III - Casey Wickum.txt": {
+   "options": [
+    {
+     "label": "earth lush and beautiful home",
+     "value": "earth lush and beautiful home"
+    }
+   ],
+   "playable": "619 e5ffadae7b8c89d9ceeff4075ddc4bb0a1838d1f"
+  },
+  "championship-decks/2026 Worlds Day One - To the Journey (2026 Worlds) - Adam Bargar.txt": {
+   "options": [
+    {
+     "label": "Caretaker's Array (Voyager)",
+     "value": "caretaker's array voyager"
+    }
+   ],
+   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+  },
+  "championship-decks/2026 Worlds Day Two - Astral Plane v2 - Amber Van Breemen.txt": {
+   "options": [
+    {
+     "label": "Caretaker's Array (Voyager)",
+     "value": "caretaker's array voyager"
+    }
+   ],
+   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+  },
+  "championship-decks/2026 Worlds Day Two - Big Borg Worlds v10 - Eric R.txt": {
+   "options": [
+    {
+     "label": "unicomplex root of the hive mind *vp",
+     "value": "unicomplex root of the hive mind *vp"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 Worlds Day Two - Cadet Ledos - Michael Van Breemen.txt": {
+   "options": [
+    {
+     "label": "earth cradle of the federation (mah)",
+     "value": "earth cradle of the federation (mah)"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "championship-decks/2026 Worlds Day Two - Cardie NSA 2026 Day 2 - Jared Hoffman.txt": {
+   "options": [
+    {
+     "label": "cardassia prime hardscrabble world (mah)",
+     "value": "cardassia prime hardscrabble world (mah)"
+    }
+   ],
+   "playable": "4 1bb875672e23d8f8551af9583fb5ac89116a5862"
+  },
+  "championship-decks/2026 Worlds Day Two - Kris Says He Stole This From Me….I Dont See The Similarities - Adam Bargar.txt": {
+   "options": [
+    {
+     "label": "Caretaker's Array (Voyager)",
+     "value": "caretaker's array voyager"
+    }
+   ],
+   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+  },
+  "championship-decks/2026 Worlds Day Two - Omag Calling Ehrehin - Greg Dillon.txt": {
+   "options": [
+    {
+     "label": "ferenginar financial hub (mah)",
+     "value": "ferenginar financial hub (mah)"
+    }
+   ],
+   "playable": "7 8176f560ebc17dcfd6063c3f2a2fa5f9a2b8da18"
+  },
+  "championship-decks/2026 Worlds Day Two - Spirited Away by Shran and McCoy III - Casey Wickum.txt": {
+   "options": [
+    {
+     "label": "earth lush and beautiful home",
+     "value": "earth lush and beautiful home"
+    }
+   ],
+   "playable": "619 e5ffadae7b8c89d9ceeff4075ddc4bb0a1838d1f"
+  },
+  "championship-decks/2026 Worlds Day Two - Vidiian & Think Tank v2 (Worlds 2026) - Christopher Jansa.txt": {
+   "options": [
+    {
+     "label": "vidiia locus of infection",
+     "value": "vidiia locus of infection"
+    }
+   ],
+   "playable": "514 8e21faaf5e26c81e9e33644695e391a157fd81d9"
+  },
+  "public/beginner-decks/Android Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "earth cradle of the federation *vp",
+     "value": "earth cradle of the federation *vp"
+    }
+   ],
+   "playable": "1 08a0d353e38379ecf3dae9089101ed6bde3e2fe3"
+  },
+  "public/beginner-decks/Bajoran Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "bajor blessed of the prophets",
+     "value": "bajor blessed of the prophets"
+    }
+   ],
+   "playable": "265 5be30fb67f4d6006b2c6290c4929e5186a27f1df"
+  },
+  "public/beginner-decks/Borg Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "unicomplex root of the hive mind *vp",
+     "value": "unicomplex root of the hive mind *vp"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "public/beginner-decks/Cardassian Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "cardassia prime hardscrabble world *vp",
+     "value": "cardassia prime hardscrabble world *vp"
+    }
+   ],
+   "playable": "4 1bb875672e23d8f8551af9583fb5ac89116a5862"
+  },
+  "public/beginner-decks/DS9 Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "mouth of the wormhole deep space 9 *vp",
+     "value": "mouth of the wormhole deep space 9 *vp"
+    }
+   ],
+   "playable": "9 0bf75b6ff99859a7d1af61397eceed06aec382c7"
+  },
+  "public/beginner-decks/Dominion Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "founders' homeworld contingent refuge",
+     "value": "founders' homeworld contingent refuge"
+    }
+   ],
+   "playable": "232 88a235268d7f339df1b3e873f8a10848e2e01347"
+  },
+  "public/beginner-decks/Ferengi Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "ferenginar financial hub (mah)",
+     "value": "ferenginar financial hub (mah)"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "public/beginner-decks/Khan Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "Ceti Alpha V (Khan)",
+     "value": "ceti alpha v khan"
+    }
+   ],
+   "playable": "110 2a04705d826d81cf0f2ba660458085e70bbd8a7a"
+  },
+  "public/beginner-decks/Klingon Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "qo'nos heart of the empire *vp",
+     "value": "qo'nos heart of the empire *vp"
+    }
+   ],
+   "playable": "0 97d170e1550eee4afc0af065b78cda302a97674c"
+  },
+  "public/beginner-decks/Maquis Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "athos iv maquis base",
+     "value": "athos iv maquis base"
+    }
+   ],
+   "playable": "549 c075140235eac17333c8d3df2b677fe6f42f1e64"
+  },
+  "public/beginner-decks/Starfleet Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "earth humanity's home *vp",
+     "value": "earth humanity's home *vp"
+    }
+   ],
+   "playable": "4 e1aad059a00307bfd8f2512a7dc659b6a00d31cd"
+  },
+  "public/beginner-decks/TNG Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "earth cradle of the federation *vp",
+     "value": "earth cradle of the federation *vp"
+    }
+   ],
+   "playable": "1 08a0d353e38379ecf3dae9089101ed6bde3e2fe3"
+  },
+  "public/beginner-decks/TOS Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "earth lush and beautiful home *vp",
+     "value": "earth lush and beautiful home *vp"
+    }
+   ],
+   "playable": "10 3081900bef98d100d794f250c7d612a7c85c7009"
+  },
+  "public/beginner-decks/Voyager Beginner Deck - Lucas Thompson.txt": {
+   "options": [
+    {
+     "label": "Caretaker's Array (Voyager)",
+     "value": "caretaker's array voyager"
+    }
+   ],
+   "playable": "605 80de8ed2be79859e5a8058ba9496973779dfdf1b"
+  }
+ }
+}

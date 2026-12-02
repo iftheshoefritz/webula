@@ -1,7 +1,9 @@
 // The parse of the "you may play" texts that say where a personnel, a ship or an equipment may be played
 // (#1855): the played card's own text ("You may play this personnel aboard your [Rom] ship."), a ship's
 // text for the cards played aboard it ("You may play [Fut][Fed] personnel and equipment aboard this
-// ship."), and a mission's text for the cards played there ("you may play Temporal ships here"). Pure text:
+// ship."), and a mission's text for the cards played there ("you may play Temporal ships here"), or a
+// headquarters' rule, the rulebook's form "You may play [Kli] cards, [NA] cards, and equipment at this
+// mission." (Playing Specific Kinds of Cards, p. 9; #2106). Pure text:
 // no table, no React. `index.ts` reads a table with it.
 //
 // A clause with a leading condition the parser cannot read ("While you command {Qo'noS} and no other [AQ]
@@ -37,7 +39,8 @@ export type OwnPlace =
 export type PlaceClause =
   | { kind: 'own'; conditions: PlaceCondition[]; places: OwnPlace[] }
   | { kind: 'aboardThisShip'; conditions: PlaceCondition[]; cards: CardSpec[] }
-  | { kind: 'here'; conditions: PlaceCondition[]; cards: CardSpec[] };
+  | { kind: 'here'; conditions: PlaceCondition[]; cards: CardSpec[] }
+  | { kind: 'atThisMission'; conditions: PlaceCondition[]; cards: CardSpec[] };
 
 /** What one "you may play" sentence is to the model. */
 export type SentenceClass =
@@ -119,11 +122,12 @@ const TYPE_NOUNS: Record<string, CardSpec['type']> = {
 
 /**
  * The cards of a host's list, "[Voy] personnel, [NA] personnel, and equipment" or "[Pa][TNG] or [AU][TNG]
- * personnel", or null for a list the parser does not read. An item with no type takes the type of the
- * next item that has one.
+ * personnel", or null for a list the parser does not read. An item of icons alone takes the type of the
+ * next item that has one; an item that names a kind of card and no type ("Holograms", "[Car] Dissidents")
+ * is any card of that kind. A cost in the list ("[NA] Dissidents at cost +1") is the cost registry's.
  */
 export function cardSpecsOf(text: string): CardSpec[] | null {
-  const items = text.split(/,? (?:and|or) |, /).map((s) => s.trim()).filter(Boolean);
+  const items = text.replace(COST, ' ').split(/,? (?:and|or) |, /).map((s) => s.trim()).filter(Boolean);
   const specs: (Omit<CardSpec, 'type'> & { type: CardSpec['type'] | null })[] = [];
   for (const item of items) {
     const icons = item.match(ICONS);
@@ -132,8 +136,7 @@ export function cardSpecsOf(text: string): CardSpec[] | null {
     const type = words.length ? TYPE_NOUNS[words[words.length - 1]] ?? null : null;
     const qualifier = (type ? words.slice(0, -1) : words).join(' ');
     if (/[{}]/.test(qualifier) || (!icons && !qualifier && !type)) return null;
-    if (!type && qualifier) return null;
-    specs.push({ icons: icons ? iconsOf(icons[1]) : [], qualifier: qualifier || null, type });
+    specs.push({ icons: icons ? iconsOf(icons[1]) : [], qualifier: qualifier || null, type: type ?? (qualifier ? 'any' : null) });
   }
   let next: CardSpec['type'] | null = null;
   for (let i = specs.length - 1; i >= 0; i--) {
@@ -143,6 +146,10 @@ export function cardSpecsOf(text: string): CardSpec[] | null {
   }
   return specs.length ? (specs as CardSpec[]) : null;
 }
+
+const HOST_KINDS: Record<string, HostClause['kind']> = { 'aboard this ship': 'aboardThisShip', here: 'here', 'at this mission': 'atThisMission' };
+
+type HostClause = Exclude<PlaceClause, { kind: 'own' }>;
 
 /** What one sentence with "you may play" is to the model. */
 export function classifySentence(sentence: string): SentenceClass {
@@ -171,17 +178,19 @@ export function classifySentence(sentence: string): SentenceClass {
     if (NOT_A_PLACE.test(place)) return { kind: 'notAPlace' };
     if (!place) return hasCost ? { kind: 'costOnly' } : { kind: 'unread' };
     if (!readConditions()) return { kind: 'unread' };
-    const places = place.split(/ or (?=at |to |aboard )/).map(ownPlaceOf);
+    // "at [HQ]{Bajor} or [HQ]{Cardassia Prime}": a place with no preposition takes the one before it.
+    const parts = place.split(/ or (?=at |to |aboard |(?:\[[a-z0-9]+\] ?)*\{)/);
+    const places = parts.map((p, i) => ownPlaceOf(i && /^[[{]/.test(p) ? `${parts[i - 1].match(/^(?:at|to) (?:your )?/)?.[0] ?? ''}${p}` : p));
     if (places.some((p) => !p)) return { kind: 'unread' };
     return { kind: 'place', clause: { kind: 'own', conditions, places: places as OwnPlace[] } };
   }
 
   if (NOT_A_PLACE.test(rest)) return { kind: 'notAPlace' };
-  const host = rest.match(/^(.+?) (aboard this ship|here)$/);
-  if (host && !hasCost) {
+  const host = rest.match(/^(.+?) (aboard this ship|here|at this mission)$/);
+  if (host) {
     const cards = cardSpecsOf(host[1]);
     if (!cards || !readConditions()) return { kind: 'unread' };
-    return { kind: 'place', clause: { kind: host[2] === 'here' ? 'here' : 'aboardThisShip', conditions, cards } };
+    return { kind: 'place', clause: { kind: HOST_KINDS[host[2]], conditions, cards } };
   }
 
   // "You may play it at cost +2 …", "you may play them at cost −1": a cost, no place.
@@ -200,3 +209,15 @@ export function placeSentencesOf(gametext: string): { sentence: string; class: S
 /** The clauses of a game text the model reads. */
 export const placeClausesOf = (gametext: string): PlaceClause[] =>
   placeSentencesOf(gametext).flatMap((s) => (s.class.kind === 'place' ? [s.class.clause] : []));
+
+/**
+ * The cards a headquarters' rule admits, "You may play [Kli] cards, [NA] cards, and equipment at this mission.",
+ * read with no condition; it throws on a rule the parser does not read, so a definition cannot quote one.
+ */
+export function atThisMissionCardsOf(rule: string): CardSpec[] {
+  const [sentence, ...more] = sentencesOf(rule);
+  const read = classifySentence(sentence ?? '');
+  if (more.length || read.kind !== 'place' || read.clause.kind !== 'atThisMission' || read.clause.conditions.length)
+    throw new Error(`not a headquarters rule: "${rule}"`);
+  return read.clause.cards;
+}

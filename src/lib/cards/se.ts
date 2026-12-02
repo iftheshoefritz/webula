@@ -18,6 +18,7 @@ import { resolvedAs, whenPlayed } from './effectAbilities';
 import { atThisMission } from '../costModels/titles/ownCostPlace';
 import { costAction } from './costAbilities';
 import { own, withRows } from '../costModels/rows';
+import { printedHeadquartersRule } from './placeAbilities';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -109,6 +110,7 @@ export const SE: CardDefinition[] = [
     modifier('While this ship is at a space mission, it is Weapons +2.', WHILE, rowAt('self', 'self', { weapons: ({ slot }) => (slot?.type === 's' ? 2 : 0) })),
   ]),
   defineCard('Mouth of the Wormhole Deep Space 9', [
+    printedHeadquartersRule('You may play [DS9] cards, [NA] cards, and equipment at this mission.'),
     modifier(
       'When any player is about to move a ship between this mission and a [GQ] mission, do not add 2 to the span total of those missions.',
       ABOUT_TO_MOVE,
@@ -271,6 +273,24 @@ export const SE: CardDefinition[] = [
         )
       )
     ),
+  ]),
+  defineCard('Bajor Gift of the Prophets', [
+    printedHeadquartersRule('You may play [Baj] cards, [NA] cards, and equipment at this mission.'),
+  ]),
+  defineCard('Cardassia Prime Hardscrabble World', [
+    printedHeadquartersRule('You may play [Car] cards, [NA] cards, and equipment at this mission.'),
+  ]),
+  defineCard('Earth Cradle of the Federation', [
+    printedHeadquartersRule('You may play [TNG] cards, [E] cards, [NA] cards, and equipment at this mission.'),
+  ]),
+  defineCard('Earth Home of Starfleet Command', [
+    printedHeadquartersRule('You may play [Fed][DS9] cards, [E] cards, [NA] cards, and equipment at this mission.'),
+  ]),
+  defineCard("Qo'noS Heart of the Empire", [
+    printedHeadquartersRule('You may play [Kli] cards, [NA] cards, and equipment at this mission.'),
+  ]),
+  defineCard('Romulus Seat of Power', [
+    printedHeadquartersRule('You may play [Rom] cards, [NA] cards, and equipment at this mission.'),
   ]),
   defineCard('Rom Diagnostic and Repair Technician', [
     selfGain(

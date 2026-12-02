@@ -1,0 +1,100 @@
+// Issue #2106 (part 1 of #2104): the headquarters' play rules moved from `hqPlayability.ts` into the mission
+// definitions. Over the card data and every shipped deck (`championship-decks/*.txt` and
+// `public/beginner-decks/*.txt`), the `reportsto:` matches, the deck builder's headquarters options and
+// `playable:currentDeck` give what they gave on `main` before the move (`hqEquality.json`: each list as its length
+// and a digest, so the fixture stays small; `HQ_EQUALITY=full` writes the lists themselves to `/tmp/hqEquality.json`,
+// to diff against the same file written on `main`). A deliberate
+// difference is settled by the card's text and listed in the pull request; record the values again with
+// `HQ_EQUALITY=record yarn test hqEquality.test`. An update of the card data changes them too: check the change,
+// then record.
+//
+// The differences of #2106, recorded:
+// - A headquarters mission no longer reports to a headquarters. Its `affiliation` field ("Bajoran Headquarters")
+//   matched "[Baj] cards", but "Personnel, Ships, and Equipment are played at a headquarters mission" (Playing
+//   Specific Kinds of Cards, p. 9), and a mission is none of them.
+// - Cardassia Prime Bastion of Resistance admits no [Car] ship: "You may play [Car] Dissidents, [NA] Dissidents at
+//   cost +1, and equipment at this mission." names none.
+import { createHash } from 'crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'fs';
+import { join } from 'path';
+import { deckFromTsv } from '../../app/decks/deckBuilderUtils';
+import { filterCards } from '../../lib/filterCards';
+import { reportsToMatches } from '../../lib/hqPlayability';
+import { getReportsToOptions } from '../../lib/reportsToOptions';
+import recorded from '../fixtures/hqEquality.json';
+
+jest.mock('posthog-js', () => ({ capture: jest.fn() }));
+
+// The rows are read by hand, normalised as `parseCardData` does: Jest does not load the real d3.
+const { cards, columns } = (() => {
+  const [head, ...rows] = readFileSync(join(process.cwd(), 'public', 'cards_with_processed_columns.txt'), 'utf-8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.split('\t').map((cell) => cell.replace(/^"|"$/g, '').replace(/""/g, '"')));
+  const cards = rows.map((r) => {
+    const row: Record<string, any> = Object.fromEntries(head.map((h, i) => [h.toLowerCase(), (r[i] ?? '').toLowerCase()]));
+    row.originalName = r[head.indexOf('Name')];
+    row.collectorsinfo = row.collectorsinfo.replace(/(^|[^0-9])0+(\d+)/g, '$1$2');
+    row.keywords = row.keywords.replace(/U\.S\.S./i, 'uss').replace(/I\.K\.S\./i, 'iks');
+    row.missiontype = row.type === 'mission' ? row.mission : '';
+    delete row.mission;
+    return row;
+  });
+  return { cards, columns: head.map((h) => h.toLowerCase()) };
+})();
+
+/** The `reportsto` values: every headquarters' title and name, and the four no-headquarters values. */
+const VALUES = [
+  ...new Set([
+    ...cards.filter((c) => c.missiontype === 'h').flatMap((c) => [c.name, c.title]),
+    "caretaker's array equinox",
+    "caretaker's array voyager",
+    'ceti alpha v khan',
+    'prevent historical disruption relativity',
+  ]),
+].sort();
+
+const DECK_DIRS = ['championship-decks', join('public', 'beginner-decks')];
+const DECKS: [string, Record<string, any>[]][] = DECK_DIRS.flatMap((dir) =>
+  readdirSync(join(process.cwd(), dir))
+    .filter((f) => f.endsWith('.txt'))
+    .sort()
+    .map((f): [string, Record<string, any>[]] => {
+      const deck: Record<string, { row: Record<string, any> }> = deckFromTsv(readFileSync(join(process.cwd(), dir, f), 'utf-8'), cards);
+      return [`${dir}/${f}`, Object.values(deck).map((d) => d.row)];
+    })
+);
+
+/** The names of `rows`, each once, sorted: as a list, or as its length and a digest. */
+type Names = string[] | string;
+const namesOf = (rows: Record<string, any>[], full: boolean): Names => {
+  const names = [...new Set(rows.map((c) => c.originalName as string))].sort();
+  return full ? names : `${names.length} ${createHash('sha1').update(JSON.stringify(names)).digest('hex')}`;
+};
+
+const reportsTo = (full = false): Record<string, Names> =>
+  Object.fromEntries(VALUES.map((v) => [v, namesOf(cards.filter((c) => reportsToMatches(c, v)), full)]));
+
+const decks = (full = false): Record<string, { options: { label: string; value: string }[]; playable: Names }> =>
+  Object.fromEntries(
+    DECKS.map(([file, rows]) => [file, { options: getReportsToOptions(rows), playable: namesOf(filterCards(cards, columns, 'playable:currentdeck', rows), full) }])
+  );
+
+if (process.env.HQ_EQUALITY === 'record')
+  writeFileSync(join(process.cwd(), 'src/tests/fixtures/hqEquality.json'), `${JSON.stringify({ reportsTo: reportsTo(), decks: decks() }, null, 1)}\n`);
+if (process.env.HQ_EQUALITY === 'full') writeFileSync('/tmp/hqEquality.json', `${JSON.stringify({ reportsTo: reportsTo(true), decks: decks(true) }, null, 1)}\n`);
+
+describe('the headquarters rules give what they gave before #2106', () => {
+  it('reads every shipped deck', () => {
+    expect(DECKS.length).toBeGreaterThan(60);
+    expect(VALUES.length).toBeGreaterThan(25);
+  });
+
+  it('reportsto: matches the same cards for every headquarters and no-headquarters value', () => {
+    expect(reportsTo()).toEqual(recorded.reportsTo);
+  });
+
+  it('each deck has the same headquarters options and playable:currentDeck cards', () => {
+    expect(decks()).toEqual(recorded.decks);
+  });
+});

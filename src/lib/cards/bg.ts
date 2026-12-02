@@ -9,6 +9,7 @@ import { ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilit
 import { resolvedAs } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
+import { printedHeadquartersRule } from './placeAbilities';
 
 const SHUTTLEPOD = 'While you command more than five personnel aboard this ship, it is Range -2.';
 
@@ -49,6 +50,7 @@ export const BG: CardDefinition[] = [
   ]),
   defineCard('Preeminent Precision', [mustCommand('event', 3, '[SF]')]),
   defineCard("Earth Humanity's Home", [
+    printedHeadquartersRule('You may play [SF] cards, [NA] cards, and equipment at this mission.'),
     // Only the player's missions count: "no other space mission" of an opponent is not on the table.
     missionAbility('Earth', 'When you complete a space mission, if no other space mission has been completed, score 10 points.', COMPLETED, {
       trigger: 'onComplete',

@@ -73,6 +73,7 @@ import { XX } from './xx';
 import { DS } from './ds';
 import { FTB } from './ftb';
 import { QP } from './qp';
+import { AR } from './ar';
 
 export * from './model';
 
@@ -143,6 +144,8 @@ export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition
   // The sets of #2001.
   FTB,
   QP,
+  // The headquarters' rules of #2106.
+  AR,
 };
 
 const keyOf = (name: string): string => cardTitleOf(name).toLowerCase();

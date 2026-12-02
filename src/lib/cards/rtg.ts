@@ -7,6 +7,7 @@ import { MINUS } from '../costModels/titles/common';
 import { costAction } from './costAbilities';
 import { ifChosen } from '../costModels/titles/opponentCost';
 import { mayCostModel } from '../costModels/titles/mayCost';
+import { printedHeadquartersRule } from './placeAbilities';
 
 export const RtG: CardDefinition[] = [
   defineCard('Starbase 718 Investigate Cryosatellite', [
@@ -70,5 +71,8 @@ export const RtG: CardDefinition[] = [
       mandatory: true,
       module: 'app/decks/practice/selfReplicatingRoadblock.ts',
     },
+  ]),
+  defineCard('Bajor Blessed of the Prophets', [
+    printedHeadquartersRule('You may play [Baj] cards and equipment at this mission.'),
   ]),
 ];

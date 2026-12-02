@@ -9,6 +9,7 @@ import { resolvedAs, whenPlayed } from './effectAbilities';
 import { bottomFromHand, draw } from '../effectSteps';
 import { costAction } from './costAbilities';
 import { minusFor, missionRuleModel } from '../costModels/titles/missionRule';
+import { printedHeadquartersRule } from './placeAbilities';
 
 export const FotE: CardDefinition[] = [
   defineCard('Martinez', [
@@ -29,6 +30,7 @@ export const FotE: CardDefinition[] = [
   ]),
   defineCard('New Life', [mustCommand('event', 3, '[TNG]')]),
   defineCard('Romulus Patient Stronghold', [
+    printedHeadquartersRule('You may play [Rom] cards and equipment at this mission.'),
     standingCost('Romulus', "When you play a {D'deridex-class ship}, it is cost -1.", COST_RELATED),
     costAction(
       "When you play a {D'deridex-class ship}, it is cost -1.",

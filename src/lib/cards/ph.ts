@@ -15,6 +15,7 @@ import { costRule } from './costAbilities';
 import { count } from '../tableView';
 import { firstVidiianPersonnel, isVidiianPersonnel, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { missionsShareSkill } from '../costModels/titles/counterLimit';
+import { printedHeadquartersRule } from './placeAbilities';
 
 const VIDIIAN_SHIP = 'This ship is Range -1 and Weapons +1 for each completed mission you command.';
 
@@ -96,10 +97,11 @@ export const Ph: CardDefinition[] = [
     ),
   ]),
   defineCard('Vidiia Locus of Infection', [
+    printedHeadquartersRule('You may play [Vid] cards, [NA] cards, and equipment at this mission.'),
     standingCost('Vidiia', 'While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2.', WHILE_COST),
     // "While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2."
     // (#1750) The count is the unstopped personnel of every away team and crew before the play, never the
-    // brig (`CostFacts.commanded`). Its headquarters text is `hqPlayability.ts`'s.
+    // brig (`CostFacts.commanded`).
     costRule(
       'While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2.',
       missionRuleModel('Vidiia Locus of Infection', 'Vidiia', (play, facts) => {

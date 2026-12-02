@@ -13,6 +13,7 @@ import { ordered, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
 import { keywordEventRule } from '../costModels/titles/missionRule';
 import { withAbility } from '../costModels/titles/counterLimit';
+import { printedHeadquartersRule } from './placeAbilities';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -136,6 +137,9 @@ export const SW: CardDefinition[] = [
             : [],
       }
     ),
+  ]),
+  defineCard('Ferenginar Financial Hub', [
+    printedHeadquartersRule('You may play [Fer] cards, [NA] cards, and equipment at this mission.'),
   ]),
   defineCard('Dr. Leah Brahms Holographic Representation', [
     selfGain(

@@ -1,5 +1,5 @@
 import { cardTitleOf } from '../cardTitle';
-import { hasCardSpecificHqLocation, HQ_PLAYABILITY } from '../hqPlayability';
+import { hasHeadquartersRule } from './headquarters';
 import { PLACE_MODEL_TITLES } from './index';
 import { placeSentencesOf, type PlaceCardRow } from './parse';
 
@@ -8,10 +8,10 @@ import { placeSentencesOf, type PlaceCardRow } from './parse';
 
 /**
  * How the model reads a card's "you may play" texts: `parsed` by `parse.ts`, `registry` by
- * `PLACE_MODELS`, `headquarters` by the headquarters rules (`HQ_PLAYABILITY` and
- * `CARD_SPECIFIC_HQ_LOCATIONS`), `costOnly` a cost with no place (the cost registry's), `notAPlace` a play
- * from elsewhere or onto the opponent's cards, and `unread` a text that names a place the model does not
- * read. A card with one unread sentence is `unread`.
+ * `PLACE_MODELS`, `headquarters` by a headquarters mission's rule in its definition (`headquarters.ts`),
+ * `costOnly` a cost with no place (the cost registry's), `notAPlace` a play from elsewhere or onto the
+ * opponent's cards, and `unread` a text that names a place the model does not read. A card with one unread
+ * sentence is `unread`; so is a personnel's or a ship's "… at this mission", which the table does not read.
  */
 export type PlaceCoverage = 'parsed' | 'registry' | 'headquarters' | 'costOnly' | 'notAPlace' | 'unread';
 
@@ -26,10 +26,12 @@ const registryKeys = new Set([...PLACE_MODEL_TITLES].map((t) => t.toLowerCase())
 /** How the model reads one card's "you may play" texts. */
 export function placeCoverageOf(card: PlaceCardRow): PlaceCoverage {
   const title = cardTitleOf(str(card.name)).toLowerCase();
+  const mission = /^mission$/i.test(str(card.type));
+  if (mission && hasHeadquartersRule(title)) return 'headquarters';
   if (registryKeys.has(title)) return 'registry';
-  if (hasCardSpecificHqLocation(str(card.name))) return 'headquarters';
-  if (/^mission$/i.test(str(card.type)) && title in HQ_PLAYABILITY) return 'headquarters';
-  const kinds = placeSentencesOf(str(card.gametext)).map((s) => s.class.kind);
+  const kinds = placeSentencesOf(str(card.gametext)).map((s) =>
+    !mission && s.class.kind === 'place' && s.class.clause.kind === 'atThisMission' ? 'unread' : s.class.kind
+  );
   if (kinds.includes('unread')) return 'unread';
   if (kinds.includes('place')) return 'parsed';
   if (kinds.includes('costOnly')) return 'costOnly';

@@ -155,6 +155,11 @@ export interface Ability {
    */
   model?: ConcernRow;
   /**
+   * The clause is printed on the card and absent from the card data: a headquarters mission's play rule, which the
+   * card data leaves out (#2106, `placeAbilities.ts`). No other ability carries it.
+   */
+  printed?: true;
+  /**
    * The module that models the clause outside every registry, as a path from `src/`, for an ability with no row
    * (#2003): the table reads the card by its title there. The backlog counts the clause as modelled.
    */

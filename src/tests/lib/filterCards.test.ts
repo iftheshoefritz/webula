@@ -95,15 +95,18 @@ describe('filterCards reportsto per-card HQ-location override', () => {
   // Odo, Bajoran Representative's own gametext grants play at any "Mouth of
   // the Wormhole" HQ, but his own affiliation/icons ([TN]) only satisfy the
   // existing predicate for the Terok Nor variant, not the DS9 variant.
+  // The places are read from the game text (#2106).
   const odoBajoranRep = makeCard('odo bajoran representative', 'personnel', {
     affiliation: 'bajoran', icons: '[cmd][tn]',
+    gametext: 'you may play this personnel at your [hq] {mouth of the wormhole} at cost +5 to do any or all of the following: score 5 points.',
   });
   // Kira Nerys has no own-icon coverage for either Bajor or Cardassia Prime.
+  const KIRA_TEXT = 'you may play this personnel at [hq]{bajor} or [hq]{cardassia prime}.';
   const kiraNerys = makeCard('kira nerys starfleet emissary', 'personnel', {
-    affiliation: 'federation', icons: '[cmd][ds9]',
+    affiliation: 'federation', icons: '[cmd][ds9]', gametext: KIRA_TEXT,
   });
   const kiraNerysVP = makeCard('kira nerys starfleet emissary *vp', 'personnel', {
-    affiliation: 'federation', icons: '[cmd][ds9]',
+    affiliation: 'federation', icons: '[cmd][ds9]', gametext: KIRA_TEXT,
   });
   const unrelatedPersonnel = makeCard('worf', 'personnel', { affiliation: 'klingon', icons: '' });
 
@@ -127,7 +130,7 @@ describe('filterCards reportsto per-card HQ-location override', () => {
     expect(cardassiaResult.map(c => c.name)).toContain('kira nerys starfleet emissary');
   });
 
-  it('applies the override to *VP versions sharing the same base card name', () => {
+  it('applies the override to *VP versions, which share the game text', () => {
     const result = filterCards(CARDS, COLUMNS, 'reportsto:"bajor terok nor"');
     expect(result.map(c => c.name)).toContain('kira nerys starfleet emissary *vp');
   });

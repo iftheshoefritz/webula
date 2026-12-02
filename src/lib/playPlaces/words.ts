@@ -2,9 +2,13 @@
 // card definitions (`src/lib/cards/`) both read. A leaf: it never imports `index.ts` or `../cards`, so a definition
 // file can import it without a cycle (`src/lib/cards/model.ts` says why).
 
+//
+// A bracket token of a game text that names an affiliation is the affiliation, read from the `affiliation` field:
+// "[Baj] cards" are the Bajoran cards, "[NA] cards" the Non-Aligned ones, whatever their icons. Every other token is
+// an icon, read from the `icons` field: "[DS9] cards" are the cards with the [DS9] icon (`hasIcon`).
+
 import { cardTitleOf } from '../cardTitle';
-import { hqRowOf, reportsToMatches } from '../hqPlayability';
-import type { PlaceCardRow } from './parse';
+import type { CardSpec, PlaceCardRow } from './parse';
 import type { PlaceTable, PlaceSlot } from './index';
 
 export const str = (v: unknown): string => String(v ?? '').toLowerCase();
@@ -62,8 +66,15 @@ export const isPersonnel = (card: PlaceCardRow) => typeOf(card) === 'personnel';
 export const slotsWhere = (table: PlaceTable, test: (slot: PlaceSlot) => boolean): number[] =>
   table.slots.flatMap((slot, i) => (test(slot) ? [i] : []));
 
-/** The headquarters slots a card may be played at by `reportsToMatches`. */
-export const headquartersSlots = (table: PlaceTable, card: PlaceCardRow): number[] => {
-  const row = hqRowOf(card);
-  return slotsWhere(table, (s) => isHeadquarters(s.mission) && reportsToMatches(row, titleOf(s.mission)));
-};
+/**
+ * Whether a card is one a host's list names: its type, its icons, and its qualifier in its keywords, species, skills
+ * or class. A qualifier is singular ("Holograms" is a Hologram), and a hyphen in it is a space: "D'deridex-class
+ * ships" are of the class "D'deridex class".
+ */
+export function specMatches(spec: CardSpec, card: PlaceCardRow): boolean {
+  if (spec.type !== 'any' && spec.type !== typeOf(card)) return false;
+  if (!spec.icons.every((i) => hasIcon(card, i))) return false;
+  if (!spec.qualifier) return true;
+  const q = spec.qualifier.replace(/s$/, '');
+  return ['keywords', 'species', 'skills', 'class'].some((f) => [q, q.replace(/-/g, ' ')].some((w) => str(card[f]).includes(w)));
+}
