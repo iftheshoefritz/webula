@@ -252,12 +252,15 @@ export const PRACTICE_BOT_DRILLS_TSV = `1\t${SECURITY_DRILLS_TITLE}`;
 // Relam and Revised Chakotay Imposturous First Officer at the end of the crew of the ship at Bilana System, Security
 // Drills at the end of the core, and Chakotay First Officer, a card titled Chakotay, at the end of the hand, for Revised
 // Chakotay's cost. The hand's events (Surprise Party, Tacking Into the Wind) pay Relam's "discard an event from hand".
-// The ids count on from the deal, so a check finds the cards by name.
-export const BOT_RESPONSES_CREW = ['Relam', 'Revised Chakotay Imposturous First Officer'];
+// Shran In Archer's Debt (#2166), a Leadership and Officer personnel, follows at the end of the crew: Command Decisions
+// can choose him, and its stop, which overcomes the dilemma, offers his "take your overcome dilemma and place it on the
+// bottom of your dilemma pile". The ids count on from the deal, so a check finds the cards by name.
+export const BOT_RESPONSES_CREW = ['Relam', 'Revised Chakotay Imposturous First Officer', "Shran In Archer's Debt"];
 export const PRACTICE_BOT_RESPONSES_TSV = `1\tRelam
 1\tRevised Chakotay Imposturous First Officer
 1\t${SECURITY_DRILLS_TITLE}
-1\tChakotay First Officer`;
+1\tChakotay First Officer
+1\tShran In Archer's Debt`;
 
 // The cards the page's `?fixture=bot-responses` adds after those (#2083), so every id before them stays: Rusot Proud
 // Nationalist, a [Car] Officer and Treachery personnel, at the end of the crew, then Escape and The Central Command at

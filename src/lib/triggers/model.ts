@@ -58,7 +58,8 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   `how` (`OvercomeHow`), `prevented`, the card that prevented it, and, for a bot's Resolve, the personnel its ops
  *   killed and stopped, by name. A dilemma placed anywhere else gives none;
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
- *   kill: a drag to the discard pile is not;
+ *   kill: a drag to the discard pile is not. One of a bot's Resolve names the dilemma (#2166), by the instance id its
+ *   entry records; an entry of a save from before #2166 records none for a dilemma resolved at one press;
  * - `shipMoved`: a ship of the player's moved by the Move a Ship order (#2153), after it is at its destination: the
  *   ship, and the mission it left and the one it reached, each with its quadrant and whether it is a headquarters.
  *   A ship moved as a fix of the table gives none (`shipMovedEvents` in `gameEvents.ts`);
@@ -99,12 +100,17 @@ type GameEventBody =
       killed?: string[];
       stopped?: string[];
     }
-  | { kind: 'stopped' | 'killed' | 'brigged'; cards: GameEventCard[]; byDilemma: boolean }
+  | PersonnelRemovedEvent<'stopped'>
+  | PersonnelRemovedEvent<'killed'>
+  | PersonnelRemovedEvent<'brigged'>
   | { kind: 'aboutTo'; op: AboutToOp; cards: GameEventCard[]; byDilemma: boolean; dilemma: GameEventCard; missionIndex: number; action: number }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
+
+// One member for each kind, so `GameEventOf<'stopped'>` finds it (#2166).
+type PersonnelRemovedEvent<K extends 'stopped' | 'killed' | 'brigged'> = { kind: K; cards: GameEventCard[]; byDilemma: boolean; dilemma?: GameEventCard };
 
 export type GameEventKind = GameEvent['kind'];
 

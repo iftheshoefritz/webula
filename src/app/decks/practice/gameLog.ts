@@ -155,7 +155,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -230,6 +230,9 @@ export type EffectStepRecord = EffectStepTail &
     // A change of the draw or the spend of the attempt in progress (#2099), its numbers in the tail; with neither,
     // no attempt was in progress.
     | { step: 'attemptChange' }
+    // The overcome dilemma a trigger's event named (#2166, Shran In Archer's Debt), by name, and the mission it left
+    // for the bottom of the dilemma pile; neither when it was no longer beneath a mission.
+    | { step: 'overcomeToPile'; card?: string; mission?: string }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -474,6 +477,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // `dilemmaId` (#2075): the dilemma faced when it was taken (`facedDilemmaOf`), which a per-dilemma limit counts by.
   // `prevented` (#2076): the pending action of a dilemma a prevent response prevented, its op and the names it left
   // untouched, and `instead` the action the prevent did to them in its place (#2083, Escape's stop). A use between the actions of a dilemma in progress nests in its entry (`uses`), as an attempt ability's does.
+  // `eventDilemma` (#2166): the instance id of the dilemma the offer's event named, which `overcomeDilemmaToPile` moves.
   | {
       kind: 'triggerUsed';
       target: TriggerTarget;
@@ -482,6 +486,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       effect: PlayEffectRecord;
       dilemmaId?: string;
       prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' };
+      eventDilemma?: string;
     }
   // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
   // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
@@ -544,9 +549,10 @@ interface DilemmaResolvedFields extends DilemmaResolveParts {
 export type AttemptAbilityUse = Omit<Extract<LogEntry, { kind: 'attemptAbilityUsed' }>, 'kind' | 'turn' | 'segment'>;
 
 // The parts of a dilemma resolved in several dispatches (#2069), on its `dilemmaResolved` entry and its continuation.
-// `dilemmaId`: the dilemma's instance id, and `progress`: its actions applied so far against `total`, while it is in
-// progress; the dispatch that applies the last action drops `progress`. A press of the whole list, every press the
-// page makes, writes neither, so its entry is the one from before #2069, and an entry without `progress` is complete.
+// `dilemmaId`: the dilemma's instance id, on every entry since #2166 (only while in progress before it), which the
+// `stopped`, `killed` and `brigged` events of the entry name; and `progress`: its actions applied so far against
+// `total`, while it is in progress; the dispatch that applies the last action drops `progress`. A press of the whole
+// list writes no `progress`, so an entry without `progress` is complete.
 // `uses`: the attempt abilities used between its actions, each with `at`, the length of `ops` (of each op), `selected`
 // and `checks` when it was used, so the text lists the parts in order. Since #2076 a prevent of a pending action used
 // there nests too, as a trigger use.
@@ -1101,7 +1107,8 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
       return {
         kind: 'dilemmaResolved',
         dilemma: action.dilemma,
-        ...(!done ? { dilemmaId: action.dilemmaId, progress: { applied: snapshot?.applied?.length ?? 0, total: action.total ?? 0 } } : {}),
+        dilemmaId: action.dilemmaId,
+        ...(!done ? { progress: { applied: snapshot?.applied?.length ?? 0, total: action.total ?? 0 } } : {}),
         ...(action.chosen?.length ? { chosen: names(action.chosen) } : {}),
         ...(selects.length ? { selected: selects.map(names) } : {}),
         ...(steps?.checks.length
@@ -3062,6 +3069,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'option'
         : step.kind === 'changeDraw' || step.kind === 'changeSpend' || step.kind === 'drawToSpend'
           ? 'attemptChange'
+        : step.kind === 'overcomeDilemmaToPile'
+          ? 'overcomeToPile'
         : step.kind === 'searchDilemmaPile'
           ? 'searchDilemmas'
           : step.kind;
@@ -3151,6 +3160,18 @@ function runStage(
         else tail.spendChange = (tail.spendChange ?? 0) + step.n;
       }
       if (lead) record = { step: 'attemptChange' };
+      continue;
+    }
+    if (step.kind === 'overcomeDilemmaToPile') {
+      // Shran In Archer's Debt (#2166): the dilemma the trigger's event named, while it is beneath a mission, "an
+      // overcome dilemma" (Glossary › dilemma), to the bottom of the dilemma pile, face up. Elsewhere it stays.
+      const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
+      const id = used?.kind === 'triggerUsed' ? used.eventDilemma : undefined;
+      const slot = id === undefined ? -1 : table.missions.findIndex((m) => m.underMission.some((c) => c.id === id));
+      const moved = slot >= 0 ? tableReducer(table, { type: 'move', id: id!, to: 'dilemmaPile', position: 'bottom' }) : table;
+      const went = moved !== table ? { card: cardName(table, id!), mission: missionName(table, slot) } : {};
+      table = moved;
+      if (lead) record = { step: 'overcomeToPile', ...went };
       continue;
     }
     if (step.kind === 'discardTop') {
@@ -3709,7 +3730,7 @@ function missionSpendState(state: GameState, action: { slot: number; ids?: strin
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3723,6 +3744,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.spendChange !== undefined && !Number.isInteger(s.spendChange)) return false;
   if (s.dilemmaPileShuffled !== undefined && s.dilemmaPileShuffled !== true) return false;
   if (s.step === 'attemptChange') return true;
+  if (s.step === 'overcomeToPile') return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
   if (s.step === 'searchDilemmas') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
   if (s.step === 'score') return isIndex(s.points);
@@ -3850,6 +3872,9 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
       case 'attemptChange':
         return s.drawChange === undefined && s.spendChange === undefined ? ['changed no attempt'] : [];
+      case 'overcomeToPile':
+        // "placed Command Decisions from beneath Bilana System on the bottom of the dilemma pile, face up"
+        return [s.card ? `placed ${s.card} from beneath ${s.mission} on the bottom of the dilemma pile, face up` : 'found no overcome dilemma'];
       case 'searchDilemmas':
         return s.card ? [`chose ${s.card}`, 'shuffled the dilemma pile', `placed ${s.card} on top`] : ['found no dilemma', 'shuffled the dilemma pile'];
     }
@@ -4642,6 +4667,7 @@ export function pendingTriggerOf(state: { table: TableState; log: LogEntry[] }):
 // spend (#2099). A take runs these at once.
 const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'score' ||
+  stage.lead.kind === 'overcomeDilemmaToPile' ||
   stage.lead.kind === 'changeDraw' ||
   (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
   // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries.
@@ -4771,6 +4797,9 @@ function triggerUseState(
   if (revealing && revealSnapshot && offer.event.kind === 'dilemmaRevealed' && preventsRevealedDilemma(offer.row) && revealSnapshot.dilemmaId === offer.event.dilemma.id) {
     table = { ...table, attempt: { ...revealing, revealSnapshot: { ...revealSnapshot, preventedBy: preventerOf(offer.source, offer.row) } } };
   }
+  // The dilemma the event names (#2166), for a step that acts on it.
+  const e = offer.event;
+  const eventDilemma = e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'brigged' ? e.dilemma?.id : undefined;
   const entry: Extract<LogEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
@@ -4779,6 +4808,7 @@ function triggerUseState(
     ...(faced ? { dilemmaId: faced.id } : {}),
     effect: { steps: [] },
     ...(prevented ? { prevented } : {}),
+    ...(eventDilemma ? { eventDilemma } : {}),
     turn: table.turn,
     segment: table.segment,
   };

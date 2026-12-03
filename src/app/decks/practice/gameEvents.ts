@@ -340,12 +340,30 @@ function resolvedEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dil
       ? [facing]
       : []
     : [{ kind: 'dilemmaResolved', dilemma: { name: String(entry.dilemma ?? '') } }];
+  return [...events, ...partEvents(table, entry)];
+}
+
+/**
+ * The stop, kill and brig events of a `dilemmaContinued` entry (#2166): the parts of a dilemma recorded after another
+ * entry came between them and its `dilemmaResolved` entry. The continuation follows that entry, whose offers stand
+ * through it (`lastActionEntry`), so `pendingTriggersOf` adds these after the entry's own events. Shran In Archer's
+ * Debt's stop by Command Decisions lands there once a Pass came between the choice and the stop.
+ */
+export function continuedEventsOf(table: TableState, entry: LogEntry): GameEvent[] {
+  return entry.kind === 'dilemmaContinued' ? partEvents(table, entry).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] })) : [];
+}
+
+// The stops, kills and brigs of a dilemma's entry or its continuation, and the stops of the prevents nested in it.
+function partEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dilemmaResolved' | 'dilemmaContinued' }>): GameEvent[] {
+  const events: GameEvent[] = [];
+  // The dilemma that did it (#2166), by the instance id the entry records; a save from before #2166 may name none.
+  const dilemma = typeof entry.dilemmaId === 'string' ? { dilemma: { id: entry.dilemmaId, name: String(entry.dilemma ?? '') } } : {};
   for (const op of Array.isArray(entry.ops) ? entry.ops : []) {
     const cards = names(op?.cards);
     if (!cards.length) continue;
-    if (op.op === 'stop') events.push({ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true });
-    if (op.op === 'kill') events.push({ kind: 'killed', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true });
-    if (op.op === 'brig') events.push({ kind: 'brigged', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')), byDilemma: true });
+    if (op.op === 'stop') events.push({ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true, ...dilemma });
+    if (op.op === 'kill') events.push({ kind: 'killed', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true, ...dilemma });
+    if (op.op === 'brig') events.push({ kind: 'brigged', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')), byDilemma: true, ...dilemma });
   }
   // A prevent used between the dilemma's actions nests here, with the stop it did instead (#2083).
   for (const use of Array.isArray(entry.uses) ? entry.uses : []) events.push(...stoppedByPlayer(table, 'prevented' in use ? insteadStopped(use.prevented) : []));

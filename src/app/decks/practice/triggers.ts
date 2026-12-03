@@ -18,7 +18,7 @@ import {
 } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import type { TriggerUseCost } from '../../../lib/triggers/model';
-import { aboutToDrawEventOf, aboutToEventOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
+import { aboutToDrawEventOf, aboutToEventOf, continuedEventsOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
 import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, gameReducer, type GameState, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
@@ -301,8 +301,12 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
   const viewOf = () => (view ??= tableViewOf(table));
   const offers: TriggerOffer[] = [];
   const offersAt = (at: number, only?: GameEvent['kind']) => {
-    const events = gameEventsOf(log[at], table, log[at - 1]);
     const after = log.slice(at + 1);
+    // A dilemma's entry, then the stops, kills and brigs of its continuations (#2166), which follow it.
+    const events = [
+      ...gameEventsOf(log[at], table, log[at - 1]),
+      ...(log[at].kind === 'dilemmaResolved' ? after.flatMap((e) => (e.kind === 'dilemmaContinued' && e.target === at ? continuedEventsOf(table, e) : [])) : []),
+    ];
     const records = recordsIn(after);
     // "If a card, action, or effect is prevented, no further response actions to that card, action, or effect may be
     // taken" (#2006): a prevent used on an event of this entry ends the event's other offers.

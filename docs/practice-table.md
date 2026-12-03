@@ -217,6 +217,10 @@ pile with no effect: its row is no offer chip (`onRevealedCard`), and the bot's 
 `namedHere` (`titles/reveal.ts`) is its condition, "the named dilemma is revealed here": the source, placed on the
 attempted mission's card, named the dilemma's card title. A play's `nameCard` step of the `dilemmaOrEvent` kind
 sets that name when the card is played on a mission card, and the card's badge in the panel renames it.
+An `overcomeDilemmaToPile` step (#2166, Shran In Archer's Debt) moves the dilemma that the row's `stopped`,
+`killed` or `brigged` event names (a bot Resolve's entry records it) from beneath the attempted mission to the
+bottom of the table's dilemma pile, face up. It needs no input, and a dilemma no longer beneath the mission is not
+overcome, so the step then has no effect. The offer waits while the dilemma still has actions left.
 
 The "when you play" rows, the events' resolve rows and the orders are all in the definitions too (#1998):
 `PLAY_MODELS`, `RESOLVE_MODELS` and `ORDER_MODELS` are their indexes. `whenPlayed(clause, row)`,

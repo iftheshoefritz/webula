@@ -830,7 +830,9 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Revised Chakotay's alone. A prevent of the stop reaches the "if you cannot" branch's random kill. The page adds
   // Rusot Proud Nationalist, a [Car] Officer, at the end of the crew, and Escape and The Central Command at the end of
   // the hand (#2083, `PRACTICE_BOT_INTERRUPTS_TSV`): choosing Rusot offers The Central Command from the hand before
-  // the stop, and its prevent's random kill offers Escape.
+  // the stop, and its prevent's random kill offers Escape. Shran In Archer's Debt follows Revised Chakotay in the crew
+  // (#2166): choosing him overcomes the dilemma with his stop, which offers to discard a card from hand to put Command
+  // Decisions from beneath Bilana System on the bottom of the dilemma pile.
   'bot-responses': { title: 'Command Decisions', collectorsInfo: '1S017' },
 };
 
