@@ -3,7 +3,10 @@
 import { rowAt, shipAttributes, weaponsAndShields } from '../modifiers/builders';
 import type { AmountContext } from '../modifiers/model';
 import { commanded, hasIcon, hasWord, isPersonnel, isShip } from '../modifiers/words';
-import { commandsKeywordCard, ships } from '../tableView';
+import { atHeadquartersMission, commandsKeywordCard, ships } from '../tableView';
+import { losePoints } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, WHILE } from './modifierAbilities';
 import { MINUS } from '../costModels/titles/common';
@@ -65,6 +68,21 @@ export const SOA: CardDefinition[] = [
         family: 'ownCost',
         playCost: ifChosen(4, 'Your score is lower', `${MINUS}4 if your score is lower than the opponent’s`),
       }
+    ),
+  ]),
+  // "At the end of your turn" (#2189), mandatory: a `table` source is a personnel of the player's away team or crew,
+  // one they command, so "if you command this personnel" holds wherever the row is offered. The bot commands no ship,
+  // so "You may play this personnel at cost +1 aboard an opponent's ship" is not modelled. The score stops at 0.
+  defineCard('Tosk Noble Prey', [
+    triggered(
+      { turn: 'end' },
+      triggerRow(
+        'At the end of your turn, if you command this personnel and he is at a headquarters mission, lose 5 points.',
+        'table',
+        { kind: 'turnEnding' },
+        [losePoints(5)],
+        { condition: atHeadquartersMission() }
+      )
     ),
   ]),
 ];

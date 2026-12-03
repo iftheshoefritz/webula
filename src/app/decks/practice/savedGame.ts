@@ -374,6 +374,12 @@ function repairTable(table: TableState): TableState {
   if (table.attempt && table.attempt.timed !== undefined && !isValidTimed(table.attempt.timed)) {
     delete table.attempt.timed;
   }
+  // A failing attempt (#2196) keeps its state when sound: an object, with `notStopped` a list of ids or absent.
+  // A malformed one drops alone, and the attempt stays.
+  const failing: unknown = table.attempt?.failing;
+  if (table.attempt && failing !== undefined && !(isObject(failing) && (failing.notStopped === undefined || isIdList(failing.notStopped)))) {
+    delete table.attempt.failing;
+  }
   if (table.attempt?.modifiers !== undefined) table.attempt = { ...table.attempt, modifiers: migratedModifiers(table.attempt.modifiers) };
   if (table.attempt?.revealSnapshot?.modifiers !== undefined) {
     const snapshot = table.attempt.revealSnapshot;

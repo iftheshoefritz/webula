@@ -521,6 +521,20 @@ export const PRACTICE_TRIGGERS_HAND = ['Elim Garak Cold-Blooded Mastermind'];
 // dilemma moves; its use exchanges the dilemma with the top card of the dilemma pile, which goes beneath Bilana System.
 export const PRACTICE_ATTEMPT_TRIAL_TSV = `1\tThe Trial Never Ended`;
 export const PRACTICE_ATTEMPT_TRIAL_CORE = ['The Trial Never Ended'];
+// The deck of `?fixture=about-to-fail` (#2196): the piles table with Archer IV Survey New World, a planet mission, in
+// place of Moab IV in slot 0, and Five of Twelve Secondary Adjunct of Trimatrix 942, dealt at the end of the crew and
+// moved to the end of the away team there. That away team of 21 is in an attempt at Archer IV, in facing, with the
+// stack of `?fixture=attempt`. Attempt done on it is about to fail (5.c): Five of Twelve's prevent keeps him unstopped,
+// and Archer IV's row places a random involved personnel on the bottom of the draw deck; both are mandatory, so Done
+// fails the attempt once both are settled. The table does not check that Archer IV bars [Bor] personnel, so one
+// attempt shows both cards.
+export const PRACTICE_ABOUT_TO_FAIL_MISSION = 'Archer IV Survey New World';
+export const PRACTICE_ABOUT_TO_FAIL_TSV = `1\tFive of Twelve Secondary Adjunct of Trimatrix 942`;
+export const PRACTICE_ABOUT_TO_FAIL_CREW = ['Five of Twelve Secondary Adjunct of Trimatrix 942'];
+export const PRACTICE_ABOUT_TO_FAIL_DECK_TSV = PRACTICE_DECK_TSV.replace(
+  '1\tMoab IV Avert Danger',
+  `1\t${PRACTICE_ABOUT_TO_FAIL_MISSION}`
+);
 export const PRACTICE_TRIGGERS_SHIP = 'U.S.S. Enterprise-E Federation Envoy';
 export const PRACTICE_TRIGGERS_SHIP_SLOT = 0;
 export const PRACTICE_DISSIDENT_CORE = 'The New Resistance';
@@ -650,7 +664,8 @@ export const PRACTICE_MISSIONS_HAND = 'Robert Tomlinson';
 // which plays with an Enterprise and so has no place here, join the end of the hand (`PRACTICE_PLAYABLE_HAND`).
 // Two ships are damaged (#2188, `PRACTICE_PLAYABLE_DAMAGE_TSV`): at the end of the turn U.S.S. Galaxy, at Earth where
 // a [Fed] ship may be played, offers the "Damage" chip of the removal of damage at a headquarters, and Haakona, at
-// Metron Arena, no headquarters, does not.
+// Metron Arena, no headquarters, does not. Tosk Noble Prey joins the Relativity's crew after Tomlinson (#2189), so at
+// the end of the turn his mandatory "lose 5 points" stands at Earth, with no Skip, and the next-turn button warns.
 export const PRACTICE_PLAYABLE_TSV = `${PRACTICE_DECK_TSV.split('\n')
   .slice(0, -5)
   .join('\n')}
@@ -669,14 +684,16 @@ export const PRACTICE_PLAYABLE_TSV = `${PRACTICE_DECK_TSV.split('\n')
 // U.S.S. Galaxy, a [Fed] ship with no game text, on the ship row of Earth after the Relativity, with Crippling Attack, a
 // dilemma, and Pierce Their Defenses, an event, placed on it; and Precise Attack, an event, placed on Haakona. A
 // removal from the Akira sends the dilemma face up to the bottom of the dilemma pile and the event to the discard pile.
+// Tosk Noble Prey's row (#2189) is here too, not in `PRACTICE_PLAYABLE_TSV`, so the cost fixture tables keep their digests.
 export const PRACTICE_PLAYABLE_DAMAGE_TSV = `1\tU.S.S. Galaxy
 1\tCrippling Attack
 1\tPierce Their Defenses
-1\tPrecise Attack`;
+1\tPrecise Attack
+1\tTosk Noble Prey`;
 export const PRACTICE_PLAYABLE_DAMAGED_SHIP = 'U.S.S. Galaxy';
 export const PRACTICE_PLAYABLE_ON_DAMAGED_SHIP = ['Crippling Attack', 'Pierce Their Defenses'];
 export const PRACTICE_PLAYABLE_ON_SHIP = ['Precise Attack'];
-export const PRACTICE_PLAYABLE_CREW = ['Robert Tomlinson'];
+export const PRACTICE_PLAYABLE_CREW = ['Robert Tomlinson', 'Tosk Noble Prey'];
 export const PRACTICE_PLAYABLE_SHIP = 'Haakona';
 export const PRACTICE_PLAYABLE_SHIP_SLOT = 3;
 export const PRACTICE_PLAYABLE_HAND = [

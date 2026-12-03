@@ -198,6 +198,12 @@ export interface PileAttempt {
    * and the bot's choice at Start never do, so the bot chooses its stack at printed costs.
    */
   missionCost?: MissionCostChange;
+  /**
+   * The table applied the `dilemma.aboutToFace` hooks of the placed dilemmas for the first dilemma of the play
+   * (#2185, `pileFaceHooksOf`): their stops are on the table, so the play does not run them again for it. Only the
+   * table's label and Resolve set it.
+   */
+  hooksDone?: true;
 }
 
 /** A mission's change of the cost of a dilemma revealed there (#1760), named by the mission, "Stakoron II". */
@@ -302,6 +308,11 @@ export type PlayEffect = {
    * dilemma's Resolve after its overcome.
    */
   afterOvercome?: true;
+  /**
+   * An effect of a placed dilemma's `dilemma.aboutToFace` hook (#2185), such as Chula: The Game's stop: step 3.g of the
+   * faced dilemma, before its own play. The table applies it with the reveal (`pileFaceHooksOf`).
+   */
+  hook?: true;
 } & (
   /**
    * `prevented` (#2076): the personnel a prevent left untouched, out of `ks`, with `PlayContext.prevented`;

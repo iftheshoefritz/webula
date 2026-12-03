@@ -123,6 +123,8 @@ export class PlayState {
   private facedStopped: number[] = [];
   /** Set while the `dilemma.overcome` hooks act (#2087): their records come after the faced dilemma's overcome. */
   private overcoming = false;
+  /** Set while the placed dilemmas' `dilemma.aboutToFace` hooks act (#2185), so the recorder marks their effects `hook`. */
+  private hooking = false;
   /** The drawn dilemmas the stack does not hold: what the bot could consume (Outmatched). */
   readonly notInStack: number;
   /**
@@ -447,7 +449,7 @@ export class PlayState {
 
   /** Record an effect under the dilemma being faced, when the recorder is on. */
   private record(effect: Untitled<PlayEffect>, why?: string) {
-    this.effects?.({ title: this.current, ...(why ? { why } : {}), ...(this.overcoming ? { afterOvercome: true as const } : {}), ...effect } as PlayEffect);
+    this.effects?.({ title: this.current, ...(why ? { why } : {}), ...(this.overcoming ? { afterOvercome: true as const } : {}), ...(this.hooking ? { hook: true as const } : {}), ...effect } as PlayEffect);
   }
 
   private remove(
@@ -700,8 +702,13 @@ export class PlayState {
         continue;
       }
       this.trace?.(`${model.title}:`);
-      // The placed dilemmas act before it is faced (#2102), in the order they were placed.
-      for (const [placed, copies] of this.placed) placed.placed?.['dilemma.aboutToFace']?.(this, model, copies);
+      // The placed dilemmas act before it is faced (#2102), in the order they were placed: step 3.g, after the cost
+      // check. The table applied them already for the first dilemma of its play when `hooksDone` is set (#2185).
+      if (!(first && this.attempt.hooksDone)) {
+        this.hooking = true;
+        for (const [placed, copies] of this.placed) placed.placed?.['dilemma.aboutToFace']?.(this, model, copies);
+        this.hooking = false;
+      }
       if (this.live === 0) {
         this.overcome(model);
         continue;

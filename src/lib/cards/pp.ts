@@ -2,7 +2,9 @@
 
 import { attributes, rowAt, when } from '../modifiers/builders';
 import { hasAffiliation } from '../modifiers/words';
-import { commandsKeywordCard, type TableReader } from '../tableView';
+import { commandsKeywordCard, missionAt, type TableReader } from '../tableView';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, WHILE } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
@@ -16,7 +18,28 @@ import { mayCostModel } from '../costModels/titles/mayCost';
 const TEMPORAL_EVENT = commandsKeywordCard({ keyword: 'temporal', type: 'event' });
 const NO_TEMPORAL_EVENT = { holds: (view: TableReader) => !TEMPORAL_EVENT.holds(view), text: () => 'no player commands a Temporal event' };
 
+// T'Pol's "While this personnel is at a Region: Delphic Expanse mission, ignore her next ability" (#2185): her 3.g row
+// holds only at a mission of another region.
+const NOT_IN_DELPHIC_EXPANSE = {
+  holds: (view: TableReader, at?: { missionIndex?: number }) => !(missionAt(view, at?.missionIndex)?.regions ?? []).includes('delphic expanse'),
+  text: () => 'she is not at a Region: Delphic Expanse mission',
+};
+
 export const PP: CardDefinition[] = [
+  defineCard("T'Pol Damaged Science Officer", [
+    // Step 3.g of a bot attempt (#2185): `faced` counts the dilemmas the attempt faced, this one included. "Stop her"
+    // is the stop of her own card, as the use cost `stopSelf` does it; the row has no step of its own.
+    triggered(
+      { when: 'dilemma.aboutToFace' },
+      triggerRow(
+        'When this personnel is about to face the third dilemma of a mission attempt, stop her.',
+        'self',
+        { kind: 'aboutToFaceDilemma', self: true, where: (event) => event.faced === 3 },
+        [],
+        { useCost: { kind: 'stopSelf' }, condition: NOT_IN_DELPHIC_EXPANSE }
+      )
+    ),
+  ]),
   defineCard('Travis Mayweather Damaged Navigator', [
     // Unused Range is the Range on the table less the Range used this turn, the Range left the ship's card shows.
     // The skills are not modelled here.

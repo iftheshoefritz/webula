@@ -76,6 +76,9 @@ import {
   PRACTICE_TRIGGERS_HAND,
   PRACTICE_ATTEMPT_TRIAL_TSV,
   PRACTICE_ATTEMPT_TRIAL_CORE,
+  PRACTICE_ABOUT_TO_FAIL_TSV,
+  PRACTICE_ABOUT_TO_FAIL_CREW,
+  PRACTICE_ABOUT_TO_FAIL_DECK_TSV,
   PRACTICE_TRIGGERS_SHIP,
   PRACTICE_TRIGGERS_SHIP_SLOT,
   PRACTICE_TRIGGERS_TSV,
@@ -270,7 +273,7 @@ import {
   botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
-import { botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnOffered, pendingTriggersOf, sameTriggerTarget } from './triggers';
+import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnOffered, pendingTriggersOf, sameTriggerTarget } from './triggers';
 import { triggerUseNeedsPick, triggerUseStepOf, type TriggerUsePick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
@@ -2558,7 +2561,8 @@ function PracticeDrawContent() {
   // (`PRACTICE_PLAYABLE_TSV`). A drag of Deanna Troi glows on `mission-on-2` and the Relativity's crew, Tomek
   // on Haakona's crew, the Reliant on `ship-row-2`; Shuttlepod One, with no Enterprise, shows the plain highlight.
   // Two ships are damaged (#2188, `PRACTICE_PLAYABLE_DAMAGE_TSV`): in the discard segment the "Damage" chip shows for
-  // U.S.S. Galaxy at Earth, a headquarters, and not for Haakona at Metron Arena.
+  // U.S.S. Galaxy at Earth, a headquarters, and not for Haakona at Metron Arena. Tosk Noble Prey in the Relativity's
+  // crew (#2189) offers his mandatory "lose 5 points" there too, with no Skip.
   const isPlayableFixture = fixture === 'playable';
   // `?fixture=kmtar` (#1762) deals the piles table with five missions whose non-headquarters ones require
   // Diplomacy, and K'mtar at the end of the hand, so a play of him offers the download (`PRACTICE_KMTAR_TSV`).
@@ -2628,9 +2632,13 @@ function PracticeDrawContent() {
   // the dilemma choice: phase `'choose'`, `drawn` 0, an empty stack and an empty dilemma hand.
   // `?fixture=attempt-trial` (#2170) deals the `?fixture=attempt` table with The Trial Never Ended at the end of the
   // core (`PRACTICE_ATTEMPT_TRIAL_TSV`), for the "about to be overcome" offer of a solo attempt.
+  // `?fixture=about-to-fail` (#2196) deals the piles table with Archer IV in place of Moab IV and Five of Twelve in its
+  // away team (`PRACTICE_ABOUT_TO_FAIL_TSV`), and starts that away team's attempt there in the facing phase, with the
+  // same stack and no placed cards, for the pending fail of Attempt done and its offers.
   const isAttemptTrialFixture = fixture === 'attempt-trial';
+  const isAboutToFailFixture = fixture === 'about-to-fail';
   const attemptFixturePhase: AttemptPhase | null =
-    fixture === 'attempt' || isAttemptTrialFixture ? 'face' : fixture === 'attempt-choose' ? 'choose' : null;
+    fixture === 'attempt' || isAttemptTrialFixture || isAboutToFailFixture ? 'face' : fixture === 'attempt-choose' ? 'choose' : null;
   const isAttemptFixture = attemptFixturePhase !== null;
   // `?fixture=bot` (#1289) deals the piles table as a bot game (`opponent: 'bot'`), with the Chula pile
   // (`chulaPileDeck`) in place of the deck's dilemmas, in pile order, so the 3 dilemmas under Bilana
@@ -3599,7 +3607,9 @@ function PracticeDrawContent() {
     [botLabelCardId, game, selectedCardIds, prevented],
   );
   const botResolvePreview = botResolve?.resolvable ? (botResolveStep?.preview ?? botResolve.preview) : null;
-  const botResolvePending = !!(botResolve?.resolvable && botResolve.pending);
+  // Issue #2185: the Resolve waits while a "When … about to face" offer of step 3.g stands, as its first action ends them.
+  const aboutToFaceWaiting = useMemo(() => !!botLabelCardId && aboutToFaceTriggersOf(game).length > 0, [botLabelCardId, game]);
+  const botResolvePending = !!(botResolve?.resolvable && botResolve.pending) || aboutToFaceWaiting;
   const botResolved = !!table.attempt?.revealSnapshot?.resolved && table.attempt.revealSnapshot.dilemmaId === botLabelCardId;
   // Issue #1629: while the revealed top card is unresolved, the row marks the personnel of the roll its
   // reveal kept, and those who met its check. Gone once it is resolved or the next card is on top.
@@ -3623,6 +3633,7 @@ function PracticeDrawContent() {
   // One press applies the dilemma's actions from the snapshot's progress (#2059) to the first moment with a facing
   // offer, or to the end (#2070).
   const resolveRevealedDilemma = () => {
+    if (aboutToFaceWaiting) return;
     const pressed = botResolveStepOf(game, selectedCardIds, dilemmaPreventionOf(game))?.press;
     if (pressed) dispatch(pressed);
   };
@@ -3743,7 +3754,9 @@ function PracticeDrawContent() {
                         ? permissionsFixtureExtras()
                         : isAttemptTrialFixture
                           ? attemptTrialFixtureExtras()
-                          : null
+                          : isAboutToFailFixture
+                            ? aboutToFailFixtureExtras()
+                            : null
       : null;
     const extraKeys = new Set(
       extras
@@ -3829,12 +3842,23 @@ function PracticeDrawContent() {
       dispatchGame(withShuffleOrders(beforeFlip, { type: 'flip', id: botLabel.revealId }));
     }
     if (fixtureAttemptPhase) {
-      const dealt = tableReducer(initialTableState, deal);
-      const start = fixtureAttempt(dealt);
+      let dealt = tableReducer(initialTableState, deal);
+      // `?fixture=about-to-fail` (#2196): Five of Twelve, dealt at the end of the crew, joins the away team at Archer IV,
+      // and that away team attempts it.
+      const joins: TableAction[] = isAboutToFailFixture
+        ? (dealt.missions[FIXTURE_SHIP_SLOT]?.ships[0]?.crew ?? [])
+            .filter((c) => PRACTICE_ABOUT_TO_FAIL_CREW.includes(c.card?.originalName))
+            .map((c) => ({ type: 'move', id: c.id, to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } }))
+        : [];
+      if (joins.length) {
+        dispatch({ type: 'batch', actions: joins, unseen: true });
+        dealt = joins.reduce(tableReducer, dealt);
+      }
+      const start = fixtureAttempt(dealt, isAboutToFailFixture ? 0 : undefined);
       if (start) {
         dispatch(start);
         // Dilemmas and events on the attempted mission, for its column of placed cards (#1180).
-        dispatch({ type: 'batch', actions: fixtureAttemptPlacedOn(dealt), unseen: true });
+        if (!isAboutToFailFixture) dispatch({ type: 'batch', actions: fixtureAttemptPlacedOn(dealt), unseen: true });
         // The attempt starts in the choice phase, where the stack is face up, so the facing fixture
         // switches phase first and its stack lands face down (#1189).
         if (fixtureAttemptPhase === 'face') {
@@ -3913,7 +3937,7 @@ function PracticeDrawContent() {
     core: [] as any[],
     lateHand: extractDrawDeck(deckFromTsv(PRACTICE_MISSIONS_TSV, data)).filter((r: any) => r.originalName === PRACTICE_MISSIONS_HAND),
   });
-  // The cards `?fixture=playable` adds (#1856): a [TOS] personnel to the crew, a [Rom] ship on a ship row, and
+  // The cards `?fixture=playable` adds (#1856): a [TOS] personnel and Tosk (#2189) to the crew, a [Rom] ship on a ship row, and
   // four cards at the end of the hand; and for damage (#2188) a [Fed] ship on Earth's ship row, and Damage cards on it
   // and on the [Rom] ship.
   const playableFixtureExtras = () => {
@@ -3993,6 +4017,11 @@ function PracticeDrawContent() {
   const attemptTrialFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(PRACTICE_ATTEMPT_TRIAL_TSV, data));
     return { hand: [] as any[], crew: [] as any[], core: rows.filter((r: any) => PRACTICE_ATTEMPT_TRIAL_CORE.includes(r.originalName)), lateHand: [] as any[] };
+  };
+  // The card `?fixture=about-to-fail` adds (#2196): Five of Twelve at the end of the crew; the deal moves him to the away team.
+  const aboutToFailFixtureExtras = () => {
+    const rows = extractDrawDeck(deckFromTsv(PRACTICE_ABOUT_TO_FAIL_TSV, data));
+    return { hand: [] as any[], crew: rows.filter((r: any) => PRACTICE_ABOUT_TO_FAIL_CREW.includes(r.originalName)), core: [] as any[], lateHand: [] as any[] };
   };
   const triggersFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(PRACTICE_TRIGGERS_TSV, data));
@@ -4076,6 +4105,7 @@ function PracticeDrawContent() {
     if (isPlayableFixture) return { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
     if (isKmtarFixture) return deckFromTsv(PRACTICE_KMTAR_TSV, data);
     if (isTainFixture) return deckFromTsv(PRACTICE_TAIN_TSV, data);
+    if (isAboutToFailFixture) return { ...deckFromTsv(PRACTICE_ABOUT_TO_FAIL_DECK_TSV, data), ...deckFromTsv(PRACTICE_ABOUT_TO_FAIL_TSV, data) };
     const deck = deckFromTsv(PRACTICE_DECK_TSV, data);
     if (isRecallFixture) return { ...deck, ...deckFromTsv(PRACTICE_COSTS_TSV, data), ...deckFromTsv('1\tMiracle Working', data) };
     if (isCostsFixture) return { ...deck, ...deckFromTsv(PRACTICE_COSTS_TSV, data) };
