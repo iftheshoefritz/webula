@@ -332,7 +332,7 @@ describe('the first-turn cards of the hand (#2148)', () => {
     expect(taken.table.discard.map((c) => c.id)).toEqual(['obrist']);
     expect(taken.table.hand).toHaveLength(6);
     expect(taken.table.drawDeck).toHaveLength(opening.table.drawDeck.length);
-    expect(lastText(taken)).toContain('shuffled 6 cards of the hand into the draw deck');
+    expect(lastText(taken)).toBe('Obrist Temporal Tactician: discarded Obrist Temporal Tactician, then shuffled 6 cards of the hand into the draw deck, drew 6 cards');
     expect(pendingTriggerOf(taken)).toBeNull();
     // "Your first turn": not at turn 2, after a skip nor with the card in the hand from the start.
     expect(offered(nextTurn(skip(opening, 'obrist')))).toEqual([]);

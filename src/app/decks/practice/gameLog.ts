@@ -3140,7 +3140,8 @@ function runStage(
       if (step.withHand) table = { ...table, drawDeck: [...table.drawDeck, ...table.hand], hand: [] };
       table = tableReducer(table, { type: 'shuffle', location: step.pile ?? 'drawDeck', ...(input.order ? { order: input.order } : {}) });
       if (step.pile) tail.dilemmaPileShuffled = true;
-      else tail.shuffled = true;
+      // The record of a shuffle with the hand says it.
+      else if (!step.withHand) tail.shuffled = true;
       if (lead) record = { step: 'shuffle', ...(hand !== undefined ? { hand } : {}) };
       continue;
     }
@@ -4729,7 +4730,17 @@ function triggerUseState(
         useCost.kind === 'stopSelf'
           ? tableReducer(table, { type: 'setStopped', ids: [source.id], stopped: true })
           : tableReducer(table, { type: 'move', id: source.id, to: 'discard' });
-      cost = useCost.kind === 'stopSelf' ? { stopped: true } : useCost.kind === 'killSelf' ? { killed: true } : { destroyed: true };
+      // A card of the hand other than an interrupt is discarded, not destroyed (#2148, Levin's "discard this card from
+      // hand"); an interrupt is destroyed: "which you destroy (place in your discard pile)" (Types of Cards › Interrupt, p. 5).
+      const discardedFromHand = useCost.kind === 'discardSelf' && start.hand.some((c) => c.id === source.id) && String(source.card?.type ?? '') !== 'interrupt';
+      cost =
+        useCost.kind === 'stopSelf'
+          ? { stopped: true }
+          : useCost.kind === 'killSelf'
+            ? { killed: true }
+            : discardedFromHand
+              ? { discarded: [cardName(start, source.id)] }
+              : { destroyed: true };
     }
     if (table === start) return state;
   }
