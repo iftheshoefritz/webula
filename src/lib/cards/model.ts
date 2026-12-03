@@ -46,6 +46,7 @@ export const TIMING_EVENTS = [
   'mission.aboutToComplete', // 5.d
   'mission.completed', // 5.d
   'ship.aboutToMove', // a ship about to move: 2. Execute Orders › "Order – Move a Ship" (p. 10), where the span total is added up
+  'ship.moved', // the ship is at its destination: "This order allows you to move your ship from one mission to another." (p. 10)
   'dilemma.resolved', // 3.i done: the dilemma's gametext processed, before it is overcome (4.a): the bot's Resolve
   'cards.drawn', // Play and Draw Cards (p. 8): a card drawn into the hand
   'stopped',

@@ -21,6 +21,7 @@ import { aboutToDrawEventOf, aboutToEventOf, dilemmaRevealedEventOf, facingDilem
 import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, gameReducer, type GameState, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
+import { costCandidates } from './orders';
 import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { tableViewOf, viewCardOf } from './tableView';
 
@@ -182,6 +183,8 @@ function eventOffers(
       // deck is paid in full or not at all (#2083).
       if (row.useCost?.kind === 'discardRandomFromHand' && !randomDiscardsOf(table, instance?.id).length) continue;
       if (row.useCost?.kind === 'discardTop' && table.drawDeck.length < row.useCost.count) continue;
+      // A stop of a personnel aboard the moved ship with none to stop (#2153).
+      if (row.useCost?.kind === 'stopPersonnelAboard' && !stopAboardCandidatesOf({ row, event }, table).length) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
       // A row of an event with no mission, such as `turnStarted`, reads the source's own slot (#2149): a mission row
       // tests "this mission".
@@ -197,6 +200,20 @@ function eventOffers(
 /** The cards of the hand a random discard (#2083) may roll: every card but the interrupt `sourceId` itself. */
 export const randomDiscardsOf = (table: TableState, sourceId: string | undefined): string[] =>
   table.hand.flatMap((c) => (c.id !== sourceId ? [c.id] : []));
+
+/**
+ * The personnel a `stopPersonnelAboard` use cost may stop (#2153): the unstopped personnel of the moved ship's crew
+ * that pass its test, the candidates of the order cost `stopPersonnel` with that crew as the group present. None for
+ * any other row or event.
+ */
+export function stopAboardCandidatesOf(offer: Pick<TriggerOffer, 'row' | 'event'>, table: TableState): CardInstance[] {
+  const cost = offer.row.useCost;
+  const { event } = offer;
+  if (cost?.kind !== 'stopPersonnelAboard' || event.kind !== 'shipMoved' || !event.ship.id) return [];
+  const ship = findInstanceAnywhere(table, event.ship.id)?.instance;
+  if (!ship) return [];
+  return costCandidates(table, { kind: 'stopPersonnel', test: cost.test, text: cost.text, present: true }, ship.id, ship.crew ?? []);
+}
 
 /**
  * The personnel a `preventsOne` or `preventsUpTo` offer (#2082, #2083) may prevent its "about to" action for: each card of the action whose

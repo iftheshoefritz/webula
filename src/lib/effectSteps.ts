@@ -102,6 +102,7 @@ export interface DownloadedCard {
   skills?: unknown;
   cost?: unknown;
   unique?: unknown;
+  gametext?: unknown;
 }
 
 /**
@@ -125,6 +126,8 @@ export interface DownloadTest {
   costAtLeast?: number;
   /** A unique card (#1866): "two unique [Bor] personnel". */
   unique?: true;
+  /** A Damage card (#2153, `isDamageCard`): "download a Damage card". */
+  damage?: true;
 }
 
 /** The cards of a draw step. */
@@ -152,14 +155,16 @@ export type DownloadOf = { kind: 'test'; test: DownloadTest[]; testText: string 
  * Where a downloaded card goes (#1811): the hand; aboard one of the player's ships of an affiliation, which the
  * player picks; played aboard the played ship at its printed cost less `discount`; on top of the draw deck,
  * after the shuffle of its stage; or into the away team of the mission whose text it is (#1907, Nimbus III's
- * spend, "place him or her on this planet").
+ * spend, "place him or her on this planet"); or on the trigger's own card (#2153, NX-Prototype's "download a Damage
+ * card and place it on this ship").
  */
 export type DownloadTo =
   | { kind: 'hand' }
   | { kind: 'aboardShip'; affiliation: string; text: string }
   | { kind: 'playAboardThis'; discount: number }
   | { kind: 'drawDeckTop' }
-  | { kind: 'thisAwayTeam' };
+  | { kind: 'thisAwayTeam' }
+  | { kind: 'onThis' };
 
 export interface DrawStep {
   kind: 'draw';
@@ -668,7 +673,8 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     (!t.skills || t.skills.some((sk) => skills.includes(sk))) &&
     (!t.notKeywords || !t.notKeywords.some((k) => keywords.includes(k))) &&
     (t.costAtLeast === undefined || (Number(card.cost) || 0) >= t.costAtLeast) &&
-    (!t.unique || String(card.unique ?? '').toLowerCase() === 'y');
+    (!t.unique || String(card.unique ?? '').toLowerCase() === 'y') &&
+    (!t.damage || isDamageCard(card));
   return of.test.some(passes);
 }
 

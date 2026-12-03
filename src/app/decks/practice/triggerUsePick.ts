@@ -1,5 +1,5 @@
 // The picks of a trigger's use on the page (#2093, part A2 of #2008): the hand cards of a `discardFromHand` use cost,
-// only those that pass its test (`discardableFromHand`), then, for a `preventsOne` prevent whose action holds more than
+// only those that pass its test (`discardableFromHand`), or the personnel of a `stopPersonnelAboard` one (#2153), then, for a `preventsOne` prevent whose action holds more than
 // one personnel it may prevent for (`preventableSubjectsOf`), that personnel, or for a `preventsUpTo` prevent with more
 // candidates than its count, up to that many (#2083). The page shows each pick as the `'orderCost'` step of the attempt
 // abilities' cost, in a `ResolvingPanel` of the offer's source, and dispatches `useTrigger` with `ids` and `subject` (or
@@ -10,7 +10,7 @@ import type { GameAction, TriggerTarget } from './gameLog';
 import type { ResolveStep } from './ResolvingPanel';
 import { preventCountOf } from '../../../lib/triggers';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
-import { preventableSubjectsOf, type TriggerOffer } from './triggers';
+import { preventableSubjectsOf, stopAboardCandidatesOf, type TriggerOffer } from './triggers';
 
 /** The picks made so far of the offer at `target`: the discarded cards, once picked. */
 export interface TriggerUsePick {
@@ -28,7 +28,7 @@ const subjectsToPick = (offer: TriggerOffer, table: TableState): string[] => {
 
 /** Whether taking `offer` asks for a pick before the use: a discard from hand, or a personnel to prevent for. */
 export const triggerUseNeedsPick = (offer: TriggerOffer, table: TableState): boolean =>
-  offer.row.useCost?.kind === 'discardFromHand' || subjectsToPick(offer, table).length > 0;
+  offer.row.useCost?.kind === 'discardFromHand' || offer.row.useCost?.kind === 'stopPersonnelAboard' || subjectsToPick(offer, table).length > 0;
 
 /**
  * The step of the next pick of `pick` for `offer`, or undefined when none is left. `onPick` records a pick that has
@@ -55,6 +55,17 @@ export function triggerUseStepOf(
       count: n,
       cards: discardableFromHand(cost, table.hand),
       onPay: (ids) => (subjects.length ? onPick({ ...pick, ids }) : finish(ids)),
+    };
+  }
+  // Donatu Corridor Cargo Haul (#2153): one personnel aboard the moved ship, as the order cost `stopPersonnel` picks it.
+  if (cost?.kind === 'stopPersonnelAboard' && pick.ids === undefined) {
+    return {
+      step: 'orderCost',
+      task: `Stop ${cost.text} to use ${offer.name}`,
+      action: 'Stop',
+      count: 1,
+      cards: stopAboardCandidatesOf(offer, table),
+      onPay: (ids) => finish(ids),
     };
   }
   if (!subjects.length) return undefined;
