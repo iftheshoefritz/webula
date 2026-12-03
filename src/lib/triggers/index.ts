@@ -69,13 +69,14 @@ for (const r of [...indexOf('trigger'), ...RULE_TRIGGER_ROWS]) {
   BY_TITLE.set(key, [...(BY_TITLE.get(key) ?? []), r]);
 }
 
+// A rule's rows (#2188) come after the cards' rows, where `triggerRowsAtStep` puts them.
 const BY_EVENT = new Map<GameEventKind, TriggerRow[]>();
-for (const r of TRIGGER_ROWS) BY_EVENT.set(r.event.kind, [...(BY_EVENT.get(r.event.kind) ?? []), r]);
+for (const r of [...TRIGGER_ROWS, ...RULE_TRIGGER_ROWS]) BY_EVENT.set(r.event.kind, [...(BY_EVENT.get(r.event.kind) ?? []), r]);
 
 /** The trigger rows of a card, by its name or title, in row order. */
 export const triggerRowsOf = (name: string): readonly TriggerRow[] => BY_TITLE.get(cardTitleOf(name).toLowerCase()) ?? [];
 
-/** The rows that wait for an event of `kind`. */
+/** The rows that wait for an event of `kind`, the rules' rows last. */
 export const triggerRowsFor = (kind: GameEventKind): readonly TriggerRow[] => BY_EVENT.get(kind) ?? [];
 
 const RANK = new Map(TRIGGER_ROWS.map((r, i) => [r, i]));

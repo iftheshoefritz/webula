@@ -408,7 +408,8 @@ describe('the order of the trigger chips (#1999)', () => {
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
     ['dilemmaRevealed', [...MISSION_ROWS_SINCE, ...MODULE_ROWS_SINCE, SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
     ['dilemmasDrawn', ['Unexpected Difficulties']],
-    ['turnEnding', [STORIL, WORF, IKATIKA, ...TURN_END_SINCE]],
+    // The rule of the table last (#2188): the removal of damage at a headquarters.
+    ['turnEnding', [STORIL, WORF, IKATIKA, ...TURN_END_SINCE, 'Damage']],
     ['aboutTo', ADDED_SINCE],
     // In definition order: En, RTS, Sym.
     ['shipMoved', MOVED_SINCE],
