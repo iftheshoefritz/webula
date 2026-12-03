@@ -322,8 +322,9 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // The dilemmas still in the stack that Attempt done moved under the mission (#1170), when any.
   | { kind: 'attemptEnded'; mission: string; moved?: string[] }
   // A change of the attempt's phase (#1189). Choose -> face names the dilemmas it sent from the
-  // dilemma hand to the bottom of the dilemma pile, when any.
-  | { kind: 'attemptPhase'; mission: string; phase: AttemptPhase; returned?: string[] }
+  // dilemma hand to the bottom of the dilemma pile, when any, and `unchosen` holds their instance ids
+  // (#2176), so the 2.e event finds them by id wherever they go next. An entry from before #2176 has none.
+  | { kind: 'attemptPhase'; mission: string; phase: AttemptPhase; returned?: string[]; unchosen?: string[] }
   // Start in a bot game (#1299): the bot's draw and its stack, counted and never named, since the
   // stack is face down. `returned` counts the drawn dilemmas the bot did not choose, which went to the
   // bottom of the dilemma pile face up, and never names them: the player does not see them (#1561). A
@@ -331,7 +332,8 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // dilemmas the bot put back with a `botDeck` row before it drew again (#1563), and `trigger` is that use
   // (#2113): the row's card title and its index among the card's `botDeck` rows (`botDeckRowsOf`). An
   // entry from before #2113 has `redrew` and no `trigger`: it counts as one use of the `botDeck` row on
-  // `dilemmasDrawn`.
+  // `dilemmasDrawn`. `unchosen` holds the instance ids of the returned dilemmas (#2176), for the 2.e event:
+  // ids, not names, so the entry still names none of them. An entry from before #2176 has none.
   | {
       kind: 'botAttempt';
       mission: string;
@@ -347,6 +349,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       stacked: number;
       random?: true;
       returned?: number | string[];
+      unchosen?: string[];
       redrew?: number;
       trigger?: BotDeckUse;
       // The rules the attempt broke as it began (#1917).
@@ -363,6 +366,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       stacked: number;
       random?: true;
       returned?: number;
+      unchosen?: string[];
       redrew?: number;
       trigger?: BotDeckUse;
     }
@@ -1019,7 +1023,8 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
     case 'botDrawDilemmas': {
       if (after === before || !before.attempt) return null;
       const stacked = new Set(after.dilemmaStack.map((c) => c.id));
-      const returned = action.drawn.filter((id) => !stacked.has(id)).length;
+      const unchosen = action.drawn.filter((id) => !stacked.has(id));
+      const returned = unchosen.length;
       return {
         kind: 'botDrew',
         mission: missionName(before, before.attempt.missionIndex),
@@ -1028,7 +1033,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         drew: action.drawn.length,
         stacked: stacked.size,
         ...(action.random ? { random: true as const } : {}),
-        ...(returned ? { returned } : {}),
+        ...(returned ? { returned, unchosen } : {}),
         ...(action.redrawn ? { redrew: action.redrawn.length } : {}),
       };
     }
@@ -1043,18 +1048,20 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
       };
     case 'setAttemptPhase': {
       if (after === before || !before.attempt) return null;
-      const returned = action.phase === 'face' ? before.dilemmaHand.map((c) => cardDisplayName(c.card)) : [];
+      const unchosen = action.phase === 'face' ? before.dilemmaHand : [];
+      const returned = unchosen.map((c) => cardDisplayName(c.card));
       return {
         kind: 'attemptPhase',
         mission: missionName(before, before.attempt.missionIndex),
         phase: action.phase,
-        ...(returned.length ? { returned } : {}),
+        ...(returned.length ? { returned, unchosen: unchosen.map((c) => c.id) } : {}),
       };
     }
     case 'botAttempt': {
       if (after === before) return null;
       const stacked = new Set(after.dilemmaStack.map((c) => c.id));
-      const returned = action.drawn.filter((id) => !stacked.has(id)).length;
+      const unchosen = action.drawn.filter((id) => !stacked.has(id));
+      const returned = unchosen.length;
       return {
         kind: 'botAttempt',
         mission: missionName(before, action.missionIndex),
@@ -1066,7 +1073,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         drew: action.drawn.length,
         stacked: stacked.size,
         ...(action.random ? { random: true as const } : {}),
-        ...(returned ? { returned } : {}),
+        ...(returned ? { returned, unchosen } : {}),
         ...(action.redrawn ? { redrew: action.redrawn.length } : {}),
         ...(action.ruleWarnings?.length ? { warnings: [...action.ruleWarnings] } : {}),
       };

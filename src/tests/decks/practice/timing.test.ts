@@ -77,9 +77,10 @@ describe('timingOf (#2005)', () => {
       // Begun, with no dilemma drawn yet: step 2.a, "about to draw dilemmas" (#2151).
       ['the attempt', 'attempt.aboutToDrawDilemmas', 'orders', 1],
       ['a dilemma drawn', 'attempt.drawnDilemmas', 'orders', 1],
-      // A move by hand, a change of phase and the end of the attempt are no step: the spans say where the attempt is.
+      // A move by hand and the end of the attempt are no step: the spans say where the attempt is.
       ['into the stack', null, 'orders', 1],
-      ['facing dilemmas', null, 'orders', 1],
+      // The move to facing is 2.d, so 2.e follows it (#2176).
+      ['facing dilemmas', 'attempt.chosenDilemmas', 'orders', 1],
       ['the reveal', 'dilemma.revealed', 'orders', 1],
       // But the faced dilemma moved from the stack beneath the mission is overcome, 4.a (#2168).
       ['overcome by hand', 'dilemma.overcome', 'orders', 1],
@@ -143,7 +144,7 @@ describe('the step of each game event (#2005)', () => {
       });
     });
     expect([...kinds].sort()).toEqual(
-      ['attemptStarted', 'dilemmaOvercome', 'dilemmaRevealed', 'dilemmasDrawn', 'drew', 'missionCompleted', 'played', 'segmentEnded', 'segmentStarted', 'stopped', 'turnEnding', 'turnStarted'].sort()
+      ['attemptStarted', 'dilemmaOvercome', 'dilemmaRevealed', 'dilemmasChosen', 'dilemmasDrawn', 'drew', 'missionCompleted', 'played', 'segmentEnded', 'segmentStarted', 'stopped', 'turnEnding', 'turnStarted'].sort()
     );
   });
 });

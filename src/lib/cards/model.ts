@@ -38,6 +38,7 @@ export const TIMING_EVENTS = [
   'attempt.begins', // attempting missions, 1.b
   'attempt.aboutToDrawDilemmas', // 2.a: before the opponent draws (2.b), a change of the draw and the spend
   'attempt.drawnDilemmas', // 2.c
+  'attempt.chosenDilemmas', // 2.e: after 2.d formed the stack and put the rest on the bottom of the dilemma pile
   'dilemma.aboutToReveal', // 3.b
   'dilemma.revealed', // 3.d
   'dilemma.aboutToFace', // 3.g
