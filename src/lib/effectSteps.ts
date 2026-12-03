@@ -61,6 +61,8 @@
 //   number, never below 0: "Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus
 //   or minus any modifiers, minimum 0)." (Glossary › attempting missions, 2.b, p. 16). With no attempt in progress
 //   the step has no effect.
+// - `overcomeDilemmaToPile` (#2166): the overcome dilemma a trigger's event names, from beneath the mission to the
+//   bottom of the dilemma pile, face up (Shran In Archer's Debt).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -445,7 +447,21 @@ export interface ChangeSpendStep {
   n: number;
 }
 
+/**
+ * "take your overcome dilemma and place it on the bottom of your dilemma pile" (#2166, Shran In Archer's Debt): the
+ * dilemma that the trigger's `stopped`, `killed` or `brigged` event names goes from beneath the mission to the bottom of
+ * the table's dilemma pile, face up, as a `move` to the bottom lands. "Each dilemma beneath a mission is an overcome
+ * dilemma" (Glossary › dilemma), so a dilemma anywhere else is not one and stays: the step has no effect (Glossary ›
+ * actions › Effects, p. 15). The table holds one dilemma pile, the bot's in a bot game; no ruling of `docs/rulebook/`
+ * says whose pile "your dilemma pile" is for an opponent's dilemma, and the rulebook sends other dilemmas "face up on
+ * the bottom of [their owner's] dilemma pile". No other step moved a dilemma from beneath a mission.
+ */
+export interface OvercomeDilemmaToPileStep {
+  kind: 'overcomeDilemmaToPile';
+}
+
 export type EffectStep =
+  | OvercomeDilemmaToPileStep
   | ChangeDrawStep
   | ChangeSpendStep
   | ChooseOneStep
@@ -508,6 +524,7 @@ export const examineReplace = (count: number, rest: Exclude<ExamineRest, 'bottom
 export const shuffle = (): ShuffleStep => ({ kind: 'shuffle' });
 export const changeDraw = (n: number): ChangeDrawStep => ({ kind: 'changeDraw', n });
 export const changeSpend = (n: number): ChangeSpendStep => ({ kind: 'changeSpend', n });
+export const overcomeDilemmaToPile = (): OvercomeDilemmaToPileStep => ({ kind: 'overcomeDilemmaToPile' });
 export const discardTopByDownloadedCost = (): DiscardTopStep => ({ kind: 'discardTop', count: { kind: 'downloadedCost' } });
 export const score = (points: number): ScoreStep => ({ kind: 'score', points, may: true });
 /** A score of `points` for each card the step before picked, which runs with that step. */
@@ -549,6 +566,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'discardTop' ||
   step.kind === 'changeDraw' ||
   step.kind === 'changeSpend' ||
+  step.kind === 'overcomeDilemmaToPile' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon'));
 
