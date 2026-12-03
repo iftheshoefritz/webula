@@ -4,10 +4,11 @@
 // registry would be a cycle.
 
 import { AFFILIATION_ABBREVIATIONS } from '../missionRequirements';
-import { commands, missions as viewMissions, personnel, type Condition, type PersonnelQuery, type TableView, type ViewCard } from '../tableView';
+import { commands, missions as viewMissions, personnel, regionsOf, type Condition, type PersonnelQuery, type TableView, type ViewCard } from '../tableView';
 import { counted, each, PERSONNEL_QUANTITIES } from './model';
-import type { AmountContext, AmountQuantity, Delta, ModifierCard, ModifierChanges, ModifierRow, SourcePlace, TargetRelation } from './model';
-import { crewPersonnel, hasKeyword, hasWholeIcon, hasWord, othersIn } from './words';
+import type { AmountContext, AmountQuantity, Delta, ModifierCard, ModifierChanges, ModifierRow, MoveContext, SourcePlace, TargetRelation } from './model';
+import { crewPersonnel, hasKeyword, hasWholeIcon, hasWord, othersIn, rowQuadrant } from './words';
+import { isHeadquarters } from '../playPlaces/words';
 
 /** A row before `defineCard` stamps its title. */
 export type ModifierRowInput = Omit<ModifierRow, 'title'>;
@@ -95,3 +96,28 @@ export const mustCommandClause = (type: string, n: number, icons: string): strin
 
 /** The row of a play requirement: the play of the card breaks the rule unless `condition` holds. */
 export const toPlay = (condition: Condition): ModifierRowInput => rowAt('played', 'play', { play: 'forbid' }, { condition });
+
+// The tests of the "about to move" rows (#2154): a span row reads its move through them, and names no card.
+
+/** Whether the mission card `m` has the keyword "Region: `region`", `region` lowercased. */
+export const inRegion = (m: ViewCard, region: string): boolean => regionsOf(String(m.row?.keywords ?? '')).includes(region);
+
+/** Whether the mission card `m` is a headquarters mission. */
+export const isHeadquartersCard = (m: ViewCard): boolean => isHeadquarters(m.row);
+
+/** The quadrant letter of the mission card `m`, lowercased: "a", "g", "d". */
+export const quadrantOf = (m: ViewCard): string => rowQuadrant(m.row);
+
+/** Whether the move is between a mission that passes `a` and one that passes `b`, either way. */
+export const movesBetween = ({ from, to }: MoveContext, a: (m: ViewCard) => boolean, b: (m: ViewCard) => boolean): boolean =>
+  (a(from) && b(to)) || (a(to) && b(from));
+
+/** For a `moveMission` row: the other mission of the move, the one that is not the row's card. */
+export const otherEnd = ({ source, from, to }: MoveContext): ViewCard => (from.id === source.id ? to : from);
+
+/** The ships of the slot of the mission card `m`, the moving ship left out. */
+export const shipsAt = ({ view, ship }: MoveContext, m: ViewCard) =>
+  view.missions.find((slot) => slot.card?.id === m.id)?.ships.filter((s) => s.id !== ship.id) ?? [];
+
+/** "subtract `n` from the Range required" when `holds`: a span reduction. */
+export const subtractWhen = (holds: (m: MoveContext) => boolean, n: number): ModifierChanges => ({ span: { reduce: (m) => (holds(m) ? n : 0) } });

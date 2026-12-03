@@ -40,9 +40,13 @@ const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterL
     ['commanded', 'shipsOnRows'],
     ['core', 'shipsOnRows'],
   ],
+  // The span rows (#2154): the two missions of a move, its ship, a personnel aboard it, a mission card of the
+  // player's slots, and the core.
   span: [
     ['moveMission', 'move'],
     ['moveShip', 'move'],
+    ['aboard', 'move'],
+    ['mission', 'move'],
     ['core', 'move'],
   ],
   // The cost rows (#1888), read by the readers of `src/lib/costModels/registry.ts`: the card's own play, the core,
@@ -446,8 +450,9 @@ export const shareRegion = (from: ViewCard, to: ViewCard): boolean => {
  * The span total of a move of `ship` from the mission card `from` to `to` (#1635, #1648, #1827): the printed spans,
  * plus 2 when both slots hold a mission and their quadrants differ, unless a row of either mission, of the ship or
  * of the core waives it, less 2 when the two missions share a Region (#1941), both rules of the game; then, when both
- * slots hold a mission, the set values of the core, the reductions of the core, each in core order, and a floor of 0.
- * With `cardText` false no row applies.
+ * slots hold a mission, the set values, then the reductions, each read from the core in core order, the two missions,
+ * the ship, each unstopped personnel aboard it and each mission card of `view` (#2154), and a floor of 0. With
+ * `cardText` false no row applies. A caller with no `view` gives the core alone, and no mission card's row applies.
  *
  * The order of the card effects is the rulebook's (#1945). Rulebook v4, Glossary › "modifications", p. 18: "2) Replace:
  * Any effects that use some form of the verbs "to replace" or "to become" occur. 3) Modify: Any effects that add,
@@ -463,7 +468,8 @@ export function spanOf(
   to: ViewCard | null,
   ship: ModifierCard,
   core: readonly ViewCard[],
-  cardText: boolean
+  cardText: boolean,
+  view: TableView = viewOfCore(core)
 ): number {
   const quadrant = (c: ViewCard) => String(c.row?.quadrant ?? '').trim().toLowerCase();
   const rows = (card: ViewCard, source: SourcePlace, q: Quantity) =>
@@ -471,23 +477,53 @@ export function spanOf(
   let total = (from ? printedOf(from, 'span') : 0) + (to ? printedOf(to, 'span') : 0);
   if (from && to && quadrant(from) && quadrant(to) && quadrant(from) !== quadrant(to)) {
     const waives = (source: ViewCard, place: SourcePlace) =>
-      rows(source, place, 'quadrantWaiver').some((r) => r.changes.quadrantWaiver?.({ source, from, to, ship }));
+      rows(source, place, 'quadrantWaiver').some((r) => r.changes.quadrantWaiver?.({ source, from, to, ship, view }));
     const waived = cardText && (waives(from, 'moveMission') || waives(to, 'moveMission') || waives(ship, 'moveShip') || core.some((c) => waives(c, 'core')));
     if (!waived) total += QUADRANT_SPAN;
   }
   if (from && to && shareRegion(from, to)) total -= REGION_SPAN;
   if (!from || !to || !cardText) return Math.max(0, total);
-  for (const source of core) {
-    for (const r of rows(source, 'core', 'span')) {
+  // Every place a span row stands (#2154): the core, in core order, then the two missions of the move, the ship,
+  // each personnel aboard it, and the mission card of each of the player's slots. A stopped personnel's rows apply
+  // nowhere (#1942).
+  const sources: [ViewCard, SourcePlace][] = [
+    ...core.map((c): [ViewCard, SourcePlace] => [c, 'core']),
+    [from, 'moveMission'],
+    [to, 'moveMission'],
+    [ship, 'moveShip'],
+    ...(ship.crew ?? []).filter((p) => isPersonnel(p) && !isStoppedSource(p)).map((p): [ViewCard, SourcePlace] => [p, 'aboard']),
+    ...view.missions.flatMap((m): [ViewCard, SourcePlace][] => (m.card ? [[m.card, 'mission']] : [])),
+  ];
+  for (const [source, place] of sources) {
+    for (const r of rows(source, place, 'span')) {
       const change = r.changes.span;
-      if (change && 'set' in change) total = change.set({ source, from, to, ship }, total);
+      if (change && 'set' in change) total = change.set({ source, from, to, ship, view }, total);
     }
   }
-  for (const source of core) {
-    for (const r of rows(source, 'core', 'span')) {
+  for (const [source, place] of sources) {
+    for (const r of rows(source, place, 'span')) {
       const change = r.changes.span;
-      if (change && 'reduce' in change) total -= change.reduce({ source, from, to, ship });
+      if (change && 'reduce' in change) total -= change.reduce({ source, from, to, ship, view });
     }
   }
   return Math.max(0, total);
 }
+
+// The view `spanOf` reads when its caller gives none: the core alone, no slot.
+const viewOfCore = (core: readonly ViewCard[]): TableView => ({
+  missions: [],
+  core: [...core],
+  hand: [],
+  discard: [],
+  drawDeck: [],
+  dilemmaPile: [],
+  dilemmaPileIsBot: false,
+  brig: [],
+  events: [],
+  score: 0,
+  turn: 1,
+  segment: 'playAndDraw',
+  rangeUsed: {},
+  plays: [],
+  pending: [],
+});

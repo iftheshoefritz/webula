@@ -1,11 +1,11 @@
 // The card definitions of WYLB, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, others, qelPohCaptive, qelPohRange, rowAt, weaponsAndShields, when } from '../modifiers/builders';
+import { attributes, others, qelPohCaptive, qelPohRange, rowAt, weaponsAndShields, when, inRegion, subtractWhen } from '../modifiers/builders';
 import { crewPersonnel, hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel } from '../modifiers/words';
 import type { ViewMission } from '../tableView';
 import { missionAbility, REVEALED, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
+import { modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { downloadSteps } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { download, shuffle } from '../effectSteps';
@@ -20,6 +20,18 @@ import { shipOf } from '../costModels/titles/ownCostPlace';
 const points = (mission: ViewMission | undefined) => Number(mission?.card?.row?.points) || 0;
 
 export const WYLB: CardDefinition[] = [
+  defineCard('Kovalaan Nebula Navigate Xindi Corridor', [
+    // A row of the mission card of a slot: every slot of the table is the player's.
+    modifier(
+      'When your ship is about to move to your Region: Delphic Expanse mission, if this mission is complete, subtract 1 from the Range required.',
+      ABOUT_TO_MOVE,
+      rowAt(
+        'mission',
+        'move',
+        subtractWhen(({ to, source, view }) => inRegion(to, 'delphic expanse') && view.missions.some((s) => s.card?.id === source.id && s.completed), 1)
+      )
+    ),
+  ]),
   defineCard('Kasidy Yates Conflicted Captain', [
     // Four personnel other than Kasidy; she, [Maq], is +2 herself.
     modifier(

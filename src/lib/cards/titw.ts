@@ -2,7 +2,7 @@
 
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { bottomFromHand, draw } from '../effectSteps';
-import { attributes, completedCount, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
+import { attributes, completedCount, rowAt, shipAttributes, toPlay, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel, vornCrewed } from '../modifiers/words';
 import { commands, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
@@ -21,6 +21,14 @@ const auSf = (c: ViewCard): boolean => hasIcon(c, 'au') && hasAffiliation(c, 'st
 const VORN = 'While your three [Kli] Treachery personnel are aboard,';
 
 export const TITW: CardDefinition[] = [
+  defineCard('Xhosa Sponsored Transport', [
+    // The turn-start clause is not modelled.
+    modifier(
+      'While this ship is about to move between a Region: Bajor System mission and a non-Region: Bajor System mission, subtract 1 from the Range required.',
+      WHILE,
+      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, (c) => inRegion(c, 'bajor system'), (c) => !inRegion(c, 'bajor system')), 1))
+    ),
+  ]),
   defineCard('Neelix Valued Guide', [
     modifier(
       'This personnel is attributes +1 for each of your completed space missions.',
