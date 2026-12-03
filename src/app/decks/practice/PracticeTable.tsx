@@ -100,6 +100,8 @@ import {
   PRACTICE_TURNSTART_TSV,
   PRACTICE_PLAYABLE_CREW,
   PRACTICE_PLAYABLE_HAND,
+  PRACTICE_PLAYABLE_ON_EXTRA_SHIP,
+  PRACTICE_PLAYABLE_ON_SHIP,
   PRACTICE_PLAYABLE_SHIP,
   PRACTICE_PLAYABLE_SHIP_SLOT,
   PRACTICE_PLAYABLE_TSV,
@@ -2546,6 +2548,8 @@ function PracticeDrawContent() {
   // slot, a [Rom] ship on another, and four cards at the end of the hand, for the play-place highlight
   // (`PRACTICE_PLAYABLE_TSV`). A drag of Deanna Troi glows on `mission-on-2` and the Relativity's crew, Tomek
   // on Haakona's crew, the Reliant on `ship-row-2`; Shuttlepod One, with no Enterprise, shows the plain highlight.
+  // Both ships are damaged (#2188): Next turn twice reaches the discard segment, where the "Damage" chip shows for the
+  // Relativity at Earth, a headquarters, and not for Haakona at Metron Arena.
   const isPlayableFixture = fixture === 'playable';
   // `?fixture=kmtar` (#1762) deals the piles table with five missions whose non-headquarters ones require
   // Diplomacy, and K'mtar at the end of the hand, so a play of him offers the download (`PRACTICE_KMTAR_TSV`).
@@ -3687,7 +3691,7 @@ function PracticeDrawContent() {
       lateHand: any[];
       drawTop?: any[];
       discard?: any[];
-      ships?: { slot: number; row: any }[];
+      ships?: { slot: number; row: any; placedOn?: any[] }[];
       placedOnShip?: any[];
     } | null = fixturePiles
       ? isCostsFixture
@@ -3729,13 +3733,16 @@ function PracticeDrawContent() {
             ...extras.lateHand,
             ...(extras.drawTop ?? []),
             ...(extras.discard ?? []),
-            ...(extras.ships ?? []).map((s) => s.row),
+            ...(extras.ships ?? []).flatMap((s) => [s.row, ...(s.placedOn ?? [])]),
             ...(extras.placedOnShip ?? []),
           ].map((c: any) => c.collectorsinfo)
         : []
     );
-    // The cards placed on the ship (#2019) are in the deck, so a reload restores them, but in no pile.
-    const placedOnShipKeys = new Set((extras?.placedOnShip ?? []).map((c: any) => c.collectorsinfo));
+    // The cards placed on the ship (#2019), or on an extra ship (#2188), are in the deck, so a reload restores them,
+    // but in no pile.
+    const placedOnShipKeys = new Set(
+      [...(extras?.placedOnShip ?? []), ...(extras?.ships ?? []).flatMap((s) => s.placedOn ?? [])].map((c: any) => c.collectorsinfo)
+    );
     const cards = extractDrawDeck(deck).filter((c: any) => !extraKeys.has(c.collectorsinfo));
     // The extra cards' instances, made after the deal's own, so the ids of every other card are those of
     // the piles deal, and in this order, so the hand's late cards (#1727) take ids after the core's.
@@ -3752,7 +3759,13 @@ function PracticeDrawContent() {
         // Last of all (#1764), so every other card keeps the id of the costs deal.
         ...(extras.discard?.length ? { extraDiscard: createCardInstances(extras.discard) } : {}),
         ...(extras.ships?.length
-          ? { extraShips: extras.ships.map(({ slot, row }) => ({ slot, ship: createCardInstances([row])[0] })) }
+          ? {
+              // A ship's placed cards (#2188) take the ids after its own, face up like those of the crewed ship.
+              extraShips: extras.ships.map(({ slot, row, placedOn }) => {
+                const ship = createCardInstances([row])[0];
+                return { slot, ship: placedOn?.length ? { ...ship, placedOn: createCardInstances(placedOn, 'up') } : ship };
+              }),
+            }
           : {}),
         // After the ships (#2019), so every other card keeps its id.
         ...(extras.placedOnShip?.length ? { extraPlacedOnShip: createCardInstances(extras.placedOnShip) } : {}),
@@ -3880,16 +3893,18 @@ function PracticeDrawContent() {
     lateHand: extractDrawDeck(deckFromTsv(PRACTICE_MISSIONS_TSV, data)).filter((r: any) => r.originalName === PRACTICE_MISSIONS_HAND),
   });
   // The cards `?fixture=playable` adds (#1856): a [TOS] personnel to the crew, a [Rom] ship on a ship row, and
-  // four cards at the end of the hand.
+  // four cards at the end of the hand; and the Damage cards on both ships (#2188).
   const playableFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_PLAYABLE_TSV, data));
+    const deck = deckFromTsv(PRACTICE_PLAYABLE_TSV, data);
+    const rows = [...extractDrawDeck(deck), ...extractDilemmas(deck)];
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return {
       hand: [] as any[],
       crew: named(PRACTICE_PLAYABLE_CREW),
       core: [] as any[],
       lateHand: named(PRACTICE_PLAYABLE_HAND),
-      ships: named([PRACTICE_PLAYABLE_SHIP]).map((row) => ({ slot: PRACTICE_PLAYABLE_SHIP_SLOT, row })),
+      ships: named([PRACTICE_PLAYABLE_SHIP]).map((row) => ({ slot: PRACTICE_PLAYABLE_SHIP_SLOT, row, placedOn: named(PRACTICE_PLAYABLE_ON_EXTRA_SHIP) })),
+      placedOnShip: named(PRACTICE_PLAYABLE_ON_SHIP),
     };
   };
   // The card `?fixture=kmtar` adds to the end of the hand (#1762): K'mtar.
