@@ -8,7 +8,7 @@ import { modifier, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered } from './actionAbilities';
-import { draw } from '../effectSteps';
+import { download, draw, shuffle } from '../effectSteps';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
@@ -109,6 +109,17 @@ export const En: CardDefinition[] = [
     ),
   ]),
   defineCard('Athos IV Maquis Base', [
+    // The discard is the use's cost (#2150); the download goes to the hand (Play and Draw Cards › Important Game Terms, p. 9).
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of each of your turns, you may discard a card from hand to download {For the Cause}.',
+        'mission',
+        { kind: 'turnStarted' },
+        [download(1, '{For the Cause}', [titled('For the Cause')]), shuffle()],
+        { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+      )
+    ),
     printedHeadquartersRule('You may play [Maq] cards, [NA] cards, and equipment at this mission.'),
   ]),
   defineCard('Varis Sul Tetrarch of the Paqu', [

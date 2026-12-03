@@ -1,5 +1,8 @@
 // The card definitions of MoT, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { triggered } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
+import { download, shuffle } from '../effectSteps';
 import { rowAt, shipAttributes } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasWholeIcon } from '../modifiers/words';
@@ -94,6 +97,17 @@ export const MoT: CardDefinition[] = [
     ),
   ]),
   defineCard('Curnab Sector Prevent Historical Disruption', [
+    // The four discards are the use's cost (#2150); the download goes to the hand.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your turn, you may discard four cards from hand to download a Temporal ship.',
+        'mission',
+        { kind: 'turnStarted' },
+        [download(1, 'a Temporal ship', [{ types: ['ship'], keywords: ['temporal'] }]), shuffle()],
+        { may: true, useCost: { kind: 'discardFromHand', count: 4 } }
+      )
+    ),
     // Its ships, in U.S.S. Relativity's `reportsto:` value (#2107).
     reportsToRule('While you do not command a [H] mission, you may play Temporal ships here.', { name: 'Prevent Historical Disruption Relativity' }, NO_HEADQUARTERS),
   ]),

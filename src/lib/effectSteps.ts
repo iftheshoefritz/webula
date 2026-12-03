@@ -377,6 +377,8 @@ export type NameCardOf =
   // Any dilemma or event title, by card title (`nameableCardTitles`): the bot's dilemmas first in a bot game, then
   // every other dilemma title of the card data, then every event title. "Name a dilemma or an event."
   | { kind: 'dilemmaOrEvent' }
+  // Any personnel title of the card data, by card title (`nameableCardTitles`): "name a personnel" (#2150, Sendrii System).
+  | { kind: 'personnel' }
   // The card title of a personnel the player commands, stopped or not, never the brig, that passes `test` and has no
   // species of `notSpecies`, lowercased: "a unique personnel you command (except a Hologram)".
   | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string };
