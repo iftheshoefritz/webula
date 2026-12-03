@@ -31,6 +31,10 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   in an entry from before #1703), and where it landed;
  * - `drew`: cards into the hand, from the draw deck (`opening` for Draw 7);
  * - `attemptStarted`: the mission slot, the ship at a space mission, the attempting personnel; `bot` in a bot game;
+ * - `aboutToDrawDilemmas`: step 2.a of an attempt (#2151), "When . . . about to draw dilemmas", after the start and
+ *   before any dilemma is drawn for it: the slot, the ship, the attempting personnel, the attempt's draw and spend as
+ *   they stand now, and `bot` in a bot game. No entry gives it: the window is derived from the table
+ *   (`aboutToDrawEventOf`), and a 2.a response's `changeDraw` or `changeSpend` changes the numbers the draw then uses;
  * - `missionCompleted`: the slot, its quadrant, its type and its requirements, and the personnel involved;
  * - `dilemmasDrawn`: dilemmas drawn for an attempt: the bot's draw at Start, or the player's draw in the choice;
  * - `dilemmaRevealed`: the top card of the facing stack turned face up, its type, the kept picks, its card title
@@ -63,6 +67,7 @@ type GameEventBody =
   | { kind: 'played'; card: GameEventCard; type: string; traits?: CostTurnPlay; place: PlayedPlace; missionIndex?: number; shipId?: string }
   | { kind: 'drew'; count: number; opening?: true }
   | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
+  | { kind: 'aboutToDrawDilemmas'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; draw: number; spend: number; bot?: true }
   | { kind: 'missionCompleted'; missionIndex: number; quadrant: string; type: string; requirements: string; involved: string[] }
   | { kind: 'dilemmasDrawn'; count: number; bot?: true }
   | {
@@ -101,13 +106,14 @@ export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 're
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
- * missions (pp. 15–16): 1.b, 2.c, 3.d, 3.i and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
+ * missions (pp. 15–16): 1.b, 2.a, 2.c, 3.d, 3.i and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
  * Discard Excess Cards, p. 13).
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   played: 'play.played',
   drew: 'cards.drawn',
   attemptStarted: 'attempt.begins',
+  aboutToDrawDilemmas: 'attempt.aboutToDrawDilemmas',
   dilemmasDrawn: 'attempt.drawnDilemmas',
   dilemmaRevealed: 'dilemma.revealed',
   dilemmaResolved: 'dilemma.resolved',
@@ -131,7 +137,7 @@ export type GameEventOf<K extends GameEventKind> = Extract<GameEvent, { kind: K 
 
 /**
  * The cards an event is about, for "this personnel": the played card, the stopped, killed or placed in the brig, the
- * personnel facing a dilemma.
+ * personnel facing a dilemma, the attempting personnel about to have dilemmas drawn against them (#2151).
  */
 export function eventSubjects(event: GameEvent): GameEventCard[] {
   switch (event.kind) {
@@ -147,6 +153,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'dilemmaResolved':
       return [event.dilemma];
     case 'facingDilemma':
+    case 'aboutToDrawDilemmas':
       return event.personnel;
     default:
       return [];
@@ -157,6 +164,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
 export const eventMissionIndex = (event: GameEvent): number | undefined =>
   event.kind === 'missionCompleted' ||
   event.kind === 'attemptStarted' ||
+  event.kind === 'aboutToDrawDilemmas' ||
   event.kind === 'played' ||
   event.kind === 'facingDilemma' ||
   event.kind === 'aboutTo' ||
@@ -267,7 +275,7 @@ export interface TriggerRow {
   text: string;
   event: TriggerEvent;
   source: TriggerSource;
-  /** The row offers only while it holds, read from the view at the event's mission. */
+  /** The row offers only while it holds, read from the view at the event's mission, or the source's slot when the event has none (#2149). */
   condition?: Condition;
   /** "You may": the player may skip it. The table never forces an offer either way. */
   may: boolean;

@@ -17,11 +17,11 @@ import {
   triggerRowsOf,
 } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
-import { aboutToEventOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
-import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, type LogEntry, type TriggerTarget } from './gameLog';
+import { aboutToDrawEventOf, aboutToEventOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
+import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, gameReducer, type GameState, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
-import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
+import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { tableViewOf, viewCardOf } from './tableView';
 
 /** One offer: its address, its row, the event that fired it, and its source card (null for the bot's deck). */
@@ -183,7 +183,9 @@ function eventOffers(
       if (row.useCost?.kind === 'discardRandomFromHand' && !randomDiscardsOf(table, instance?.id).length) continue;
       if (row.useCost?.kind === 'discardTop' && table.drawDeck.length < row.useCost.count) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
-      const missionIndex = eventMissionIndex(event);
+      // A row of an event with no mission, such as `turnStarted`, reads the source's own slot (#2149): a mission row
+      // tests "this mission".
+      const missionIndex = eventMissionIndex(event) ?? slot;
       if (row.condition && !row.condition.holds(viewOf(), { ...(missionIndex !== undefined ? { missionIndex } : {}), ...(instance ? { id: instance.id } : {}) }))
         continue;
       offers.push({ target, row, event, source: instance, name: instance?.card ? cardDisplayName(instance.card) : row.title });
@@ -288,8 +290,56 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
   };
   if (discard >= 0 && discard !== index) offersAt(discard, 'turnEnding');
   if (index >= 0) offersAt(index);
+  // "1.b … triggers process" before 2.a: the 2.a offers stand once no 1.b offer of the attempt's start is left (#2151).
+  const aboutToDraw = aboutToDrawTriggersOf(state);
+  if (aboutToDraw.length && !offers.some((o) => o.event.kind === 'attemptStarted' && o.target.entry === aboutToDraw[0].target.entry)) offers.push(...aboutToDraw);
   offers.push(...aboutToTriggersOf(state));
   return offers;
+}
+
+// The entry that began the attempt in progress: its `attemptStarted`, or -1 (a fixture's attempt, which no entry began).
+const attemptStartEntryOf = (log: LogEntry[]): number => log.findLastIndex((e) => e.kind === 'attemptStarted' || e.kind === 'botAttempt');
+
+/**
+ * The "When … about to draw dilemmas" offers of step 2.a (#2151), `aboutToDrawEventOf`, whatever 1.b offers stand:
+ * `pendingTriggersOf` lists them once those are gone. The step has no log entry of its own, so its offers stand at
+ * the entry that began the attempt, as the event after that entry's own events, and the uses, skips and effect steps
+ * follow that entry. The first draw of the choice, or the bot's, ends them. Empty with no 2.a row, which reads nothing.
+ */
+export function aboutToDrawTriggersOf(state: { table: TableState; log: LogEntry[] }): TriggerOffer[] {
+  if (!triggerRowsAtStep('attempt.aboutToDrawDilemmas', 'aboutToDrawDilemmas').length) return [];
+  const { table } = state;
+  const event = aboutToDrawEventOf(table);
+  if (!event) return [];
+  const log = effectiveLog(state.log);
+  const at = attemptStartEntryOf(log);
+  if (at < 0) return [];
+  const k = gameEventsOf(log[at], table, log[at - 1]).length;
+  let view: TableView | null = null;
+  return eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
+}
+
+/**
+ * Whether the bot's Start splits (#2151): the table that the attempt's start alone would leave has a 2.a offer. With
+ * none, the page dispatches today's single `botAttempt`. With one, it dispatches `start`, marked `botSplit`, and the
+ * bot draws once the window is empty (`botDrawWaiting`).
+ */
+export function botStartSplits(state: GameState, start: Extract<TableAction, { type: 'startAttempt' }>): boolean {
+  if (!triggerRowsAtStep('attempt.aboutToDrawDilemmas', 'aboutToDrawDilemmas').length) return false;
+  const started = gameReducer(state, { ...start, botSplit: true });
+  return started !== state && aboutToDrawTriggersOf(started).length > 0;
+}
+
+/**
+ * Whether a bot game's attempt waits for the bot's draw (#2151): it is in the choice with nothing drawn, and no offer
+ * of its start (1.b) or of step 2.a stands, nothing resolves and no effect is pending. The bot then draws
+ * `attempt.draw` and searches with `attempt.spend`.
+ */
+export function botDrawWaiting(state: { table: TableState; log: LogEntry[] }): boolean {
+  const { attempt } = state.table;
+  if (!attempt || attempt.botSpend === undefined || attempt.phase !== 'choose' || attempt.drawn !== 0) return false;
+  if (state.table.resolving || effectSubjectOf(state)) return false;
+  return !pendingTriggersOf(state).some((o) => o.event.kind === 'attemptStarted' || o.event.kind === 'aboutToDrawDilemmas');
 }
 
 /**

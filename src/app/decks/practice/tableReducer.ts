@@ -488,7 +488,9 @@ export type TableAction =
   // many cards of the draw deck into the hand, free, fewer when it is short, in the same step, and
   // `changes` names the mission's changes for the log.
   // `cardText` sets the attempt's setting at once, for a fixture's bot attempt (#1959, `BotRevealFixture.cardText`).
-  | ({ type: 'startAttempt' } & Omit<Attempt, 'phase' | 'drawn' | 'draw' | 'spend'> & AttemptStartExtras)
+  // `botSplit` (#2151): the start of a bot game's Start that waits in step 2.a for a response before the bot
+  // draws (`botDrawDilemmas`); only the log reads it.
+  | ({ type: 'startAttempt' } & Omit<Attempt, 'phase' | 'drawn' | 'draw' | 'spend'> & AttemptStartExtras & { botSplit?: true })
   // Switches the attempt in progress to a phase (#1189). To `'face'` it turns every card of the
   // dilemma stack face down and sends every card of the dilemma hand to the bottom of the dilemma
   // pile, face up, in hand order. To `'choose'` it turns the stack face up and moves no card. Does
@@ -512,6 +514,12 @@ export type TableAction =
       random: boolean;
       redrawn?: string[];
     })
+  // The bot's draw of a split Start (#2151): the second half of `botAttempt`, for a bot attempt that
+  // `startAttempt` began and that waited in step 2.a ("about to draw dilemmas") while a response was
+  // offered. The page drew `attempt.draw` and searched with `attempt.spend`, as the responses left them.
+  // `pile`, `drawn`, `stack`, `random` and `redrawn` are `botAttempt`'s. It refuses unless the attempt is
+  // a bot game's, in the choice, with nothing drawn.
+  | { type: 'botDrawDilemmas'; pile: CardInstance[]; drawn: string[]; stack: string[]; random: boolean; redrawn?: string[]; cardText?: true }
   // Ends the attempt in progress, and moves every dilemma still in the dilemma stack under the
   // attempted mission, face up, in stack order (#1170). Does nothing when no attempt is in progress.
   | { type: 'endAttempt' }
@@ -1160,6 +1168,37 @@ export function applyResolveChange(state: TableState, op: ResolveOp, id: string)
 }
 
 // Every table action, then the end of the changes keyed to a dilemma it stopped facing (#1956).
+// The bot's draw and stack (#1299), on the attempt `started` began, in the choice with nothing drawn: `botAttempt`
+// after its start, and `botDrawDilemmas` (#2151). `started` itself when a drawn id is not in the pile, or a redraw
+// lacks its row.
+function botDrawInto(
+  started: TableState,
+  action: { pile: CardInstance[]; drawn: string[]; stack: string[]; redrawn?: string[]; cardText?: true },
+): TableState {
+  const { pile, drawn, stack, redrawn } = action;
+  const drawnCards = drawn.map((id) => started.dilemmaPile.find((c) => c.id === id));
+  if (drawnCards.some((c) => !c) || pile.length + drawn.length !== started.dilemmaPile.length) return started;
+  if (redrawn) {
+    if (!botPileHasTrigger(started.botPile, 'dilemmasDrawn')) return started;
+    if (!redrawn.every((id) => started.dilemmaPile.some((c) => c.id === id))) return started;
+  }
+  // The drawn cards enter the dilemma hand as the choice-phase draw puts them, counted, then the
+  // bot's stack moves in, and the switch to `'face'` turns it face down and returns the rest.
+  const withHand: TableState = {
+    ...started,
+    dilemmaPile: pile,
+    dilemmaHand: [...started.dilemmaHand, ...drawnCards.map((c) => ({ ...c!, face: entryFace(started, 'dilemmaHand') }))],
+    attempt: { ...started.attempt!, drawn: drawn.length },
+  };
+  const stacked = stack.reduce<TableState>((s, id) => tableReducer(s, { type: 'move', id, to: 'dilemmaStack' }), withHand);
+  const faced = tableReducer(stacked, { type: 'setAttemptPhase', phase: 'face' });
+  const attempt: Attempt = { ...faced.attempt!, botStack: [...stack], botRevealed: [], ...(action.cardText ? { cardText: true as const } : {}) };
+  return {
+    ...faced,
+    attempt: stack.length ? attempt : { ...attempt, botChoseNone: true },
+  };
+}
+
 export function tableReducer(state: TableState, action: TableAction): TableState {
   return pruneKeptAffiliation(pruneDilemmaTimed(reduceTable(state, action)));
 }
@@ -1555,31 +1594,17 @@ function reduceTable(state: TableState, action: TableAction): TableState {
     }
 
     case 'botAttempt': {
-      const { missionIndex, shipId, personnel, subtract, botDraw, botSpend, pile, drawn, stack, drawCards, downloadId, downloadOrder } = action;
+      const { missionIndex, shipId, personnel, subtract, botDraw, botSpend, drawCards, downloadId, downloadOrder } = action;
       const started = tableReducer(state, { type: 'startAttempt', missionIndex, shipId, personnel, subtract, botDraw, botSpend, drawCards, downloadId, downloadOrder });
       if (started === state) return state;
-      const drawnCards = drawn.map((id) => state.dilemmaPile.find((c) => c.id === id));
-      if (drawnCards.some((c) => !c) || pile.length + drawn.length !== state.dilemmaPile.length) return state;
-      const { redrawn } = action;
-      if (redrawn) {
-        if (!botPileHasTrigger(state.botPile, 'dilemmasDrawn')) return state;
-        if (!redrawn.every((id) => state.dilemmaPile.some((c) => c.id === id))) return state;
-      }
-      // The drawn cards enter the dilemma hand as the choice-phase draw puts them, counted, then the
-      // bot's stack moves in, and the switch to `'face'` turns it face down and returns the rest.
-      const withHand: TableState = {
-        ...started,
-        dilemmaPile: pile,
-        dilemmaHand: [...started.dilemmaHand, ...drawnCards.map((c) => ({ ...c!, face: entryFace(started, 'dilemmaHand') }))],
-        attempt: { ...started.attempt!, drawn: drawn.length },
-      };
-      const stacked = stack.reduce<TableState>((s, id) => tableReducer(s, { type: 'move', id, to: 'dilemmaStack' }), withHand);
-      const faced = tableReducer(stacked, { type: 'setAttemptPhase', phase: 'face' });
-      const attempt: Attempt = { ...faced.attempt!, botStack: [...stack], botRevealed: [], ...(action.cardText ? { cardText: true as const } : {}) };
-      return {
-        ...faced,
-        attempt: stack.length ? attempt : { ...attempt, botChoseNone: true },
-      };
+      const drawnState = botDrawInto(started, action);
+      return drawnState === started ? state : drawnState;
+    }
+
+    case 'botDrawDilemmas': {
+      const { attempt } = state;
+      if (!attempt || attempt.botSpend === undefined || attempt.phase !== 'choose' || attempt.drawn !== 0) return state;
+      return botDrawInto(state, action);
     }
 
     case 'resolveDilemma': {

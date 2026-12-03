@@ -1,8 +1,11 @@
 // The card definitions of US, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { toPlay } from '../modifiers/builders';
-import { commandsNone } from '../tableView';
-import { changeDraw, changeSpend, draw } from '../effectSteps';
+import { commandsNone, thisMissionShowsFront } from '../tableView';
+import { changeDraw, changeSpend, download, draw, shuffle } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
+import { titled } from '../playModels/rows';
 import { ATTEMPT_BEGINS, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { reportsToRule } from './placeAbilities';
@@ -30,6 +33,23 @@ export const US: CardDefinition[] = [
       label: 'Ceti Alpha V (Khan)',
       at: CETI_ALPHA_V,
     }),
+  ]),
+  // The MAH copy shares this definition, by its card title. "When you complete this mission, flip it over.": the
+  // back's clauses, after the " - ", are not modelled.
+  defineCard('Ceti Alpha V Forge Settlement', [
+    // The discard is the use's cost: with an empty hand there is no offer. The download goes to the hand ("Download:
+    // … place it in your hand, and shuffle the remaining cards in your deck.", Play and Draw Cards › Important Game
+    // Terms, p. 9), and the player plays To Rule in Hell on Ceti Alpha V from there.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your turn, you may discard a card from hand to download To Rule in Hell.',
+        'mission',
+        { kind: 'turnStarted' },
+        [download(1, '{To Rule in Hell}', [titled('To Rule in Hell')]), shuffle()],
+        { may: true, useCost: { kind: 'discardFromHand', count: 1 }, condition: thisMissionShowsFront() }
+      )
+    ),
   ]),
   defineCard('Rigel X Locate Mysterious Contact', [
     missionAbility(
