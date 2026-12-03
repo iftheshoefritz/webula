@@ -84,7 +84,7 @@ export type ResolveStep =
   | { step: 'chooseOne'; options: string[]; onChoose: (option: number) => void }
   // A Damage card removed from a ship (#2019): one of the `cards` on the `ship` the order's card is aboard. With
   // no card, or no ship, a single Continue sends the empty pick.
-  | { step: 'removeDamage'; ship?: CardInstance; cards: CardInstance[]; onRemove: (ids: string[]) => void }
+  | { step: 'removeDamage'; ships: CardInstance[]; cards: CardInstance[]; onRemove: (ids: string[]) => void }
   // A recorded name (#2024): one of the `titles`, "a dilemma" or "a unique personnel you command (except a Hologram)".
   | { step: 'nameCard'; what: string; titles: string[]; onName: (title: string) => void }
   // Krim's take (#2026): one of the dilemma `titles`, and with more than one of the completed `missions` the one the
@@ -767,13 +767,22 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
   );
 }
 
-// A Damage card removed from a ship (#2019): the Damage cards on the ship, a tap picks one (another tap moves the
-// pick), and the button removes it. With none it says why, and Continue ends the step with no effect.
+// A Damage card removed from a ship (#2019): the Damage cards on the ship, or on any of the ships here (#2188), a tap
+// picks one (another tap moves the pick), and the button removes it. With none it says why, and Continue ends the step
+// with no effect.
 function RemoveDamageStep({ step }: { step: Extract<ResolveStep, { step: 'removeDamage' }> }) {
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = picked && step.cards.some((c) => c.id === picked) ? picked : null;
-  const ship = step.ship ? cardDisplayName(step.ship.card) : null;
-  const task = !ship ? 'Not aboard a ship: no Damage card to remove.' : step.cards.length ? `Remove a Damage card from ${ship}` : `${ship} has no Damage card.`;
+  const ship = step.ships.length === 1 ? cardDisplayName(step.ships[0].card) : null;
+  const task = !step.ships.length
+    ? 'Not aboard a ship: no Damage card to remove.'
+    : !ship
+      ? step.cards.length
+        ? 'Remove a Damage card from one of your ships here'
+        : 'No ship here has a Damage card.'
+      : step.cards.length
+        ? `Remove a Damage card from ${ship}`
+        : `${ship} has no Damage card.`;
   return (
     <div data-testid="resolve-step-remove-damage" className="flex min-h-0 min-w-0 flex-col gap-2">
       <p className="text-sm text-text-primary">{task}</p>

@@ -558,6 +558,32 @@ function endedOvercomeEvents(table: TableState, entry: Extract<LogEntry, { kind:
   return underMissionRun(table, missionIndex, moved).map((dilemma) => overcomeEvent(dilemma, missionIndex, 'noOneLeft'));
 }
 
+/**
+ * A failed attempt (#2195), after the dilemmas Attempt done put beneath the mission: one `attemptFailed`, then a
+ * `stopped` of the personnel the fail stopped, not by a dilemma. "If he or she cannot, all of the personnel involved are
+ * stopped and all "When . . . fail a mission attempt" triggers and "When . . . mission attempt fails" triggers process."
+ * (Rulebook v4, Glossary › attempting missions, 5.c, p. 16). The fail is the event the 5.c rows wait for, and the stop
+ * is the action that is part of it, so the fail comes first and a "When … stopped" row hears the stop after it. An
+ * attempt with no one left fails with none involved and stops no one.
+ */
+function failedEvents(table: TableState, entry: Extract<LogEntry, { kind: 'attemptEnded' }>): GameEvent[] {
+  if (entry.failed !== true) return [];
+  const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === entry.mission);
+  if (missionIndex < 0) return [];
+  const ids = names(entry.involvedIds);
+  const involved = names(entry.involved).map((name, i) => (ids[i] ? { id: ids[i], name } : { name }));
+  // The stopped are among the involved: each takes the id of the first involved card of its name not yet taken.
+  const left = [...involved];
+  const stopped = names(entry.stopped).map((name) => {
+    const at = left.findIndex((c) => c.name === name);
+    return at < 0 ? namedCard(table, name, onTable) : left.splice(at, 1)[0];
+  });
+  return [
+    { kind: 'attemptFailed', missionIndex, involved },
+    ...(stopped.length ? [{ kind: 'stopped' as const, cards: stopped, byDilemma: false }] : []),
+  ];
+}
+
 // The personnel a prevent stopped in the prevented action's place (#2083, Escape): the card's stop, not the dilemma's.
 const insteadStopped = (prevented: { cards?: unknown; instead?: unknown } | undefined): string[] =>
   prevented?.instead === 'stop' ? names(prevented.cards) : [];
@@ -619,7 +645,7 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
     case 'dilemmaResolved':
       return [...resolvedEvents(table, entry), ...resolvedOvercomeEvents(table, entry)];
     case 'attemptEnded':
-      return endedOvercomeEvents(table, entry);
+      return [...endedOvercomeEvents(table, entry), ...failedEvents(table, entry)];
     case 'stopped':
       return entry.stopped === true ? stoppedByPlayer(table, names(entry.cards)) : [];
     case 'counterLimit':

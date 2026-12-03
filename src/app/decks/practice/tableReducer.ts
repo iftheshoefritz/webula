@@ -236,8 +236,8 @@ export const HAND_LIMIT = 7;
 export const OPENING_HAND = 7;
 
 // Where a tap of the next-turn button goes from `state` (#1605): orders after play and draw, then
-// discard only when the hand holds more than `HAND_LIMIT` or `endOfTurn`, an "at the end of this
-// turn" trigger set up this turn (#1946, `endOfTurnTriggerSetUp`), waits for it, then the next turn.
+// discard only when the hand holds more than `HAND_LIMIT` or `endOfTurn`, an offer at the end of this
+// turn (#1946, #2188, `endOfTurnOffered`), waits for it, then the next turn.
 export function nextSegmentOf(state: Pick<TableState, 'segment' | 'hand'>, endOfTurn = false): TurnSegment | 'nextTurn' {
   if (state.segment === 'playAndDraw') return 'orders';
   if (state.segment === 'orders' && (state.hand.length > HAND_LIMIT || endOfTurn)) return 'discard';
@@ -1700,7 +1700,13 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         .map((c) => c.id);
       ended.missions = ended.missions.map((slot, i) => (i === missionIndex ? { ...slot, involved } : slot));
       delete ended.attempt;
-      return ended;
+      // An attempt that ends with its mission not completed has failed (#2195): "If he or she cannot, all of the
+      // personnel involved are stopped and all "When . . . fail a mission attempt" triggers … process" (Rulebook v4,
+      // Glossary › attempting missions, 5.c, p. 16). `involved` is taken above, before the stop, so the "involving this
+      // personnel" rows find them. The log names the fail (`attemptEnded` with `failed`), and its events give
+      // `attemptFailed`, then the stop.
+      if (state.missions[missionIndex]?.completed) return ended;
+      return involved.length ? tableReducer(ended, { type: 'setStopped', ids: involved, stopped: true }) : ended;
     }
 
     case 'reset': {
