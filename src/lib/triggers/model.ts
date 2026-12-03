@@ -319,6 +319,9 @@ export type TriggerUseCost =
   | { kind: 'stopPersonnelAboard'; test: DownloadTest[]; text: string }
   // The source is killed: to the discard pile (#1835).
   | { kind: 'killSelf' }
+  // The source is removed from the game (#2197, Fel Hands-on's "you may remove him from the game"): to the discard
+  // pile, set apart there, "do not place it in any discard pile" (Glossary › remove from the game, p. 19).
+  | { kind: 'removeSelf' }
   // One card of the hand at random, never the source itself (#2083, Escape). The page rolls it before the dispatch
   // (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload discard the same card.
   | { kind: 'discardRandomFromHand' }

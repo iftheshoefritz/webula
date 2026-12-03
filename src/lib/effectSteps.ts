@@ -28,7 +28,8 @@
 // - `kill`: up to N of the player's personnel at a mission that pass a test, each to the discard pile, logged as
 //   a kill (#1909).
 // - `unstop`: up to N of the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only
-//   those of the order card's own group.
+//   those of the order card's own group. A trigger's unstop (#2197) reads the place its use recorded: the source's group
+//   (`present`) or the event's mission (`at`); `each` unstops every candidate, and `pairedWith` picks two equal groups.
 // - `chooseSkill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
 //   exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll).
 // - `chooseAffiliation`: a kept change of affiliation (#2025, Mitena Haro Planted Observer): one affiliation of which
@@ -37,7 +38,8 @@
 // - `removeDamage`: a Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma
 //   to the bottom of the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer).
 // - `fromDiscardToDeck`: 0 to N cards of the discard pile the player picks, never one removed from the game, into the
-//   draw deck (#2015, Three of Nine Tactician Drone); the `shuffle` after it shuffles them in, a pick of 0 too.
+//   draw deck (#2015, Three of Nine Tactician Drone); the `shuffle` after it shuffles them in, a pick of 0 too. With
+//   `to: 'hand'` (#2197, U.S.S. Phoenix) the cards that pass `test` go into the hand instead.
 // - `destroyEvent`: one event in play (#2014), in the core or placed on a mission card, to its owner's discard pile,
 //   which in a practice game is the player's own (`destroyEventCandidates`). With no event in play the stage
 //   takes no pick and destroys nothing, and the order stays usable: "If you meet all the requirements and pay all
@@ -326,6 +328,18 @@ export interface UnstopStep {
   /** The words of the test, for the panel: "stopped Bajoran Resistance personnel present". */
   testText: string;
   present?: true;
+  /**
+   * A trigger's unstop at the mission of its event (#2197, Fel Hands-on's "at that mission"): the stopped personnel of
+   * the away team and of the crews there, as the use recorded them (`unstopScope`).
+   */
+  at?: 'eventMission';
+  /** "Unstop each of …" (#2197, Savar Alien Pawn): every candidate, with no pick. */
+  each?: true;
+  /**
+   * "Up to two stopped Breen and an equal number of stopped [Dom] personnel" (#2197, Fel Hands-on): the pick is two
+   * groups of the same size, up to `upTo` each, the first of `test` and the second of this test, no card in both.
+   */
+  pairedWith?: { test: DownloadTest[]; testText: string };
   may?: boolean;
 }
 
@@ -398,6 +412,14 @@ export interface RemoveDamageStep {
 export interface FromDiscardToDeckStep {
   kind: 'fromDiscardToDeck';
   upTo: number;
+  /**
+   * Into the hand, not the draw deck (#2197, U.S.S. Phoenix Wayward Starship's "take a [TNG] card in your discard pile
+   * into hand"): only the cards that pass `test`, and one must be taken while one is there.
+   */
+  to?: 'hand';
+  test?: DownloadTest[];
+  /** The words of the test, for the panel: "[TNG] card". */
+  testText?: string;
 }
 
 /**
@@ -697,6 +719,13 @@ export const chooseAffiliation = (min: number): ChooseAffiliationStep => ({ kind
 export const removeDamage = (from?: RemoveDamageStep['from']): RemoveDamageStep => ({ kind: 'removeDamage', ...(from ? { from } : {}) });
 export const nameCard = (of: NameCardOf): NameCardStep => ({ kind: 'nameCard', of });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
+export const fromDiscardToHand = (upTo: number, testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({
+  kind: 'fromDiscardToDeck',
+  upTo,
+  to: 'hand',
+  test,
+  testText,
+});
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 export const exchangeWithTop = (): ExchangeTopStep => ({ kind: 'exchangeTop' });
@@ -705,14 +734,38 @@ export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeName
 export const revealRemoveDilemmas = (): RevealRemoveDilemmasStep => ({ kind: 'revealRemoveDilemmas' });
 export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
-export const unstop = (upTo: number, testText: string, test: DownloadTest[], opts: { present?: true } = {}): UnstopStep => ({
+export const unstop = (
+  upTo: number,
+  testText: string,
+  test: DownloadTest[],
+  opts: Partial<Pick<UnstopStep, 'present' | 'at' | 'each' | 'pairedWith'>> = {}
+): UnstopStep => ({
   kind: 'unstop',
   upTo,
   test,
   testText,
   ...(opts.present ? { present: true as const } : {}),
+  ...(opts.at ? { at: opts.at } : {}),
+  ...(opts.each ? { each: true as const } : {}),
+  ...(opts.pairedWith ? { pairedWith: opts.pairedWith } : {}),
   may: true,
 });
+
+/**
+ * Whether `cards` split into Fel Hands-on's two groups (#2197): every card passes one test, and some `n` of them, no
+ * more than `upTo`, pass the first test while the other `n` pass the second. A card that passes both may go either way.
+ */
+export function pairedPickFits(step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedWith'>, cards: (DownloadedCard | null | undefined)[]): boolean {
+  if (!step.pairedWith) return true;
+  if (cards.length % 2 !== 0 || cards.length / 2 > step.upTo) return false;
+  const n = cards.length / 2;
+  const first = cards.map((c) => downloadTakes({ test: step.test }, c));
+  const second = cards.map((c) => downloadTakes({ test: step.pairedWith!.test }, c));
+  if (first.some((f, i) => !f && !second[i])) return false;
+  const onlyFirst = first.filter((f, i) => f && !second[i]).length;
+  const onlySecond = second.filter((f, i) => f && !first[i]).length;
+  return onlyFirst <= n && onlySecond <= n;
+}
 
 /**
  * Whether a card is a Damage card (#2019): its game text holds a "Damage - " clause. The card data gives no Damage

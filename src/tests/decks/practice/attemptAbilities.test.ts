@@ -52,6 +52,7 @@ describe('the attempt ability registry (#1835)', () => {
     // In definition order since #1999, the order of the set files; every reader looks the abilities up by title.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'Borg Queen Guardian of the Hive',
+      'Cavit Apprehensive First Officer',
       "Ikat'ika Honorable Warrior",
       'Mardel Overseer',
       'Security Drills',

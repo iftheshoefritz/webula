@@ -362,7 +362,16 @@ const OVERCOME_SINCE = ["Shran In Archer's Debt", 'The Trial Never Ended'];
 // The rows of step 2.e, "when … chosen dilemmas" (#2177).
 const CHOSEN_SINCE = ['Storage Compartment', 'Heightened Perception', 'Cold Calculations'];
 // The rows of step 5.c, "when … fail a mission attempt" (#2195), and "about to fail" (#2196).
-const FAILED_SINCE = ['Raakin Dominant Augment', 'Five of Twelve Secondary Adjunct of Trimatrix 942', 'Archer IV Survey New World'];
+const FAILED_SINCE = [
+  'Raakin Dominant Augment',
+  'Five of Twelve Secondary Adjunct of Trimatrix 942',
+  'Archer IV Survey New World',
+  // The optional rows of #2197, and Cavit's kill or stop beside his attempt ability.
+  'Fel Hands-on',
+  'Savar Alien Pawn',
+  'U.S.S. Phoenix Wayward Starship',
+  'Cavit Apprehensive First Officer',
+];
 // The rows of the end of the turn (#2188).
 const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station'];
 
@@ -376,7 +385,8 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the attempt abilities', () => {
-    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES, {
+    // Cavit's ability (#2197) came after the move.
+    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES.filter((a) => !FAILED_SINCE.includes(a.title)), {
       orderFree:
         'every reader looks an ability up by title (`attemptAbilitiesOfTitle`), in `index` order, and the model backlog reads `ATTEMPT_ABILITY_TITLES` as a set',
     });
@@ -416,6 +426,8 @@ describe('the order of the trigger chips (#1999)', () => {
       // The mandatory rows before the optional ones (#2097); the window offers them so, so no chip moved.
       [
         'Distant Exploration',
+        // His stop when the attempt he used his ability in completes the mission (#2197).
+        'Cavit Apprehensive First Officer',
         'Mission Accomplished',
         'U.S.S. Enterprise-E Federation Envoy',
         'U.S.S. Enterprise-D Explorer',
