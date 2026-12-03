@@ -821,3 +821,40 @@ export function shipWithCommanderAt(options: ConditionOptions = {}): Condition {
   };
   return condition(found, () => 'you command a staffed ship at that mission with its Commander aboard', options);
 }
+
+/** The mission slot of the condition's own slot, `at.missionIndex`, with a mission card in it. */
+const thisMission = (reader: TableReader, at: ConditionAt | undefined): SourceMission | undefined => {
+  const m = missionAt(reader, at?.missionIndex);
+  return m && !m.empty ? m : undefined;
+};
+
+/**
+ * "This mission shows its front" (#2149): the mission card of the slot `at.missionIndex` is not flipped. A double-sided
+ * mission's clauses before the " - " of its game text are its front's (Ceti Alpha V Forge Settlement). It reads the
+ * slot, not a title.
+ */
+export function thisMissionShowsFront(options: ConditionOptions = {}): Condition {
+  const holds = (reader: TableReader, at: ConditionAt | undefined): boolean => {
+    const m = thisMission(reader, at);
+    return !!m && !m.flipped;
+  };
+  return condition(holds, () => 'this mission shows its front', options);
+}
+
+/** "This mission shows its back" (#2149): the mission card of the slot `at.missionIndex` is flipped. */
+export function thisMissionShowsBack(options: ConditionOptions = {}): Condition {
+  return condition((reader, at) => thisMission(reader, at)?.flipped === true, () => 'this mission shows its back', options);
+}
+
+/** "This mission is complete" (#2149): the mission of the slot `at.missionIndex` is completed. */
+export function thisMissionComplete(options: ConditionOptions = {}): Condition {
+  return condition((reader, at) => thisMission(reader, at)?.completed === true, () => 'this mission is complete', options);
+}
+
+/**
+ * "If any opponent has had a turn" (#2149), the one place a card reads the turn order. "Determine randomly who goes
+ * first. … Make sure to remember who takes the first turn, as it may be important later in the game." (Setting Up the
+ * Game, p. 6) The solo table has no opponent and its player always takes turn 1, so no opponent has had a turn before
+ * the player's first, and the condition never holds.
+ */
+export const anyOpponentHasHadTurn: Condition = condition(() => false, () => 'an opponent has had a turn', {});
