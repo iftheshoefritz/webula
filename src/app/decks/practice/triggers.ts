@@ -26,6 +26,7 @@ import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { costCandidates } from './orders';
 import { playPlacesOf } from './playPlaces';
+import { placedTurnEndActs, placedTurnEndDilemmasOf } from './placedTurnEnd';
 import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { tableViewOf, viewCardOf } from './tableView';
 
@@ -101,6 +102,12 @@ function sourcesOf(row: TriggerRow, event: GameEvent, table: TableState): { inst
       return [];
     case 'damagedShipAtHeadquarters':
       return damagedShipsAtHeadquarters(table);
+    case 'placedBotDilemma':
+      // A bot dilemma on the player's table whose end-of-turn clause would act (#2191): Nanite Attack with no personnel
+      // aboard, or Programmed Compulsion with no staffed ship there, is offered nothing.
+      return placedTurnEndDilemmasOf(table)
+        .filter((p) => titled(p.instance) && placedTurnEndActs(table, p))
+        .map((p) => ({ instance: p.instance, slot: p.slot }));
   }
 }
 

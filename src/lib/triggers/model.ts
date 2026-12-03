@@ -252,8 +252,10 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
  * - `damagedShipAtHeadquarters`: a ship of the player's with a Damage card placed on it, on the ship row of a
  *   headquarters mission where that ship could be played (#2188). Only a rule of the table (`RULE_TRIGGER_ROWS`) has
  *   it: its source is no card of its title.
+ * - `placedBotDilemma`: a dilemma of the bot's of its title, placed on a mission card or a ship of the player's in a bot
+ *   game, whose `turn.end` hook would act (#2191). Only a rule of the table has it.
  */
-export type TriggerSource = 'core' | 'missionCard' | 'mission' | 'table' | 'hand' | 'self' | 'botDeck' | 'damagedShipAtHeadquarters';
+export type TriggerSource = 'core' | 'missionCard' | 'mission' | 'table' | 'hand' | 'self' | 'botDeck' | 'damagedShipAtHeadquarters' | 'placedBotDilemma';
 
 /** What the source card is, for a filter: its view card, and the slot of a `missionCard` or `mission` source. */
 export interface TriggerContext {

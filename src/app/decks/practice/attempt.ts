@@ -36,6 +36,7 @@ import { revealedDilemmaReturnOf } from './triggers';
 import { returnedNamesAt } from '../../../lib/triggers';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
+import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { PERSONNEL_QUANTITIES, attributeOf, skillsGainedOf, tableFactsOf, timedSkillsOf, type OwnGains } from '../../../lib/modifiers';
 import type { TableView, ViewMission, ViewTableCard } from '../../../lib/tableView';
 
@@ -178,9 +179,9 @@ export type BotResolve =
 export type ResolveMove = { to: MoveTarget; position?: 'top' | 'bottom' };
 
 // The move of a destination at the attempted mission: beneath it, face up after the dilemmas already
-// there, as `endAttempt` puts them; the core; placed on the mission card; or the bottom (face up) or the
-// top (face down) of the dilemma pile, as a `move` there lands. Null when the mission slot has no card
-// to place on.
+// there, as `endAttempt` puts them; the core; placed on the mission card, the attempting ship or a headquarters
+// mission card; or the bottom (face up) or the top (face down) of the dilemma pile, as a `move` there lands. Null
+// when there is no card to place on.
 export function resolveMoveOf(table: TableState, destination: PileDestination): ResolveMove | null {
   const attempt = table.attempt;
   if (!attempt) return null;
@@ -197,6 +198,14 @@ export function resolveMoveOf(table: TableState, destination: PileDestination): 
       return { to: 'dilemmaPile', position: 'bottom' };
     case 'pileTop':
       return { to: 'dilemmaPile', position: 'top' };
+    // Nanite Attack (#2191): on the attempting ship, at a space mission.
+    case 'placedOnShip':
+      return attempt.shipId ? { to: { zone: 'on', targetId: attempt.shipId } } : null;
+    // Instigate Dissension (#2191): on the first of the player's headquarters missions, in mission order, the bot's choice.
+    case 'placedOnHeadquarters': {
+      const headquarters = table.missions.find((slot) => slot.mission && isHeadquarters(slot.mission.card))?.mission;
+      return headquarters ? { to: { zone: 'on', targetId: headquarters.id } } : null;
+    }
   }
 }
 

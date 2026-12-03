@@ -1,7 +1,7 @@
 import { BOT_SKILLS, RequirementBranch, RequirementPersonnel } from '../requirements';
 import { LivePartnerProfile, Rand, requirementProfileOf } from '../simulator';
 import { modelOf } from './define';
-import { DilemmaModel, PersonnelOp, PileAttempt, PilePersonnel, PileResult, PlayContext, PlayEffect, PlayModifiers, lastingDamage, revealCostOf } from './model';
+import { DilemmaModel, DilemmaPlacement, PersonnelOp, PileAttempt, PilePersonnel, PileResult, PlayContext, PlayEffect, PlayModifiers, lastingDamage, revealCostOf } from './model';
 
 // The state of one play of a stack (#1320, the pilot). A family of the registry acts on it through
 // these verbs: select, stop, kill, place in the brig, ask the player or the bot to choose, test skills.
@@ -576,10 +576,13 @@ export class PlayState {
     this.trace?.(`  ${this.current} returns to the dilemma pile`);
   }
 
-  /** The dilemma being faced goes to `where` and not beneath the mission, because its effect fired (#1534). */
-  notPlacedUnder(where: string) {
+  /**
+   * The dilemma being faced goes to `where` and not beneath the mission, because its effect fired (#1534): to the
+   * placement `to` (#2191), or the core when absent.
+   */
+  notPlacedUnder(where: string, to?: DilemmaPlacement) {
     this.result.notUnder = (this.result.notUnder ?? 0) + 1;
-    this.record({ op: 'notPlacedUnder', where });
+    this.record({ op: 'notPlacedUnder', where, ...(to ? { to } : {}) });
     this.trace?.(`  ${this.current} goes ${where}, not beneath the mission`);
   }
 

@@ -587,10 +587,18 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
     case 'orderUsed':
       return stoppedByPlayer(table, costRecordStopped(entry.cost));
     case 'triggerUsed':
-      return [...stoppedByPlayer(table, insteadStopped(entry.prevented)), ...exchangedOvercomeEvents(table, entry)];
+      return [...stoppedByPlayer(table, insteadStopped(entry.prevented)), ...exchangedOvercomeEvents(table, entry), ...placedDilemmaKills(table, entry)];
     default:
       return [];
   }
+}
+
+// The kills of a bot dilemma's end-of-turn clause (#2191, Nanite Attack), by that dilemma, its offer's source.
+function placedDilemmaKills(table: TableState, entry: Extract<LogEntry, { kind: 'triggerUsed' }>): GameEvent[] {
+  const killed = names(entry.placedDilemma?.killed);
+  if (!killed.length) return [];
+  const dilemma = typeof entry.target?.source === 'string' ? { dilemma: { id: entry.target.source, name: String(entry.card ?? '') } } : {};
+  return [{ kind: 'killed', cards: killed.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true, ...dilemma }];
 }
 
 /**

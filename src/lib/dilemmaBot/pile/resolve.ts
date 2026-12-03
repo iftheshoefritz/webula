@@ -182,12 +182,13 @@ export type PileDestination = 'under' | DilemmaPlacement;
 
 /**
  * The destination of the top title from its play's kept records (#1599): `returnsToPile` sends it to the
- * bottom of the dilemma pile, `notPlacedUnder` to the place it names (today only "to your core"), and a
+ * bottom of the dilemma pile, `notPlacedUnder` to the placement it names (#2191), the core when it names none, and a
  * model with `goesUnder: false` to its `placement`. Anything else goes beneath the mission.
  */
 export function destinationOf(model: DilemmaModel, kept: ReadonlyArray<PlayEffect>): PileDestination {
   if (kept.some((e) => e.op === 'returnsToPile' || e.op === 'endStack')) return 'pileBottom';
-  if (kept.some((e) => e.op === 'notPlacedUnder')) return 'core';
+  const placed = kept.find((e): e is Extract<PlayEffect, { op: 'notPlacedUnder' }> => e.op === 'notPlacedUnder');
+  if (placed) return placed.to ?? 'core';
   if (!model.goesUnder) return model.placement ?? 'under';
   return 'under';
 }
@@ -198,6 +199,8 @@ export const DESTINATION_TEXT: Record<Exclude<PileDestination, 'under'>, string>
   placedOn: 'is placed on the mission',
   pileBottom: 'returns to the dilemma pile',
   pileTop: 'goes on top of the dilemma pile',
+  placedOnShip: 'is placed on your ship',
+  placedOnHeadquarters: 'is placed on your headquarters mission',
 };
 
 /** What the play does to the stack (#1600): the title a fetch puts on top, and whether it ends the stack. */
