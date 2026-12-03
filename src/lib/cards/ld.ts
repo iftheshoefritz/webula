@@ -13,12 +13,27 @@ import { costFactsSource } from '../costModels/factsSource';
 import { firstDeltaPersonnel, isCompleted, isPersonnelPlay, landingQuadrant, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { isSpace, ownModel, perMission, plural, plusTwoPerPlanet } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
+import { draw, examineUnchosen, mayShuffleHandIntoDeckUnless, revealHand } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
-import { examineUnchosen } from '../effectSteps';
+import { firstTurn } from '../triggers/titles/turnStart';
 import { commands } from '../tableView';
 
 export const LD: CardDefinition[] = [
+  defineCard('Briori Sector Investigate Corrosion', [
+    // The reveal runs at the take and the log names the revealed cards: the solo table has no opponent to see them.
+    // The shuffle and the draw are a stage of their own, which the player may skip, refused after an interrupt.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your first turn, you may reveal your hand. If you do not reveal an interrupt, you may shuffle your hand into your deck, then draw seven cards.',
+        'mission',
+        { kind: 'turnStarted', where: firstTurn },
+        [revealHand(), mayShuffleHandIntoDeckUnless('interrupt', 'Shuffle your hand into your deck, then draw seven cards.'), draw(7)],
+        { may: true }
+      )
+    ),
+  ]),
   defineCard('Orlitus Cluster Astronomical Survey', [
     // "Here" reads as "at this mission": the away team and the crews of the ships here. A personnel with no cost gets
     // none.

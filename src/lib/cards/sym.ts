@@ -7,7 +7,7 @@ import { modifier, WHILE } from './modifierAbilities';
 import { costAction } from './costAbilities';
 import { commandingTitled } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
-import { download, drawPerMission, shuffle } from '../effectSteps';
+import { download, drawPerMission, eachPlayerDraws, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { allOf, movesFromHere, movesToDifferentQuadrant } from '../triggers/titles/move';
 import { triggered } from './actionAbilities';
@@ -15,6 +15,20 @@ import { firstTurn } from '../triggers/titles/turnStart';
 import { commands } from '../tableView';
 
 export const Sym: CardDefinition[] = [
+  // The BP copy shares this definition, by its card title. The card stays in the hand; in a bot game the bot's draw has
+  // no effect, as the bot has no hand or draw deck. "You may play this ship at your {Earth}" is read from the text.
+  defineCard('U.S.S. Oberth', [
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your first turn, if you command Earth, you may reveal this card from hand to make each player draw a card.',
+        'hand',
+        { kind: 'turnStarted', where: firstTurn },
+        [eachPlayerDraws(1)],
+        { may: true, useCost: { kind: 'revealSelf' }, condition: commands({ of: 'missions', titled: 'Earth' }, 'Earth') }
+      )
+    ),
+  ]),
   // The first-turn cards of the hand (#2148): each one's use discards it. Unicomplex, Ferenginar and Qo'noS are
   // headquarters missions, so "command" reads the missions.
   defineCard('Purification Drone', [

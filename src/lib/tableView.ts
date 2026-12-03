@@ -866,6 +866,17 @@ export function thisMissionComplete(options: ConditionOptions = {}): Condition {
 }
 
 /**
+ * "If each of your other missions is a non-headquarters [DQ] mission" (#2175, Plasma Storm Depths): every mission card
+ * of a slot other than `at.missionIndex` is no headquarters and is in the quadrant `quadrant` ("d"). Empty slots are
+ * no missions.
+ */
+export function eachOtherMissionNonHeadquartersIn(quadrant: string, what: string, options: ConditionOptions = {}): Condition {
+  const holds = (reader: TableReader, at: ConditionAt | undefined): boolean =>
+    at?.missionIndex !== undefined && missions(reader).every((m) => m.index === at.missionIndex || (m.type !== 'h' && m.quadrant === quadrant));
+  return condition(holds, () => `each of your other missions is a non-headquarters ${what} mission`, options);
+}
+
+/**
  * "If any opponent has had a turn" (#2149), the one place a card reads the turn order. "Determine randomly who goes
  * first. … Make sure to remember who takes the first turn, as it may be important later in the game." (Setting Up the
  * Game, p. 6) The solo table has no opponent and its player always takes turn 1, so no opponent has had a turn before

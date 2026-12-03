@@ -157,7 +157,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile' | 'unchosenOnThis' | 'examineUnchosen' | 'exchangeDilemma';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile' | 'unchosenOnThis' | 'examineUnchosen' | 'revealHand' | 'exchangeDilemma';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -178,7 +178,9 @@ interface EffectStepTail {
 export type EffectStepRecord = EffectStepTail &
   (
     // A draw: the personnel whose printed cost set it (#1739), for These Are The Voyages.
-    | { step: 'draw'; count: number; personnel?: string; personnelCost?: number }
+    | { step: 'draw'; count: number; personnel?: string; personnelCost?: number; botNoEffect?: true }
+    // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
+    | { step: 'revealHand'; cards: string[] }
     | { step: 'discard'; cards: string[] }
     // The cards of the hand that went to the bottom of the draw deck (#1739).
     | { step: 'bottom'; count: number }
@@ -189,7 +191,8 @@ export type EffectStepRecord = EffectStepTail &
     // The download (#1810): the names of the cards it took. A download to a place (#1811) names where the card
     // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
     // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
-    | { step: 'download'; cards: string[]; placed?: string; copyOf?: string }
+    // Kreetassa's (#2175) names the other card, which went to the discard pile, `discarded`.
+    | { step: 'download'; cards: string[]; placed?: string; copyOf?: string; discarded?: string }
     // The cards of the hand a shuffle took into the draw deck first (#2148, Obrist Temporal Tactician).
     | { step: 'shuffle'; hand?: number }
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
@@ -615,6 +618,8 @@ export interface TriggerCostRecord {
   played?: 'discarded' | 'removed';
   // The personnel a `stopPersonnelAboard` cost stopped (#2153).
   stoppedPersonnel?: string[];
+  // The source a `revealSelf` cost showed from the hand, where it stays (#2175, U.S.S. Oberth).
+  revealed?: string;
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom
@@ -1605,6 +1610,8 @@ export function withShuffleOrders(
     if (!action.order && steps.some((s) => s.kind === 'shuffle')) {
       // The cards a `fromDiscardToDeck` step takes (#2015) join the draw deck before its shuffle.
       const joining = stepOf(steps, 'fromDiscardToDeck') && Array.isArray(action.ids) ? table.discard.filter((c) => action.ids!.includes(c.id)) : [];
+      // A shuffle of the hand into the draw deck (#2175, Briori Sector) takes the hand in too.
+      if (steps.some((s) => s.kind === 'shuffle' && s.withHand)) joining.push(...table.hand);
       const leaving =
         download?.of.kind === 'copyOfCommanded' ? [downloadCopyOf(table, action.personnelId ?? '')?.id] : Array.isArray(action.ids) && !joining.length ? action.ids : [];
       out = { ...out, order: shuffledIds([...table.drawDeck.filter((c) => !leaving.includes(c.id)), ...joining]) };
@@ -3160,12 +3167,22 @@ function runStage(
       }
       const drawn = drawFree(table, wanted);
       table = drawn.table;
-      if (lead) record = { step: 'draw', count: drawn.count, ...(personnel ?? {}) };
+      // "Make each player draw a card" (#2175, U.S.S. Oberth): the bot has no hand or draw deck, so its draw has no effect.
+      const botNoEffect = step.eachPlayer && table.opponent === 'bot' ? { botNoEffect: true as const } : {};
+      if (lead) record = { step: 'draw', count: drawn.count, ...(personnel ?? {}), ...botNoEffect };
       // A draw after a pick of an icon (#1746) names no draw when the pick had none.
       else if (count.kind !== 'ifPickedIcon' || wanted > 0) tail.drew = drawn.count;
       continue;
     }
+    if (step.kind === 'revealHand') {
+      // Briori Sector (#2175): the solo table has no opponent to see the hand, so the log names it.
+      if (lead) record = { step: 'revealHand', cards: table.hand.map((c) => cardName(table, c.id)) };
+      continue;
+    }
     if (step.kind === 'shuffle') {
+      // "If you do not reveal an interrupt, you may shuffle your hand into your deck" (#2175, Briori Sector): refused
+      // while the hand holds one, and the player ends the stage.
+      if (step.unlessHandHolds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === step.unlessHandHolds)) return null;
       // "Shuffle your hand into your deck" (#2148): the hand joins the draw deck before the shuffle.
       const hand = step.withHand ? table.hand.length : undefined;
       if (step.withHand) table = { ...table, drawDeck: [...table.drawDeck, ...table.hand], hand: [] };
@@ -3347,7 +3364,7 @@ function runStage(
       }
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
-      const most = step.to.kind === 'hand' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
+      const most = step.to.kind === 'hand' || step.to.kind === 'coreAndDiscard' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
       const of = step.of;
@@ -3359,6 +3376,14 @@ function runStage(
         // On top of the draw deck (#1811): after the shuffle of its stage.
         if (step.to.kind === 'drawDeckTop') toTop = ids[0];
         record = { step: 'download', cards: names, ...(step.to.kind === 'drawDeckTop' ? { placed: 'on top of the draw deck' } : {}), ...unshuffled };
+        continue;
+      }
+      if (step.to.kind === 'coreAndDiscard') {
+        // Kreetassa (#2175): "Place one in your core and discard the other." The first pick into the core.
+        const [kept, other] = ids;
+        table = tableReducer(table, { type: 'move', id: kept, to: 'core' });
+        if (other) table = tableReducer(table, { type: 'move', id: other, to: 'discard' });
+        record = { step: 'download', cards: names, placed: 'in the core', ...(other ? { discarded: names[1] } : {}), ...unshuffled };
         continue;
       }
       if (step.to.kind === 'thisAwayTeam') {
@@ -3804,7 +3829,7 @@ function missionSpendState(state: GameState, action: { slot: number; ids?: strin
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile', 'unchosenOnThis', 'examineUnchosen', 'exchangeDilemma']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile', 'unchosenOnThis', 'examineUnchosen', 'revealHand', 'exchangeDilemma']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3825,6 +3850,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'examineUnchosen') return isIndex(s.count);
   if (s.step === 'searchDilemmas') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
+  if (s.step === 'revealHand') return isNames(s.cards);
   if (s.step === 'score') return isIndex(s.points);
   if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);
   if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
@@ -3888,7 +3914,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'draw': {
         const personnel = typeof s.personnel === 'string' && s.personnel && isIndex(s.personnelCost) ? `${s.personnel} cost ${s.personnelCost}` : '';
         const why = event ? ` (${event}${personnel ? `, ${personnel}` : ''})` : personnel ? ` (${personnel})` : '';
-        return [`drew ${cardsCountText(s.count)}${why}`];
+        return [`drew ${cardsCountText(s.count)}${why}`, ...(s.botNoEffect === true ? ["the bot's draw has no effect"] : [])];
       }
       case 'discard':
         return [`discarded ${s.cards.length ? cardsText(s.cards) : 'no card'}`];
@@ -3898,9 +3924,18 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return isIndex(s.top) ? examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom) : [`took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`];
       case 'download': {
         const what = typeof s.copyOf === 'string' && s.copyOf ? s.copyOf : s.cards.length ? cardsText(s.cards) : 'no card';
-        const placed = typeof s.placed === 'string' && s.placed ? `placed it ${s.placed}` : '';
-        return [`downloaded ${what}${event ? ` (${event})` : ''}`, ...(shuffled ? ['shuffled the draw deck'] : []), ...(placed ? [placed] : [])];
+        // Kreetassa (#2175): "placed Ritual A in the core, discarded Ritual B".
+        const discarded = typeof s.discarded === 'string' && s.discarded ? s.discarded : '';
+        const placed = typeof s.placed === 'string' && s.placed ? `placed ${discarded ? s.cards[0] : 'it'} ${s.placed}` : '';
+        return [
+          `downloaded ${what}${event ? ` (${event})` : ''}`,
+          ...(shuffled ? ['shuffled the draw deck'] : []),
+          ...(placed ? [placed] : []),
+          ...(discarded ? [`discarded ${discarded}`] : []),
+        ];
       }
+      case 'revealHand':
+        return [s.cards.length ? `revealed the hand: ${cardsText(s.cards)}` : 'revealed an empty hand'];
       case 'shuffle':
         return isIndex(s.hand) ? [`shuffled ${cardsCountText(s.hand)} of the hand into the draw deck`] : [];
       case 'score':
@@ -4774,8 +4809,10 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
   // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries.
   (stage.lead.kind === 'shuffle' && stage.lead.pile === 'dilemmaPile') ||
-  // The hand into the draw deck (#2148, Obrist Temporal Tactician).
-  (stage.lead.kind === 'shuffle' && stage.lead.withHand === true) ||
+  // The hand into the draw deck (#2148, Obrist Temporal Tactician), unless the player may skip it (#2175, Briori Sector).
+  (stage.lead.kind === 'shuffle' && stage.lead.withHand === true && !stage.lead.may) ||
+  // The reveal of the hand (#2175, Briori Sector).
+  stage.lead.kind === 'revealHand' ||
   (stage.lead.kind === 'draw' && (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission'));
 
 // The take of a trigger offer (#1904): the offer must be one the table lists, and the pick must fit its use cost, or
@@ -4838,6 +4875,10 @@ function triggerUseState(
       if (top.length < useCost.count) return state;
       table = top.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'discard' }), table);
       cost = { discardedTop: top.map((c) => cardName(start, c.id)) };
+    } else if (useCost.kind === 'revealSelf') {
+      // U.S.S. Oberth (#2175): "reveal this card from hand". The card stays in the hand; only the entry changes.
+      if (!source || !start.hand.some((c) => c.id === source.id)) return state;
+      cost = { revealed: cardName(start, source.id) };
     } else if (useCost.kind === 'stopPersonnelAboard') {
       const ids = Array.isArray(action.ids) ? [...new Set(action.ids)] : [];
       const allowed = stopAboardCandidatesOf(offer, start);
@@ -4862,13 +4903,15 @@ function triggerUseState(
               ? { discarded: [cardName(start, source.id)] }
               : { destroyed: true };
     }
-    if (table === start) return state;
+    if (table === start && useCost.kind !== 'revealSelf') return state;
   }
   // An interrupt's use plays it from the hand (#2083): "An interrupt is a card representing an important occurrence,
   // which you destroy (place in your discard pile) after you play it. Interrupts have no cost." (Types of Cards ›
   // Interrupt, p. 5) Or it is removed from the game: "do not place it in any discard pile" (Glossary › remove from the
   // game, p. 19). A cost that already moved it, Dessert Disaster's `discardSelf`, leaves nothing to play.
-  const interrupt = offer.row.source === 'hand' && offer.source && table.hand.some((c) => c.id === offer.source!.id) ? offer.source : null;
+  // A revealed card (#2175, U.S.S. Oberth) is no interrupt, and stays in the hand.
+  const interrupt =
+    offer.row.source === 'hand' && useCost?.kind !== 'revealSelf' && offer.source && table.hand.some((c) => c.id === offer.source!.id) ? offer.source : null;
   if (interrupt) {
     const charge = moveCharge(table.segment, 'hand', 'discard', interrupt.card);
     table = tableReducer(table, { type: 'move', id: interrupt.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
@@ -5199,6 +5242,7 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
     ...(isNames(cost.stoppedPersonnel) && cost.stoppedPersonnel.length ? [`stopped ${cardsText(cost.stoppedPersonnel)}`] : []),
+    ...(typeof cost.revealed === 'string' && cost.revealed ? [`revealed ${cost.revealed} from the hand`] : []),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".

@@ -404,3 +404,144 @@ describe('the first-turn cards of the hand (#2148)', () => {
     expect(offered(nextTurn(taken))).toEqual([]);
   });
 });
+
+// Issue #2175: U.S.S. Oberth, Plasma Storm Depths, Briori Sector and Kreetassa, each with its real definition.
+describe('Oberth, Plasma Storm Depths, Briori Sector and Kreetassa (#2175)', () => {
+  const hand = (n: number, from = 1) => Array.from({ length: n }, (_, i) => deckCard(`h${i + from}`));
+  const named = (id: string, name: string, extra: Record<string, unknown> = {}) => deckCard(id, { name: name.toLowerCase(), originalName: name, ...extra });
+  const personnelCard = (id: string) => named(id, `Crewman ${id}`, { type: 'personnel', cost: '2' });
+
+  // "At the start of your first turn, if you command Earth, you may reveal this card from hand to make each player
+  // draw a card."
+  describe('U.S.S. Oberth', () => {
+    const OBERTH = named('oberth', 'U.S.S. Oberth', { type: 'ship', cost: '2' });
+    const EARTH = mission('earth', 'Earth, Lush and Beautiful Home', 'h', { title: 'earth' });
+    const deck = [OBERTH, ...hand(6, 2), ...hand(3, 20)];
+
+    it('is offered at Draw 7 with Earth, keeps the card in the hand, and draws a card', () => {
+      expect(offered(draw7(table([HQ, NEAR], { drawDeck: deck })))).toEqual([]);
+      const opening = draw7(table([EARTH, NEAR], { drawDeck: deck }));
+      expect(offered(opening)).toEqual(['U.S.S. Oberth@oberth']);
+      const taken = take(opening, 'oberth');
+      expect(taken.table.hand.map((c) => c.id)).toContain('oberth');
+      expect(taken.table.discard).toEqual([]);
+      expect(taken.table.hand).toHaveLength(8);
+      expect(lastText(taken)).toBe('U.S.S. Oberth: revealed U.S.S. Oberth from the hand, then drew 1 card');
+      expect(pendingTriggerOf(taken)).toBeNull();
+      expect(offered(nextTurn(skip(opening, 'oberth')))).toEqual([]);
+    });
+
+    it("logs the bot's draw as having no effect in a bot game", () => {
+      const taken = take(draw7(table([EARTH, NEAR], { drawDeck: deck, opponent: 'bot' })), 'oberth');
+      expect(lastText(taken)).toBe("U.S.S. Oberth: revealed U.S.S. Oberth from the hand, then drew 1 card, the bot's draw has no effect");
+    });
+  });
+
+  // "At the start of your first turn, if each of your other missions is a non-headquarters [DQ] mission, you may
+  // discard three cards (or two personnel) from hand to download a [Voy] ship."
+  describe('Plasma Storm Depths Search for Missing Vessel', () => {
+    const PLASMA = mission('plasma', 'Plasma Storm Depths Search for Missing Vessel', 's', { quadrant: 'd' });
+    const delta = (id: string) => mission(id, `Delta ${id}`, 'p', { quadrant: 'd' });
+    const VOY = named('voy', 'Voyager', { type: 'ship', icons: '[Voy]' });
+    const OTHER = named('other', 'Other Ship', { type: 'ship', icons: '[Fed]' });
+    const deckOf = (top: CardInstance[]) => [...top, ...hand(7 - top.length, 10), OTHER, VOY, deckCard('d1')];
+
+    it('is offered only while every other mission is a non-headquarters [DQ] mission', () => {
+      expect(offered(draw7(table([delta('m1'), PLASMA, delta('m2')], { drawDeck: deckOf([]) })))).toEqual([
+        'Plasma Storm Depths Search for Missing Vessel@plasma',
+      ]);
+      expect(offered(draw7(table([HQ, PLASMA, delta('m2')], { drawDeck: deckOf([]) })))).toEqual([]);
+      expect(offered(draw7(table([NEAR, PLASMA, delta('m2')], { drawDeck: deckOf([]) })))).toEqual([]);
+      // Not at turn 2.
+      expect(offered(nextTurn(initialGameState(table([delta('m1'), PLASMA], { hand: hand(3).map((c) => ({ ...c, face: 'up' as const })) }))))).toEqual([]);
+    });
+
+    it('discards three cards, or two personnel, from hand to download a [Voy] ship', () => {
+      const missions = [delta('m1'), PLASMA, delta('m2')];
+      const opening = draw7(table(missions, { drawDeck: deckOf([personnelCard('p1'), personnelCard('p2')]) }));
+      const target = pendingTriggersOf(opening)[0].target;
+      const use = (option: number, ids: string[]) => send(opening, { type: 'useTrigger', target, option, ids });
+      // Two cards that are not personnel pay neither option.
+      expect(use(1, ['h10', 'h11'])).toBe(opening);
+      expect(use(0, ['h10', 'h11'])).toBe(opening);
+      const twoPersonnel = use(1, ['p1', 'p2']);
+      expect(twoPersonnel.table.discard.map((c) => c.id)).toEqual(['p1', 'p2']);
+      const threeCards = use(0, ['h10', 'h11', 'h12']);
+      expect(threeCards.table.discard).toHaveLength(3);
+      expect(send(threeCards, { type: 'effectStep', ids: ['other'] })).toBe(threeCards);
+      expect(send(threeCards, { type: 'effectStep', ids: ['voy'] }).table.hand.map((c) => c.id)).toContain('voy');
+    });
+
+    it('is not offered while the hand can pay neither option', () => {
+      const PLASMA_ONLY = table([delta('m1'), PLASMA], { drawDeck: hand(2), openingHand: 'pending' });
+      expect(offered(send(initialGameState(PLASMA_ONLY), { type: 'drawOpeningHand' }))).toEqual([]);
+    });
+  });
+
+  // "At the start of your first turn, you may reveal your hand. If you do not reveal an interrupt, you may shuffle your
+  // hand into your deck, then draw seven cards."
+  describe('Briori Sector Investigate Corrosion', () => {
+    const BRIORI = mission('briori', 'Briori Sector Investigate Corrosion', 's');
+    const deck = [...hand(7), ...hand(10, 20)];
+
+    it('reveals the hand, then may shuffle it into the deck and draw seven', () => {
+      const opening = draw7(table([HQ, BRIORI], { drawDeck: deck }));
+      expect(offered(opening)).toEqual(['Briori Sector Investigate Corrosion@briori']);
+      const revealed = take(opening, 'briori');
+      expect(lastText(revealed)).toBe(
+        'Briori Sector Investigate Corrosion: revealed the hand: Card h1, Card h2, Card h3, Card h4, Card h5, Card h6 and Card h7'
+      );
+      expect(revealed.table.hand).toEqual(opening.table.hand);
+      const pending = pendingTriggerOf(revealed);
+      expect(pending?.stage.lead.kind).toBe('shuffle');
+      expect(pending?.stage.may).toBe(true);
+      const redrawn = send(revealed, { type: 'effectStep' });
+      expect(redrawn.table.hand).toHaveLength(7);
+      expect(redrawn.table.drawDeck).toHaveLength(opening.table.drawDeck.length);
+      expect([...redrawn.table.hand, ...redrawn.table.drawDeck].map((c) => c.id).sort()).toEqual(
+        [...opening.table.hand, ...opening.table.drawDeck].map((c) => c.id).sort()
+      );
+      expect(lastText(redrawn)).toContain('shuffled 7 cards of the hand into the draw deck, drew 7 cards');
+      expect(pendingTriggerOf(redrawn)).toBeNull();
+      expect(offered(nextTurn(redrawn))).toEqual([]);
+    });
+
+    it('refuses the shuffle after it revealed an interrupt; the player ends the stage', () => {
+      const withInterrupt = [named('int', 'Some Interrupt', { type: 'interrupt' }), ...deck.slice(1)];
+      const revealed = take(draw7(table([HQ, BRIORI], { drawDeck: withInterrupt })), 'briori');
+      expect(lastText(revealed)).toContain('Some Interrupt');
+      expect(send(revealed, { type: 'effectStep' })).toBe(revealed);
+      const ended = send(revealed, { type: 'effectSkip' });
+      expect(pendingTriggerOf(ended)).toBeNull();
+      expect(ended.table.hand).toEqual(revealed.table.hand);
+    });
+  });
+
+  // "At the start of your first turn, you may download up to two Rituals. Place one in your core and discard the other."
+  describe('Kreetassa Perform Intricate Ritual', () => {
+    const KREETASSA = mission('kreetassa', 'Kreetassa Perform Intricate Ritual');
+    const ritual = (id: string) => named(id, `Ritual ${id}`, { keywords: 'Ritual.' });
+    const deck = [...hand(7), deckCard('d1'), ritual('r1'), deckCard('d2'), ritual('r2')];
+
+    it('is offered at Draw 7, not at turn 2', () => {
+      const opening = draw7(table([HQ, KREETASSA], { drawDeck: deck }));
+      expect(offered(opening)).toEqual(['Kreetassa Perform Intricate Ritual@kreetassa']);
+      expect(offered(nextTurn(skip(opening, 'kreetassa')))).toEqual([]);
+      expect(offered(nextTurn(initialGameState(table([HQ, KREETASSA], { drawDeck: deck }))))).toEqual([]);
+    });
+
+    it('places the first Ritual picked in the core and discards the other', () => {
+      const taken = take(draw7(table([HQ, KREETASSA], { drawDeck: deck })), 'kreetassa');
+      expect(send(taken, { type: 'effectStep', ids: ['d1'] })).toBe(taken);
+      const done = send(taken, { type: 'effectStep', ids: ['r2', 'r1'] });
+      expect(done.table.core.map((c) => c.id)).toEqual(['r2']);
+      expect(done.table.discard.map((c) => c.id)).toEqual(['r1']);
+      expect(done.table.hand).toHaveLength(7);
+      expect(lastText(done)).toBe('Kreetassa Perform Intricate Ritual: downloaded Ritual r2 and Ritual r1, shuffled the draw deck, placed Ritual r2 in the core, discarded Ritual r1');
+      // One Ritual goes into the core.
+      const one = send(taken, { type: 'effectStep', ids: ['r1'] });
+      expect(one.table.core.map((c) => c.id)).toEqual(['r1']);
+      expect(one.table.discard).toEqual([]);
+    });
+  });
+});
