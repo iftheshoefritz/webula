@@ -262,7 +262,7 @@ export interface TriggerRow {
   text: string;
   event: TriggerEvent;
   source: TriggerSource;
-  /** The row offers only while it holds, read from the view at the event's mission. */
+  /** The row offers only while it holds, read from the view at the event's mission, or the source's slot when the event has none (#2149). */
   condition?: Condition;
   /** "You may": the player may skip it. The table never forces an offer either way. */
   may: boolean;

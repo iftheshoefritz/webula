@@ -179,7 +179,9 @@ function eventOffers(
       // A discard from hand that the hand cannot pay (#2082): Relam's "discard an event from hand" with no event in it.
       if (row.useCost?.kind === 'discardFromHand' && discardableFromHand(row.useCost, table.hand).length < row.useCost.count) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
-      const missionIndex = eventMissionIndex(event);
+      // A row of an event with no mission, such as `turnStarted`, reads the source's own slot (#2149): a mission row
+      // tests "this mission".
+      const missionIndex = eventMissionIndex(event) ?? slot;
       if (row.condition && !row.condition.holds(viewOf(), { ...(missionIndex !== undefined ? { missionIndex } : {}), ...(instance ? { id: instance.id } : {}) }))
         continue;
       offers.push({ target, row, event, source: instance, name: instance?.card ? cardDisplayName(instance.card) : row.title });

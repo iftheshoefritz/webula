@@ -279,6 +279,8 @@ const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c]))
 
 // The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082.
 const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer'];
+// The start-of-turn missions modelled after the move (#2149).
+const TURN_START_SINCE = ['Ceti Alpha V Forge Settlement', 'Boreth Place of Questions'];
 // The rows of cards whose `module` path became a row since the move: Tristan Adams's prevent (#2141) and
 // Self-Replicating Roadblock's return (#2114).
 const MODULE_ROWS_SINCE = ['Tristan Adams Deranged Psychiatrist', 'Self-Replicating Roadblock'];
@@ -287,7 +289,7 @@ const MISSION_ROWS_SINCE = ['Sigma Iotia II Assess Contamination'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE].includes(r.title)), {
+    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE].includes(r.title)), {
       args: ARGS,
       orderFree:
         'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',
@@ -343,7 +345,7 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome']],
-    ['turnStarted', ['Quintessence', 'Six of Ten Invalidation Drone']],
+    ['turnStarted', ['Quintessence', 'Six of Ten Invalidation Drone', 'Ceti Alpha V Forge Settlement', 'Boreth Place of Questions']],
     ['killed', ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer']],
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
     ['dilemmaRevealed', [...MISSION_ROWS_SINCE, ...MODULE_ROWS_SINCE, SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
@@ -366,12 +368,24 @@ describe('the order of the trigger chips (#1999)', () => {
 
   it('puts a new card with no rank after the ranked ones of its kind, and moves no other row', () => {
     const rows = inChipOrder([...CARD_DEFINITIONS, invented()]);
-    expect(turnStarted([...CARD_DEFINITIONS, invented()]).map((r) => r.title)).toEqual(['Quintessence', 'Six of Ten Invalidation Drone', 'Invented Drone']);
+    expect(turnStarted([...CARD_DEFINITIONS, invented()]).map((r) => r.title)).toEqual([
+      'Quintessence',
+      'Six of Ten Invalidation Drone',
+      'Ceti Alpha V Forge Settlement',
+      'Boreth Place of Questions',
+      'Invented Drone',
+    ]);
     expect(rows.filter((r) => r.title !== 'Invented Drone')).toEqual(TRIGGER_ROWS);
   });
 
   it('puts a new card ahead of the others of its kind by the rank in its definition', () => {
-    expect(turnStarted([...CARD_DEFINITIONS, invented(1)]).map((r) => r.title)).toEqual(['Invented Drone', 'Quintessence', 'Six of Ten Invalidation Drone']);
+    expect(turnStarted([...CARD_DEFINITIONS, invented(1)]).map((r) => r.title)).toEqual([
+      'Invented Drone',
+      'Quintessence',
+      'Six of Ten Invalidation Drone',
+      'Ceti Alpha V Forge Settlement',
+      'Boreth Place of Questions',
+    ]);
   });
 
   it('puts a prevent before a mandatory row, and a mandatory row before an optional one, of one kind, whatever their ranks', () => {
