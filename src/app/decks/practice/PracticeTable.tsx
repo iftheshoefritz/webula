@@ -2533,11 +2533,13 @@ function PracticeDrawContent() {
   // `?fixture=turnstart` (#2162) deals a plain new game, as `?fixture=1` does, of `PRACTICE_TURNSTART_TSV` and in its
   // order, with no shuffle of the draw deck or the dilemma pile, so Draw 7 deals the same hand every time. Its
   // missions are Ceti Alpha V Forge Settlement, Boreth Place of Questions and Qo'noS Heart of the Empire, then
-  // Ferenginar Financial Hub and Curnab Sector; To Rule in Hell and Kahless are the last two cards of the draw deck,
-  // Felicium above them, and Levin (#2148) the top card. Draw 7 deals Levin into the hand and offers the Forge
-  // Settlement, Boreth and Levin chips, after Curnab Sector's own; Use on Forge Settlement asks for a discard and puts
-  // To Rule in Hell in the hand; Use on Levin discards him and downloads Felicium; after Next turn the Forge
-  // Settlement chip shows again and Boreth's and Levin's, of the first turn only, do not.
+  // Ferenginar Financial Hub and Kreetassa Perform Intricate Ritual (#2175); To Rule in Hell and Kahless are the last
+  // two cards of the draw deck, Felicium above them, the Rituals Alvera Tree Ritual and Klingon Tea Ceremony above
+  // Felicium, and Levin (#2148) the top card. Draw 7 deals Levin into the hand and offers the Forge Settlement, Boreth,
+  // Kreetassa and Levin chips; Use on Forge Settlement asks for a discard and puts To Rule in Hell in the hand; Use on
+  // Levin discards him and downloads Felicium; Use on Kreetassa downloads up to both Rituals, the first picked into the
+  // core and the other to the discard pile; after Next turn the Forge Settlement chip shows again and Boreth's,
+  // Kreetassa's and Levin's, of the first turn only, do not.
   const isTurnStartFixture = fixture === 'turnstart';
   // `?fixture=playable` (#1856) deals the piles table with Earth Cradle of the Federation on the crewed ship's
   // slot, a [Rom] ship on another, and four cards at the end of the hand, for the play-place highlight
