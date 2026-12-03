@@ -100,9 +100,13 @@ describe('?fixture=playable (#1856)', () => {
   it('deals Earth on the crewed ship\'s slot, a [Rom] ship on slot 3, and the four cards at the end of the hand', async () => {
     const { saved, nameOf } = await deal();
     expect(nameOf(saved.table.missions[2].mission)).toBe('Earth Cradle of the Federation');
-    expect(saved.table.missions[2].ships.map(nameOf)).toEqual(['U.S.S. Relativity Federation Timeship (BP)']);
+    // U.S.S. Galaxy and the Damage cards on it and on Haakona (#2188), for the removal of damage at a headquarters.
+    expect(saved.table.missions[2].ships.map(nameOf)).toEqual(['U.S.S. Relativity Federation Timeship (BP)', 'U.S.S. Galaxy']);
     expect(saved.table.missions[2].ships[0].crew.map(nameOf)).toContain('Robert Tomlinson');
+    expect(saved.table.missions[2].ships[1].placedOn.map(nameOf)).toEqual(['Crippling Attack', 'Pierce Their Defenses']);
     expect(saved.table.missions[3].ships.map(nameOf)).toEqual(['Haakona']);
+    expect(saved.table.missions[3].ships[0].placedOn.map(nameOf)).toEqual(['Precise Attack']);
+    expect(saved.table.dilemmaPile.map(nameOf)).not.toContain('Crippling Attack');
     expect(saved.table.hand.slice(-4).map(nameOf)).toEqual([
       "Deanna Troi Ship's Counselor",
       'Tomek Displaced Alien',

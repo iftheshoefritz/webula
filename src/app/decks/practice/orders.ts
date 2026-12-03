@@ -4,7 +4,7 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { downloadTakes, isDamageCard, type ChooseAffiliationStep, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type UnstopStep } from '../../../lib/effectSteps';
+import { downloadTakes, isDamageCard, type ChooseAffiliationStep, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type RemoveDamageStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
@@ -180,11 +180,22 @@ export function shipAboardOf(table: TableState, sourceId: string): CardInstance 
 }
 
 /**
- * The cards a `removeDamage` step offers (#2019): the Damage cards (`isDamageCard`) placed on the ship the card
- * `sourceId` is aboard. None when it is not aboard a ship, or the ship has no Damage card.
+ * The ships a `removeDamage` step reads (#2019, #2188): with `from: 'yourShipsHere'`, the ships on the ship row of the
+ * mission `sourceId` (Tellarite Cargo Lane's "one of your ships here"); otherwise the card `sourceId` itself when it is
+ * a ship on a ship row (the removal of damage at a headquarters), or the ship it is aboard. None when it is neither.
  */
-export function removeDamageCandidates(table: TableState, sourceId: string): CardInstance[] {
-  return (shipAboardOf(table, sourceId)?.placedOn ?? []).filter((c) => isDamageCard(c.card));
+export function removeDamageShipsOf(table: TableState, sourceId: string, step: Pick<RemoveDamageStep, 'from'> = {}): CardInstance[] {
+  if (step.from === 'yourShipsHere') return table.missions.find((slot) => slot.mission?.id === sourceId)?.ships ?? [];
+  const ship = table.missions.flatMap((slot) => slot.ships).find((sh) => sh.id === sourceId) ?? shipAboardOf(table, sourceId);
+  return ship ? [ship] : [];
+}
+
+/**
+ * The cards a `removeDamage` step offers (#2019): the Damage cards (`isDamageCard`) placed on the ships it reads
+ * (`removeDamageShipsOf`). None when there is no such ship, or no Damage card on one.
+ */
+export function removeDamageCandidates(table: TableState, sourceId: string, step: Pick<RemoveDamageStep, 'from'> = {}): CardInstance[] {
+  return removeDamageShipsOf(table, sourceId, step).flatMap((ship) => (ship.placedOn ?? []).filter((c) => isDamageCard(c.card)));
 }
 
 /**

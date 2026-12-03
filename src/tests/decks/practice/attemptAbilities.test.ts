@@ -2,7 +2,7 @@ import { initialTableState, nextSegmentOf, CardInstance, TableState, MISSION_SLO
 import { gameReducer, GameAction, GameState, initialGameState, logEntryText } from '../../../app/decks/practice/gameLog';
 import { attemptAbilitiesOf } from '../../../app/decks/practice/attemptAbilities';
 import { attributesOnTableOf } from '../../../app/decks/practice/attributesOnTable';
-import { endOfTurnTriggerSetUp, pendingTriggersOf } from '../../../app/decks/practice/triggers';
+import { endOfTurnOffered, pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import type { DeckList } from '../../../types';
 import { ATTEMPT_ABILITIES, ATTEMPT_ABILITY_TITLES, changesText, killsAtEndOfTurn } from '../../../lib/attemptAbilities';
@@ -50,7 +50,14 @@ const weaponsOf = (s: GameState) => attributesOnTableOf(s.table, true).ship?.wea
 describe('the attempt ability registry (#1835)', () => {
   it('holds Storil and the two shipped-deck rows, each with a delayed kill row, and Security Drills (#1959)', () => {
     // In definition order since #1999, the order of the set files; every reader looks the abilities up by title.
-    expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual(["Ikat'ika Honorable Warrior", 'Security Drills', 'Storil Courageous Captain', 'Worf Honorable Explorer']);
+    expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
+      'Borg Queen Guardian of the Hive',
+      "Ikat'ika Honorable Warrior",
+      'Mardel Overseer',
+      'Security Drills',
+      'Storil Courageous Captain',
+      'Worf Honorable Explorer',
+    ]);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {
       expect(triggerRowsOf(a.title).map((r) => [r.event.kind, r.source, r.useCost, r.afterAbility])).toEqual([['turnEnding', 'table', { kind: 'killSelf' }, 0]]);
     }
@@ -104,8 +111,8 @@ describe("Storil's ability (#1835)", () => {
     const used = run(start(), use('storil'), { type: 'endAttempt' });
     expect(used.table.segment).toBe('orders');
     expect(pendingTriggersOf(used)).toEqual([]);
-    expect(endOfTurnTriggerSetUp(used)).toBe(true);
-    expect(nextSegmentOf(used.table, endOfTurnTriggerSetUp(used))).toBe('discard');
+    expect(endOfTurnOffered(used)).toBe(true);
+    expect(nextSegmentOf(used.table, endOfTurnOffered(used))).toBe('discard');
     const discard = run(used, advance);
     expect([discard.table.segment, discard.table.turn]).toEqual(['discard', 1]);
     expect(killOffers(discard)).toEqual([['Storil Courageous Captain', 'storil', 'turnEnding']]);
@@ -141,7 +148,7 @@ describe("Storil's ability (#1835)", () => {
 
   it('sets up no kill without a use, and none a turn later', () => {
     const ended = run(start(), { type: 'endAttempt' });
-    expect(endOfTurnTriggerSetUp(ended)).toBe(false);
+    expect(endOfTurnOffered(ended)).toBe(false);
     const next = run(ended, advance);
     expect([next.table.segment, next.table.turn]).toEqual(['playAndDraw', 2]);
     expect(pendingTriggersOf(next)).toEqual([]);

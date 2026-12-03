@@ -2,7 +2,9 @@
 
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
-import { discardFromHand, draw, maySpendIfCommands, overcomeDilemmaToPile, score, shuffleDilemmaPile } from '../effectSteps';
+import { discardFromHand, draw, maySpendIfCommands, overcomeDilemmaToPile, removeDamage, score, shuffleDilemmaPile } from '../effectSteps';
+import { thisMissionComplete } from '../tableView';
+import { damagedShipHere } from '../triggers/titles/turnEnd';
 import { crowded, ganges, isHeadquartersCard, movesBetween, rowAt, shipAttributes, shipsAt, subtractWhen, weaponsAndShields } from '../modifiers/builders';
 import { crewPersonnel, hasAffiliation, hasSkill, speciesOf } from '../modifiers/words';
 import { COMPLETED, missionAbility } from './missionAbilities';
@@ -16,6 +18,20 @@ import { printedHeadquartersRule } from './placeAbilities';
 const SHUTTLEPOD = 'While you command more than five personnel aboard this ship, it is Range -2.';
 
 export const BG: CardDefinition[] = [
+  defineCard('Tellarite Cargo Lane Automated Repair Station', [
+    // A mission row at the end of the turn (#2188): its slot is "this mission" and "here"; the pick is any Damage card
+    // on a ship on its ship row, which goes where the Damage rule sends it (Other Important Rules › Damage, p. 14).
+    triggered(
+      { turn: 'end' },
+      triggerRow(
+        'At the end of your turn, if this mission is complete, you may remove a Damage card from one of your ships here.',
+        'mission',
+        { kind: 'turnEnding', where: damagedShipHere },
+        [removeDamage('yourShipsHere')],
+        { may: true, condition: thisMissionComplete() }
+      )
+    ),
+  ]),
   defineCard('Shuttlepod One Reliable Transport', [
     modifier(SHUTTLEPOD, WHILE, rowAt('self', 'self', { range: ({ source }) => crowded(source, 5, 2) })),
     // Another [SF] ship at either end: the moving ship stands at the mission it leaves, and is not counted there.

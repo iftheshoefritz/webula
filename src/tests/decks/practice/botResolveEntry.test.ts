@@ -17,7 +17,7 @@ import {
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import { type CardInstance, type TableAction, type TableState } from '../../../app/decks/practice/tableReducer';
 import { timingOf } from '../../../app/decks/practice/timing';
-import { endOfTurnTriggerSetUp } from '../../../app/decks/practice/triggers';
+import { endOfTurnOffered } from '../../../app/decks/practice/triggers';
 import { type AttemptAbility } from '../../../lib/attemptAbilities';
 import { PRACTICE_BOT_DRILLS_TSV, SECURITY_DRILLS_TITLE } from '../../../lib/practiceDeck';
 import { ONCE_EACH_TURN } from '../../../lib/useLimit';
@@ -164,10 +164,10 @@ describe('one dilemmaResolved entry per dilemma (#2069)', () => {
     );
     const withStoril = { ...state, table: { ...state.table, missions } };
     const stopped = run(withStoril, first);
-    expect(endOfTurnTriggerSetUp(stopped)).toBe(false);
+    expect(endOfTurnOffered(stopped)).toBe(false);
     const used = run(stopped, { type: 'useAttemptAbility', id: 'storil', index: 0 });
     expect(used.log).toHaveLength(1);
-    expect(endOfTurnTriggerSetUp(used)).toBe(true);
+    expect(endOfTurnOffered(used)).toBe(true);
   });
 
   it('gives the dilemmaResolved event only once the last action applies', () => {

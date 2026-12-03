@@ -28,6 +28,7 @@ describe('the use limit (#1834)', () => {
   it('reads the limit of a clause', () => {
     expect(clauseUseLimit('Discard a card from hand to draw three cards. You may do this only once each turn.')).toEqual(ONCE_EACH_TURN);
     expect(clauseUseLimit('You can do this only once per turn.')).toEqual(ONCE_EACH_TURN);
+    expect(clauseUseLimit('Place the Drone you replaced in their owner\'s discard pile. You may do this only once each dilemma.')).toEqual(ONCE_PER_DILEMMA);
     expect(clauseUseLimit('Order - Discard a card from hand to draw a card (limit three per turn).')).toEqual(limitPerTurn(3));
     expect(clauseUseLimit('The first dilemma your personnel face here each turn that has a cost of 1 or more is prevented.')).toEqual(ONCE_EACH_TURN);
     // A limit of cards, not of uses.

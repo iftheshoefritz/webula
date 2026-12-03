@@ -275,6 +275,18 @@ export const PRACTICE_BOT_INTERRUPTS_TSV = `1\tRusot Proud Nationalist
 1\tEscape
 1\tThe Central Command`;
 
+// The cards the page's `?fixture=bot-responses` adds after those (#2085), for the "While … facing a dilemma" actions:
+// Mardel Overseer, Borg Queen Guardian of the Hive and Allocation Drone, a Drone (the keyword), at the end of the
+// crew; Selveth Tal Shiar Pilot, a cost-3 personnel, at the end of the hand, for Mardel's discard; and Acclimation
+// Drone in the discard pile, the Drone the Borg Queen replaces Allocation Drone with. Command Decisions stays on top.
+export const BOT_REPLACE_CREW = ['Mardel Overseer', 'Borg Queen Guardian of the Hive', 'Allocation Drone'];
+export const BOT_REPLACE_DISCARD = ['Acclimation Drone'];
+export const PRACTICE_BOT_REPLACE_TSV = `1\tMardel Overseer
+1\tBorg Queen Guardian of the Hive
+1\tAllocation Drone
+1\tSelveth Tal Shiar Pilot
+1\tAcclimation Drone`;
+
 // The card `?fixture=bot-damar` (#2152) adds to the `?fixture=bot` table, for step 2.a, "about to draw dilemmas": Damar
 // Useful Adjutant at the end of the crew of the ship at Bilana System. An attempt there offers his discard before the
 // bot draws, so the Start waits; the hand pays the discard, and the bot then draws one fewer.
@@ -636,6 +648,9 @@ export const PRACTICE_MISSIONS_HAND = 'Robert Tomlinson';
 // and Deanna Troi Ship's Counselor, a [Fed][TNG] personnel Earth takes, Tomek Displaced Alien, who plays
 // aboard a [Rom] ship, U.S.S. Reliant Searching for Lifeless Planets and Shuttlepod One Reliable Transport,
 // which plays with an Enterprise and so has no place here, join the end of the hand (`PRACTICE_PLAYABLE_HAND`).
+// Two ships are damaged (#2188, `PRACTICE_PLAYABLE_DAMAGE_TSV`): at the end of the turn U.S.S. Galaxy, at Earth where
+// a [Fed] ship may be played, offers the "Damage" chip of the removal of damage at a headquarters, and Haakona, at
+// Metron Arena, no headquarters, does not.
 export const PRACTICE_PLAYABLE_TSV = `${PRACTICE_DECK_TSV.split('\n')
   .slice(0, -5)
   .join('\n')}
@@ -650,6 +665,17 @@ export const PRACTICE_PLAYABLE_TSV = `${PRACTICE_DECK_TSV.split('\n')
 1\tEarth Cradle of the Federation
 1\tMetron Arena Resolve Standing Conflict
 1\tCurnab Sector Prevent Historical Disruption (MAH)`;
+// The cards `?fixture=playable` adds for damage (#2188), joined to its deck and kept out of its piles by the deal:
+// U.S.S. Galaxy, a [Fed] ship with no game text, on the ship row of Earth after the Relativity, with Crippling Attack, a
+// dilemma, and Pierce Their Defenses, an event, placed on it; and Precise Attack, an event, placed on Haakona. A
+// removal from the Akira sends the dilemma face up to the bottom of the dilemma pile and the event to the discard pile.
+export const PRACTICE_PLAYABLE_DAMAGE_TSV = `1\tU.S.S. Galaxy
+1\tCrippling Attack
+1\tPierce Their Defenses
+1\tPrecise Attack`;
+export const PRACTICE_PLAYABLE_DAMAGED_SHIP = 'U.S.S. Galaxy';
+export const PRACTICE_PLAYABLE_ON_DAMAGED_SHIP = ['Crippling Attack', 'Pierce Their Defenses'];
+export const PRACTICE_PLAYABLE_ON_SHIP = ['Precise Attack'];
 export const PRACTICE_PLAYABLE_CREW = ['Robert Tomlinson'];
 export const PRACTICE_PLAYABLE_SHIP = 'Haakona';
 export const PRACTICE_PLAYABLE_SHIP_SLOT = 3;

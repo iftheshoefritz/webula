@@ -24,7 +24,7 @@ import { isNebula } from '../../lib/triggers/titles/completion';
 import { playedPersonnel } from '../../lib/triggers/titles/play';
 import { replaceable, rolled } from '../../lib/triggers/titles/reveal';
 import { COST_4_OR_MORE } from '../../lib/triggers/titles/turnStart';
-import { ONCE_EACH_TURN } from '../../lib/useLimit';
+import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../../lib/useLimit';
 import { expectSameRegistry } from '../fixtures/registryEquality';
 
 // Issue #1999: the trigger rows and the attempt abilities moved from `triggers/titles/` and `attemptAbilities/index.ts`
@@ -219,6 +219,24 @@ const OLD_ATTEMPT_ABILITIES: AttemptAbility[] = [
     cost: { kind: 'placeFromHandOnThis', test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' },
     steps: [{ kind: 'gainSkill', target: 'chosenPersonnel' }],
   },
+  {
+    title: 'Mardel Overseer',
+    index: 0,
+    text: "While this personnel is facing a dilemma, you may discard a personnel from hand to add his or her cost to this personnel's attributes until the end of that dilemma.",
+    label: "Attributes + a personnel's cost",
+    window: 'facingDilemma',
+    cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['personnel'] }], text: 'a personnel' },
+    steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(1), by: 'discardedCost' }],
+  },
+  {
+    title: 'Borg Queen Guardian of the Hive',
+    index: 0,
+    text: "While this personnel is facing a dilemma, you may replace your Drone present with a Drone from your discard pile. Place the Drone you replaced in their owner's discard pile. You may do this only once each dilemma.",
+    label: 'Replace a Drone',
+    window: 'facingDilemma',
+    limit: ONCE_PER_DILEMMA,
+    steps: [{ kind: 'replace', keyword: 'Drone' }],
+  },
 ];
 
 // An invented table for the functions of the rows: missions of each quadrant and type, a Nebula, a mission requiring
@@ -345,10 +363,12 @@ const OVERCOME_SINCE = ["Shran In Archer's Debt", 'The Trial Never Ended'];
 const CHOSEN_SINCE = ['Storage Compartment', 'Heightened Perception', 'Cold Calculations'];
 // The rows of step 5.c, "when … fail a mission attempt" (#2195).
 const FAILED_SINCE = ['Raakin Dominant Augment'];
+// The rows of the end of the turn (#2188).
+const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...MOVED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE, ...ABOUT_TO_DRAW_SINCE, ...OVERCOME_SINCE, ...CHOSEN_SINCE, ...FAILED_SINCE].includes(r.title)), {
+    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...MOVED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE, ...ABOUT_TO_DRAW_SINCE, ...OVERCOME_SINCE, ...CHOSEN_SINCE, ...FAILED_SINCE, ...TURN_END_SINCE].includes(r.title)), {
       args: ARGS,
       orderFree:
         'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',
@@ -409,7 +429,8 @@ describe('the order of the trigger chips (#1999)', () => {
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
     ['dilemmaRevealed', [...MISSION_ROWS_SINCE, ...MODULE_ROWS_SINCE, SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
     ['dilemmasDrawn', ['Unexpected Difficulties']],
-    ['turnEnding', [STORIL, WORF, IKATIKA]],
+    // The rule of the table last (#2188): the removal of damage at a headquarters.
+    ['turnEnding', [STORIL, WORF, IKATIKA, ...TURN_END_SINCE, 'Damage']],
     ['aboutTo', ADDED_SINCE],
     // In definition order: En, RTS, Sym.
     ['shipMoved', MOVED_SINCE],

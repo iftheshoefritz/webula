@@ -3,7 +3,8 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { discardableFromHand } from '../../../lib/effectSteps';
+import { discardableFromHand, isDamageCard } from '../../../lib/effectSteps';
+import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { missions, type TableView, type ViewCard } from '../../../lib/tableView';
 import {
   eventMissionIndex,
@@ -11,6 +12,7 @@ import {
   onRevealedCard,
   responseOfRow,
   returnsRevealedDilemma,
+  RULE_TRIGGER_ROWS,
   STEP_OF_EVENT,
   triggerRowsAt,
   triggerRowsAtStep,
@@ -23,6 +25,7 @@ import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, ent
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { costCandidates } from './orders';
+import { playPlacesOf } from './playPlaces';
 import { findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { tableViewOf, viewCardOf } from './tableView';
 
@@ -96,8 +99,32 @@ function sourcesOf(row: TriggerRow, event: GameEvent, table: TableState): { inst
       // The bot decides its own rows where it acts (a redraw: `botRedraws`, #1906), so they are never
       // the player's offers, and a game by hand has no bot deck.
       return [];
+    case 'damagedShipAtHeadquarters':
+      return damagedShipsAtHeadquarters(table);
   }
 }
+
+// The ships of the removal of damage at a headquarters (#2188, `DAMAGE_RULE_ROW`), each with its slot: a ship with a
+// Damage card placed on it, on the ship row of a headquarters mission "where you would be allowed to play that ship"
+// (Other Important Rules › Damage, p. 14), the check of the play-place highlight (`playPlacesOf`).
+function damagedShipsAtHeadquarters(table: TableState): { instance: CardInstance; slot: number }[] {
+  return table.missions.flatMap((slot, i) =>
+    isHeadquarters(slot.mission?.card ?? null)
+      ? slot.ships.flatMap((ship) =>
+          ship.card && (ship.placedOn ?? []).some((c) => isDamageCard(c.card)) && playPlacesOf(ship.card, table)?.shipRows.has(i) ? [{ instance: ship, slot: i }] : []
+        )
+      : []
+  );
+}
+
+// Whether `row` is a rule of the table's (#2188), whose source is no card of its title.
+const isRuleRow = (row: TriggerRow): boolean => RULE_TRIGGER_ROWS.includes(row);
+
+/**
+ * The card name a log entry records for an offer: its source card's display name, or for a rule's offer (#2188) the
+ * rule's name, by which `triggerRowsOf` finds the row again.
+ */
+export const offerCardOf = (offer: Pick<TriggerOffer, 'row' | 'name'>): string => (isRuleRow(offer.row) ? offer.row.title : offer.name);
 
 // Whether the event passes the row's filter, read with the source card.
 function eventPasses(row: TriggerRow, event: GameEvent, context: TriggerContext, sourceId: string | undefined): boolean {
@@ -168,9 +195,10 @@ function eventOffers(
     const rowIndex = triggerRowsOf(row.title).indexOf(row);
     for (const { instance, slot } of sourcesOf(row, event, table)) {
       const source = instance ? instance.id : 'botDeck';
-      const target: TriggerTarget = { entry: at, source, row: rowIndex, event: k, ...(action !== undefined ? { action } : {}) };
+      const rule = isRuleRow(row) ? { rule: true as const } : {};
+      const target: TriggerTarget = { entry: at, source, row: rowIndex, event: k, ...(action !== undefined ? { action } : {}), ...rule };
       if (records.some((r) => r && sameTarget(r, target))) continue;
-      const key = { kind: 'trigger' as const, id: source, index: rowIndex };
+      const key = { kind: 'trigger' as const, id: source, index: rowIndex, ...rule };
       if (!abilityUsable(log, table.turn, key, row.limit, faced)) continue;
       // A save from before #2140 counts a use of a whole dilemma's prevent by its `dilemmaResolved` entry alone.
       if (instance?.card && preventsRevealedDilemma(row) && !abilityUsable(log, table.turn, legacyPreventKey(instance), row.limit)) continue;
@@ -258,26 +286,23 @@ function discardEntryOf(log: LogEntry[], table: TableState): number {
 }
 
 /**
- * Whether a delayed kill (#1835) is set up this turn and its card still stands in its row's source place (#1946):
- * the next-turn button then goes from orders to the discard segment, where the kill is offered, whatever the hand.
+ * Whether the end of this turn would offer anything (#1946, #2188): the offers of a `turnEnding` event of the table's
+ * turn, read as if the next entry opened the discard segment: a delayed kill set up this turn (#1835) whose card still
+ * stands in its row's source place, a row opened at the end of the turn, a rule's offer such as the removal of damage at
+ * a headquarters. The next-turn button then goes from orders to the discard segment, where they are offered, whatever
+ * the hand; `gameReducer` and the page's button label both read it.
  */
-export function endOfTurnTriggerSetUp(state: { table: TableState; log: LogEntry[] }): boolean {
+export function endOfTurnOffered(state: { table: TableState; log: LogEntry[] }): boolean {
   const { table } = state;
-  const event: GameEvent = { kind: 'turnEnding', turn: table.turn };
-  return effectiveLog(state.log).some(
-    (e) =>
-      e.turn === table.turn &&
-      attemptAbilityUsesOf(e).some(
-        (u) =>
-          u.killAtEndOfTurn === true &&
-          triggerRowsOf(u.card).some((row) => row.afterAbility === u.ability && sourcesOf(row, event, table).some((s) => s.instance?.id === u.id))
-      )
-  );
+  const log = effectiveLog(state.log);
+  const event: GameEvent = { kind: 'turnEnding', turn: table.turn, step: STEP_OF_EVENT.turnEnding };
+  let view: TableView | null = null;
+  return eventOffers(table, log, log.length, event, 0, [], () => (view ??= tableViewOf(table))).length > 0;
 }
 
 /** Whether two offers' addresses are the same offer. */
 export const sameTriggerTarget = (a: TriggerTarget, b: TriggerTarget): boolean =>
-  a.entry === b.entry && a.source === b.source && a.row === b.row && a.event === b.event && a.action === b.action;
+  a.entry === b.entry && a.source === b.source && a.row === b.row && a.event === b.event && a.action === b.action && !!a.rule === !!b.rule;
 const sameTarget = sameTriggerTarget;
 
 /**

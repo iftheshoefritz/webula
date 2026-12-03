@@ -46,14 +46,14 @@ import { attemptWarningsOf } from './attemptRules';
 import { drawWarningsOf, ruleNamedFirst, ruleWarningsIn, ruleWarningsOf, ruleWarningText, type RuleWarning } from './playRules';
 import { branchPicksOf, revealPicksOf } from './attempt';
 import { completionEffectOf, involvedSpecies } from './completionEffects';
-import { tableViewOf } from './tableView';
+import { printedCostOf, tableViewOf } from './tableView';
 import { CostDestination, CostPlace, costPlayOf, drawCharge, moveCharge, printedCost } from '../../../lib/playCost';
 import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
 import { affiliationLabel, inPlayRowOf } from './keptAffiliation';
-import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, shipAboardOf, unstopCandidates } from './orders';
+import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, removeDamageShipsOf, shipAboardOf, unstopCandidates } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -80,7 +80,8 @@ import { botDeckRowsOf, botTriggerRowsFor, preventCountOf, responseOfRow, trigge
 import { botPileTriggerTitles } from '../../../lib/dilemmaBot/botPiles';
 import {
   dilemmaPreventionOf,
-  endOfTurnTriggerSetUp,
+  endOfTurnOffered,
+  offerCardOf,
   offerInWindow,
   pendingTriggersOf,
   preventableSubjectsOf,
@@ -92,8 +93,8 @@ import {
   stopAboardCandidatesOf,
   triggerWindowOf,
 } from './triggers';
-import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, targetsChosenPersonnel } from './attemptAbilities';
-import { changesText, gainsSkill, killsAtEndOfTurn, windowOf } from '../../../lib/attemptAbilities';
+import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from './attemptAbilities';
+import { changesText, gainsSkill, killsAtEndOfTurn, replaceStepOf, windowOf } from '../../../lib/attemptAbilities';
 import type { AmountQuantity } from '../../../lib/modifiers/model';
 import { choiceDiscardTop, isCostUse, isCountedChoice, isDownloadChoice, isPersonnelChoice } from '../../../lib/costModels/model';
 import { cardHasIcon, chosenPersonnel, downloadCopyOf, exchangeCandidatesOf, exchangeMatches, personnelCandidateGroups, personnelChoiceDelta } from './personnelChoice';
@@ -548,6 +549,8 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       dilemma?: string;
       // What the row's cost did (#1957), as an order's.
       cost?: OrderCostRecord;
+      // A `replace` use (#2085): the card from the discard pile that took the target's place, by name.
+      replacement?: string;
     }
 );
 
@@ -607,12 +610,15 @@ type NestedTriggerUse = TriggerUse & NestedAt;
 // event among the entry's events.
 // `action` (#2076): for an offer of a dilemma's pending action (`aboutToTriggersOf`), which has no entry of its own, the
 // action's index in the dilemma's list; `entry` is then the dilemma's entry in progress, or the flip that revealed it.
+// `rule` (#2188): the row is a rule of the table's (`RULE_TRIGGER_ROWS`), and `source` the card it acts on, such as the
+// damaged ship, so its offer is never one of that card's own rows.
 export interface TriggerTarget {
   entry: number;
   source: string;
   row: number;
   event: number;
   action?: number;
+  rule?: true;
 }
 
 // What the use cost of a trigger did (#1904): its card destroyed or discarded, its card stopped, or the names of the
@@ -761,8 +767,9 @@ export type GameAction =
   // A use of the attempt ability `index` of the card `id` (#1835): its change for the rest of the attempt on
   // `Attempt.timed`, in one `attemptAbilityUsed` entry, which also sets up its delayed kill. `targetId` names the
   // offer's target (#1956): a row that changes a chosen personnel is offered once per personnel and needs it.
-  // `ids` is the pick of the row's cost (#1957), and `option` its option (#2016), as `useOrder`'s.
-  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number }
+  // `ids` is the pick of the row's cost (#1957), and `option` its option (#2016), as `useOrder`'s. `replacementId` is
+  // the pick of a `replace` row (#2085), a card of the discard pile among `replaceOptionsOf`.
+  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number; replacementId?: string }
   // A spend of counters a mission allows (#1754, #2098), one entry that one undo takes back: the steps of the
   // `spend` row of the mission at `slot`, `ids` the card a download of it picks, and `order` the shuffle of the
   // draw deck, which `withShuffleOrders` chooses.
@@ -1374,9 +1381,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   // an order is (#1866).
   if ((action.type === 'advanceSegment' || action.type === 'nextTurn') && (pendingPlayEffectOf(state) || pendingOrderOf(state) || pendingTriggerOf(state)))
     return state;
-  // An "at the end of this turn" trigger set up this turn (#1946) takes the turn through its discard segment, where
-  // it is offered; the page reads the same `endOfTurnTriggerSetUp` for the button's label.
-  if (action.type === 'advanceSegment' && action.endOfTurn === undefined && state.table.segment === 'orders' && endOfTurnTriggerSetUp(state))
+  // An end-of-turn offer (#1946, #2188) takes the turn through its discard segment, where it is offered; the page reads
+  // the same `endOfTurnOffered` for the button's label.
+  if (action.type === 'advanceSegment' && action.endOfTurn === undefined && state.table.segment === 'orders' && endOfTurnOffered(state))
     return gameReducer(state, { ...action, endOfTurn: true });
   if (action.type === 'restore') {
     return {
@@ -3494,18 +3501,22 @@ function runStage(
       // B'Elanna Torres Straightforward Engineer (#2019): one Damage card on her ship, to the discard pile, a
       // dilemma to the bottom of the dilemma pile, face up (Other Important Rules › Damage, p. 14). With no
       // candidate the step takes no pick and changes nothing: "you may take that action even if it will have no
-      // effect" (Glossary › actions › Effects, p. 15).
-      if (subject.kind !== 'order' || !Array.isArray(input.ids)) return null;
-      const ship = shipAboardOf(table, subject.pending.id);
-      const candidates = removeDamageCandidates(table, subject.pending.id);
-      const shipName = ship ? { ship: cardName(start, ship.id) } : {};
+      // effect" (Glossary › actions › Effects, p. 15). A trigger's ship (#2188) is its source: the ship of the removal
+      // of damage at a headquarters, or a ship at Tellarite Cargo Lane's mission. In a bot game the dilemma pile is the
+      // bot's, the owner of every dilemma on the table.
+      if ((subject.kind !== 'order' && subject.kind !== 'trigger') || !Array.isArray(input.ids)) return null;
+      const sourceId = subject.kind === 'order' ? subject.pending.id : subject.pending.target.source;
+      const ships = removeDamageShipsOf(table, sourceId, step);
+      const candidates = removeDamageCandidates(table, sourceId, step);
       if (candidates.length === 0) {
         if (input.ids.length !== 0) return null;
-        record = { step: 'removeDamage', ...shipName };
+        record = { step: 'removeDamage', ...(ships.length === 1 ? { ship: cardName(start, ships[0].id) } : {}) };
         continue;
       }
       const card = input.ids.length === 1 ? candidates.find((c) => c.id === input.ids![0]) : undefined;
       if (!card) return null;
+      const ship = ships.find((sh) => (sh.placedOn ?? []).some((c) => c.id === card.id));
+      const shipName = ship ? { ship: cardName(start, ship.id) } : {};
       const dilemma = String(card.card?.type ?? '').toLowerCase() === 'dilemma';
       const next = tableReducer(table, dilemma ? { type: 'move', id: card.id, to: 'dilemmaPile', position: 'bottom' } : { type: 'move', id: card.id, to: 'discard' });
       if (next === table) return null;
@@ -4361,7 +4372,8 @@ export type AbilityKey =
   | { kind: 'order'; id: string; index: number }
   // A `botDeck` row (#2113), which has no card instance: by its card title and its index among the card's `botDeck` rows.
   | { kind: 'botDeck'; title: string; index: number }
-  | { kind: 'trigger'; id: string; index: number }
+  // A trigger row; `rule` (#2188) for a rule of the table's, whose `id` is the card it acts on, not a card of its title.
+  | { kind: 'trigger'; id: string; index: number; rule?: true }
   | { kind: 'tableUse'; id: string; title: string }
   | { kind: 'missionSpend'; mission: string }
   | { kind: 'prevent'; mission: string; prevented: string }
@@ -4397,6 +4409,10 @@ export function triggerUsesOf(entry: LogEntry): TriggerUse[] {
   return Array.isArray(entry.uses) ? entry.uses.filter(isNestedTriggerUse) : [];
 }
 
+// Whether the offer at `target` is of the trigger row `key`: its source, its row, and whether it is a rule's (#2188).
+const sameTriggerKey = (target: TriggerTarget, key: Extract<AbilityKey, { kind: 'trigger' }>): boolean =>
+  target.source === key.id && target.row === key.index && !!target.rule === !!key.rule;
+
 // How many uses of the ability `key` `entry` is or holds; with `dilemmaId`, only the uses made while that dilemma was
 // faced (#2075), as the entry records it: a trigger's `triggerUsed`, an attempt ability's own entry or a use nested in
 // a dilemma's entry. Another kind of use records no dilemma, so it counts none.
@@ -4405,7 +4421,7 @@ function usesOf(entry: LogEntry, key: AbilityKey, dilemmaId?: string): number {
     return attemptAbilityUsesOf(entry).filter((u) => u.id === key.id && u.ability === key.index && (dilemmaId === undefined || u.dilemmaId === dilemmaId)).length;
   if (key.kind === 'trigger')
     return triggerUsesOf(entry).filter(
-      (u) => !!u.target && u.target.source === key.id && u.target.row === key.index && (dilemmaId === undefined || u.dilemmaId === dilemmaId),
+      (u) => !!u.target && sameTriggerKey(u.target, key) && (dilemmaId === undefined || u.dilemmaId === dilemmaId),
     ).length;
   if (dilemmaId !== undefined) return 0;
   return isUseOf(entry, key) ? 1 : 0;
@@ -4417,7 +4433,7 @@ function isUseOf(entry: LogEntry, key: AbilityKey): boolean {
     case 'order':
       return entry.kind === 'orderUsed' && entry.id === key.id && entry.order === key.index;
     case 'trigger':
-      return entry.kind === 'triggerUsed' && !!entry.target && entry.target.source === key.id && entry.target.row === key.index;
+      return entry.kind === 'triggerUsed' && !!entry.target && sameTriggerKey(entry.target, key);
     case 'tableUse':
       return entry.kind === 'chargeCorrected' && isUsedCard(entry.used) && entry.used.id === key.id && entry.source === key.title;
     case 'missionSpend':
@@ -4782,7 +4798,15 @@ export function unchosenCandidatesOf(state: { table: TableState; log: LogEntry[]
 
 const isTriggerTarget = (t: unknown): t is TriggerTarget => {
   const x = t as Partial<TriggerTarget> | null | undefined;
-  return !!x && isIndex(x.entry) && typeof x.source === 'string' && isIndex(x.row) && isIndex(x.event) && (x.action === undefined || isIndex(x.action));
+  return (
+    !!x &&
+    isIndex(x.entry) &&
+    typeof x.source === 'string' &&
+    isIndex(x.row) &&
+    isIndex(x.event) &&
+    (x.action === undefined || isIndex(x.action)) &&
+    (x.rule === undefined || x.rule === true)
+  );
 };
 
 const isTriggerUsed = (entry: LogEntry): entry is Extract<LogEntry, { kind: 'triggerUsed' }> =>
@@ -4993,7 +5017,7 @@ function triggerUseState(
   const entry: Extract<LogEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
-    card: offer.name,
+    card: offerCardOf(offer),
     ...(cost ? { cost } : {}),
     ...(faced ? { dilemmaId: faced.id } : {}),
     effect: { steps: [] },
@@ -5034,7 +5058,7 @@ function triggerUseState(
 function triggerSkipState(state: GameState, action: { target: TriggerTarget }): GameState {
   const offer = offerInWindow(state, action.target);
   if (!offer) return state;
-  const entry: LogEntry = { kind: 'triggerSkipped', target: { ...action.target }, card: offer.name, turn: state.table.turn, segment: state.table.segment };
+  const entry: LogEntry = { kind: 'triggerSkipped', target: { ...action.target }, card: offerCardOf(offer), turn: state.table.turn, segment: state.table.segment };
   return { table: state.table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
@@ -5046,7 +5070,7 @@ function triggersPassState(state: GameState): GameState {
   const entry: LogEntry = {
     kind: 'triggersPassed',
     targets: pass.map((o) => ({ ...o.target })),
-    cards: pass.map((o) => o.name),
+    cards: pass.map(offerCardOf),
     turn: state.table.turn,
     segment: state.table.segment,
   };
@@ -5057,7 +5081,13 @@ function triggersPassState(state: GameState): GameState {
 // `attemptAbilityUsed` entry, which one undo takes back. Refused unless the table offers it. A use in the
 // `facingDilemma` window (#1956) keys its change to the faced dilemma, so the change ends with that dilemma. A
 // `gainSkill` use (#1958) needs a skill among `gainSkillOptionsOf` of its target, and its change holds that skill.
-function attemptAbilityUseState(state: GameState, action: { id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number }): GameState {
+// A `modify` step `by: 'discardedCost'` (#2085) multiplies its numbers by the printed cost of the cards the cost moved
+// from the hand to the discard pile. A `replace` use (#2085) needs a `replacementId` among `replaceOptionsOf`, and
+// changes the table with `replacedTable`, after the cost.
+function attemptAbilityUseState(
+  state: GameState,
+  action: { id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number; replacementId?: string },
+): GameState {
   const offer = attemptAbilitiesOf(state).find(
     (o) =>
       o.id === action.id &&
@@ -5069,12 +5099,17 @@ function attemptAbilityUseState(state: GameState, action: { id: string; index: n
   const gains = gainsSkill(offer.ability);
   if (gains !== (action.skill !== undefined)) return state;
   if (gains && !gainSkillOptionsOf(state.table, offer.targetId).includes(action.skill!)) return state;
+  const replace = replaceStepOf(offer.ability);
+  if (!!replace !== (action.replacementId !== undefined)) return state;
+  const replacement = replace ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId) : undefined;
+  if (replace && !replacement) return state;
   // The cost (#1957) is paid first, on the table the entry's one undo snapshot covers.
   const cost = offer.ability.cost ?? { kind: 'none' as const };
   const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action);
   if (!paid || !paid.table.attempt) return state;
   const faced = windowOf(offer.ability) === 'facingDilemma' ? facedDilemmaOf(state.table) : undefined;
-  const changes = modifyStepOf(offer.ability)?.changes ?? {};
+  const step = modifyStepOf(offer.ability);
+  const changes = step?.by === 'discardedCost' ? timesDiscardedCost(step.changes, state.table, paid.table) : (step?.changes ?? {});
   const skills = gains ? [action.skill!] : [];
   const timed =
     Object.keys(changes).length || skills.length
@@ -5090,7 +5125,9 @@ function attemptAbilityUseState(state: GameState, action: { id: string; index: n
           },
         ]
       : paid.table.attempt.timed;
-  const table: TableState = { ...paid.table, attempt: { ...paid.table.attempt, ...(timed ? { timed } : {}) } };
+  const changed: TableState = { ...paid.table, attempt: { ...paid.table.attempt, ...(timed ? { timed } : {}) } };
+  const table = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
+  if (!table) return state;
   const entry: Extract<LogEntry, { kind: 'attemptAbilityUsed' }> = {
     kind: 'attemptAbilityUsed',
     id: offer.id,
@@ -5102,6 +5139,7 @@ function attemptAbilityUseState(state: GameState, action: { id: string; index: n
     ...(killsAtEndOfTurn(offer.ability) ? { killAtEndOfTurn: true as const } : {}),
     ...(faced ? { dilemmaId: faced.id, dilemma: faced.card ? cardDisplayName(faced.card) : faced.id } : {}),
     ...(paid.record ? { cost: paid.record } : {}),
+    ...(replacement ? { replacement: replacement.card ? cardDisplayName(replacement.card) : replacement.id } : {}),
     turn: table.turn,
     segment: table.segment,
   };
@@ -5120,6 +5158,60 @@ function attemptAbilityUseState(state: GameState, action: { id: string; index: n
     if (nested) return nested;
   }
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+}
+
+// The numbers of `changes` times the printed cost of the cards that went from the hand of `before` to the discard pile
+// of `after` (#2085): Mardel Overseer's "discard a personnel from hand to add his or her cost". The printed cost, with
+// no modifier: none applies to a card in hand.
+function timesDiscardedCost(changes: Partial<Record<AmountQuantity, number>>, before: TableState, after: TableState): Partial<Record<AmountQuantity, number>> {
+  const discarded = new Set(after.discard.map((c) => c.id));
+  const cost = before.hand.filter((c) => discarded.has(c.id)).reduce((n, c) => n + printedCostOf(c), 0);
+  return Object.fromEntries(Object.entries(changes).map(([q, d]) => [q, (d ?? 0) * cost]));
+}
+
+// A `replace` (#2085): the card `replacementId` leaves the discard pile and takes the place of `replacedId` in its away
+// team or crew, unstopped, and `replacedId` goes to the discard pile. "Any effects that were about to happen to the
+// original card are transferred to the replacement" (Glossary › replace, p. 19): every pending reference of the
+// revealed dilemma's snapshot names the replacement, so the rest of its Resolve acts on it. Null when `replacedId` is
+// in no group.
+function replacedTable(table: TableState, replacedId: string, replacementId: string): TableState | null {
+  const replacement = table.discard.find((c) => c.id === replacementId);
+  if (!replacement) return null;
+  const { notInPlay: _notInPlay, ...card } = { ...replacement, stopped: false };
+  let found = false;
+  // The replacement goes in right after the replaced card, which the `move` then takes out: its place.
+  const joined = (cards: CardInstance[]): CardInstance[] =>
+    cards.flatMap((c) => {
+      if (c.id !== replacedId) return [c];
+      found = true;
+      return [c, { ...card, face: c.face }];
+    });
+  const missions = table.missions.map((slot) => ({
+    ...slot,
+    awayTeam: joined(slot.awayTeam),
+    ships: slot.ships.map((ship) => (ship.crew ? { ...ship, crew: joined(ship.crew) } : ship)),
+  }));
+  if (!found) return null;
+  const moved = tableReducer({ ...table, missions, discard: table.discard.filter((c) => c.id !== replacementId) }, { type: 'move', id: replacedId, to: 'discard' });
+  const snapshot = moved.attempt?.revealSnapshot;
+  if (!snapshot || !moved.attempt) return moved;
+  const rename = <T,>(value: T): T =>
+    (Array.isArray(value)
+      ? value.map(rename)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, rename(v)]))
+        : value === replacedId
+          ? replacementId
+          : value) as T;
+  const revealSnapshot = {
+    ...snapshot,
+    personnel: rename(snapshot.personnel),
+    ...(snapshot.picks ? { picks: rename(snapshot.picks) } : {}),
+    ...(snapshot.chosen ? { chosen: rename(snapshot.chosen) } : {}),
+    ...(snapshot.applied ? { applied: rename(snapshot.applied) } : {}),
+    ...(snapshot.preventedActions ? { preventedActions: rename(snapshot.preventedActions) } : {}),
+  };
+  return { ...moved, attempt: { ...moved.attempt, revealSnapshot } };
 }
 
 // The `dilemmaResolved` entry of the dilemma `dilemmaId` while it is in progress (#2069): the index of the latest one
@@ -5231,7 +5323,8 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const gain = typeof entry.skill === 'string' && entry.skill ? `gain ${entry.skill}` : '';
   const what = [changes, gain].filter(Boolean).join(' and ');
   const until = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'this mission attempt';
-  const made = what ? `made ${target === card ? 'itself' : target} ${what} until the end of ${until}` : 'used';
+  const replaced = typeof entry.replacement === 'string' && entry.replacement ? `replaced ${target} with ${entry.replacement}` : '';
+  const made = what ? `made ${target === card ? 'itself' : target} ${what} until the end of ${until}` : replaced || 'used';
   const paid = costRecordParts(entry.cost).join(', ');
   return `${card}: ${paid ? `${paid}, ` : ''}${made}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }

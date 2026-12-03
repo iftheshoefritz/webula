@@ -236,8 +236,8 @@ export const HAND_LIMIT = 7;
 export const OPENING_HAND = 7;
 
 // Where a tap of the next-turn button goes from `state` (#1605): orders after play and draw, then
-// discard only when the hand holds more than `HAND_LIMIT` or `endOfTurn`, an "at the end of this
-// turn" trigger set up this turn (#1946, `endOfTurnTriggerSetUp`), waits for it, then the next turn.
+// discard only when the hand holds more than `HAND_LIMIT` or `endOfTurn`, an offer at the end of this
+// turn (#1946, #2188, `endOfTurnOffered`), waits for it, then the next turn.
 export function nextSegmentOf(state: Pick<TableState, 'segment' | 'hand'>, endOfTurn = false): TurnSegment | 'nextTurn' {
   if (state.segment === 'playAndDraw') return 'orders';
   if (state.segment === 'orders' && (state.hand.length > HAND_LIMIT || endOfTurn)) return 'discard';
