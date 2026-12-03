@@ -7,12 +7,52 @@ import { modifier, WHILE } from './modifierAbilities';
 import { costAction } from './costAbilities';
 import { commandingTitled } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
-import { download, shuffle } from '../effectSteps';
+import { download, drawPerMission, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { allOf, movesFromHere, movesToDifferentQuadrant } from '../triggers/titles/move';
 import { triggered } from './actionAbilities';
+import { firstTurn } from '../triggers/titles/turnStart';
+import { commands } from '../tableView';
 
 export const Sym: CardDefinition[] = [
+  // The first-turn cards of the hand (#2148): each one's use discards it. Unicomplex, Ferenginar and Qo'noS are
+  // headquarters missions, so "command" reads the missions.
+  defineCard('Purification Drone', [
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your first turn, if you command {Unicomplex}, you may discard this card from hand to draw a card for each of your missions worth 50 or more points.',
+        'hand',
+        { kind: 'turnStarted', where: firstTurn },
+        [drawPerMission({ minPoints: 50 })],
+        { may: true, useCost: { kind: 'discardSelf' }, condition: commands({ of: 'missions', titled: 'Unicomplex' }, '{Unicomplex}') }
+      )
+    ),
+  ]),
+  defineCard('Levin', [
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your first turn, if you command {Ferenginar}, you may discard this card from hand to download a non-Artifact Commodity event.',
+        'hand',
+        { kind: 'turnStarted', where: firstTurn },
+        [download(1, 'a non-Artifact Commodity event', [{ types: ['event'], keywords: ['commodity'], notKeywords: ['artifact'] }]), shuffle()],
+        { may: true, useCost: { kind: 'discardSelf' }, condition: commands({ of: 'missions', titled: 'Ferenginar' }, '{Ferenginar}') }
+      )
+    ),
+  ]),
+  defineCard('Ortakin', [
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        "At the start of your first turn, if you command {Qo'noS}, you may discard this card from hand to draw a card for each non-headquarters mission you command that requires Treachery.",
+        'hand',
+        { kind: 'turnStarted', where: firstTurn },
+        [drawPerMission({ nonHeadquarters: true, requires: 'treachery' })],
+        { may: true, useCost: { kind: 'discardSelf' }, condition: commands({ of: 'missions', titled: "Qo'noS" }, "{Qo'noS}") }
+      )
+    ),
+  ]),
   defineCard('Olamu', [
     // The others: the skill and the "becomes [Baj]" part are not modelled here.
     modifier(

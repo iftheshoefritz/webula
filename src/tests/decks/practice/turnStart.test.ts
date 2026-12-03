@@ -308,3 +308,99 @@ describe('the other start-of-turn missions (#2150)', () => {
     expect(offered(nextTurn(initialGameState(table([HQ, SENDRII]))))).toEqual([]);
   });
 });
+
+// Issue #2148: the first-turn cards of the hand, each with its real definition. Each one's use discards it from the
+// hand, and none is offered at the turnStarted of turn 2.
+describe('the first-turn cards of the hand (#2148)', () => {
+  const hand = (n: number, from = 1) => Array.from({ length: n }, (_, i) => deckCard(`h${i + from}`));
+  const personnelCard = (id: string, name: string) => deckCard(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '2' });
+  const headquarters = (id: string, name: string, title: string, extra: Record<string, unknown> = {}) => mission(id, name, 'h', { title, ...extra });
+  const FERENGINAR = headquarters('ferenginar', 'Ferenginar Financial Center', 'ferenginar');
+  const UNICOMPLEX = headquarters('unicomplex', 'Unicomplex Root of the Hive Mind', 'unicomplex');
+  const CARDASSIA = headquarters('cardassia', 'Cardassia Prime Hub of Government', 'cardassia prime');
+  // The deck of Draw 7: the hand card on top, six others, then `rest`.
+  const deckWith = (top: CardInstance, rest: CardInstance[] = []) => [top, ...hand(6, 2), ...rest, ...hand(3, 20)];
+
+  // "At the start of your first turn, you may discard this card from hand to shuffle your hand into your deck, then
+  // draw six cards."
+  it('Obrist Temporal Tactician: offered at Draw 7 from the hand, shuffles the hand into the deck and draws six', () => {
+    const OBRIST = personnelCard('obrist', 'Obrist Temporal Tactician');
+    const opening = draw7(table([HQ, NEAR], { drawDeck: deckWith(OBRIST) }));
+    expect(opening.table.hand.map((c) => c.id)).toContain('obrist');
+    expect(offered(opening)).toEqual(['Obrist Temporal Tactician@obrist']);
+    const taken = take(opening, 'obrist');
+    expect(taken.table.discard.map((c) => c.id)).toEqual(['obrist']);
+    expect(taken.table.hand).toHaveLength(6);
+    expect(taken.table.drawDeck).toHaveLength(opening.table.drawDeck.length);
+    expect(lastText(taken)).toBe('Obrist Temporal Tactician: discarded Obrist Temporal Tactician, then shuffled 6 cards of the hand into the draw deck, drew 6 cards');
+    expect(pendingTriggerOf(taken)).toBeNull();
+    // "Your first turn": not at turn 2, after a skip nor with the card in the hand from the start.
+    expect(offered(nextTurn(skip(opening, 'obrist')))).toEqual([]);
+    expect(offered(nextTurn(initialGameState(table([HQ, NEAR], { hand: [{ ...OBRIST, face: 'up' }] }))))).toEqual([]);
+  });
+
+  // "At the start of your first turn, if you command {Ferenginar}, you may discard this card from hand to download a
+  // non-Artifact Commodity event."
+  it('Levin: with Ferenginar, downloads a non-Artifact Commodity event into the hand', () => {
+    const LEVIN = personnelCard('levin', 'Levin');
+    const artifact = deckCard('relic', { name: 'relic', originalName: 'Relic', keywords: 'Artifact. Commodity.' });
+    const latinum = deckCard('latinum', { name: 'latinum', originalName: 'Latinum', keywords: 'Commodity.' });
+    const deck = deckWith(LEVIN, [artifact, latinum]);
+    expect(offered(draw7(table([HQ, NEAR], { drawDeck: deck })))).toEqual([]);
+    const opening = draw7(table([FERENGINAR, NEAR], { drawDeck: deck }));
+    expect(offered(opening)).toEqual(['Levin@levin']);
+    const taken = take(opening, 'levin');
+    expect(taken.table.discard.map((c) => c.id)).toEqual(['levin']);
+    expect(send(taken, { type: 'effectStep', ids: ['relic'] })).toBe(taken);
+    const downloaded = send(taken, { type: 'effectStep', ids: ['latinum'] });
+    expect(downloaded.table.hand.map((c) => c.id)).toContain('latinum');
+    expect(offered(nextTurn(skip(opening, 'levin')))).toEqual([]);
+  });
+
+  // "At the start of your first turn, if you command {[HQ] Cardassia Prime}, you may discard this card from hand to
+  // download an Assault or Maneuver event."
+  it('Memad: with Cardassia Prime, downloads an Assault or Maneuver event into the hand', () => {
+    const MEMAD = personnelCard('memad', 'Memad');
+    const maneuver = deckCard('flank', { name: 'flank', originalName: 'Flank', keywords: 'Maneuver.' });
+    const plain = deckCard('plain', { name: 'plain', originalName: 'Plain', keywords: 'Decay.' });
+    const deck = deckWith(MEMAD, [plain, maneuver]);
+    expect(offered(draw7(table([HQ, NEAR], { drawDeck: deck })))).toEqual([]);
+    const opening = draw7(table([CARDASSIA, NEAR], { drawDeck: deck }));
+    expect(offered(opening)).toEqual(['Memad@memad']);
+    const taken = take(opening, 'memad');
+    expect(taken.table.discard.map((c) => c.id)).toEqual(['memad']);
+    expect(send(taken, { type: 'effectStep', ids: ['plain'] })).toBe(taken);
+    expect(send(taken, { type: 'effectStep', ids: ['flank'] }).table.hand.map((c) => c.id)).toContain('flank');
+  });
+
+  // "At the start of your first turn, if you command {Unicomplex}, you may discard this card from hand to draw a card
+  // for each of your missions worth 50 or more points."
+  it('Purification Drone: with Unicomplex, draws a card for each mission worth 50 or more points', () => {
+    const DRONE = personnelCard('drone', 'Purification Drone');
+    const worth = (id: string, points: string) => mission(id, `Mission ${id}`, 'p', { points });
+    const missions = [UNICOMPLEX, worth('m50', '50'), worth('m40', '40'), worth('m55', '55')];
+    expect(offered(draw7(table([HQ, ...missions.slice(1)], { drawDeck: deckWith(DRONE) })))).toEqual([]);
+    const opening = draw7(table(missions, { drawDeck: deckWith(DRONE) }));
+    expect(offered(opening)).toEqual(['Purification Drone@drone']);
+    const taken = take(opening, 'drone');
+    expect(taken.table.discard.map((c) => c.id)).toEqual(['drone']);
+    expect(taken.table.hand).toHaveLength(7 - 1 + 2);
+    expect(pendingTriggerOf(taken)).toBeNull();
+  });
+
+  // "At the start of your first turn, if you command {Qo'noS}, you may discard this card from hand to draw a card for
+  // each non-headquarters mission you command that requires Treachery."
+  it("Ortakin: with Qo'noS, draws a card for each non-headquarters mission that requires Treachery", () => {
+    const ORTAKIN = personnelCard('ortakin', 'Ortakin');
+    const requiring = (id: string, skills: string) => mission(id, `Mission ${id}`, 'p', { skills });
+    const qonos = { ...QONOS, card: { ...QONOS.card, skills: 'Treachery' } };
+    const missions = [qonos, requiring('t1', 'Treachery, Cunning>30'), requiring('t2', 'Honor, Security'), requiring('t3', 'Diplomacy or Treachery')];
+    expect(offered(draw7(table([HQ, ...missions.slice(1)], { drawDeck: deckWith(ORTAKIN) })))).toEqual([]);
+    const opening = draw7(table(missions, { drawDeck: deckWith(ORTAKIN) }));
+    expect(offered(opening)).toEqual(['Ortakin@ortakin']);
+    const taken = take(opening, 'ortakin');
+    expect(taken.table.discard.map((c) => c.id)).toEqual(['ortakin']);
+    expect(taken.table.hand).toHaveLength(7 - 1 + 2);
+    expect(offered(nextTurn(taken))).toEqual([]);
+  });
+});

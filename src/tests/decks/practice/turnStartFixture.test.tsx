@@ -81,20 +81,20 @@ describe('?fixture=turnstart (#2162)', () => {
       'Ceti Alpha V Forge Settlement',
       'Boreth Place of Questions',
       "Qo'noS Heart of the Empire",
-      'Metron Arena Resolve Standing Conflict',
+      'Ferenginar Financial Hub',
       'Curnab Sector Prevent Historical Disruption (MAH)',
     ]);
     expect(table.hand).toEqual([]);
     expect(table.drawDeck.slice(0, 7).map(nameOf)).toEqual([
+      'Levin',
       'Tricorder',
       'Christening *VP',
       'Christening *VP',
       'Christening *VP',
       'Energize *VP',
       'Energize *VP',
-      'Surprise Party',
     ]);
-    expect(table.drawDeck.slice(-2).map(nameOf)).toEqual(['To Rule in Hell', 'Kahless The Greatest Warrior of Them All']);
+    expect(table.drawDeck.slice(-3).map(nameOf)).toEqual(['Felicium', 'To Rule in Hell', 'Kahless The Greatest Warrior of Them All']);
   });
 
   it('deals the same draw deck and dilemma pile on every reset', async () => {
@@ -107,14 +107,15 @@ describe('?fixture=turnstart (#2162)', () => {
     expect(order(saved())).toEqual(before);
   });
 
-  it('offers Forge Settlement and Boreth at Draw 7, and only Forge Settlement at the next turn', async () => {
+  it('offers Forge Settlement, Boreth and Levin at Draw 7, and only Forge Settlement at the next turn', async () => {
     await deal();
     fireEvent.click(screen.getByTestId('draw-opening-hand'));
-    expect(chipNames()).toEqual(expect.arrayContaining(['Ceti Alpha V Forge Settlement', 'Boreth Place of Questions']));
+    expect(chipNames()).toEqual(expect.arrayContaining(['Ceti Alpha V Forge Settlement', 'Boreth Place of Questions', 'Levin']));
     while (screen.queryAllByTestId('trigger-offer-skip').length) fireEvent.click(screen.getAllByTestId('trigger-offer-skip')[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Go to orders' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next turn' }));
     expect(chipNames()).toContain('Ceti Alpha V Forge Settlement');
     expect(chipNames()).not.toContain('Boreth Place of Questions');
+    expect(chipNames()).not.toContain('Levin');
   });
 });

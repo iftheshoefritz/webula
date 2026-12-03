@@ -323,19 +323,24 @@ export const PRACTICE_SET67_TSV = `${PRACTICE_DECK_TSV.split('\n')
 1\tCurnab Sector Prevent Historical Disruption (MAH)`;
 
 // The deck of `?fixture=turnstart` (#2162), a plain new game dealt in deck order, with no shuffle: the practice deck
-// with Ceti Alpha V Forge Settlement in slot 0, Boreth Place of Questions in slot 1 and Qo'noS Heart of the Empire in
-// slot 2, so Draw 7 offers both missions' start-of-turn chips (and Curnab Sector's), and To Rule in Hell and Kahless, the cards they
-// download, at the bottom of the draw deck. Draw 7 deals the Tricorder, the three Christenings, the two Energizes and
-// a Surprise Party. Next turn offers Forge Settlement's chip again, and not Boreth's, which is for the first turn.
-export const PRACTICE_TURNSTART_TSV = `${PRACTICE_DECK_TSV.split('\n')
+// with Ceti Alpha V Forge Settlement in slot 0, Boreth Place of Questions in slot 1, Qo'noS Heart of the Empire in
+// slot 2 and Ferenginar Financial Hub in slot 3, so Draw 7 offers both missions' start-of-turn chips (and Curnab
+// Sector's), and To Rule in Hell and Kahless, the cards they download, at the bottom of the draw deck. Levin (#2148)
+// is on top of the draw deck, so Draw 7 deals him with the Tricorder, the three Christenings and the two Energizes,
+// and offers his chip of the first turn, as the player commands Ferenginar; Felicium, a non-Artifact Commodity event
+// he downloads, is just above To Rule in Hell. Next turn offers Forge Settlement's chip again, and not Boreth's or
+// Levin's, which are for the first turn.
+export const PRACTICE_TURNSTART_TSV = `1\tLevin
+${PRACTICE_DECK_TSV.split('\n')
   .slice(0, -5)
   .join('\n')}
+1\tFelicium
 1\tTo Rule in Hell
 1\tKahless The Greatest Warrior of Them All
 1\tCeti Alpha V Forge Settlement
 1\tBoreth Place of Questions
 1\tQo'noS Heart of the Empire
-1\tMetron Arena Resolve Standing Conflict
+1\tFerenginar Financial Hub
 1\tCurnab Sector Prevent Historical Disruption (MAH)`;
 
 // The deck of `?fixture=missions` (#1754): the practice deck with Earth, Lush and Beautiful Home in slot
