@@ -1,14 +1,14 @@
 // The card definitions of RTS, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { firstTurn } from '../triggers/titles/turnStart';
-import { nameCard, placeShip, score, shuffle } from '../effectSteps';
+import { flipThisMission, nameCard, placeShip, score, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { movesToNonHeadquarters } from '../triggers/titles/move';
 import { triggered } from './actionAbilities';
 import { attributes, rowAt, shipAttributes, weaponsAndShields, when, inRegion, otherEnd } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasIcon, isPersonnel, printedOf } from '../modifiers/words';
-import { missions, missions as viewMissions } from '../tableView';
+import { allConditions, attemptedThisMissionThisTurn, missions, missions as viewMissions, thisMissionNotFlippedThisTurn, thisMissionShowsBack, thisMissionShowsFront } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { threeFerengi } from '../playModels/rows';
@@ -21,6 +21,9 @@ import { idsAtDestination, isStarfleet } from '../costModels/titles/tableUse';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { preventRevealed } from '../triggers/titles/aboutTo';
 import { namedFacedThisTurn } from '../triggers/titles/reveal';
+
+const MERIDIAN_FRONT = 'At the end of your turn, if your personnel attempted this mission this turn, flip this mission.';
+const MERIDIAN_BACK = 'At the end of your turn, if this mission has not flipped this turn, flip this mission.';
 
 const points = (mission: { card: { row?: any } | null }) => Number(mission.card?.row?.points) || 0;
 
@@ -232,6 +235,23 @@ export const RTS: CardDefinition[] = [
         [{ kind: 'download', of: { kind: 'test', test: [{ damage: true }], testText: 'a Damage card' }, upTo: 1, to: { kind: 'onThis' }, may: true }, shuffle()],
         { may: true }
       )
+    ),
+  ]),
+  // A mission of two faces (#2189), one row each, offered while its face shows. Both clauses are mandatory. The front's
+  // flip shows the back, whose "has not flipped this turn" then fails, so the mission turns over once a turn at most.
+  // Trialus Stabilize Cascade Reaction's "your {Meridian} cannot flip from the front side" is not modelled.
+  defineCard('Meridian Explore Extradimensional World', [
+    triggered(
+      { turn: 'end' },
+      triggerRow(MERIDIAN_FRONT, 'mission', { kind: 'turnEnding' }, [flipThisMission()], {
+        condition: allConditions(thisMissionShowsFront(), attemptedThisMissionThisTurn()),
+      })
+    ),
+    triggered(
+      { turn: 'end' },
+      triggerRow(MERIDIAN_BACK, 'mission', { kind: 'turnEnding' }, [flipThisMission()], {
+        condition: allConditions(thisMissionShowsBack(), thisMissionNotFlippedThisTurn()),
+      })
     ),
   ]),
 ];

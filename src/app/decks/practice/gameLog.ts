@@ -83,6 +83,7 @@ import {
   endOfTurnOffered,
   offerCardOf,
   offerInWindow,
+  offerSkippable,
   pendingTriggersOf,
   preventableSubjectsOf,
   randomDiscardsOf,
@@ -101,7 +102,7 @@ import { cardHasIcon, chosenPersonnel, downloadCopyOf, exchangeCandidatesOf, exc
 import type { CostSource, CostTurnPlay, CostUse, CostUseEffect, LimitCap, LimitGrant, PendingDiscount, TurnLimitChoice } from '../../../lib/costModels/model';
 import { cappedLimit, firstTurnGrantsOf, limitCapsOf, limitGrantsOf, pendingDiscountOf, turnChoicesOf } from '../../../lib/costModels/registry';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from './costFacts';
-import { playPasses, type PlayTest } from '../../../lib/tableView';
+import { playPasses, type PlayTest, type TurnMissionFacts } from '../../../lib/tableView';
 import { missionModelsWith, type MissionSpendModel } from '../../../lib/missionModels';
 import { commandsMissionTitled, slotsTitled, spendCandidatesOf, spendChoiceStep, type SpendCandidate } from './missionSpends';
 
@@ -158,7 +159,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile' | 'unchosenOnThis' | 'examineUnchosen' | 'revealHand' | 'exchangeDilemma';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile' | 'unchosenOnThis' | 'examineUnchosen' | 'revealHand' | 'exchangeDilemma' | 'flipMission';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -198,8 +199,10 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'shuffle'; hand?: number }
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
     | { step: 'searchDilemmas'; card?: string }
-    // The points a score step added (#1812), after the clamp of the score.
+    // The points a score step added (#1812), after the clamp of the score; below 0 for a loss (#2189).
     | { step: 'score'; points: number }
+    // The mission a `flipMission` step turned over (#2189), and whether it shows its back now.
+    | { step: 'flipMission'; mission: string; flipped: boolean }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
     // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card.
@@ -1760,6 +1763,30 @@ export function turnPlaysOf(log: LogEntry[], turn: number): CostTurnPlay[] {
         })
       : []
   );
+}
+
+/**
+ * The missions of the table's turn (#2189), from the effective log: the slots attempted (an `attemptStarted` or a
+ * `botAttempt`), and those whose mission card turned over (a flip of the table, a completion that flipped it, a
+ * `flipMission` step of an effect). The log names a mission, so each name finds the slot whose mission bears it now.
+ */
+export function turnMissionFactsOf(log: LogEntry[], table: TableState): TurnMissionFacts {
+  const slotOf = (name: unknown): number[] => {
+    const i = typeof name === 'string' ? table.missions.findIndex((m, k) => !!m.mission && missionName(table, k) === name) : -1;
+    return i >= 0 ? [i] : [];
+  };
+  const attempted = new Set<number>();
+  const flipped = new Set<number>();
+  for (const entry of effectiveLog(log)) {
+    if (entry.turn !== table.turn) continue;
+    if (entry.kind === 'attemptStarted' || entry.kind === 'botAttempt') slotOf(entry.mission).forEach((i) => attempted.add(i));
+    if (entry.kind === 'flipMission' || (entry.kind === 'missionCompleted' && entry.effect?.flipped === true)) slotOf(entry.mission).forEach((i) => flipped.add(i));
+    if ((entry.kind === 'triggerUsed' || entry.kind === 'triggerEffect') && isPlayEffectRecord(entry.effect))
+      entry.effect.steps.forEach((r) => {
+        if (!('skipped' in r) && r.step === 'flipMission') slotOf(r.mission).forEach((i) => flipped.add(i));
+      });
+  }
+  return { attempted: [...attempted], flipped: [...flipped] };
 }
 
 // The text of a place, with "the", the same words as the labels of the card list panel.
@@ -3631,6 +3658,16 @@ function runStage(
       record = { step: 'revealDilemmas', cards: revealed.map((c) => cardName(start, c.id)), removed: removed.map((c) => cardName(start, c.id)) };
       continue;
     }
+    if (step.kind === 'flipMission') {
+      // Meridian, Neutral Sector (#2189): the trigger's source is the mission card of its slot, turned over by the same
+      // table change as the table's flip of a mission, so the stage is one entry and one undo.
+      if (subject.kind !== 'trigger') return null;
+      const slot = table.missions.findIndex((m) => m.mission?.id === subject.pending.target.source);
+      if (slot < 0) return null;
+      table = tableReducer(table, { type: 'flipMission', id: subject.pending.target.source });
+      record = { step: 'flipMission', mission: missionName(table, slot), flipped: !!table.missions[slot].mission?.flipped };
+      continue;
+    }
     if (step.kind === 'score') {
       const next = tableReducer(table, { type: 'adjustScore', delta: step.points });
       record = { step: 'score', points: next.score - table.score };
@@ -3840,7 +3877,7 @@ function missionSpendState(state: GameState, action: { slot: number; ids?: strin
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile', 'unchosenOnThis', 'examineUnchosen', 'revealHand', 'exchangeDilemma']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile', 'unchosenOnThis', 'examineUnchosen', 'revealHand', 'exchangeDilemma', 'flipMission']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3862,7 +3899,8 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'searchDilemmas') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
   if (s.step === 'revealHand') return isNames(s.cards);
-  if (s.step === 'score') return isIndex(s.points);
+  if (s.step === 'score') return Number.isInteger(s.points);
+  if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
   if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);
   if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
@@ -3949,8 +3987,12 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [s.cards.length ? `revealed the hand: ${cardsText(s.cards)}` : 'revealed an empty hand'];
       case 'shuffle':
         return isIndex(s.hand) ? [`shuffled ${cardsCountText(s.hand)} of the hand into the draw deck`] : [];
-      case 'score':
-        return [`scored ${s.points} ${s.points === 1 ? 'point' : 'points'}`];
+      case 'score': {
+        const n = Math.abs(s.points);
+        return [`${s.points < 0 ? 'lost' : 'scored'} ${n} ${n === 1 ? 'point' : 'points'}`];
+      }
+      case 'flipMission':
+        return [`flipped ${s.mission} to its ${s.flipped ? 'back' : 'front'}`];
       case 'exchange':
         // The Crossing (#1826): "Replaced Archer with Reed, Archer went to the discard pile".
         return s.replaced === true
@@ -4829,6 +4871,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'score' ||
   stage.lead.kind === 'overcomeDilemmaToPile' ||
   stage.lead.kind === 'exchangeOvercomeDilemma' ||
+  stage.lead.kind === 'flipMission' ||
   stage.lead.kind === 'changeDraw' ||
   (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
   // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries.
@@ -5027,7 +5070,7 @@ function triggerUseState(
 // the response window (`offerInWindow`) is used or skipped: an optional one waits for the mandatory ones.
 function triggerSkipState(state: GameState, action: { target: TriggerTarget }): GameState {
   const offer = offerInWindow(state, action.target);
-  if (!offer) return state;
+  if (!offer || !offerSkippable(offer)) return state;
   const entry: LogEntry = { kind: 'triggerSkipped', target: { ...action.target }, card: offerCardOf(offer), turn: state.table.turn, segment: state.table.segment };
   return { table: state.table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }

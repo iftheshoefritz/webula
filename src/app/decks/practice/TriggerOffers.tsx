@@ -11,7 +11,7 @@
 import React, { useState } from 'react';
 import { LAYER_TRIGGER_OFFERS } from '../../../lib/layers';
 import { PROMPT_GAP, useChargeChipBottom } from './ResolvePrompt';
-import type { TriggerOffer } from './triggers';
+import { offerSkippable, type TriggerOffer } from './triggers';
 import { useEscapeLayer } from './useEscapeLayer';
 import { SAFE_INSET_CSS } from './useSafeAreaInsets';
 
@@ -97,14 +97,17 @@ export function TriggerOffers({
           <button type="button" data-testid="trigger-offer-use" className="btn-primary h-7 shrink-0 px-2 text-xs" onClick={() => onUse(offer)}>
             Use
           </button>
-          <button
-            type="button"
-            data-testid="trigger-offer-skip"
-            className="btn-primary h-7 shrink-0 bg-none bg-white/[0.05] px-2 text-xs"
-            onClick={() => onSkip(offer)}
-          >
-            Skip
-          </button>
+          {/* A mandatory clause of the end of the turn has no Skip (#2189, `offerSkippable`). */}
+          {offerSkippable(offer) && (
+            <button
+              type="button"
+              data-testid="trigger-offer-skip"
+              className="btn-primary h-7 shrink-0 bg-none bg-white/[0.05] px-2 text-xs"
+              onClick={() => onSkip(offer)}
+            >
+              Skip
+            </button>
+          )}
         </div>
       ))}
       {(waiting > 0 || (passable && onPass)) && (

@@ -2,7 +2,7 @@
 // the card definitions (`src/lib/cards/`, #1999).
 
 import { isDamageCard } from '../../effectSteps';
-import type { TriggerContext } from '../model';
+import type { GameEventOf, TriggerContext } from '../model';
 
 /**
  * "Remove a Damage card from one of your ships here" (#2188), an `event.where` of a mission row: a ship on the ship row
@@ -10,3 +10,9 @@ import type { TriggerContext } from '../model';
  */
 export const damagedShipHere = (_event: unknown, context: TriggerContext): boolean =>
   !!context.sourceSlot?.ships.some((ship) => ship.placedOn.some((c) => isDamageCard(c.row)));
+
+/**
+ * "At the end of your first turn" (#2189), an `event.where` of a `turnEnding` row: the end of turn 1. The player of the
+ * solo table always takes turn 1, as `firstTurn` reads it at the start of the turn (#2149).
+ */
+export const firstTurnEnding = (event: GameEventOf<'turnEnding'>): boolean => event.turn === 1;

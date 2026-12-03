@@ -143,6 +143,17 @@ export interface TableView {
   pending: PendingDiscount[];
   /** The changes an ability made for the rest of the attempt (#1835), from `Attempt.timed`; absent: none. */
   timed?: TimedChange[];
+  /**
+   * From the log, as the caller gives them (#2189): the mission slots the player attempted this turn and those whose
+   * mission card turned over this turn. Absent: none.
+   */
+  thisTurn?: TurnMissionFacts;
+}
+
+/** The facts of the current turn that a condition reads of the missions (#2189), by slot index. */
+export interface TurnMissionFacts {
+  attempted: number[];
+  flipped: number[];
 }
 
 // The sources (#1876). A selector and a condition read a table through a `TableSource`: a `TableView`, or an
@@ -858,6 +869,46 @@ export function thisMissionShowsFront(options: ConditionOptions = {}): Condition
 /** "This mission shows its back" (#2149): the mission card of the slot `at.missionIndex` is flipped. */
 export function thisMissionShowsBack(options: ConditionOptions = {}): Condition {
   return condition((reader, at) => thisMission(reader, at)?.flipped === true, () => 'this mission shows its back', options);
+}
+
+// The facts of this turn of a table view (#2189); a `CostFacts` source holds none.
+const thisTurnOf = (reader: TableReader): TurnMissionFacts | undefined => (isSource(reader) ? undefined : reader.thisTurn);
+
+/**
+ * "If your personnel attempted this mission this turn" (#2189, Meridian): the slot `at.missionIndex` was attempted in
+ * the current turn, as the log records it (`TableView.thisTurn`).
+ */
+export function attemptedThisMissionThisTurn(options: ConditionOptions = {}): Condition {
+  return condition(
+    (reader, at) => at?.missionIndex !== undefined && !!thisTurnOf(reader)?.attempted.includes(at.missionIndex),
+    () => 'your personnel attempted this mission this turn',
+    options
+  );
+}
+
+/** "If this mission has not flipped this turn" (#2189, Meridian): the mission card of `at.missionIndex` did not turn over this turn. */
+export function thisMissionNotFlippedThisTurn(options: ConditionOptions = {}): Condition {
+  return condition(
+    (reader, at) => at?.missionIndex !== undefined && !thisTurnOf(reader)?.flipped.includes(at.missionIndex),
+    () => 'this mission has not flipped this turn',
+    options
+  );
+}
+
+/**
+ * "He is at a headquarters mission" (#2189, Tosk Noble Prey): the slot `at.missionIndex`, where a `table` source
+ * stands, aboard a ship or in an away team, holds a headquarters mission.
+ */
+export function atHeadquartersMission(options: ConditionOptions = {}): Condition {
+  return condition((reader, at) => missionAt(reader, at?.missionIndex)?.type === 'h', () => 'he is at a headquarters mission', options);
+}
+
+/** Every condition holds (#2189): a face of a mission and its clause's own "if". The words join theirs with "and". */
+export function allConditions(...conditions: Condition[]): Condition {
+  return {
+    holds: (reader, at) => conditions.every((c) => c.holds(reader, at)),
+    text: (reader, at) => conditions.map((c) => c.text(reader, at)).join(' and '),
+  };
 }
 
 /** "This mission is complete" (#2149): the mission of the slot `at.missionIndex` is completed. */
