@@ -111,8 +111,9 @@ describe('tableReducer: startAttempt and endAttempt (#1163)', () => {
   it('moves nothing when the stack is empty, and nothing with no attempt', () => {
     const started = tableReducer(table(), start);
     const ended = tableReducer(started, { type: 'endAttempt' });
-    // No card moves; the attempted slot records the personnel involved (#1757).
-    expect(ended.missions.map(({ involved: _involved, ...slot }) => slot)).toEqual(started.missions);
+    // No card moves; the attempted slot records the personnel involved (#1757), and the fail stops them (#2195, 5.c).
+    const stopped = tableReducer(started, { type: 'setStopped', ids: ['s1-p1', 's1-p3'], stopped: true });
+    expect(ended.missions.map(({ involved: _involved, ...slot }) => slot)).toEqual(stopped.missions);
     expect(ended.missions[started.attempt!.missionIndex].involved).toEqual(['s1-p1', 's1-p3']);
     expect(ended.dilemmaStack).toBe(started.dilemmaStack);
     const idle = table({ dilemmaStack: [dilemma('k1')] });
@@ -199,7 +200,8 @@ describe('the game log of an attempt (#1163)', () => {
   it('logs the start with the ship at a space mission, and the end', () => {
     expect(texts(run(start, { type: 'endAttempt' }))).toEqual([
       'Attempted Bilana System with U.S.S. Relativity: 7 personnel − 2 = draw/spend 5',
-      'Ended the attempt at Bilana System',
+      // The mission is not completed, so the end is a fail (#2195).
+      'Failed the attempt at Bilana System; stopped Person s1-p1 and Person s1-p3',
     ]);
   });
 
@@ -210,7 +212,7 @@ describe('the game log of an attempt (#1163)', () => {
     );
     expect(texts(state)).toEqual([
       'Attempted Bilana System with U.S.S. Relativity: 7 personnel − 2 = draw/spend 5',
-      'Ended the attempt at Bilana System, and moved Dilemma k1 and Dilemma k2 under Bilana System',
+      'Failed the attempt at Bilana System; stopped Person s1-p1 and Person s1-p3, and moved Dilemma k1 and Dilemma k2 under Bilana System',
     ]);
   });
 

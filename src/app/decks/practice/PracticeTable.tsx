@@ -222,6 +222,8 @@ import {
   BOT_REVEAL_FIXTURES,
   attemptModifiersText,
   attemptDonePromptText,
+  attemptDoneFailsWithStop,
+  ATTEMPT_FAIL_CONFIRM,
   botLabelOf,
   botResolveOf,
 } from './attempt';
@@ -5765,7 +5767,10 @@ function PracticeDrawContent() {
                   layoutRef={setAttemptLayoutEl}
                   stripRef={setAttemptStrip}
                   onViewFullTable={() => setFullTableFor(attemptKey)}
-                  onEndAttempt={() => dispatch({ type: 'endAttempt' })}
+                  onEndAttempt={() => {
+                    if (attemptDoneFailsWithStop(table) && !window.confirm(ATTEMPT_FAIL_CONFIRM)) return;
+                    dispatch({ type: 'endAttempt' });
+                  }}
                   onOpenPile={(missionIndex, pile) => openOnlyMissionPile(missionIndex, pile)}
                   onShipClick={handleShipClick}
                   onOpenShipRow={(missionIndex) => openOnlyShipRowPanel(missionIndex)}

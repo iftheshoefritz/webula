@@ -5,6 +5,7 @@
 // triggers process." (Rulebook v4, Glossary › attempting missions, 5.c, p. 16)
 // "If you cannot meet the mission's requirements, your mission attempt has failed, and all your remaining personnel in
 // that mission attempt are stopped." (Execute Orders › Checking Mission Requirements, p. 12)
+import { attemptDoneFailsWithStop } from '../../../app/decks/practice/attempt';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { gameReducer, initialGameState, logEntryText, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
@@ -108,6 +109,16 @@ describe('Attempt done on a mission that is not completed fails the attempt (5.c
     expect(ended.log.at(-1)).toEqual(expect.not.objectContaining({ failed: true }));
     expect(logEntryText(ended.log.at(-1)!)).toBe('Ended the attempt at rock');
     expect(lastEvents(ended).some((e) => e.kind === 'attemptFailed')).toBe(false);
+  });
+});
+
+describe('the confirm before the fail (#2195, answer 1 of #2088)', () => {
+  it('asks while the fail would stop someone, and not for a completed mission or with no one left', () => {
+    const game = attempting();
+    expect(attemptDoneFailsWithStop(game.table)).toBe(true);
+    expect(attemptDoneFailsWithStop(run(game, [{ type: 'setMissionCompleted', missionIndex: 0, completed: true }]).table)).toBe(false);
+    expect(attemptDoneFailsWithStop(run(game, [{ type: 'setStopped', ids: ['ann'], stopped: true }]).table)).toBe(false);
+    expect(attemptDoneFailsWithStop(soloTable())).toBe(false);
   });
 });
 
