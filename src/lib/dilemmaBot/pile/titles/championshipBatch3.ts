@@ -200,13 +200,13 @@ dilemma('The Captain\'s "Guest"', D, 2, 'random-select', (s) => {
   const sel = s.select(3);
   s.trace?.(`  selects ${sel.map((k) => s.name(k)).join(', ')}`);
   if (named && sel.some((k) => s.group[k].traits?.keywords.includes(named))) s.stop(sel);
-  else s.stop(s.playerChooses(sel));
+  else s.stop(s.playerChooses(s.stoppable(sel)));
 }, { noChoice: ROLL_THEN_CHOOSE });
 
 // No family fits: the player prevents the bot's stop by stopping two others who share a skill with the
 // chosen personnel, and does it only when that keeps the requirements met and the bot's stop would not.
 dilemma('Suspicion', P, 1, 'own', (s) => {
-  const [k] = s.botChoice(s.unstopped());
+  const [k] = s.botChoice(s.stoppable(s.unstopped()));
   if (k === undefined) return;
   const shares = s.unstopped().filter((j) => j !== k && ALL_SKILLS.some((i) => s.skill(k, i) > 0 && s.skill(j, i) > 0));
   if (!s.meetsWithout([k])) {

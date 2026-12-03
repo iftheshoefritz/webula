@@ -20,12 +20,14 @@ export type Quantity = AmountQuantity | 'span' | 'quadrantWaiver' | 'cost' | 'co
 
 /**
  * The actions a permission allows or forbids (#1915): the play of the card ("To play this event, you must …"), the
- * place it plays to ("may (and must) play to …"), a mission attempt ("cannot attempt missions") and a spend of
- * counters to draw ("You cannot spend counters to draw cards"). A permission has no number: it is in no amount's sum.
+ * place it plays to ("may (and must) play to …"), a mission attempt ("cannot attempt missions"), a spend of
+ * counters to draw ("You cannot spend counters to draw cards"), and a stop of the personnel itself while it faces a
+ * dilemma ("While this personnel is facing a dilemma, he cannot be stopped", #2167), which no check of the table reads:
+ * the dilemma bot's play does (`cannotBeStoppedOf`). A permission has no number: it is in no amount's sum.
  */
-export type PermissionQuantity = 'play' | 'playPlace' | 'attempt' | 'spendToDraw';
+export type PermissionQuantity = 'play' | 'playPlace' | 'attempt' | 'spendToDraw' | 'stop';
 
-export const PERMISSION_QUANTITIES: readonly PermissionQuantity[] = ['play', 'playPlace', 'attempt', 'spendToDraw'];
+export const PERMISSION_QUANTITIES: readonly PermissionQuantity[] = ['play', 'playPlace', 'attempt', 'spendToDraw', 'stop'];
 
 /**
  * A permission's change: `forbid`, the action breaks the rule unless the row's condition holds; `allow`, the action

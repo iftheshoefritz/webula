@@ -17,7 +17,7 @@ const ORDER_FREE =
   '`modifierTitles` builds a map, and `spanOf` applies the set values of the core in core order, then the rows of each card in row order';
 
 // The rows of the table's evaluators: the bot's gains and losses of a personnel's own (#2109) and the keyword changes
-// (#2111), which came later, are not among the rows of the move.
+// (#2111), and the bot's stop permission (#2167), which came later, are not among the rows of the move.
 // The "about to move" span rows of #2154 came later too: `aboutToMoveSpan.test.ts` tests them.
 const LATER_MOVE_ROWS = new Set([
   'Barzan Wormhole Preliminary Incursion',
@@ -34,7 +34,7 @@ const LATER_MOVE_ROWS = new Set([
   'Xhosa Sponsored Transport',
 ]);
 const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) => LATER_MOVE_ROWS.has(r.title) && (!!r.changes.span || !!r.changes.quadrantWaiver);
-const TABLE_ROWS = MODIFIER_ROWS.filter((r) => !r.changes.selfGain && !r.changes.skillLoss && !r.changes.keywords && !isLaterMoveRow(r));
+const TABLE_ROWS = MODIFIER_ROWS.filter((r) => !r.changes.selfGain && !r.changes.skillLoss && !r.changes.keywords && !r.changes.stop && !isLaterMoveRow(r));
 
 if (process.env.MODIFIER_ROW_SHAPES === 'record') {
   const titles = [...new Set(TABLE_ROWS.map((r) => r.title.toLowerCase()))];
@@ -96,7 +96,7 @@ describe('the order of the modifier rows (#2000)', () => {
     expect(sorted(rowsByTitle(reversed))).toEqual(sorted(rowsByTitle(MODIFIER_ROWS)));
     const quantities: Quantity[] = [
       'integrity', 'cunning', 'strength', 'range', 'weapons', 'shields', 'span', 'quadrantWaiver', 'skills',
-      'play', 'playPlace', 'attempt', 'spendToDraw', 'selfGain', 'skillLoss', 'keywords',
+      'play', 'playPlace', 'attempt', 'spendToDraw', 'stop', 'selfGain', 'skillLoss', 'keywords',
     ];
     expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
   });

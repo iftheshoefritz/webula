@@ -24,6 +24,11 @@ export interface PilePersonnel extends BotPersonnel {
    * v4, "Important Game Terms" › Skills, p. 9). Absent: every level of it is listed.
    */
   firstSkillLevel?: number;
+  /**
+   * The personnel cannot be stopped while it faces a dilemma (#2167, Lore The One): a stop of it is ignored, and no
+   * choice of personnel "to be stopped" may take it (`PlayState.stoppable`).
+   */
+  cannotBeStopped?: true;
 }
 
 /** The ship of an attempt at a space mission. */
@@ -293,8 +298,11 @@ export type PlayEffect = {
   /** A stop a modifier of the attempt made in a check of the faced dilemma (`stopsSkillUsers`): part of its effect (#2102). */
   modifier?: true;
 } & (
-  /** `prevented` (#2076): the personnel a prevent left untouched, out of `ks`, with `PlayContext.prevented`. */
-  | { op: PersonnelOp; ks: number[]; prevented?: number[] }
+  /**
+   * `prevented` (#2076): the personnel a prevent left untouched, out of `ks`, with `PlayContext.prevented`;
+   * `cannotBeStopped` (#2167): those a stop left untouched because they cannot be stopped, out of `ks` too.
+   */
+  | { op: PersonnelOp; ks: number[]; prevented?: number[]; cannotBeStopped?: number[] }
   /** Every personnel aboard, stopped ones too, and the count of `PileResult` it filled. */
   | { op: 'loseShip'; ks: number[]; count: 'shipLost' | 'moved' }
   | { op: 'returnsToPile' }

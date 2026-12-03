@@ -129,7 +129,7 @@ dilemma('A Klingon Matter', P, 3, 'own', unless('2 Intelligence and Treachery or
 // No family fits: the species of the three selected decide between stopping all three and the player's choice.
 dilemma('A Pattern of Lies', D, 2, 'own', selectRandom(3, (s, sel) => {
   if (sel.every((k) => speciesKey(s, k) === speciesKey(s, sel[0]))) s.stop(sel);
-  else s.stop(s.playerChooses(sel));
+  else s.stop(s.playerChooses(s.stoppable(sel)));
 }));
 
 dilemma('Adversarial Trial', S, 2, 'random-select', (s) => {
@@ -158,7 +158,7 @@ dilemma('Artificial Wormhole', S, 3, 'own', (() => {
 dilemma('Clashing Values', P, 2, 'select-each-without', selectEachWithout(3, hasAny('anthropology', 'science'), 'stop'));
 
 dilemma('Code Forty-Seven', D, 2, 'choose', (s) => {
-  const chosen = s.playerChooses(s.unstopped().filter((k) => isCommand(s, k)));
+  const chosen = s.playerChooses(s.stoppable(s.unstopped().filter((k) => isCommand(s, k))));
   s.stop(chosen);
   if (chosen.reduce((t, k) => t + s.group[k].cost, 0) < 4) s.returnsToPile();
 }, { assumption: 'the player stops one [Cmd] personnel' });
@@ -170,7 +170,7 @@ dilemma('Edo Probe', D, 0, 'no-effect', noEffect, { status: 'ignore' });
 dilemma('Elemental Instability', D, 3, 'own', (s) => {
   botChooses((s.attempt.table.commanded ?? []).filter((t) => t === 'Trellium-D').length, 'kill')(s);
   if (!s.live) return;
-  unless('2 Engineer and 2 Science or 2 Acquisition and 2 Biology', (t) => t.stop(t.playerChooses(t.unstopped().filter((k) => isCommand(t, k)), 2)))(s);
+  unless('2 Engineer and 2 Science or 2 Acquisition and 2 Biology', (t) => t.stop(t.playerChooses(t.stoppable(t.unstopped().filter((k) => isCommand(t, k))), 2)))(s);
 });
 
 dilemma('Family', D, 3, 'reveal-or-else', revealOrElse('honor', 'treachery'), { gap: BOTTOM_OF_DECK });
@@ -216,7 +216,7 @@ dilemma('Bynars\' Password', D, 3, 'own', (s) => {
     return;
   }
   const candidates = ks.filter((k) => s.hasSkill(k, sk('engineer'), sk('programming')));
-  if (candidates.length) s.stop(s.botChoice(candidates));
+  if (candidates.length) s.stop(s.botChoice(s.stoppable(candidates)));
   else thenReturns(stopAll)(s);
 });
 
@@ -260,7 +260,8 @@ dilemma('Disgraceful Assault', S, 3, 'own', (() => {
 dilemma('Distraction', D, 2, 'choose', (s) => {
   let total = 0;
   while (total < 4 && s.live > 0) {
-    const [k] = s.playerChooses(s.unstopped());
+    const [k] = s.playerChooses(s.stoppable(s.unstopped()));
+    if (k === undefined) break;
     s.stop([k]);
     total += s.group[k].cost;
   }

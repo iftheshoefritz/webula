@@ -254,13 +254,16 @@ export const PRACTICE_BOT_DRILLS_TSV = `1\t${SECURITY_DRILLS_TITLE}`;
 // Chakotay's cost. The hand's events (Surprise Party, Tacking Into the Wind) pay Relam's "discard an event from hand".
 // Shran In Archer's Debt (#2166), a Leadership and Officer personnel, follows at the end of the crew: Command Decisions
 // can choose him, and its stop, which overcomes the dilemma, offers his "take your overcome dilemma and place it on the
-// bottom of your dilemma pile". The ids count on from the deal, so a check finds the cards by name.
-export const BOT_RESPONSES_CREW = ['Relam', 'Revised Chakotay Imposturous First Officer', "Shran In Archer's Debt"];
+// bottom of your dilemma pile". Lore The One (#2167), a Leadership personnel who cannot be stopped while he faces a
+// dilemma, follows Shran: Command Decisions cannot choose him, and a stop of him is ignored. The ids count on from the
+// deal, so a check finds the cards by name.
+export const BOT_RESPONSES_CREW = ['Relam', 'Revised Chakotay Imposturous First Officer', "Shran In Archer's Debt", 'Lore The One'];
 export const PRACTICE_BOT_RESPONSES_TSV = `1\tRelam
 1\tRevised Chakotay Imposturous First Officer
 1\t${SECURITY_DRILLS_TITLE}
 1\tChakotay First Officer
-1\tShran In Archer's Debt`;
+1\tShran In Archer's Debt
+1\tLore The One`;
 
 // The cards the page's `?fixture=bot-responses` adds after those (#2083), so every id before them stays: Rusot Proud
 // Nationalist, a [Car] Officer and Treachery personnel, at the end of the crew, then Escape and The Central Command at

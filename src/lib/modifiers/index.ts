@@ -70,6 +70,8 @@ const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterL
     ['core', 'attempting'],
   ],
   spendToDraw: [['core', 'turnLimit']],
+  // A personnel's own stop while it faces a dilemma (#2167), read by the dilemma bot's play alone.
+  stop: [['self', 'self']],
   // The skill gains (#1836), read by `skillsGainedOf`: an equipment or a personnel of a group gives its group ("your
   // personnel present"), a ship its crew ("aboard this ship"), and a core event every personnel.
   skills: [

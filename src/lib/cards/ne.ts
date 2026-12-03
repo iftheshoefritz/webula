@@ -267,4 +267,16 @@ export const NE: CardDefinition[] = [
       { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Diplomacy', 'Leadership', 'Leadership', 'Officer', 'Physics'] }
     ),
   ]),
+  defineCard('Lore The One', [
+    // A continuous "While" (#2167): no offer, a permission the dilemma bot's play reads (`cannotBeStoppedOf`). A
+    // dilemma's stop of him is ignored, and no choice "to be stopped" may take him ("2. Execute Orders" › "Facing
+    // Dilemmas", p. 11). "Until the end of step 4.a" (Glossary › attempting missions, 3.h, p. 16), so the stop of every
+    // involved personnel when the requirements fail (5.c) still stops him. The bot's games only: a game by hand applies
+    // its stops by hand.
+    modifier(
+      'While this personnel is facing a dilemma, he cannot be stopped.',
+      { while: 'inChange', during: 'facingDilemma' },
+      rowAt('self', 'self', { stop: 'forbid' }, { words: 'while this personnel is facing a dilemma, he cannot be stopped' })
+    ),
+  ]),
 ];

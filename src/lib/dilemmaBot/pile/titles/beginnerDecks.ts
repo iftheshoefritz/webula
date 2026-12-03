@@ -21,7 +21,7 @@ dilemma('Abrasive Allies', P, 2, 'bot-chooses', (s) => {
     return;
   }
   if (bot) s.label(`Affiliations: ${bot.map((a) => a.charAt(0).toUpperCase() + a.slice(1)).join(', ')}`);
-  s.stop(s.botChoice(s.unstopped()));
+  s.stop(s.botChoice(s.stoppable(s.unstopped())));
 }, {
   category: '5a',
   assumption: 'the bot\'s count is the affiliations of the personnel of its deck',
@@ -38,7 +38,7 @@ dilemma('Bold Plan', D, 0, 'no-effect', noEffect, { gap: 'it acts on the dilemma
 
 dilemma('Brave Words', D, 2, 'bot-chooses', (s) => {
   s.label('Bot\'s missions: more span');
-  s.stop(s.botChoice(s.unstopped()));
+  s.stop(s.botChoice(s.stoppable(s.unstopped())));
 }, { category: '3', assumption: 'your missions have less total span than the bot\'s' });
 
 dilemma('Brothers', S, 2, 'unless', unless('Engineer and Integrity>40 or Transporters and Cunning>40', (s) => {
@@ -188,7 +188,7 @@ dilemma('The Phase', D, 2, 'choose-or-else', chooseOrElse(
 dilemma('Toe to Toe', D, 1, 'own', (s) => {
   const [k] = s.select(1);
   const partners = s.unstopped().filter((j) => j !== k && s.group[j].cost === s.group[k].cost);
-  if (partners.length) s.stop([k, ...s.playerChooses(partners)]);
+  if (partners.length) s.stop([k, ...s.playerChooses(s.stoppable(partners))]);
   else s.kill([k]);
 }, { noChoice: ROLL_THEN_CHOOSE });
 

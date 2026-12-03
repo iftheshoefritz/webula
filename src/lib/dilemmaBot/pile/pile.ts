@@ -1,4 +1,4 @@
-import { AttemptedMission, BotTableFacts } from '../gains';
+import { AttemptedMission, BotTableFacts, cannotBeStoppedOf } from '../gains';
 import { BOT_SKILLS, SKILL_INDEX } from '../requirements';
 import { TraitsRow, botPersonnelOf } from '../simulator';
 import { PileHandPersonnel, PilePersonnel } from './model';
@@ -140,6 +140,7 @@ export function pileHandPersonnelOf(row: { skills?: string | number; strength?: 
  * A personnel row as the pile's dilemmas read it: the bot's personnel, with its species, affiliation,
  * skill dots and printed profile. Its first skill is the first of `listedSkills` when the row has them, the
  * printed skills that `skills` starts with, and `firstSkillLevel` its listed level. `lossSuspended` is `botPersonnelOf`'s: Sphere 117 holds (#1363).
+ * `cannotBeStopped` (#2167) is the row's `stop` permission, `cannotBeStoppedOf`.
  */
 export function pilePersonnelOf(row: PersonnelRow, mission?: AttemptedMission, facts?: BotTableFacts, lossSuspended = false): PilePersonnel {
   const base = botPersonnelOf(row, mission, facts, lossSuspended);
@@ -159,5 +160,6 @@ export function pilePersonnelOf(row: PersonnelRow, mission?: AttemptedMission, f
     },
     ...(first !== undefined ? { firstSkill: first } : {}),
     ...(listed && first !== undefined ? { firstSkillLevel: listed.skills[first] } : {}),
+    ...(cannotBeStoppedOf(row) ? { cannotBeStopped: true as const } : {}),
   };
 }

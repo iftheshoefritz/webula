@@ -303,3 +303,15 @@ export function personnelGainsOf(card: { name: string; originalName?: string }):
 export function personnelLossOf(card: { name: string; originalName?: string }): SkillLoss | null {
   return changesOf(card).find((c) => c.skillLoss)?.skillLoss ?? null;
 }
+
+/**
+ * Whether a card row cannot be stopped while it faces a dilemma (#2167): its definition has a `stop` row that forbids
+ * the stop with no condition, Lore The One's "While this personnel is facing a dilemma, he cannot be stopped." A row
+ * with a condition reads the table view, which the bot's play has not got, so the bot reads none. Every stop of the
+ * bot's play is a dilemma's, while the group faces it; the stop of 5.c, when the requirements fail, is the table's.
+ */
+export function cannotBeStoppedOf(card: { name: string; originalName?: string }): boolean {
+  return (cardDefinitionOf(String(card.originalName ?? card.name))?.abilities ?? []).some(
+    (a) => a.model?.concern === 'modifier' && a.model.row.changes.stop === 'forbid' && !a.model.row.condition
+  );
+}

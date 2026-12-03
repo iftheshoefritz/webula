@@ -3970,7 +3970,7 @@ function PracticeDrawContent() {
   // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
   // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
   // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core.
-  // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay and Shran (#2166) at the end of the crew too, then Rusot (#2083).
+  // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083).
   // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
   const botCostsFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));

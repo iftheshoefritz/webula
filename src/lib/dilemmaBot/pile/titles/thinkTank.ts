@@ -101,7 +101,7 @@ dilemma('Identity Theft', D, 4, 'own', (s) => {
   const copies = s.attempt.table.discardCopiesMax;
   const title = s.attempt.table.discardCopiesTitle;
   if (copies >= 1 && title) s.label(`Named ${title}`);
-  if (copies >= 1) s.stop(s.playerChooses(s.unstopped()));
+  if (copies >= 1) s.stop(s.playerChooses(s.stoppable(s.unstopped())));
   if (copies >= 2) s.kill(s.select(1));
   if (copies >= 3) s.stopAll();
 });
@@ -241,7 +241,7 @@ dilemma('Vault of Tomorrow', P, 1, 'adds-dilemma', (s) => {
 
 dilemma('Well-Prepared Defenses', D, 2, 'bot-chooses', (s) => {
   s.label('Bot\'s missions: more points');
-  s.stop(s.botChoice(s.unstopped()));
+  s.stop(s.botChoice(s.stoppable(s.unstopped())));
 }, { category: '3', assumption: 'the bot\'s missions are worth more points than yours' });
 
 dilemma('Where No One Has Gone Before', S, 4, 'unless', unless('Astrometrics, Navigation, Physics, and Cunning>34 or Exobiology, Leadership, Medical, and Integrity>32', (s) => {

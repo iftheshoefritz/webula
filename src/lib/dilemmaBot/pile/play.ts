@@ -457,9 +457,17 @@ export class PlayState {
     const done: number[] = [];
     // A prevented personnel (#2076) stays as it is, in the first dilemma's own play only.
     const untouched: number[] = [];
+    // A personnel that cannot be stopped (#2167) stays as it is in every play, the forks too. "When a card is selected
+    // to perform an action and that card cannot perform that action, that action is ignored" ("2. Execute Orders" ›
+    // "Facing Dilemmas", p. 11).
+    const immune: number[] = [];
     const prevented = this.prevented && !why && this.faced.length === 1 ? this.prevented : undefined;
     for (const k of ks) {
       if (!this.alive[k]) continue;
+      if (op === 'stop' && this.group[k].cannotBeStopped) {
+        immune.push(k);
+        continue;
+      }
       if (prevented?.(op, k)) {
         untouched.push(k);
         continue;
@@ -472,11 +480,33 @@ export class PlayState {
       done.push(k);
     }
     // A prevented action keeps its record, so the Resolve's list of actions keeps its place (#2076).
-    if ((done.length || untouched.length) && this.effects) {
-      this.record({ op, ks: done, ...(untouched.length ? { prevented: untouched } : {}), ...(modifier ? { modifier: true as const } : {}) }, why);
+    if ((done.length || untouched.length || immune.length) && this.effects) {
+      this.record(
+        {
+          op,
+          ks: done,
+          ...(untouched.length ? { prevented: untouched } : {}),
+          ...(immune.length ? { cannotBeStopped: immune } : {}),
+          ...(modifier ? { modifier: true as const } : {}),
+        },
+        why,
+      );
     }
     if (done.length && !quiet) this.trace?.(`  ${why ? `${why}: ` : ''}${verb} ${done.map((k) => this.name(k)).join(', ')}`);
-    return !untouched.length;
+    if (immune.length && !quiet) this.trace?.(`  ${immune.map((k) => this.name(k)).join(', ')} cannot be stopped`);
+    // Not performed completely: "if the first effect is not performed completely, you must perform the second" (p. 12).
+    return !untouched.length && !immune.length;
+  }
+
+  /**
+   * The personnel of `ks` a choice "to be stopped" may take (#2167): those that can be stopped. "When a card has a
+   * player choose a card to perform an action, if that card cannot perform that action, that card cannot be chosen.
+   * For example: if a player's only Diplomacy or Leadership personnel is Lore, The One, his or her opponent cannot
+   * choose him to be stopped by Tense Negotiations" ("2. Execute Orders" › "Facing Dilemmas", p. 11). A random select
+   * still takes them, and their stop is ignored.
+   */
+  stoppable(ks: number[]): number[] {
+    return ks.some((k) => this.group[k].cannotBeStopped) ? ks.filter((k) => !this.group[k].cannotBeStopped) : ks;
   }
 
   /**

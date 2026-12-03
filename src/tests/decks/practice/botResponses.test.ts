@@ -51,9 +51,9 @@ describe('?fixture=bot-responses (#2093)', () => {
     expect(s.table.attempt?.missionIndex).toBe(2);
   });
 
-  it('deals Relam, Revised Chakotay and Shran (#2166) at the end of the crew, Security Drills in the core, Chakotay at the end of the hand', () => {
+  it('deals Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew, Security Drills in the core, Chakotay at the end of the hand', () => {
     const s = deal();
-    expect(crewOf(s).slice(-3).map((c) => c.card?.originalName)).toEqual(BOT_RESPONSES_CREW);
+    expect(crewOf(s).slice(-BOT_RESPONSES_CREW.length).map((c) => c.card?.originalName)).toEqual(BOT_RESPONSES_CREW);
     expect(s.table.core.at(-1)?.card?.originalName).toBe(SECURITY_DRILLS_TITLE);
     expect(s.table.hand.at(-1)?.card?.originalName).toBe('Chakotay First Officer');
     // Relam's cost: the events of the bot table's hand.

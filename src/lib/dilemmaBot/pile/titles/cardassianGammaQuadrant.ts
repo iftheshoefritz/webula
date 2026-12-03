@@ -119,7 +119,7 @@ dilemma('Ominous Presence', D, 4, 'own', (s) => {
   const [k] = s.select(1, s.unstopped().filter((j) => s.hasSkill(j, sk('diplomacy'), sk('security'))));
   if (k === undefined) return;
   const same = s.unstopped().filter((j) => j !== k && speciesKey(s, j) === speciesKey(s, k));
-  s.stop([k, ...s.playerChooses(same)]);
+  s.stop([k, ...s.playerChooses(s.stoppable(same))]);
 }, {
   cost: (a) => {
     const counts = new Map<string, number>();
@@ -129,8 +129,8 @@ dilemma('Ominous Presence', D, 4, 'own', (s) => {
 });
 
 dilemma('Pitching In', D, 4, 'choose', (s) => {
-  s.stop(s.playerChooses(s.unstopped().filter((k) => s.hasSkill(k, sk('leadership'), sk('security')))));
-  s.stop(s.playerChooses(s.unstopped().filter((k) => s.hasSkill(k, sk('engineer'), sk('programming')))));
+  s.stop(s.playerChooses(s.stoppable(s.unstopped().filter((k) => s.hasSkill(k, sk('leadership'), sk('security'))))));
+  s.stop(s.playerChooses(s.stoppable(s.unstopped().filter((k) => s.hasSkill(k, sk('engineer'), sk('programming'))))));
 }, { cost: (a) => (lowCost(a) >= 4 ? 1 : 4) });
 
 dilemma('Racial Tension', D, 0, 'random-select', selectRandom(2, (s, sel) => {
