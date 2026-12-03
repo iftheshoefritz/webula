@@ -36,6 +36,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   they stand now, and `bot` in a bot game. No entry gives it: the window is derived from the table
  *   (`aboutToDrawEventOf`), and a 2.a response's `changeDraw` or `changeSpend` changes the numbers the draw then uses;
  * - `missionCompleted`: the slot, its quadrant, its type and its requirements, and the personnel involved;
+ * - `attemptFailed`: an attempt ended with its mission not completed (#2195), 5.c: "If he or she cannot, all of the
+ *   personnel involved are stopped and all "When . . . fail a mission attempt" triggers and "When . . . mission attempt
+ *   fails" triggers process." (Rulebook v4, Glossary › attempting missions, p. 16). The slot and the personnel
+ *   involved, found by the instance ids the entry recorded wherever they are now. They are its subjects, so a `self`
+ *   row reads "involving this personnel". A `stopped` (not by a dilemma) of the 5.c stop follows it;
  * - `dilemmasDrawn`: dilemmas drawn for an attempt: the bot's draw at Start, or the player's draw in the choice;
  * - `dilemmasChosen`: step 2.e of an attempt (#2176), "When . . . (choose/chosen) dilemmas", once 2.d formed the stack
  *   and "places the rest face up on the bottom of the dilemma pile" (Rulebook v4, Glossary › attempting missions,
@@ -88,6 +93,7 @@ type GameEventBody =
   | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
   | { kind: 'aboutToDrawDilemmas'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; draw: number; spend: number; bot?: true }
   | { kind: 'missionCompleted'; missionIndex: number; quadrant: string; type: string; requirements: string; involved: string[] }
+  | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[] }
   | { kind: 'dilemmasDrawn'; count: number; bot?: true }
   | { kind: 'dilemmasChosen'; missionIndex: number; chosen: GameEventCard[]; unchosen: GameEventCard[]; bot?: true }
   | {
@@ -177,6 +183,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   aboutToOvercome: 'dilemma.aboutToOvercome',
   dilemmaOvercome: 'dilemma.overcome',
   missionCompleted: 'mission.completed',
+  attemptFailed: 'attempt.failed',
   shipMoved: 'ship.moved',
   stopped: 'stopped',
   killed: 'killed',
@@ -216,6 +223,8 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'facingDilemma':
     case 'aboutToDrawDilemmas':
       return event.personnel;
+    case 'attemptFailed':
+      return event.involved;
     case 'shipMoved':
       return [event.ship];
     default:
@@ -227,6 +236,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
 export const eventMissionIndex = (event: GameEvent): number | undefined => {
   if (event.kind === 'shipMoved') return event.to.missionIndex;
   return event.kind === 'missionCompleted' ||
+    event.kind === 'attemptFailed' ||
     event.kind === 'attemptStarted' ||
     event.kind === 'aboutToDrawDilemmas' ||
     event.kind === 'dilemmasChosen' ||

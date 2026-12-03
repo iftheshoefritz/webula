@@ -551,6 +551,24 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
       fireEvent.click(screen.getByTestId('attempt-button'));
     });
   };
+  // Attempt done on the incomplete mission fails it (#2195) and stops the crew (5.c). The test attempts again in the
+  // same game, so it unstops the crew in the save, as the next turn would, and reloads.
+  const attemptDoneThenUnstop = async () => {
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('attempt-done'));
+    });
+    confirm.mockRestore();
+    const save = JSON.parse(localStorage.getItem(key)!);
+    for (const slot of save.table.missions) for (const ship of slot.ships) for (const c of ship.crew ?? []) delete c.stopped;
+    localStorage.setItem(key, JSON.stringify(save));
+    localStorage.removeItem(`${key}:history`);
+    cleanup();
+    mockSearchParamsValue = new URLSearchParams('fixture=bot&menu=0');
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+  };
   const replyAs = async (request: SearchRequest, mode: PileSearchResult['mode']) => {
     const answer = answerSearch(request as Extract<SearchRequest, { kind: 'table' }>);
     await act(async () => {
@@ -581,9 +599,7 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
     expect(screen.getByTestId('undo-button')).toHaveAttribute('aria-label', expect.stringMatching(/used Unexpected Difficulties to return them and draw 9 more/));
 
     // A second attempt in the same game does not redraw.
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('attempt-done'));
-    });
+    await attemptDoneThenUnstop();
     await openAttempt();
     await start();
     expect(mockRequests).toHaveLength(3);
@@ -599,9 +615,7 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
     await start();
     await replyAs(mockRequests[0], 'cannot-fail');
     await replyAs(mockRequests[1], 'cannot-fail');
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('attempt-done'));
-    });
+    await attemptDoneThenUnstop();
     // The save as #1563 wrote it: the flag on the table, and an entry with `redrew` and no record of the use.
     const save = JSON.parse(localStorage.getItem(key)!);
     save.table.botUsedUnexpectedDifficulties = true;
@@ -629,9 +643,7 @@ describe('Start in a bot game whose deck holds Unexpected Difficulties (#1563)',
     await replyAs(mockRequests[0], 'probability');
     expect(mockRequests).toHaveLength(1);
     expect(savedRedrew('bot')).toBe(false);
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('attempt-done'));
-    });
+    await attemptDoneThenUnstop();
     await openAttempt();
     setField('attempt-bot-draw', '3');
     await start();
