@@ -74,6 +74,8 @@ import {
   PRACTICE_TRIGGERS_CORE,
   PRACTICE_TRIGGERS_CREW,
   PRACTICE_TRIGGERS_HAND,
+  PRACTICE_ATTEMPT_TRIAL_TSV,
+  PRACTICE_ATTEMPT_TRIAL_CORE,
   PRACTICE_TRIGGERS_SHIP,
   PRACTICE_TRIGGERS_SHIP_SLOT,
   PRACTICE_TRIGGERS_TSV,
@@ -2613,8 +2615,11 @@ function PracticeDrawContent() {
   // dilemmas of the pile into the stack, face down (`fixtureAttemptStack`).
   // `?fixture=attempt-choose` (#1189) places the same cards and starts the same attempt, and stops in
   // the dilemma choice: phase `'choose'`, `drawn` 0, an empty stack and an empty dilemma hand.
+  // `?fixture=attempt-trial` (#2170) deals the `?fixture=attempt` table with The Trial Never Ended at the end of the
+  // core (`PRACTICE_ATTEMPT_TRIAL_TSV`), for the "about to be overcome" offer of a solo attempt.
+  const isAttemptTrialFixture = fixture === 'attempt-trial';
   const attemptFixturePhase: AttemptPhase | null =
-    fixture === 'attempt' ? 'face' : fixture === 'attempt-choose' ? 'choose' : null;
+    fixture === 'attempt' || isAttemptTrialFixture ? 'face' : fixture === 'attempt-choose' ? 'choose' : null;
   const isAttemptFixture = attemptFixturePhase !== null;
   // `?fixture=bot` (#1289) deals the piles table as a bot game (`opponent: 'bot'`), with the Chula pile
   // (`chulaPileDeck`) in place of the deck's dilemmas, in pile order, so the 3 dilemmas under Bilana
@@ -3716,7 +3721,9 @@ function PracticeDrawContent() {
                       ? sixtySFixtureExtras()
                       : isPermissionsFixture
                         ? permissionsFixtureExtras()
-                        : null
+                        : isAttemptTrialFixture
+                          ? attemptTrialFixtureExtras()
+                          : null
       : null;
     const extraKeys = new Set(
       extras
@@ -3948,6 +3955,11 @@ function PracticeDrawContent() {
   };
   // The cards `?fixture=triggers` adds (#1904): an event to the core, a personnel to the crew, a ship to the ship row
   // of Moab IV, a personnel to the end of the hand.
+  // The card `?fixture=attempt-trial` adds (#2170): The Trial Never Ended at the end of the core.
+  const attemptTrialFixtureExtras = () => {
+    const rows = extractDrawDeck(deckFromTsv(PRACTICE_ATTEMPT_TRIAL_TSV, data));
+    return { hand: [] as any[], crew: [] as any[], core: rows.filter((r: any) => PRACTICE_ATTEMPT_TRIAL_CORE.includes(r.originalName)), lateHand: [] as any[] };
+  };
   const triggersFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(PRACTICE_TRIGGERS_TSV, data));
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
@@ -4034,6 +4046,7 @@ function PracticeDrawContent() {
     if (isDissidentFixture) return { ...deck, ...deckFromTsv(PRACTICE_DISSIDENT_TSV, data) };
     if (isOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_ORDERS_TSV, data), ...deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data) };
     if (isTriggersFixture) return { ...deck, ...deckFromTsv(PRACTICE_TRIGGERS_TSV, data) };
+    if (isAttemptTrialFixture) return { ...deck, ...deckFromTsv(PRACTICE_ATTEMPT_TRIAL_TSV, data) };
     if (isUniqueFixture) return { ...deck, ...deckFromTsv(PRACTICE_UNIQUE_TSV, data) };
     if (isDownloadsFixture) return { ...deck, ...deckFromTsv(PRACTICE_DOWNLOADS_TSV, data) };
     if (is60sFixture) return { ...deck, ...deckFromTsv(PRACTICE_60S_TSV, data) };

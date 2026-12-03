@@ -61,6 +61,12 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   somewhere, it is overcome." (Rulebook v4, Glossary › attempting missions, p. 16). The dilemma, the mission slot,
  *   `how` (`OvercomeHow`), `prevented`, the card that prevented it, and, for a bot's Resolve, the personnel its ops
  *   killed and stopped, by name. A dilemma placed anywhere else gives none;
+ * - `aboutToOvercome`: the overcome of the faced dilemma, pending (#2170, part C of #2087): "When … about to be
+ *   overcome" responses answer it, and one may place the dilemma elsewhere instead, so that it is not overcome. In a bot
+ *   game, while the next action of the dilemma's Resolve is its `overcome`; in a solo game, while the attempt faces the
+ *   face-up top dilemma of the stack, before the player moves it. The dilemma, the mission slot, `bot` in a bot game, and
+ *   `action`, the index of the overcome in the dilemma's list (0 in a solo game). No entry gives it
+ *   (`aboutToOvercomeEventOf`);
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
  *   kill: a drag to the discard pile is not. One of a bot's Resolve names the dilemma (#2166), by the instance id its
  *   entry records; an entry of a save from before #2166 records none for a dilemma resolved at one press;
@@ -105,6 +111,7 @@ type GameEventBody =
       killed?: string[];
       stopped?: string[];
     }
+  | { kind: 'aboutToOvercome'; dilemma: GameEventCard; missionIndex: number; action: number; bot?: true }
   | PersonnelRemovedEvent<'stopped'>
   | PersonnelRemovedEvent<'killed'>
   | PersonnelRemovedEvent<'brigged'>
@@ -143,16 +150,17 @@ export interface RevealedDilemmaFacts {
  * stopped, or otherwise removed … the remaining dilemmas in your opponent's dilemma stack are overcome"; `copy`, a
  * second copy of a dilemma in the stack; `wrongType`, a dilemma of the wrong mission type; `overCost`, a dilemma whose
  * cost takes the total past what may be spent, "along with any remaining dilemmas". The table gives no `copy` or
- * `wrongType` yet: it never pulls those from a stack on its own.
+ * `wrongType` yet: it never pulls those from a stack on its own. `exchanged` (#2170): the dilemma a "When … about to
+ * be overcome" response exchanged for the faced one, The Trial Never Ended's "(The new dilemma is overcome.)".
  */
-export type OvercomeHow = 'faced' | 'noOneLeft' | 'copy' | 'wrongType' | 'overCost';
+export type OvercomeHow = 'faced' | 'noOneLeft' | 'copy' | 'wrongType' | 'overCost' | 'exchanged';
 
 /** The op of a pending action of a dilemma (#2076), as the Resolve names it. */
 export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
- * missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.d, 3.i, 4.a and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
+ * missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.d, 3.i, 4.a (and just before it) and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
  * Discard Excess Cards, p. 13); a ship's move (2. Execute Orders › Order – Move a Ship, p. 10).
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
@@ -166,6 +174,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   dilemmaResolved: 'dilemma.resolved',
   facingDilemma: 'dilemma.action',
   aboutTo: 'dilemma.action',
+  aboutToOvercome: 'dilemma.aboutToOvercome',
   dilemmaOvercome: 'dilemma.overcome',
   missionCompleted: 'mission.completed',
   shipMoved: 'ship.moved',
@@ -202,6 +211,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
       return [event.dilemma, ...(event.facing ?? [])];
     case 'dilemmaResolved':
     case 'dilemmaOvercome':
+    case 'aboutToOvercome':
       return [event.dilemma];
     case 'facingDilemma':
     case 'aboutToDrawDilemmas':
@@ -224,7 +234,8 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
     event.kind === 'facingDilemma' ||
     event.kind === 'aboutTo' ||
     event.kind === 'dilemmaRevealed' ||
-    event.kind === 'dilemmaOvercome'
+    event.kind === 'dilemmaOvercome' ||
+    event.kind === 'aboutToOvercome'
     ? event.missionIndex
     : undefined;
 };
