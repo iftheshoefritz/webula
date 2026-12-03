@@ -8,6 +8,7 @@ import { arrayMove } from '@dnd-kit/sortable';
 import { shuffleArray } from '../deckBuilderUtils';
 import { botPileHasTrigger, type BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
+import { placedFailOf } from '../../../lib/dilemmaBot/pile/placedFail';
 import type { PileAction, PileSteps, PreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
 import { moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
@@ -1692,7 +1693,12 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // A prevent of the pending stop (#2196) took its personnel out of it: "he is not stopped".
       const notStopped = new Set(state.attempt.failing?.notStopped ?? []);
       const stopped = involved.filter((id) => !notStopped.has(id));
-      return stopped.length ? tableReducer(ended, { type: 'setStopped', ids: stopped, stopped: true }) : ended;
+      const failed = stopped.length ? tableReducer(ended, { type: 'setStopped', ids: stopped, stopped: true }) : ended;
+      // Then the "When you fail a mission attempt at this mission" hooks of the bot's dilemmas placed on it (#2198),
+      // in the fail's own entry, as the next-segment button moves the segment.
+      const placedOn = state.opponent === 'bot' ? (state.missions[missionIndex]?.mission?.placedOn ?? []) : [];
+      const names = placedOn.flatMap((c) => (c.card?.type === 'dilemma' && c.card.originalName ? [c.card.originalName] : []));
+      return names.length && placedFailOf(names).beginDiscard ? { ...failed, segment: 'discard' } : failed;
     }
 
     case 'failAttempt': {
