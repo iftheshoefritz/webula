@@ -337,7 +337,19 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       bot?: true;
     }
   // The dilemmas still in the stack that Attempt done moved under the mission (#1170), when any.
-  | { kind: 'attemptEnded'; mission: string; moved?: string[] }
+  // A fail (#2195): Attempt done while the mission is not completed. `involved` names the personnel involved (the
+  // unstopped ones of the row, as `MissionSlot.involved` keeps them) and `involvedIds` holds their instance ids, so the
+  // `attemptFailed` event finds them wherever they go next; `stopped` names the ones the fail stopped (5.c). An attempt
+  // with no one left fails too, with none involved.
+  | {
+      kind: 'attemptEnded';
+      mission: string;
+      moved?: string[];
+      failed?: true;
+      involved?: string[];
+      involvedIds?: string[];
+      stopped?: string[];
+    }
   // A change of the attempt's phase (#1189). Choose -> face names the dilemmas it sent from the
   // dilemma hand to the bottom of the dilemma pile, when any, and `unchosen` holds their instance ids
   // (#2176), so the 2.e event finds them by id wherever they go next. An entry from before #2176 has none.
@@ -1067,10 +1079,23 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
       if (after === before || !before.attempt) return null;
       // The dilemmas go under the mission face up, so the log names each one, a face-down one too.
       const moved = before.dilemmaStack.map((c) => cardDisplayName(c.card));
+      const failed = !before.missions[before.attempt.missionIndex]?.completed;
+      const involved = failed ? (after.missions[before.attempt.missionIndex]?.involved ?? []).flatMap((id) => {
+        const found = findInstanceAnywhere(after, id);
+        return found ? [{ id, name: cardDisplayName(found.instance.card) }] : [];
+      }) : [];
       return {
         kind: 'attemptEnded',
         mission: missionName(before, before.attempt.missionIndex),
         ...(moved.length ? { moved } : {}),
+        ...(failed
+          ? {
+              failed: true as const,
+              involved: involved.map((c) => c.name),
+              involvedIds: involved.map((c) => c.id),
+              stopped: involved.map((c) => c.name),
+            }
+          : {}),
       };
     case 'setAttemptPhase': {
       if (after === before || !before.attempt) return null;
@@ -2112,10 +2137,12 @@ export function logEntryText(entry: LogEntry): string {
       return `Score ${entry.delta > 0 ? '+' : ''}${entry.delta} (now ${entry.score})`;
     case 'attemptStarted':
       return `Attempted ${entry.mission}${entry.ship ? ` with ${entry.ship}` : ''}: ${attemptNumbersText(entry)}${warningsText(entry.warnings)}`;
-    case 'attemptEnded':
-      return entry.moved?.length
-        ? `Ended the attempt at ${entry.mission}, and moved ${cardsText(entry.moved)} under ${entry.mission}`
+    case 'attemptEnded': {
+      const ended = entry.failed
+        ? `Failed the attempt at ${entry.mission}${Array.isArray(entry.stopped) && entry.stopped.length ? `; stopped ${cardsText(entry.stopped)}` : ''}`
         : `Ended the attempt at ${entry.mission}`;
+      return entry.moved?.length ? `${ended}, and moved ${cardsText(entry.moved)} under ${entry.mission}` : ended;
+    }
     case 'botAttempt': {
       const dilemmas = (n: number) => `${n} ${n === 1 ? 'dilemma' : 'dilemmas'}`;
       const text = `Attempted ${entry.mission}${entry.ship ? ` with ${entry.ship}` : ''}: ${attemptNumbersText(entry)}; the bot drew ${dilemmas(entry.redrew ?? entry.drew)}${
@@ -4893,7 +4920,10 @@ function triggerUseState(
           : tableReducer(table, { type: 'move', id: source.id, to: 'discard' });
       // A card of the hand other than an interrupt is discarded, not destroyed (#2148, Levin's "discard this card from
       // hand"); an interrupt is destroyed: "which you destroy (place in your discard pile)" (Types of Cards › Interrupt, p. 5).
-      const discardedFromHand = useCost.kind === 'discardSelf' && start.hand.some((c) => c.id === source.id) && String(source.card?.type ?? '') !== 'interrupt';
+      // A personnel placed in the discard pile by its own text (#2195, Raakin) is discarded too, not destroyed.
+      const discardedFromHand =
+        useCost.kind === 'discardSelf' &&
+        ((start.hand.some((c) => c.id === source.id) && String(source.card?.type ?? '') !== 'interrupt') || String(source.card?.type ?? '').toLowerCase() === 'personnel');
       cost =
         useCost.kind === 'stopSelf'
           ? { stopped: true }
