@@ -110,6 +110,8 @@ import {
   PRACTICE_BOT_DRILLS_TSV,
   PRACTICE_BOT_RESPONSES_TSV,
   BOT_RESPONSES_CREW,
+  PRACTICE_BOT_DAMAR_TSV,
+  BOT_DAMAR_CREW,
   BOT_INTERRUPTS_CREW,
   PRACTICE_BOT_INTERRUPTS_TSV,
   SECURITY_DRILLS_TITLE,
@@ -224,6 +226,7 @@ import {
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
 import {
+  commandsPersonnel,
   actionCharged,
   actionWarned,
   entryRuleWarnings,
@@ -2625,7 +2628,7 @@ function PracticeDrawContent() {
   // `?fixture=bot-roadblock` (#1789) deals it with Self-Replicating Roadblock at the end of the hand instead.
   // `?fixture=bot-orders` (#2026) deals it with Krim and Joachim in the crew, Moab IV completed, a Chula dilemma beneath
   // it and its copy on top of the bot's pile, and a score of 5 (`PRACTICE_BOT_ORDERS_TSV` says why).
-  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : fixture === 'bot-responses' ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}` : null;
+  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : fixture === 'bot-responses' ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}` : fixture === 'bot-damar' ? PRACTICE_BOT_DAMAR_TSV : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -3255,10 +3258,25 @@ function PracticeDrawContent() {
           onPay: (ids) => send({ ids }),
         };
       }
+      case 'drawToSpend':
+        // I Don't Like to Lose (#2152): k off the attempt's draw and onto its spend.
+        return { step: 'drawToSpend', max: step.upTo, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
+      case 'searchDilemmaPile':
+        // Not Easily Avoided (#2152): a dilemma of the pile to its top, the rest shuffled.
+        return { step: 'searchDilemmaPile', cards: table.dilemmaPile, onChoose: (id) => send({ ids: id ? [id] : [] }) };
+      case 'changeSpend':
+        // Temporal Delineation (#2152): a "may" spend of its own stage, with the condition it names.
+        if (!step.may) return undefined;
+        return {
+          step: 'attemptChange',
+          text: step.text ?? `Spend ${step.n} extra`,
+          action: `Spend +${step.n}`,
+          ...(step.ifCommands && !commandsPersonnel(table, step.ifCommands) ? { blocked: 'You command no such personnel.' } : {}),
+          onApply: () => send({}),
+        };
       case 'shuffle':
       case 'discardTop':
       case 'changeDraw':
-      case 'changeSpend':
         return undefined;
     }
   };
@@ -3953,11 +3971,14 @@ function PracticeDrawContent() {
   // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
   // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core.
   // `?fixture=bot-responses` (#2093): Relam and Revised Chakotay at the end of the crew too, then Rusot (#2083).
+  // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
   const botCostsFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
     const inCore = (r: any) => r.originalName === SELECT_AGAIN_FIXTURE_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
     if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
-    const inCrew = (r: any) => fixture === 'bot-responses' && [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW].includes(r.originalName);
+    const inCrew = (r: any) =>
+      (fixture === 'bot-responses' && [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW].includes(r.originalName)) ||
+      (fixture === 'bot-damar' && BOT_DAMAR_CREW.includes(r.originalName));
     return {
       hand: [] as any[],
       crew: rows.filter(inCrew),

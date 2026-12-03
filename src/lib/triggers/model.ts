@@ -256,11 +256,17 @@ export interface TriggerEvent<K extends GameEventKind = GameEventKind> {
  * personnel aboard the moved ship. A discard
  * with a `test` takes only a card of the hand that passes it (`discardableFromHand`, #2082): Relam's "discard an event
  * from hand", Revised Chakotay's "discard a card titled {Chakotay} or Revised Chakotay from hand".
+ * - `discardSelf` with `topOfDeck` (#2152) also discards that many cards from the top of the draw deck, and is not
+ *   offered while the deck holds fewer: Surprise Snag's "To play this interrupt, you must discard the top three cards
+ *   of your deck."
+ * - `discardFromHandChoice` (#2152) is one of several discards, each with its own count, test and text, as the order
+ *   cost of that name (#2016): Not Easily Avoided's "discard two cards (or an equipment) from hand".
  */
 export type TriggerUseCost =
   | { kind: 'destroySelf' }
-  | { kind: 'discardSelf' }
+  | { kind: 'discardSelf'; topOfDeck?: number }
   | { kind: 'discardFromHand'; count: number; test?: DownloadTest[] }
+  | { kind: 'discardFromHandChoice'; options: { count: number; test?: DownloadTest[]; text: string }[] }
   | { kind: 'stopSelf' }
   // One of the player's unstopped personnel that passes `test`, aboard the ship of a `shipMoved` event (#2153): Donatu
   // Corridor Cargo Haul's "stop one of your Acquisition personnel aboard". The pick is the order cost `stopPersonnel`'s.

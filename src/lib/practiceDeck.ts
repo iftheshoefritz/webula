@@ -269,6 +269,12 @@ export const PRACTICE_BOT_INTERRUPTS_TSV = `1\tRusot Proud Nationalist
 1\tEscape
 1\tThe Central Command`;
 
+// The card `?fixture=bot-damar` (#2152) adds to the `?fixture=bot` table, for step 2.a, "about to draw dilemmas": Damar
+// Useful Adjutant at the end of the crew of the ship at Bilana System. An attempt there offers his discard before the
+// bot draws, so the Start waits; the hand pays the discard, and the bot then draws one fewer.
+export const BOT_DAMAR_CREW = ['Damar Useful Adjutant'];
+export const PRACTICE_BOT_DAMAR_TSV = '1\tDamar Useful Adjutant';
+
 // The cards `?fixture=attributes` (#1666) adds to the fixture deck: a [TN] personnel joins the crewed
 // ship's crew, and Dark Dissension, which makes each [TN] personnel Integrity -1 and Cunning +1, the
 // core, for the arrows of the attribute bands. Soliton Wave (#1827), which makes each ship in play

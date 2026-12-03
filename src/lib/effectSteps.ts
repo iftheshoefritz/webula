@@ -13,7 +13,7 @@
 // - `download`: up to N cards of the draw deck that pass a test, or a copy of a personnel the player commands,
 //   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck. N is a fixed number, or
 //   (#2022, Sulan Chief Surgeon) one for each completed mission the player commands, read when the stage runs.
-// - `shuffle`: the draw deck.
+// - `shuffle`: the draw deck, or (#2152, Temporal Delineation) the dilemma pile.
 // - `discardTop`: the top of the draw deck to the discard pile, as many as the printed cost of the card the download
 //   before it took (#1904, Quintessence).
 // - `score`: N points.
@@ -57,6 +57,8 @@
 // - `exchangeTop`: one card of the hand the player picks to the top of the draw deck, and the old top card into the
 //   hand (#2023, Seven of Nine Efficient Analyst). With an empty hand or draw deck the stage takes no pick and has no
 //   effect.
+// - `drawToSpend` (#2152): up to N subtracted from the attempt's draw and added to its spend, the player's pick.
+// - `searchDilemmaPile` (#2152): one dilemma of the dilemma pile chosen, the rest shuffled, the chosen one on top.
 // - `changeDraw`, `changeSpend` (#2099): the opponent's dilemma draw or spend of the attempt in progress, by a signed
 //   number, never below 0: "Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus
 //   or minus any modifiers, minimum 0)." (Glossary › attempting missions, 2.b, p. 16). With no attempt in progress
@@ -220,6 +222,8 @@ export interface DownloadStep {
 
 export interface ShuffleStep {
   kind: 'shuffle';
+  /** The dilemma pile instead of the draw deck (#2152): "shuffle your dilemma pile". */
+  pile?: 'dilemmaPile';
 }
 
 /** The top of the draw deck to the discard pile, as many as the printed cost of the card the download before it took (#1904). */
@@ -439,15 +443,45 @@ export interface ChangeDrawStep {
   n: number;
 }
 
-/** A change of the dilemma spend of the attempt in progress (#2099), `n` signed. */
+/**
+ * A change of the dilemma spend of the attempt in progress (#2099), `n` signed. A "may" one (#2152) is a stage of its
+ * own, and with `ifCommands` it applies only while the player commands a personnel that passes the test, stopped or
+ * not, never the brig: Temporal Delineation's "If you command a [Fut] or [Pa] personnel, you may also spend one extra
+ * in total cost on dilemmas." `text` is the clause, for the panel.
+ */
 export interface ChangeSpendStep {
   kind: 'changeSpend';
   n: number;
+  may?: true;
+  ifCommands?: DownloadTest[];
+  text?: string;
+}
+
+/**
+ * "subtract up to three dilemmas from the number of dilemmas you may draw and add that same number to the total cost
+ * you may spend on dilemmas" (#2152, I Don't Like to Lose): the player picks k from 0 to `upTo`, capped at the
+ * attempt's draw, so the spend gains only what the draw lost. With no attempt in progress the step has no effect.
+ */
+export interface DrawToSpendStep {
+  kind: 'drawToSpend';
+  upTo: number;
+}
+
+/**
+ * "search your dilemma pile, choose a dilemma, and place it aside. Then shuffle and replace your dilemma pile and place
+ * that dilemma on top of your dilemma pile." (#2152, Not Easily Avoided): the player picks one dilemma of the dilemma
+ * pile; the rest are shuffled in the order the action carries, and the chosen one goes on top. With an empty pile the
+ * step takes no pick and has no effect.
+ */
+export interface SearchDilemmaPileStep {
+  kind: 'searchDilemmaPile';
 }
 
 export type EffectStep =
   | ChangeDrawStep
   | ChangeSpendStep
+  | DrawToSpendStep
+  | SearchDilemmaPileStep
   | ChooseOneStep
   | TakeNamedDilemmasStep
   | RevealRemoveDilemmasStep
@@ -508,6 +542,12 @@ export const examineReplace = (count: number, rest: Exclude<ExamineRest, 'bottom
 export const shuffle = (): ShuffleStep => ({ kind: 'shuffle' });
 export const changeDraw = (n: number): ChangeDrawStep => ({ kind: 'changeDraw', n });
 export const changeSpend = (n: number): ChangeSpendStep => ({ kind: 'changeSpend', n });
+export const shuffleDilemmaPile = (): ShuffleStep => ({ kind: 'shuffle', pile: 'dilemmaPile' });
+export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[], text: string): ChangeSpendStep => ({ kind: 'changeSpend', n, may: true, ifCommands, text });
+export const drawToSpend = (upTo: number): DrawToSpendStep => ({ kind: 'drawToSpend', upTo });
+export const searchDilemmaPile = (): SearchDilemmaPileStep => ({ kind: 'searchDilemmaPile' });
+/** The k of a `drawToSpend` step (#2152): the player's pick, clamped to `0..upTo` and to the attempt's draw. */
+export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number => Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
 export const discardTopByDownloadedCost = (): DiscardTopStep => ({ kind: 'discardTop', count: { kind: 'downloadedCost' } });
 export const score = (points: number): ScoreStep => ({ kind: 'score', points, may: true });
 /** A score of `points` for each card the step before picked, which runs with that step. */
@@ -548,7 +588,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'shuffle' ||
   step.kind === 'discardTop' ||
   step.kind === 'changeDraw' ||
-  step.kind === 'changeSpend' ||
+  (step.kind === 'changeSpend' && !step.may) ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon'));
 

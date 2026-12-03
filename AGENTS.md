@@ -402,7 +402,7 @@ When verifying changes to the deck builder (`/decks`), always visit `/decks?fixt
 
 The smallest screen the practice table supports is an iPhone SE (2nd generation) in landscape,
 667×375 CSS px (`MIN_SCREEN` in `tableScale.ts`). It was the first-generation iPhone SE, 568×320,
-before. Some comments and older issues still name 568×320. Read those as the old minimum.
+before, and some comments and older issues still name it.
 
 Scale 1 is a 320 px tall table, so at 667×375 the table draws at a scale of about 1.17. A layout
 that must fit the minimum screen must fit it at that scale. `agent-browser` opens an 800×600 page.
@@ -412,8 +412,8 @@ To check that a layout fits the minimum screen, set the size first:
 npx agent-browser set viewport 667 375
 ```
 
-Headless Chromium, a desktop and Android give a safe-area inset of 0 on every side, so a check there
-draws the table as if no inset existed and does not test the inset layout of an iPhone.
+Headless Chromium, a desktop and Android give a safe-area inset of 0, so a check there does not test
+the inset layout of an iPhone.
 
 Read `docs/practice-table.md` before you change the layout or the scale of the practice table, its
 turn controls, the turn and its counters, or a card-text model.
@@ -476,6 +476,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that change a kept roll. Use it for a reroll.
 - `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand. Use it for an ability used while facing a dilemma.
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew. Use it for a prevent.
+- `?fixture=bot-damar`: the bot table with Damar in the crew. Use it for a 2.a offer.
 
 The hand of `?fixture=piles` holds the Tricorder (`card-1`), two events (`card-7`, `card-8`), two
 interrupts (`card-9`, `card-10`) and two ships (`card-39`, `card-40`). The examples below use them.
