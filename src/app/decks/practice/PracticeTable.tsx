@@ -3972,7 +3972,7 @@ function PracticeDrawContent() {
   // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
   // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
   // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core.
-  // `?fixture=bot-responses` (#2093): Relam and Revised Chakotay at the end of the crew too, then Rusot (#2083).
+  // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay and Shran (#2166) at the end of the crew too, then Rusot (#2083).
   // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
   const botCostsFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
@@ -4020,10 +4020,15 @@ function PracticeDrawContent() {
     const next = botRevealFixture?.next
       ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.next!.collectorsInfo))
       : undefined;
+    // The fixture's dilemma on the attempted mission (#2169), when it has one.
+    const placed = botRevealFixture?.placed
+      ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.placed!.collectorsInfo))
+      : undefined;
     const dealt: DeckList = {
       ...botDeck,
       ...(labelled ? { [labelled.collectorsinfo]: { count: 1, row: { ...labelled, count: 1, pile: 'dilemmaPile' } } } : {}),
       ...(next ? { [next.collectorsinfo]: { count: 1, row: { ...next, count: 1, pile: 'dilemmaPile' } } } : {}),
+      ...(placed ? { [placed.collectorsinfo]: { count: 1, row: { ...placed, count: 1, pile: 'dilemmaPile' } } } : {}),
     };
     // The fixture's mission (#1760) takes the place of the attempted slot's, in deck order.
     const mission = botRevealFixture?.mission

@@ -118,6 +118,11 @@ export class PlayState {
   private pastFirst = false;
   /** The title of the dilemma being faced. */
   current = '';
+  /** The personnel the dilemma being faced killed and stopped in its own play (#2087), for the `dilemma.overcome` hooks. */
+  private facedKilled: number[] = [];
+  private facedStopped: number[] = [];
+  /** Set while the `dilemma.overcome` hooks act (#2087): their records come after the faced dilemma's overcome. */
+  private overcoming = false;
   /** The drawn dilemmas the stack does not hold: what the bot could consume (Outmatched). */
   readonly notInStack: number;
   /**
@@ -442,7 +447,7 @@ export class PlayState {
 
   /** Record an effect under the dilemma being faced, when the recorder is on. */
   private record(effect: Untitled<PlayEffect>, why?: string) {
-    this.effects?.({ title: this.current, ...(why ? { why } : {}), ...effect } as PlayEffect);
+    this.effects?.({ title: this.current, ...(why ? { why } : {}), ...(this.overcoming ? { afterOvercome: true as const } : {}), ...effect } as PlayEffect);
   }
 
   private remove(
@@ -470,6 +475,8 @@ export class PlayState {
       this.result[what]++;
       this.dirty = true;
       done.push(k);
+      if (op === 'kill') this.facedKilled.push(k);
+      else if (op === 'stop') this.facedStopped.push(k);
     }
     // A prevented action keeps its record, so the Resolve's list of actions keeps its place (#2076).
     if ((done.length || untouched.length) && this.effects) {
@@ -566,6 +573,8 @@ export class PlayState {
     own.result = { ...this.result, labels: this.result.labels.slice() };
     own.blockedSkills = new Set(this.blockedSkills);
     own.faced = this.faced.slice();
+    own.facedKilled = this.facedKilled.slice();
+    own.facedStopped = this.facedStopped.slice();
     own.onTop = [];
     own.queue = this.queue.slice();
     own.trace = undefined;
@@ -609,6 +618,17 @@ export class PlayState {
   }
 
   /**
+   * `model` is overcome (#2087, Glossary › attempting missions, 4.a, p. 16): the placed dilemmas act, in the order
+   * they were placed, with what it killed and stopped. A dilemma overcome with no face (over the cost, or with no
+   * one left, p. 12) killed and stopped no one.
+   */
+  private overcome(model: DilemmaModel, killed: number[] = [], stopped: number[] = []) {
+    this.overcoming = true;
+    for (const [placed, copies] of this.placed) placed.placed?.['dilemma.overcome']?.(this, { dilemma: model, killed, stopped }, copies);
+    this.overcoming = false;
+  }
+
+  /**
    * Face the rest of the stack, `queue`, one dilemma at a time (#1555): a fork runs it to the end to play a
    * fetch ahead. When every personnel is stopped, or a dilemma ends the stack, the rest is not faced; a
    * dilemma revealed over the cost the bot may spend, and every one after it, is overcome.
@@ -629,6 +649,7 @@ export class PlayState {
         this.trace?.(`${model.title}: overcome, over the cost the bot may spend`);
         if (first) this.effects?.({ title: model.title, op: 'overcome' });
         this.unfaced(model);
+        this.overcome(model);
         continue;
       }
       this.current = model.title;
@@ -643,16 +664,27 @@ export class PlayState {
       if (this.live === 0) {
         this.trace?.(`${model.title}: not faced, every personnel is stopped`);
         this.unfaced(model);
+        this.overcome(model);
         continue;
       }
       this.trace?.(`${model.title}:`);
       // The placed dilemmas act before it is faced (#2102), in the order they were placed.
       for (const [placed, copies] of this.placed) placed.placed?.['dilemma.aboutToFace']?.(this, model, copies);
-      if (this.live === 0) continue;
+      if (this.live === 0) {
+        this.overcome(model);
+        continue;
+      }
       // A dilemma placed on the mission once faced counts there from its own play on.
       if (model.placement === 'placedOn') this.place(model);
       this.settleBeforeDilemma();
+      this.facedKilled = [];
+      this.facedStopped = [];
+      const notUnder = (this.result.notUnder ?? 0) + (this.result.backToPile ?? 0);
       model.play(this);
+      // Beneath the mission once its play is done, unless it went elsewhere or ended the stack (#2087).
+      if (model.goesUnder && !this.stackEnded && (this.result.notUnder ?? 0) + (this.result.backToPile ?? 0) === notUnder) {
+        this.overcome(model, this.facedKilled.slice(), this.facedStopped.slice());
+      }
       // What the first dilemma left lasts for the rest of the attempt (#1597).
       if (first) this.reportModifiers?.(this.modifiersNow());
       // A dilemma placed on top of the stack is faced next (#1518).

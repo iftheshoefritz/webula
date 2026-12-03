@@ -173,6 +173,30 @@ function attemptEvent(table: TableState, mission: string, bot: boolean): GameEve
   };
 }
 
+/**
+ * Step 2.e of an attempt (#2176): "e. "When . . . (choose/chosen) dilemmas" triggers process." after "d. Opponent selects
+ * any number (0 or more) of dilemmas from those drawn, uses them to form the dilemma stack, and places the rest face up
+ * on the bottom of the dilemma pile." (Rulebook v4, Glossary › attempting missions, p. 16). The chosen dilemmas are the
+ * stack. The unchosen ones are the ids the entry recorded, each found where it is now, so a response that moves one
+ * leaves the event as it was; an entry from before #2176 recorded none. It fires with no unchosen dilemma too: the step
+ * still happens.
+ */
+function chosenEvent(table: TableState, mission: string, unchosen: unknown, bot: boolean): GameEvent {
+  const missionIndex = table.attempt ? table.attempt.missionIndex : table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
+  const ids = Array.isArray(unchosen) ? unchosen.filter((id): id is string => typeof id === 'string') : [];
+  const card = (id: string): GameEventCard => {
+    const found = findInstanceAnywhere(table, id);
+    return { id, name: found ? nameOf(found.instance) : '' };
+  };
+  return {
+    kind: 'dilemmasChosen',
+    missionIndex,
+    chosen: table.dilemmaStack.map((c) => ({ id: c.id, name: nameOf(c) })),
+    unchosen: ids.map(card),
+    ...(bot ? { bot: true as const } : {}),
+  };
+}
+
 function completedEvent(table: TableState, mission: string): GameEvent | null {
   const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
   if (missionIndex < 0) return null;
@@ -340,12 +364,30 @@ function resolvedEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dil
       ? [facing]
       : []
     : [{ kind: 'dilemmaResolved', dilemma: { name: String(entry.dilemma ?? '') } }];
+  return [...events, ...partEvents(table, entry)];
+}
+
+/**
+ * The stop, kill and brig events of a `dilemmaContinued` entry (#2166): the parts of a dilemma recorded after another
+ * entry came between them and its `dilemmaResolved` entry. The continuation follows that entry, whose offers stand
+ * through it (`lastActionEntry`), so `pendingTriggersOf` adds these after the entry's own events. Shran In Archer's
+ * Debt's stop by Command Decisions lands there once a Pass came between the choice and the stop.
+ */
+export function continuedEventsOf(table: TableState, entry: LogEntry): GameEvent[] {
+  return entry.kind === 'dilemmaContinued' ? partEvents(table, entry).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] })) : [];
+}
+
+// The stops, kills and brigs of a dilemma's entry or its continuation, and the stops of the prevents nested in it.
+function partEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dilemmaResolved' | 'dilemmaContinued' }>): GameEvent[] {
+  const events: GameEvent[] = [];
+  // The dilemma that did it (#2166), by the instance id the entry records; a save from before #2166 may name none.
+  const dilemma = typeof entry.dilemmaId === 'string' ? { dilemma: { id: entry.dilemmaId, name: String(entry.dilemma ?? '') } } : {};
   for (const op of Array.isArray(entry.ops) ? entry.ops : []) {
     const cards = names(op?.cards);
     if (!cards.length) continue;
-    if (op.op === 'stop') events.push({ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true });
-    if (op.op === 'kill') events.push({ kind: 'killed', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true });
-    if (op.op === 'brig') events.push({ kind: 'brigged', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')), byDilemma: true });
+    if (op.op === 'stop') events.push({ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true, ...dilemma });
+    if (op.op === 'kill') events.push({ kind: 'killed', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true, ...dilemma });
+    if (op.op === 'brig') events.push({ kind: 'brigged', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')), byDilemma: true, ...dilemma });
   }
   // A prevent used between the dilemma's actions nests here, with the stop it did instead (#2083).
   for (const use of Array.isArray(entry.uses) ? entry.uses : []) events.push(...stoppedByPlayer(table, 'prevented' in use ? insteadStopped(use.prevented) : []));
@@ -460,9 +502,20 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
     case 'attemptStarted':
       return [attemptEvent(table, entry.mission, entry.bot === true)];
     case 'botAttempt':
-      return [attemptEvent(table, entry.mission, true), { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true }];
+      return [
+        attemptEvent(table, entry.mission, true),
+        { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true },
+        chosenEvent(table, entry.mission, entry.unchosen, true),
+      ];
     case 'botDrew':
-      return [{ kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true }];
+      return [
+        { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true },
+        chosenEvent(table, entry.mission, entry.unchosen, true),
+      ];
+    case 'attemptPhase':
+      // A solo game's move to facing is 2.d (#2176); a move back to the choice gives nothing, and a bot game's
+      // stack was chosen at its Start.
+      return entry.phase === 'face' && table.attempt?.botSpend === undefined ? [chosenEvent(table, entry.mission, entry.unchosen, false)] : [];
     case 'missionCompleted': {
       const event = entry.completed === true ? completedEvent(table, entry.mission) : null;
       // Ba'ku Planet (#1909): the personnel its completion killed, after the completion.

@@ -37,6 +37,10 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   (`aboutToDrawEventOf`), and a 2.a response's `changeDraw` or `changeSpend` changes the numbers the draw then uses;
  * - `missionCompleted`: the slot, its quadrant, its type and its requirements, and the personnel involved;
  * - `dilemmasDrawn`: dilemmas drawn for an attempt: the bot's draw at Start, or the player's draw in the choice;
+ * - `dilemmasChosen`: step 2.e of an attempt (#2176), "When . . . (choose/chosen) dilemmas", once 2.d formed the stack
+ *   and "places the rest face up on the bottom of the dilemma pile" (Rulebook v4, Glossary › attempting missions,
+ *   p. 16): the slot, the chosen dilemmas (the stack) and the unchosen ones, found by the instance ids the entry
+ *   recorded wherever they are now, and `bot` in a bot game. A solo game's move to facing gives it, and a bot's Start;
  * - `dilemmaRevealed`: the top card of the facing stack turned face up, its type, the kept picks, its card title
  *   (`rowCardTitleOf`, lowercased) and the attempted mission's slot; in a bot attempt, `revealed`, the dilemmas the
  *   attempt revealed so far, in order, this one last (#2140), and `facing`, the personnel unstopped in its reveal
@@ -58,7 +62,8 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   `how` (`OvercomeHow`), `prevented`, the card that prevented it, and, for a bot's Resolve, the personnel its ops
  *   killed and stopped, by name. A dilemma placed anywhere else gives none;
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
- *   kill: a drag to the discard pile is not;
+ *   kill: a drag to the discard pile is not. One of a bot's Resolve names the dilemma (#2166), by the instance id its
+ *   entry records; an entry of a save from before #2166 records none for a dilemma resolved at one press;
  * - `shipMoved`: a ship of the player's moved by the Move a Ship order (#2153), after it is at its destination: the
  *   ship, and the mission it left and the one it reached, each with its quadrant and whether it is a headquarters.
  *   A ship moved as a fix of the table gives none (`shipMovedEvents` in `gameEvents.ts`);
@@ -78,6 +83,7 @@ type GameEventBody =
   | { kind: 'aboutToDrawDilemmas'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; draw: number; spend: number; bot?: true }
   | { kind: 'missionCompleted'; missionIndex: number; quadrant: string; type: string; requirements: string; involved: string[] }
   | { kind: 'dilemmasDrawn'; count: number; bot?: true }
+  | { kind: 'dilemmasChosen'; missionIndex: number; chosen: GameEventCard[]; unchosen: GameEventCard[]; bot?: true }
   | {
       kind: 'dilemmaRevealed';
       dilemma: GameEventCard;
@@ -99,12 +105,17 @@ type GameEventBody =
       killed?: string[];
       stopped?: string[];
     }
-  | { kind: 'stopped' | 'killed' | 'brigged'; cards: GameEventCard[]; byDilemma: boolean }
+  | PersonnelRemovedEvent<'stopped'>
+  | PersonnelRemovedEvent<'killed'>
+  | PersonnelRemovedEvent<'brigged'>
   | { kind: 'aboutTo'; op: AboutToOp; cards: GameEventCard[]; byDilemma: boolean; dilemma: GameEventCard; missionIndex: number; action: number }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
+
+// One member for each kind, so `GameEventOf<'stopped'>` finds it (#2166).
+type PersonnelRemovedEvent<K extends 'stopped' | 'killed' | 'brigged'> = { kind: K; cards: GameEventCard[]; byDilemma: boolean; dilemma?: GameEventCard };
 
 export type GameEventKind = GameEvent['kind'];
 
@@ -141,7 +152,7 @@ export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 're
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
- * missions (pp. 15–16): 1.b, 2.a, 2.c, 3.d, 3.i, 4.a and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
+ * missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.d, 3.i, 4.a and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
  * Discard Excess Cards, p. 13); a ship's move (2. Execute Orders › Order – Move a Ship, p. 10).
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
@@ -150,6 +161,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   attemptStarted: 'attempt.begins',
   aboutToDrawDilemmas: 'attempt.aboutToDrawDilemmas',
   dilemmasDrawn: 'attempt.drawnDilemmas',
+  dilemmasChosen: 'attempt.chosenDilemmas',
   dilemmaRevealed: 'dilemma.revealed',
   dilemmaResolved: 'dilemma.resolved',
   facingDilemma: 'dilemma.action',
@@ -207,6 +219,7 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
   return event.kind === 'missionCompleted' ||
     event.kind === 'attemptStarted' ||
     event.kind === 'aboutToDrawDilemmas' ||
+    event.kind === 'dilemmasChosen' ||
     event.kind === 'played' ||
     event.kind === 'facingDilemma' ||
     event.kind === 'aboutTo' ||
