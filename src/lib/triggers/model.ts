@@ -290,7 +290,10 @@ export type TriggerUseCost =
   // (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload discard the same card.
   | { kind: 'discardRandomFromHand' }
   // The top `count` cards of the draw deck to the discard pile, paid in full or not at all (#2083, The Central Command).
-  | { kind: 'discardTop'; count: number };
+  | { kind: 'discardTop'; count: number }
+  // The source shown from the hand, where it stays (#2175, U.S.S. Oberth's "reveal this card from hand"); the
+  // `triggerUsed` entry records the reveal.
+  | { kind: 'revealSelf' };
 
 /**
  * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face

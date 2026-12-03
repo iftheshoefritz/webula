@@ -1,4 +1,4 @@
-// `?fixture=turnstart` (#2162): a plain new game in deck order, with Forge Settlement, Boreth and Qo'noS among its
+// `?fixture=turnstart` (#2162): a plain new game in deck order, with Forge Settlement, Boreth, Qo'noS and Kreetassa among its
 // missions, for the start-of-turn chips. The test checks the deal the comments beside the fixture describe.
 let mockSearchParamsValue = new URLSearchParams();
 jest.mock('next/navigation', () => ({
@@ -82,7 +82,7 @@ describe('?fixture=turnstart (#2162)', () => {
       'Boreth Place of Questions',
       "Qo'noS Heart of the Empire",
       'Ferenginar Financial Hub',
-      'Curnab Sector Prevent Historical Disruption (MAH)',
+      'Kreetassa Perform Intricate Ritual',
     ]);
     expect(table.hand).toEqual([]);
     expect(table.drawDeck.slice(0, 7).map(nameOf)).toEqual([
@@ -94,7 +94,13 @@ describe('?fixture=turnstart (#2162)', () => {
       'Energize *VP',
       'Energize *VP',
     ]);
-    expect(table.drawDeck.slice(-3).map(nameOf)).toEqual(['Felicium', 'To Rule in Hell', 'Kahless The Greatest Warrior of Them All']);
+    expect(table.drawDeck.slice(-5).map(nameOf)).toEqual([
+      'Alvera Tree Ritual',
+      'Klingon Tea Ceremony',
+      'Felicium',
+      'To Rule in Hell',
+      'Kahless The Greatest Warrior of Them All',
+    ]);
   });
 
   it('deals the same draw deck and dilemma pile on every reset', async () => {
@@ -107,15 +113,16 @@ describe('?fixture=turnstart (#2162)', () => {
     expect(order(saved())).toEqual(before);
   });
 
-  it('offers Forge Settlement, Boreth and Levin at Draw 7, and only Forge Settlement at the next turn', async () => {
+  it('offers Forge Settlement, Boreth, Kreetassa and Levin at Draw 7, and only Forge Settlement at the next turn', async () => {
     await deal();
     fireEvent.click(screen.getByTestId('draw-opening-hand'));
-    expect(chipNames()).toEqual(expect.arrayContaining(['Ceti Alpha V Forge Settlement', 'Boreth Place of Questions', 'Levin']));
+    expect(chipNames()).toEqual(expect.arrayContaining(['Ceti Alpha V Forge Settlement', 'Boreth Place of Questions', 'Kreetassa Perform Intricate Ritual', 'Levin']));
     while (screen.queryAllByTestId('trigger-offer-skip').length) fireEvent.click(screen.getAllByTestId('trigger-offer-skip')[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Go to orders' }));
     fireEvent.click(screen.getByRole('button', { name: 'Next turn' }));
     expect(chipNames()).toContain('Ceti Alpha V Forge Settlement');
     expect(chipNames()).not.toContain('Boreth Place of Questions');
+    expect(chipNames()).not.toContain('Kreetassa Perform Intricate Ritual');
     expect(chipNames()).not.toContain('Levin');
   });
 });
