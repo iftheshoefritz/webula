@@ -20,7 +20,18 @@ import {
 } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import type { TriggerUseCost } from '../../../lib/triggers/model';
-import { aboutToDrawEventOf, aboutToEventOf, aboutToFailEventOf, aboutToOvercomeEventOf, continuedEventsOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
+import {
+  aboutToDrawEventOf,
+  aboutToEventOf,
+  aboutToFailEventOf,
+  aboutToFaceEventOf,
+  aboutToOvercomeEventOf,
+  continuedEventsOf,
+  dilemmaRevealedEventOf,
+  facingDilemmaEventOf,
+  gameEventsOf,
+} from './gameEvents';
+import { botResolveOf } from './attempt';
 import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, gameReducer, type GameState, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
@@ -176,22 +187,20 @@ function delayedOffered(log: LogEntry[], index: number, id: string, ability: num
 
 // The rows that `event` opens, by its step (#2005): a `turnStarted` also offers the delayed rows of an old save's turn
 // (#1946), which wait for the end of the turn. A moment of a faced dilemma (#2075) opens the "When … facing a dilemma"
-// rows of both steps a clause may read: 3.g, "about to face", and 3.i, an action of the dilemma. A pending action of a
-// dilemma (#2076) opens the "about to" rows of 3.i.
+// rows of 3.i, an action of the dilemma; the 3.g rows, "about to face", wait for their own event since #2185
+// (`aboutToFaceEventOf`). A pending action of a dilemma (#2076) opens the "about to" rows of 3.i.
 const rowsAt = (event: GameEvent): readonly TriggerRow[] =>
   event.kind === 'turnStarted'
     ? [...triggerRowsAt(event), ...triggerRowsAtStep('turn.end', 'turnEnding').filter((r) => r.afterAbility !== undefined)]
-    : event.kind === 'facingDilemma'
-      ? [...new Set([...triggerRowsAtStep('dilemma.action', 'facingDilemma'), ...triggerRowsAtStep('dilemma.aboutToFace', 'facingDilemma')])]
-      : event.kind === 'aboutTo'
-        ? triggerRowsAtStep('dilemma.action', 'aboutTo')
-        : triggerRowsAt(event);
+    : event.kind === 'facingDilemma' || event.kind === 'aboutTo'
+      ? triggerRowsAtStep('dilemma.action', event.kind)
+      : triggerRowsAt(event);
 
 // The offers of the event `event`, the `k`th of the entry `at`, less those `records` took or skipped: each row it opens
 // whose source card stands in its place, whose limit allows another use, and whose filter and condition hold. A
-// "When … facing a dilemma" row (#2075) is also limited to one use on the faced dilemma, by the rule and not by its
-// text: "Response actions triggered "when" personnel are "facing a dilemma" can only be used once per dilemma"
-// (Rulebook v4, Glossary › actions › Response actions, p. 15).
+// "When … facing a dilemma" row (#2075), and a "When … about to face" row of 3.g (#2185), is also limited to one use on
+// the faced dilemma, by the rule and not by its text: "Response actions triggered "when" personnel are "facing a
+// dilemma" can only be used once per dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15).
 function eventOffers(
   table: TableState,
   log: LogEntry[],
@@ -203,7 +212,7 @@ function eventOffers(
   action?: number,
 ): TriggerOffer[] {
   const offers: TriggerOffer[] = [];
-  const faced = event.kind === 'facingDilemma' ? event.dilemma.id : undefined;
+  const faced = event.kind === 'facingDilemma' || event.kind === 'aboutToFaceDilemma' ? event.dilemma.id : undefined;
   for (const row of rowsAt(event)) {
     // Select again and Dessert Disaster (#1905) are taken on the revealed dilemma's own buttons, never as chips.
     if (onRevealedCard(row)) continue;
@@ -241,6 +250,13 @@ function eventOffers(
     }
   }
   return offers;
+}
+
+/** The personnel a random kill at 3.g (#2185, `killRandom`) may roll: the unstopped attempting personnel, by id. */
+export function faceKillCandidatesOf(table: TableState): string[] {
+  const { attempt } = table;
+  if (!attempt) return [];
+  return (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).flatMap((c) => (c.card?.type === 'personnel' && !c.stopped ? [c.id] : []));
 }
 
 /** The cards of the hand a random discard (#2083) may roll: every card but the interrupt `sourceId` itself. */
@@ -380,10 +396,44 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
   // "1.b … triggers process" before 2.a: the 2.a offers stand once no 1.b offer of the attempt's start is left (#2151).
   const aboutToDraw = aboutToDrawTriggersOf(state);
   if (aboutToDraw.length && !offers.some((o) => o.event.kind === 'attemptStarted' && o.target.entry === aboutToDraw[0].target.entry)) offers.push(...aboutToDraw);
+  // "d. "When . . . reveal" triggers process" before 3.g (#2185): the 3.g offers stand once no other offer of the flip
+  // is left, and the "about to" offers of the dilemma's first action (3.i) and its overcome once no 3.g offer is.
+  const aboutToFace = aboutToFaceTriggersOf(state);
+  if (aboutToFace.length) {
+    if (!offers.some((o) => o.target.entry === aboutToFace[0].target.entry)) offers.push(...aboutToFace);
+    return offers;
+  }
   offers.push(...aboutToTriggersOf(state));
   offers.push(...aboutToOvercomeTriggersOf(state));
   offers.push(...aboutToFailTriggersOf(state));
   return offers;
+}
+
+/**
+ * The "When … about to face … dilemma" offers of step 3.g (#2185), `aboutToFaceEventOf`, whatever 3.d offers stand:
+ * `pendingTriggersOf` lists them once those are gone. The step has no log entry of its own, so its offers stand at the
+ * flip that revealed the dilemma, as the event after that entry's own events, and the uses, skips and effect steps
+ * follow that entry. The first action of the dilemma's Resolve ends them, and the page holds the Resolve while one
+ * stands. None for a dilemma that is never faced: prevented whole at 3.d (`revealedPreventionOf`), returned to the
+ * dilemma pile (`revealedDilemmaReturnOf`), or overcome by the cost check of 3.f. Empty with no 3.g row, which reads
+ * nothing.
+ */
+export function aboutToFaceTriggersOf(state: { table: TableState; log: LogEntry[] }): TriggerOffer[] {
+  if (!triggerRowsAtStep('dilemma.aboutToFace', 'aboutToFaceDilemma').length) return [];
+  const { table } = state;
+  const log = effectiveLog(state.log);
+  const event = aboutToFaceEventOf(table, log);
+  if (!event) return [];
+  // A fixture's reveal (`?fixture=bot-about-to-face`), which no flip entry logged, stands at the end of the log, as a
+  // moment of `facingDilemmaTriggersOf` does; the once-per-dilemma limit then ends its offers.
+  const flip = log.findLastIndex((e) => e.kind === 'flip');
+  const at = flip >= 0 ? flip : log.length;
+  const k = flip >= 0 ? gameEventsOf(log[flip], table, log[flip - 1]).length : 0;
+  let view: TableView | null = null;
+  const offers = eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
+  if (!offers.length || revealedPreventionOf(state) || revealedDilemmaReturnOf(table)) return [];
+  const resolve = botResolveOf(table);
+  return resolve.resolvable && resolve.overcome ? [] : offers;
 }
 
 /**

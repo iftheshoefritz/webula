@@ -478,6 +478,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew. Use it for a prevent.
 - `?fixture=bot-damar`: the bot table with Damar in the crew. Use it for a 2.a offer.
 - `?fixture=bot-tragic-turn`: a bot attempt with Tragic Turn on the mission. Use it for an overcome hook.
+- `?fixture=bot-about-to-face`: a bot attempt at Empok Nor Deadly Salvage. Use it for step 3.g, "about to face".
 
 The hand of `?fixture=piles` holds the Tricorder (`card-1`), two events (`card-7`, `card-8`), two
 interrupts (`card-9`, `card-10`) and two ships (`card-39`, `card-40`). The examples below use them.
@@ -663,9 +664,6 @@ bash scripts/watch_landed.sh install            # again after every open or relo
 bash scripts/practice_drag.sh card-8 core
 bash scripts/watch_landed.sh print              # prints the record, then clears it
 ```
-
-Under `agent-browser set media … reduced-motion` the record lists `landed-ring` and no
-`animate-landed-bump`.
 
 ### The clips of the Controls panel
 
