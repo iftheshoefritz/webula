@@ -3,7 +3,7 @@ import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGam
 import { drawFromDilemmaPile, initialTableState, MISSION_SLOTS, type CardInstance, type TableAction, type TableState } from '../../../app/decks/practice/tableReducer';
 import { timingOf } from '../../../app/decks/practice/timing';
 import { aboutToDrawTriggersOf, botDrawWaiting, botStartSplits, pendingTriggersOf, triggerWindowOf } from '../../../app/decks/practice/triggers';
-import type { DeckList } from '../../../lib/types';
+import type { DeckList } from '../../../types';
 
 // Issue #2151 (part A of #2086): step 2.a of a mission attempt, "about to draw dilemmas", and the bot's Start split.
 // "2. Draw Dilemmas a. "When . . . about to draw dilemmas" triggers process. b. Opponent draws dilemmas from his or
