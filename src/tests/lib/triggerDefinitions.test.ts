@@ -361,8 +361,10 @@ const ABOUT_TO_DRAW_SINCE = ['Damar Useful Adjutant', "I Don't Like to Lose", 'N
 const OVERCOME_SINCE = ["Shran In Archer's Debt", 'The Trial Never Ended'];
 // The rows of step 2.e, "when … chosen dilemmas" (#2177).
 const CHOSEN_SINCE = ['Storage Compartment', 'Heightened Perception', 'Cold Calculations'];
-// The rows of step 5.c, "when … fail a mission attempt" (#2195).
-const FAILED_SINCE = ['Raakin Dominant Augment'];
+// The rows of step 3.g, "about to face … dilemma" (#2185).
+const ABOUT_TO_FACE_SINCE = ["T'Pol Damaged Science Officer", 'Empok Nor Deadly Salvage'];
+// The rows of step 5.c, "when … fail a mission attempt" (#2195), and "about to fail" (#2196).
+const FAILED_SINCE = ['Raakin Dominant Augment', 'Five of Twelve Secondary Adjunct of Trimatrix 942', 'Archer IV Survey New World'];
 // The rows of the end of the turn (#2188).
 // The mandatory clauses and the flips of the end of the turn (#2189).
 const TURN_END_FLIP_SINCE = ['Meridian Explore Extradimensional World', 'Neutral Sector Support Gorkon Initiative', 'Tosk Noble Prey'];
@@ -370,7 +372,7 @@ const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station', ...TURN
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...MOVED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE, ...ABOUT_TO_DRAW_SINCE, ...OVERCOME_SINCE, ...CHOSEN_SINCE, ...FAILED_SINCE, ...TURN_END_SINCE].includes(r.title)), {
+    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...MOVED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE, ...ABOUT_TO_DRAW_SINCE, ...OVERCOME_SINCE, ...CHOSEN_SINCE, ...ABOUT_TO_FACE_SINCE, ...FAILED_SINCE, ...TURN_END_SINCE].includes(r.title)), {
       args: ARGS,
       orderFree:
         'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',
@@ -444,6 +446,7 @@ describe('the order of the trigger chips (#1999)', () => {
       'Damage',
     ]],
     ['aboutTo', ADDED_SINCE],
+    ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     // In definition order: En, RTS, Sym.
     ['shipMoved', MOVED_SINCE],
   ])('%s', (kind, titles) => {

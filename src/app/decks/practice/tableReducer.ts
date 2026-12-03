@@ -301,6 +301,11 @@ export interface Attempt {
   // attempt, or, keyed to a dilemma, when that dilemma is no longer faced (#1956, `pruneDilemmaTimed`). Absent:
   // none, as in a save from before #1835.
   timed?: TimedChange[];
+  // The attempt is about to fail (#2196): Attempt done on a mission that is not completed, while a "When … about to fail
+  // a mission attempt" response answers the fail (`failAttempt`). The pending stop of 5.c is derived from it
+  // (`aboutToFailEventOf`), and the next Attempt done applies the fail (`endAttempt`). `notStopped` holds the personnel a
+  // prevent of the stop took out: "he is not stopped". Absent: not failing, as in a save from before #2196.
+  failing?: { notStopped?: string[] };
 }
 
 // What a start of an attempt carries besides the attempt's fields (#1759).
@@ -350,6 +355,16 @@ export interface RevealSnapshot {
   // then plays with it in place of the selection, so the pending action and its offers stand on the table. Absent:
   // the selection of the attempting row is the choice, as before.
   chosen?: string[];
+  // The stops of the placed dilemmas' `dilemma.aboutToFace` hooks (#2185), step 3.g, which the `flip` applied before it
+  // took the snapshot, so its personnel are stopped here: the label and the Resolve play the dilemma with `hooksDone`.
+  // Absent: none, and a save from before #2185 plays the hooks as before.
+  hooks?: FaceHookStop[];
+}
+
+// A stop of a placed dilemma's 3.g hook (#2185): the placed dilemma, as the bot's pile names it, and the card ids.
+export interface FaceHookStop {
+  by: string;
+  ids: string[];
 }
 
 // The effects of a dilemma on the attempting cards (#1587), each one or two table actions:
@@ -417,7 +432,10 @@ export type TableAction =
     }
   // `picks` is the roll the page made for the reveal snapshot this flip takes (#1594,
   // `withShuffleOrders` in `gameLog.ts`), which the snapshot keeps, so the reducer stays pure.
-  | { type: 'flip'; id: string; picks?: string[][] }
+  // `hooks` (#2185): the stops the placed dilemmas' `dilemma.aboutToFace` hooks make before the revealed dilemma is
+  // faced (`faceHooksOf`), rolled by the page too. The reducer stops them before it takes the snapshot, and the
+  // snapshot keeps them.
+  | { type: 'flip'; id: string; picks?: string[][]; hooks?: FaceHookStop[] }
   // Let's Try That Again, Shall We? (#1847, `selectAgainEventOf`): the event `eventId` of the core goes
   // to the discard pile and the reveal snapshot's roll is `picks`, a fresh roll the page made
   // (`withShuffleOrders`), so the reducer stays pure.
@@ -523,6 +541,8 @@ export type TableAction =
   // Ends the attempt in progress, and moves every dilemma still in the dilemma stack under the
   // attempted mission, face up, in stack order (#1170). Does nothing when no attempt is in progress.
   | { type: 'endAttempt' }
+  // The attempt is about to fail (#2196): `Attempt.failing`, on a mission that is not completed.
+  | { type: 'failAttempt' }
   // Applies the effects of the revealed top card of a bot game's stack (#1587), in order, to the
   // cards still in the attempting row, and marks the reveal snapshot resolved. It never unstops a
   // card and never moves one back. It does nothing unless the snapshot names `dilemmaId`, the face-up
@@ -1387,10 +1407,21 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         found.instance.face === 'down' &&
         !attempt.botRevealed?.includes(action.id)
       ) {
-        flipped.attempt = {
-          ...attempt,
-          botRevealed: [...(attempt.botRevealed ?? []), action.id],
-          revealSnapshot: { ...revealSnapshotOf(state, action.id), ...(action.picks ? { picks: action.picks } : {}) },
+        // The 3.g hooks' stops (#2185) land before the snapshot, so it holds those personnel stopped.
+        const hooks = Array.isArray(action.hooks) ? action.hooks.filter((h) => typeof h?.by === 'string' && Array.isArray(h.ids) && h.ids.length) : [];
+        const ids = hooks.flatMap((h) => h.ids);
+        const hooked = ids.length ? tableReducer(flipped, { type: 'setStopped', ids, stopped: true }) : flipped;
+        return {
+          ...hooked,
+          attempt: {
+            ...attempt,
+            botRevealed: [...(attempt.botRevealed ?? []), action.id],
+            revealSnapshot: {
+              ...revealSnapshotOf(ids.length ? hooked : state, action.id),
+              ...(action.picks ? { picks: action.picks } : {}),
+              ...(hooks.length ? { hooks: hooks.map((h) => ({ by: h.by, ids: [...h.ids] })) } : {}),
+            },
+          },
         };
       }
       return flipped;
@@ -1682,7 +1713,17 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // personnel" rows find them. The log names the fail (`attemptEnded` with `failed`), and its events give
       // `attemptFailed`, then the stop.
       if (state.missions[missionIndex]?.completed) return ended;
-      return involved.length ? tableReducer(ended, { type: 'setStopped', ids: involved, stopped: true }) : ended;
+      // A prevent of the pending stop (#2196) took its personnel out of it: "he is not stopped".
+      const notStopped = new Set(state.attempt.failing?.notStopped ?? []);
+      const stopped = involved.filter((id) => !notStopped.has(id));
+      return stopped.length ? tableReducer(ended, { type: 'setStopped', ids: stopped, stopped: true }) : ended;
+    }
+
+    case 'failAttempt': {
+      // "When you are about to fail a mission attempt …" (#2196): the fail is pending, its responses before the stop.
+      const attempt = state.attempt;
+      if (!attempt || attempt.failing || state.missions[attempt.missionIndex]?.completed) return state;
+      return { ...state, attempt: { ...attempt, failing: {} } };
     }
 
     case 'reset': {

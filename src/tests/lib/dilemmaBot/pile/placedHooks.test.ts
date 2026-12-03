@@ -90,7 +90,7 @@ describe('a placed dilemma\'s "about to face" hook (#2102)', () => {
   it('records its stop under the faced dilemma, with its title as the why', () => {
     const effects: unknown[] = [];
     playPileStack(attemptOf(['Invented Snare']), [QUIET], seededRandom(1), undefined, 0, { effects: (e) => effects.push(e) });
-    expect(effects).toEqual([{ title: 'Invented Quiet', why: 'Invented Snare', op: 'stop', ks: [0] }]);
+    expect(effects).toEqual([{ title: 'Invented Quiet', why: 'Invented Snare', op: 'stop', ks: [0], hook: true }]);
   });
 });
 

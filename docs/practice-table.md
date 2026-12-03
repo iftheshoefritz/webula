@@ -387,8 +387,16 @@ personnel are stopped." while the fail would stop someone (`attemptDoneFailsWith
 all that `endAttempt` does, takes `involved` before the stop, and stops those personnel, in one
 `attemptEnded` entry with `failed`. An attempt with no one left fails too and stops no one. Its events
 are `attemptFailed` (`attempt.failed`, the slot and the involved personnel, the subjects of a `self`
-row), then a `stopped` not by a dilemma. A completed mission gives no `attemptFailed`. The pending
-"about to fail" stop is #2196.
+row), then a `stopped` not by a dilemma. A completed mission gives no `attemptFailed`.
+
+The fail and its stop are pending first when a "When … about to fail" row answers them (#2196). Attempt
+done then only marks the attempt failing (`Attempt.failing`, an `attemptFailing` entry), and the
+`aboutToFail` event (`attempt.aboutToFail`, derived by `aboutToFailEventOf`) offers its rows at that
+entry, prevents first. Attempt done does nothing while one stands, and applies the fail once none
+does. With no row to answer, the fail applies at the first press. A prevent of the stop puts its
+personnel on `failing.notStopped`: the fail still involves them and does not stop them. Five of Twelve
+is such a prevent. Archer IV's row places one random involved personnel on the bottom of the draw deck,
+by the use `randomInvolvedToDeckBottom`, whose roll the action keeps.
 
 The attempt layout replaces the mission row: the attempted mission drawn whole, the ships and the
 attempting personnel, then the dilemma stack. The mission grows only while the personnel area keeps
@@ -433,7 +441,7 @@ later parts amend, so its undo takes back only those parts. An entry in progress
 
 A "When … facing a dilemma" response is offered at the moments too (#2075). An entry in progress
 gives a `facingDilemma` event first, at step `'dilemma.action'`, while the table still faces its
-dilemma. That event opens the trigger rows of `'dilemma.action'` and `'dilemma.aboutToFace'`, and
+dilemma. That event opens the trigger rows of `'dilemma.action'`, and
 the offers go through the response window, at one address for the whole dilemma. A press also stops
 at a moment where such an offer would stand (`facingDilemmaTriggersOf`). The rule limits each of
 these rows to one use per dilemma, whatever its text says: "Response actions triggered "when"
@@ -442,6 +450,26 @@ trigger layer adds `UseLimit { per: 'dilemma' }` to each row, and a `triggerUsed
 faced dilemma's `dilemmaId`, which the limit counts by. The next dilemma starts again at 0. A "While"
 action keeps only its own text's limit. With no such row on the table, a press and its log are as
 before.
+
+Step 3.g, "When . . . about to face . . . dilemma", is its own moment of a bot attempt (#2185): "f.
+Check dilemma for duplication, type, and cost. If it fails any of these, it is overcome. Otherwise,
+the dilemma's cost is deducted from the total allowed. g. "When . . . about to face . . . dilemma"
+triggers process." (Glossary › attempting missions, p. 16). The `aboutToFaceDilemma` event
+(`aboutToFaceEventOf`) is derived, never stored: it holds while the face-up top card has its reveal
+snapshot and no action of its Resolve has applied, and the cost check did not overcome it. It carries
+the unstopped attempting personnel and `faced`, the dilemma's place among those the attempt faced (a
+dilemma prevented, returned or overcome at its reveal does not count). Its offers
+(`aboutToFaceTriggersOf`) stand at the flip that revealed the dilemma, after that flip's 3.d offers,
+once per dilemma, and the page holds the Resolve while one stands. A 3.g use that stops or kills
+personnel takes the snapshot's group again, and the page rolls the kept roll again over the group
+left (`withFaceRolls`), so the label, the row marks and the Resolve read the table after 3.g.
+
+The `dilemma.aboutToFace` hooks of the bot's placed dilemmas (Chula: The Game) act at the same
+moment. The page rolls their stops before the flip (`faceHooksOf`), the reducer applies them before it
+takes the snapshot, the flip's log entry names them ("Turned Chula: Echoes face up; Chula: The Game
+stopped Data"), and the label and the Resolve play with `hooksDone`, so the hooks do not act twice.
+The bot's search still plays the hooks in `playPileStack`, but it does not foresee the player's 3.g
+rows. The cost check runs on the table only for the bot, so a game by hand has no 3.g.
 
 The pending action of a dilemma is the next action of its list after the progress (#2076,
 `pendingDilemmaActionOf`), derived and never stored. It gives an `aboutTo` event at step

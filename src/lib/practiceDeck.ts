@@ -521,6 +521,20 @@ export const PRACTICE_TRIGGERS_HAND = ['Elim Garak Cold-Blooded Mastermind'];
 // dilemma moves; its use exchanges the dilemma with the top card of the dilemma pile, which goes beneath Bilana System.
 export const PRACTICE_ATTEMPT_TRIAL_TSV = `1\tThe Trial Never Ended`;
 export const PRACTICE_ATTEMPT_TRIAL_CORE = ['The Trial Never Ended'];
+// The deck of `?fixture=about-to-fail` (#2196): the piles table with Archer IV Survey New World, a planet mission, in
+// place of Moab IV in slot 0, and Five of Twelve Secondary Adjunct of Trimatrix 942, dealt at the end of the crew and
+// moved to the end of the away team there. That away team of 21 is in an attempt at Archer IV, in facing, with the
+// stack of `?fixture=attempt`. Attempt done on it is about to fail (5.c): Five of Twelve's prevent keeps him unstopped,
+// and Archer IV's row places a random involved personnel on the bottom of the draw deck; both are mandatory, so Done
+// fails the attempt once both are settled. The table does not check that Archer IV bars [Bor] personnel, so one
+// attempt shows both cards.
+export const PRACTICE_ABOUT_TO_FAIL_MISSION = 'Archer IV Survey New World';
+export const PRACTICE_ABOUT_TO_FAIL_TSV = `1\tFive of Twelve Secondary Adjunct of Trimatrix 942`;
+export const PRACTICE_ABOUT_TO_FAIL_CREW = ['Five of Twelve Secondary Adjunct of Trimatrix 942'];
+export const PRACTICE_ABOUT_TO_FAIL_DECK_TSV = PRACTICE_DECK_TSV.replace(
+  '1\tMoab IV Avert Danger',
+  `1\t${PRACTICE_ABOUT_TO_FAIL_MISSION}`
+);
 export const PRACTICE_TRIGGERS_SHIP = 'U.S.S. Enterprise-E Federation Envoy';
 export const PRACTICE_TRIGGERS_SHIP_SLOT = 0;
 export const PRACTICE_DISSIDENT_CORE = 'The New Resistance';
