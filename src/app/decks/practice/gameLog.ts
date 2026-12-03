@@ -55,6 +55,7 @@ import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, order
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
 import { affiliationLabel, inPlayRowOf } from './keptAffiliation';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, removeDamageShipsOf, shipAboardOf, unstopCandidates } from './orders';
+import { applyPlacedTurnEnd, placedTurnEndPicksOf, type PlacedTurnEndRecord } from './placedTurnEnd';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -527,6 +528,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // and `exchangeOvercomeDilemma` exchanges (#2170).
   // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
   // `unchosenOnThis` and `examineUnchosen` read. Ids, not names, as the `botAttempt` entry records them.
+  // `placedDilemma` (#2191): what the end-of-turn clause of a bot dilemma placed on the table did, by name.
   | {
       kind: 'triggerUsed';
       target: TriggerTarget;
@@ -537,6 +539,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' };
       eventDilemma?: string;
       eventUnchosen?: string[];
+      placedDilemma?: PlacedTurnEndRecord;
     }
   // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
   // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
@@ -1651,6 +1654,11 @@ export function withShuffleOrders(
           ? randomInvolvedOf(table, offer.event)
           : [];
     const rolled = candidates.length ? { ...action, ids: [candidates[Math.floor(Math.random() * candidates.length)]] } : action;
+    // A bot dilemma's end-of-turn clause (#2191) carries the roll of its random selections, as Nanite Attack's kill.
+    if (offer?.row.source === 'placedBotDilemma' && offer.source && !action.picks) {
+      const picks = placedTurnEndPicksOf(table, offer.source.id, Math.random);
+      return picks?.length ? { ...action, picks } : action;
+    }
     // A prevent that sends a dilemma to its "if you cannot" branch (#2077) carries the roll of the random select the
     // branch reaches, which the reveal never rolled.
     if (rolled.picks) return rolled;
@@ -5091,6 +5099,14 @@ function triggerUseState(
     if (offer.row.removeFromGame) table = tableReducer(table, { type: 'setRemovedFromGame', ids: [interrupt.id], removedFromGame: true });
     cost = { ...cost, played: offer.row.removeFromGame ? 'removed' : 'discarded' };
   }
+  // A bot dilemma's end-of-turn clause (#2191) runs its pile model's hook with the roll the page made.
+  let placedDilemma: PlacedTurnEndRecord | undefined;
+  if (offer.row.source === 'placedBotDilemma') {
+    const applied = offer.source && applyPlacedTurnEnd(table, offer.source.id, Array.isArray(action.picks) && action.picks.every(isNames) ? action.picks : []);
+    if (!applied) return state;
+    table = applied.table;
+    placedDilemma = applied.record;
+  }
   const faced = facedDilemmaOf(start);
   // A prevent of a dilemma's pending action (#2076) records the action on the Resolve's progress, so the re-play skips
   // it and the rest of the dilemma goes on. "In the case of dilemmas, "prevent" response actions can be taken before or
@@ -5153,6 +5169,7 @@ function triggerUseState(
     ...(prevented ? { prevented } : {}),
     ...(eventDilemma ? { eventDilemma } : {}),
     ...(eventUnchosen ? { eventUnchosen } : {}),
+    ...(placedDilemma ? { placedDilemma } : {}),
     turn: table.turn,
     segment: table.segment,
   };
@@ -5540,8 +5557,16 @@ function triggerUsedText(entry: TriggerUse): string {
     entry.prevented && isNames(entry.prevented.cards) && Object.hasOwn(RESOLVE_OP_TEXT, entry.prevented.op)
       ? `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}${entry.prevented.instead === 'stop' ? ', stopped instead' : ''}`
       : '';
+  // A bot dilemma's end-of-turn clause (#2191): "Nanite Attack: killed Data", "Instigate Dissension: revealed …, then
+  // removed it from the game".
+  const placed = entry.placedDilemma ?? {};
+  const placedParts = [
+    ...(isNames(placed.killed) && placed.killed.length ? [`killed ${cardsText(placed.killed)}`] : []),
+    ...(isNames(placed.revealed) && placed.revealed.length ? [`revealed ${cardsText(placed.revealed)} from the hand`] : []),
+    ...(placed.removed === true ? ['removed it from the game'] : []),
+  ];
   // An interrupt played by its use (#2083): "then discarded Escape", "then removed The Central Command from the game".
   const played = cost.played === 'removed' ? `removed ${card} from the game` : cost.played === 'discarded' ? `discarded ${card}` : '';
-  const parts = [...costParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : []), ...(played ? [played] : [])];
+  const parts = [...costParts, ...placedParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : []), ...(played ? [played] : [])];
   return `${card}: ${parts.length ? parts.join(', then ') : 'used'}`;
 }

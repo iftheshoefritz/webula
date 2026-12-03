@@ -3,6 +3,7 @@
 // entry records that title as its card, so `triggerRowsOf` finds the row again. The offer's address marks it `rule`
 // (`TriggerTarget.rule`), so it is never taken for a row of its source card.
 
+import { REGISTRY } from '../dilemmaBot/pile/registry';
 import { removeDamage } from '../effectSteps';
 import type { TriggerRow } from './model';
 
@@ -23,5 +24,16 @@ export const DAMAGE_RULE_ROW: TriggerRow = {
   steps: [removeDamage()],
 };
 
+/**
+ * The bot's dilemmas placed on the player's table (#2191): one row per pile model with a `turn.end` hook, titled by the
+ * dilemma, with the hook's text and its "may", offered at the end of each of the player's turns for each copy placed on
+ * a mission card or a ship (`placedBotDilemma`). Its use runs the hook (`applyPlacedTurnEnd`); it has no steps. The
+ * titles are the pile models', so no list here names a card.
+ */
+export const PLACED_DILEMMA_ROWS: readonly TriggerRow[] = [...REGISTRY.values()].flatMap((model) => {
+  const hook = model.placed?.['turn.end'];
+  return hook ? [{ title: model.title, text: hook.text, source: 'placedBotDilemma' as const, event: { kind: 'turnEnding' as const }, may: hook.may, steps: [] }] : [];
+});
+
 /** Every row of a rule of the table. */
-export const RULE_TRIGGER_ROWS: readonly TriggerRow[] = [DAMAGE_RULE_ROW];
+export const RULE_TRIGGER_ROWS: readonly TriggerRow[] = [DAMAGE_RULE_ROW, ...PLACED_DILEMMA_ROWS];
