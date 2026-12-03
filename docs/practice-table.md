@@ -187,7 +187,11 @@ requirement "To play this event, you must command three [Bor] personnel." is
 `mustCommand('event', 3, '[Bor]')`. The shared changes (`attributes`, `shipAttributes`, `when`,
 `others`, …) are in `src/lib/modifiers/builders.ts`, a leaf: a set file never imports the registry.
 A "While …" whose condition the row's change reads opens `{ while: 'inChange' }` (`WHILE`), and a
-span change "When … is about to move …" opens `{ when: 'ship.aboutToMove' }`.
+span change "When … is about to move …" opens `{ when: 'ship.aboutToMove' }`. `spanOf` reads it from the two
+missions of the move, the ship, a personnel aboard it, any mission card of the player's slots and the core (#2154),
+and its `MoveContext` holds the table view, so a row can ask whether a mission is complete or which ships stand at
+the destination. The shared tests of a move (`movesBetween`, `otherEnd`, `shipsAt`, `inRegion`, `subtractWhen`)
+are in `builders.ts`.
 
 A "When … moves" response opens `{ when: 'ship.moved' }` and waits for the `shipMoved` event (#2153), which a
 ship's move gives after the ship is at its destination: "This order allows you to move your ship from one

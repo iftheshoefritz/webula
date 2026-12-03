@@ -1,7 +1,8 @@
 // Issue #1887: the static modifiers. The rows give, on the fixture tables and on 200 seeded random tables of the
 // modelled cards, every value the hook readers gave on `main` before them (`modifierEquivalence.json`, recorded again
-// for #1941, whose shared Region takes 2 off a span total, and for #1942, whose stopped personnel and ships are the
-// source of no row; each changes only the random tables' digests); the registry refuses a row no evaluator reads;
+// for #1941, whose shared Region takes 2 off a span total, for #1942, whose stopped personnel and ships are the
+// source of no row, and for #2154, whose "about to move" rows change the span totals of the random tables' cards;
+// each changes only the random tables' digests); the registry refuses a row no evaluator reads;
 // and Biological Distinctiveness, a new row, is data only. The tables are built from the card data, so an update of
 // `cards_with_processed_columns.txt` changes them: check the change, then record the values of the rows again with
 // `MODIFIER_EQUIVALENCE=record yarn test modifiers.test`.
@@ -41,17 +42,28 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
     expect(differ.map(([seed]) => seed)).toEqual([]);
   });
 
-  // The others: the personnel whose own gain of attributes the table counts (#2110), a gain row with no function row.
+  // The others: the personnel whose own gain of attributes the table counts (#2110), a gain row with no function row,
+  // and the "about to move" span rows of #2154.
   it('indexes the titles of the hook registries, and the later ones', () => {
     const now = [...new Set([...ATTRIBUTE_REGISTRY.keys(), ...RANGE_SPAN_REGISTRY.keys()])].sort();
     expect(now.filter((t) => !equivalence.titles.includes(t))).toEqual([
       'anneli',
+      'barzan wormhole preliminary incursion',
       'biological distinctiveness',
       'deanna troi major rakal',
+      'hawk conn officer',
       'hideaki chang conscientious corporal',
+      'hikaru sulu loyal captain',
       'kira nerys bit of a fighter',
+      'kovalaan nebula navigate xindi corridor',
+      'roganil nebula collect omicron particles',
+      "u.s.s. enterprise earth's savior",
+      'u.s.s. yangtzee kiang modified transport',
       'weyoun faithful servant',
       'weyoun instrument of the founders',
+      'wormhole terminus protect wormhole',
+      'xhosa',
+      'xhosa sponsored transport',
     ]);
     expect(equivalence.titles.filter((t) => !now.includes(t))).toEqual([]);
   });
