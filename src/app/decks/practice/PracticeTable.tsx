@@ -3128,7 +3128,8 @@ function PracticeDrawContent() {
         // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
         const of = step.of;
         const to = step.to;
-        const max = to.kind === 'hand' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
+        const max =
+          to.kind === 'hand' || to.kind === 'coreAndDiscard' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
         return {
           step: 'downloadCards',
           cards: table.drawDeck.filter((c) => downloadTakes(of, c.card)),
@@ -3148,9 +3149,11 @@ function PracticeDrawContent() {
                         ? 'and place it on this planet'
                         : to.kind === 'onThis'
                           ? 'and place it on this card'
+                        : to.kind === 'coreAndDiscard'
+                          ? 'then place the first you pick in your core and discard the other'
                         : `and place it aboard ${to.text}`,
               }),
-          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || !played
+          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || !played
             ? {}
             : { ships: downloadPlaceShipsOf(table, played, to) }),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
@@ -3276,7 +3279,20 @@ function PracticeDrawContent() {
           ...(step.ifCommands && !commandsPersonnel(table, step.ifCommands) ? { blocked: 'You command no such personnel.' } : {}),
           onApply: () => send({}),
         };
-      case 'shuffle':
+      case 'shuffle': {
+        // Briori Sector (#2175): a "may" shuffle of the hand, with the draw after it, refused while the hand holds an
+        // interrupt. The panel of a "may" change serves it.
+        if (!step.may) return undefined;
+        const holds = step.unlessHandHolds;
+        return {
+          step: 'attemptChange',
+          text: step.text ?? 'Shuffle your hand into your deck',
+          action: 'Shuffle',
+          ...(holds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === holds) ? { blocked: `You revealed an ${holds}.` } : {}),
+          onApply: () => send({}),
+        };
+      }
+      case 'revealHand':
       case 'discardTop':
       case 'changeDraw':
         return undefined;

@@ -10,11 +10,26 @@ import { mayCostModel } from '../costModels/titles/mayCost';
 import { printedHeadquartersRule } from './placeAbilities';
 import { whenPlayed } from './effectAbilities';
 import { triggered } from './actionAbilities';
-import { nameCard } from '../effectSteps';
+import { downloadToCoreAndDiscard, nameCard, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { namedHere } from '../triggers/titles/reveal';
+import { firstTurn } from '../triggers/titles/turnStart';
 
 export const RtG: CardDefinition[] = [
+  defineCard('Kreetassa Perform Intricate Ritual', [
+    // A download goes to the hand (Play and Draw Cards › Important Game Terms, p. 9), and the card text then places
+    // one Ritual in the core and discards the other: the first card the player picks goes into the core.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your first turn, you may download up to two Rituals. Place one in your core and discard the other.',
+        'mission',
+        { kind: 'turnStarted', where: firstTurn },
+        [downloadToCoreAndDiscard(2, 'up to two Rituals', [{ keywords: ['ritual'] }]), shuffle()],
+        { may: true }
+      )
+    ),
+  ]),
   defineCard('Starbase 718 Investigate Cryosatellite', [
     missionAbility(
       'Starbase 718',

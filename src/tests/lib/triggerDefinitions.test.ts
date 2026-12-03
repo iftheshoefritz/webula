@@ -299,6 +299,11 @@ const TURN_START_SINCE = [
   'Levin',
   'Ortakin',
   'Memad',
+  // Oberth, Plasma Storm Depths, Briori Sector and Kreetassa (#2175).
+  'U.S.S. Oberth',
+  'Plasma Storm Depths Search for Missing Vessel',
+  'Briori Sector Investigate Corrosion',
+  'Kreetassa Perform Intricate Ritual',
 ];
 // The `turnStarted` rows in chip order: the mandatory Sendrii System first, then by rank (Quintessence's 10), then in
 // definition order.
@@ -310,14 +315,18 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'Athos IV Maquis Base',
   'Gateway Historical Research',
   'Six of Ten Invalidation Drone',
+  'Briori Sector Investigate Corrosion',
   'Obrist Temporal Tactician',
   'Curnab Sector Prevent Historical Disruption',
+  'U.S.S. Oberth',
   'Purification Drone',
   'Levin',
   'Ortakin',
   'Ceti Alpha V Forge Settlement',
   'Ceti Alpha V Find Lifeless World',
   'Soltok IV Transport "Medical Supplies"',
+  'Plasma Storm Depths Search for Missing Vessel',
+  'Kreetassa Perform Intricate Ritual',
   'Boreth Place of Questions',
   'Memad',
   ...(ranked ? [] : invented),
