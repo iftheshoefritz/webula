@@ -210,7 +210,12 @@ export type TriggerUseCost =
   | { kind: 'discardFromHand'; count: number; test?: DownloadTest[] }
   | { kind: 'stopSelf' }
   // The source is killed: to the discard pile (#1835).
-  | { kind: 'killSelf' };
+  | { kind: 'killSelf' }
+  // One card of the hand at random, never the source itself (#2083, Escape). The page rolls it before the dispatch
+  // (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload discard the same card.
+  | { kind: 'discardRandomFromHand' }
+  // The top `count` cards of the draw deck to the discard pile, paid in full or not at all (#2083, The Central Command).
+  | { kind: 'discardTop'; count: number };
 
 /**
  * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face
@@ -287,6 +292,21 @@ export interface TriggerRow {
    */
   preventsOne?: true;
   /**
+   * A prevent for up to this many of those personnel (#2083), as `preventsOne` reads them, which the use names
+   * (`useTrigger`'s `subjects`): The Central Command's "to prevent up to three of those personnel from being stopped".
+   */
+  preventsUpTo?: number;
+  /**
+   * The action a prevent does in place of the prevented one, to the same personnel (#2083): Escape's "Those personnel
+   * are stopped instead." It is the card's effect, not the dilemma's (Glossary › instead, p. 17).
+   */
+  instead?: 'stop';
+  /**
+   * An interrupt's use plays it from the hand (#2083): the card then goes to the discard pile, "destroyed after you
+   * follow their instructions" (Types of Cards › Interrupt, p. 5), or, with this, is removed from the game.
+   */
+  removeFromGame?: true;
+  /**
    * When the bot uses a `botDeck` row of a `botRedrawDilemmas` step (#2113): it drew at least `minDrawn` dilemmas
    * and the search of its stack ended in `mode` ('cannot-fail': no stack can end the attempt). Absent: never.
    */
@@ -295,7 +315,10 @@ export interface TriggerRow {
 }
 
 /** The fields of a row beside the four that `trigger` takes in turn. */
-export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'botPolicy'>>;
+export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'preventsUpTo' | 'instead' | 'removeFromGame' | 'botPolicy'>>;
+
+/** The most personnel a row prevents an "about to" action for, or 0 for a row that does not name them. */
+export const preventCountOf = (row: TriggerRow): number => row.preventsUpTo ?? (row.preventsOne ? 1 : 0);
 
 /** A row with no title, which `defineCard` stamps: it waits for `event` of `kind` while its card is in `source`. */
 export function triggerRow<K extends GameEventKind>(

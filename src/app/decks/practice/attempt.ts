@@ -824,7 +824,10 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Drills at the end of the core and Chakotay First Officer at the end of the hand (#2093,
   // `PRACTICE_BOT_RESPONSES_TSV`). Both are Officers, so the player can choose either. Choosing Relam stops the Resolve
   // before the stop with the prevents of Relam and Revised Chakotay, Relam first; choosing another personnel offers
-  // Revised Chakotay's alone. A prevent of the stop reaches the "if you cannot" branch's random kill.
+  // Revised Chakotay's alone. A prevent of the stop reaches the "if you cannot" branch's random kill. The page adds
+  // Rusot Proud Nationalist, a [Car] Officer, at the end of the crew, and Escape and The Central Command at the end of
+  // the hand (#2083, `PRACTICE_BOT_INTERRUPTS_TSV`): choosing Rusot offers The Central Command from the hand before
+  // the stop, and its prevent's random kill offers Escape.
   'bot-responses': { title: 'Command Decisions', collectorsInfo: '1S017' },
 };
 

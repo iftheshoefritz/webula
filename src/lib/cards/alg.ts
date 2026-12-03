@@ -12,6 +12,9 @@ import { mayChoice } from '../costModels/titles/handAndDiscard';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { nextPlay, withRows } from '../costModels/rows';
 import { personnelWith } from '../costModels/titles/nextOfKind';
+import { preventAboutTo } from '../triggers/titles/aboutTo';
+import { hasAffiliation, hasSkill } from '../modifiers/words';
+import { personnel } from '../tableView';
 
 export const Alg: CardDefinition[] = [
   defineCard('Spock Experienced Officer', [
@@ -137,6 +140,25 @@ export const Alg: CardDefinition[] = [
       "While you do not command a headquarters mission, you may play this ship at {Caretaker's Array}. While this ship is at a [DQ] mission, you may play [Voy] Treachery personnel, [NA] personnel, and equipment aboard this ship.",
       { name: "Caretaker's Array Equinox", label: "Caretaker's Array (Equinox)" },
       NO_HEADQUARTERS
+    ),
+  ]),
+  defineCard('The Central Command', [
+    // An interrupt (#2083), offered from the hand on a dilemma's pending stop of one or more [Car] personnel with Officer
+    // or Treachery. The player chooses up to three of those (`preventsUpTo`); the rest of the action's personnel are
+    // stopped. The top three cards are paid in full or not at all, so it is not offered with fewer in the draw deck. The
+    // use removes it from the game: "do not place it in any discard pile" (Glossary › remove from the game, p. 19). "All
+    // interrupt response actions are optional." (Glossary › actions › Response actions, p. 15)
+    preventAboutTo(
+      'When any number of your [Car] Officer and/or [Car] Treachery personnel are about to be stopped by a dilemma, discard the top three cards of your deck to prevent up to three of those personnel from being stopped. Remove this interrupt from the game.',
+      'hand',
+      ['stop'],
+      (event, { view }) =>
+        event.cards.some((c) => {
+          const p = personnel(view, { unstopped: true }).find((v) => v.id === c.id);
+          return !!p && hasAffiliation(p, 'cardassian') && (hasSkill(p, 'officer') || hasSkill(p, 'treachery'));
+        }),
+      { kind: 'discardTop', count: 3 },
+      { preventsUpTo: 3, removeFromGame: true }
     ),
   ]),
 ];
