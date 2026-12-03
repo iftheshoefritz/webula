@@ -262,8 +262,7 @@ classes of error:
 
 1. TypeScript type errors in every file that `tsconfig.json` includes, the tests too.
    Next.js 15 dropped the diagnostics of test files, so a type error in a test
-   passed the build, and 103 of them piled up on `main` that way before
-   `yarn typecheck` existed (#1062). Next.js 16 runs `tsc` over the whole project.
+   passed the build (#1062). Next.js 16 runs `tsc` over the whole project.
 2. Errors thrown at build time while Next.js pre-renders the static pages.
 
 The two type checks run two versions of TypeScript (#1240). `yarn typecheck` runs
@@ -459,6 +458,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=attempt`: the piles table with an attempt at Bilana System in facing, a dilemma stack and placed cards. Use it for an attempt.
 - `?fixture=attempt-choose`: the same attempt in the dilemma choice. Use it for the dilemma choice.
 - `?fixture=attempt-trial`: the attempt with The Trial Never Ended in the core. Use it for "about to be overcome".
+- `?fixture=about-to-fail`: Five of Twelve in an attempt at Archer IV. Use it for "about to fail".
 - `?fixture=bot`: the piles table as a bot game with the Chula pile. Use it for a bot game.
 - `?fixture=bot-costs`: the bot table with Ptol in the hand. Use it for a cost that reveals the bot's dilemma pile.
 - `?fixture=bot-orders`: the bot table with Krim and Joachim in the crew and Moab IV completed. Use it for the orders on the bot's dilemma pile.
