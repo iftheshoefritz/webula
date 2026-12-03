@@ -259,13 +259,13 @@ import {
   botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
-import { botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnTriggerSetUp, pendingTriggersOf, sameTriggerTarget } from './triggers';
+import { botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnOffered, pendingTriggersOf, sameTriggerTarget } from './triggers';
 import { triggerUseNeedsPick, triggerUseStepOf, type TriggerUsePick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
-import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, shipAboardOf, unstopCandidates } from './orders';
+import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, removeDamageShipsOf, completedMissionSlots, revealedDilemmasOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf, type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -3027,9 +3027,10 @@ function PracticeDrawContent() {
           dispatch(action);
         })
       : undefined;
-  // An "at the end of this turn" trigger (#1946): set up this turn, it takes the turn through discard; offered there,
-  // it makes the next-turn button warn, and the turn can still end with it unused.
-  const endOfTurn = endOfTurnTriggerSetUp(game);
+  // An end-of-turn offer (#1946, #2188): a delayed kill set up this turn, a row or a rule's offer at the end of the
+  // turn, takes the turn through discard; offered there, it makes the next-turn button warn, and the turn can still end
+  // with it unused.
+  const endOfTurn = endOfTurnOffered(game);
   const endOfTurnOffer = triggerOffers.find((o) => o.event.kind === 'turnEnding');
   const resolvingId =
     table.resolving?.id ??
@@ -3185,10 +3186,11 @@ function PracticeDrawContent() {
         // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
         return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
       case 'removeDamage': {
-        // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard.
-        if (!sourceId) return undefined;
-        const ship = shipAboardOf(table, sourceId);
-        return { step: 'removeDamage', ...(ship ? { ship } : {}), cards: removeDamageCandidates(table, sourceId), onRemove: (ids) => send({ ids }) };
+        // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard. A
+        // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission.
+        const holder = sourceId ?? pendingTrigger?.target.source;
+        if (!holder) return undefined;
+        return { step: 'removeDamage', ships: removeDamageShipsOf(table, holder, step), cards: removeDamageCandidates(table, holder, step), onRemove: (ids) => send({ ids }) };
       }
       case 'nameCard':
         // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands; the

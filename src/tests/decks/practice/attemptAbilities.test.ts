@@ -2,7 +2,7 @@ import { initialTableState, nextSegmentOf, CardInstance, TableState, MISSION_SLO
 import { gameReducer, GameAction, GameState, initialGameState, logEntryText } from '../../../app/decks/practice/gameLog';
 import { attemptAbilitiesOf } from '../../../app/decks/practice/attemptAbilities';
 import { attributesOnTableOf } from '../../../app/decks/practice/attributesOnTable';
-import { endOfTurnTriggerSetUp, pendingTriggersOf } from '../../../app/decks/practice/triggers';
+import { endOfTurnOffered, pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import type { DeckList } from '../../../types';
 import { ATTEMPT_ABILITIES, ATTEMPT_ABILITY_TITLES, changesText, killsAtEndOfTurn } from '../../../lib/attemptAbilities';
@@ -104,8 +104,8 @@ describe("Storil's ability (#1835)", () => {
     const used = run(start(), use('storil'), { type: 'endAttempt' });
     expect(used.table.segment).toBe('orders');
     expect(pendingTriggersOf(used)).toEqual([]);
-    expect(endOfTurnTriggerSetUp(used)).toBe(true);
-    expect(nextSegmentOf(used.table, endOfTurnTriggerSetUp(used))).toBe('discard');
+    expect(endOfTurnOffered(used)).toBe(true);
+    expect(nextSegmentOf(used.table, endOfTurnOffered(used))).toBe('discard');
     const discard = run(used, advance);
     expect([discard.table.segment, discard.table.turn]).toEqual(['discard', 1]);
     expect(killOffers(discard)).toEqual([['Storil Courageous Captain', 'storil', 'turnEnding']]);
@@ -141,7 +141,7 @@ describe("Storil's ability (#1835)", () => {
 
   it('sets up no kill without a use, and none a turn later', () => {
     const ended = run(start(), { type: 'endAttempt' });
-    expect(endOfTurnTriggerSetUp(ended)).toBe(false);
+    expect(endOfTurnOffered(ended)).toBe(false);
     const next = run(ended, advance);
     expect([next.table.segment, next.table.turn]).toEqual(['playAndDraw', 2]);
     expect(pendingTriggersOf(next)).toEqual([]);

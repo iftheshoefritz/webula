@@ -375,13 +375,16 @@ export interface DestroyEventStep {
 
 /**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
- * the subject's own card is aboard. Not a "may": with a candidate the player must pick one; with none, or with the card
- * not aboard a ship, the step has no effect. Rulebook v4, Other Important Rules › Damage (p. 14): "When you remove a
- * damage card, place it in its owner's discard pile. Exception: Any dilemma is returned face up to the bottom of its
- * owner's dilemma pile."
+ * the subject's own card is aboard, or on the subject's card itself when it is a ship (#2188, the removal of damage at a
+ * headquarters). With `from: 'yourShipsHere'` (#2188), on any of the player's ships on the ship row of the subject's
+ * mission: "remove a Damage card from one of your ships here". Not a "may": with a candidate the player must pick one;
+ * with none, or with the card not aboard a ship, the step has no effect. Rulebook v4, Other Important Rules › Damage
+ * (p. 14): "When you remove a damage card, place it in its owner's discard pile. Exception: Any dilemma is returned face
+ * up to the bottom of its owner's dilemma pile."
  */
 export interface RemoveDamageStep {
   kind: 'removeDamage';
+  from?: 'yourShipsHere';
 }
 
 /**
@@ -675,7 +678,7 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
 export const chooseAffiliation = (min: number): ChooseAffiliationStep => ({ kind: 'chooseAffiliation', min });
-export const removeDamage = (): RemoveDamageStep => ({ kind: 'removeDamage' });
+export const removeDamage = (from?: RemoveDamageStep['from']): RemoveDamageStep => ({ kind: 'removeDamage', ...(from ? { from } : {}) });
 export const nameCard = (of: NameCardOf): NameCardStep => ({ kind: 'nameCard', of });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
