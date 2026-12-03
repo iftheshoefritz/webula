@@ -1,5 +1,7 @@
 // The card definitions of WYLB, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { triggered } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
 import { attributes, others, qelPohCaptive, qelPohRange, rowAt, weaponsAndShields, when, inRegion, subtractWhen } from '../modifiers/builders';
 import { crewPersonnel, hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel } from '../modifiers/words';
 import type { ViewMission } from '../tableView';
@@ -8,7 +10,7 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { downloadSteps } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
-import { download, shuffle } from '../effectSteps';
+import { download, draw, shuffle } from '../effectSteps';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { commandsEvents } from '../tableView';
 import { completedMissionModel } from '../costModels/titles/completedMission';
@@ -20,6 +22,19 @@ import { shipOf } from '../costModels/titles/ownCostPlace';
 const points = (mission: ViewMission | undefined) => Number(mission?.card?.row?.points) || 0;
 
 export const WYLB: CardDefinition[] = [
+  defineCard('Ceti Alpha V Find Lifeless World', [
+    // The six discards are the use's cost (#2150): with fewer than six cards in hand there is no offer.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your turn, you may discard six cards from hand to draw five cards.',
+        'mission',
+        { kind: 'turnStarted' },
+        [draw(5)],
+        { may: true, useCost: { kind: 'discardFromHand', count: 6 } }
+      )
+    ),
+  ]),
   defineCard('Kovalaan Nebula Navigate Xindi Corridor', [
     // A row of the mission card of a slot: every slot of the table is the player's.
     modifier(

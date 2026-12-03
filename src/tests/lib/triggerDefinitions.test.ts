@@ -277,12 +277,40 @@ const CONTEXTS: TriggerContext[] = [
 // Each `where` on each event and context, and each `mission.where` on each mission.
 const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c])), ...VIEW.missions.slice(0, 4).map((m) => [m])];
 
-// The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082.
-const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer'];
+// The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082 and #2083.
+const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer', 'Escape', 'The Central Command'];
 // The "When … moves" responses of #2153, modelled after the move too.
 const MOVED_SINCE = ['Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
 // The start-of-turn missions modelled after the move (#2149).
-const TURN_START_SINCE = ['Ceti Alpha V Forge Settlement', 'Boreth Place of Questions'];
+const TURN_START_SINCE = [
+  'Ceti Alpha V Forge Settlement',
+  'Boreth Place of Questions',
+  // The other start-of-turn missions (#2150).
+  'Sendrii System Seek Savior',
+  "Caretaker's Array Protect Ocampa",
+  'Athos IV Maquis Base',
+  'Gateway Historical Research',
+  'Curnab Sector Prevent Historical Disruption',
+  'Ceti Alpha V Find Lifeless World',
+  'Soltok IV Transport "Medical Supplies"',
+];
+// The `turnStarted` rows in chip order: the mandatory Sendrii System first, then by rank (Quintessence's 10), then in
+// definition order.
+const TURN_STARTED = (invented: string[] = [], ranked = false) => [
+  'Sendrii System Seek Savior',
+  ...(ranked ? invented : []),
+  'Quintessence',
+  "Caretaker's Array Protect Ocampa",
+  'Athos IV Maquis Base',
+  'Gateway Historical Research',
+  'Six of Ten Invalidation Drone',
+  'Curnab Sector Prevent Historical Disruption',
+  'Ceti Alpha V Forge Settlement',
+  'Ceti Alpha V Find Lifeless World',
+  'Soltok IV Transport "Medical Supplies"',
+  'Boreth Place of Questions',
+  ...(ranked ? [] : invented),
+];
 // The rows of cards whose `module` path became a row since the move: Tristan Adams's prevent (#2141) and
 // Self-Replicating Roadblock's return (#2114).
 const MODULE_ROWS_SINCE = ['Tristan Adams Deranged Psychiatrist', 'Self-Replicating Roadblock'];
@@ -347,7 +375,7 @@ describe('the order of the trigger chips (#1999)', () => {
       ],
     ],
     ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome']],
-    ['turnStarted', ['Quintessence', 'Six of Ten Invalidation Drone', 'Ceti Alpha V Forge Settlement', 'Boreth Place of Questions']],
+    ['turnStarted', TURN_STARTED()],
     ['killed', ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer']],
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
     ['dilemmaRevealed', [...MISSION_ROWS_SINCE, ...MODULE_ROWS_SINCE, SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
@@ -372,24 +400,13 @@ describe('the order of the trigger chips (#1999)', () => {
 
   it('puts a new card with no rank after the ranked ones of its kind, and moves no other row', () => {
     const rows = inChipOrder([...CARD_DEFINITIONS, invented()]);
-    expect(turnStarted([...CARD_DEFINITIONS, invented()]).map((r) => r.title)).toEqual([
-      'Quintessence',
-      'Six of Ten Invalidation Drone',
-      'Ceti Alpha V Forge Settlement',
-      'Boreth Place of Questions',
-      'Invented Drone',
-    ]);
+    expect(turnStarted([...CARD_DEFINITIONS, invented()]).map((r) => r.title)).toEqual(TURN_STARTED(['Invented Drone']));
     expect(rows.filter((r) => r.title !== 'Invented Drone')).toEqual(TRIGGER_ROWS);
   });
 
   it('puts a new card ahead of the others of its kind by the rank in its definition', () => {
-    expect(turnStarted([...CARD_DEFINITIONS, invented(1)]).map((r) => r.title)).toEqual([
-      'Invented Drone',
-      'Quintessence',
-      'Six of Ten Invalidation Drone',
-      'Ceti Alpha V Forge Settlement',
-      'Boreth Place of Questions',
-    ]);
+    // A mandatory row stays ahead of an optional one whatever its rank (`RESPONSE_STAGES`).
+    expect(turnStarted([...CARD_DEFINITIONS, invented(1)]).map((r) => r.title)).toEqual(TURN_STARTED(['Invented Drone'], true));
   });
 
   it('puts a prevent before a mandatory row, and a mandatory row before an optional one, of one kind, whatever their ranks', () => {

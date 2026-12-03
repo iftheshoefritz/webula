@@ -1,12 +1,14 @@
 // The picks of a trigger's use on the page (#2093, part A2 of #2008): the hand cards of a `discardFromHand` use cost,
 // only those that pass its test (`discardableFromHand`), or the personnel of a `stopPersonnelAboard` one (#2153), then, for a `preventsOne` prevent whose action holds more than
-// one personnel it may prevent for (`preventableSubjectsOf`), that personnel. The page shows each pick as the
-// `'orderCost'` step of the attempt abilities' cost, in a `ResolvingPanel` of the offer's source, and dispatches
-// `useTrigger` with `ids` and `subject` after the last. Page state, not saved.
+// one personnel it may prevent for (`preventableSubjectsOf`), that personnel, or for a `preventsUpTo` prevent with more
+// candidates than its count, up to that many (#2083). The page shows each pick as the `'orderCost'` step of the attempt
+// abilities' cost, in a `ResolvingPanel` of the offer's source, and dispatches `useTrigger` with `ids` and `subject` (or
+// `subjects`) after the last. A random discard (#2083) is no pick: `withShuffleOrders` rolls it. Page state, not saved.
 
 import { discardableFromHand } from '../../../lib/effectSteps';
 import type { GameAction, TriggerTarget } from './gameLog';
 import type { ResolveStep } from './ResolvingPanel';
+import { preventCountOf } from '../../../lib/triggers';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { preventableSubjectsOf, stopAboardCandidatesOf, type TriggerOffer } from './triggers';
 
@@ -16,11 +18,12 @@ export interface TriggerUsePick {
   ids?: string[];
 }
 
-// The personnel a `preventsOne` offer asks the player to choose among: none when the action holds one or none.
+// The personnel a prevent for some of them asks the player to choose among: none when they are no more than its count.
 const subjectsToPick = (offer: TriggerOffer, table: TableState): string[] => {
-  if (!offer.row.preventsOne) return [];
+  const count = preventCountOf(offer.row);
+  if (!count) return [];
   const subjects = preventableSubjectsOf(offer, table);
-  return subjects.length > 1 ? subjects : [];
+  return subjects.length > count ? subjects : [];
 };
 
 /** Whether taking `offer` asks for a pick before the use: a discard from hand, or a personnel to prevent for. */
@@ -42,6 +45,7 @@ export function triggerUseStepOf(
   const subjects = subjectsToPick(offer, table);
   const finish = (ids: string[] | undefined, subject?: string) =>
     onUse({ type: 'useTrigger', target: offer.target, ...(ids ? { ids } : {}), ...(subject !== undefined ? { subject } : {}) });
+  const upTo = offer.row.preventsUpTo;
   if (cost?.kind === 'discardFromHand' && pick.ids === undefined) {
     const n = cost.count;
     return {
@@ -65,15 +69,29 @@ export function triggerUseStepOf(
     };
   }
   if (!subjects.length) return undefined;
+  const cards = subjects.flatMap((id): CardInstance[] => {
+    const found = findInstanceAnywhere(table, id);
+    return found ? [found.instance] : [];
+  });
+  if (upTo) {
+    return {
+      step: 'orderCost',
+      task: `Choose up to ${upTo} personnel to prevent that for`,
+      action: 'Prevent',
+      count: upTo,
+      upTo: true,
+      cards,
+      onPay: (chosen) => {
+        if (chosen.length) onUse({ type: 'useTrigger', target: offer.target, ...(pick.ids ? { ids: pick.ids } : {}), subjects: chosen });
+      },
+    };
+  }
   return {
     step: 'orderCost',
     task: 'Choose the personnel to prevent that for',
     action: 'Prevent',
     count: 1,
-    cards: subjects.flatMap((id): CardInstance[] => {
-      const found = findInstanceAnywhere(table, id);
-      return found ? [found.instance] : [];
-    }),
+    cards,
     onPay: ([subject]) => finish(pick.ids, subject),
   };
 }

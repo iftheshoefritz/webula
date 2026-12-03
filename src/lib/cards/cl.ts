@@ -1,5 +1,7 @@
 // The card definitions of CL, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { triggered } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
 import { download, removeDamage, shuffle } from '../effectSteps';
 import { attributes, rowAt, shipAttributes, toPlay, when, isHeadquartersCard, movesBetween, otherEnd, quadrantOf, subtractWhen } from '../modifiers/builders';
 import { rowIsNamed } from '../modifiers/words';
@@ -8,7 +10,7 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { modifier, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
-import { playDownload } from '../playModels/rows';
+import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { costAction } from './costAbilities';
@@ -16,6 +18,25 @@ import { forEachHere } from '../costModels/titles/ownCostPlace';
 import { own, withRows } from '../costModels/rows';
 
 export const CL: CardDefinition[] = [
+  defineCard("Caretaker's Array Protect Ocampa", [
+    // The card data spells the clause two ways: "At the start ofyour turn, …" (the CL and Promo rows) and "At the start
+    // of your turn, …" (the MAH row). The ability quotes the words both share, so it models the clause of every copy;
+    // the row, which the chip and the log show, reads as the MAH row. The discard is the use's cost (#2150); the
+    // download goes to the hand.
+    {
+      ...triggered(
+        { turn: 'start' },
+        triggerRow(
+          'At the start of your turn, you may discard a card from hand to download {Finding Our Way}.',
+          'mission',
+          { kind: 'turnStarted' },
+          [download(1, '{Finding Our Way}', [titled('Finding Our Way')]), shuffle()],
+          { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+        )
+      ),
+      clause: 'you may discard a card from hand to download {Finding Our Way}.',
+    },
+  ]),
   defineCard('U.S.S. Yangtzee Kiang Modified Transport', [
     // The Range -3 and the order are not modelled.
     modifier(

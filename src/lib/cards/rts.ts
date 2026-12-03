@@ -1,6 +1,7 @@
 // The card definitions of RTS, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { placeShip, score, shuffle } from '../effectSteps';
+import { firstTurn } from '../triggers/titles/turnStart';
+import { nameCard, placeShip, score, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { movesToNonHeadquarters } from '../triggers/titles/move';
 import { triggered } from './actionAbilities';
@@ -27,6 +28,14 @@ const GEORDI_ORDER =
   "If this personnel is present with your personnel who has a cost of 4 or more and he is aboard your [TNG] ship, return him to his owner's hand to place that ship at your mission.";
 
 export const RTS: CardDefinition[] = [
+  defineCard('Sendrii System Seek Savior', [
+    // Mandatory, with no "may": the chip stands in the mandatory stage, with Skip, and Pass leaves it (#2149). The name
+    // is kept on the mission card. Its completion clause reads an opponent's personnel, which the solo table has none of.
+    triggered(
+      { turn: 'start' },
+      triggerRow('At the start of your first turn, name a personnel.', 'mission', { kind: 'turnStarted', where: firstTurn }, [nameCard({ kind: 'personnel' })])
+    ),
+  ]),
   defineCard('Wormhole Terminus Protect Wormhole', [
     modifier(
       'When a ship is about to move between this mission and a Region: Bajor System mission, do not add 2 to the span total of those missions.',

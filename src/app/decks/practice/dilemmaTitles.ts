@@ -34,11 +34,13 @@ export function nameableDilemmaTitles(table: TableState, allDilemmas: ReadonlyAr
  * once, by card title in its printed case: "When you name a card, you do so by card title only, not subtitle."
  * (Glossary › naming cards, p. 18).
  */
-export function nameableCardTitles(table: TableState, allCards: ReadonlyArray<CardInstance['card']>): string[] {
+export function nameableCardTitles(table: TableState, allCards: ReadonlyArray<CardInstance['card']>, kind: 'dilemmaOrEvent' | 'personnel' = 'dilemmaOrEvent'): string[] {
   const of = (type: string) =>
     Array.from(new Set(allCards.filter((c) => c?.type === type).map((c) => (c ? rowPrintedCardTitleOf(c) : '')).filter(Boolean))).sort((a, b) =>
       a.localeCompare(b)
     );
+  // "Name a personnel" (#2150): every personnel title of the card data, whatever the bot holds.
+  if (kind === 'personnel') return of('personnel');
   const first = table.opponent === 'bot' ? nameableDilemmaTitles(table, allCards) : [];
   return Array.from(new Set([...first, ...of('dilemma'), ...of('event')]));
 }

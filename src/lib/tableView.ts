@@ -822,6 +822,20 @@ export function shipWithCommanderAt(options: ConditionOptions = {}): Condition {
   return condition(found, () => 'you command a staffed ship at that mission with its Commander aboard', options);
 }
 
+/**
+ * "If your staffed [Maq] ship is at this mission" (#2150, Soltok IV): a ship with the icon `icon` ("maq") on the ship
+ * row of the slot `at.missionIndex` whose crew holds a personnel, "staffed" as `shipWithCommanderAt` reads it.
+ */
+export function staffedShipAtThisMission(icon: string, what: string, options: ConditionOptions = {}): Condition {
+  const found = (reader: TableReader, at: ConditionAt | undefined): boolean => {
+    if (isSource(reader) || at?.missionIndex === undefined) return false;
+    return (reader.missions[at.missionIndex]?.ships ?? []).some(
+      (ship) => String(ship.row?.icons ?? '').toLowerCase().includes(`[${icon}]`) && ship.crew.some((c) => c.type === 'personnel')
+    );
+  };
+  return condition(found, () => `your staffed ${what} ship is at this mission`, options);
+}
+
 /** The mission slot of the condition's own slot, `at.missionIndex`, with a mission card in it. */
 const thisMission = (reader: TableReader, at: ConditionAt | undefined): SourceMission | undefined => {
   const m = missionAt(reader, at?.missionIndex);

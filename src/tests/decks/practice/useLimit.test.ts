@@ -180,7 +180,7 @@ describe('a table use of a play cost with a limit (#1834)', () => {
 
 describe('the use limits of the registries (#1834)', () => {
   const rows = readFileSync(resolve(process.cwd(), 'public/cards_with_processed_columns.txt'), 'utf8').split('\n').slice(1);
-  const cards = new Map(rows.map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, ''))).map((c) => [cardTitleOf(c[0] ?? ''), { type: c[6] ?? '', text: c[26] ?? '' }]));
+  const cards = new Map(rows.map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"'))).map((c) => [cardTitleOf(c[0] ?? ''), { type: c[6] ?? '', text: c[26] ?? '' }]));
   const textOf = (title: string) => {
     const data = cards.get(title);
     expect([title, data !== undefined]).toEqual([title, true]);
