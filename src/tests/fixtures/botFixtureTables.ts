@@ -35,6 +35,8 @@ export interface BotFixtureExtras {
   core?: any[];
   hand?: any[];
   crew?: any[];
+  /** The discard pile (#2085), last of all. */
+  discard?: any[];
 }
 
 // The bot fixture's deck (`?fixture=bot`): the fixture deck with the Chula pile in place of its dilemmas.
@@ -52,6 +54,7 @@ function dealBotDeck(deck: any, extras: BotFixtureExtras): TableState {
     ...(extras.core ? { extraCore: createCardInstances(extras.core) } : {}),
     ...(extras.hand ? { extraHand: createCardInstances(extras.hand) } : {}),
     ...(extras.crew ? { extraCrew: createCardInstances(extras.crew) } : {}),
+    ...(extras.discard ? { extraDiscard: createCardInstances(extras.discard) } : {}),
   };
   return tableReducer(initialTableState, deal);
 }

@@ -110,6 +110,9 @@ import {
   PRACTICE_BOT_DRILLS_TSV,
   PRACTICE_BOT_RESPONSES_TSV,
   BOT_RESPONSES_CREW,
+  PRACTICE_BOT_REPLACE_TSV,
+  BOT_REPLACE_CREW,
+  BOT_REPLACE_DISCARD,
   PRACTICE_BOT_DAMAR_TSV,
   BOT_DAMAR_CREW,
   BOT_INTERRUPTS_CREW,
@@ -264,7 +267,7 @@ import { triggerUseNeedsPick, triggerUseStepOf, type TriggerUsePick } from './tr
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
-import { gainsSkill, windowOf } from '../../../lib/attemptAbilities';
+import { gainsSkill, replaceStepOf, windowOf } from '../../../lib/attemptAbilities';
 import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, shipAboardOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf, type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
 import {
@@ -311,7 +314,7 @@ import { RangeUsedProvider } from './RangeUsedContext';
 import { TableCardUse, TableCardUseProvider } from './TableCardUseContext';
 import { shipRangesOnTable } from './shipRange';
 import { attributesOnTableOf } from './attributesOnTable';
-import { attemptAbilitiesOf, attemptingGroupOf, facingDilemmaOffersOf, gainSkillOptionsOf, type AttemptAbilityOffer } from './attemptAbilities';
+import { attemptAbilitiesOf, attemptingGroupOf, facingDilemmaOffersOf, gainSkillOptionsOf, replaceOptionsOf, type AttemptAbilityOffer } from './attemptAbilities';
 import { botResolveStepOf } from './resolvePress';
 import { LANDED_CUE_MS, LandedRing, LandedZoneProvider, LandedZones, useLandedNonce } from './LandedZoneContext';
 import { landedZoneKey } from './landedZoneKey';
@@ -2631,7 +2634,7 @@ function PracticeDrawContent() {
   // `?fixture=bot-roadblock` (#1789) deals it with Self-Replicating Roadblock at the end of the hand instead.
   // `?fixture=bot-orders` (#2026) deals it with Krim and Joachim in the crew, Moab IV completed, a Chula dilemma beneath
   // it and its copy on top of the bot's pile, and a score of 5 (`PRACTICE_BOT_ORDERS_TSV` says why).
-  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : fixture === 'bot-responses' ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}` : fixture === 'bot-damar' ? PRACTICE_BOT_DAMAR_TSV : null;
+  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : fixture === 'bot-responses' ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}\n${PRACTICE_BOT_REPLACE_TSV}` : fixture === 'bot-damar' ? PRACTICE_BOT_DAMAR_TSV : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -3382,7 +3385,7 @@ function PracticeDrawContent() {
   // the revealed dilemma, not on the strip: one pick per personnel, and per skill it has for a `gainSkill` step. A
   // pick whose cost takes a card shows that pick in the panel first, as an order's does; page state, not saved.
   const abilityOffers = attemptAbilitiesOf(game);
-  type AbilityUse = { id: string; index: number; targetId: string; skill?: string };
+  type AbilityUse = { id: string; index: number; targetId: string; skill?: string; replacementId?: string };
   const [abilityChoice, setAbilityChoice] = useState<AbilityUse | null>(null);
   // The picks made of an ability's cost of several parts (#2012), and the option of a part with options (#2016), as an
   // order's.
@@ -3441,10 +3444,17 @@ function PracticeDrawContent() {
       const entry = byCard.get(key) ?? { key, name: o.name, title: `${o.name}: ${o.ability.text}`, picks: [] };
       byCard.set(key, entry);
       const base = { id: o.id, index: o.ability.index, targetId: o.targetId };
+      // A `replace` (#2085): one pick per card of the discard pile that may take the target's place.
+      const replace = replaceStepOf(o.ability);
       const uses: { use: AbilityUse; text: string }[] = gainsSkill(o.ability)
         ? gainSkillOptionsOf(table, o.targetId).map((skill) => ({ use: { ...base, skill }, text: `${o.targetName} gains ${skill}` }))
-        : [{ use: base, text: `${o.targetName}: ${o.ability.label}` }];
-      for (const { use, text } of uses) entry.picks.push({ key: `${o.targetId}:${use.skill ?? ''}`, text, onPick: () => startAbility(o, use) });
+        : replace
+          ? replaceOptionsOf(table, replace).map((r) => ({
+              use: { ...base, replacementId: r.id },
+              text: `Replace ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
+            }))
+          : [{ use: base, text: `${o.targetName}: ${o.ability.label}` }];
+      for (const { use, text } of uses) entry.picks.push({ key: `${o.targetId}:${use.skill ?? ''}:${use.replacementId ?? ''}`, text, onPick: () => startAbility(o, use) });
     }
     return [...byCard.values()].filter((a) => a.picks.length > 0);
   })();
@@ -3985,20 +3995,23 @@ function PracticeDrawContent() {
   // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
   // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
   // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core.
-  // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083).
+  // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083),
+  // then Mardel, the Borg Queen and a Drone (#2085), and a Drone in the discard pile.
   // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
   const botCostsFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
     const inCore = (r: any) => r.originalName === SELECT_AGAIN_FIXTURE_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
     if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
     const inCrew = (r: any) =>
-      (fixture === 'bot-responses' && [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW].includes(r.originalName)) ||
+      (fixture === 'bot-responses' && [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW, ...BOT_REPLACE_CREW].includes(r.originalName)) ||
       (fixture === 'bot-damar' && BOT_DAMAR_CREW.includes(r.originalName));
+    const inDiscard = (r: any) => fixture === 'bot-responses' && BOT_REPLACE_DISCARD.includes(r.originalName);
     return {
       hand: [] as any[],
       crew: rows.filter(inCrew),
       core: rows.filter(inCore),
-      lateHand: rows.filter((r: any) => !inCore(r) && !inCrew(r)),
+      lateHand: rows.filter((r: any) => !inCore(r) && !inCrew(r) && !inDiscard(r)),
+      discard: rows.filter(inDiscard),
     };
   };
   const fixtureDeck = (): DeckList => {
