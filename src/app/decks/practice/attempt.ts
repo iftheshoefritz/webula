@@ -469,6 +469,21 @@ export function pendingDilemmaActionOf(table: TableState, prevented: string | nu
   return action?.op && action.ids.length ? { index, action } : null;
 }
 
+/**
+ * The index of the pending overcome of the revealed dilemma (#2170, part C of #2087): the next action of its list after
+ * the snapshot's progress, when that action is its `overcome`, beneath the mission (4.a); null otherwise. A dilemma
+ * overcome over the spend (#1760) is overcome with the rest of the stack, not by its own 4.a, and gives none. The
+ * "When … about to be overcome" responses answer it (`aboutToOvercomeEventOf`).
+ */
+export function pendingOvercomeIndexOf(table: TableState, prevented: string | null = null): number | null {
+  const snapshot = table.attempt?.revealSnapshot;
+  if (!snapshot || snapshot.resolved || !resolvableSnapshot(table, snapshot.dilemmaId)) return null;
+  const { resolve, actions } = botResolveWithActionsOf(table, snapshot, [], prevented);
+  if (!resolve.resolvable || resolve.pending || resolve.overcome || !actions) return null;
+  const index = snapshot.applied?.length ?? 0;
+  return actions[index]?.kind === 'overcome' ? index : null;
+}
+
 // The prompt by Done on the attempt strip (#1600), or null: in a bot game's `'face'`, once the last
 // revealed dilemma is resolved, "No one left" when the attempting row holds no unstopped personnel and the
 // stack still holds cards, or "Stack overcome" when that dilemma was overcome over the spend with the rest

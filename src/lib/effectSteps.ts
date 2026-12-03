@@ -67,6 +67,8 @@
 //   the step has no effect.
 // - `overcomeDilemmaToPile` (#2166): the overcome dilemma a trigger's event names, from beneath the mission to the
 //   bottom of the dilemma pile, face up (Shran In Archer's Debt).
+// - `exchangeOvercomeDilemma` (#2170): the dilemma a trigger's "about to be overcome" event names, exchanged with the
+//   top card of the dilemma pile, which goes beneath the attempted mission (The Trial Never Ended).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -520,8 +522,21 @@ export interface OvercomeDilemmaToPileStep {
   kind: 'overcomeDilemmaToPile';
 }
 
+/**
+ * "… exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)" (#2170, The
+ * Trial Never Ended): the faced dilemma the trigger's `aboutToOvercome` event names goes on top of the dilemma pile, face
+ * down, and the card that was on top goes beneath the attempted mission in its place, overcome. In a bot game the table's
+ * dilemma pile is the bot's, the dilemma's owner's; in a solo game the player's, which the opponent's dilemmas come
+ * from. With an empty dilemma pile, or the dilemma no longer in the stack, the step has no effect (Glossary › actions ›
+ * Effects, p. 15). A sibling of `exchangeTop`, the hand and the draw deck.
+ */
+export interface ExchangeOvercomeDilemmaStep {
+  kind: 'exchangeOvercomeDilemma';
+}
+
 export type EffectStep =
   | OvercomeDilemmaToPileStep
+  | ExchangeOvercomeDilemmaStep
   | ChangeDrawStep
   | ChangeSpendStep
   | DrawToSpendStep
@@ -589,6 +604,7 @@ export const changeSpend = (n: number): ChangeSpendStep => ({ kind: 'changeSpend
 export const shuffleHandIntoDeck = (): ShuffleStep => ({ kind: 'shuffle', withHand: true });
 export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 export const overcomeDilemmaToPile = (): OvercomeDilemmaToPileStep => ({ kind: 'overcomeDilemmaToPile' });
+export const exchangeOvercomeDilemma = (): ExchangeOvercomeDilemmaStep => ({ kind: 'exchangeOvercomeDilemma' });
 export const shuffleDilemmaPile = (): ShuffleStep => ({ kind: 'shuffle', pile: 'dilemmaPile' });
 export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[], text: string): ChangeSpendStep => ({ kind: 'changeSpend', n, may: true, ifCommands, text });
 export const drawToSpend = (upTo: number): DrawToSpendStep => ({ kind: 'drawToSpend', upTo });
@@ -637,6 +653,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'changeDraw' ||
   (step.kind === 'changeSpend' && !step.may) ||
   step.kind === 'overcomeDilemmaToPile' ||
+  step.kind === 'exchangeOvercomeDilemma' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon' || step.count.kind === 'perMission'));
 
