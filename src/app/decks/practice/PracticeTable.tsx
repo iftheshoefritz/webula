@@ -99,6 +99,7 @@ import {
   PRACTICE_MISSIONS_TSV,
   PRACTICE_TURNSTART_TSV,
   PRACTICE_PLAYABLE_CREW,
+  PRACTICE_PLAYABLE_DAMAGE_TSV,
   PRACTICE_PLAYABLE_HAND,
   PRACTICE_PLAYABLE_ON_EXTRA_SHIP,
   PRACTICE_PLAYABLE_ON_SHIP,
@@ -3895,7 +3896,7 @@ function PracticeDrawContent() {
   // The cards `?fixture=playable` adds (#1856): a [TOS] personnel to the crew, a [Rom] ship on a ship row, and
   // four cards at the end of the hand; and the Damage cards on both ships (#2188).
   const playableFixtureExtras = () => {
-    const deck = deckFromTsv(PRACTICE_PLAYABLE_TSV, data);
+    const deck = { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
     const rows = [...extractDrawDeck(deck), ...extractDilemmas(deck)];
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return {
@@ -4041,7 +4042,7 @@ function PracticeDrawContent() {
     if (isSet67Fixture) return deckFromTsv(PRACTICE_SET67_TSV, data);
     if (isMissionsFixture) return deckFromTsv(PRACTICE_MISSIONS_TSV, data);
     if (isTurnStartFixture) return deckFromTsv(PRACTICE_TURNSTART_TSV, data);
-    if (isPlayableFixture) return deckFromTsv(PRACTICE_PLAYABLE_TSV, data);
+    if (isPlayableFixture) return { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
     if (isKmtarFixture) return deckFromTsv(PRACTICE_KMTAR_TSV, data);
     if (isTainFixture) return deckFromTsv(PRACTICE_TAIN_TSV, data);
     const deck = deckFromTsv(PRACTICE_DECK_TSV, data);

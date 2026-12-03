@@ -446,7 +446,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=set67`: the piles table with the missions of set 67. Use it for Cheron's species count.
 - `?fixture=missions`: the piles table with Earth and Nimbus III. Use it for a mission's spend of counters and download.
 - `?fixture=turnstart`: an unshuffled new game with Forge Settlement and Boreth. Use it for start-of-turn chips.
-- `?fixture=playable`: the piles table with a headquarters, cards with play places in the hand and damaged ships. Use it for the play-place highlight or the removal of damage.
+- `?fixture=playable`: the piles table with a headquarters, damaged ships and cards with play places in the hand. Use it for play places or damage.
 - `?fixture=kmtar`: the piles table with Diplomacy missions and K'mtar in the hand. Use it for his download of events.
 - `?fixture=tain`: the piles table with Intelligence missions and "when you play" personnel in the hand. Use it for play effects that examine or score.
 - `?fixture=downloads`: the piles table with personnel that download in the hand. Use it for a download into hand or to a place.
