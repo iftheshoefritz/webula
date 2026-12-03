@@ -2531,7 +2531,7 @@ function PracticeDrawContent() {
   // order, with no shuffle of the draw deck or the dilemma pile, so Draw 7 deals the same hand every time. Its
   // missions are Ceti Alpha V Forge Settlement, Boreth Place of Questions and Qo'noS Heart of the Empire, then Metron
   // Arena and Curnab Sector; To Rule in Hell and Kahless are the last two cards of the draw deck. Draw 7 offers the
-  // Forge Settlement and Boreth chips; Use on Forge Settlement asks for a discard and puts To Rule in Hell in the
+  // Forge Settlement and Boreth chips, after Curnab Sector's own; Use on Forge Settlement asks for a discard and puts To Rule in Hell in the
   // hand; after Next turn the Forge Settlement chip shows again and Boreth's, of the first turn only, does not.
   const isTurnStartFixture = fixture === 'turnstart';
   // `?fixture=playable` (#1856) deals the piles table with Earth Cradle of the Federation on the crewed ship's
