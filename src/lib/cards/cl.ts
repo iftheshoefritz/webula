@@ -19,18 +19,23 @@ import { own, withRows } from '../costModels/rows';
 
 export const CL: CardDefinition[] = [
   defineCard("Caretaker's Array Protect Ocampa", [
-    // The clause as the first row of the card data writes it, "ofyour" (the CL and Promo rows; the MAH row spells it
-    // "of your"). The discard is the use's cost (#2150); the download goes to the hand.
-    triggered(
-      { turn: 'start' },
-      triggerRow(
-        'At the start ofyour turn, you may discard a card from hand to download {Finding Our Way}.',
-        'mission',
-        { kind: 'turnStarted' },
-        [download(1, '{Finding Our Way}', [titled('Finding Our Way')]), shuffle()],
-        { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
-      )
-    ),
+    // The card data spells the clause two ways: "At the start ofyour turn, …" (the CL and Promo rows) and "At the start
+    // of your turn, …" (the MAH row). The ability quotes the words both share, so it models the clause of every copy;
+    // the row, which the chip and the log show, reads as the MAH row. The discard is the use's cost (#2150); the
+    // download goes to the hand.
+    {
+      ...triggered(
+        { turn: 'start' },
+        triggerRow(
+          'At the start of your turn, you may discard a card from hand to download {Finding Our Way}.',
+          'mission',
+          { kind: 'turnStarted' },
+          [download(1, '{Finding Our Way}', [titled('Finding Our Way')]), shuffle()],
+          { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+        )
+      ),
+      clause: 'you may discard a card from hand to download {Finding Our Way}.',
+    },
   ]),
   defineCard('Quark Little Green Man', [
     selfGain(

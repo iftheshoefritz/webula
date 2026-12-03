@@ -204,7 +204,7 @@ describe('the game events of a log entry (#1903)', () => {
 
 describe('the trigger registry (#1903)', () => {
   const rows = readFileSync(resolve(process.cwd(), 'public/cards_with_processed_columns.txt'), 'utf8').split('\n').slice(1);
-  const cards = new Map(rows.map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, ''))).map((c) => [cardTitleOf(c[0] ?? ''), { type: c[6] ?? '', text: c[26] ?? '' }]));
+  const cards = new Map(rows.map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"'))).map((c) => [cardTitleOf(c[0] ?? ''), { type: c[6] ?? '', text: c[26] ?? '' }]));
 
   it('quotes a trigger clause of the card data for every row', () => {
     for (const row of TRIGGER_ROWS) {
@@ -224,7 +224,10 @@ describe('the trigger registry (#1903)', () => {
           (row.source === 'mission' && c.concern === 'mission') ||
           (preventsRevealedDilemma(row) && c.concern === 'ongoing')
       );
-      expect([row.title, triggers.some((c) => c.text.endsWith(row.text))]).toEqual([row.title, true]);
+      // A mission's text is one clause, so its trigger may stand before its other sentences (Ceti Alpha V Find Lifeless
+      // World, #2150).
+      const quotes = (c: { text: string }) => (row.source === 'mission' ? c.text.includes(row.text) : c.text.endsWith(row.text));
+      expect([row.title, triggers.some(quotes)]).toEqual([row.title, true]);
     }
   });
 
