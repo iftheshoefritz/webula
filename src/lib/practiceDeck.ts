@@ -498,6 +498,11 @@ export const PRACTICE_TRIGGERS_TSV = `1\tVIP Welcome
 export const PRACTICE_TRIGGERS_CORE = ['VIP Welcome'];
 export const PRACTICE_TRIGGERS_CREW = ['Enrique Muniz Dependable Troubleshooter'];
 export const PRACTICE_TRIGGERS_HAND = ['Elim Garak Cold-Blooded Mastermind'];
+// The card `?fixture=attempt-trial` (#2170) adds to the `?fixture=attempt` table: The Trial Never Ended at the end of
+// the core. Flip the top dilemma of the stack at Bilana System, and its "about to be overcome" offer stands until the
+// dilemma moves; its use exchanges the dilemma with the top card of the dilemma pile, which goes beneath Bilana System.
+export const PRACTICE_ATTEMPT_TRIAL_TSV = `1\tThe Trial Never Ended`;
+export const PRACTICE_ATTEMPT_TRIAL_CORE = ['The Trial Never Ended'];
 export const PRACTICE_TRIGGERS_SHIP = 'U.S.S. Enterprise-E Federation Envoy';
 export const PRACTICE_TRIGGERS_SHIP_SLOT = 0;
 export const PRACTICE_DISSIDENT_CORE = 'The New Resistance';

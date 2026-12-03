@@ -329,8 +329,9 @@ const MODULE_ROWS_SINCE = ['Tristan Adams Deranged Psychiatrist', 'Self-Replicat
 const MISSION_ROWS_SINCE = ['Sigma Iotia II Assess Contamination'];
 // The rows of step 2.a, "about to draw dilemmas" (#2152).
 const ABOUT_TO_DRAW_SINCE = ['Damar Useful Adjutant', "I Don't Like to Lose", 'Not Easily Avoided', 'Surprise Snag', 'Temporal Delineation'];
-// Shran's return of an overcome dilemma (#2166), modelled after the move.
-const OVERCOME_SINCE = ["Shran In Archer's Debt"];
+// Shran's return of an overcome dilemma (#2166), and The Trial Never Ended's "about to be overcome" exchange (#2170),
+// modelled after the move.
+const OVERCOME_SINCE = ["Shran In Archer's Debt", 'The Trial Never Ended'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
