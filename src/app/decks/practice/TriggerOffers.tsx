@@ -15,7 +15,7 @@ import type { TriggerOffer } from './triggers';
 import { useEscapeLayer } from './useEscapeLayer';
 import { SAFE_INSET_CSS } from './useSafeAreaInsets';
 
-const offerKey = (o: TriggerOffer): string => `${o.target.entry}:${o.target.source}:${o.target.row}:${o.target.event}`;
+const offerKey = (o: TriggerOffer): string => `${o.target.entry}:${o.target.source}:${o.target.row}:${o.target.event}${o.target.rule ? ':rule' : ''}`;
 
 export function TriggerOffers({
   offers,

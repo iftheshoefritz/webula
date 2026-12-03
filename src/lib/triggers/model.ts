@@ -248,9 +248,12 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
  * - `table`: a personnel or an equipment of an away team or a crew, or a ship on a ship row;
  * - `hand`: in the hand, an interrupt;
  * - `self`: the event's own subject, wherever it now is ("When this personnel is killed", in the discard pile);
- * - `botDeck`: the `Deck:` section of the bot's pile, with no card on the table.
+ * - `botDeck`: the `Deck:` section of the bot's pile, with no card on the table;
+ * - `damagedShipAtHeadquarters`: a ship of the player's with a Damage card placed on it, on the ship row of a
+ *   headquarters mission where that ship could be played (#2188). Only a rule of the table (`RULE_TRIGGER_ROWS`) has
+ *   it: its source is no card of its title.
  */
-export type TriggerSource = 'core' | 'missionCard' | 'mission' | 'table' | 'hand' | 'self' | 'botDeck';
+export type TriggerSource = 'core' | 'missionCard' | 'mission' | 'table' | 'hand' | 'self' | 'botDeck' | 'damagedShipAtHeadquarters';
 
 /** What the source card is, for a filter: its view card, and the slot of a `missionCard` or `mission` source. */
 export interface TriggerContext {

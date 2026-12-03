@@ -6,8 +6,10 @@ import { cardTitleOf } from '../cardTitle';
 import { abilitiesOpenedBy, abilityRowsOf, CARD_DEFINITIONS, indexOf, TIMING_EVENTS, type Ability, type CardDefinition, type ResponseKind, type TimingEvent } from '../cards';
 import type { ViewMission } from '../tableView';
 import { returnsRevealedDilemma, STEP_OF_EVENT, type GameEvent, type GameEventKind, type TriggerRow } from './model';
+import { RULE_TRIGGER_ROWS } from './rules';
 
 export * from './model';
+export { DAMAGE_RULE_ROW, RULE_TRIGGER_ROWS } from './rules';
 export { isTheNamedCard, namedHere } from './titles/reveal';
 
 /** What kind of response a row is (#2006): the `response` and `mandatory` of its ability in its card's definition. */
@@ -60,19 +62,21 @@ export function inChipOrder(definitions: readonly CardDefinition[] = CARD_DEFINI
 export const TRIGGER_ROWS: readonly TriggerRow[] = inChipOrder();
 
 // A card's rows stay in definition order, whatever the chip order: a log entry saves a row as its index among them.
+// A rule's rows (#2188) are found by the rule's name, which no card has.
 const BY_TITLE = new Map<string, TriggerRow[]>();
-for (const r of indexOf('trigger')) {
+for (const r of [...indexOf('trigger'), ...RULE_TRIGGER_ROWS]) {
   const key = r.title.toLowerCase();
   BY_TITLE.set(key, [...(BY_TITLE.get(key) ?? []), r]);
 }
 
+// A rule's rows (#2188) come after the cards' rows, where `triggerRowsAtStep` puts them.
 const BY_EVENT = new Map<GameEventKind, TriggerRow[]>();
-for (const r of TRIGGER_ROWS) BY_EVENT.set(r.event.kind, [...(BY_EVENT.get(r.event.kind) ?? []), r]);
+for (const r of [...TRIGGER_ROWS, ...RULE_TRIGGER_ROWS]) BY_EVENT.set(r.event.kind, [...(BY_EVENT.get(r.event.kind) ?? []), r]);
 
 /** The trigger rows of a card, by its name or title, in row order. */
 export const triggerRowsOf = (name: string): readonly TriggerRow[] => BY_TITLE.get(cardTitleOf(name).toLowerCase()) ?? [];
 
-/** The rows that wait for an event of `kind`. */
+/** The rows that wait for an event of `kind`, the rules' rows last. */
 export const triggerRowsFor = (kind: GameEventKind): readonly TriggerRow[] => BY_EVENT.get(kind) ?? [];
 
 const RANK = new Map(TRIGGER_ROWS.map((r, i) => [r, i]));
@@ -81,7 +85,8 @@ const AT_STEP = new Map<string, readonly TriggerRow[]>();
 /**
  * The trigger rows that the step `step` opens (#2005), for an event of `kind`, in chip order: the abilities of the card
  * definitions opened `when` that step, and at the start or the end of the turn those opened by `turn` too
- * (`abilitiesOpenedBy`). A row that waits for another kind of event at the same step is not one of them.
+ * (`abilitiesOpenedBy`), then the rows of the rules of the table (#2188). A row that waits for another kind of event at
+ * the same step is not one of them.
  */
 export function triggerRowsAtStep(step: TimingEvent, kind: GameEventKind): readonly TriggerRow[] {
   const key = `${step} ${kind}`;
@@ -92,6 +97,7 @@ export function triggerRowsAtStep(step: TimingEvent, kind: GameEventKind): reado
   const rows = abilities
     .flatMap(({ ability }) => (ability.model?.concern === 'trigger' && ability.model.row.event.kind === kind ? [ability.model.row] : []))
     .sort((a, b) => (RANK.get(a) ?? 0) - (RANK.get(b) ?? 0));
+  rows.push(...RULE_TRIGGER_ROWS.filter((r) => r.event.kind === kind && STEP_OF_EVENT[kind] === step));
   AT_STEP.set(key, rows);
   return rows;
 }

@@ -101,7 +101,11 @@ import {
   PRACTICE_MISSIONS_TSV,
   PRACTICE_TURNSTART_TSV,
   PRACTICE_PLAYABLE_CREW,
+  PRACTICE_PLAYABLE_DAMAGE_TSV,
   PRACTICE_PLAYABLE_HAND,
+  PRACTICE_PLAYABLE_DAMAGED_SHIP,
+  PRACTICE_PLAYABLE_ON_DAMAGED_SHIP,
+  PRACTICE_PLAYABLE_ON_SHIP,
   PRACTICE_PLAYABLE_SHIP,
   PRACTICE_PLAYABLE_SHIP_SLOT,
   PRACTICE_PLAYABLE_TSV,
@@ -264,13 +268,13 @@ import {
   botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
-import { botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnTriggerSetUp, pendingTriggersOf, sameTriggerTarget } from './triggers';
+import { botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnOffered, pendingTriggersOf, sameTriggerTarget } from './triggers';
 import { triggerUseNeedsPick, triggerUseStepOf, type TriggerUsePick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, replaceStepOf, windowOf } from '../../../lib/attemptAbilities';
-import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, shipAboardOf, unstopCandidates } from './orders';
+import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, removeDamageShipsOf, completedMissionSlots, revealedDilemmasOf, shipAboardOf, unstopCandidates } from './orders';
 import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf, type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
@@ -2551,6 +2555,8 @@ function PracticeDrawContent() {
   // slot, a [Rom] ship on another, and four cards at the end of the hand, for the play-place highlight
   // (`PRACTICE_PLAYABLE_TSV`). A drag of Deanna Troi glows on `mission-on-2` and the Relativity's crew, Tomek
   // on Haakona's crew, the Reliant on `ship-row-2`; Shuttlepod One, with no Enterprise, shows the plain highlight.
+  // Two ships are damaged (#2188, `PRACTICE_PLAYABLE_DAMAGE_TSV`): in the discard segment the "Damage" chip shows for
+  // U.S.S. Galaxy at Earth, a headquarters, and not for Haakona at Metron Arena.
   const isPlayableFixture = fixture === 'playable';
   // `?fixture=kmtar` (#1762) deals the piles table with five missions whose non-headquarters ones require
   // Diplomacy, and K'mtar at the end of the hand, so a play of him offers the download (`PRACTICE_KMTAR_TSV`).
@@ -3035,9 +3041,10 @@ function PracticeDrawContent() {
           dispatch(action);
         })
       : undefined;
-  // An "at the end of this turn" trigger (#1946): set up this turn, it takes the turn through discard; offered there,
-  // it makes the next-turn button warn, and the turn can still end with it unused.
-  const endOfTurn = endOfTurnTriggerSetUp(game);
+  // An end-of-turn offer (#1946, #2188): a delayed kill set up this turn, a row or a rule's offer at the end of the
+  // turn, takes the turn through discard; offered there, it makes the next-turn button warn, and the turn can still end
+  // with it unused.
+  const endOfTurn = endOfTurnOffered(game);
   const endOfTurnOffer = triggerOffers.find((o) => o.event.kind === 'turnEnding');
   const resolvingId =
     table.resolving?.id ??
@@ -3193,10 +3200,11 @@ function PracticeDrawContent() {
         // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
         return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
       case 'removeDamage': {
-        // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard.
-        if (!sourceId) return undefined;
-        const ship = shipAboardOf(table, sourceId);
-        return { step: 'removeDamage', ...(ship ? { ship } : {}), cards: removeDamageCandidates(table, sourceId), onRemove: (ids) => send({ ids }) };
+        // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard. A
+        // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission.
+        const holder = sourceId ?? pendingTrigger?.target.source;
+        if (!holder) return undefined;
+        return { step: 'removeDamage', ships: removeDamageShipsOf(table, holder, step), cards: removeDamageCandidates(table, holder, step), onRemove: (ids) => send({ ids }) };
       }
       case 'nameCard':
         // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands; the
@@ -3700,7 +3708,7 @@ function PracticeDrawContent() {
       lateHand: any[];
       drawTop?: any[];
       discard?: any[];
-      ships?: { slot: number; row: any }[];
+      ships?: { slot: number; row: any; placedOn?: any[] }[];
       placedOnShip?: any[];
     } | null = fixturePiles
       ? isCostsFixture
@@ -3744,13 +3752,16 @@ function PracticeDrawContent() {
             ...extras.lateHand,
             ...(extras.drawTop ?? []),
             ...(extras.discard ?? []),
-            ...(extras.ships ?? []).map((s) => s.row),
+            ...(extras.ships ?? []).flatMap((s) => [s.row, ...(s.placedOn ?? [])]),
             ...(extras.placedOnShip ?? []),
           ].map((c: any) => c.collectorsinfo)
         : []
     );
-    // The cards placed on the ship (#2019) are in the deck, so a reload restores them, but in no pile.
-    const placedOnShipKeys = new Set((extras?.placedOnShip ?? []).map((c: any) => c.collectorsinfo));
+    // The cards placed on the ship (#2019), or on an extra ship (#2188), are in the deck, so a reload restores them,
+    // but in no pile.
+    const placedOnShipKeys = new Set(
+      [...(extras?.placedOnShip ?? []), ...(extras?.ships ?? []).flatMap((s) => s.placedOn ?? [])].map((c: any) => c.collectorsinfo)
+    );
     const cards = extractDrawDeck(deck).filter((c: any) => !extraKeys.has(c.collectorsinfo));
     // The extra cards' instances, made after the deal's own, so the ids of every other card are those of
     // the piles deal, and in this order, so the hand's late cards (#1727) take ids after the core's.
@@ -3767,7 +3778,13 @@ function PracticeDrawContent() {
         // Last of all (#1764), so every other card keeps the id of the costs deal.
         ...(extras.discard?.length ? { extraDiscard: createCardInstances(extras.discard) } : {}),
         ...(extras.ships?.length
-          ? { extraShips: extras.ships.map(({ slot, row }) => ({ slot, ship: createCardInstances([row])[0] })) }
+          ? {
+              // A ship's placed cards (#2188) take the ids after its own, face up like those of the crewed ship.
+              extraShips: extras.ships.map(({ slot, row, placedOn }) => {
+                const ship = createCardInstances([row])[0];
+                return { slot, ship: placedOn?.length ? { ...ship, placedOn: createCardInstances(placedOn, 'up') } : ship };
+              }),
+            }
           : {}),
         // After the ships (#2019), so every other card keeps its id.
         ...(extras.placedOnShip?.length ? { extraPlacedOnShip: createCardInstances(extras.placedOnShip) } : {}),
@@ -3895,16 +3912,21 @@ function PracticeDrawContent() {
     lateHand: extractDrawDeck(deckFromTsv(PRACTICE_MISSIONS_TSV, data)).filter((r: any) => r.originalName === PRACTICE_MISSIONS_HAND),
   });
   // The cards `?fixture=playable` adds (#1856): a [TOS] personnel to the crew, a [Rom] ship on a ship row, and
-  // four cards at the end of the hand.
+  // four cards at the end of the hand; and for damage (#2188) a [Fed] ship on Earth's ship row, and Damage cards on it
+  // and on the [Rom] ship.
   const playableFixtureExtras = () => {
-    const rows = extractDrawDeck(deckFromTsv(PRACTICE_PLAYABLE_TSV, data));
+    const deck = { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
+    const rows = [...extractDrawDeck(deck), ...extractDilemmas(deck)];
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
     return {
       hand: [] as any[],
       crew: named(PRACTICE_PLAYABLE_CREW),
       core: [] as any[],
       lateHand: named(PRACTICE_PLAYABLE_HAND),
-      ships: named([PRACTICE_PLAYABLE_SHIP]).map((row) => ({ slot: PRACTICE_PLAYABLE_SHIP_SLOT, row })),
+      ships: [
+        ...named([PRACTICE_PLAYABLE_SHIP]).map((row) => ({ slot: PRACTICE_PLAYABLE_SHIP_SLOT, row, placedOn: named(PRACTICE_PLAYABLE_ON_SHIP) })),
+        ...named([PRACTICE_PLAYABLE_DAMAGED_SHIP]).map((row) => ({ slot: FIXTURE_SHIP_SLOT, row, placedOn: named(PRACTICE_PLAYABLE_ON_DAMAGED_SHIP) })),
+      ],
     };
   };
   // The card `?fixture=kmtar` adds to the end of the hand (#1762): K'mtar.
@@ -4049,7 +4071,7 @@ function PracticeDrawContent() {
     if (isSet67Fixture) return deckFromTsv(PRACTICE_SET67_TSV, data);
     if (isMissionsFixture) return deckFromTsv(PRACTICE_MISSIONS_TSV, data);
     if (isTurnStartFixture) return deckFromTsv(PRACTICE_TURNSTART_TSV, data);
-    if (isPlayableFixture) return deckFromTsv(PRACTICE_PLAYABLE_TSV, data);
+    if (isPlayableFixture) return { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
     if (isKmtarFixture) return deckFromTsv(PRACTICE_KMTAR_TSV, data);
     if (isTainFixture) return deckFromTsv(PRACTICE_TAIN_TSV, data);
     const deck = deckFromTsv(PRACTICE_DECK_TSV, data);
