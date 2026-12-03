@@ -301,6 +301,11 @@ export interface Attempt {
   // attempt, or, keyed to a dilemma, when that dilemma is no longer faced (#1956, `pruneDilemmaTimed`). Absent:
   // none, as in a save from before #1835.
   timed?: TimedChange[];
+  // The attempt is about to fail (#2196): Attempt done on a mission that is not completed, while a "When … about to fail
+  // a mission attempt" response answers the fail (`failAttempt`). The pending stop of 5.c is derived from it
+  // (`aboutToFailEventOf`), and the next Attempt done applies the fail (`endAttempt`). `notStopped` holds the personnel a
+  // prevent of the stop took out: "he is not stopped". Absent: not failing, as in a save from before #2196.
+  failing?: { notStopped?: string[] };
 }
 
 // What a start of an attempt carries besides the attempt's fields (#1759).
@@ -523,6 +528,8 @@ export type TableAction =
   // Ends the attempt in progress, and moves every dilemma still in the dilemma stack under the
   // attempted mission, face up, in stack order (#1170). Does nothing when no attempt is in progress.
   | { type: 'endAttempt' }
+  // The attempt is about to fail (#2196): `Attempt.failing`, on a mission that is not completed.
+  | { type: 'failAttempt' }
   // Applies the effects of the revealed top card of a bot game's stack (#1587), in order, to the
   // cards still in the attempting row, and marks the reveal snapshot resolved. It never unstops a
   // card and never moves one back. It does nothing unless the snapshot names `dilemmaId`, the face-up
@@ -1682,7 +1689,17 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       // personnel" rows find them. The log names the fail (`attemptEnded` with `failed`), and its events give
       // `attemptFailed`, then the stop.
       if (state.missions[missionIndex]?.completed) return ended;
-      return involved.length ? tableReducer(ended, { type: 'setStopped', ids: involved, stopped: true }) : ended;
+      // A prevent of the pending stop (#2196) took its personnel out of it: "he is not stopped".
+      const notStopped = new Set(state.attempt.failing?.notStopped ?? []);
+      const stopped = involved.filter((id) => !notStopped.has(id));
+      return stopped.length ? tableReducer(ended, { type: 'setStopped', ids: stopped, stopped: true }) : ended;
+    }
+
+    case 'failAttempt': {
+      // "When you are about to fail a mission attempt …" (#2196): the fail is pending, its responses before the stop.
+      const attempt = state.attempt;
+      if (!attempt || attempt.failing || state.missions[attempt.missionIndex]?.completed) return state;
+      return { ...state, attempt: { ...attempt, failing: {} } };
     }
 
     case 'reset': {

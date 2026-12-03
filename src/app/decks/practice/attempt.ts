@@ -504,7 +504,8 @@ export function attemptDonePromptText(table: TableState): string | null {
 export const ATTEMPT_FAIL_CONFIRM = 'Fail the attempt? Remaining personnel are stopped.';
 export function attemptDoneFailsWithStop(table: TableState): boolean {
   const attempt = table.attempt;
-  if (!attempt || table.missions[attempt.missionIndex]?.completed) return false;
+  // A failing attempt (#2196) was confirmed at its first Attempt done.
+  if (!attempt || attempt.failing || table.missions[attempt.missionIndex]?.completed) return false;
   return (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).some((c) => c.card?.type === 'personnel' && !c.stopped);
 }
 

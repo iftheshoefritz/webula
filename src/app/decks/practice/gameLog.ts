@@ -79,6 +79,7 @@ import {
 import { botDeckRowsOf, botTriggerRowsFor, preventCountOf, responseOfRow, triggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
 import { botPileTriggerTitles } from '../../../lib/dilemmaBot/botPiles';
 import {
+  aboutToFailTriggersOf,
   dilemmaPreventionOf,
   endOfTurnOffered,
   offerCardOf,
@@ -86,6 +87,7 @@ import {
   pendingTriggersOf,
   preventableSubjectsOf,
   randomDiscardsOf,
+  randomInvolvedOf,
   preventerOf,
   preventsRevealedDilemma,
   revealedPreventionOf,
@@ -342,6 +344,10 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // unstopped ones of the row, as `MissionSlot.involved` keeps them) and `involvedIds` holds their instance ids, so the
   // `attemptFailed` event finds them wherever they go next; `stopped` names the ones the fail stopped (5.c). An attempt
   // with no one left fails too, with none involved.
+  // The attempt is about to fail (#2196): Attempt done on a mission that is not completed, while a "When … about to
+  // fail a mission attempt" response answers it. Its offers stand at this entry (`aboutToFailTriggersOf`), and the next
+  // Attempt done writes the fail's `attemptEnded`.
+  | { kind: 'attemptFailing'; mission: string }
   | {
       kind: 'attemptEnded';
       mission: string;
@@ -638,6 +644,8 @@ export interface TriggerCostRecord {
   stoppedPersonnel?: string[];
   // The source a `revealSelf` cost showed from the hand, where it stays (#2175, U.S.S. Oberth).
   revealed?: string;
+  // The personnel a `randomInvolvedToDeckBottom` use placed on the bottom of the draw deck (#2196, Archer IV).
+  bottomOfDeck?: string[];
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom
@@ -1100,10 +1108,13 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
               failed: true as const,
               involved: involved.map((c) => c.name),
               involvedIds: involved.map((c) => c.id),
-              stopped: involved.map((c) => c.name),
+              // Less those a prevent of the pending stop took out (#2196).
+              stopped: involved.filter((c) => !before.attempt!.failing?.notStopped?.includes(c.id)).map((c) => c.name),
             }
           : {}),
       };
+    case 'failAttempt':
+      return after === before || !before.attempt ? null : { kind: 'attemptFailing', mission: missionName(before, before.attempt.missionIndex) };
     case 'setAttemptPhase': {
       if (after === before || !before.attempt) return null;
       const unchosen = action.phase === 'face' ? before.dilemmaHand : [];
@@ -1377,6 +1388,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     if (later) return later;
   }
   if (action.type === 'setNamed') return setNamedState(state, action);
+  if (action.type === 'endAttempt') {
+    const split = attemptDoneState(state);
+    if (split) return split;
+  }
   // The turn waits while a "when you play" effect is pending (#1800), as it does for a resolving event, and while
   // an order is (#1866).
   if ((action.type === 'advanceSegment' || action.type === 'nextTurn') && (pendingPlayEffectOf(state) || pendingOrderOf(state) || pendingTriggerOf(state)))
@@ -1403,6 +1418,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   if (table === state.table && !entry) return state;
   if (!entry) return { ...state, table, redo: [] };
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+}
+
+// Attempt done on a mission that is not completed (#2196), or null for the fail at once: "When you are about to fail a
+// mission attempt …" responses come before the stop of 5.c. With one to offer, the attempt is failing (`failAttempt`)
+// and its offers stand; while one stands, Attempt done does nothing; once none does, it applies the fail.
+function attemptDoneState(state: GameState): GameState | null {
+  const attempt = state.table.attempt;
+  if (!attempt || state.table.missions[attempt.missionIndex]?.completed) return null;
+  if (attempt.failing) return aboutToFailTriggersOf(state).length ? state : null;
+  const failing = gameReducer(state, { type: 'failAttempt' });
+  return failing !== state && aboutToFailTriggersOf(failing).length ? failing : null;
 }
 
 // The action with the result of each shuffle in it (#1401): a `shuffle`, the shuffle of a `batch`
@@ -1598,7 +1624,13 @@ export function withShuffleOrders(
     // An interrupt's random discard from the hand (#2083, Escape) carries the card rolled here, so an undo, a redo and
     // a reload discard the same one.
     const offer = action.ids ? undefined : offerInWindow({ table, log }, action.target);
-    const candidates = offer?.row.useCost?.kind === 'discardRandomFromHand' ? randomDiscardsOf(table, offer.source?.id) : [];
+    // Archer IV's random personnel involved (#2196) too.
+    const candidates =
+      offer?.row.useCost?.kind === 'discardRandomFromHand'
+        ? randomDiscardsOf(table, offer.source?.id)
+        : offer?.row.useCost?.kind === 'randomInvolvedToDeckBottom'
+          ? randomInvolvedOf(table, offer.event)
+          : [];
     const rolled = candidates.length ? { ...action, ids: [candidates[Math.floor(Math.random() * candidates.length)]] } : action;
     // A prevent that sends a dilemma to its "if you cannot" branch (#2077) carries the roll of the random select the
     // branch reaches, which the reveal never rolled.
@@ -1974,6 +2006,7 @@ export const LOG_ENTRY_KINDS: Record<LogEntry['kind'], true> = {
   segment: true,
   score: true,
   attemptStarted: true,
+  attemptFailing: true,
   attemptEnded: true,
   attemptPhase: true,
   botAttempt: true,
@@ -2144,6 +2177,8 @@ export function logEntryText(entry: LogEntry): string {
       return `Score ${entry.delta > 0 ? '+' : ''}${entry.delta} (now ${entry.score})`;
     case 'attemptStarted':
       return `Attempted ${entry.mission}${entry.ship ? ` with ${entry.ship}` : ''}: ${attemptNumbersText(entry)}${warningsText(entry.warnings)}`;
+    case 'attemptFailing':
+      return `About to fail the attempt at ${entry.mission}`;
     case 'attemptEnded': {
       const ended = entry.failed
         ? `Failed the attempt at ${entry.mission}${Array.isArray(entry.stopped) && entry.stopped.length ? `; stopped ${cardsText(entry.stopped)}` : ''}`
@@ -4921,6 +4956,12 @@ function triggerUseState(
       if (typeof id !== 'string' || !randomDiscardsOf(start, source?.id).includes(id)) return state;
       table = tableReducer(table, { type: 'move', id, to: 'discard' });
       cost = { discarded: [cardName(start, id)] };
+    } else if (useCost.kind === 'randomInvolvedToDeckBottom') {
+      // The personnel the page rolled (#2196); the reducer rolls nothing.
+      const id = Array.isArray(action.ids) && action.ids.length === 1 ? action.ids[0] : undefined;
+      if (typeof id !== 'string' || !randomInvolvedOf(start, offer.event).includes(id)) return state;
+      table = tableReducer(table, { type: 'move', id, to: 'drawDeck', position: 'bottom' });
+      cost = { bottomOfDeck: [cardName(start, id)] };
     } else if (useCost.kind === 'discardTop') {
       const top = start.drawDeck.slice(0, useCost.count);
       if (top.length < useCost.count) return state;
@@ -5000,6 +5041,16 @@ function triggerUseState(
     // first place" (Glossary › instead, p. 17).
     if (offer.row.instead === 'stop') table = tableReducer(table, { type: 'setStopped', ids, stopped: true });
     prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)), ...instead };
+  }
+  // A prevent of the pending stop of a failing attempt (#2196) takes its personnel out of the stop, on the attempt's
+  // failing state: a "this personnel" row its own card, any other row every personnel of the stop. "When you fail a
+  // mission attempt involving this personnel, he is not stopped." The fail goes on.
+  const failingAttempt = table.attempt;
+  if (offer.event.kind === 'aboutToFail' && responseOfRow(offer.row).kind === 'prevent' && failingAttempt?.failing) {
+    const ids = subjects ?? (offer.row.event.self && offer.source ? [offer.source.id] : offer.event.cards.flatMap((c) => (c.id ? [c.id] : [])));
+    const notStopped = [...new Set([...(failingAttempt.failing.notStopped ?? []), ...ids])];
+    table = { ...table, attempt: { ...failingAttempt, failing: { ...failingAttempt.failing, notStopped } } };
+    prevented = { op: 'stop', cards: ids.map((id) => cardName(start, id)) };
   }
   // A prevent of the whole revealed dilemma (#2140, `preventRevealed`) records its source on the reveal snapshot: the
   // Resolve then overcomes the dilemma with no effect (`revealedPreventionOf`).
@@ -5366,6 +5417,7 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
     ...(isNames(cost.stoppedPersonnel) && cost.stoppedPersonnel.length ? [`stopped ${cardsText(cost.stoppedPersonnel)}`] : []),
     ...(typeof cost.revealed === 'string' && cost.revealed ? [`revealed ${cost.revealed} from the hand`] : []),
+    ...(isNames(cost.bottomOfDeck) && cost.bottomOfDeck.length ? [`placed ${cardsText(cost.bottomOfDeck)} on the bottom of the draw deck`] : []),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".

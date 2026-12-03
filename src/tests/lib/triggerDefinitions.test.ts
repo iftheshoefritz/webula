@@ -361,8 +361,8 @@ const ABOUT_TO_DRAW_SINCE = ['Damar Useful Adjutant', "I Don't Like to Lose", 'N
 const OVERCOME_SINCE = ["Shran In Archer's Debt", 'The Trial Never Ended'];
 // The rows of step 2.e, "when … chosen dilemmas" (#2177).
 const CHOSEN_SINCE = ['Storage Compartment', 'Heightened Perception', 'Cold Calculations'];
-// The rows of step 5.c, "when … fail a mission attempt" (#2195).
-const FAILED_SINCE = ['Raakin Dominant Augment'];
+// The rows of step 5.c, "when … fail a mission attempt" (#2195), and "about to fail" (#2196).
+const FAILED_SINCE = ['Raakin Dominant Augment', 'Five of Twelve Secondary Adjunct of Trimatrix 942', 'Archer IV Survey New World'];
 // The rows of the end of the turn (#2188).
 const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station'];
 
