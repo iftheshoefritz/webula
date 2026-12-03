@@ -247,6 +247,30 @@ export function facingDilemmaEventOf(table: TableState): GameEvent | null {
 }
 
 /**
+ * Step 2.a of the attempt in progress (#2151), or null: "2. Draw Dilemmas a. "When . . . about to draw dilemmas"
+ * triggers process. b. Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus or
+ * minus any modifiers, minimum 0)." (Rulebook v4, Glossary › attempting missions, p. 16). It holds while the attempt
+ * is in the dilemma choice and no dilemma is drawn for it yet: the first draw of a solo choice, or the bot's draw
+ * (`botAttempt`, `botDrawDilemmas`), ends it. It carries the attempt's draw and spend as they stand, which a 2.a
+ * response changes, and is derived, never stored, so an undo and a reload restore an attempt waiting in it.
+ */
+export function aboutToDrawEventOf(table: TableState): GameEvent | null {
+  const attempt = table.attempt;
+  if (!attempt || attempt.phase !== 'choose' || attempt.drawn !== 0) return null;
+  const row = attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [];
+  return {
+    kind: 'aboutToDrawDilemmas',
+    missionIndex: attempt.missionIndex,
+    ...(attempt.shipId !== undefined ? { shipId: attempt.shipId } : {}),
+    personnel: row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ id: c.id, name: nameOf(c) })),
+    draw: attempt.draw,
+    spend: attempt.spend,
+    ...(attempt.botSpend !== undefined ? { bot: true as const } : {}),
+    step: STEP_OF_EVENT.aboutToDrawDilemmas,
+  };
+}
+
+/**
  * The pending action of the revealed dilemma as an "about to" event (#2076), or null: the next action of its list after
  * the progress (`pendingDilemmaActionOf`), with its op, its personnel and its index, at step `'dilemma.action'`. It is
  * derived, never stored, and no log entry gives it, so no `stopped` or `killed` subscriber hears an action that has not
@@ -310,9 +334,11 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
     case 'openingHand':
       return [{ kind: 'drew', count: typeof entry.count === 'number' ? entry.count : 0, opening: true }];
     case 'attemptStarted':
-      return [attemptEvent(table, entry.mission, false)];
+      return [attemptEvent(table, entry.mission, entry.bot === true)];
     case 'botAttempt':
       return [attemptEvent(table, entry.mission, true), { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true }];
+    case 'botDrew':
+      return [{ kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true }];
     case 'missionCompleted': {
       const event = entry.completed === true ? completedEvent(table, entry.mission) : null;
       // Ba'ku Planet (#1909): the personnel its completion killed, after the completion.

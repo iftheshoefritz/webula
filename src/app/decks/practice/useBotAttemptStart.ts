@@ -10,6 +10,8 @@ import { pileTableInputOf } from './attempt';
 import { CardInstance, TableAction, TableState, drawFromDilemmaPile } from './tableReducer';
 
 export type BotAttemptAction = Extract<TableAction, { type: 'botAttempt' }>;
+// The bot's draw of a split Start (#2151).
+export type BotDrawAction = Extract<TableAction, { type: 'botDrawDilemmas' }>;
 export type BotStartFields = Pick<BotAttemptAction, 'missionIndex' | 'shipId' | 'personnel' | 'subtract' | 'botDraw' | 'botSpend' | 'drawCards' | 'changes' | 'downloadId'>;
 
 // A new seed for each bot attempt, so two attempts at the same table need not choose alike.
@@ -27,7 +29,7 @@ interface Pending {
   id: number;
   // The table the draw was worked out on: a reply for any other table is dropped (#1299).
   table: TableState;
-  action: Omit<BotAttemptAction, 'stack' | 'random'>;
+  action: Omit<BotAttemptAction, 'stack' | 'random'> | Omit<BotDrawAction, 'stack' | 'random'>;
   drawn: CardInstance[];
   request: TableSearchRequest;
   // The row the bot may redraw with, as the page read it when the draw was made (#2113).
@@ -47,10 +49,14 @@ interface Pending {
  * under the same pending state, and the action carries both draws. `cardText` is the setting "Apply
  * card text to attributes" (#1668), which the action stamps on the attempt (#1665). `redrawRow` is the
  * page's `botRedrawUseOf` of the game, read from the log (#2113).
+ *
+ * `draw` is the second half of a split Start (#2151): the attempt in progress waited in step 2.a while a response
+ * was offered (`botStartSplits`), and the bot now draws its `draw` and searches with its `spend`, as the responses
+ * left them, into one `botDrawDilemmas` action.
  */
 export function useBotAttemptStart(
   table: TableState,
-  onAction: (action: BotAttemptAction) => void,
+  onAction: (action: BotAttemptAction | BotDrawAction) => void,
   cardText = false,
   redrawRow: TriggerRow | null = null
 ) {
@@ -112,22 +118,30 @@ export function useBotAttemptStart(
     }
   );
 
-  const start = (fields: BotStartFields, seed: number = newBotSeed()) => {
+  // The draw of `count` dilemmas and the search with `spend` at the mission `missionIndex`, handed over as `base` with
+  // the draw and the stack.
+  const run = (
+    base: Omit<BotAttemptAction, 'pile' | 'drawn' | 'stack' | 'random'> | Omit<BotDrawAction, 'pile' | 'drawn' | 'stack' | 'random'>,
+    count: number,
+    spend: number,
+    missionIndex: number,
+    shipId: string | undefined,
+    seed: number,
+    withText: boolean
+  ) => {
     if (pending.current) return;
-    const { drawn, pile } = drawFromDilemmaPile(table.dilemmaPile, fields.botDraw);
-    // The setting "Apply card text to attributes" (#1668): the search reads the attributes on the table
-    // with it on, and the action stamps it, so the attempt keeps it for the label and the Resolve (#1665).
-    const action = { type: 'botAttempt' as const, ...fields, ...(cardText ? { cardText: true as const } : {}), pile, drawn: drawn.map((c) => c.id) };
+    const { drawn, pile } = drawFromDilemmaPile(table.dilemmaPile, count);
+    const action = { ...base, pile, drawn: drawn.map((c) => c.id) };
     const titles = drawnPileTitles(drawn.map((c) => c.card));
-    const built = pileAttemptOf(pileTableInputOf(table, fields.missionIndex, fields.shipId, cardText));
+    const built = pileAttemptOf(pileTableInputOf(table, missionIndex, shipId, withText));
     const { random } = built;
     // The bot's pile while the stack is faced (#1518): what the draw left, with the drawn dilemmas at the
     // bottom. The stack is not chosen yet, so the drawn dilemmas it will take count too. Vault of
     // Tomorrow takes from it, and Outmatched consumes from its top.
     // The spend the player set is N, the cost the bot may spend at each reveal (#1555).
-    const attempt = { ...built.attempt, botPile: [...drawnPileTitles(pile.map((c) => c.card)), ...titles], spend: fields.botSpend };
+    const attempt = { ...built.attempt, botPile: [...drawnPileTitles(pile.map((c) => c.card)), ...titles], spend };
     if (random) {
-      const stack = titles.length ? randomLegalPileStack(attempt, titles, fields.botSpend, seededRandom(seed)) : [];
+      const stack = titles.length ? randomLegalPileStack(attempt, titles, spend, seededRandom(seed)) : [];
       onActionRef.current({ ...action, stack: pileStackCardIds(drawn, stack), random: true });
       return;
     }
@@ -136,11 +150,24 @@ export function useBotAttemptStart(
       return;
     }
     const id = ++nextId.current;
-    const request: TableSearchRequest = { id, kind: 'table', attempt, drawn: titles, n: fields.botSpend, seed };
+    const request: TableSearchRequest = { id, kind: 'table', attempt, drawn: titles, n: spend, seed };
     pending.current = { id, table, action, drawn, request, redrawRow };
     setChoosing(true);
     post(request);
   };
 
-  return { choosing, start, cancel: clear };
+  // The setting "Apply card text to attributes" (#1668): the search reads the attributes on the table
+  // with it on, and the action stamps it, so the attempt keeps it for the label and the Resolve (#1665).
+  const start = (fields: BotStartFields, seed: number = newBotSeed()) =>
+    run({ type: 'botAttempt', ...fields, ...(cardText ? { cardText: true as const } : {}) }, fields.botDraw, fields.botSpend, fields.missionIndex, fields.shipId, seed, cardText);
+
+  // The attempt's own setting, which its start stamped.
+  const draw = (seed: number = newBotSeed()) => {
+    const attempt = table.attempt;
+    if (!attempt || attempt.botSpend === undefined) return;
+    const withText = attempt.cardText === true;
+    run({ type: 'botDrawDilemmas', ...(withText ? { cardText: true as const } : {}) }, attempt.draw, attempt.spend, attempt.missionIndex, attempt.shipId, seed, withText);
+  };
+
+  return { choosing, start, draw, cancel: clear };
 }

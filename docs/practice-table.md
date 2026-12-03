@@ -326,6 +326,16 @@ or a mission that changes them. A mission's change is its `changeDraw` and `chan
 0. The personnel row reads the live away team or crew, while the numbers of the attempt stay frozen
 otherwise.
 
+Step 2.a, "about to draw dilemmas" (#2151), stands from the start until the first dilemma is drawn:
+`aboutToDrawEventOf` derives it from the table (an attempt in the choice with nothing drawn), and its
+offers (`aboutToDrawTriggersOf`) stand at the entry that began the attempt, once no 1.b offer of that entry
+is left. A 2.a response's `changeDraw` and `changeSpend` change the numbers the draw then uses. In a bot
+game the Start splits only when the start alone would leave a 2.a offer (`botStartSplits`): the page
+dispatches `startAttempt` with `botSplit` (an `attemptStarted` entry with `bot`), and once no 1.b or 2.a
+offer stands (`botDrawWaiting`) the bot draws `attempt.draw`, searches with `attempt.spend`, and one
+`botDrawDilemmas` action logs `botDrew`. An undo back into the window waits for the strip's Bot draws.
+With no 2.a offer, the Start is one `botAttempt`, as before.
+
 The attempt layout replaces the mission row: the attempted mission drawn whole, the ships and the
 attempting personnel, then the dilemma stack. The mission grows only while the personnel area keeps
 three cards at the crew panel's width. Which view shows, the attempt layout or the full table, is
