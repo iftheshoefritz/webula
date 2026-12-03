@@ -8,6 +8,8 @@ import { modifier, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered } from './actionAbilities';
+import { draw } from '../effectSteps';
+import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
@@ -119,6 +121,19 @@ export const En: CardDefinition[] = [
     selfGain(
       'While this personnel is present with a Gul, he gains Physics.',
       { span: 'attemptingMission', skills: ['Physics'], partner: { anyOf: [{ traits: ['gul'] }], count: 1 } }
+    ),
+  ]),
+  // (#2153) Not modelled: "Your ship here cannot move to a [HQ] mission."
+  defineCard('Donatu Corridor Cargo Haul', [
+    triggered(
+      { when: 'ship.moved' },
+      triggerRow(
+        'When your ship moves to this mission, if it is incomplete, you may stop one of your Acquisition personnel aboard to draw a card.',
+        'mission',
+        { kind: 'shipMoved', where: allOf(movesToHere, destinationIncomplete) },
+        [draw(1)],
+        { may: true, useCost: { kind: 'stopPersonnelAboard', test: [{ types: ['personnel'], skills: ['acquisition'] }], text: 'one of your Acquisition personnel aboard' } }
+      )
     ),
   ]),
 ];

@@ -3128,9 +3128,11 @@ function PracticeDrawContent() {
                       ? `and play it at cost −${to.discount} aboard this ship`
                       : to.kind === 'thisAwayTeam'
                         ? 'and place it on this planet'
+                        : to.kind === 'onThis'
+                          ? 'and place it on this card'
                         : `and place it aboard ${to.text}`,
               }),
-          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || !played
+          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || !played
             ? {}
             : { ships: downloadPlaceShipsOf(table, played, to) }),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
