@@ -251,7 +251,9 @@ function botResolveWithActionsOf(
     where: (id) => resolveWhereOf(table, id),
     revealed: play.revealed,
     rest: play.rest,
-    selected: (snapshot.chosen ?? selected).filter((id) => rowPersonnel.has(id)),
+    // The recorded choice stays the choice when the Resolve's kill has taken a chosen personnel out of the row (#2161).
+    selected: snapshot.chosen ?? selected.filter((id) => rowPersonnel.has(id)),
+    ...(snapshot.chosen ? { chosen: true } : {}),
     ...(snapshot.picks ? { revealPicks: snapshot.picks } : {}),
     ...(snapshot.applied?.length ? { applied: snapshot.applied } : {}),
     ...(snapshot.preventedActions?.length ? { prevented: snapshot.preventedActions } : {}),
