@@ -3,7 +3,8 @@
 // list of steps, in the order of its text, each with whether it is a "may":
 // - `draw`: a fixed number of cards (Downfallen Civilization's 3 while no mission is completed too), up to a
 //   number the player picks, the printed cost of a personnel the player picks, or a number after a pick of the
-//   step before that has an icon (Second Edition's [AU]).
+//   step before that has an icon (Second Edition's [AU]), or one for each mission of the player that passes a test
+//   (#2148).
 // - `discardFromHand`: N cards of the hand, or the whole hand when it holds fewer; with a test (#1904, Six of Ten), only
 //   the cards of the hand that pass it.
 // - `bottomFromHand`: N cards of the hand to the bottom of the draw deck, in the player's order.
@@ -13,7 +14,8 @@
 // - `download`: up to N cards of the draw deck that pass a test, or a copy of a personnel the player commands,
 //   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck. N is a fixed number, or
 //   (#2022, Sulan Chief Surgeon) one for each completed mission the player commands, read when the stage runs.
-// - `shuffle`: the draw deck, or (#2152, Temporal Delineation) the dilemma pile.
+// - `shuffle`: the draw deck, or (#2152, Temporal Delineation) the dilemma pile; or the hand into the draw deck (#2148,
+//   Obrist Temporal Tactician).
 // - `discardTop`: the top of the draw deck to the discard pile, as many as the printed cost of the card the download
 //   before it took (#1904, Quintessence).
 // - `score`: N points.
@@ -72,6 +74,7 @@
 
 import { rowCardTitleOf } from './cardTitle';
 import type { CostCoreCard } from './costModels/model';
+import { missions, requiresSkill, type TableReader } from './tableView';
 
 /** A card of the draw deck as the test of an examine reads it: its type, its keywords and its printed cost, as the card data has them. */
 export interface ExaminedCard {
@@ -141,7 +144,30 @@ export type DrawCount =
   // The printed cost of a personnel the player picks, stopped or not, never the brig (#1739).
   | { kind: 'personnelCost' }
   // `count` when the personnel the step before picked has `icon`, lowercased ("[au]"), else none (#1746).
-  | { kind: 'ifPickedIcon'; icon: string; count: number };
+  | { kind: 'ifPickedIcon'; icon: string; count: number }
+  // One for each mission of the player that passes the test, read when the stage runs (#2148): Purification Drone's "a
+  // card for each of your missions worth 50 or more points", Ortakin's "for each non-headquarters mission you command
+  // that requires Treachery".
+  | ({ kind: 'perMission' } & PerMissionTest);
+
+/** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
+export interface PerMissionTest {
+  /** The least printed points: "worth 50 or more points". */
+  minPoints?: number;
+  /** Never a headquarters mission (`NON_HEADQUARTERS` of `playModels/rows.ts`). */
+  nonHeadquarters?: true;
+  /** A skill its requirements name (`requiresSkill`): "that requires Treachery". */
+  requires?: string;
+}
+
+/** The missions of the player that pass a `perMission` test (#2148), empty slots never. */
+export const missionsCounted = (reader: TableReader, test: PerMissionTest): number =>
+  missions(reader, {
+    where: (m) =>
+      (test.minPoints === undefined || m.points >= test.minPoints) &&
+      (!test.nonHeadquarters || (m.type !== 'h' && m.type !== '')) &&
+      (test.requires === undefined || requiresSkill(m, test.requires)),
+  }).length;
 
 /**
  * The most cards of a download: a fixed number, or `each` for every mission slot of the player marked completed
@@ -224,6 +250,8 @@ export interface ShuffleStep {
   kind: 'shuffle';
   /** The dilemma pile instead of the draw deck (#2152): "shuffle your dilemma pile". */
   pile?: 'dilemmaPile';
+  /** The hand first into the draw deck (#2148, Obrist Temporal Tactician): "shuffle your hand into your deck". */
+  withHand?: true;
 }
 
 /** The top of the draw deck to the discard pile, as many as the printed cost of the card the download before it took (#1904). */
@@ -542,6 +570,8 @@ export const examineReplace = (count: number, rest: Exclude<ExamineRest, 'bottom
 export const shuffle = (): ShuffleStep => ({ kind: 'shuffle' });
 export const changeDraw = (n: number): ChangeDrawStep => ({ kind: 'changeDraw', n });
 export const changeSpend = (n: number): ChangeSpendStep => ({ kind: 'changeSpend', n });
+export const shuffleHandIntoDeck = (): ShuffleStep => ({ kind: 'shuffle', withHand: true });
+export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 export const shuffleDilemmaPile = (): ShuffleStep => ({ kind: 'shuffle', pile: 'dilemmaPile' });
 export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[], text: string): ChangeSpendStep => ({ kind: 'changeSpend', n, may: true, ifCommands, text });
 export const drawToSpend = (upTo: number): DrawToSpendStep => ({ kind: 'drawToSpend', upTo });
@@ -590,7 +620,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'changeDraw' ||
   (step.kind === 'changeSpend' && !step.may) ||
   (step.kind === 'score' && step.perPick === true) ||
-  (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon'));
+  (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon' || step.count.kind === 'perMission'));
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number => (step.perPick ? step.points * picks : step.points);
@@ -637,7 +667,8 @@ export function stepOf<K extends EffectStepKind>(steps: EffectStep[], kind: K): 
 }
 
 /** The cards a draw step draws, before the clamp to the draw deck, or null for a count the player picks. */
-export function drawWanted(count: DrawCount, facts: { anyCompleted: boolean; pickedIcons?: (icon: string) => boolean }): number | null {
+export function drawWanted(count: DrawCount, facts: { anyCompleted: boolean; pickedIcons?: (icon: string) => boolean; reader?: TableReader }): number | null {
+  if (count.kind === 'perMission') return facts.reader ? missionsCounted(facts.reader, count) : 0;
   if (count.kind === 'fixed') return !facts.anyCompleted && count.withoutCompleted !== undefined ? count.withoutCompleted : count.count;
   if (count.kind === 'ifPickedIcon') return facts.pickedIcons?.(count.icon) ? count.count : 0;
   return null;
