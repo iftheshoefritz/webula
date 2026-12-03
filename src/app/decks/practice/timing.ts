@@ -10,7 +10,7 @@
 //   logs no earlier step of a play;
 // - Glossary › attempting missions (steps 1–5, pp. 15–16): `attempt.begins` (1.b), `attempt.aboutToDrawDilemmas` (2.a,
 //   derived from the table while the attempt waits for its first draw, #2151), `attempt.drawnDilemmas` (2.c),
-//   `dilemma.revealed` (3.d), `dilemma.resolved` (3.i done, the bot's Resolve), `mission.completed` (5.d); and the
+//   `attempt.chosenDilemmas` (2.e, a solo move to facing or a bot's Start, #2176), `dilemma.revealed` (3.d), `dilemma.resolved` (3.i done, the bot's Resolve), `mission.completed` (5.d); and the
 //   `stopped`, `killed` and `brigged` of a dilemma's actions or the player's;
 // - `cards.drawn`, a card drawn in play and draw cards.
 //

@@ -105,6 +105,7 @@ describe('the game events of a log entry (#1903)', () => {
     expect(untimed(entry({ kind: 'botAttempt', mission: 'Far Rock', personnel: 1, subtract: 0, drew: 4, stacked: 2 }), t)).toEqual([
       { kind: 'attemptStarted', missionIndex: 1, personnel: ['alice'], bot: true },
       { kind: 'dilemmasDrawn', count: 4, bot: true },
+      { kind: 'dilemmasChosen', missionIndex: 1, chosen: [], unchosen: [], bot: true },
     ]);
     // After the attempt ended, the slot of the mission's name and no personnel.
     expect(untimed(entry({ kind: 'attemptStarted', mission: 'Far Rock', personnel: 1, subtract: 0 }), table())).toEqual([

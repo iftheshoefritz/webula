@@ -173,6 +173,30 @@ function attemptEvent(table: TableState, mission: string, bot: boolean): GameEve
   };
 }
 
+/**
+ * Step 2.e of an attempt (#2176): "e. "When . . . (choose/chosen) dilemmas" triggers process." after "d. Opponent selects
+ * any number (0 or more) of dilemmas from those drawn, uses them to form the dilemma stack, and places the rest face up
+ * on the bottom of the dilemma pile." (Rulebook v4, Glossary › attempting missions, p. 16). The chosen dilemmas are the
+ * stack. The unchosen ones are the ids the entry recorded, each found where it is now, so a response that moves one
+ * leaves the event as it was; an entry from before #2176 recorded none. It fires with no unchosen dilemma too: the step
+ * still happens.
+ */
+function chosenEvent(table: TableState, mission: string, unchosen: unknown, bot: boolean): GameEvent {
+  const missionIndex = table.attempt ? table.attempt.missionIndex : table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
+  const ids = Array.isArray(unchosen) ? unchosen.filter((id): id is string => typeof id === 'string') : [];
+  const card = (id: string): GameEventCard => {
+    const found = findInstanceAnywhere(table, id);
+    return { id, name: found ? nameOf(found.instance) : '' };
+  };
+  return {
+    kind: 'dilemmasChosen',
+    missionIndex,
+    chosen: table.dilemmaStack.map((c) => ({ id: c.id, name: nameOf(c) })),
+    unchosen: ids.map(card),
+    ...(bot ? { bot: true as const } : {}),
+  };
+}
+
 function completedEvent(table: TableState, mission: string): GameEvent | null {
   const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
   if (missionIndex < 0) return null;
@@ -478,9 +502,20 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
     case 'attemptStarted':
       return [attemptEvent(table, entry.mission, entry.bot === true)];
     case 'botAttempt':
-      return [attemptEvent(table, entry.mission, true), { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true }];
+      return [
+        attemptEvent(table, entry.mission, true),
+        { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true },
+        chosenEvent(table, entry.mission, entry.unchosen, true),
+      ];
     case 'botDrew':
-      return [{ kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true }];
+      return [
+        { kind: 'dilemmasDrawn', count: typeof entry.drew === 'number' ? entry.drew : 0, bot: true },
+        chosenEvent(table, entry.mission, entry.unchosen, true),
+      ];
+    case 'attemptPhase':
+      // A solo game's move to facing is 2.d (#2176); a move back to the choice gives nothing, and a bot game's
+      // stack was chosen at its Start.
+      return entry.phase === 'face' && table.attempt?.botSpend === undefined ? [chosenEvent(table, entry.mission, entry.unchosen, false)] : [];
     case 'missionCompleted': {
       const event = entry.completed === true ? completedEvent(table, entry.mission) : null;
       // Ba'ku Planet (#1909): the personnel its completion killed, after the completion.

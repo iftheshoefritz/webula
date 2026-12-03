@@ -332,6 +332,12 @@ face down and the player reveals its cards. A move to facing turns the stack fac
 dilemma hand to the bottom of the dilemma pile, face up; a move back turns the stack face up and
 moves no card. Each is one log entry. A bot game opens straight in facing.
 
+The move to facing is step 2.d of the attempt, and a bot's Start does 2.d inside its entry. Each
+gives the 2.e event, `dilemmasChosen` on `attempt.chosenDilemmas`, after the unchosen dilemmas are on
+the bottom of the pile (#2176). The entry records their instance ids, `unchosen`, so the event finds
+them by id after a response moves one; a bot's entry still names none of them. A move back gives no
+event, and a second move to facing gives a new one.
+
 Three spans of `spansOf` (`timing.ts`) hold during an attempt: `attemptingMission` for the whole
 attempt, `facingDilemma` while a dilemma is faced (`facedDilemmaOf`), and `checkingRequirements`
 once the stack of an attempt in facing is empty. An attempt ability is offered while the span its
