@@ -12,6 +12,21 @@
 // - `gainSkill` (#1958): the card itself (`self`) or a chosen personnel of the group (`chosenPersonnel`) gains one
 //   level of a skill it already has, the player's pick among `gainSkillOptionsOf`, kept on `Attempt.timed` as a
 //   `TimedChange` with `skills`, so it ends as a `modify` change ends. The gained level is not a listed skill (p. 9).
+// - `modify` with `by: 'discardedCost'` (#2085): each number of `changes` is multiplied by the printed cost of the
+//   cards the use's cost discarded, read before the payment, so Mardel Overseer's "discard a personnel from hand to add
+//   his or her cost to this personnel's attributes" is `PERSONNEL_PLUS(1)` by that cost. The use stores the resolved
+//   numbers on its `TimedChange` and its log entry.
+// - `replace` (#2085): "replace your Drone present with a Drone from your discard pile". One offer per unstopped
+//   personnel of the attempting group with the keyword (read on the table, with its keyword changes), while the
+//   discard pile holds a personnel with it (its printed keyword: a card in the discard pile is in no play). The use
+//   takes the player's pick from the discard pile: the replacement takes the replaced card's place, unstopped, and the
+//   replaced card goes to the discard pile. Rulebook v4, Glossary › replace, p. 19: "When one card replaces another,
+//   any effects that were about to happen to the original card are transferred to the replacement. ... A dilemma
+//   selects your Drone present (and will later kill that Drone), then you decide to use the Borg Queen to replace that
+//   Drone. The new replacement Drone joins the mission attempt in progress, and is still killed as the original Drone
+//   would have been." So every pending reference of the revealed dilemma's snapshot to the replaced card names the
+//   replacement. A change already on `Attempt.timed` stays with the replaced card: it took effect, it was not "about to
+//   happen". "Exchange" (Glossary, p. 18) is another rule, and no row models it.
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
 //   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
 //   `src/lib/triggers/titles/delayed.ts`), offers the kill at the end of the turn, from that entry (`afterAbility`),
@@ -44,6 +59,14 @@ export interface ModifyStep {
   kind: 'modify';
   target: 'self' | 'itsShip' | 'chosenPersonnel';
   changes: Partial<Record<AmountQuantity, number>>;
+  /** Each number of `changes` times the printed cost of the cards the use's cost discarded (#2085); absent: as written. */
+  by?: 'discardedCost';
+}
+
+/** "Replace your Drone present with a Drone from your discard pile" (#2085): a personnel with `keyword`, both. */
+export interface ReplaceStep {
+  kind: 'replace';
+  keyword: string;
 }
 
 /** "Make that personnel gain a skill he or she already has": one more level of a skill the target has, its pick. */
@@ -57,7 +80,7 @@ export interface KillAtEndOfTurnStep {
   kind: 'killAtEndOfTurn';
 }
 
-export type AttemptAbilityStep = ModifyStep | GainSkillStep | KillAtEndOfTurnStep;
+export type AttemptAbilityStep = ModifyStep | GainSkillStep | KillAtEndOfTurnStep | ReplaceStep;
 
 export interface AttemptAbility {
   /** The title of the card, `cardTitleOf` of its name, the key of the registry. */
@@ -88,7 +111,8 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
 
 /**
  * Whether a row's source and its change agree (#1956): a `core` row's card attempts nothing, so its change goes to a
- * chosen personnel; a `self` row's change goes to the card or its ship, never to a chosen one.
+ * chosen personnel; a `self` row's change goes to the card or its ship, never to a chosen one. A `replace` step
+ * (#2085) chooses its card by its keyword, so it has no target here.
  */
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gainSkill' ? [s.target] : []));
@@ -115,6 +139,9 @@ export const ATTEMPT_ABILITY_TITLES: readonly string[] = [...new Set(ATTEMPT_ABI
 
 /** Whether an ability makes a personnel gain a skill it has (#1958). */
 export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'gainSkill');
+
+/** The `replace` step of an ability (#2085), if any. */
+export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined => a.steps.find((s): s is ReplaceStep => s.kind === 'replace');
 
 /** Whether an ability sets up the kill at the end of the turn. */
 export const killsAtEndOfTurn = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'killAtEndOfTurn');

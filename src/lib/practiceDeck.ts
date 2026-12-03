@@ -275,6 +275,18 @@ export const PRACTICE_BOT_INTERRUPTS_TSV = `1\tRusot Proud Nationalist
 1\tEscape
 1\tThe Central Command`;
 
+// The cards the page's `?fixture=bot-responses` adds after those (#2085), for the "While … facing a dilemma" actions:
+// Mardel Overseer, Borg Queen Guardian of the Hive and Allocation Drone, a Drone (the keyword), at the end of the
+// crew; Selveth Tal Shiar Pilot, a cost-3 personnel, at the end of the hand, for Mardel's discard; and Acclimation
+// Drone in the discard pile, the Drone the Borg Queen replaces Allocation Drone with. Command Decisions stays on top.
+export const BOT_REPLACE_CREW = ['Mardel Overseer', 'Borg Queen Guardian of the Hive', 'Allocation Drone'];
+export const BOT_REPLACE_DISCARD = ['Acclimation Drone'];
+export const PRACTICE_BOT_REPLACE_TSV = `1\tMardel Overseer
+1\tBorg Queen Guardian of the Hive
+1\tAllocation Drone
+1\tSelveth Tal Shiar Pilot
+1\tAcclimation Drone`;
+
 // The card `?fixture=bot-damar` (#2152) adds to the `?fixture=bot` table, for step 2.a, "about to draw dilemmas": Damar
 // Useful Adjutant at the end of the crew of the ship at Bilana System. An attempt there offers his discard before the
 // bot draws, so the Start waits; the hand pays the discard, and the bot then draws one fewer.

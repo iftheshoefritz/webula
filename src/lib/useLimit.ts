@@ -55,6 +55,8 @@ const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, fiv
 export function clauseUseLimit(text: string): UseLimit | null {
   const t = text.toLowerCase();
   if (/\bonly (?:do this )?once (each|per) turn\b/.test(t) || /\bthe first\b[^.]*\beach turn\b/.test(t)) return ONCE_EACH_TURN;
+  // "You may do this only once each dilemma" (#2085, Borg Queen Guardian of the Hive).
+  if (/\bonly (?:do this )?once (each|per) dilemma\b/.test(t)) return ONCE_PER_DILEMMA;
   const m = /\(limit (\w+) (?:times )?per turn\)/.exec(t);
   if (!m) return null;
   const times = NUMBERS[m[1]] ?? (m[1] === 'once' ? 1 : m[1] === 'twice' ? 2 : Number(m[1]));
