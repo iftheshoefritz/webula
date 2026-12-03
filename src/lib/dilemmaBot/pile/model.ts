@@ -465,10 +465,19 @@ export interface PlacedOvercome {
 }
 
 /**
+ * A failed attempt at the mission a dilemma is placed on (#2198, 5.c), as an `attempt.failed` hook acts on it. The
+ * table fails an attempt outside any play of the pile, so the hook gets the fail's own effects, not a `PlayState`.
+ */
+export interface PlacedFail {
+  /** "begin your Discard Excess Cards segment" (The Clown: Celebration). */
+  beginDiscard(): void;
+}
+
+/**
  * The hooks of a placed dilemma (#2102), keyed by a step of `TimingEvent`. `copies` is the number of copies
  * of the placed dilemma on the mission. The engine calls `dilemma.aboutToFace`, `dilemma.revealed` and
- * `dilemma.overcome`; the other steps are the slots of later issues ("a personnel uses a skill" #2094, "an attempt
- * fails" #2088, "at the end of each of your turns" #2092), and nothing calls them yet. `dilemma.overcome` (#2087) is
+ * `dilemma.overcome`; the table's fail calls `attempt.failed` (#2198, `placedFailOf`); the other steps are the slots of
+ * later issues ("a personnel uses a skill" #2094, "at the end of each of your turns" #2092), and nothing calls them yet. `dilemma.overcome` (#2087) is
  * the step after a dilemma goes beneath the mission, each one the bot faced and each one overcome unfaced (over the
  * cost, or with no one left), in placement order. Its random `select` of the first dilemma takes the kept roll
  * (`picks`), and its records are actions of the faced dilemma's Resolve after the overcome.
@@ -483,7 +492,8 @@ export interface PlacedHooks {
   'dilemma.revealed'?: (branches: RequirementBranch[], copies: number) => RequirementBranch[];
   'dilemma.action'?: (state: import('./play').PlayState, copies: number) => void;
   'dilemma.overcome'?: (state: import('./play').PlayState, overcome: PlacedOvercome, copies: number) => void;
-  'attempt.failed'?: (state: import('./play').PlayState, copies: number) => void;
+  /** 5.c, a failed attempt at the mission (#2198): the table fails it, so no play runs, and the hook acts on the fail. */
+  'attempt.failed'?: (fail: PlacedFail, copies: number) => void;
   'turn.end'?: (state: import('./play').PlayState, copies: number) => void;
 }
 

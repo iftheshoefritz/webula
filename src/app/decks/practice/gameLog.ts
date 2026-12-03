@@ -356,6 +356,8 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       involved?: string[];
       involvedIds?: string[];
       stopped?: string[];
+      // A dilemma placed on the mission began the discard segment on the fail (#2198).
+      discardSegment?: true;
     }
   // A change of the attempt's phase (#1189). Choose -> face names the dilemmas it sent from the
   // dilemma hand to the bottom of the dilemma pile, when any, and `unchosen` holds their instance ids
@@ -1110,6 +1112,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
               involvedIds: involved.map((c) => c.id),
               // Less those a prevent of the pending stop took out (#2196).
               stopped: involved.filter((c) => !before.attempt!.failing?.notStopped?.includes(c.id)).map((c) => c.name),
+              ...(after.segment === 'discard' && before.segment !== 'discard' ? { discardSegment: true as const } : {}),
             }
           : {}),
       };
@@ -2183,7 +2186,8 @@ export function logEntryText(entry: LogEntry): string {
       const ended = entry.failed
         ? `Failed the attempt at ${entry.mission}${Array.isArray(entry.stopped) && entry.stopped.length ? `; stopped ${cardsText(entry.stopped)}` : ''}`
         : `Ended the attempt at ${entry.mission}`;
-      return entry.moved?.length ? `${ended}, and moved ${cardsText(entry.moved)} under ${entry.mission}` : ended;
+      const text = entry.moved?.length ? `${ended}, and moved ${cardsText(entry.moved)} under ${entry.mission}` : ended;
+      return entry.discardSegment ? `${text}; began the Discard Excess Cards segment` : text;
     }
     case 'botAttempt': {
       const dilemmas = (n: number) => `${n} ${n === 1 ? 'dilemma' : 'dilemmas'}`;
