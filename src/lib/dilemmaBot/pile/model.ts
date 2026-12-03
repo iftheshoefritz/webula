@@ -292,6 +292,11 @@ export type PlayEffect = {
   why?: string;
   /** A stop a modifier of the attempt made in a check of the faced dilemma (`stopsSkillUsers`): part of its effect (#2102). */
   modifier?: true;
+  /**
+   * An effect of a placed dilemma's `dilemma.overcome` hook (#2087), such as Tragic Turn's: an action of the faced
+   * dilemma's Resolve after its overcome.
+   */
+  afterOvercome?: true;
 } & (
   /** `prevented` (#2076): the personnel a prevent left untouched, out of `ks`, with `PlayContext.prevented`. */
   | { op: PersonnelOp; ks: number[]; prevented?: number[] }
@@ -453,11 +458,12 @@ export interface PlacedOvercome {
 
 /**
  * The hooks of a placed dilemma (#2102), keyed by a step of `TimingEvent`. `copies` is the number of copies
- * of the placed dilemma on the mission. The engine calls `dilemma.aboutToFace` and `dilemma.revealed`; the
- * other steps are the slots of later issues ("a personnel uses a skill" #2094, "an attempt fails" #2088, "at
- * the end of each of your turns" #2092), and nothing calls them yet. `dilemma.overcome` (#2087) is the step
- * after a dilemma goes beneath the mission, each one the bot faced and each one overcome over the cost; part B
- * of #2087 makes the engine call it, in placement order.
+ * of the placed dilemma on the mission. The engine calls `dilemma.aboutToFace`, `dilemma.revealed` and
+ * `dilemma.overcome`; the other steps are the slots of later issues ("a personnel uses a skill" #2094, "an attempt
+ * fails" #2088, "at the end of each of your turns" #2092), and nothing calls them yet. `dilemma.overcome` (#2087) is
+ * the step after a dilemma goes beneath the mission, each one the bot faced and each one overcome unfaced (over the
+ * cost, or with no one left), in placement order. Its random `select` of the first dilemma takes the kept roll
+ * (`picks`), and its records are actions of the faced dilemma's Resolve after the overcome.
  */
 export interface PlacedHooks {
   /** 3.g, before `faced` is faced here (Chula: The Game stops one personnel per copy before a Chula dilemma). */
