@@ -767,6 +767,8 @@ export interface BotRevealFixture {
   title: string;
   collectorsInfo: string;
   next?: { title: string; collectorsInfo: string };
+  /** A dilemma it adds and places on the attempted mission before the stack (#2169). */
+  placed?: { title: string; collectorsInfo: string };
   mission?: string;
   spend?: number;
   /** The slot attempted with its away team in place of Bilana System's crewed ship (#1761). */
@@ -834,6 +836,10 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // (#2166): choosing him overcomes the dilemma with his stop, which offers to discard a card from hand to put Command
   // Decisions from beneath Bilana System on the bottom of the dilemma pile.
   'bot-responses': { title: 'Command Decisions', collectorsInfo: '1S017' },
+  // The Needs of the Many, "Randomly select a personnel who has [Cmd] or Science to be killed", at Bilana System's
+  // crew, with Tragic Turn placed on Bilana System (#2169): the preview reads "Kills 1; overcome; kills 1", and the
+  // Resolve kills the one of the kept roll, overcomes it, then kills a second, Tragic Turn's, also of the kept roll.
+  'bot-tragic-turn': { title: 'The Needs of the Many', collectorsInfo: '29V013', placed: { title: 'Tragic Turn', collectorsInfo: '5P003' } },
 };
 
 export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTURE_BOT_LABEL_DILEMMA, spend?: number, awayTeamSlot?: number): {
@@ -849,11 +855,18 @@ export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTUR
   const fixture = Object.values(BOT_REVEAL_FIXTURES).find((f) => f.title === title);
   const nextTitle = fixture?.next?.title;
   const next = nextTitle ? table.dilemmaPile.find((c) => c.id !== labelled.id && c.card?.originalName?.includes(nextTitle)) : undefined;
-  const rest = table.dilemmaPile.filter((c) => c.id !== labelled.id && c.id !== next?.id);
+  // The fixture's dilemma on the attempted mission (#2169), if it has one.
+  const placedTitle = fixture?.placed?.title;
+  const placed = placedTitle ? table.dilemmaPile.find((c) => c.id !== labelled.id && c.card?.originalName?.includes(placedTitle)) : undefined;
+  const mission = table.missions[start.missionIndex]?.mission;
+  const rest = table.dilemmaPile.filter((c) => c.id !== labelled.id && c.id !== next?.id && c.id !== placed?.id);
   const under = [...(next ? [next] : []), ...rest].slice(0, FIXTURE_DILEMMA_STACK - 1);
   return {
     start: { ...start, botDraw: n, botSpend: spend ?? n, ...(fixture?.cardText ? { cardText: true as const } : {}) },
-    stack: [labelled, ...under].map((c) => ({ type: 'move', id: c.id, to: 'dilemmaStack' })),
+    stack: [
+      ...(placed && mission ? [{ type: 'move' as const, id: placed.id, to: { zone: 'on' as const, targetId: mission.id } }] : []),
+      ...[labelled, ...under].map((c) => ({ type: 'move' as const, id: c.id, to: 'dilemmaStack' as const })),
+    ],
     revealId: labelled.id,
   };
 }

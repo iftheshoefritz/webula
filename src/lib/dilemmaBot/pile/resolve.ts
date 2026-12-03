@@ -461,7 +461,14 @@ function previewOf(attempt: PileAttempt, own: PlayEffect[], done: { op: PileReso
     check = null;
   };
   const verbOf = (verb: string) => (rolled ? verb.toLowerCase() : verb);
+  let overcome = false;
   for (const e of own) {
+    // A placed dilemma acts once this one is overcome (#2087, Tragic Turn): "…; overcome; kills 1".
+    if (e.afterOvercome && !overcome && isResolveOp(e)) {
+      flush();
+      clauses.push('overcome');
+      overcome = true;
+    }
     if (e.op === 'check') {
       flush();
       check = checkText(e);
@@ -543,7 +550,8 @@ const PLACE_OPS: Partial<Record<PersonnelOp, true>> = { remove: true, holdInCore
  * The actions of a play's records (#2059), in play order, then the fetch and the dilemma's own
  * destination: a return to the dilemma pile, a place, or the overcome beneath the mission, last. A
  * `label`, a choice the player made, a roll and the modifiers are no action. `destination`: none for a
- * part of a play, such as the selects of a pending choice.
+ * part of a play, such as the selects of a pending choice. The records of a placed dilemma's `dilemma.overcome` hook
+ * (#2087, `afterOvercome`), such as Tragic Turn's kill, follow the overcome.
  */
 function actionsOf(
   records: ReadonlyArray<PlayEffect>,
@@ -554,22 +562,36 @@ function actionsOf(
   const ids = (ks: number[]) => ks.map((k) => personnelIds[k]).filter((id): id is string => !!id);
   const preventedOf = (e: PlayEffect) => ('prevented' in e && e.prevented?.length ? { prevented: ids(e.prevented) } : {});
   const actions: PileAction[] = [];
+  const after: PileAction[] = [];
   for (const e of records) {
-    if (e.op === 'select') actions.push({ kind: 'select', ids: ids(e.ks) });
+    const to = e.afterOvercome ? after : actions;
+    if (e.op === 'select') to.push({ kind: 'select', ids: ids(e.ks) });
     else if (e.op === 'check') {
-      actions.push({ kind: 'check', ids: ids(e.ks), met: ids(e.ks.filter((_, i) => e.met[i])), text: e.text, ...(e.subject ? { subject: e.subject } : {}) });
-    } else if (e.op === 'stop' || e.op === 'kill' || e.op === 'brig') actions.push({ kind: e.op, op: e.op, ids: ids(e.ks), ...preventedOf(e) });
-    else if (PLACE_OPS[e.op] && isResolveOp(e)) actions.push({ kind: 'place', op: e.op, ids: ids(e.ks), ...preventedOf(e) });
+      to.push({ kind: 'check', ids: ids(e.ks), met: ids(e.ks.filter((_, i) => e.met[i])), text: e.text, ...(e.subject ? { subject: e.subject } : {}) });
+    } else if (e.op === 'stop' || e.op === 'kill' || e.op === 'brig') to.push({ kind: e.op, op: e.op, ids: ids(e.ks), ...preventedOf(e) });
+    else if (PLACE_OPS[e.op] && isResolveOp(e)) to.push({ kind: 'place', op: e.op, ids: ids(e.ks), ...preventedOf(e) });
   }
   if (change.fetched) actions.push({ kind: 'place', ids: [], fetched: change.fetched.title });
   if (destination === 'under') actions.push({ kind: 'overcome', ids: [] });
   else if (destination === 'pileBottom') actions.push({ kind: 'return', ids: [], ...(change.endsStack ? { endsStack: true as const } : {}) });
   else if (destination) actions.push({ kind: 'place', ids: [], to: destination });
-  return actions;
+  return [...actions, ...after];
 }
 
 /** Is `a` the end of a dilemma: its fetch, or where it goes? */
 const isEndAction = (a: PileAction): boolean => a.kind === 'overcome' || a.kind === 'return' || (a.kind === 'place' && (!!a.to || !!a.fetched));
+
+/**
+ * A list of actions in its three parts (#2087): the dilemma's own actions, its end (`isEndAction`), and the actions
+ * after its overcome, those of a placed dilemma's `dilemma.overcome` hook.
+ */
+function partsOf(list: ReadonlyArray<PileAction>) {
+  const start = list.findIndex(isEndAction);
+  if (start === -1) return { body: list, ends: [], after: [] };
+  let end = start;
+  while (end < list.length && isEndAction(list[end])) end++;
+  return { body: list.slice(0, start), ends: list.slice(start, end), after: list.slice(end) };
+}
 
 const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every((id) => typeof id === 'string');
 const PLACE_TO: ReadonlyArray<unknown> = ['core', 'placedOn', 'pileTop'];
@@ -805,10 +827,11 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   // The applied actions stay as they were applied (#2059): only the actions after them read the play.
   const fromPlay = actionsOf(preview.kept, input.personnelIds, previewDestination, previewChange);
   // The end of the dilemma (the fetch, the return, the place, the overcome) always follows (#2070): a gain at a moment
-  // can make the re-play take fewer actions than the applied ones, and the dilemma still goes where it goes.
-  const ends = fromPlay.filter(isEndAction);
-  const appliedEnds = applied.filter(isEndAction).length;
-  const actions = [...applied, ...fromPlay.filter((a) => !isEndAction(a)).slice(applied.length - appliedEnds), ...ends.slice(appliedEnds)];
+  // can make the re-play take fewer actions than the applied ones, and the dilemma still goes where it goes. The
+  // actions after the overcome (#2087) follow it.
+  const play = partsOf(fromPlay);
+  const done = partsOf(applied);
+  const actions = [...applied, ...play.body.slice(done.body.length), ...play.ends.slice(done.ends.length), ...play.after.slice(done.after.length)];
   const previewResult = reconcile(actions, input);
   const effects = previewOf(played, preview.own, previewResult.done, rolled);
   const previewModifiers = changedModifiers(played, preview.modifiers, input.personnelIds);

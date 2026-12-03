@@ -195,7 +195,19 @@ dilemma('Toe to Toe', D, 1, 'own', (s) => {
 // goesUnder: false, never beneath this mission: it is placed on the mission and stays there.
 dilemma('Tragic Turn', D, 3, 'no-effect', noEffect, {
   goesUnder: false, placement: 'placedOn',
-  gap: 'it is placed on the mission and acts when a later dilemma is overcome (#1478)',
+  placed: {
+    // "When a dilemma is overcome here, if that dilemma killed any of your personnel, randomly select a personnel
+    // attempting the mission to be killed. Otherwise, if that dilemma stopped any of your personnel, randomly select
+    // a personnel attempting the mission to be stopped." Limit one per mission, so it acts once, whatever `copies`.
+    // A kill of three is one action, so one more (Execute Orders › Facing Dilemmas, p. 11, grey box).
+    'dilemma.overcome': (s, { dilemma: overcome, killed, stopped }) => {
+      if ((!killed.length && !stopped.length) || s.live === 0) return;
+      s.trace?.(`  Tragic Turn on the mission, as ${overcome.title} ${killed.length ? 'killed' : 'stopped'}:`);
+      const [k] = s.select(1);
+      if (killed.length) s.kill([k]);
+      else s.stop([k]);
+    },
+  },
 });
 
 dilemma('Unwanted Guests', D, 2, 'bot-names', (s) => {
