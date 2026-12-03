@@ -99,7 +99,8 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
   const at = revealedIds.indexOf(top.id);
   return {
     top,
-    attempt: attempt.botSpend !== undefined ? { ...costed, spend: attempt.botSpend } : costed,
+    // The spend in effect: the bot's, as a 2.a response may have changed it (#2151).
+    attempt: attempt.botSpend !== undefined ? { ...costed, spend: attempt.spend } : costed,
     personnelIds,
     revealed: (at === -1 ? revealedIds : revealedIds.slice(0, at)).map((id) => findInstanceAnywhere(table, id)?.instance.card),
     rest: dilemmaStack.slice(1).map((c) => c.card),

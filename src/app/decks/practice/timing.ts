@@ -8,7 +8,8 @@
 //   performed after discarding (Discard Excess Cards, p. 13);
 // - Glossary › playing a card (steps 1–10, p. 18): `play.played`, steps 8–9, "When … played" responses; the table
 //   logs no earlier step of a play;
-// - Glossary › attempting missions (steps 1–5, pp. 15–16): `attempt.begins` (1.b), `attempt.drawnDilemmas` (2.c),
+// - Glossary › attempting missions (steps 1–5, pp. 15–16): `attempt.begins` (1.b), `attempt.aboutToDrawDilemmas` (2.a,
+//   derived from the table while the attempt waits for its first draw, #2151), `attempt.drawnDilemmas` (2.c),
 //   `dilemma.revealed` (3.d), `dilemma.resolved` (3.i done, the bot's Resolve), `mission.completed` (5.d); and the
 //   `stopped`, `killed` and `brigged` of a dilemma's actions or the player's;
 // - `cards.drawn`, a card drawn in play and draw cards.
@@ -27,7 +28,7 @@
 
 import type { Span, TimingEvent } from '../../../lib/cards/model';
 import { stepOfEvent, type GameEvent } from '../../../lib/triggers/model';
-import { gameEventsOf } from './gameEvents';
+import { aboutToDrawEventOf, gameEventsOf } from './gameEvents';
 import { effectiveLog, type LogEntry } from './gameLog';
 import { lastActionEntry } from './triggers';
 import { attemptingCards, facedDilemmaOf, type TableState, type TurnSegment } from './tableReducer';
@@ -82,6 +83,8 @@ function stepOfEvents(events: GameEvent[]): TimingEvent | null {
 export function timingOf(log: LogEntry[], table: TableState): Timing {
   const effective = effectiveLog(log);
   const at = lastActionEntry(effective);
-  const step = at >= 0 ? stepOfEvents(gameEventsOf(effective[at], table, effective[at - 1])) : null;
+  const reached = at >= 0 ? stepOfEvents(gameEventsOf(effective[at], table, effective[at - 1])) : null;
+  // After the start (1.b), an attempt with no dilemma drawn yet is in step 2.a (#2151).
+  const step = reached === 'attempt.begins' && aboutToDrawEventOf(table) ? 'attempt.aboutToDrawDilemmas' : reached;
   return { turn: table.turn, segment: table.segment, step, spans: spansOf(table) };
 }

@@ -129,6 +129,7 @@ export default function AttemptLayout({
   onMoveSelection,
   canDrawDilemma,
   onDrawDilemma,
+  onBotDraw,
   onSetPhase,
 }: {
   // Parked for the rest of a drag after the hold over View full table (#1342): hidden, with only
@@ -179,6 +180,9 @@ export default function AttemptLayout({
   // The Draw dilemma button of the dilemma choice (#1191): false while the dilemma pile is empty.
   canDrawDilemma: boolean;
   onDrawDilemma: () => void;
+  // A bot game's attempt that waits in step 2.a with no response left (#2151): the bot's draw. The page draws at
+  // once after the last response; the button is there for an undo that lands back in the window.
+  onBotDraw?: () => void;
   // The phase button of the strip (#1192): Face dilemmas in the choice, Back to choosing in the facing.
   onSetPhase: (phase: AttemptPhase) => void;
 }) {
@@ -304,7 +308,7 @@ export default function AttemptLayout({
   );
 
   // Only a bot game's attempt has the bot's numbers (#1291). The bot draws and chooses at Start
-  // (#1299), so its strip has no Draw dilemma, no drawn count and no phase button.
+  // (#1299), or after the 2.a responses (#2151), so its strip has no Draw dilemma, no drawn count and no phase button.
   const botGame = attempt.botDraw !== undefined;
   // The View full table hold (#1342) covers the whole strip (#1368). During a drag that may take it,
   // the strip shows the table's rings: `valid`, and `over` while the pointer is on it. Every other
@@ -366,6 +370,11 @@ export default function AttemptLayout({
         ))}
         {!botGame && attempt.phase === 'choose' && (
           <AttemptDrawDilemma attempt={attempt} canDraw={canDrawDilemma} onDraw={onDrawDilemma} />
+        )}
+        {botGame && attempt.phase === 'choose' && onBotDraw && (
+          <button type="button" data-testid="attempt-bot-draw" onClick={onBotDraw} className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs">
+            Bot draws
+          </button>
         )}
         <div className="ml-auto flex shrink-0 flex-row gap-1">
           {botGame ? null : attempt.phase === 'choose' ? (
