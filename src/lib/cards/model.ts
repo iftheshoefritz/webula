@@ -45,6 +45,7 @@ export const TIMING_EVENTS = [
   'dilemma.action', // 3.i: an action about to happen or just happened
   'dilemma.aboutToOvercome', // 4.a, before: a "When … about to be overcome" response may place the dilemma elsewhere instead
   'dilemma.overcome', // 4.a: "if the Active Player has not been instructed to place it somewhere, it is overcome" (p. 16)
+  'attempt.aboutToFail', // 5.c, before the stop: "When … about to fail a mission attempt", and a prevent of the stop
   'attempt.failed', // 5.c
   'mission.aboutToComplete', // 5.d
   'mission.completed', // 5.d

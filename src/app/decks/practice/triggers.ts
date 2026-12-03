@@ -23,6 +23,7 @@ import type { TriggerUseCost } from '../../../lib/triggers/model';
 import {
   aboutToDrawEventOf,
   aboutToEventOf,
+  aboutToFailEventOf,
   aboutToFaceEventOf,
   aboutToOvercomeEventOf,
   continuedEventsOf,
@@ -220,6 +221,8 @@ function eventOffers(
       // deck is paid in full or not at all (#2083).
       if (row.useCost?.kind === 'discardRandomFromHand' && !randomDiscardsOf(table, instance?.id).length) continue;
       if (row.useCost?.kind === 'discardTop' && table.drawDeck.length < row.useCost.count) continue;
+      // A random personnel involved with none left to roll (#2196).
+      if (row.useCost?.kind === 'randomInvolvedToDeckBottom' && !randomInvolvedOf(table, event).length) continue;
       // A stop of a personnel aboard the moved ship with none to stop (#2153).
       if (row.useCost?.kind === 'stopPersonnelAboard' && !stopAboardCandidatesOf({ row, event }, table).length) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
@@ -244,6 +247,17 @@ export function faceKillCandidatesOf(table: TableState): string[] {
 /** The cards of the hand a random discard (#2083) may roll: every card but the interrupt `sourceId` itself. */
 export const randomDiscardsOf = (table: TableState, sourceId: string | undefined): string[] =>
   table.hand.flatMap((c) => (c.id !== sourceId ? [c.id] : []));
+
+/**
+ * The personnel a `randomInvolvedToDeckBottom` use may roll (#2196, Archer IV): the involved of an `aboutToFail` event
+ * still in the attempting row. None for any other event.
+ */
+export function randomInvolvedOf(table: TableState, event: GameEvent): string[] {
+  const attempt = table.attempt;
+  if (event.kind !== 'aboutToFail' || !attempt) return [];
+  const row = new Set((attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).map((c) => c.id));
+  return event.involved.flatMap((c) => (c.id && row.has(c.id) ? [c.id] : []));
+}
 
 /**
  * Whether the table can pay a trigger's use cost: a discard from hand needs its cards (#2082, Relam's "discard an event
@@ -376,6 +390,7 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
   }
   offers.push(...aboutToTriggersOf(state));
   offers.push(...aboutToOvercomeTriggersOf(state));
+  offers.push(...aboutToFailTriggersOf(state));
   return offers;
 }
 
@@ -404,6 +419,23 @@ export function aboutToFaceTriggersOf(state: { table: TableState; log: LogEntry[
   if (!offers.length || revealedPreventionOf(state) || revealedDilemmaReturnOf(table)) return [];
   const resolve = botResolveOf(table);
   return resolve.resolvable && resolve.overcome ? [] : offers;
+}
+
+/**
+ * The "When … about to fail a mission attempt" offers of the failing attempt (#2196), `aboutToFailEventOf`: the rows
+ * opened at step `'attempt.aboutToFail'`, before the stop of 5.c. They stand at the `attemptFailing` entry that began
+ * the fail, and the next Attempt done, once none stands, applies the fail. The response window puts a prevent first.
+ */
+export function aboutToFailTriggersOf(state: { table: TableState; log: LogEntry[] }): TriggerOffer[] {
+  if (!triggerRowsAtStep('attempt.aboutToFail', 'aboutToFail').length) return [];
+  const { table } = state;
+  const event = aboutToFailEventOf(table);
+  if (!event) return [];
+  const log = effectiveLog(state.log);
+  const at = log.findLastIndex((e) => e.kind === 'attemptFailing');
+  if (at < 0) return [];
+  let view: TableView | null = null;
+  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
 }
 
 // The entry that began the attempt in progress: its `attemptStarted`, or -1 (a fixture's attempt, which no entry began).

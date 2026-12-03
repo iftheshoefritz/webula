@@ -391,6 +391,30 @@ export function aboutToEventOf(table: TableState, prevented: string | null = nul
 }
 
 /**
+ * The pending fail of the attempt in progress and its stop (#2196), or null: "c. Active Player shows all requirements
+ * needed to complete the mission. If he or she cannot, all of the personnel involved are stopped and all "When . . .
+ * fail a mission attempt" triggers … process." (Rulebook v4, Glossary › attempting missions, 5.c, p. 16). It holds
+ * while the attempt is failing (`Attempt.failing`), at step `'attempt.aboutToFail'`: `involved`, the unstopped
+ * personnel of the attempting row, and `cards`, those the stop would stop, less the ones a prevent took out. Derived,
+ * never stored, so no `stopped` subscriber hears a stop that has not happened.
+ */
+export function aboutToFailEventOf(table: TableState): GameEvent | null {
+  const attempt = table.attempt;
+  if (!attempt?.failing) return null;
+  const notStopped = new Set(attempt.failing.notStopped ?? []);
+  const involved = (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [])
+    .filter((c) => c.card?.type === 'personnel' && !c.stopped)
+    .map((c) => ({ id: c.id, name: nameOf(c) }));
+  return {
+    kind: 'aboutToFail',
+    missionIndex: attempt.missionIndex,
+    cards: involved.filter((c) => !notStopped.has(c.id)),
+    involved,
+    step: STEP_OF_EVENT.aboutToFail,
+  };
+}
+
+/**
  * The pending overcome of the faced dilemma as an "about to be overcome" event (#2170, part C of #2087), or null: "4.
  * Overcoming Dilemmas a. After all dilemma actions are processed, if the Active Player has not been instructed to place
  * it somewhere, it is overcome." (Rulebook v4, Glossary › attempting missions, p. 16). The "When … about to be

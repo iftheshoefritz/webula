@@ -363,8 +363,8 @@ const OVERCOME_SINCE = ["Shran In Archer's Debt", 'The Trial Never Ended'];
 const CHOSEN_SINCE = ['Storage Compartment', 'Heightened Perception', 'Cold Calculations'];
 // The rows of step 3.g, "about to face … dilemma" (#2185).
 const ABOUT_TO_FACE_SINCE = ["T'Pol Damaged Science Officer", 'Empok Nor Deadly Salvage'];
-// The rows of step 5.c, "when … fail a mission attempt" (#2195).
-const FAILED_SINCE = ['Raakin Dominant Augment'];
+// The rows of step 5.c, "when … fail a mission attempt" (#2195), and "about to fail" (#2196).
+const FAILED_SINCE = ['Raakin Dominant Augment', 'Five of Twelve Secondary Adjunct of Trimatrix 942', 'Archer IV Survey New World'];
 // The rows of the end of the turn (#2188).
 const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station'];
 
