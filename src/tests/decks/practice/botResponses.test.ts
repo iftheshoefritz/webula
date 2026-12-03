@@ -7,7 +7,7 @@
 // "In the case of dilemmas, "prevent" response actions can be taken before or after any action of the dilemma."
 // (Rulebook v4, Glossary › actions › Response actions, p. 15)
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
-import { BOT_REVEAL_FIXTURES } from '../../../app/decks/practice/attempt';
+import { BOT_REVEAL_FIXTURES, botResolveOf } from '../../../app/decks/practice/attempt';
 import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { attemptingCards, findInstanceAnywhere, type CardInstance } from '../../../app/decks/practice/tableReducer';
@@ -51,9 +51,9 @@ describe('?fixture=bot-responses (#2093)', () => {
     expect(s.table.attempt?.missionIndex).toBe(2);
   });
 
-  it('deals Relam, Revised Chakotay and Shran (#2166) at the end of the crew, Security Drills in the core, Chakotay at the end of the hand', () => {
+  it('deals Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew, Security Drills in the core, Chakotay at the end of the hand', () => {
     const s = deal();
-    expect(crewOf(s).slice(-3).map((c) => c.card?.originalName)).toEqual(BOT_RESPONSES_CREW);
+    expect(crewOf(s).slice(-BOT_RESPONSES_CREW.length).map((c) => c.card?.originalName)).toEqual(BOT_RESPONSES_CREW);
     expect(s.table.core.at(-1)?.card?.originalName).toBe(SECURITY_DRILLS_TITLE);
     expect(s.table.hand.at(-1)?.card?.originalName).toBe('Chakotay First Officer');
     // Relam's cost: the events of the bot table's hand.
@@ -67,6 +67,19 @@ describe('?fixture=bot-responses (#2093)', () => {
     expect(window.stage).toBe('prevent');
     expect(window.offers.map((o) => o.name)).toEqual([RELAM, CHAKOTAY]);
     expect(botResolveStepOf(chosen)?.stops).toBe(true);
+  });
+
+  // Lore The One (#2167): "While this personnel is facing a dilemma, he cannot be stopped." "When a card has a player
+  // choose a card to perform an action, if that card cannot perform that action, that card cannot be chosen."
+  // (Rulebook v4, "2. Execute Orders" › "Facing Dilemmas", p. 11)
+  it('refuses Lore The One as the choice of Command Decisions, and the Resolve waits for another', () => {
+    const s = deal();
+    const lore = named(crewOf(s), 'Lore The One')!.id;
+    expect(botResolveOf(s.table, undefined, [lore])).toMatchObject({
+      pending: true,
+      preview: 'Choose 1 personnel to be stopped; A selected personnel cannot be chosen',
+    });
+    expect(botResolveStepOf(s, [lore])).toBeNull();
   });
 });
 

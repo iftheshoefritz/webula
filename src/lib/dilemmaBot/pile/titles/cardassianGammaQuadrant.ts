@@ -129,8 +129,8 @@ dilemma('Ominous Presence', D, 4, 'own', (s) => {
 });
 
 dilemma('Pitching In', D, 4, 'choose', (s) => {
-  s.stop(s.playerChooses(s.unstopped().filter((k) => s.hasSkill(k, sk('leadership'), sk('security')))));
-  s.stop(s.playerChooses(s.unstopped().filter((k) => s.hasSkill(k, sk('engineer'), sk('programming')))));
+  s.stop(s.playerChooses(s.stoppable().filter((k) => s.hasSkill(k, sk('leadership'), sk('security')))));
+  s.stop(s.playerChooses(s.stoppable().filter((k) => s.hasSkill(k, sk('engineer'), sk('programming')))));
 }, { cost: (a) => (lowCost(a) >= 4 ? 1 : 4) });
 
 dilemma('Racial Tension', D, 0, 'random-select', selectRandom(2, (s, sel) => {

@@ -255,6 +255,7 @@ import {
   availableOrdersOf,
   pendingOrderOf,
   pendingTriggerOf,
+  unchosenCandidatesOf,
   botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
@@ -3206,6 +3207,18 @@ function PracticeDrawContent() {
         const { revealed, removed } = revealedDilemmasOf(table);
         return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
       }
+      case 'unchosenOnThis': {
+        // Storage Compartment, Heightened Perception (#2177): the event's unchosen dilemmas still on the pile.
+        if (!pendingTrigger) return undefined;
+        const cards = unchosenCandidatesOf(game, pendingTrigger);
+        const count = step.upTo === 'any' ? cards.length : step.upTo;
+        const task = step.upTo === 'any' ? `Place any ${step.testText} on this event` : `Place up to ${step.upTo} ${step.testText} on this event`;
+        return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
+      }
+      case 'examineUnchosen':
+        // Cold Calculations (#2177): the event's unchosen dilemmas, shown and left where they are.
+        if (!pendingTrigger) return undefined;
+        return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
       case 'fromDiscardToDeck':
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
         return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
@@ -3990,7 +4003,7 @@ function PracticeDrawContent() {
   // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
   // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
   // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core.
-  // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay and Shran (#2166) at the end of the crew too, then Rusot (#2083).
+  // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay, Shran (#2166) and Lore (#2167) at the end of the crew too, then Rusot (#2083).
   // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
   const botCostsFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
