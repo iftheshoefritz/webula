@@ -631,9 +631,9 @@ export const PRACTICE_MISSIONS_HAND = 'Robert Tomlinson';
 // and Deanna Troi Ship's Counselor, a [Fed][TNG] personnel Earth takes, Tomek Displaced Alien, who plays
 // aboard a [Rom] ship, U.S.S. Reliant Searching for Lifeless Planets and Shuttlepod One Reliable Transport,
 // which plays with an Enterprise and so has no place here, join the end of the hand (`PRACTICE_PLAYABLE_HAND`).
-// The ships are damaged (#2188, `PRACTICE_PLAYABLE_DAMAGE_TSV`): at the end of the turn the Relativity, at Earth where a
-// [Fed] ship may be played, offers the "Damage" chip of the removal of damage at a headquarters, and Haakona, at Metron
-// Arena, no headquarters, does not.
+// Two ships are damaged (#2188, `PRACTICE_PLAYABLE_DAMAGE_TSV`): at the end of the turn U.S.S. Galaxy, at Earth where
+// a [Fed] ship may be played, offers the "Damage" chip of the removal of damage at a headquarters, and Haakona, at
+// Metron Arena, no headquarters, does not.
 export const PRACTICE_PLAYABLE_TSV = `${PRACTICE_DECK_TSV.split('\n')
   .slice(0, -5)
   .join('\n')}
@@ -648,15 +648,17 @@ export const PRACTICE_PLAYABLE_TSV = `${PRACTICE_DECK_TSV.split('\n')
 1\tEarth Cradle of the Federation
 1\tMetron Arena Resolve Standing Conflict
 1\tCurnab Sector Prevent Historical Disruption (MAH)`;
-// The Damage cards of `?fixture=playable` (#2188), joined to its deck and kept out of its piles by the deal: Crippling
-// Attack, a dilemma, and Pierce Their Defenses, an event, on the Relativity, after the piles deal's event that is no
-// Damage card; Precise Attack, an event, on Haakona. A removal from the Relativity sends the dilemma face up to the
-// bottom of the dilemma pile and the event to the discard pile.
-export const PRACTICE_PLAYABLE_DAMAGE_TSV = `1\tCrippling Attack
+// The cards `?fixture=playable` adds for damage (#2188), joined to its deck and kept out of its piles by the deal:
+// U.S.S. Galaxy, a [Fed] ship with no game text, on the ship row of Earth after the Relativity, with Crippling Attack, a
+// dilemma, and Pierce Their Defenses, an event, placed on it; and Precise Attack, an event, placed on Haakona. A
+// removal from the Akira sends the dilemma face up to the bottom of the dilemma pile and the event to the discard pile.
+export const PRACTICE_PLAYABLE_DAMAGE_TSV = `1\tU.S.S. Galaxy
+1\tCrippling Attack
 1\tPierce Their Defenses
 1\tPrecise Attack`;
-export const PRACTICE_PLAYABLE_ON_SHIP = ['Crippling Attack', 'Pierce Their Defenses'];
-export const PRACTICE_PLAYABLE_ON_EXTRA_SHIP = ['Precise Attack'];
+export const PRACTICE_PLAYABLE_DAMAGED_SHIP = 'U.S.S. Galaxy';
+export const PRACTICE_PLAYABLE_ON_DAMAGED_SHIP = ['Crippling Attack', 'Pierce Their Defenses'];
+export const PRACTICE_PLAYABLE_ON_SHIP = ['Precise Attack'];
 export const PRACTICE_PLAYABLE_CREW = ['Robert Tomlinson'];
 export const PRACTICE_PLAYABLE_SHIP = 'Haakona';
 export const PRACTICE_PLAYABLE_SHIP_SLOT = 3;

@@ -101,7 +101,8 @@ import {
   PRACTICE_PLAYABLE_CREW,
   PRACTICE_PLAYABLE_DAMAGE_TSV,
   PRACTICE_PLAYABLE_HAND,
-  PRACTICE_PLAYABLE_ON_EXTRA_SHIP,
+  PRACTICE_PLAYABLE_DAMAGED_SHIP,
+  PRACTICE_PLAYABLE_ON_DAMAGED_SHIP,
   PRACTICE_PLAYABLE_ON_SHIP,
   PRACTICE_PLAYABLE_SHIP,
   PRACTICE_PLAYABLE_SHIP_SLOT,
@@ -2549,8 +2550,8 @@ function PracticeDrawContent() {
   // slot, a [Rom] ship on another, and four cards at the end of the hand, for the play-place highlight
   // (`PRACTICE_PLAYABLE_TSV`). A drag of Deanna Troi glows on `mission-on-2` and the Relativity's crew, Tomek
   // on Haakona's crew, the Reliant on `ship-row-2`; Shuttlepod One, with no Enterprise, shows the plain highlight.
-  // Both ships are damaged (#2188): Next turn twice reaches the discard segment, where the "Damage" chip shows for the
-  // Relativity at Earth, a headquarters, and not for Haakona at Metron Arena.
+  // Two ships are damaged (#2188, `PRACTICE_PLAYABLE_DAMAGE_TSV`): in the discard segment the "Damage" chip shows for
+  // U.S.S. Galaxy at Earth, a headquarters, and not for Haakona at Metron Arena.
   const isPlayableFixture = fixture === 'playable';
   // `?fixture=kmtar` (#1762) deals the piles table with five missions whose non-headquarters ones require
   // Diplomacy, and K'mtar at the end of the hand, so a play of him offers the download (`PRACTICE_KMTAR_TSV`).
@@ -3894,7 +3895,8 @@ function PracticeDrawContent() {
     lateHand: extractDrawDeck(deckFromTsv(PRACTICE_MISSIONS_TSV, data)).filter((r: any) => r.originalName === PRACTICE_MISSIONS_HAND),
   });
   // The cards `?fixture=playable` adds (#1856): a [TOS] personnel to the crew, a [Rom] ship on a ship row, and
-  // four cards at the end of the hand; and the Damage cards on both ships (#2188).
+  // four cards at the end of the hand; and for damage (#2188) a [Fed] ship on Earth's ship row, and Damage cards on it
+  // and on the [Rom] ship.
   const playableFixtureExtras = () => {
     const deck = { ...deckFromTsv(PRACTICE_PLAYABLE_TSV, data), ...deckFromTsv(PRACTICE_PLAYABLE_DAMAGE_TSV, data) };
     const rows = [...extractDrawDeck(deck), ...extractDilemmas(deck)];
@@ -3904,8 +3906,10 @@ function PracticeDrawContent() {
       crew: named(PRACTICE_PLAYABLE_CREW),
       core: [] as any[],
       lateHand: named(PRACTICE_PLAYABLE_HAND),
-      ships: named([PRACTICE_PLAYABLE_SHIP]).map((row) => ({ slot: PRACTICE_PLAYABLE_SHIP_SLOT, row, placedOn: named(PRACTICE_PLAYABLE_ON_EXTRA_SHIP) })),
-      placedOnShip: named(PRACTICE_PLAYABLE_ON_SHIP),
+      ships: [
+        ...named([PRACTICE_PLAYABLE_SHIP]).map((row) => ({ slot: PRACTICE_PLAYABLE_SHIP_SLOT, row, placedOn: named(PRACTICE_PLAYABLE_ON_SHIP) })),
+        ...named([PRACTICE_PLAYABLE_DAMAGED_SHIP]).map((row) => ({ slot: FIXTURE_SHIP_SLOT, row, placedOn: named(PRACTICE_PLAYABLE_ON_DAMAGED_SHIP) })),
+      ],
     };
   };
   // The card `?fixture=kmtar` adds to the end of the hand (#1762): K'mtar.

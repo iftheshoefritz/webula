@@ -3,6 +3,7 @@ import { GameState, gameReducer, initialGameState, logEntryText, pendingTriggerO
 import { endOfTurnOffered, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { DAMAGE_RULE_ROW, triggerRowsOf } from '../../../lib/triggers';
 import { cardData } from '../../fixtures/botFixtureTables';
+import { PRACTICE_PLAYABLE_DAMAGED_SHIP, PRACTICE_PLAYABLE_ON_SHIP, PRACTICE_PLAYABLE_SHIP } from '../../../lib/practiceDeck';
 
 // Issue #2188: the end of the turn reaches its offers, the removal of damage at a headquarters, and Tellarite Cargo
 // Lane Automated Repair Station. The cards are real rows of the card data; the hand and the deck are invented.
@@ -165,5 +166,23 @@ describe('Tellarite Cargo Lane Automated Repair Station (#2188)', () => {
       expect(offersOf(both)).toEqual([]);
       expect(both.table.discard.map((c) => c.id).sort()).toEqual(['precise', 'precise-lane']);
     }
+  });
+});
+
+describe('the damaged ships of ?fixture=playable (#2188)', () => {
+  it('put the Damage chip on the ship at Earth and not on Haakona', () => {
+    const t = table();
+    const fixture = {
+      ...t,
+      missions: t.missions.map((m, i) =>
+        i === 0
+          ? { ...m, ships: [instance('earth-ship', PRACTICE_PLAYABLE_DAMAGED_SHIP, { crew: [], placedOn: [instance('ellipse', ELLIPSE)] })] }
+          : i === 1
+            ? { ...m, ships: [instance('moab-ship', PRACTICE_PLAYABLE_SHIP, { crew: [], placedOn: [instance('precise', PRACTICE_PLAYABLE_ON_SHIP[0])] })] }
+            : { ...m, ships: [] }
+      ),
+    };
+    const discard = dispatch(initialGameState(fixture), advance);
+    expect(offersOf(discard)).toEqual([[PRACTICE_PLAYABLE_DAMAGED_SHIP, 'earth-ship']]);
   });
 });
