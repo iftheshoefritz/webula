@@ -97,6 +97,7 @@ import {
   PRACTICE_TAIN_TSV,
   PRACTICE_MISSIONS_HAND,
   PRACTICE_MISSIONS_TSV,
+  PRACTICE_TURNSTART_TSV,
   PRACTICE_PLAYABLE_CREW,
   PRACTICE_PLAYABLE_HAND,
   PRACTICE_PLAYABLE_SHIP,
@@ -2526,6 +2527,13 @@ function PracticeDrawContent() {
   // (`PRACTICE_MISSIONS_TSV`, which names them): Bilana System stays in slot 2, with Metron Arena and Curnab Sector
   // after it, and a play of Robert Tomlinson into the slot-0 away team offers that mission's spend.
   const isMissionsFixture = fixture === 'missions';
+  // `?fixture=turnstart` (#2162) deals a plain new game, as `?fixture=1` does, of `PRACTICE_TURNSTART_TSV` and in its
+  // order, with no shuffle of the draw deck or the dilemma pile, so Draw 7 deals the same hand every time. Its
+  // missions are Ceti Alpha V Forge Settlement, Boreth Place of Questions and Qo'noS Heart of the Empire, then Metron
+  // Arena and Curnab Sector; To Rule in Hell and Kahless are the last two cards of the draw deck. Draw 7 offers the
+  // Forge Settlement and Boreth chips, after Curnab Sector's own; Use on Forge Settlement asks for a discard and puts To Rule in Hell in the
+  // hand; after Next turn the Forge Settlement chip shows again and Boreth's, of the first turn only, does not.
+  const isTurnStartFixture = fixture === 'turnstart';
   // `?fixture=playable` (#1856) deals the piles table with Earth Cradle of the Federation on the crewed ship's
   // slot, a [Rom] ship on another, and four cards at the end of the hand, for the play-place highlight
   // (`PRACTICE_PLAYABLE_TSV`). A drag of Deanna Troi glows on `mission-on-2` and the Relativity's crew, Tomek
@@ -2628,6 +2636,7 @@ function PracticeDrawContent() {
     isCompletionFixture ||
     isSet67Fixture ||
     isMissionsFixture ||
+    isTurnStartFixture ||
     isPlayableFixture ||
     isKmtarFixture ||
     isTainFixture ||
@@ -3699,12 +3708,20 @@ function PracticeDrawContent() {
     const deal: TableAction = {
       type: fixturePiles ? 'resetWithPiles' : 'reset',
       cards: createCardInstances(
-        fixturePiles ? [...cards, ...cards.filter((c: any) => c.type === 'personnel')] : shuffleArray(cards)
+        fixturePiles
+          ? [...cards, ...cards.filter((c: any) => c.type === 'personnel')]
+          : isTurnStartFixture
+            ? cards
+            : shuffleArray(cards)
       ),
       // A deck saved before #765 has no `backimagefile` on its missions, so it comes from `data`.
       missions: createCardInstances(withBackImageFiles(extractMissions(deck), data), 'up'),
       dilemmas: createCardInstances(
-        fixturePiles ? extractDilemmas(deck).filter((c: any) => !placedOnShipKeys.has(c.collectorsinfo)) : shuffleArray(extractDilemmas(deck))
+        fixturePiles
+          ? extractDilemmas(deck).filter((c: any) => !placedOnShipKeys.has(c.collectorsinfo))
+          : isTurnStartFixture
+            ? extractDilemmas(deck)
+            : shuffleArray(extractDilemmas(deck))
       ),
       ...(opponent ? { opponent } : {}),
       ...(opponent && dealtBotPile ? { botPile: dealtBotPile } : {}),
@@ -3952,6 +3969,7 @@ function PracticeDrawContent() {
     if (isCompletionFixture) return deckFromTsv(PRACTICE_COMPLETION_TSV, data);
     if (isSet67Fixture) return deckFromTsv(PRACTICE_SET67_TSV, data);
     if (isMissionsFixture) return deckFromTsv(PRACTICE_MISSIONS_TSV, data);
+    if (isTurnStartFixture) return deckFromTsv(PRACTICE_TURNSTART_TSV, data);
     if (isPlayableFixture) return deckFromTsv(PRACTICE_PLAYABLE_TSV, data);
     if (isKmtarFixture) return deckFromTsv(PRACTICE_KMTAR_TSV, data);
     if (isTainFixture) return deckFromTsv(PRACTICE_TAIN_TSV, data);

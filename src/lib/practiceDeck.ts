@@ -313,6 +313,22 @@ export const PRACTICE_SET67_TSV = `${PRACTICE_DECK_TSV.split('\n')
 1\tMetron Arena Resolve Standing Conflict
 1\tCurnab Sector Prevent Historical Disruption (MAH)`;
 
+// The deck of `?fixture=turnstart` (#2162), a plain new game dealt in deck order, with no shuffle: the practice deck
+// with Ceti Alpha V Forge Settlement in slot 0, Boreth Place of Questions in slot 1 and Qo'noS Heart of the Empire in
+// slot 2, so Draw 7 offers both missions' start-of-turn chips (and Curnab Sector's), and To Rule in Hell and Kahless, the cards they
+// download, at the bottom of the draw deck. Draw 7 deals the Tricorder, the three Christenings, the two Energizes and
+// a Surprise Party. Next turn offers Forge Settlement's chip again, and not Boreth's, which is for the first turn.
+export const PRACTICE_TURNSTART_TSV = `${PRACTICE_DECK_TSV.split('\n')
+  .slice(0, -5)
+  .join('\n')}
+1\tTo Rule in Hell
+1\tKahless The Greatest Warrior of Them All
+1\tCeti Alpha V Forge Settlement
+1\tBoreth Place of Questions
+1\tQo'noS Heart of the Empire
+1\tMetron Arena Resolve Standing Conflict
+1\tCurnab Sector Prevent Historical Disruption (MAH)`;
+
 // The deck of `?fixture=missions` (#1754): the practice deck with Earth, Lush and Beautiful Home in slot
 // 0 (the headquarters of the away team) and Nimbus III, Staff Backwater Embassy in slot 1, the missions
 // whose text lets the player spend counters, and Korrd and Caithlin Dar for Nimbus III's download.

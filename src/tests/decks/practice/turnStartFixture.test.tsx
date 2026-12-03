@@ -1,0 +1,120 @@
+// `?fixture=turnstart` (#2162): a plain new game in deck order, with Forge Settlement, Boreth and Qo'noS among its
+// missions, for the start-of-turn chips. The test checks the deal the comments beside the fixture describe.
+let mockSearchParamsValue = new URLSearchParams();
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: jest.fn() }),
+  useSearchParams: () => mockSearchParamsValue,
+}));
+
+// The rows are read by hand, normalised as `parseCardData` does: Jest does not load the real d3.
+// One stable array: a fresh `data` each render would rerun the page's deck load forever.
+const mockData: any[] = (() => {
+  const { readFileSync } = jest.requireActual('fs');
+  const { join } = jest.requireActual('path');
+  const [head, ...rows] = (readFileSync(join(process.cwd(), 'public', 'cards_with_processed_columns.txt'), 'utf-8') as string)
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.split('\t').map((cell) => cell.replace(/^"|"$/g, '')));
+  return rows.map((r) => {
+    const row: any = Object.fromEntries(head.map((h, i) => [h.toLowerCase(), (r[i] ?? '').toLowerCase()]));
+    row.collectorsinfo = row.collectorsinfo.replace(/(^|[^0-9])0+(\d+)/g, '$1$2');
+    row.originalName = r[head.indexOf('Name')];
+    row.missiontype = row.type === 'mission' ? row.mission : '';
+    return row;
+  });
+})();
+jest.mock('../../../hooks/useDataFetching', () => ({
+  __esModule: true,
+  default: () => ({ data: mockData, loading: false }),
+}));
+
+jest.mock('next-auth/react', () => ({
+  getSession: jest.fn().mockResolvedValue(null),
+  signIn: jest.fn(),
+}));
+
+jest.mock('posthog-js', () => ({ capture: jest.fn() }));
+
+jest.mock('next/link', () => {
+  return function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+    return <a href={href}>{children}</a>;
+  };
+});
+
+import React from 'react';
+import { render, act, fireEvent, screen } from '@testing-library/react';
+import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
+
+const KEY = 'practiceGame:fixture=turnstart';
+
+describe('?fixture=turnstart (#2162)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: jest.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+      })),
+    });
+  });
+
+  const deal = async () => {
+    mockSearchParamsValue = new URLSearchParams('fixture=turnstart&reset=1&menu=0');
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+  };
+  const saved = () => {
+    const game = JSON.parse(localStorage.getItem(KEY)!);
+    const nameOf = (c: { key: string }) => game.dealtDeck[c.key].row.originalName as string;
+    return { table: game.table, nameOf };
+  };
+  const chipNames = () => screen.queryAllByTestId('trigger-offer-name').map((n) => n.textContent ?? '');
+
+  it('deals the missions, a deck in a fixed order and no hand', async () => {
+    await deal();
+    const { table, nameOf } = saved();
+    expect(table.missions.map((m: { mission: { key: string } }) => nameOf(m.mission))).toEqual([
+      'Ceti Alpha V Forge Settlement',
+      'Boreth Place of Questions',
+      "Qo'noS Heart of the Empire",
+      'Metron Arena Resolve Standing Conflict',
+      'Curnab Sector Prevent Historical Disruption (MAH)',
+    ]);
+    expect(table.hand).toEqual([]);
+    expect(table.drawDeck.slice(0, 7).map(nameOf)).toEqual([
+      'Tricorder',
+      'Christening *VP',
+      'Christening *VP',
+      'Christening *VP',
+      'Energize *VP',
+      'Energize *VP',
+      'Surprise Party',
+    ]);
+    expect(table.drawDeck.slice(-2).map(nameOf)).toEqual(['To Rule in Hell', 'Kahless The Greatest Warrior of Them All']);
+  });
+
+  it('deals the same draw deck and dilemma pile on every reset', async () => {
+    await deal();
+    const first = saved();
+    const order = (t: typeof first) => [t.table.drawDeck.map(t.nameOf), t.table.dilemmaPile.map(t.nameOf)];
+    const before = order(first);
+    localStorage.clear();
+    await deal();
+    expect(order(saved())).toEqual(before);
+  });
+
+  it('offers Forge Settlement and Boreth at Draw 7, and only Forge Settlement at the next turn', async () => {
+    await deal();
+    fireEvent.click(screen.getByTestId('draw-opening-hand'));
+    expect(chipNames()).toEqual(expect.arrayContaining(['Ceti Alpha V Forge Settlement', 'Boreth Place of Questions']));
+    while (screen.queryAllByTestId('trigger-offer-skip').length) fireEvent.click(screen.getAllByTestId('trigger-offer-skip')[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Go to orders' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next turn' }));
+    expect(chipNames()).toContain('Ceti Alpha V Forge Settlement');
+    expect(chipNames()).not.toContain('Boreth Place of Questions');
+  });
+});
