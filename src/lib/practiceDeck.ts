@@ -259,6 +259,16 @@ export const PRACTICE_BOT_RESPONSES_TSV = `1\tRelam
 1\t${SECURITY_DRILLS_TITLE}
 1\tChakotay First Officer`;
 
+// The cards the page's `?fixture=bot-responses` adds after those (#2083), so every id before them stays: Rusot Proud
+// Nationalist, a [Car] Officer and Treachery personnel, at the end of the crew, then Escape and The Central Command at
+// the end of the hand, the interrupts that prevent a dilemma's action from the hand. Choosing Rusot for Command
+// Decisions offers The Central Command before the stop; its prevent reaches the "if you cannot" branch's random kill,
+// which offers Escape.
+export const BOT_INTERRUPTS_CREW = ['Rusot Proud Nationalist'];
+export const PRACTICE_BOT_INTERRUPTS_TSV = `1\tRusot Proud Nationalist
+1\tEscape
+1\tThe Central Command`;
+
 // The cards `?fixture=attributes` (#1666) adds to the fixture deck: a [TN] personnel joins the crewed
 // ship's crew, and Dark Dissension, which makes each [TN] personnel Integrity -1 and Cunning +1, the
 // core, for the arrows of the attribute bands. Soliton Wave (#1827), which makes each ship in play

@@ -179,6 +179,10 @@ function eventOffers(
       if (!eventPasses(row, event, context, instance?.id)) continue;
       // A discard from hand that the hand cannot pay (#2082): Relam's "discard an event from hand" with no event in it.
       if (row.useCost?.kind === 'discardFromHand' && discardableFromHand(row.useCost, table.hand).length < row.useCost.count) continue;
+      // A random discard needs a card of the hand beside the interrupt itself, and a discard from the top of the draw
+      // deck is paid in full or not at all (#2083).
+      if (row.useCost?.kind === 'discardRandomFromHand' && !randomDiscardsOf(table, instance?.id).length) continue;
+      if (row.useCost?.kind === 'discardTop' && table.drawDeck.length < row.useCost.count) continue;
       // A stop of a personnel aboard the moved ship with none to stop (#2153).
       if (row.useCost?.kind === 'stopPersonnelAboard' && !stopAboardCandidatesOf({ row, event }, table).length) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
@@ -192,6 +196,10 @@ function eventOffers(
   }
   return offers;
 }
+
+/** The cards of the hand a random discard (#2083) may roll: every card but the interrupt `sourceId` itself. */
+export const randomDiscardsOf = (table: TableState, sourceId: string | undefined): string[] =>
+  table.hand.flatMap((c) => (c.id !== sourceId ? [c.id] : []));
 
 /**
  * The personnel a `stopPersonnelAboard` use cost may stop (#2153): the unstopped personnel of the moved ship's crew
@@ -208,7 +216,7 @@ export function stopAboardCandidatesOf(offer: Pick<TriggerOffer, 'row' | 'event'
 }
 
 /**
- * The personnel a `preventsOne` offer (#2082) may prevent its "about to" action for: each card of the action whose
+ * The personnel a `preventsOne` or `preventsUpTo` offer (#2082, #2083) may prevent its "about to" action for: each card of the action whose
  * event, narrowed to that card alone, still passes the row's filter. Revised Chakotay: each of the action's
  * personnel present with him. Empty for an offer of any other event.
  */

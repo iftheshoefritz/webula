@@ -347,8 +347,14 @@ function resolvedEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dil
     if (op.op === 'kill') events.push({ kind: 'killed', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true });
     if (op.op === 'brig') events.push({ kind: 'brigged', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')), byDilemma: true });
   }
+  // A prevent used between the dilemma's actions nests here, with the stop it did instead (#2083).
+  for (const use of Array.isArray(entry.uses) ? entry.uses : []) events.push(...stoppedByPlayer(table, 'prevented' in use ? insteadStopped(use.prevented) : []));
   return events;
 }
+
+// The personnel a prevent stopped in the prevented action's place (#2083, Escape): the card's stop, not the dilemma's.
+const insteadStopped = (prevented: { cards?: unknown; instead?: unknown } | undefined): string[] =>
+  prevented?.instead === 'stop' ? names(prevented.cards) : [];
 
 const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
   cards.length ? [{ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: false }] : [];
@@ -394,6 +400,8 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
         : [];
     case 'orderUsed':
       return stoppedByPlayer(table, costRecordStopped(entry.cost));
+    case 'triggerUsed':
+      return stoppedByPlayer(table, insteadStopped(entry.prevented));
     default:
       return [];
   }

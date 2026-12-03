@@ -109,6 +109,8 @@ import {
   PRACTICE_BOT_DRILLS_TSV,
   PRACTICE_BOT_RESPONSES_TSV,
   BOT_RESPONSES_CREW,
+  BOT_INTERRUPTS_CREW,
+  PRACTICE_BOT_INTERRUPTS_TSV,
   SECURITY_DRILLS_TITLE,
   SELECT_AGAIN_FIXTURE_TITLE,
   PRACTICE_COSTS_CREW,
@@ -2615,7 +2617,7 @@ function PracticeDrawContent() {
   // `?fixture=bot-roadblock` (#1789) deals it with Self-Replicating Roadblock at the end of the hand instead.
   // `?fixture=bot-orders` (#2026) deals it with Krim and Joachim in the crew, Moab IV completed, a Chula dilemma beneath
   // it and its copy on top of the bot's pile, and a score of 5 (`PRACTICE_BOT_ORDERS_TSV` says why).
-  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : fixture === 'bot-responses' ? PRACTICE_BOT_RESPONSES_TSV : null;
+  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : fixture === 'bot-responses' ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}` : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -3931,12 +3933,12 @@ function PracticeDrawContent() {
   // The card `?fixture=bot-costs` adds (#1738): Ptol, at the end of the hand.
   // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
   // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core.
-  // `?fixture=bot-responses` (#2093): Relam and Revised Chakotay at the end of the crew too.
+  // `?fixture=bot-responses` (#2093): Relam and Revised Chakotay at the end of the crew too, then Rusot (#2083).
   const botCostsFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
     const inCore = (r: any) => r.originalName === SELECT_AGAIN_FIXTURE_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
     if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
-    const inCrew = (r: any) => fixture === 'bot-responses' && BOT_RESPONSES_CREW.includes(r.originalName);
+    const inCrew = (r: any) => fixture === 'bot-responses' && [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW].includes(r.originalName);
     return {
       hand: [] as any[],
       crew: rows.filter(inCrew),

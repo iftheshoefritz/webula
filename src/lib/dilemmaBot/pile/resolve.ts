@@ -60,14 +60,16 @@ export interface PileResolveInput {
 /**
  * An action of a dilemma that a response prevented before it applied (#2076): its index in the dilemma's list, its
  * op, and the card ids it leaves untouched. "In the case of dilemmas, "prevent" response actions can be taken before
- * or after any action of the dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15). A replacement, such
- * as Escape's "Those personnel are stopped instead.", would be one more field here, the action done in its place; no
- * card models one yet.
+ * or after any action of the dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15). `instead` is the
+ * action the prevent did to those personnel in its place (#2083), Escape's "Those personnel are stopped instead.": the
+ * use applies it at once, as the card's effect and not the dilemma's, so the re-play leaves them untouched as for any
+ * prevent. A save from before #2083 has none.
  */
 export interface PreventedAction {
   index: number;
   op: PileResolveOp;
   ids: string[];
+  instead?: 'stop';
 }
 
 /**
@@ -588,7 +590,7 @@ export function isPileAction(value: unknown): value is PileAction {
 export function isPreventedAction(value: unknown): value is PreventedAction {
   if (!value || typeof value !== 'object') return false;
   const a = value as Record<string, unknown>;
-  return typeof a.index === 'number' && Number.isInteger(a.index) && a.index >= 0 && (RESOLVE_OPS as ReadonlyArray<unknown>).includes(a.op) && isIds(a.ids);
+  return typeof a.index === 'number' && Number.isInteger(a.index) && a.index >= 0 && (RESOLVE_OPS as ReadonlyArray<unknown>).includes(a.op) && isIds(a.ids) && (a.instead === undefined || a.instead === 'stop');
 }
 
 /**

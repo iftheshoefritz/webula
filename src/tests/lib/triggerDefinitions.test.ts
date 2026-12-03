@@ -277,8 +277,8 @@ const CONTEXTS: TriggerContext[] = [
 // Each `where` on each event and context, and each `mission.where` on each mission.
 const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c])), ...VIEW.missions.slice(0, 4).map((m) => [m])];
 
-// The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082.
-const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer'];
+// The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082 and #2083.
+const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer', 'Escape', 'The Central Command'];
 // The "When … moves" responses of #2153, modelled after the move too.
 const MOVED_SINCE = ['Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
 // The start-of-turn missions modelled after the move (#2149).
