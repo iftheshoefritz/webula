@@ -41,6 +41,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   fails" triggers process." (Rulebook v4, Glossary › attempting missions, p. 16). The slot and the personnel
  *   involved, found by the instance ids the entry recorded wherever they are now. They are its subjects, so a `self`
  *   row reads "involving this personnel". A `stopped` (not by a dilemma) of the 5.c stop follows it;
+ * - `aboutToFail`: the fail of the attempt in progress and its stop, pending (#2196), while the attempt is failing
+ *   (`Attempt.failing`): the slot, `cards`, the personnel the stop of 5.c would stop, less those a prevent took out ("he
+ *   is not stopped"), and `involved`, every unstopped personnel of the attempting row. The "When … about to fail a
+ *   mission attempt" responses answer it, before the stop, and no `stopped` subscriber hears it. No entry gives it
+ *   (`aboutToFailEventOf`);
  * - `dilemmasDrawn`: dilemmas drawn for an attempt: the bot's draw at Start, or the player's draw in the choice;
  * - `dilemmasChosen`: step 2.e of an attempt (#2176), "When . . . (choose/chosen) dilemmas", once 2.d formed the stack
  *   and "places the rest face up on the bottom of the dilemma pile" (Rulebook v4, Glossary › attempting missions,
@@ -94,6 +99,7 @@ type GameEventBody =
   | { kind: 'aboutToDrawDilemmas'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; draw: number; spend: number; bot?: true }
   | { kind: 'missionCompleted'; missionIndex: number; quadrant: string; type: string; requirements: string; involved: string[] }
   | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[] }
+  | { kind: 'aboutToFail'; missionIndex: number; cards: GameEventCard[]; involved: GameEventCard[] }
   | { kind: 'dilemmasDrawn'; count: number; bot?: true }
   | { kind: 'dilemmasChosen'; missionIndex: number; chosen: GameEventCard[]; unchosen: GameEventCard[]; bot?: true }
   | {
@@ -183,6 +189,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   aboutToOvercome: 'dilemma.aboutToOvercome',
   dilemmaOvercome: 'dilemma.overcome',
   missionCompleted: 'mission.completed',
+  aboutToFail: 'attempt.aboutToFail',
   attemptFailed: 'attempt.failed',
   shipMoved: 'ship.moved',
   stopped: 'stopped',
@@ -213,6 +220,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'killed':
     case 'brigged':
     case 'aboutTo':
+    case 'aboutToFail':
       return event.cards;
     case 'dilemmaRevealed':
       return [event.dilemma, ...(event.facing ?? [])];
@@ -237,6 +245,7 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
   if (event.kind === 'shipMoved') return event.to.missionIndex;
   return event.kind === 'missionCompleted' ||
     event.kind === 'attemptFailed' ||
+    event.kind === 'aboutToFail' ||
     event.kind === 'attemptStarted' ||
     event.kind === 'aboutToDrawDilemmas' ||
     event.kind === 'dilemmasChosen' ||
@@ -317,7 +326,12 @@ export type TriggerUseCost =
   | { kind: 'discardTop'; count: number }
   // The source shown from the hand, where it stays (#2175, U.S.S. Oberth's "reveal this card from hand"); the
   // `triggerUsed` entry records the reveal.
-  | { kind: 'revealSelf' };
+  | { kind: 'revealSelf' }
+  // One personnel involved in the failing attempt at random, to the bottom of its owner's draw deck (#2196, Archer IV's
+  // "randomly select a personnel involved to be placed on the bottom of their owner's deck"): the `involved` of an
+  // `aboutToFail` event that are still in the attempting row. The page rolls it before the dispatch
+  // (`withShuffleOrders`) and the use carries it, as `discardRandomFromHand`'s. Not offered with none involved.
+  | { kind: 'randomInvolvedToDeckBottom' };
 
 /**
  * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face

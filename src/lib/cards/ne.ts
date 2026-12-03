@@ -47,6 +47,17 @@ export const NE: CardDefinition[] = [
   // if a player's only Diplomacy or Leadership personnel is Lore, The One, his or her opponent cannot choose him to be
   // stopped by Tense Negotiations" (Execute Orders › Facing Dilemmas, p. 11). His text covers the facing only, "until the
   // end of step 4.a" (Glossary › attempting missions, 3.h): the stop of a failed attempt (5.c) still stops him (#2167).
+  defineCard('Five of Twelve Secondary Adjunct of Trimatrix 942', [
+    // (#2196) Rulebook v4, Glossary › attempting missions, 5.c, p. 16: "If he or she cannot, all of the personnel
+    // involved are stopped …". His part of that stop is a pending action (`aboutToFail`), and the row prevents it for
+    // his own card, so the fail stops the others and not him; it still involves him. Mandatory, with no "may". The FOW
+    // printing shares the title, and the row.
+    triggered(
+      { when: 'attempt.aboutToFail' },
+      triggerRow('When you fail a mission attempt involving this personnel, he is not stopped.', 'self', { kind: 'aboutToFail', self: true }, []),
+      'prevent'
+    ),
+  ]),
   defineCard('Lore The One', [cannotBeStoppedFacingDilemma('While this personnel is facing a dilemma, he cannot be stopped.')]),
   defineCard('Jadzia Dax Sworn Ally', [
     selfGain(
