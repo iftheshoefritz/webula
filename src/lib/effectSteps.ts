@@ -312,6 +312,15 @@ export interface KillStep {
 }
 
 /**
+ * "randomly select one of those personnel to be killed" (#2185, Empok Nor Deadly Salvage): one of the unstopped
+ * personnel about to face the dilemma, at random, to the discard pile, a kill. The page rolls it before the dispatch
+ * (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload kill the same one.
+ */
+export interface KillRandomStep {
+  kind: 'killRandom';
+}
+
+/**
  * "Unstop up to two stopped Bajoran Resistance personnel present." (#2020): the player picks from 0 to `upTo` of their
  * stopped personnel, never the brig, that pass a test of the download's fields; with `present`, only those of the
  * ability's own away team or crew, as the `stopPersonnel` cost reads it (#1960). Each picked one is unstopped. A pick
@@ -620,6 +629,7 @@ export type EffectStep =
   | ScoreStep
   | ExchangeStep
   | KillStep
+  | KillRandomStep
   | UnstopStep;
 
 export type EffectStepKind = EffectStep['kind'];
@@ -705,6 +715,7 @@ export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeName
 export const revealRemoveDilemmas = (): RevealRemoveDilemmasStep => ({ kind: 'revealRemoveDilemmas' });
 export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
+export const killRandom = (): KillRandomStep => ({ kind: 'killRandom' });
 export const unstop = (upTo: number, testText: string, test: DownloadTest[], opts: { present?: true } = {}): UnstopStep => ({
   kind: 'unstop',
   upTo,

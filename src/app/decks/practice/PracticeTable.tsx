@@ -273,7 +273,7 @@ import {
   botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
-import { botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnOffered, pendingTriggersOf, sameTriggerTarget } from './triggers';
+import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnOffered, pendingTriggersOf, sameTriggerTarget } from './triggers';
 import { triggerUseNeedsPick, triggerUseStepOf, type TriggerUsePick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
@@ -3606,7 +3606,9 @@ function PracticeDrawContent() {
     [botLabelCardId, game, selectedCardIds, prevented],
   );
   const botResolvePreview = botResolve?.resolvable ? (botResolveStep?.preview ?? botResolve.preview) : null;
-  const botResolvePending = !!(botResolve?.resolvable && botResolve.pending);
+  // Issue #2185: the Resolve waits while a "When … about to face" offer of step 3.g stands, as its first action ends them.
+  const aboutToFaceWaiting = useMemo(() => !!botLabelCardId && aboutToFaceTriggersOf(game).length > 0, [botLabelCardId, game]);
+  const botResolvePending = !!(botResolve?.resolvable && botResolve.pending) || aboutToFaceWaiting;
   const botResolved = !!table.attempt?.revealSnapshot?.resolved && table.attempt.revealSnapshot.dilemmaId === botLabelCardId;
   // Issue #1629: while the revealed top card is unresolved, the row marks the personnel of the roll its
   // reveal kept, and those who met its check. Gone once it is resolved or the next card is on top.
@@ -3630,6 +3632,7 @@ function PracticeDrawContent() {
   // One press applies the dilemma's actions from the snapshot's progress (#2059) to the first moment with a facing
   // offer, or to the end (#2070).
   const resolveRevealedDilemma = () => {
+    if (aboutToFaceWaiting) return;
     const pressed = botResolveStepOf(game, selectedCardIds, dilemmaPreventionOf(game))?.press;
     if (pressed) dispatch(pressed);
   };
