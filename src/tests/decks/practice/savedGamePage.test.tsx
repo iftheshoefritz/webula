@@ -295,9 +295,13 @@ describe('Saved practice game (#976)', () => {
     // A remount restores the attempt, in the attempt layout; once ended, `reset=1` deals it again.
     const second = await renderPage();
     expect(screen.getByTestId('attempt-layout')).toBeInTheDocument();
+    // The mission is not completed: Attempt done fails it, after the confirm (#2195).
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-done'));
     });
+    expect(confirm).toHaveBeenCalledWith('Fail the attempt? Remaining personnel are stopped.');
+    confirm.mockRestore();
     expect(screen.queryByTestId('attempt-layout')).toBeNull();
     expect(screen.queryByTestId('attempt-overlay-2')).toBeNull();
     second.unmount();
@@ -351,9 +355,13 @@ describe('Saved practice game (#976)', () => {
     expect(zones('dilemmaStack')).toBe(1);
 
     // Attempt done: the mission row again, with no overlay.
+    // The mission is not completed: Attempt done fails it, after the confirm (#2195).
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-done'));
     });
+    expect(confirm).toHaveBeenCalledWith('Fail the attempt? Remaining personnel are stopped.');
+    confirm.mockRestore();
     expect(screen.queryByTestId('attempt-layout')).toBeNull();
     expect(screen.queryByTestId('attempt-overlay-2')).toBeNull();
     for (const i of [0, 1, 2, 3, 4]) expect(zones(`mission-on-${i}`)).toBe(1);

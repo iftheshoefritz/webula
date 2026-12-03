@@ -381,6 +381,15 @@ not a response, and The Manheim Effect takes a dilemma from an opponent's comple
 nor a solo game has. `?fixture=bot-damar` deals the bot table with Damar at the end of the crew at Bilana
 System, for a bot attempt with a 2.a offer (AGENTS.md is at its size budget, so the fixture is listed here).
 
+Attempt done on a mission that is not completed fails the attempt (#2195, 5.c). The player completes
+the mission first with the existing control; otherwise the page asks "Fail the attempt? Remaining
+personnel are stopped." while the fail would stop someone (`attemptDoneFailsWithStop`). The fail keeps
+all that `endAttempt` does, takes `involved` before the stop, and stops those personnel, in one
+`attemptEnded` entry with `failed`. An attempt with no one left fails too and stops no one. Its events
+are `attemptFailed` (`attempt.failed`, the slot and the involved personnel, the subjects of a `self`
+row), then a `stopped` not by a dilemma. A completed mission gives no `attemptFailed`. The pending
+"about to fail" stop is #2196.
+
 The attempt layout replaces the mission row: the attempted mission drawn whole, the ships and the
 attempting personnel, then the dilemma stack. The mission grows only while the personnel area keeps
 three cards at the crew panel's width. Which view shows, the attempt layout or the full table, is
