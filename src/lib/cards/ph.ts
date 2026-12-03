@@ -1,7 +1,7 @@
 // The card definitions of Ph, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { changeDraw, changeSpend, discardFromHand, download, draw, shuffle } from '../effectSteps';
-import { attributes, completedCount, incompleteNonHeadquarters, rowAt, vidiian, when } from '../modifiers/builders';
+import { attributes, completedCount, incompleteNonHeadquarters, rowAt, vidiian, when, otherEnd, quadrantOf } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasAffiliation, isPersonnel } from '../modifiers/words';
 import { titleMatches } from '../playPlaces/words';
@@ -20,6 +20,13 @@ import { printedHeadquartersRule } from './placeAbilities';
 const VIDIIAN_SHIP = 'This ship is Range -1 and Weapons +1 for each completed mission you command.';
 
 export const Ph: CardDefinition[] = [
+  defineCard('Barzan Wormhole Preliminary Incursion', [
+    modifier(
+      'When a ship is about to move between this mission and a non-[AQ] mission, do not add 2 to the span total of those missions.',
+      ABOUT_TO_MOVE,
+      rowAt('moveMission', 'move', { quadrantWaiver: (m) => quadrantOf(otherEnd(m)) !== 'a' })
+    ),
+  ]),
   defineCard('Bridon', [
     // Bridon, [Vid], is +1 himself.
     modifier(

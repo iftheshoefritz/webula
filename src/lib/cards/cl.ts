@@ -3,13 +3,13 @@
 import { triggered } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { download, removeDamage, shuffle } from '../effectSteps';
-import { attributes, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
+import { attributes, rowAt, shipAttributes, toPlay, when, isHeadquartersCard, movesBetween, otherEnd, quadrantOf, subtractWhen } from '../modifiers/builders';
 import { rowIsNamed } from '../modifiers/words';
 import { commandsNone, missions as viewMissions } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
-import { modifier, PLAYED, WHILE, selfGain } from './modifierAbilities';
+import { modifier, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
@@ -36,6 +36,21 @@ export const CL: CardDefinition[] = [
       ),
       clause: 'you may discard a card from hand to download {Finding Our Way}.',
     },
+  ]),
+  defineCard('U.S.S. Yangtzee Kiang Modified Transport', [
+    // The Range -3 and the order are not modelled.
+    modifier(
+      'When this ship is about to move between your headquarters mission and a non-headquarters mission, subtract 1 from the Range required.',
+      ABOUT_TO_MOVE,
+      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, isHeadquartersCard, (c) => !isHeadquartersCard(c)), 1))
+    ),
+  ]),
+  defineCard('Roganil Nebula Collect Omicron Particles', [
+    modifier(
+      'When a ship is about to move between this mission and another [DQ] mission, subtract 1 from the Range required.',
+      ABOUT_TO_MOVE,
+      rowAt('moveMission', 'move', subtractWhen((m) => quadrantOf(otherEnd(m)) === 'd', 1))
+    ),
   ]),
   defineCard('Quark Little Green Man', [
     selfGain(

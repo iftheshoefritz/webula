@@ -1,11 +1,11 @@
 // The card definitions of CA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, completedCount, others, rowAt, when } from '../modifiers/builders';
+import { attributes, completedCount, others, rowAt, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { hasWord, isPersonnel } from '../modifiers/words';
 import { missionAbility, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, selfGain } from './modifierAbilities';
+import { ALWAYS, modifier, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
@@ -20,6 +20,13 @@ import { printedHeadquartersRule } from './placeAbilities';
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
 
 export const CA: CardDefinition[] = [
+  defineCard('Xhosa', [
+    modifier(
+      'When this ship is about to move between a {Region: Badlands} mission and a non-Region: Badlands mission, subtract 1 from the Range required.',
+      ABOUT_TO_MOVE,
+      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, (c) => inRegion(c, 'badlands'), (c) => !inRegion(c, 'badlands')), 1))
+    ),
+  ]),
   defineCard('Computation Drone', [
     modifier(
       'Each of your other Borg present is Cunning +1.',

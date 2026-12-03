@@ -1,5 +1,7 @@
 // The card definitions of TUC, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { ABOUT_TO_MOVE, modifier } from './modifierAbilities';
+import { rowAt, shipsAt, subtractWhen } from '../modifiers/builders';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -10,6 +12,14 @@ import { mayCostModel } from '../costModels/titles/mayCost';
 import { withAbility } from '../costModels/titles/counterLimit';
 
 export const TUC: CardDefinition[] = [
+  defineCard('Hikaru Sulu Loyal Captain', [
+    // The play place is not modelled. Another ship of the player's at the destination; the moving ship is not there yet.
+    modifier(
+      'When your ship this personnel is aboard is about to move to a mission where you command a ship, subtract 2 from the Range required.',
+      ABOUT_TO_MOVE,
+      rowAt('aboard', 'move', subtractWhen((m) => shipsAt(m, m.to).length > 0, 2))
+    ),
+  ]),
   defineCard('Debate Over Dinner', [
     // "Plays on a mission with no dilemmas beneath it (limit one per mission)." The Consume clause is left out (#1904).
     scoreOnCompletion(

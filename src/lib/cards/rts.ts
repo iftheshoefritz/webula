@@ -5,12 +5,12 @@ import { nameCard, placeShip, score, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { movesToNonHeadquarters } from '../triggers/titles/move';
 import { triggered } from './actionAbilities';
-import { attributes, rowAt, shipAttributes, weaponsAndShields, when } from '../modifiers/builders';
+import { attributes, rowAt, shipAttributes, weaponsAndShields, when, inRegion, otherEnd } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasIcon, isPersonnel, printedOf } from '../modifiers/words';
 import { missions, missions as viewMissions } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
+import { ALWAYS, modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { threeFerengi } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
@@ -34,6 +34,13 @@ export const RTS: CardDefinition[] = [
     triggered(
       { turn: 'start' },
       triggerRow('At the start of your first turn, name a personnel.', 'mission', { kind: 'turnStarted', where: firstTurn }, [nameCard({ kind: 'personnel' })])
+    ),
+  ]),
+  defineCard('Wormhole Terminus Protect Wormhole', [
+    modifier(
+      'When a ship is about to move between this mission and a Region: Bajor System mission, do not add 2 to the span total of those missions.',
+      ABOUT_TO_MOVE,
+      rowAt('moveMission', 'move', { quadrantWaiver: (m) => inRegion(otherEnd(m), 'bajor system') })
     ),
   ]),
   defineCard('Nador Curious Commander', [
