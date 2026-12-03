@@ -48,7 +48,8 @@ describe('the mission registry', () => {
 
   it('lists the standing cost rows of the family missionRule and the attribute rows of the mission place, with no row of its own', () => {
     expect([...COST_REGISTRY.values()].filter((m) => m.family === 'missionRule').map((m) => m.title).sort()).toEqual(titlesWith('standingCost').sort());
-    const attributeTitles = [...new Set(MODIFIER_ROWS.filter((r) => r.source === 'mission' && !r.changes.cost).map((r) => r.title))];
+    // A span row of a mission card (#2154) is not an attribute row.
+    const attributeTitles = [...new Set(MODIFIER_ROWS.filter((r) => r.source === 'mission' && !r.changes.cost && !r.changes.span).map((r) => r.title))];
     expect(attributeTitles.sort()).toEqual(titlesWith('attributes').sort());
   });
 

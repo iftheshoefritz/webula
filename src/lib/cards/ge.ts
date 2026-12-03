@@ -1,15 +1,23 @@
 // The card definitions of Ge, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, rowAt, shipAttributes } from '../modifiers/builders';
-import { hasAffiliation, hasWord, isPersonnel } from '../modifiers/words';
+import { attributes, rowAt, shipAttributes, movesBetween, subtractWhen } from '../modifiers/builders';
+import { hasAffiliation, hasWord, isPersonnel, rowIsNamed } from '../modifiers/words';
 import { distinctTitleCount, keywordCards, type TableView } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE, selfGain } from './modifierAbilities';
+import { modifier, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 
 // The cards the player commands with the keyword `word`, by distinct title (#1683, `keywordCards`).
 const titlesWith = (view: TableView, keyword: string): number => distinctTitleCount(keywordCards(view, { keyword }));
 
 export const Ge: CardDefinition[] = [
+  defineCard("U.S.S. Enterprise Earth's Savior", [
+    // The play place is not modelled.
+    modifier(
+      'When this ship is about to move between Earth and another mission, subtract 1 from the Range required.',
+      ABOUT_TO_MOVE,
+      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, (c) => rowIsNamed(c.row, 'earth'), () => true), 1))
+    ),
+  ]),
   defineCard('Jasad', [
     // Each keyword counts its own titles, so a card with both counts twice.
     modifier(

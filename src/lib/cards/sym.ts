@@ -7,6 +7,10 @@ import { modifier, WHILE } from './modifierAbilities';
 import { costAction } from './costAbilities';
 import { commandingTitled } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
+import { download, shuffle } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { allOf, movesFromHere, movesToDifferentQuadrant } from '../triggers/titles/move';
+import { triggered } from './actionAbilities';
 
 export const Sym: CardDefinition[] = [
   defineCard('Olamu', [
@@ -21,6 +25,20 @@ export const Sym: CardDefinition[] = [
     costAction(
       'When you play this personnel, if you command {Khan Noonien Singh}, he is cost -2.',
       withRows({ title: 'Rodriguez', family: 'ownCost' }, commandingTitled('Khan Noonien Singh', 2))
+    ),
+  ]),
+  // (#2153) Not modelled: the play requirement, "limit one per mission", and "While your opponent commands a Commodity,
+  // your ships are Range +2."
+  defineCard('The Stars Are Made of Latinum', [
+    triggered(
+      { when: 'ship.moved' },
+      triggerRow(
+        'When your ship here moves to a mission in a different quadrant, you may download a Commodity.',
+        'missionCard',
+        { kind: 'shipMoved', where: allOf(movesFromHere, movesToDifferentQuadrant) },
+        [download(1, 'a Commodity', [{ keywords: ['commodity'] }]), shuffle()],
+        { may: true }
+      )
     ),
   ]),
 ];

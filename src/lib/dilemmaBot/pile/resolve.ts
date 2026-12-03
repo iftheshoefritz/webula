@@ -34,6 +34,12 @@ export interface PileResolveInput {
   /** The personnel the player selected in the attempting row (#1593), as card ids: their choice. */
   selected?: ReadonlyArray<string>;
   /**
+   * `selected` is the choice a press recorded on the snapshot (#2077, `RevealSnapshot.chosen`), not the page's
+   * selection: each call takes it before the personnel handled by hand (#2161), since the Resolve's own actions,
+   * such as the "if you cannot" branch's random kill, move personnel out of the row too.
+   */
+  chosen?: boolean;
+  /**
    * The roll the reveal made and kept (#1594, #1628), from `pileRevealPicksOf`: the card ids of each
    * random select of the dilemma's own play, in call order. The preview and the press both play with it.
    */
@@ -60,14 +66,16 @@ export interface PileResolveInput {
 /**
  * An action of a dilemma that a response prevented before it applied (#2076): its index in the dilemma's list, its
  * op, and the card ids it leaves untouched. "In the case of dilemmas, "prevent" response actions can be taken before
- * or after any action of the dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15). A replacement, such
- * as Escape's "Those personnel are stopped instead.", would be one more field here, the action done in its place; no
- * card models one yet.
+ * or after any action of the dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15). `instead` is the
+ * action the prevent did to those personnel in its place (#2083), Escape's "Those personnel are stopped instead.": the
+ * use applies it at once, as the card's effect and not the dilemma's, so the re-play leaves them untouched as for any
+ * prevent. A save from before #2083 has none.
  */
 export interface PreventedAction {
   index: number;
   op: PileResolveOp;
   ids: string[];
+  instead?: 'stop';
 }
 
 /**
@@ -588,7 +596,7 @@ export function isPileAction(value: unknown): value is PileAction {
 export function isPreventedAction(value: unknown): value is PreventedAction {
   if (!value || typeof value !== 'object') return false;
   const a = value as Record<string, unknown>;
-  return typeof a.index === 'number' && Number.isInteger(a.index) && a.index >= 0 && (RESOLVE_OPS as ReadonlyArray<unknown>).includes(a.op) && isIds(a.ids);
+  return typeof a.index === 'number' && Number.isInteger(a.index) && a.index >= 0 && (RESOLVE_OPS as ReadonlyArray<unknown>).includes(a.op) && isIds(a.ids) && (a.instead === undefined || a.instead === 'stop');
 }
 
 /**
@@ -625,7 +633,7 @@ function handled(input: PileResolveInput, id: string | undefined, op: PileResolv
 /**
  * The player's choice for one play (#1593): each `playerChooses` call takes the candidates the player
  * already handled by hand for the op it feeds (`ops`, from the model's own play, never shown), then the
- * selected candidates no earlier call took, up to its count or the size of its pool. A call that gets
+ * selected candidates no earlier call took (the selected first when they are the recorded choice, `input.chosen`), up to its count or the size of its pool. A call that gets
  * fewer goes into `short`; `taken` holds every card id a call took.
  */
 function choiceOf(input: PileResolveInput, ops: (PileResolveOp | undefined)[]) {
@@ -636,11 +644,17 @@ function choiceOf(input: PileResolveInput, ops: (PileResolveOp | undefined)[]) {
     const op = ops[call++];
     const need = Math.min(count, pool.length);
     const idOf = (k: number) => input.personnelIds[k];
-    const ks = pool.filter((k) => !taken.has(idOf(k) ?? '') && handled(input, idOf(k), op)).slice(0, need);
-    for (const id of input.selected ?? []) {
-      const k = input.personnelIds.indexOf(id);
-      if (ks.length < need && k !== -1 && pool.includes(k) && !ks.includes(k) && !taken.has(id)) ks.push(k);
-    }
+    const ks: number[] = [];
+    const byHand = () => pool.filter((k) => !taken.has(idOf(k) ?? '') && handled(input, idOf(k), op) && !ks.includes(k));
+    const bySelection = () => {
+      for (const id of input.selected ?? []) {
+        const k = input.personnelIds.indexOf(id);
+        if (ks.length < need && k !== -1 && pool.includes(k) && !ks.includes(k) && !taken.has(id)) ks.push(k);
+      }
+    };
+    if (input.chosen) bySelection();
+    ks.push(...byHand().slice(0, need - ks.length));
+    if (!input.chosen) bySelection();
     ks.forEach((k) => taken.add(idOf(k) ?? ''));
     if (ks.length < need) short.push({ op, missing: need - ks.length, pool: pool.map(idOf).filter((id): id is string => !!id && !taken.has(id)) });
     return ks;

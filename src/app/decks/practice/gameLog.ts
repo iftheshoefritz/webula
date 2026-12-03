@@ -74,7 +74,7 @@ import {
   drawToSpendCount,
   type DownloadTest,
 } from '../../../lib/effectSteps';
-import { botDeckRowsOf, botTriggerRowsFor, responseOfRow, triggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
+import { botDeckRowsOf, botTriggerRowsFor, preventCountOf, responseOfRow, triggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
 import { botPileTriggerTitles } from '../../../lib/dilemmaBot/botPiles';
 import {
   dilemmaPreventionOf,
@@ -82,10 +82,12 @@ import {
   offerInWindow,
   pendingTriggersOf,
   preventableSubjectsOf,
+  randomDiscardsOf,
   preventerOf,
   preventsRevealedDilemma,
   revealedPreventionOf,
   sameTriggerTarget,
+  stopAboardCandidatesOf,
   triggerWindowOf,
 } from './triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, targetsChosenPersonnel } from './attemptAbilities';
@@ -471,7 +473,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // `useTrigger` (#1904) writes it: the use cost (`cost`), then each stage amends it while it is the last entry.
   // `dilemmaId` (#2075): the dilemma faced when it was taken (`facedDilemmaOf`), which a per-dilemma limit counts by.
   // `prevented` (#2076): the pending action of a dilemma a prevent response prevented, its op and the names it left
-  // untouched. A use between the actions of a dilemma in progress nests in its entry (`uses`), as an attempt ability's does.
+  // untouched, and `instead` the action the prevent did to them in its place (#2083, Escape's stop). A use between the actions of a dilemma in progress nests in its entry (`uses`), as an attempt ability's does.
   | {
       kind: 'triggerUsed';
       target: TriggerTarget;
@@ -479,7 +481,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       cost?: TriggerCostRecord;
       effect: PlayEffectRecord;
       dilemmaId?: string;
-      prevented?: { op: ResolveOp; cards: string[] };
+      prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' };
     }
   // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
   // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
@@ -581,8 +583,13 @@ export interface TriggerCostRecord {
   killed?: true;
   stopped?: true;
   discarded?: string[];
-  // The cards a `discardSelf` cost with `topOfDeck` discarded from the top of the draw deck (#2152, Surprise Snag).
+  // The cards sent from the top of the draw deck to the discard pile, top first (#2083), by a `discardTop` cost or a
+  // `discardSelf` cost with `topOfDeck` (#2152, Surprise Snag).
   discardedTop?: string[];
+  // An interrupt played from the hand by its use (#2083): to the discard pile, or removed from the game.
+  played?: 'discarded' | 'removed';
+  // The personnel a `stopPersonnelAboard` cost stopped (#2153).
+  stoppedPersonnel?: string[];
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom
@@ -700,9 +707,11 @@ export type GameAction =
   // `picks` (#2077): the kept roll with the roll of an "if you cannot" branch that a prevent reaches, which the page
   // rolls before the dispatch (`withShuffleOrders`, `branchPicksOf`); the prevent writes it to the snapshot.
   // `subject` (#2082): the personnel a `preventsOne` prevent is for, which may be left out when only one can be.
+  // `subjects` (#2083): the personnel a `preventsUpTo` prevent is for, left out when they are no more than its count.
+  // `ids` of a `discardRandomFromHand` cost: the card the page rolled (`withShuffleOrders`).
   // `option` is the option of a `discardFromHandChoice` use cost (#2152); `order` the order of a dilemma-pile shuffle
   // the use runs at once (#2152, Temporal Delineation), which `withShuffleOrders` chooses.
-  | { type: 'useTrigger'; target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; option?: number; order?: string[] }
+  | { type: 'useTrigger'; target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; subjects?: string[]; option?: number; order?: string[] }
   // A skip of the trigger offer at `target` (#1904): one `triggerSkipped` entry, undone like any other.
   | { type: 'skipTrigger'; target: TriggerTarget }
   // A Pass in the response window (#2006): every optional offer that stands is skipped, in one `triggersPassed` entry.
@@ -1520,18 +1529,23 @@ export function withShuffleOrders(
     return action;
   }
   if (action.type === 'useTrigger') {
+    // An interrupt's random discard from the hand (#2083, Escape) carries the card rolled here, so an undo, a redo and
+    // a reload discard the same one.
+    const offer = action.ids ? undefined : offerInWindow({ table, log }, action.target);
+    const candidates = offer?.row.useCost?.kind === 'discardRandomFromHand' ? randomDiscardsOf(table, offer.source?.id) : [];
+    const rolled = candidates.length ? { ...action, ids: [candidates[Math.floor(Math.random() * candidates.length)]] } : action;
     // A prevent that sends a dilemma to its "if you cannot" branch (#2077) carries the roll of the random select the
     // branch reaches, which the reveal never rolled.
-    if (action.picks) return action;
+    if (rolled.picks) return rolled;
     // A use that shuffles the dilemma pile at once (#2152, Temporal Delineation) carries the order.
-    if (!action.order && offerInWindow({ table, log }, action.target)?.row.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile')) {
-      return { ...action, order: shuffledIds(table.dilemmaPile) };
+    if (!rolled.order && offerInWindow({ table, log }, rolled.target)?.row.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile')) {
+      return { ...rolled, order: shuffledIds(table.dilemmaPile) };
     }
     const before = table.attempt?.revealSnapshot?.preventedActions?.length ?? 0;
-    const next = gameReducer({ table, log, undo: [], redo: [] }, action).table;
-    if ((next.attempt?.revealSnapshot?.preventedActions?.length ?? 0) <= before) return action;
+    const next = gameReducer({ table, log, undo: [], redo: [] }, rolled).table;
+    if ((next.attempt?.revealSnapshot?.preventedActions?.length ?? 0) <= before) return rolled;
     const picks = branchPicksOf(next, Math.random, dilemmaPreventionOf({ table: next, log }));
-    return picks ? { ...action, picks } : action;
+    return picks ? { ...rolled, picks } : rolled;
   }
   if (action.type === 'effectStep') {
     // A stage that shuffles the draw deck (#1863) gets the order of the cards that stay in it.
@@ -3260,6 +3274,16 @@ function runStage(
         record = { step: 'download', cards: names, placed: 'into its away team', ...unshuffled };
         continue;
       }
+      if (step.to.kind === 'onThis') {
+        // NX-Prototype (#2153): placed on the trigger's own card, "download a Damage card and place it on this ship".
+        const holder = subject.kind === 'trigger' ? subject.pending.instance : null;
+        if (!holder || !findInstanceAnywhere(table, holder.id)) return null;
+        const placed = tableReducer(table, { type: 'move', id: ids[0], to: { zone: 'on', targetId: holder.id } });
+        if (placed === table) return null;
+        table = placed;
+        record = { step: 'download', cards: names, placed: `on ${cardName(start, holder.id)}`, ...unshuffled };
+        continue;
+      }
       if (subject.kind !== 'play') return null;
       const ship = downloadPlaceShipsOf(table, subject.pending, step.to).find((sh) => sh.id === input.shipId);
       if (!ship) return null;
@@ -3345,12 +3369,14 @@ function runStage(
     if (step.kind === 'nameCard') {
       // Data From the City of Rateg, Roger Korby (#2024): a card title, kept on the order's card, or on the played card
       // of a "when you play" effect (#1789). A dilemma, or a dilemma or an event, may be any title, as the named dilemma of a
-      // `nameDilemma` cost choice; a commanded personnel must be one of `nameCardTitles`.
-      if ((subject.kind !== 'order' && subject.kind !== 'play') || typeof input.name !== 'string') return null;
+      // `nameDilemma` cost choice; a commanded personnel must be one of `nameCardTitles`. A trigger's name is kept on its
+      // source card, Sendrii System's on the mission card (#2150).
+      if ((subject.kind !== 'order' && subject.kind !== 'play' && subject.kind !== 'trigger') || typeof input.name !== 'string') return null;
       const named = input.name.trim();
       if (!named) return null;
       if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
-      table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named });
+      const holder = subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
+      table = tableReducer(table, { type: 'setNamed', id: holder, named });
       record = { step: 'name', named };
       continue;
     }
@@ -4625,15 +4651,30 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
 // The take of a trigger offer (#1904): the offer must be one the table lists, and the pick must fit its use cost, or
 // nothing changes. The cost is paid, the `triggerUsed` entry is written, and each stage that needs no input runs at
 // once into that entry, so one undo takes back the cost and those stages.
-function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; option?: number; order?: string[] }): GameState {
+function triggerUseState(
+  state: GameState,
+  action: { target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; subjects?: string[]; option?: number; order?: string[] }
+): GameState {
   const offer = offerInWindow(state, action.target);
   if (!offer) return state;
-  // A prevent for one personnel (#2082) names one that its filter accepts, or there is only one.
-  let subject: string | undefined;
-  if (offer.row.preventsOne) {
-    const subjects = preventableSubjectsOf(offer, state.table);
-    subject = action.subject === undefined && subjects.length === 1 ? subjects[0] : action.subject;
-    if (typeof subject !== 'string' || !subjects.includes(subject)) return state;
+  // A prevent for some personnel (#2082, #2083) names one to its count of those its filter accepts, or, named none,
+  // takes them all when they are no more than its count.
+  let subjects: string[] | undefined;
+  const count = preventCountOf(offer.row);
+  if (count) {
+    const candidates = preventableSubjectsOf(offer, state.table);
+    const named: unknown[] = Array.isArray(action.subjects)
+      ? action.subjects
+      : action.subject !== undefined
+        ? [action.subject]
+        : candidates.length <= count
+          ? candidates
+          : [];
+    const distinct = [...new Set(named)];
+    if (!distinct.length || distinct.length !== named.length || distinct.length > count || !distinct.every((id) => typeof id === 'string' && candidates.includes(id))) {
+      return state;
+    }
+    subjects = distinct as string[];
   }
   const start = state.table;
   let table = start;
@@ -4656,6 +4697,23 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
       const top = start.drawDeck.slice(0, useCost.topOfDeck);
       table = [source.id, ...top.map((c) => c.id)].reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
       cost = { destroyed: true, discardedTop: top.map((c) => cardName(start, c.id)) };
+    } else if (useCost.kind === 'discardRandomFromHand') {
+      // The card the page rolled; the reducer rolls nothing.
+      const id = Array.isArray(action.ids) && action.ids.length === 1 ? action.ids[0] : undefined;
+      if (typeof id !== 'string' || !randomDiscardsOf(start, source?.id).includes(id)) return state;
+      table = tableReducer(table, { type: 'move', id, to: 'discard' });
+      cost = { discarded: [cardName(start, id)] };
+    } else if (useCost.kind === 'discardTop') {
+      const top = start.drawDeck.slice(0, useCost.count);
+      if (top.length < useCost.count) return state;
+      table = top.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'discard' }), table);
+      cost = { discardedTop: top.map((c) => cardName(start, c.id)) };
+    } else if (useCost.kind === 'stopPersonnelAboard') {
+      const ids = Array.isArray(action.ids) ? [...new Set(action.ids)] : [];
+      const allowed = stopAboardCandidatesOf(offer, start);
+      if (ids.length !== 1 || action.ids?.length !== 1 || !allowed.some((c) => c.id === ids[0])) return state;
+      table = tableReducer(table, { type: 'setStopped', ids, stopped: true });
+      cost = { stoppedPersonnel: ids.map((id) => cardName(start, id)) };
     } else {
       if (!source) return state;
       table =
@@ -4666,6 +4724,17 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
     }
     if (table === start) return state;
   }
+  // An interrupt's use plays it from the hand (#2083): "An interrupt is a card representing an important occurrence,
+  // which you destroy (place in your discard pile) after you play it. Interrupts have no cost." (Types of Cards ›
+  // Interrupt, p. 5) Or it is removed from the game: "do not place it in any discard pile" (Glossary › remove from the
+  // game, p. 19). A cost that already moved it, Dessert Disaster's `discardSelf`, leaves nothing to play.
+  const interrupt = offer.row.source === 'hand' && offer.source && table.hand.some((c) => c.id === offer.source!.id) ? offer.source : null;
+  if (interrupt) {
+    const charge = moveCharge(table.segment, 'hand', 'discard', interrupt.card);
+    table = tableReducer(table, { type: 'move', id: interrupt.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
+    if (offer.row.removeFromGame) table = tableReducer(table, { type: 'setRemovedFromGame', ids: [interrupt.id], removedFromGame: true });
+    cost = { ...cost, played: offer.row.removeFromGame ? 'removed' : 'discarded' };
+  }
   const faced = facedDilemmaOf(start);
   // A prevent of a dilemma's pending action (#2076) records the action on the Resolve's progress, so the re-play skips
   // it and the rest of the dilemma goes on. "In the case of dilemmas, "prevent" response actions can be taken before or
@@ -4674,20 +4743,26 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
   // prevents the action for its own card, a `preventsOne` row for the personnel it names (#2082); any other prevents it
   // whole.
   const preventing = offer.event.kind === 'aboutTo' && responseOfRow(offer.row).kind === 'prevent' ? offer.event : null;
-  let prevented: { op: ResolveOp; cards: string[] } | undefined;
+  let prevented: { op: ResolveOp; cards: string[]; instead?: 'stop' } | undefined;
   if (preventing && table.attempt?.revealSnapshot) {
     const ids =
-      subject !== undefined
-        ? [subject]
+      subjects !== undefined
+        ? subjects
         : offer.row.event.self && offer.source
           ? [offer.source.id]
           : preventing.cards.flatMap((c) => (c.id ? [c.id] : []));
     const snapshot = table.attempt.revealSnapshot;
-    const record = { index: preventing.action, op: preventing.op, ids };
+    const instead = offer.row.instead ? { instead: offer.row.instead } : {};
+    const record = { index: preventing.action, op: preventing.op, ids, ...instead };
     // The roll of the "if you cannot" branch the prevent reaches (#2077), which the action carries.
     const picks = Array.isArray(action.picks) && action.picks.every(isNames) ? { picks: action.picks.map((p) => [...p]) } : {};
     table = { ...table, attempt: { ...table.attempt, revealSnapshot: { ...snapshot, preventedActions: [...(snapshot.preventedActions ?? []), record], ...picks } } };
-    prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)) };
+    // Escape's "Those personnel are stopped instead." (#2083): the prevent stops them at once, in the action's place, as
+    // the card's effect and not the dilemma's (`byDilemma: false`), so the re-play leaves them untouched. The prevented
+    // action still counts as not performed: "Only the word "prevent" will prevent a dilemma effect from occurring in the
+    // first place" (Glossary › instead, p. 17).
+    if (offer.row.instead === 'stop') table = tableReducer(table, { type: 'setStopped', ids, stopped: true });
+    prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)), ...instead };
   }
   // A prevent of the whole revealed dilemma (#2140, `preventRevealed`) records its source on the reveal snapshot: the
   // Resolve then overcomes the dilemma with no effect (`revealedPreventionOf`).
@@ -4975,13 +5050,16 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(cost.stopped === true ? ['stopped it'] : []),
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
+    ...(isNames(cost.stoppedPersonnel) && cost.stoppedPersonnel.length ? [`stopped ${cardsText(cost.stoppedPersonnel)}`] : []),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".
   const prevented =
     entry.prevented && isNames(entry.prevented.cards) && Object.hasOwn(RESOLVE_OP_TEXT, entry.prevented.op)
-      ? `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}`
+      ? `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}${entry.prevented.instead === 'stop' ? ', stopped instead' : ''}`
       : '';
-  const parts = [...costParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : [])];
+  // An interrupt played by its use (#2083): "then discarded Escape", "then removed The Central Command from the game".
+  const played = cost.played === 'removed' ? `removed ${card} from the game` : cost.played === 'discarded' ? `discarded ${card}` : '';
+  const parts = [...costParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : []), ...(played ? [played] : [])];
   return `${card}: ${parts.length ? parts.join(', then ') : 'used'}`;
 }

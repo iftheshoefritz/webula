@@ -7,20 +7,34 @@ import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { bottomFromHand, discardFromHand, download, drawPersonnelCost, nameCard, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
-import { COST_4_OR_MORE } from '../triggers/titles/turnStart';
+import { COST_4_OR_MORE, firstTurn } from '../triggers/titles/turnStart';
 import { triggered } from './actionAbilities';
 import { presentWithSource, preventAboutTo } from '../triggers/titles/aboutTo';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
 import { cardTitleOf } from '../cardTitle';
 import { commandedPersonnel } from '../costModels/titles/commanded';
-import { commands, core, personnel } from '../tableView';
+import { anyOpponentHasHadTurn, commands, core, personnel } from '../tableView';
 import { costAction, costRule } from './costAbilities';
 import { firstNonTngPersonnel, isNonTngPersonnel } from '../costModels/titles/standingRule';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { inCore, onLimit, own, ownWhen, withRows } from '../costModels/rows';
 
 export const IMD: CardDefinition[] = [
+  defineCard('Gateway Historical Research', [
+    // The player of the solo table always takes turn 1, so no opponent has had a turn before the first (#2149,
+    // `anyOpponentHasHadTurn`): the row is never offered there. It downloads to the hand.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your turn, if this is your first turn and any opponent has had a turn, you may download a personnel.',
+        'mission',
+        { kind: 'turnStarted', where: firstTurn },
+        [download(1, 'a personnel', [{ types: ['personnel'] }]), shuffle()],
+        { may: true, condition: anyOpponentHasHadTurn }
+      )
+    ),
+  ]),
   defineCard('Revised Chakotay Imposturous First Officer', [
     // The prevent is of one personnel's stop or kill (`preventsOne`), the one the use names among those present with
     // him; he is one of "your personnel present" himself (#2082). A title test reads the card title alone: "When you

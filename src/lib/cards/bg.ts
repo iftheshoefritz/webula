@@ -3,11 +3,11 @@
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { discardFromHand, draw, maySpendIfCommands, score, shuffleDilemmaPile } from '../effectSteps';
-import { crowded, ganges, rowAt, shipAttributes, weaponsAndShields } from '../modifiers/builders';
-import { crewPersonnel, hasSkill, speciesOf } from '../modifiers/words';
+import { crowded, ganges, isHeadquartersCard, movesBetween, rowAt, shipAttributes, shipsAt, subtractWhen, weaponsAndShields } from '../modifiers/builders';
+import { crewPersonnel, hasAffiliation, hasSkill, speciesOf } from '../modifiers/words';
 import { COMPLETED, missionAbility } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
+import { ABOUT_TO_MOVE, ALWAYS, modifier, mustCommand, WHILE, selfGain } from './modifierAbilities';
 import { resolvedAs } from './effectAbilities';
 import { costAction } from './costAbilities';
 import { mayCostModel } from '../costModels/titles/mayCost';
@@ -16,7 +16,15 @@ import { printedHeadquartersRule } from './placeAbilities';
 const SHUTTLEPOD = 'While you command more than five personnel aboard this ship, it is Range -2.';
 
 export const BG: CardDefinition[] = [
-  defineCard('Shuttlepod One Reliable Transport', [modifier(SHUTTLEPOD, WHILE, rowAt('self', 'self', { range: ({ source }) => crowded(source, 5, 2) }))]),
+  defineCard('Shuttlepod One Reliable Transport', [
+    modifier(SHUTTLEPOD, WHILE, rowAt('self', 'self', { range: ({ source }) => crowded(source, 5, 2) })),
+    // Another [SF] ship at either end: the moving ship stands at the mission it leaves, and is not counted there.
+    modifier(
+      'When this ship is about to move to or from a mission where you have a [SF] ship, subtract 2 from the Range required.',
+      ABOUT_TO_MOVE,
+      rowAt('moveShip', 'move', subtractWhen((m) => [m.from, m.to].some((c) => shipsAt(m, c).some((s) => hasAffiliation(s, 'starfleet'))), 2))
+    ),
+  ]),
   defineCard('Shuttlepod Two Landing Craft', [modifier(SHUTTLEPOD, WHILE, rowAt('self', 'self', { range: ({ source }) => crowded(source, 5, 2) }))]),
   defineCard('U.S.S. Ganges One of the First', [
     modifier(
@@ -26,7 +34,14 @@ export const BG: CardDefinition[] = [
     ),
   ]),
   defineCard('U.S.S. Rio Grande Built to Last', [
-    // The subtraction of the middle sentence is not modelled.
+    // The middle sentence, first, so the model backlog files it under this row (#2154).
+    modifier(
+      'When this ship is about to move between your headquarters and a non-headquarters mission, subtract 1 from the range required.',
+      ABOUT_TO_MOVE,
+      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, isHeadquartersCard, (c) => !isHeadquartersCard(c)), 1))
+    ),
+    // The first and the last sentences, one row: two rows of a title cannot change the Range from one place. The
+    // clause quotes the whole text, the middle sentence that the row above models too.
     modifier(
       'While you command more than seven personnel aboard this ship, it is range -3. When this ship is about to move between your headquarters and a non-headquarters mission, subtract 1 from the range required. While your Engineer is aboard, this ship is Range +1.',
       WHILE,

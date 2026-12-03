@@ -6,7 +6,7 @@
 import { QUADRANT_SPAN as SPAN_BETWEEN_QUADRANTS, rangeOf, spanOf } from '../../../lib/modifiers';
 import type { CardInstance, MissionSlot } from './tableReducer';
 import type { RangeTable } from './rangeModels';
-import { modifierCardOf, type TableRead, tableReadOf, viewCardOf } from './tableView';
+import { modifierCardOf, type TableRead, tableReadOf, tableViewOfInput, viewCardOf } from './tableView';
 
 // A card with no printed Range reads 0.
 export const printedRange = (card: CardInstance | null | undefined): number => Number(card?.card?.range) || 0;
@@ -22,8 +22,9 @@ export const QUADRANT_SPAN = SPAN_BETWEEN_QUADRANTS;
 // their quadrants differ, unless a modifier row of either mission, of the ship or of an event in the
 // core waives it (#1648). An empty slot, or a mission with no quadrant, adds no 2. Two missions that share a
 // "Region: X" keyword take 2 off (#1941, Rulebook v4, "Order – Move a Ship", p. 10). The rows of the
-// core's events then set the total a move requires (Shadows of the Night, #1827), and last take their
-// reductions off it, which never goes below 0, the rulebook's order (#1945): `spanOf` of `src/lib/modifiers` (#1887). With
+// core's events then set the total a move requires (Shadows of the Night, #1827), and last the rows of the core,
+// the two missions, the ship, its crew and the player's mission cards (#2154) take their reductions off it, which
+// never goes below 0, the rulebook's order (#1945): `spanOf` of `src/lib/modifiers` (#1887). With
 // `cardText` false, the setting "Apply card text to attributes" off (#1668), no row applies: the
 // printed spans, the 2 between quadrants and the 2 of a shared Region, rules of the game.
 export function moveSpanTotal(
@@ -36,7 +37,10 @@ export function moveSpanTotal(
 ): number {
   const from = missions[fromIndex]?.mission ?? null;
   const to = missions[toIndex]?.mission ?? null;
-  return spanOf(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), cardText ? core.map(viewCardOf) : [], cardText);
+  if (!cardText) return spanOf(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), [], false);
+  // The table the rows read (#2154): the slots and the core, before the ship moves.
+  const view = tableViewOfInput({ missions, core, hand: [], discard: [], brig: [] });
+  return spanOf(from && viewCardOf(from), to && viewCardOf(to), modifierCardOf(ship), view.core, true, view);
 }
 
 // A ship's Range on the table as it stands (#1635): its printed Range, plus the modifier rows of the ship

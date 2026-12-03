@@ -54,6 +54,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   can be taken before or after any action of the dilemma" (Glossary › actions › Response actions, p. 15);
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
  *   kill: a drag to the discard pile is not;
+ * - `shipMoved`: a ship of the player's moved by the Move a Ship order (#2153), after it is at its destination: the
+ *   ship, and the mission it left and the one it reached, each with its quadrant and whether it is a headquarters.
+ *   A ship moved as a fix of the table gives none (`shipMovedEvents` in `gameEvents.ts`);
  * - `turnStarted` (the first turn too, at Draw 7), `segmentStarted`, `segmentEnded`;
  * - `turnEnding`: the turn `turn` came to its discard segment, where "at the end of this turn" actions are done
  *   before the turn ends and stopped cards unstop (#1946; rulebook v4, "3. Discard Excess Cards", p. 13).
@@ -84,11 +87,19 @@ type GameEventBody =
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
   | { kind: 'stopped' | 'killed' | 'brigged'; cards: GameEventCard[]; byDilemma: boolean }
   | { kind: 'aboutTo'; op: AboutToOp; cards: GameEventCard[]; byDilemma: boolean; dilemma: GameEventCard; missionIndex: number; action: number }
+  | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
 
 export type GameEventKind = GameEvent['kind'];
+
+/** One end of a ship's move (#2153): the mission slot, its quadrant, and whether it is a headquarters mission. */
+export interface ShipMoveEnd {
+  missionIndex: number;
+  quadrant: string;
+  headquarters: boolean;
+}
 
 /**
  * A dilemma a bot attempt revealed (#2140): its instance id, its printed cost, and whether it requires a skill
@@ -107,7 +118,7 @@ export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 're
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
  * missions (pp. 15–16): 1.b, 2.a, 2.c, 3.d, 3.i and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
- * Discard Excess Cards, p. 13).
+ * Discard Excess Cards, p. 13); a ship's move (2. Execute Orders › Order – Move a Ship, p. 10).
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   played: 'play.played',
@@ -120,6 +131,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   facingDilemma: 'dilemma.action',
   aboutTo: 'dilemma.action',
   missionCompleted: 'mission.completed',
+  shipMoved: 'ship.moved',
   stopped: 'stopped',
   killed: 'killed',
   brigged: 'brigged',
@@ -155,22 +167,26 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'facingDilemma':
     case 'aboutToDrawDilemmas':
       return event.personnel;
+    case 'shipMoved':
+      return [event.ship];
     default:
       return [];
   }
 }
 
-/** The mission slot an event is at, where it has one. */
-export const eventMissionIndex = (event: GameEvent): number | undefined =>
-  event.kind === 'missionCompleted' ||
-  event.kind === 'attemptStarted' ||
-  event.kind === 'aboutToDrawDilemmas' ||
-  event.kind === 'played' ||
-  event.kind === 'facingDilemma' ||
-  event.kind === 'aboutTo' ||
-  event.kind === 'dilemmaRevealed'
+/** The mission slot an event is at, where it has one: a moved ship's destination. */
+export const eventMissionIndex = (event: GameEvent): number | undefined => {
+  if (event.kind === 'shipMoved') return event.to.missionIndex;
+  return event.kind === 'missionCompleted' ||
+    event.kind === 'attemptStarted' ||
+    event.kind === 'aboutToDrawDilemmas' ||
+    event.kind === 'played' ||
+    event.kind === 'facingDilemma' ||
+    event.kind === 'aboutTo' ||
+    event.kind === 'dilemmaRevealed'
     ? event.missionIndex
     : undefined;
+};
 
 /**
  * Where the source card must be for its row to listen:
@@ -208,7 +224,8 @@ export interface TriggerEvent<K extends GameEventKind = GameEventKind> {
 }
 
 /**
- * What using the trigger costs: destroy or discard the source, discard N cards from hand, or stop the source. A discard
+ * What using the trigger costs: destroy or discard the source, discard N cards from hand, stop the source, or stop a
+ * personnel aboard the moved ship. A discard
  * with a `test` takes only a card of the hand that passes it (`discardableFromHand`, #2082): Relam's "discard an event
  * from hand", Revised Chakotay's "discard a card titled {Chakotay} or Revised Chakotay from hand".
  * - `discardSelf` with `topOfDeck` (#2152) also discards that many cards from the top of the draw deck, and is not
@@ -223,8 +240,16 @@ export type TriggerUseCost =
   | { kind: 'discardFromHand'; count: number; test?: DownloadTest[] }
   | { kind: 'discardFromHandChoice'; options: { count: number; test?: DownloadTest[]; text: string }[] }
   | { kind: 'stopSelf' }
+  // One of the player's unstopped personnel that passes `test`, aboard the ship of a `shipMoved` event (#2153): Donatu
+  // Corridor Cargo Haul's "stop one of your Acquisition personnel aboard". The pick is the order cost `stopPersonnel`'s.
+  | { kind: 'stopPersonnelAboard'; test: DownloadTest[]; text: string }
   // The source is killed: to the discard pile (#1835).
-  | { kind: 'killSelf' };
+  | { kind: 'killSelf' }
+  // One card of the hand at random, never the source itself (#2083, Escape). The page rolls it before the dispatch
+  // (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload discard the same card.
+  | { kind: 'discardRandomFromHand' }
+  // The top `count` cards of the draw deck to the discard pile, paid in full or not at all (#2083, The Central Command).
+  | { kind: 'discardTop'; count: number };
 
 /**
  * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face
@@ -301,6 +326,21 @@ export interface TriggerRow {
    */
   preventsOne?: true;
   /**
+   * A prevent for up to this many of those personnel (#2083), as `preventsOne` reads them, which the use names
+   * (`useTrigger`'s `subjects`): The Central Command's "to prevent up to three of those personnel from being stopped".
+   */
+  preventsUpTo?: number;
+  /**
+   * The action a prevent does in place of the prevented one, to the same personnel (#2083): Escape's "Those personnel
+   * are stopped instead." It is the card's effect, not the dilemma's (Glossary › instead, p. 17).
+   */
+  instead?: 'stop';
+  /**
+   * An interrupt's use plays it from the hand (#2083): the card then goes to the discard pile, "destroyed after you
+   * follow their instructions" (Types of Cards › Interrupt, p. 5), or, with this, is removed from the game.
+   */
+  removeFromGame?: true;
+  /**
    * When the bot uses a `botDeck` row of a `botRedrawDilemmas` step (#2113): it drew at least `minDrawn` dilemmas
    * and the search of its stack ended in `mode` ('cannot-fail': no stack can end the attempt). Absent: never.
    */
@@ -309,7 +349,10 @@ export interface TriggerRow {
 }
 
 /** The fields of a row beside the four that `trigger` takes in turn. */
-export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'botPolicy'>>;
+export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'preventsUpTo' | 'instead' | 'removeFromGame' | 'botPolicy'>>;
+
+/** The most personnel a row prevents an "about to" action for, or 0 for a row that does not name them. */
+export const preventCountOf = (row: TriggerRow): number => row.preventsUpTo ?? (row.preventsOne ? 1 : 0);
 
 /** A row with no title, which `defineCard` stamps: it waits for `event` of `kind` while its card is in `source`. */
 export function triggerRow<K extends GameEventKind>(

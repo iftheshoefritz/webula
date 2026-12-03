@@ -187,7 +187,20 @@ requirement "To play this event, you must command three [Bor] personnel." is
 `mustCommand('event', 3, '[Bor]')`. The shared changes (`attributes`, `shipAttributes`, `when`,
 `others`, …) are in `src/lib/modifiers/builders.ts`, a leaf: a set file never imports the registry.
 A "While …" whose condition the row's change reads opens `{ while: 'inChange' }` (`WHILE`), and a
-span change "When … is about to move …" opens `{ when: 'ship.aboutToMove' }`.
+span change "When … is about to move …" opens `{ when: 'ship.aboutToMove' }`. `spanOf` reads it from the two
+missions of the move, the ship, a personnel aboard it, any mission card of the player's slots and the core (#2154),
+and its `MoveContext` holds the table view, so a row can ask whether a mission is complete or which ships stand at
+the destination. The shared tests of a move (`movesBetween`, `otherEnd`, `shipsAt`, `inRegion`, `subtractWhen`)
+are in `builders.ts`.
+
+A "When … moves" response opens `{ when: 'ship.moved' }` and waits for the `shipMoved` event (#2153), which a
+ship's move gives after the ship is at its destination: "This order allows you to move your ship from one
+mission to another." (Rulebook v4, 2. Execute Orders › Order – Move a Ship, p. 10). The table has no Move
+button, so the log tells the order from a fix: a move from one mission's ship row to another mission's, with
+its Range recorded, in the orders segment, is the order. The same drag in play and draw or in discard is a fix
+and gives no event, nor does a crew move or an away-team move. The filters "moves to / from this mission", "a
+non-headquarters mission", "a different quadrant" and "if it is (in)complete" are in
+`src/lib/triggers/titles/move.ts`.
 
 The trigger rows and the attempt abilities are all in the definitions too (#1999): `TRIGGER_ROWS` and
 `ATTEMPT_ABILITIES` are their indexes. `triggered(opens, triggerRow(…))` and `usedInAttempt(row)` of

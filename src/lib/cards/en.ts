@@ -8,6 +8,8 @@ import { modifier, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered } from './actionAbilities';
+import { download, draw, shuffle } from '../effectSteps';
+import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
@@ -107,6 +109,17 @@ export const En: CardDefinition[] = [
     ),
   ]),
   defineCard('Athos IV Maquis Base', [
+    // The discard is the use's cost (#2150); the download goes to the hand (Play and Draw Cards › Important Game Terms, p. 9).
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of each of your turns, you may discard a card from hand to download {For the Cause}.',
+        'mission',
+        { kind: 'turnStarted' },
+        [download(1, '{For the Cause}', [titled('For the Cause')]), shuffle()],
+        { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+      )
+    ),
     printedHeadquartersRule('You may play [Maq] cards, [NA] cards, and equipment at this mission.'),
   ]),
   defineCard('Varis Sul Tetrarch of the Paqu', [
@@ -119,6 +132,19 @@ export const En: CardDefinition[] = [
     selfGain(
       'While this personnel is present with a Gul, he gains Physics.',
       { span: 'attemptingMission', skills: ['Physics'], partner: { anyOf: [{ traits: ['gul'] }], count: 1 } }
+    ),
+  ]),
+  // (#2153) Not modelled: "Your ship here cannot move to a [HQ] mission."
+  defineCard('Donatu Corridor Cargo Haul', [
+    triggered(
+      { when: 'ship.moved' },
+      triggerRow(
+        'When your ship moves to this mission, if it is incomplete, you may stop one of your Acquisition personnel aboard to draw a card.',
+        'mission',
+        { kind: 'shipMoved', where: allOf(movesToHere, destinationIncomplete) },
+        [draw(1)],
+        { may: true, useCost: { kind: 'stopPersonnelAboard', test: [{ types: ['personnel'], skills: ['acquisition'] }], text: 'one of your Acquisition personnel aboard' } }
+      )
     ),
   ]),
 ];

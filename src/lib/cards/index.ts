@@ -42,6 +42,7 @@ import { R2 } from './r2';
 import { RoF } from './rof';
 import { RTS } from './rts';
 import { SB } from './sb';
+import { SC } from './sc';
 import { SE } from './se';
 import { SL } from './sl';
 import { SOA } from './soa';
@@ -146,6 +147,8 @@ export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition
   QP,
   // The headquarters' rules of #2106.
   AR,
+  // The "about to move" span rows of #2154.
+  SC,
 };
 
 const keyOf = (name: string): string => cardTitleOf(name).toLowerCase();

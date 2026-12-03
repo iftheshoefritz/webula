@@ -3,14 +3,14 @@
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { changeDraw, changeSpend, download, removeDamage, shuffle } from '../effectSteps';
-import { attributes, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
+import { attributes, rowAt, shipAttributes, toPlay, when, isHeadquartersCard, movesBetween, otherEnd, quadrantOf, subtractWhen } from '../modifiers/builders';
 import { rowIsNamed } from '../modifiers/words';
 import { commandsNone, missions as viewMissions } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
-import { modifier, PLAYED, WHILE, selfGain } from './modifierAbilities';
-import { playDownload } from '../playModels/rows';
+import { modifier, PLAYED, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
+import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { costAction } from './costAbilities';
@@ -18,6 +18,40 @@ import { forEachHere } from '../costModels/titles/ownCostPlace';
 import { own, withRows } from '../costModels/rows';
 
 export const CL: CardDefinition[] = [
+  defineCard("Caretaker's Array Protect Ocampa", [
+    // The card data spells the clause two ways: "At the start ofyour turn, …" (the CL and Promo rows) and "At the start
+    // of your turn, …" (the MAH row). The ability quotes the words both share, so it models the clause of every copy;
+    // the row, which the chip and the log show, reads as the MAH row. The discard is the use's cost (#2150); the
+    // download goes to the hand.
+    {
+      ...triggered(
+        { turn: 'start' },
+        triggerRow(
+          'At the start of your turn, you may discard a card from hand to download {Finding Our Way}.',
+          'mission',
+          { kind: 'turnStarted' },
+          [download(1, '{Finding Our Way}', [titled('Finding Our Way')]), shuffle()],
+          { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+        )
+      ),
+      clause: 'you may discard a card from hand to download {Finding Our Way}.',
+    },
+  ]),
+  defineCard('U.S.S. Yangtzee Kiang Modified Transport', [
+    // The Range -3 and the order are not modelled.
+    modifier(
+      'When this ship is about to move between your headquarters mission and a non-headquarters mission, subtract 1 from the Range required.',
+      ABOUT_TO_MOVE,
+      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, isHeadquartersCard, (c) => !isHeadquartersCard(c)), 1))
+    ),
+  ]),
+  defineCard('Roganil Nebula Collect Omicron Particles', [
+    modifier(
+      'When a ship is about to move between this mission and another [DQ] mission, subtract 1 from the Range required.',
+      ABOUT_TO_MOVE,
+      rowAt('moveMission', 'move', subtractWhen((m) => quadrantOf(otherEnd(m)) === 'd', 1))
+    ),
+  ]),
   defineCard('Quark Little Green Man', [
     selfGain(
       'While this personnel is present with a [Pa] personnel, he is attributes +1 and gains Acquisition, Diplomacy, and Treachery.',

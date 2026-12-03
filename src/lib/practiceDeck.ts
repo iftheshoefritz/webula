@@ -259,6 +259,16 @@ export const PRACTICE_BOT_RESPONSES_TSV = `1\tRelam
 1\t${SECURITY_DRILLS_TITLE}
 1\tChakotay First Officer`;
 
+// The cards the page's `?fixture=bot-responses` adds after those (#2083), so every id before them stays: Rusot Proud
+// Nationalist, a [Car] Officer and Treachery personnel, at the end of the crew, then Escape and The Central Command at
+// the end of the hand, the interrupts that prevent a dilemma's action from the hand. Choosing Rusot for Command
+// Decisions offers The Central Command before the stop; its prevent reaches the "if you cannot" branch's random kill,
+// which offers Escape.
+export const BOT_INTERRUPTS_CREW = ['Rusot Proud Nationalist'];
+export const PRACTICE_BOT_INTERRUPTS_TSV = `1\tRusot Proud Nationalist
+1\tEscape
+1\tThe Central Command`;
+
 // The card `?fixture=bot-damar` (#2152) adds to the `?fixture=bot` table, for step 2.a, "about to draw dilemmas": Damar
 // Useful Adjutant at the end of the crew of the ship at Bilana System. An attempt there offers his discard before the
 // bot draws, so the Start waits; the hand pays the discard, and the bot then draws one fewer.

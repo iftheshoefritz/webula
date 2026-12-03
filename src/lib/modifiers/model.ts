@@ -159,12 +159,17 @@ export const clampToLimit = (total: number, limit: number | undefined): number =
 /** The value of a counted change. */
 export const countedAmount = <C>(change: CountedChange<C>, c: C): number => clampToLimit(change.count(c) * change.per, change.limit);
 
-/** What a change of the span total reads: the source card and the move. */
+/**
+ * What a change of the span total reads: the source card, the move and the table (#2154), so a row can read whether
+ * a mission is complete, which ships stand at the destination, or every mission's Regions. The moving ship still
+ * stands at `from` in it.
+ */
 export interface MoveContext {
   source: ViewCard;
   from: ViewCard;
   to: ViewCard;
   ship: ModifierCard;
+  view: TableView;
 }
 
 /** A change of the span total: a reduction, before the floor, or the total a move requires, last. */

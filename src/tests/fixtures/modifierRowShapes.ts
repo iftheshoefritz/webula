@@ -42,7 +42,7 @@ export function contextsOf(tables: readonly Parameters<typeof tableViewOf>[0][])
       for (const from of cards) {
         for (const to of cards) {
           if (from === to) continue;
-          for (const source of [from, to, ship, ...view.core]) moves.push({ source, from, to, ship });
+          for (const source of [from, to, ship, ...view.core]) moves.push({ source, from, to, ship, view });
         }
       }
     }

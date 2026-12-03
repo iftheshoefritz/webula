@@ -127,6 +127,36 @@ function playedEvents(table: TableState, move: LogMove): GameEvent[] {
   });
 }
 
+/**
+ * The moves of ships by the Move a Ship order in a `move` entry (#2153): one `shipMoved` for each ship, after it is at
+ * its destination. "This order allows you to move your ship from one mission to another." (Rulebook v4, 2. Execute
+ * Orders › Order – Move a Ship, p. 10). The table has no Move button: a drag is the move, so the log tells the order
+ * from a fix. A move is the order when it goes from one mission's ship row to another mission's, with the Range it used
+ * recorded (`LogMove.range`), in the orders segment. The same drag in play and draw or in discard is a fix of the
+ * table and gives no event, nor does a move of a crew or an away team.
+ */
+function shipMovedEvents(table: TableState, move: LogMove, segment: GameEventSegment): GameEvent[] {
+  const { from, to } = move;
+  if (segment !== 'orders' || from.kind !== 'shipRow' || to.kind !== 'shipRow' || from.mission === to.mission || !Array.isArray(move.range)) return [];
+  const view = tableViewOf(table);
+  const end = (mission: string): GameEventOf<'shipMoved'>['from'] | null => {
+    const slot = view.missions.find((m) => !m.empty && m.name === mission);
+    return slot ? { missionIndex: slot.index, quadrant: slot.quadrant, headquarters: slot.type === 'h' } : null;
+  };
+  const left = end(from.mission);
+  const reached = end(to.mission);
+  if (!left || !reached) return [];
+  // Two ships of one name in one move: the first name finds the first such ship at the destination, and so on.
+  const seen = new Map<string, number>();
+  return move.cards.flatMap((name) => {
+    if (!name) return [];
+    const nth = seen.get(name) ?? 0;
+    seen.set(name, nth + 1);
+    const found = locatedCards(table).filter((f) => nameOf(f.instance) === name && atPlace(table, f, to))[nth];
+    return [{ kind: 'shipMoved' as const, ship: found ? { id: found.instance.id, name } : { name }, from: left, to: reached }];
+  });
+}
+
 // The start of an attempt: the slot and the ship from the attempt in progress, or, after it ended, the slot of the
 // mission's name with no ship; the attempting personnel only while it is in progress.
 function attemptEvent(table: TableState, mission: string, bot: boolean): GameEvent {
@@ -317,8 +347,14 @@ function resolvedEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dil
     if (op.op === 'kill') events.push({ kind: 'killed', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true });
     if (op.op === 'brig') events.push({ kind: 'brigged', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')), byDilemma: true });
   }
+  // A prevent used between the dilemma's actions nests here, with the stop it did instead (#2083).
+  for (const use of Array.isArray(entry.uses) ? entry.uses : []) events.push(...stoppedByPlayer(table, 'prevented' in use ? insteadStopped(use.prevented) : []));
   return events;
 }
+
+// The personnel a prevent stopped in the prevented action's place (#2083, Escape): the card's stop, not the dilemma's.
+const insteadStopped = (prevented: { cards?: unknown; instead?: unknown } | undefined): string[] =>
+  prevented?.instead === 'stop' ? names(prevented.cards) : [];
 
 const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
   cards.length ? [{ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: false }] : [];
@@ -327,7 +363,7 @@ const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
 function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
   switch (entry.kind) {
     case 'move':
-      return (Array.isArray(entry.moves) ? entry.moves : []).flatMap((m) => playedEvents(table, m));
+      return (Array.isArray(entry.moves) ? entry.moves : []).flatMap((m) => [...playedEvents(table, m), ...shipMovedEvents(table, m, entrySegment(entry))]);
     case 'draw':
       if (entry.from === 'dilemmaPile') return [{ kind: 'dilemmasDrawn', count: 1 }];
       return entry.to === 'hand' ? [{ kind: 'drew', count: 1 }] : [];
@@ -364,6 +400,8 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
         : [];
     case 'orderUsed':
       return stoppedByPlayer(table, costRecordStopped(entry.cost));
+    case 'triggerUsed':
+      return stoppedByPlayer(table, insteadStopped(entry.prevented));
     default:
       return [];
   }
@@ -372,7 +410,7 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
 /**
  * The game events of `entry`, an entry of the effective log, read with `table`, the table it left (or one later,
  * whose instances it still finds), and `previous`, the entry before it, for the segment the turn left. A `move`
- * gives a `played` for each card it charged; a Draw 7 starts the first turn. A change of segment, by the next-turn
+ * gives a `played` for each card it charged and a `shipMoved` for each ship the Move a Ship order moved; a Draw 7 starts the first turn. A change of segment, by the next-turn
  * button or by an attempt started in play and draw, ends the segment before it and starts the new one; the next
  * turn ends the last segment, starts the turn and its play and draw; the start of the discard segment ends the
  * turn (`turnEnding`). An entry from before a field existed gives the events it can: a move with no `plays` its

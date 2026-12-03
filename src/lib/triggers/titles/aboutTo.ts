@@ -10,7 +10,7 @@ import type { DownloadTest } from '../../effectSteps';
 import { personnel, type TableView, type ViewTableCard } from '../../tableView';
 import { triggered } from '../../cards/actionAbilities';
 import type { AbilityInput } from '../../cards/model';
-import { triggerRow, type AboutToOp, type GameEventOf, type TriggerContext, type TriggerExtra, type TriggerSource } from '../model';
+import { triggerRow, type AboutToOp, type GameEventOf, type TriggerContext, type TriggerExtra, type TriggerSource, type TriggerUseCost } from '../model';
 
 /** The unstopped personnel `id` on the table, or null when it is stopped or not on the table. */
 export const unstoppedPersonnel = (view: TableView, id: string | undefined): ViewTableCard | null =>
@@ -31,13 +31,16 @@ export function presentWithSource(view: TableView, source: TriggerContext['sourc
 /**
  * "When … is about to be <op> by a dilemma, you may discard <test> from hand to prevent that.": the prevent row of
  * `text`, from `source`, on a pending action of a dilemma of one of `ops` that `where` passes, with no steps of its own.
+ * `cost` is the tests of the discard from hand, or another use cost: an interrupt's random discard or the top of the
+ * draw deck (#2083). `extra` gives the count of a prevent for some personnel (`preventsUpTo`), the replacement (`instead`)
+ * and an interrupt's removal from the game.
  */
 export const preventAboutTo = (
   text: string,
   source: TriggerSource,
   ops: readonly AboutToOp[],
   where: (event: GameEventOf<'aboutTo'>, context: TriggerContext) => boolean,
-  discard: DownloadTest[],
+  cost: DownloadTest[] | TriggerUseCost,
   extra: TriggerExtra & { self?: true } = {}
 ): AbilityInput => {
   const { self, ...rest } = extra;
@@ -48,7 +51,7 @@ export const preventAboutTo = (
       source,
       { kind: 'aboutTo', byDilemma: true, ...(self ? { self } : {}), where: (event, context) => ops.includes(event.op) && where(event, context) },
       [],
-      { may: true, useCost: { kind: 'discardFromHand', count: 1, test: discard }, ...rest }
+      { may: true, useCost: Array.isArray(cost) ? { kind: 'discardFromHand', count: 1, test: cost } : cost, ...rest }
     ),
     'prevent'
   );
