@@ -430,9 +430,8 @@ covers the table; `menu=0` starts with it closed. The usual check URL is
 `/decks/practice?fixture=1&reset=1&menu=0`. `practice_drag.sh` stops with a message when the
 splash is open.
 
-Each fixture deals the same table on every load. The deal of each one, its cards, their places and
-ids, and what a check sees, is in the comment beside it in the code: its branch in
-`PracticeDrawContent` (`PracticeTable.tsx`), its TSV constant in `src/lib/practiceDeck.ts`, its
+Each fixture deals the same table on every load. Its deal is in the comment beside it:
+its branch in `PracticeDrawContent` (`PracticeTable.tsx`), its TSV in `src/lib/practiceDeck.ts`, its
 entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWithPiles` and the
 `FIXTURE_*` constants in `tableReducer.ts`.
 
@@ -478,6 +477,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew. Use it for a prevent.
 - `?fixture=bot-damar`: the bot table with Damar in the crew. Use it for a 2.a offer.
 - `?fixture=bot-tragic-turn`: a bot attempt with Tragic Turn on the mission. Use it for an overcome hook.
+- `?fixture=bot-compulsion`: a bot attempt with Programmed Compulsion on the mission, for the end of the turn.
 
 The hand of `?fixture=piles` holds the Tricorder (`card-1`), two events (`card-7`, `card-8`), two
 interrupts (`card-9`, `card-10`) and two ships (`card-39`, `card-40`). The examples below use them.

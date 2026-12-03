@@ -1,13 +1,14 @@
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableState } from '../../../app/decks/practice/tableReducer';
 import { GameState, gameReducer, initialGameState, logEntryText, withShuffleOrders } from '../../../app/decks/practice/gameLog';
 import { endOfTurnOffered, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
-import { resolveMoveOf } from '../../../app/decks/practice/attempt';
+import { botResolveOf, resolveMoveOf } from '../../../app/decks/practice/attempt';
 import { PLACED_DILEMMA_ROWS, triggerRowsOf } from '../../../lib/triggers';
 import { REGISTRY } from '../../../lib/dilemmaBot/pile/registry';
 import { pileResolveOf, pileRevealPicksOf } from '../../../lib/dilemmaBot/pile/resolve';
 import { PileCardRow, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { seededRandom } from '../../../lib/dilemmaBot/simulator';
-import { cardData } from '../../fixtures/botFixtureTables';
+import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
+import { placedTurnEndActs, placedTurnEndDilemmasOf } from '../../../app/decks/practice/placedTurnEnd';
 
 // Issue #2191: the bot's dilemmas at the end of the player's turn. Nanite Attack, Programmed Compulsion and Instigate
 // Dissension each have a pile model of their reveal and a `turn.end` hook, which the practice table offers for each copy
@@ -252,5 +253,25 @@ describe('the reveals of Nanite Attack, Programmed Compulsion and Instigate Diss
     const attempting = { ...t, attempt: { missionIndex: 1, shipId: 'envoy' } as TableState['attempt'] };
     expect(resolveMoveOf(attempting, 'placedOnShip')).toEqual({ to: { zone: 'on', targetId: 'envoy' } });
     expect(resolveMoveOf(attempting, 'placedOnHeadquarters')).toEqual({ to: { zone: 'on', targetId: 'm0' } });
+  });
+});
+
+describe('?fixture=bot-compulsion (#2191)', () => {
+  const table = dealRevealFixtureWithDeck('bot-compulsion', true).table;
+
+  it('deals Programmed Compulsion on the attempted mission, whose end-of-turn removal the staffed ship there meets', () => {
+    const mission = table.missions[table.attempt!.missionIndex].mission!;
+    const compulsion = mission.placedOn?.find((c) => c.card.originalName === COMPULSION);
+    expect(compulsion).toBeDefined();
+    const placed = placedTurnEndDilemmasOf(table).find((p) => p.instance.id === compulsion!.id);
+    expect(placed).toBeDefined();
+    expect(placedTurnEndActs(table, placed!)).toBe(true);
+  });
+
+  it('reveals Dead Weight, which has no effect', () => {
+    expect(table.dilemmaStack[0].card.originalName).toBe('Dead Weight');
+    const r = botResolveOf(table);
+    if (!r.resolvable) throw new Error(r.reason);
+    expect(r.preview).toBe('No effect');
   });
 });

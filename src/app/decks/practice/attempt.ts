@@ -875,6 +875,11 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // crew, with Tragic Turn placed on Bilana System (#2169): the preview reads "Kills 1; overcome; kills 1", and the
   // Resolve kills the one of the kept roll, overcomes it, then kills a second, Tragic Turn's, also of the kept roll.
   'bot-tragic-turn': { title: 'The Needs of the Many', collectorsInfo: '29V013', placed: { title: 'Tragic Turn', collectorsInfo: '5P003' } },
+  // Dead Weight, "No effect" at Bilana System's crew (#1598), with Programmed Compulsion placed on Bilana System (#2191):
+  // after the attempt, the end of the turn offers its "If you have a staffed ship at this mission, you may remove this
+  // dilemma from the game", which the crewed ship there meets. A fixture's title is its key here, so it is not Conflict
+  // of Interests, `bot-resolve-noeffect`'s.
+  'bot-compulsion': { title: 'Dead Weight', collectorsInfo: '36V005', placed: { title: 'Programmed Compulsion', collectorsInfo: '24V007' } },
 };
 
 export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTURE_BOT_LABEL_DILEMMA, spend?: number, awayTeamSlot?: number): {
