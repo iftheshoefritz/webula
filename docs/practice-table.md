@@ -31,6 +31,9 @@ math works on the width less the left and right insets together, and the fixed o
 list panels, the preview, the flat fan, the menu splash, the modals) take the insets in CSS. The
 constant gutters, such as the column of the turn controls, are measured from the content edge.
 
+On a large desktop screen a hover preview opens only when it is 1.25 times the card under the pointer
+(`previewSize.ts`), so a hover on the attempted mission shows none.
+
 ## The 3D table
 
 The table always draws in 3D (`table3d.ts`). The board of missions and ships and the bottom row
@@ -447,6 +450,26 @@ Using a prevent pays its cost, which nothing refunds, and records the action in
 place, and returns false, the effect not performed completely. The rest of the dilemma goes on.
 After a used prevent the action opens no other response. Between actions the use nests in the
 dilemma's entry, as a "While" use does; before the first action it keeps its own entry.
+
+The pending overcome stops a press too (#2170, part C of #2087). "4. Overcoming Dilemmas a. After all
+dilemma actions are processed, if the Active Player has not been instructed to place it somewhere, it is
+overcome." (Glossary › attempting missions, p. 16). The "When … about to be overcome" rows wait for an
+`aboutToOvercome` event at their own step, `'dilemma.aboutToOvercome'`, just before `'dilemma.overcome'`,
+so no "when overcome" row hears an overcome that has not happened (`aboutToOvercomeEventOf`). In a bot
+game it holds while the next action of the Resolve is its `overcome` (`pendingOvercomeIndexOf`); an
+overcome over the spend, with the rest of the stack, gives none. Its offers (`aboutToOvercomeTriggersOf`)
+stand at the address of the "about to" offers, with the overcome's index, and the press stops before
+the overcome while one stands: "Next: overcome; it goes under Bilana System". Pressing declines it. In a
+solo game the player moves dilemmas by hand, so the offer stands on the face-up dilemma the attempt
+faces, at the flip that revealed it, until the player moves it.
+
+The Trial Never Ended's use is a replacement, not a prevent: its `exchangeOvercomeDilemma` step puts the
+faced dilemma on top of the dilemma pile, face down, and the top card of the pile beneath the attempted
+mission, where it is overcome (`how: 'exchanged'`, from the use's `triggerUsed` entry). The faced dilemma
+gives no `dilemmaOvercome`, and the new one gets no offer of its own. In a bot game the table's dilemma
+pile is the bot's, and the use resolves the reveal snapshot, so the faced dilemma's Resolve ends there,
+with the actions after its overcome (Tragic Turn's) not played. With an empty pile the step has no effect.
+`?fixture=attempt-trial` deals the solo attempt with the card in the core.
 
 A dilemma that has the player choose, as Command Decisions does, has a pending action only once the
 choice is on the table (#2077). When an "about to" response would answer the action the selection

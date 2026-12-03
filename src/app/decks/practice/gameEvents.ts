@@ -20,7 +20,7 @@ import {
 } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import { costRecordStopped, entrySegment, type LogEntry, type LogMove, type LogPlace } from './gameLog';
-import { pendingDilemmaActionOf, revealedPileAttemptOf } from './attempt';
+import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
 
@@ -353,6 +353,49 @@ export function aboutToEventOf(table: TableState, prevented: string | null = nul
   };
 }
 
+/**
+ * The pending overcome of the faced dilemma as an "about to be overcome" event (#2170, part C of #2087), or null: "4.
+ * Overcoming Dilemmas a. After all dilemma actions are processed, if the Active Player has not been instructed to place
+ * it somewhere, it is overcome." (Rulebook v4, Glossary › attempting missions, p. 16). The "When … about to be
+ * overcome" responses answer it first, at step `'dilemma.aboutToOvercome'`. In a bot game, while the next action of
+ * the revealed dilemma's Resolve is its overcome (`pendingOvercomeIndexOf`), so the stepped Resolve stops before it; in
+ * a solo game, where the player moves dilemmas by hand, while the attempt faces the face-up top card of the stack,
+ * before the player moves it (the owner's answer 4 on #2087). Derived, never stored.
+ */
+export function aboutToOvercomeEventOf(table: TableState, prevented: string | null = null): GameEvent | null {
+  const attempt = table.attempt;
+  const top = table.dilemmaStack[0];
+  if (!attempt || attempt.phase !== 'face' || !top || top.face !== 'up') return null;
+  const bot = attempt.botSpend !== undefined;
+  const action = bot ? pendingOvercomeIndexOf(table, prevented) : 0;
+  if (action === null) return null;
+  return {
+    kind: 'aboutToOvercome',
+    dilemma: { id: top.id, name: nameOf(top) },
+    missionIndex: attempt.missionIndex,
+    action,
+    ...(bot ? { bot: true as const } : {}),
+    step: STEP_OF_EVENT.aboutToOvercome,
+  };
+}
+
+/**
+ * The overcome of the dilemma a "When … about to be overcome" response exchanged for the faced one (#2170), from the
+ * `exchangeDilemma` record of its use: The Trial Never Ended's "(The new dilemma is overcome.)". The faced dilemma went
+ * to the dilemma pile, not beneath the mission, so it gives none.
+ */
+function exchangedOvercomeEvents(table: TableState, entry: Extract<LogEntry, { kind: 'triggerUsed' }>): GameEvent[] {
+  const steps = Array.isArray(entry.effect?.steps) ? entry.effect.steps : [];
+  return steps.flatMap((s) => {
+    if (s?.step !== 'exchangeDilemma' || 'skipped' in s || typeof s.took !== 'string' || typeof s.mission !== 'string') return [];
+    const { took, mission } = s;
+    const missionIndex = table.missions.findIndex((m) => m.mission && nameOf(m.mission) === mission);
+    if (missionIndex < 0) return [];
+    const [dilemma] = underMissionRun(table, missionIndex, [took]);
+    return [overcomeEvent(dilemma, missionIndex, 'exchanged')];
+  });
+}
+
 // The events of a dilemma's Resolve: the Resolve, then each stop, kill and brig of its ops. An entry in progress
 // (#2069), whose dilemma has actions left, gives only the stops, kills and brigs applied so far, so the step stays in
 // the facing of the dilemma until its last action applies. Its first event is the moment it stopped at (#2075), while
@@ -544,7 +587,7 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
     case 'orderUsed':
       return stoppedByPlayer(table, costRecordStopped(entry.cost));
     case 'triggerUsed':
-      return stoppedByPlayer(table, insteadStopped(entry.prevented));
+      return [...stoppedByPlayer(table, insteadStopped(entry.prevented)), ...exchangedOvercomeEvents(table, entry)];
     default:
       return [];
   }

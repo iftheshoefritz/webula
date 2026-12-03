@@ -458,6 +458,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=unique`: the piles table with second copies of unique and limited cards. Use it for the uniqueness and limit warnings.
 - `?fixture=attempt`: the piles table with an attempt at Bilana System in facing, a dilemma stack and placed cards. Use it for an attempt.
 - `?fixture=attempt-choose`: the same attempt in the dilemma choice. Use it for the dilemma choice.
+- `?fixture=attempt-trial`: the attempt with The Trial Never Ended in the core. Use it for "about to be overcome".
 - `?fixture=bot`: the piles table as a bot game with the Chula pile. Use it for a bot game.
 - `?fixture=bot-costs`: the bot table with Ptol in the hand. Use it for a cost that reveals the bot's dilemma pile.
 - `?fixture=bot-orders`: the bot table with Krim and Joachim in the crew and Moab IV completed. Use it for the orders on the bot's dilemma pile.
@@ -582,9 +583,7 @@ bash scripts/agent_browser_desktop.sh 'http://localhost:3000/decks/practice?fixt
 Quote the URL. It prints `pointer: fine = true` and `hover: hover = true` and exits 0, or `false`
 and exits 1. Do not patch `window.matchMedia` with `--init-script`: CSS still sees no pointer. The
 script closes every session first, because `--args` applies only when the daemon starts; later
-`npx agent-browser` commands stay in desktop mode until `npx agent-browser close`. On a large
-desktop screen a preview opens only when it is 1.25 times the card under the pointer, so a hover on
-the attempted mission shows none.
+`npx agent-browser` commands stay in desktop mode until `npx agent-browser close`.
 
 ### Touch, modifier keys, and screen size
 

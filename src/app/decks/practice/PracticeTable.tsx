@@ -74,6 +74,8 @@ import {
   PRACTICE_TRIGGERS_CORE,
   PRACTICE_TRIGGERS_CREW,
   PRACTICE_TRIGGERS_HAND,
+  PRACTICE_ATTEMPT_TRIAL_TSV,
+  PRACTICE_ATTEMPT_TRIAL_CORE,
   PRACTICE_TRIGGERS_SHIP,
   PRACTICE_TRIGGERS_SHIP_SLOT,
   PRACTICE_TRIGGERS_TSV,
@@ -2537,11 +2539,13 @@ function PracticeDrawContent() {
   // `?fixture=turnstart` (#2162) deals a plain new game, as `?fixture=1` does, of `PRACTICE_TURNSTART_TSV` and in its
   // order, with no shuffle of the draw deck or the dilemma pile, so Draw 7 deals the same hand every time. Its
   // missions are Ceti Alpha V Forge Settlement, Boreth Place of Questions and Qo'noS Heart of the Empire, then
-  // Ferenginar Financial Hub and Curnab Sector; To Rule in Hell and Kahless are the last two cards of the draw deck,
-  // Felicium above them, and Levin (#2148) the top card. Draw 7 deals Levin into the hand and offers the Forge
-  // Settlement, Boreth and Levin chips, after Curnab Sector's own; Use on Forge Settlement asks for a discard and puts
-  // To Rule in Hell in the hand; Use on Levin discards him and downloads Felicium; after Next turn the Forge
-  // Settlement chip shows again and Boreth's and Levin's, of the first turn only, do not.
+  // Ferenginar Financial Hub and Kreetassa Perform Intricate Ritual (#2175); To Rule in Hell and Kahless are the last
+  // two cards of the draw deck, Felicium above them, the Rituals Alvera Tree Ritual and Klingon Tea Ceremony above
+  // Felicium, and Levin (#2148) the top card. Draw 7 deals Levin into the hand and offers the Forge Settlement, Boreth,
+  // Kreetassa and Levin chips; Use on Forge Settlement asks for a discard and puts To Rule in Hell in the hand; Use on
+  // Levin discards him and downloads Felicium; Use on Kreetassa downloads up to both Rituals, the first picked into the
+  // core and the other to the discard pile; after Next turn the Forge Settlement chip shows again and Boreth's,
+  // Kreetassa's and Levin's, of the first turn only, do not.
   const isTurnStartFixture = fixture === 'turnstart';
   // `?fixture=playable` (#1856) deals the piles table with Earth Cradle of the Federation on the crewed ship's
   // slot, a [Rom] ship on another, and four cards at the end of the hand, for the play-place highlight
@@ -2614,8 +2618,11 @@ function PracticeDrawContent() {
   // dilemmas of the pile into the stack, face down (`fixtureAttemptStack`).
   // `?fixture=attempt-choose` (#1189) places the same cards and starts the same attempt, and stops in
   // the dilemma choice: phase `'choose'`, `drawn` 0, an empty stack and an empty dilemma hand.
+  // `?fixture=attempt-trial` (#2170) deals the `?fixture=attempt` table with The Trial Never Ended at the end of the
+  // core (`PRACTICE_ATTEMPT_TRIAL_TSV`), for the "about to be overcome" offer of a solo attempt.
+  const isAttemptTrialFixture = fixture === 'attempt-trial';
   const attemptFixturePhase: AttemptPhase | null =
-    fixture === 'attempt' ? 'face' : fixture === 'attempt-choose' ? 'choose' : null;
+    fixture === 'attempt' || isAttemptTrialFixture ? 'face' : fixture === 'attempt-choose' ? 'choose' : null;
   const isAttemptFixture = attemptFixturePhase !== null;
   // `?fixture=bot` (#1289) deals the piles table as a bot game (`opponent: 'bot'`), with the Chula pile
   // (`chulaPileDeck`) in place of the deck's dilemmas, in pile order, so the 3 dilemmas under Bilana
@@ -3132,7 +3139,8 @@ function PracticeDrawContent() {
         // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
         const of = step.of;
         const to = step.to;
-        const max = to.kind === 'hand' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
+        const max =
+          to.kind === 'hand' || to.kind === 'coreAndDiscard' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
         return {
           step: 'downloadCards',
           cards: table.drawDeck.filter((c) => downloadTakes(of, c.card)),
@@ -3152,9 +3160,11 @@ function PracticeDrawContent() {
                         ? 'and place it on this planet'
                         : to.kind === 'onThis'
                           ? 'and place it on this card'
+                        : to.kind === 'coreAndDiscard'
+                          ? 'then place the first you pick in your core and discard the other'
                         : `and place it aboard ${to.text}`,
               }),
-          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || !played
+          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || !played
             ? {}
             : { ships: downloadPlaceShipsOf(table, played, to) }),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
@@ -3292,7 +3302,20 @@ function PracticeDrawContent() {
           ...(step.ifCommands && !commandsPersonnel(table, step.ifCommands) ? { blocked: 'You command no such personnel.' } : {}),
           onApply: () => send({}),
         };
-      case 'shuffle':
+      case 'shuffle': {
+        // Briori Sector (#2175): a "may" shuffle of the hand, with the draw after it, refused while the hand holds an
+        // interrupt. The panel of a "may" change serves it.
+        if (!step.may) return undefined;
+        const holds = step.unlessHandHolds;
+        return {
+          step: 'attemptChange',
+          text: step.text ?? 'Shuffle your hand into your deck',
+          action: 'Shuffle',
+          ...(holds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === holds) ? { blocked: `You revealed an ${holds}.` } : {}),
+          onApply: () => send({}),
+        };
+      }
+      case 'revealHand':
       case 'discardTop':
       case 'changeDraw':
         return undefined;
@@ -3708,7 +3731,9 @@ function PracticeDrawContent() {
                       ? sixtySFixtureExtras()
                       : isPermissionsFixture
                         ? permissionsFixtureExtras()
-                        : null
+                        : isAttemptTrialFixture
+                          ? attemptTrialFixtureExtras()
+                          : null
       : null;
     const extraKeys = new Set(
       extras
@@ -3940,6 +3965,11 @@ function PracticeDrawContent() {
   };
   // The cards `?fixture=triggers` adds (#1904): an event to the core, a personnel to the crew, a ship to the ship row
   // of Moab IV, a personnel to the end of the hand.
+  // The card `?fixture=attempt-trial` adds (#2170): The Trial Never Ended at the end of the core.
+  const attemptTrialFixtureExtras = () => {
+    const rows = extractDrawDeck(deckFromTsv(PRACTICE_ATTEMPT_TRIAL_TSV, data));
+    return { hand: [] as any[], crew: [] as any[], core: rows.filter((r: any) => PRACTICE_ATTEMPT_TRIAL_CORE.includes(r.originalName)), lateHand: [] as any[] };
+  };
   const triggersFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(PRACTICE_TRIGGERS_TSV, data));
     const named = (names: string[]) => names.flatMap((name) => rows.filter((r: any) => r.originalName === name));
@@ -4029,6 +4059,7 @@ function PracticeDrawContent() {
     if (isDissidentFixture) return { ...deck, ...deckFromTsv(PRACTICE_DISSIDENT_TSV, data) };
     if (isOrdersFixture) return { ...deck, ...deckFromTsv(PRACTICE_ORDERS_TSV, data), ...deckFromTsv(PRACTICE_ORDERS_ON_SHIP_TSV, data) };
     if (isTriggersFixture) return { ...deck, ...deckFromTsv(PRACTICE_TRIGGERS_TSV, data) };
+    if (isAttemptTrialFixture) return { ...deck, ...deckFromTsv(PRACTICE_ATTEMPT_TRIAL_TSV, data) };
     if (isUniqueFixture) return { ...deck, ...deckFromTsv(PRACTICE_UNIQUE_TSV, data) };
     if (isDownloadsFixture) return { ...deck, ...deckFromTsv(PRACTICE_DOWNLOADS_TSV, data) };
     if (is60sFixture) return { ...deck, ...deckFromTsv(PRACTICE_60S_TSV, data) };

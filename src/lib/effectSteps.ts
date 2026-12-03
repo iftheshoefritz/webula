@@ -4,7 +4,10 @@
 // - `draw`: a fixed number of cards (Downfallen Civilization's 3 while no mission is completed too), up to a
 //   number the player picks, the printed cost of a personnel the player picks, or a number after a pick of the
 //   step before that has an icon (Second Edition's [AU]), or one for each mission of the player that passes a test
-//   (#2148).
+//   (#2148). With `eachPlayer` (#2175, U.S.S. Oberth's "make each player draw a card") the bot of a bot game draws too,
+//   which has no effect, as the bot has no hand or draw deck: the log says so.
+// - `revealHand` (#2175, Briori Sector): the cards of the hand, named in the log. The solo table has no opponent to
+//   see them.
 // - `discardFromHand`: N cards of the hand, or the whole hand when it holds fewer; with a test (#1904, Six of Ten), only
 //   the cards of the hand that pass it.
 // - `bottomFromHand`: N cards of the hand to the bottom of the draw deck, in the player's order.
@@ -13,9 +16,11 @@
 //   the top or the bottom, the player's choice (Foresight).
 // - `download`: up to N cards of the draw deck that pass a test, or a copy of a personnel the player commands,
 //   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck. N is a fixed number, or
-//   (#2022, Sulan Chief Surgeon) one for each completed mission the player commands, read when the stage runs.
+//   (#2022, Sulan Chief Surgeon) one for each completed mission the player commands, read when the stage runs. Or
+//   (#2175, Kreetassa) the first card picked into the core and the second to the discard pile.
 // - `shuffle`: the draw deck, or (#2152, Temporal Delineation) the dilemma pile; or the hand into the draw deck (#2148,
-//   Obrist Temporal Tactician).
+//   Obrist Temporal Tactician). A "may" shuffle of the hand is a stage of its own, refused while the hand holds a card
+//   of the type `unlessHandHolds` (#2175, Briori Sector's "If you do not reveal an interrupt").
 // - `discardTop`: the top of the draw deck to the discard pile, as many as the printed cost of the card the download
 //   before it took (#1904, Quintessence).
 // - `score`: N points.
@@ -67,6 +72,8 @@
 //   the step has no effect.
 // - `overcomeDilemmaToPile` (#2166): the overcome dilemma a trigger's event names, from beneath the mission to the
 //   bottom of the dilemma pile, face up (Shran In Archer's Debt).
+// - `exchangeOvercomeDilemma` (#2170): the dilemma a trigger's "about to be overcome" event names, exchanged with the
+//   top card of the dilemma pile, which goes beneath the attempted mission (The Trial Never Ended).
 // - `unchosenOnThis` (#2177): up to N of the unchosen dilemmas a trigger's `dilemmasChosen` event names, still on the
 //   dilemma pile, placed on the trigger's source card instead (Storage Compartment, Heightened Perception).
 // - `examineUnchosen` (#2177): the unchosen dilemmas a trigger's `dilemmasChosen` event names, shown to the player, none
@@ -198,12 +205,22 @@ export type DownloadTo =
   | { kind: 'playAboardThis'; discount: number }
   | { kind: 'drawDeckTop' }
   | { kind: 'thisAwayTeam' }
-  | { kind: 'onThis' };
+  | { kind: 'onThis' }
+  // Kreetassa (#2175): "download up to two Rituals. Place one in your core and discard the other." The first card
+  // picked goes into the core, the second to the discard pile.
+  | { kind: 'coreAndDiscard' };
 
 export interface DrawStep {
   kind: 'draw';
   count: DrawCount;
   may?: boolean;
+  /** "Make each player draw a card" (#2175, U.S.S. Oberth): the bot of a bot game draws too, with no effect. */
+  eachPlayer?: true;
+}
+
+/** "Reveal your hand" (#2175, Briori Sector): the cards of the hand, named in the log. */
+export interface RevealHandStep {
+  kind: 'revealHand';
 }
 
 export interface DiscardFromHandStep {
@@ -258,6 +275,12 @@ export interface ShuffleStep {
   pile?: 'dilemmaPile';
   /** The hand first into the draw deck (#2148, Obrist Temporal Tactician): "shuffle your hand into your deck". */
   withHand?: true;
+  /** A shuffle of the hand the player may skip (#2175, Briori Sector): a stage of its own. */
+  may?: true;
+  /** The type of card whose presence in the hand refuses the shuffle (#2175): "If you do not reveal an interrupt". */
+  unlessHandHolds?: string;
+  /** The words of the stage's panel: "Shuffle your hand into your deck, then draw seven cards". */
+  text?: string;
 }
 
 /** The top of the draw deck to the discard pile, as many as the printed cost of the card the download before it took (#1904). */
@@ -525,6 +548,18 @@ export interface OvercomeDilemmaToPileStep {
 }
 
 /**
+ * "… exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)" (#2170, The
+ * Trial Never Ended): the faced dilemma the trigger's `aboutToOvercome` event names goes on top of the dilemma pile, face
+ * down, and the card that was on top goes beneath the attempted mission in its place, overcome. In a bot game the table's
+ * dilemma pile is the bot's, the dilemma's owner's; in a solo game the player's, which the opponent's dilemmas come
+ * from. With an empty dilemma pile, or the dilemma no longer in the stack, the step has no effect (Glossary › actions ›
+ * Effects, p. 15). A sibling of `exchangeTop`, the hand and the draw deck.
+ */
+export interface ExchangeOvercomeDilemmaStep {
+  kind: 'exchangeOvercomeDilemma';
+}
+
+/**
  * "you may place one unused planet dilemma or space dilemma on this event instead of beneath your dilemma pile" (#2177,
  * Storage Compartment), "you may place any unchosen dilemmas face down on this event" (Heightened Perception): the
  * player picks 0 to `upTo` (`'any'`: all) of the unchosen dilemmas of the trigger's `dilemmasChosen` event that are
@@ -552,6 +587,7 @@ export interface ExamineUnchosenStep {
 
 export type EffectStep =
   | OvercomeDilemmaToPileStep
+  | ExchangeOvercomeDilemmaStep
   | UnchosenOnThisStep
   | ExamineUnchosenStep
   | ChangeDrawStep
@@ -571,6 +607,7 @@ export type EffectStep =
   | DestroyEventStep
   | RemoveDilemmaStep
   | DrawStep
+  | RevealHandStep
   | DiscardFromHandStep
   | BottomFromHandStep
   | ExamineStep
@@ -619,8 +656,16 @@ export const shuffle = (): ShuffleStep => ({ kind: 'shuffle' });
 export const changeDraw = (n: number): ChangeDrawStep => ({ kind: 'changeDraw', n });
 export const changeSpend = (n: number): ChangeSpendStep => ({ kind: 'changeSpend', n });
 export const shuffleHandIntoDeck = (): ShuffleStep => ({ kind: 'shuffle', withHand: true });
+export const eachPlayerDraws = (count: number): DrawStep => ({ kind: 'draw', count: { kind: 'fixed', count }, eachPlayer: true });
+export const revealHand = (): RevealHandStep => ({ kind: 'revealHand' });
+export const mayShuffleHandIntoDeckUnless = (type: string, text: string): ShuffleStep => ({ kind: 'shuffle', withHand: true, may: true, unlessHandHolds: type, text });
+export const downloadToCoreAndDiscard = (upTo: number, testText: string, test: DownloadTest[]): DownloadStep => ({
+  ...download(upTo, testText, test),
+  to: { kind: 'coreAndDiscard' },
+});
 export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 export const overcomeDilemmaToPile = (): OvercomeDilemmaToPileStep => ({ kind: 'overcomeDilemmaToPile' });
+export const exchangeOvercomeDilemma = (): ExchangeOvercomeDilemmaStep => ({ kind: 'exchangeOvercomeDilemma' });
 export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTypes?: ('planet' | 'space')[]): UnchosenOnThisStep => ({
   kind: 'unchosenOnThis',
   upTo,
@@ -677,11 +722,12 @@ export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean 
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>
-  step.kind === 'shuffle' ||
+  (step.kind === 'shuffle' && !step.may) ||
   step.kind === 'discardTop' ||
   step.kind === 'changeDraw' ||
   (step.kind === 'changeSpend' && !step.may) ||
   step.kind === 'overcomeDilemmaToPile' ||
+  step.kind === 'exchangeOvercomeDilemma' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon' || step.count.kind === 'perMission'));
 

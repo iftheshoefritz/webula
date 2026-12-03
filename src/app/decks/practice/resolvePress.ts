@@ -6,13 +6,14 @@
 // (`facingDilemmaTriggersOf`), and the trigger offers then show it through the response window. With no such row on
 // the table, the press is the same as before.
 // Since #2076 it also stops before a pending action that an "about to" response answers (`aboutToTriggersOf`), the first
-// action too, and the preview then names that action.
+// action too, and the preview then names that action. Since #2170 it stops before the dilemma's overcome too, when a
+// "When … about to be overcome" response answers it (`aboutToOvercomeTriggersOf`).
 
 import { botResolveSplitOf, type BotResolveSplit } from './attempt';
 import { facingDilemmaOffersOf } from './attemptAbilities';
 import type { LogEntry } from './gameLog';
 import type { TableState } from './tableReducer';
-import { aboutToTriggersOf, dilemmaPreventionOf, facingDilemmaTriggersOf } from './triggers';
+import { aboutToOvercomeTriggersOf, aboutToTriggersOf, dilemmaPreventionOf, facingDilemmaTriggersOf } from './triggers';
 
 export function botResolveStepOf(
   game: { table: TableState; log: LogEntry[] },
@@ -24,6 +25,6 @@ export function botResolveStepOf(
     selected,
     prevented,
     (table) => facingDilemmaOffersOf({ table, log: game.log }).length > 0 || facingDilemmaTriggersOf({ table, log: game.log }).length > 0,
-    (table) => aboutToTriggersOf({ table, log: game.log }).length > 0,
+    (table) => aboutToTriggersOf({ table, log: game.log }).length > 0 || aboutToOvercomeTriggersOf({ table, log: game.log }).length > 0,
   );
 }
