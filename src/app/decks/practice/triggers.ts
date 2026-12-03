@@ -20,7 +20,7 @@ import {
 } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
 import type { TriggerUseCost } from '../../../lib/triggers/model';
-import { aboutToDrawEventOf, aboutToEventOf, continuedEventsOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
+import { aboutToDrawEventOf, aboutToEventOf, aboutToOvercomeEventOf, continuedEventsOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
 import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, gameReducer, type GameState, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
@@ -353,6 +353,7 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
   const aboutToDraw = aboutToDrawTriggersOf(state);
   if (aboutToDraw.length && !offers.some((o) => o.event.kind === 'attemptStarted' && o.target.entry === aboutToDraw[0].target.entry)) offers.push(...aboutToDraw);
   offers.push(...aboutToTriggersOf(state));
+  offers.push(...aboutToOvercomeTriggersOf(state));
   return offers;
 }
 
@@ -416,6 +417,27 @@ export function aboutToTriggersOf(state: { table: TableState; log: LogEntry[] })
   const log = effectiveLog(state.log);
   const event = aboutToEventOf(table, revealedPreventionOf(state)?.by ?? null);
   if (!event || event.kind !== 'aboutTo') return [];
+  const progress = log.findLastIndex((e) => e.kind === 'dilemmaResolved' && !!e.progress && e.dilemmaId === event.dilemma.id);
+  const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');
+  if (at < 0) return [];
+  let view: TableView | null = null;
+  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)), event.action);
+}
+
+/**
+ * The "When … about to be overcome" offers of the faced dilemma (#2170, part C of #2087), `aboutToOvercomeEventOf`: the
+ * rows opened at step `'dilemma.aboutToOvercome'`. As the "about to" offers of an action (`aboutToTriggersOf`), they
+ * have no log entry of their own: they stand at the dilemma's entry in progress, or the flip that revealed it, with the
+ * overcome's index in the dilemma's list (`TriggerTarget.action`; 0 in a solo game). In a bot game the stepped Resolve
+ * stops before the overcome while one stands (`botResolveStepOf`), and the press declines it; in a solo game the offer
+ * stands until the player moves the dilemma. Empty with no such row, which reads no Resolve at all.
+ */
+export function aboutToOvercomeTriggersOf(state: { table: TableState; log: LogEntry[] }): TriggerOffer[] {
+  if (!triggerRowsAtStep('dilemma.aboutToOvercome', 'aboutToOvercome').length) return [];
+  const { table } = state;
+  const event = aboutToOvercomeEventOf(table, revealedPreventionOf(state)?.by ?? null);
+  if (!event || event.kind !== 'aboutToOvercome') return [];
+  const log = effectiveLog(state.log);
   const progress = log.findLastIndex((e) => e.kind === 'dilemmaResolved' && !!e.progress && e.dilemmaId === event.dilemma.id);
   const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');
   if (at < 0) return [];

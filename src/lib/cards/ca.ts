@@ -1,6 +1,6 @@
 // The card definitions of CA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { changeDraw, drawToSpend } from '../effectSteps';
+import { changeDraw, drawToSpend, exchangeOvercomeDilemma } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { attributes, completedCount, others, rowAt, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
@@ -9,7 +9,7 @@ import { missionAbility, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
-import { ONCE_EACH_TURN } from '../useLimit';
+import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../useLimit';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { discardACard, otherSpeciesHere, playDownload } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
@@ -22,6 +22,19 @@ import { printedHeadquartersRule } from './placeAbilities';
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
 
 export const CA: CardDefinition[] = [
+  defineCard('Borg Queen Guardian of the Hive', [
+    // A "While … facing a dilemma" action (#2085). A Drone is a personnel with the keyword Drone (67 rows of the card
+    // data, every one a personnel), never a name: Seven of Nine Reclaimed Drone has none. The replace carries the
+    // dilemma's pending effects to the replacement (Glossary › replace, p. 19, quoted in `src/lib/attemptAbilities`),
+    // and "Place the Drone you replaced in their owner's discard pile" is part of the same step.
+    usedInAttempt({
+      text: "While this personnel is facing a dilemma, you may replace your Drone present with a Drone from your discard pile. Place the Drone you replaced in their owner's discard pile. You may do this only once each dilemma.",
+      label: 'Replace a Drone',
+      window: 'facingDilemma',
+      limit: ONCE_PER_DILEMMA,
+      steps: [{ kind: 'replace', keyword: 'Drone' }],
+    }),
+  ]),
   defineCard('Xhosa', [
     modifier(
       'When this ship is about to move between a {Region: Badlands} mission and a non-Region: Badlands mission, subtract 1 from the Range required.',
@@ -204,6 +217,25 @@ export const CA: CardDefinition[] = [
         { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
         [drawToSpend(3)],
         { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+      )
+    ),
+  ]),
+  defineCard('The Trial Never Ended', [
+    // "Plays in your core." (#2170, part C of #2087) Rulebook v4, Glossary › attempting missions, p. 16: "4. Overcoming Dilemmas a. After all
+    // dilemma actions are processed, if the Active Player has not been instructed to place it somewhere, it is
+    // overcome." The row answers that overcome before it happens, at its own step, so no "when overcome" row hears it.
+    // Not a prevent: the exchange replaces the overcome. "Only the word "prevent" will prevent a dilemma effect from
+    // occurring in the first place" (Glossary › instead, p. 17). The destroy is the use's cost. In a bot game the faced
+    // dilemma is the bot's, and the table's dilemma pile its owner's; in a solo game the player draws the opponent's
+    // dilemmas from the table's dilemma pile. The new dilemma is overcome with no offer of its own (#2087, answer 5).
+    triggered(
+      { when: 'dilemma.aboutToOvercome' },
+      triggerRow(
+        "When a dilemma is about to be overcome, you may destroy this event to exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)",
+        'core',
+        { kind: 'aboutToOvercome' },
+        [exchangeOvercomeDilemma()],
+        { may: true, useCost: { kind: 'destroySelf' } }
       )
     ),
   ]),

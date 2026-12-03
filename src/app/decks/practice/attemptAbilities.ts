@@ -10,16 +10,20 @@
 // to no number of uses: only its own `limit` applies.
 //
 // A `gainSkill` row (#1958) needs the player's pick of a skill too: `gainSkillOptionsOf` lists the skills its target
-// has on the table now, which the reducer checks the pick against.
+// has on the table now, which the reducer checks the pick against. A `replace` row (#2085) is offered once per
+// unstopped personnel of the group with its keyword, while the discard pile holds one to replace it with
+// (`replaceOptionsOf`), the reducer's check of the player's pick.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { attemptAbilitiesOfTitle, gainsSkill, sourceOf, windowOf, type AttemptAbility, type ModifyStep } from '../../../lib/attemptAbilities';
+import { attemptAbilitiesOfTitle, gainsSkill, replaceStepOf, sourceOf, windowOf, type AttemptAbility, type ModifyStep, type ReplaceStep } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
-import { skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
+import { downloadTakes } from '../../../lib/effectSteps';
+import { groupOf, keywordsOf, skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { missions } from '../../../lib/tableView';
 import { abilityUsable, type LogEntry } from './gameLog';
-import { costPayable } from './orders';
+import { costCandidates, costPayable, discardPileCards } from './orders';
+import { costPartsOf, type OrderCost } from '../../../lib/orderModels';
 import { facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
 import { spanHolds, spansOf } from './timing';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
@@ -54,7 +58,24 @@ export const modifyStepOf = (a: AttemptAbility): ModifyStep | undefined => a.ste
 
 /** Whether an ability's change goes to a personnel of the group the player chooses, one offer each. */
 export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
-  a.steps.some((s) => (s.kind === 'modify' || s.kind === 'gainSkill') && s.target === 'chosenPersonnel');
+  a.steps.some((s) => s.kind === 'replace' || ((s.kind === 'modify' || s.kind === 'gainSkill') && s.target === 'chosenPersonnel'));
+
+/**
+ * Whether the card `id` of the table has the keyword of a `replace` step (#2085), as the table reads it: its printed
+ * keywords after the keyword changes in force (`keywordsOf`), so a Drone that lost the keyword is not one. Never its name.
+ */
+function hasKeywordOnTable(table: TableState, id: string, keyword: string): boolean {
+  const { view } = tableReadOf(table);
+  const place = groupOf(view, id);
+  return !!place && keywordsOf(view, place.card).includes(keyword.toLowerCase());
+}
+
+/**
+ * The cards of the discard pile a `replace` step (#2085) may put in the place of its target: each personnel with the
+ * step's printed keyword, never one removed from the game. The reducer checks the player's pick against it.
+ */
+export const replaceOptionsOf = (table: TableState, step: ReplaceStep): CardInstance[] =>
+  discardPileCards(table).filter((c) => downloadTakes({ test: [{ types: ['personnel'], keywords: [step.keyword.toLowerCase()] }] }, c.card));
 
 /**
  * The skills a `gainSkill` step may give the personnel `targetId` of the attempting group (#1958): the skills it has
@@ -92,6 +113,14 @@ export function spanOfAttemptAbility(a: AttemptAbility): Span | undefined {
 }
 
 /**
+ * Whether the hand holds the cards each `discardFromHand` part of a cost takes (#2085): Mardel Overseer's "discard a
+ * personnel from hand" is not offered with no personnel in hand. "You cannot play these cards unless you pay all of
+ * their costs" (Play and Draw Cards › Paying Costs, p. 8).
+ */
+const handCanDiscard = (table: TableState, cost: OrderCost, sourceId: string): boolean =>
+  costPartsOf(cost).every((part) => part.kind !== 'discardFromHand' || costCandidates(table, part, sourceId).length >= part.count);
+
+/**
  * The offers of the table (#1835): each ability of each unstopped personnel of the attempting group whose mission
  * condition holds and whose limit allows another use this turn, in the group's order, then the abilities of the
  * core's cards (#1956), one per chosen personnel. An ability that changes the ship it is aboard needs a ship: at a
@@ -110,7 +139,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: LogEntry[] }
   const open = (source: CardInstance, a: AttemptAbility) =>
     spanHolds(spans, spanOfAttemptAbility(a)) &&
     missionPasses(a) &&
-    (!a.cost || costPayable(table, a.cost, source.id)) &&
+    (!a.cost || (costPayable(table, a.cost, source.id) && handCanDiscard(table, a.cost, source.id))) &&
     abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit, faced);
   const personnel = group.cards.filter((c) => !c.stopped && !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
   const offers: AttemptAbilityOffer[] = [];
@@ -119,6 +148,13 @@ export function attemptAbilitiesOf(state: { table: TableState; log: LogEntry[] }
   for (const card of personnel) {
     for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {
       if (sourceOf(ability) !== 'self') continue;
+      const replace = replaceStepOf(ability);
+      if (replace) {
+        // "Your Drone present" (#2085): each unstopped personnel of the group with the keyword, itself too.
+        if (!replaceOptionsOf(table, replace).length || !open(card, ability)) continue;
+        for (const target of personnel) if (hasKeywordOnTable(table, target.id, replace.keyword)) offer(card, ability, target);
+        continue;
+      }
       const step = modifyStepOf(ability);
       const target = step?.target === 'itsShip' ? group.ship : card;
       if (!target || !open(card, ability)) continue;

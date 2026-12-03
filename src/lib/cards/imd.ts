@@ -8,7 +8,7 @@ import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
 import { bottomFromHand, discardFromHand, download, drawPersonnelCost, nameCard, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { COST_4_OR_MORE, firstTurn } from '../triggers/titles/turnStart';
-import { triggered } from './actionAbilities';
+import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { presentWithSource, preventAboutTo } from '../triggers/titles/aboutTo';
 import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { MINUS } from '../costModels/titles/common';
@@ -21,6 +21,19 @@ import { forEachChosen } from '../costModels/titles/opponentCost';
 import { inCore, onLimit, own, ownWhen, withRows } from '../costModels/rows';
 
 export const IMD: CardDefinition[] = [
+  defineCard('Mardel Overseer', [
+    // A "While … facing a dilemma" action (#2085), offered as Security Drills is, on the revealed dilemma and between
+    // its actions. His attributes rise by the printed cost of the personnel the cost discards, until the end of that
+    // dilemma (`TimedChange.untilDilemma`), so the dilemma's later checks count them. The text sets no limit: each use
+    // discards another personnel and adds its cost.
+    usedInAttempt({
+      text: "While this personnel is facing a dilemma, you may discard a personnel from hand to add his or her cost to this personnel's attributes until the end of that dilemma.",
+      label: "Attributes + a personnel's cost",
+      window: 'facingDilemma',
+      cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['personnel'] }], text: 'a personnel' },
+      steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(1), by: 'discardedCost' }],
+    }),
+  ]),
   defineCard('Gateway Historical Research', [
     // The player of the solo table always takes turn 1, so no opponent has had a turn before the first (#2149,
     // `anyOpponentHasHadTurn`): the row is never offered there. It downloads to the hand.

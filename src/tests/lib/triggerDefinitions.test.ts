@@ -24,7 +24,7 @@ import { isNebula } from '../../lib/triggers/titles/completion';
 import { playedPersonnel } from '../../lib/triggers/titles/play';
 import { replaceable, rolled } from '../../lib/triggers/titles/reveal';
 import { COST_4_OR_MORE } from '../../lib/triggers/titles/turnStart';
-import { ONCE_EACH_TURN } from '../../lib/useLimit';
+import { ONCE_EACH_TURN, ONCE_PER_DILEMMA } from '../../lib/useLimit';
 import { expectSameRegistry } from '../fixtures/registryEquality';
 
 // Issue #1999: the trigger rows and the attempt abilities moved from `triggers/titles/` and `attemptAbilities/index.ts`
@@ -219,6 +219,24 @@ const OLD_ATTEMPT_ABILITIES: AttemptAbility[] = [
     cost: { kind: 'placeFromHandOnThis', test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' },
     steps: [{ kind: 'gainSkill', target: 'chosenPersonnel' }],
   },
+  {
+    title: 'Mardel Overseer',
+    index: 0,
+    text: "While this personnel is facing a dilemma, you may discard a personnel from hand to add his or her cost to this personnel's attributes until the end of that dilemma.",
+    label: "Attributes + a personnel's cost",
+    window: 'facingDilemma',
+    cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['personnel'] }], text: 'a personnel' },
+    steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(1), by: 'discardedCost' }],
+  },
+  {
+    title: 'Borg Queen Guardian of the Hive',
+    index: 0,
+    text: "While this personnel is facing a dilemma, you may replace your Drone present with a Drone from your discard pile. Place the Drone you replaced in their owner's discard pile. You may do this only once each dilemma.",
+    label: 'Replace a Drone',
+    window: 'facingDilemma',
+    limit: ONCE_PER_DILEMMA,
+    steps: [{ kind: 'replace', keyword: 'Drone' }],
+  },
 ];
 
 // An invented table for the functions of the rows: missions of each quadrant and type, a Nebula, a mission requiring
@@ -338,8 +356,9 @@ const MODULE_ROWS_SINCE = ['Tristan Adams Deranged Psychiatrist', 'Self-Replicat
 const MISSION_ROWS_SINCE = ['Sigma Iotia II Assess Contamination'];
 // The rows of step 2.a, "about to draw dilemmas" (#2152).
 const ABOUT_TO_DRAW_SINCE = ['Damar Useful Adjutant', "I Don't Like to Lose", 'Not Easily Avoided', 'Surprise Snag', 'Temporal Delineation'];
-// Shran's return of an overcome dilemma (#2166), modelled after the move.
-const OVERCOME_SINCE = ["Shran In Archer's Debt"];
+// Shran's return of an overcome dilemma (#2166), and The Trial Never Ended's "about to be overcome" exchange (#2170),
+// modelled after the move.
+const OVERCOME_SINCE = ["Shran In Archer's Debt", 'The Trial Never Ended'];
 // The rows of step 2.e, "when … chosen dilemmas" (#2177).
 const CHOSEN_SINCE = ['Storage Compartment', 'Heightened Perception', 'Cold Calculations'];
 // The rows of the end of the turn (#2188).

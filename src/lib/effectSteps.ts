@@ -72,6 +72,8 @@
 //   the step has no effect.
 // - `overcomeDilemmaToPile` (#2166): the overcome dilemma a trigger's event names, from beneath the mission to the
 //   bottom of the dilemma pile, face up (Shran In Archer's Debt).
+// - `exchangeOvercomeDilemma` (#2170): the dilemma a trigger's "about to be overcome" event names, exchanged with the
+//   top card of the dilemma pile, which goes beneath the attempted mission (The Trial Never Ended).
 // - `unchosenOnThis` (#2177): up to N of the unchosen dilemmas a trigger's `dilemmasChosen` event names, still on the
 //   dilemma pile, placed on the trigger's source card instead (Storage Compartment, Heightened Perception).
 // - `examineUnchosen` (#2177): the unchosen dilemmas a trigger's `dilemmasChosen` event names, shown to the player, none
@@ -549,6 +551,18 @@ export interface OvercomeDilemmaToPileStep {
 }
 
 /**
+ * "… exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)" (#2170, The
+ * Trial Never Ended): the faced dilemma the trigger's `aboutToOvercome` event names goes on top of the dilemma pile, face
+ * down, and the card that was on top goes beneath the attempted mission in its place, overcome. In a bot game the table's
+ * dilemma pile is the bot's, the dilemma's owner's; in a solo game the player's, which the opponent's dilemmas come
+ * from. With an empty dilemma pile, or the dilemma no longer in the stack, the step has no effect (Glossary › actions ›
+ * Effects, p. 15). A sibling of `exchangeTop`, the hand and the draw deck.
+ */
+export interface ExchangeOvercomeDilemmaStep {
+  kind: 'exchangeOvercomeDilemma';
+}
+
+/**
  * "you may place one unused planet dilemma or space dilemma on this event instead of beneath your dilemma pile" (#2177,
  * Storage Compartment), "you may place any unchosen dilemmas face down on this event" (Heightened Perception): the
  * player picks 0 to `upTo` (`'any'`: all) of the unchosen dilemmas of the trigger's `dilemmasChosen` event that are
@@ -576,6 +590,7 @@ export interface ExamineUnchosenStep {
 
 export type EffectStep =
   | OvercomeDilemmaToPileStep
+  | ExchangeOvercomeDilemmaStep
   | UnchosenOnThisStep
   | ExamineUnchosenStep
   | ChangeDrawStep
@@ -653,6 +668,7 @@ export const downloadToCoreAndDiscard = (upTo: number, testText: string, test: D
 });
 export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 export const overcomeDilemmaToPile = (): OvercomeDilemmaToPileStep => ({ kind: 'overcomeDilemmaToPile' });
+export const exchangeOvercomeDilemma = (): ExchangeOvercomeDilemmaStep => ({ kind: 'exchangeOvercomeDilemma' });
 export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTypes?: ('planet' | 'space')[]): UnchosenOnThisStep => ({
   kind: 'unchosenOnThis',
   upTo,
@@ -714,6 +730,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'changeDraw' ||
   (step.kind === 'changeSpend' && !step.may) ||
   step.kind === 'overcomeDilemmaToPile' ||
+  step.kind === 'exchangeOvercomeDilemma' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon' || step.count.kind === 'perMission'));
 
