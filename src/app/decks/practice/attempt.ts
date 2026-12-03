@@ -898,6 +898,12 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // crew, with Tragic Turn placed on Bilana System (#2169): the preview reads "Kills 1; overcome; kills 1", and the
   // Resolve kills the one of the kept roll, overcomes it, then kills a second, Tragic Turn's, also of the kept roll.
   'bot-tragic-turn': { title: 'The Needs of the Many', collectorsInfo: '29V013', placed: { title: 'Tragic Turn', collectorsInfo: '5P003' } },
+  // Chula: Echoes, "Randomly select three personnel. If the highest Cunning among those personnel is even, all three of
+  // them are stopped.", at Empok Nor Deadly Salvage in slot 0 with Moab IV's away team (#2185): step 3.g stands after
+  // the reveal, with Empok Nor's mandatory offer, "When your personnel are about to face a dilemma here, randomly
+  // select one of those personnel to be killed.", and the Resolve waits for it. Its use kills one of the away team at
+  // random and rolls the kept three again over the group left.
+  'bot-about-to-face': { title: 'Chula: Echoes', collectorsInfo: '1C015', mission: '42V005', awayTeamSlot: 0 },
 };
 
 export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTURE_BOT_LABEL_DILEMMA, spend?: number, awayTeamSlot?: number): {

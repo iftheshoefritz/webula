@@ -394,9 +394,11 @@ export function aboutToFaceTriggersOf(state: { table: TableState; log: LogEntry[
   const log = effectiveLog(state.log);
   const event = aboutToFaceEventOf(table, log);
   if (!event) return [];
-  const at = log.findLastIndex((e) => e.kind === 'flip');
-  if (at < 0) return [];
-  const k = gameEventsOf(log[at], table, log[at - 1]).length;
+  // A fixture's reveal (`?fixture=bot-about-to-face`), which no flip entry logged, stands at the end of the log, as a
+  // moment of `facingDilemmaTriggersOf` does; the once-per-dilemma limit then ends its offers.
+  const flip = log.findLastIndex((e) => e.kind === 'flip');
+  const at = flip >= 0 ? flip : log.length;
+  const k = flip >= 0 ? gameEventsOf(log[flip], table, log[flip - 1]).length : 0;
   let view: TableView | null = null;
   const offers = eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
   if (!offers.length || revealedPreventionOf(state) || revealedDilemmaReturnOf(table)) return [];
