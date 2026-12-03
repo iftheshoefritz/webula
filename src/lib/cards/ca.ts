@@ -1,5 +1,7 @@
 // The card definitions of CA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { changeDraw, drawToSpend } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
 import { attributes, completedCount, others, rowAt, when } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
 import { hasWord, isPersonnel } from '../modifiers/words';
@@ -8,7 +10,7 @@ import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, selfGain } from './modifierAbilities';
 import { killedAtEndOfTurn } from '../triggers/titles/delayed';
 import { ONCE_EACH_TURN } from '../useLimit';
-import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
+import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { discardACard, otherSpeciesHere, playDownload } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
 import { costAction } from './costAbilities';
@@ -164,6 +166,38 @@ export const CA: CardDefinition[] = [
     selfGain(
       'While this personnel is present with a Founder, he is attributes +2 and gains Security.',
       { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, skills: ['Security'], partner: { anyOf: [{ traits: ['founder'] }], count: 1 } }
+    ),
+  ]),
+  defineCard('Damar Useful Adjutant', [
+    // Rulebook v4, Glossary › attempting missions, p. 16: "2. Draw Dilemmas a. "When . . . about to draw dilemmas"
+    // triggers process." (#2152)
+    // "subtract one from the number he or she can draw": the draw only, as the card reads; the total cost stays (the
+    // owner's call on #2086, unlike I Don't Like to Lose, which names both). Solo or bot: the opponent draws.
+    triggered(
+      { when: 'attempt.aboutToDrawDilemmas' },
+      triggerRow(
+        'When an opponent is about to draw dilemmas, if this personnel is attempting a mission, you may discard a card from hand to subtract one from the number he or she can draw. You may do this only once each turn.',
+        'table',
+        { kind: 'aboutToDrawDilemmas', self: true },
+        [changeDraw(-1)],
+        { may: true, useCost: { kind: 'discardFromHand', count: 1 }, limit: ONCE_EACH_TURN }
+      )
+    ),
+  ]),
+  defineCard("I Don't Like to Lose", [
+    // Rulebook v4, Glossary › attempting missions, p. 16: "2. Draw Dilemmas a. "When . . . about to draw dilemmas"
+    // triggers process." (#2152)
+    // The player's own dilemma pile: in a solo game the player draws for the opponent; in a bot game it would be the
+    // bot's card, so the row does not listen there.
+    triggered(
+      { when: 'attempt.aboutToDrawDilemmas' },
+      triggerRow(
+        'When you are about to draw dilemmas, you may discard a card from hand to subtract up to three dilemmas from the number of dilemmas you may draw and add that same number to the total cost you may spend on dilemmas.',
+        'core',
+        { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
+        [drawToSpend(3)],
+        { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+      )
     ),
   ]),
 ];

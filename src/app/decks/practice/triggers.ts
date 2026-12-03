@@ -17,6 +17,7 @@ import {
   triggerRowsOf,
 } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
+import type { TriggerUseCost } from '../../../lib/triggers/model';
 import { aboutToDrawEventOf, aboutToEventOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEventsOf } from './gameEvents';
 import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, gameReducer, type GameState, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
@@ -177,7 +178,7 @@ function eventOffers(
       const context: TriggerContext = { view: viewOf(), source: sourceCard, ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}) };
       if (!eventPasses(row, event, context, instance?.id)) continue;
       // A discard from hand that the hand cannot pay (#2082): Relam's "discard an event from hand" with no event in it.
-      if (row.useCost?.kind === 'discardFromHand' && discardableFromHand(row.useCost, table.hand).length < row.useCost.count) continue;
+      if (!triggerCostPayable(row.useCost, table)) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
       // A row of an event with no mission, such as `turnStarted`, reads the source's own slot (#2149): a mission row
       // tests "this mission".
@@ -188,6 +189,18 @@ function eventOffers(
     }
   }
   return offers;
+}
+
+/**
+ * Whether the table can pay a trigger's use cost: a discard from hand needs its cards (#2082, Relam's "discard an event
+ * from hand" with no event in it), a choice of discards one option the hand can pay, and a discard of the top of the
+ * draw deck (#2152, Surprise Snag) that many cards in it.
+ */
+export function triggerCostPayable(cost: TriggerUseCost | undefined, table: TableState): boolean {
+  if (cost?.kind === 'discardFromHand') return discardableFromHand(cost, table.hand).length >= cost.count;
+  if (cost?.kind === 'discardFromHandChoice') return cost.options.some((o) => discardableFromHand(o, table.hand).length >= o.count);
+  if (cost?.kind === 'discardSelf' && cost.topOfDeck) return table.drawDeck.length >= cost.topOfDeck;
+  return true;
 }
 
 /**

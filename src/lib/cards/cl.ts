@@ -1,6 +1,8 @@
 // The card definitions of CL, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { download, removeDamage, shuffle } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
+import { changeDraw, changeSpend, download, removeDamage, shuffle } from '../effectSteps';
 import { attributes, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
 import { rowIsNamed } from '../modifiers/words';
 import { commandsNone, missions as viewMissions } from '../tableView';
@@ -108,6 +110,24 @@ export const CL: CardDefinition[] = [
       "While you do not command a headquarters mission, you may play this ship at {Caretaker's Array}. While this ship is at a [DQ] mission, you may play [Voy] personnel, [NA] personnel, and equipment aboard this ship.",
       { name: "Caretaker's Array Voyager", label: "Caretaker's Array (Voyager)" },
       NO_HEADQUARTERS
+    ),
+  ]),
+  defineCard('Surprise Snag', [
+    // Rulebook v4, Glossary › attempting missions, p. 16: "2. Draw Dilemmas a. "When . . . about to draw dilemmas"
+    // triggers process." (#2152)
+    // The player's own dilemma pile: in a solo game the player draws for the opponent; in a bot game it would be the
+    // bot's card, so the row does not listen there.
+    // An interrupt: "All interrupt response actions are optional" (Glossary › actions › Response actions, p. 15), so
+    // it is an optional offer from the hand; once played its effect is mandatory. The top three cards go with it.
+    triggered(
+      { when: 'attempt.aboutToDrawDilemmas' },
+      triggerRow(
+        'To play this interrupt, you must discard the top three cards of your deck. When you are about to draw dilemmas, draw one extra dilemma and spend one extra in total cost on dilemmas.',
+        'hand',
+        { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
+        [changeDraw(1), changeSpend(1)],
+        { may: true, useCost: { kind: 'discardSelf', topOfDeck: 3 } }
+      )
     ),
   ]),
 ];
