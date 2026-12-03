@@ -507,6 +507,16 @@ export function attemptDonePromptText(table: TableState): string | null {
   return row.some((c) => c.card?.type === 'personnel' && !c.stopped) ? null : 'No one left';
 }
 
+// Attempt done on a mission that is not completed fails the attempt (#2195, 5.c), and the fail stops the remaining
+// personnel. The page asks this first when the fail would stop someone; the player completes the mission first with
+// the existing control. With no one left, the fail stops no one and Done asks nothing.
+export const ATTEMPT_FAIL_CONFIRM = 'Fail the attempt? Remaining personnel are stopped.';
+export function attemptDoneFailsWithStop(table: TableState): boolean {
+  const attempt = table.attempt;
+  if (!attempt || table.missions[attempt.missionIndex]?.completed) return false;
+  return (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).some((c) => c.card?.type === 'personnel' && !c.stopped);
+}
+
 // Whether the attempt strip points to Done (`attemptDonePromptText`).
 export const attemptDonePrompt = (table: TableState): boolean => attemptDonePromptText(table) !== null;
 

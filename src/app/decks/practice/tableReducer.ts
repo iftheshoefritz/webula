@@ -1676,7 +1676,13 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         .map((c) => c.id);
       ended.missions = ended.missions.map((slot, i) => (i === missionIndex ? { ...slot, involved } : slot));
       delete ended.attempt;
-      return ended;
+      // An attempt that ends with its mission not completed has failed (#2195): "If he or she cannot, all of the
+      // personnel involved are stopped and all "When . . . fail a mission attempt" triggers … process" (Rulebook v4,
+      // Glossary › attempting missions, 5.c, p. 16). `involved` is taken above, before the stop, so the "involving this
+      // personnel" rows find them. The log names the fail (`attemptEnded` with `failed`), and its events give
+      // `attemptFailed`, then the stop.
+      if (state.missions[missionIndex]?.completed) return ended;
+      return involved.length ? tableReducer(ended, { type: 'setStopped', ids: involved, stopped: true }) : ended;
     }
 
     case 'reset': {
