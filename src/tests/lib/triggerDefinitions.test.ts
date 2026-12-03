@@ -286,10 +286,12 @@ const TURN_START_SINCE = ['Ceti Alpha V Forge Settlement', 'Boreth Place of Ques
 const MODULE_ROWS_SINCE = ['Tristan Adams Deranged Psychiatrist', 'Self-Replicating Roadblock'];
 // The rows of mission abilities that became trigger rows since the move: Sigma Iotia II's prevent (#2140).
 const MISSION_ROWS_SINCE = ['Sigma Iotia II Assess Contamination'];
+// The rows of step 2.a, "about to draw dilemmas" (#2152).
+const ABOUT_TO_DRAW_SINCE = ['Damar Useful Adjutant', "I Don't Like to Lose", 'Not Easily Avoided', 'Surprise Snag', 'Temporal Delineation'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE].includes(r.title)), {
+    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE, ...ABOUT_TO_DRAW_SINCE].includes(r.title)), {
       args: ARGS,
       orderFree:
         'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',

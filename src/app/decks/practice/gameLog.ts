@@ -3054,7 +3054,7 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
 
 // Whether the player commands a personnel that passes `test`, stopped or not, never the brig (#2152): "If you command a
 // [Fut] or [Pa] personnel".
-const commandsPersonnel = (table: TableState, test: DownloadTest[]): boolean =>
+export const commandsPersonnel = (table: TableState, test: DownloadTest[]): boolean =>
   personnelCandidateGroups(table).some((g) => g.cards.some((c) => downloadTakes({ test }, c.card.card)));
 
 // Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.

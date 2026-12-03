@@ -118,11 +118,12 @@ export const CL: CardDefinition[] = [
     // The player's own dilemma pile: in a solo game the player draws for the opponent; in a bot game it would be the
     // bot's card, so the row does not listen there.
     // An interrupt: "All interrupt response actions are optional" (Glossary › actions › Response actions, p. 15), so
-    // it is an optional offer from the hand; once played its effect is mandatory. The top three cards go with it.
+    // it is an optional offer from the hand; once played its effect is mandatory. Its play requirement, "To play this
+    // interrupt, you must discard the top three cards of your deck.", is the use cost: the top three go with it.
     triggered(
       { when: 'attempt.aboutToDrawDilemmas' },
       triggerRow(
-        'To play this interrupt, you must discard the top three cards of your deck. When you are about to draw dilemmas, draw one extra dilemma and spend one extra in total cost on dilemmas.',
+        'When you are about to draw dilemmas, draw one extra dilemma and spend one extra in total cost on dilemmas.',
         'hand',
         { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
         [changeDraw(1), changeSpend(1)],
