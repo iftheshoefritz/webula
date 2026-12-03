@@ -71,6 +71,8 @@ import {
   handCount,
   stagesOf,
   stepOf,
+  drawToSpendCount,
+  type DownloadTest,
 } from '../../../lib/effectSteps';
 import { botDeckRowsOf, botTriggerRowsFor, preventCountOf, responseOfRow, triggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
 import { botPileTriggerTitles } from '../../../lib/dilemmaBot/botPiles';
@@ -153,7 +155,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'overcomeToPile' | 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -165,6 +167,8 @@ interface EffectStepTail {
   /** The sums of the `changeDraw` and `changeSpend` steps that changed the attempt in progress (#2099), signed. */
   drawChange?: number;
   spendChange?: number;
+  /** A `shuffle` of the dilemma pile (#2152, Temporal Delineation). */
+  dilemmaPileShuffled?: true;
 }
 
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
@@ -185,6 +189,8 @@ export type EffectStepRecord = EffectStepTail &
     // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
     | { step: 'download'; cards: string[]; placed?: string; copyOf?: string }
     | { step: 'shuffle' }
+    // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
+    | { step: 'searchDilemmas'; card?: string }
     // The points a score step added (#1812), after the clamp of the score.
     | { step: 'score'; points: number }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
@@ -583,7 +589,8 @@ export interface TriggerCostRecord {
   killed?: true;
   stopped?: true;
   discarded?: string[];
-  // The cards sent from the top of the draw deck to the discard pile, top first (#2083).
+  // The cards sent from the top of the draw deck to the discard pile, top first (#2083), by a `discardTop` cost or a
+  // `discardSelf` cost with `topOfDeck` (#2152, Surprise Snag).
   discardedTop?: string[];
   // An interrupt played from the hand by its use (#2083): to the discard pile, or removed from the game.
   played?: 'discarded' | 'removed';
@@ -708,7 +715,9 @@ export type GameAction =
   // `subject` (#2082): the personnel a `preventsOne` prevent is for, which may be left out when only one can be.
   // `subjects` (#2083): the personnel a `preventsUpTo` prevent is for, left out when they are no more than its count.
   // `ids` of a `discardRandomFromHand` cost: the card the page rolled (`withShuffleOrders`).
-  | { type: 'useTrigger'; target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; subjects?: string[] }
+  // `option` is the option of a `discardFromHandChoice` use cost (#2152); `order` the order of a dilemma-pile shuffle
+  // the use runs at once (#2152, Temporal Delineation), which `withShuffleOrders` chooses.
+  | { type: 'useTrigger'; target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; subjects?: string[]; option?: number; order?: string[] }
   // A skip of the trigger offer at `target` (#1904): one `triggerSkipped` entry, undone like any other.
   | { type: 'skipTrigger'; target: TriggerTarget }
   // A Pass in the response window (#2006): every optional offer that stands is skipped, in one `triggersPassed` entry.
@@ -1535,6 +1544,10 @@ export function withShuffleOrders(
     // A prevent that sends a dilemma to its "if you cannot" branch (#2077) carries the roll of the random select the
     // branch reaches, which the reveal never rolled.
     if (rolled.picks) return rolled;
+    // A use that shuffles the dilemma pile at once (#2152, Temporal Delineation) carries the order.
+    if (!rolled.order && offerInWindow({ table, log }, rolled.target)?.row.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile')) {
+      return { ...rolled, order: shuffledIds(table.dilemmaPile) };
+    }
     const before = table.attempt?.revealSnapshot?.preventedActions?.length ?? 0;
     const next = gameReducer({ table, log, undo: [], redo: [] }, rolled).table;
     if ((next.attempt?.revealSnapshot?.preventedActions?.length ?? 0) <= before) return rolled;
@@ -1548,6 +1561,11 @@ export function withShuffleOrders(
     const steps = subject.stage.steps;
     const download = stepOf(steps, 'download');
     let out = action;
+    // Not Easily Avoided's search (#2152) shuffles the dilemma pile less the chosen dilemma, which goes on top.
+    if (!action.order && steps[0]?.kind === 'searchDilemmaPile') {
+      const chosen = Array.isArray(action.ids) ? action.ids : [];
+      return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !chosen.includes(c.id))) };
+    }
     // Krim's and Joachim's stage (#2026) shuffles the bot's dilemma pile, less the cards that leave it.
     const pileStep = steps.find((s) => s.kind === 'takeNamedDilemmas' || s.kind === 'revealRemoveDilemmas');
     if (!action.order && pileStep) {
@@ -3049,11 +3067,18 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'revealDilemmas'
         : step.kind === 'chooseOne'
           ? 'option'
-        : step.kind === 'changeDraw' || step.kind === 'changeSpend'
+        : step.kind === 'changeDraw' || step.kind === 'changeSpend' || step.kind === 'drawToSpend'
           ? 'attemptChange'
         : step.kind === 'overcomeDilemmaToPile'
           ? 'overcomeToPile'
+        : step.kind === 'searchDilemmaPile'
+          ? 'searchDilemmas'
           : step.kind;
+
+// Whether the player commands a personnel that passes `test`, stopped or not, never the brig (#2152): "If you command a
+// [Fut] or [Pa] personnel".
+export const commandsPersonnel = (table: TableState, test: DownloadTest[]): boolean =>
+  personnelCandidateGroups(table).some((g) => g.cards.some((c) => downloadTakes({ test }, c.card.card)));
 
 // Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.
 function drawFree(table: TableState, wanted: number): { table: TableState; count: number } {
@@ -3115,12 +3140,16 @@ function runStage(
       continue;
     }
     if (step.kind === 'shuffle') {
-      table = tableReducer(table, { type: 'shuffle', location: 'drawDeck', ...(input.order ? { order: input.order } : {}) });
-      tail.shuffled = true;
+      table = tableReducer(table, { type: 'shuffle', location: step.pile ?? 'drawDeck', ...(input.order ? { order: input.order } : {}) });
+      if (step.pile) tail.dilemmaPileShuffled = true;
+      else tail.shuffled = true;
       if (lead) record = { step: 'shuffle' };
       continue;
     }
     if (step.kind === 'changeDraw' || step.kind === 'changeSpend') {
+      // Temporal Delineation (#2152): "If you command a [Fut] or [Pa] personnel, you may also spend one extra": with no
+      // such personnel the stage is refused, and the player ends it.
+      if (step.kind === 'changeSpend' && step.ifCommands && !commandsPersonnel(table, step.ifCommands)) return null;
       // "plus or minus any modifiers, minimum 0" (Glossary › attempting missions, 2.b, p. 16). With no attempt in
       // progress the step has no effect.
       const attempt = table.attempt;
@@ -3154,6 +3183,34 @@ function runStage(
       continue;
     }
     if (!lead) return null;
+    if (step.kind === 'drawToSpend') {
+      // I Don't Like to Lose (#2152): k from 0 to `upTo`, capped at the draw, off the draw and onto the spend.
+      if (typeof input.count !== 'number' || !Number.isFinite(input.count)) return null;
+      const attempt = table.attempt;
+      const k = attempt ? drawToSpendCount(step.upTo, input.count, attempt.draw) : 0;
+      if (attempt && k > 0) {
+        table = { ...table, attempt: { ...attempt, draw: attempt.draw - k, spend: attempt.spend + k } };
+        tail.drawChange = -k;
+        tail.spendChange = k;
+      }
+      record = { step: 'attemptChange' };
+      continue;
+    }
+    if (step.kind === 'searchDilemmaPile') {
+      // Not Easily Avoided (#2152): one dilemma of the pile aside, the rest shuffled in the order the action carries,
+      // then the chosen one on top. An empty pile takes no pick.
+      const ids = Array.isArray(input.ids) ? input.ids : [];
+      const chosen = ids.length === 1 ? table.dilemmaPile.find((c) => c.id === ids[0]) : undefined;
+      if (table.dilemmaPile.length ? !chosen : ids.length) return null;
+      const order = input.order?.filter((id) => id !== chosen?.id);
+      table = tableReducer(table, { type: 'shuffle', location: 'dilemmaPile', ...(order ? { order: chosen ? [chosen.id, ...order] : order } : {}) });
+      if (chosen && table.dilemmaPile[0]?.id !== chosen.id) {
+        const rest = table.dilemmaPile.filter((c) => c.id !== chosen.id);
+        table = { ...table, dilemmaPile: [table.dilemmaPile.find((c) => c.id === chosen.id)!, ...rest] };
+      }
+      record = { step: 'searchDilemmas', ...(chosen ? { card: cardName(start, chosen.id) } : {}) };
+      continue;
+    }
     if (step.kind === 'discardFromHand' || step.kind === 'bottomFromHand') {
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
@@ -3500,6 +3557,7 @@ function runStage(
       ...(tail.discardedTop !== undefined ? { discardedTop: tail.discardedTop } : {}),
       ...(tail.drawChange !== undefined ? { drawChange: tail.drawChange } : {}),
       ...(tail.spendChange !== undefined ? { spendChange: tail.spendChange } : {}),
+      ...(tail.dilemmaPileShuffled ? { dilemmaPileShuffled: true as const } : {}),
       ...shuffledTail,
     }, ...(played ? { played } : {}) };
 }
@@ -3672,7 +3730,7 @@ function missionSpendState(state: GameState, action: { slot: number; ids?: strin
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'overcomeToPile']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3684,8 +3742,10 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.discardedTop !== undefined && !isIndex(s.discardedTop)) return false;
   if (s.drawChange !== undefined && !Number.isInteger(s.drawChange)) return false;
   if (s.spendChange !== undefined && !Number.isInteger(s.spendChange)) return false;
+  if (s.dilemmaPileShuffled !== undefined && s.dilemmaPileShuffled !== true) return false;
   if (s.step === 'attemptChange') return true;
   if (s.step === 'overcomeToPile') return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
+  if (s.step === 'searchDilemmas') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
   if (s.step === 'score') return isIndex(s.points);
   if (s.step === 'shuffle') return true;
@@ -3815,6 +3875,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'overcomeToPile':
         // "placed Command Decisions from beneath Bilana System on the bottom of the dilemma pile, face up"
         return [s.card ? `placed ${s.card} from beneath ${s.mission} on the bottom of the dilemma pile, face up` : 'found no overcome dilemma'];
+      case 'searchDilemmas':
+        return s.card ? [`chose ${s.card}`, 'shuffled the dilemma pile', `placed ${s.card} on top`] : ['found no dilemma', 'shuffled the dilemma pile'];
     }
   })();
   // "draw −1", "spend +1", as `attemptChangeText` writes a mission's change.
@@ -3823,6 +3885,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
     ...own,
     ...(isIndex(s.discardedTop) ? [`discarded ${cardsCountText(s.discardedTop)} from the top of the draw deck`] : []),
     ...(s.step !== 'download' && shuffled ? ['shuffled the draw deck'] : []),
+    ...(s.dilemmaPileShuffled === true ? ['shuffled the dilemma pile'] : []),
     ...(isIndex(s.drew) ? [`drew ${cardsCountText(s.drew)}`] : []),
     ...(Number.isInteger(s.drawChange) ? [`draw ${signed(s.drawChange!)}`] : []),
     ...(Number.isInteger(s.spendChange) ? [`spend ${signed(s.spendChange!)}`] : []),
@@ -4606,7 +4669,9 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'score' ||
   stage.lead.kind === 'overcomeDilemmaToPile' ||
   stage.lead.kind === 'changeDraw' ||
-  stage.lead.kind === 'changeSpend' ||
+  (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
+  // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries.
+  (stage.lead.kind === 'shuffle' && stage.lead.pile === 'dilemmaPile') ||
   (stage.lead.kind === 'draw' && stage.lead.count.kind === 'fixed');
 
 // The take of a trigger offer (#1904): the offer must be one the table lists, and the pick must fit its use cost, or
@@ -4614,7 +4679,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
 // once into that entry, so one undo takes back the cost and those stages.
 function triggerUseState(
   state: GameState,
-  action: { target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; subjects?: string[] }
+  action: { target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; subjects?: string[]; option?: number; order?: string[] }
 ): GameState {
   const offer = offerInWindow(state, action.target);
   if (!offer) return state;
@@ -4643,12 +4708,21 @@ function triggerUseState(
   const useCost = offer.row.useCost;
   if (useCost) {
     const source = offer.source;
-    if (useCost.kind === 'discardFromHand') {
+    if (useCost.kind === 'discardFromHand' || useCost.kind === 'discardFromHandChoice') {
+      // A choice of discards (#2152) pays the option the action names.
+      const part = useCost.kind === 'discardFromHand' ? useCost : isIndex(action.option) ? useCost.options[action.option] : undefined;
+      if (!part) return state;
       const ids = Array.isArray(action.ids) ? [...new Set(action.ids)] : [];
-      const allowed = discardableFromHand(useCost, start.hand);
-      if (ids.length !== useCost.count || ids.length !== (action.ids?.length ?? 0) || !ids.every((id) => allowed.some((c) => c.id === id))) return state;
+      const allowed = discardableFromHand(part, start.hand);
+      if (ids.length !== part.count || ids.length !== (action.ids?.length ?? 0) || !ids.every((id) => allowed.some((c) => c.id === id))) return state;
       table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
       cost = { discarded: ids.map((id) => cardName(start, id)) };
+    } else if (useCost.kind === 'discardSelf' && useCost.topOfDeck) {
+      // Surprise Snag (#2152): the interrupt to the discard pile, and the top of the draw deck after it.
+      if (!source || start.drawDeck.length < useCost.topOfDeck) return state;
+      const top = start.drawDeck.slice(0, useCost.topOfDeck);
+      table = [source.id, ...top.map((c) => c.id)].reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
+      cost = { destroyed: true, discardedTop: top.map((c) => cardName(start, c.id)) };
     } else if (useCost.kind === 'discardRandomFromHand') {
       // The card the page rolled; the reducer rolls nothing.
       const id = Array.isArray(action.ids) && action.ids.length === 1 ? action.ids[0] : undefined;
@@ -4757,7 +4831,7 @@ function triggerUseState(
   for (;;) {
     const pending = pendingTriggerOf(next);
     if (!pending || pending.entry !== next.log.length - 1 || !stageNeedsNoInput(pending.stage)) break;
-    const ran = runStage(next, { kind: 'trigger', pending, stage: pending.stage }, {});
+    const ran = runStage(next, { kind: 'trigger', pending, stage: pending.stage }, pending.stage.lead.kind === 'shuffle' && action.order ? { order: action.order } : {});
     if (!ran) break;
     next = withTriggerSteps(next, pending, [ran.record], ran.table);
   }

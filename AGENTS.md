@@ -402,7 +402,7 @@ When verifying changes to the deck builder (`/decks`), always visit `/decks?fixt
 
 The smallest screen the practice table supports is an iPhone SE (2nd generation) in landscape,
 667×375 CSS px (`MIN_SCREEN` in `tableScale.ts`). It was the first-generation iPhone SE, 568×320,
-before. Some comments and older issues still name 568×320. Read those as the old minimum.
+before, and some comments and older issues still name it.
 
 Scale 1 is a 320 px tall table, so at 667×375 the table draws at a scale of about 1.17. A layout
 that must fit the minimum screen must fit it at that scale. `agent-browser` opens an 800×600 page.
@@ -412,8 +412,8 @@ To check that a layout fits the minimum screen, set the size first:
 npx agent-browser set viewport 667 375
 ```
 
-Headless Chromium, a desktop and Android give a safe-area inset of 0 on every side, so a check there
-draws the table as if no inset existed and does not test the inset layout of an iPhone.
+Headless Chromium, a desktop and Android give a safe-area inset of 0, so a check there does not test
+the inset layout of an iPhone.
 
 Read `docs/practice-table.md` before you change the layout or the scale of the practice table, its
 turn controls, the turn and its counters, or a card-text model.
@@ -446,6 +446,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=completion`: the piles table with the missions whose completion acts on your cards. Use it for completion effects.
 - `?fixture=set67`: the piles table with the missions of set 67. Use it for Cheron's species count.
 - `?fixture=missions`: the piles table with Earth and Nimbus III. Use it for a mission's spend of counters and download.
+- `?fixture=turnstart`: an unshuffled new game with Forge Settlement and Boreth. Use it for start-of-turn chips.
 - `?fixture=playable`: the piles table with a headquarters and cards with play places in the hand. Use it for the play-place highlight.
 - `?fixture=kmtar`: the piles table with Diplomacy missions and K'mtar in the hand. Use it for his download of events.
 - `?fixture=tain`: the piles table with Intelligence missions and "when you play" personnel in the hand. Use it for play effects that examine or score.
@@ -475,6 +476,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that change a kept roll. Use it for a reroll.
 - `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand. Use it for an ability used while facing a dilemma.
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew. Use it for a prevent.
+- `?fixture=bot-damar`: the bot table with Damar in the crew. Use it for a 2.a offer.
 
 The hand of `?fixture=piles` holds the Tricorder (`card-1`), two events (`card-7`, `card-8`), two
 interrupts (`card-9`, `card-10`) and two ships (`card-39`, `card-40`). The examples below use them.
@@ -583,9 +585,6 @@ script closes every session first, because `--args` applies only when the daemon
 `npx agent-browser` commands stay in desktop mode until `npx agent-browser close`. On a large
 desktop screen a preview opens only when it is 1.25 times the card under the pointer, so a hover on
 the attempted mission shows none.
-
-`agent-browser` opens an 800×600 page. For the minimum screen, run
-`npx agent-browser set viewport 667 375`.
 
 ### Touch, modifier keys, and screen size
 

@@ -370,6 +370,90 @@ function partEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dilemma
   return events;
 }
 
+// The run of dilemmas `named` beneath the mission of slot `missionIndex`, the last such run, as a move appends them, each
+// with its instance id; by name alone where the table no longer holds the run.
+function underMissionRun(table: TableState, missionIndex: number, named: string[]): GameEventCard[] {
+  const under = table.missions[missionIndex]?.underMission ?? [];
+  for (let i = under.length - named.length; i >= 0; i--) {
+    if (named.every((name, k) => nameOf(under[i + k]) === name)) return named.map((name, k) => ({ id: under[i + k].id, name }));
+  }
+  return named.map((name) => ({ name }));
+}
+
+const overcomeEvent = (dilemma: GameEventCard, missionIndex: number, how: GameEventOf<'dilemmaOvercome'>['how']): GameEventOf<'dilemmaOvercome'> => ({
+  kind: 'dilemmaOvercome',
+  dilemma,
+  missionIndex,
+  how,
+});
+
+/**
+ * The overcomes of a bot's finished Resolve (#2168, part A of #2087): the dilemma, when it went beneath the attempted
+ * mission, "if the Active Player has not been instructed to place it somewhere, it is overcome" (Rulebook v4, Glossary ›
+ * attempting missions, 4.a, p. 16), with the personnel its ops killed and stopped and the card that prevented it; and,
+ * for an overcome over the spend (#1760), each of the `restUnder` after it, "along with any remaining dilemmas" (2.
+ * Execute Orders › Facing Dilemmas, p. 12). A dilemma in progress, placed on the mission, in the core or returned to the
+ * pile gives none.
+ */
+function resolvedOvercomeEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
+  if (entry.progress || typeof entry.went !== 'string' || !entry.went.startsWith('goes under ')) return [];
+  const name = String(entry.dilemma ?? '');
+  const snapshotId = table.attempt?.revealSnapshot?.dilemmaId;
+  const slots = table.attempt ? [table.attempt.missionIndex] : table.missions.map((_, i) => i);
+  // The slot and place of the dilemma beneath it: the snapshot's instance, else the last of its name.
+  const found = slots
+    .map((missionIndex) => {
+      const under = table.missions[missionIndex]?.underMission ?? [];
+      const byId = under.findIndex((c) => c.id === snapshotId);
+      const at = byId >= 0 ? byId : under.findLastIndex((c) => nameOf(c) === name);
+      return { missionIndex, under, at };
+    })
+    .find((f) => f.at >= 0);
+  if (!found) return [];
+  const { missionIndex, under, at } = found;
+  const ops = Array.isArray(entry.ops) ? entry.ops : [];
+  const by = (op: string) => ops.filter((o) => o?.op === op).flatMap((o) => names(o.cards));
+  const killed = by('kill');
+  const stopped = by('stop');
+  const overCost = typeof entry.overcome === 'string';
+  const rest = overCost && typeof entry.restUnder === 'number' ? under.slice(at + 1, at + 1 + entry.restUnder) : [];
+  return [
+    {
+      ...overcomeEvent({ id: under[at].id, name }, missionIndex, overCost ? 'overCost' : 'faced'),
+      ...(typeof entry.prevented === 'string' ? { prevented: entry.prevented } : {}),
+      ...(killed.length ? { killed } : {}),
+      ...(stopped.length ? { stopped } : {}),
+    },
+    ...rest.map((c) => overcomeEvent({ id: c.id, name: nameOf(c) }, missionIndex, 'overCost')),
+  ];
+}
+
+/**
+ * A solo game's overcome by hand (#2168): a move of a seen dilemma from the stack beneath the attempted mission while the
+ * attempt faces dilemmas, the player's 4.a. A bot game overcomes by its Resolve, and the same move outside the facing is
+ * a fix of the table.
+ */
+function movedOvercomeEvents(table: TableState, move: LogMove): GameEvent[] {
+  const attempt = table.attempt;
+  if (!attempt || attempt.phase !== 'face' || attempt.botSpend !== undefined) return [];
+  if (move.from.kind !== 'dilemmaStack' || move.to.kind !== 'underMission' || move.to.mission !== missionName(table, attempt.missionIndex)) return [];
+  const seen = move.cards.filter((c): c is string => typeof c === 'string' && c !== '');
+  return underMissionRun(table, attempt.missionIndex, seen).map((dilemma) => overcomeEvent(dilemma, attempt.missionIndex, 'faced'));
+}
+
+/**
+ * Attempt done (#2168): the rest of the stack goes beneath the mission, each one overcome, not faced. "If all the
+ * personnel you have attempting a mission are killed, stopped, or otherwise removed … the remaining dilemmas in your
+ * opponent's dilemma stack are overcome" (Rulebook v4, 2. Execute Orders › Facing Dilemmas, p. 12). One action, with
+ * one event per dilemma.
+ */
+function endedOvercomeEvents(table: TableState, entry: Extract<LogEntry, { kind: 'attemptEnded' }>): GameEvent[] {
+  const moved = names(entry.moved);
+  const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === entry.mission);
+  if (!moved.length || missionIndex < 0) return [];
+  return underMissionRun(table, missionIndex, moved).map((dilemma) => overcomeEvent(dilemma, missionIndex, 'noOneLeft'));
+}
+
 // The personnel a prevent stopped in the prevented action's place (#2083, Escape): the card's stop, not the dilemma's.
 const insteadStopped = (prevented: { cards?: unknown; instead?: unknown } | undefined): string[] =>
   prevented?.instead === 'stop' ? names(prevented.cards) : [];
@@ -381,7 +465,11 @@ const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
 function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
   switch (entry.kind) {
     case 'move':
-      return (Array.isArray(entry.moves) ? entry.moves : []).flatMap((m) => [...playedEvents(table, m), ...shipMovedEvents(table, m, entrySegment(entry))]);
+      return (Array.isArray(entry.moves) ? entry.moves : []).flatMap((m) => [
+        ...playedEvents(table, m),
+        ...shipMovedEvents(table, m, entrySegment(entry)),
+        ...movedOvercomeEvents(table, m),
+      ]);
     case 'draw':
       if (entry.from === 'dilemmaPile') return [{ kind: 'dilemmasDrawn', count: 1 }];
       return entry.to === 'hand' ? [{ kind: 'drew', count: 1 }] : [];
@@ -407,7 +495,9 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
       return event ? [event] : [];
     }
     case 'dilemmaResolved':
-      return resolvedEvents(table, entry);
+      return [...resolvedEvents(table, entry), ...resolvedOvercomeEvents(table, entry)];
+    case 'attemptEnded':
+      return endedOvercomeEvents(table, entry);
     case 'stopped':
       return entry.stopped === true ? stoppedByPlayer(table, names(entry.cards)) : [];
     case 'counterLimit':

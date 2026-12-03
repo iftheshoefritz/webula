@@ -52,6 +52,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   mission slot and the action's index in the dilemma's list. The "When … is about to be …" responses wait for it, and
  *   no subscriber of `stopped`, `killed` or `brigged` hears it. "In the case of dilemmas, "prevent" response actions
  *   can be taken before or after any action of the dilemma" (Glossary › actions › Response actions, p. 15);
+ * - `dilemmaOvercome`: a dilemma overcome (#2168, part A of #2087), once it is beneath the attempted mission: "4. Overcoming
+ *   Dilemmas a. After all dilemma actions are processed, if the Active Player has not been instructed to place it
+ *   somewhere, it is overcome." (Rulebook v4, Glossary › attempting missions, p. 16). The dilemma, the mission slot,
+ *   `how` (`OvercomeHow`), `prevented`, the card that prevented it, and, for a bot's Resolve, the personnel its ops
+ *   killed and stopped, by name. A dilemma placed anywhere else gives none;
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
  *   kill: a drag to the discard pile is not. One of a bot's Resolve names the dilemma (#2166), by the instance id its
  *   entry records; an entry of a save from before #2166 records none for a dilemma resolved at one press;
@@ -86,6 +91,15 @@ type GameEventBody =
     }
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
+  | {
+      kind: 'dilemmaOvercome';
+      dilemma: GameEventCard;
+      missionIndex: number;
+      how: OvercomeHow;
+      prevented?: string;
+      killed?: string[];
+      stopped?: string[];
+    }
   | PersonnelRemovedEvent<'stopped'>
   | PersonnelRemovedEvent<'killed'>
   | PersonnelRemovedEvent<'brigged'>
@@ -118,12 +132,22 @@ export interface RevealedDilemmaFacts {
   readonly requiresSkill: boolean;
 }
 
+/**
+ * How a dilemma was overcome (#2087): `faced`, after all its actions (4.a); or not faced, as "2. Execute Orders" ›
+ * "Facing Dilemmas" lists (p. 12): `noOneLeft`, "If all the personnel you have attempting a mission are killed,
+ * stopped, or otherwise removed … the remaining dilemmas in your opponent's dilemma stack are overcome"; `copy`, a
+ * second copy of a dilemma in the stack; `wrongType`, a dilemma of the wrong mission type; `overCost`, a dilemma whose
+ * cost takes the total past what may be spent, "along with any remaining dilemmas". The table gives no `copy` or
+ * `wrongType` yet: it never pulls those from a stack on its own.
+ */
+export type OvercomeHow = 'faced' | 'noOneLeft' | 'copy' | 'wrongType' | 'overCost';
+
 /** The op of a pending action of a dilemma (#2076), as the Resolve names it. */
 export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
- * missions (pp. 15–16): 1.b, 2.a, 2.c, 3.d, 3.i and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
+ * missions (pp. 15–16): 1.b, 2.a, 2.c, 3.d, 3.i, 4.a and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
  * Discard Excess Cards, p. 13); a ship's move (2. Execute Orders › Order – Move a Ship, p. 10).
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
@@ -136,6 +160,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   dilemmaResolved: 'dilemma.resolved',
   facingDilemma: 'dilemma.action',
   aboutTo: 'dilemma.action',
+  dilemmaOvercome: 'dilemma.overcome',
   missionCompleted: 'mission.completed',
   shipMoved: 'ship.moved',
   stopped: 'stopped',
@@ -155,7 +180,8 @@ export type GameEventOf<K extends GameEventKind> = Extract<GameEvent, { kind: K 
 
 /**
  * The cards an event is about, for "this personnel": the played card, the stopped, killed or placed in the brig, the
- * personnel facing a dilemma, the attempting personnel about to have dilemmas drawn against them (#2151).
+ * personnel facing a dilemma, the attempting personnel about to have dilemmas drawn against them (#2151), the dilemma
+ * overcome ("When this dilemma is overcome", #2087).
  */
 export function eventSubjects(event: GameEvent): GameEventCard[] {
   switch (event.kind) {
@@ -169,6 +195,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'dilemmaRevealed':
       return [event.dilemma, ...(event.facing ?? [])];
     case 'dilemmaResolved':
+    case 'dilemmaOvercome':
       return [event.dilemma];
     case 'facingDilemma':
     case 'aboutToDrawDilemmas':
@@ -189,7 +216,8 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
     event.kind === 'played' ||
     event.kind === 'facingDilemma' ||
     event.kind === 'aboutTo' ||
-    event.kind === 'dilemmaRevealed'
+    event.kind === 'dilemmaRevealed' ||
+    event.kind === 'dilemmaOvercome'
     ? event.missionIndex
     : undefined;
 };
@@ -234,11 +262,17 @@ export interface TriggerEvent<K extends GameEventKind = GameEventKind> {
  * personnel aboard the moved ship. A discard
  * with a `test` takes only a card of the hand that passes it (`discardableFromHand`, #2082): Relam's "discard an event
  * from hand", Revised Chakotay's "discard a card titled {Chakotay} or Revised Chakotay from hand".
+ * - `discardSelf` with `topOfDeck` (#2152) also discards that many cards from the top of the draw deck, and is not
+ *   offered while the deck holds fewer: Surprise Snag's "To play this interrupt, you must discard the top three cards
+ *   of your deck."
+ * - `discardFromHandChoice` (#2152) is one of several discards, each with its own count, test and text, as the order
+ *   cost of that name (#2016): Not Easily Avoided's "discard two cards (or an equipment) from hand".
  */
 export type TriggerUseCost =
   | { kind: 'destroySelf' }
-  | { kind: 'discardSelf' }
+  | { kind: 'discardSelf'; topOfDeck?: number }
   | { kind: 'discardFromHand'; count: number; test?: DownloadTest[] }
+  | { kind: 'discardFromHandChoice'; options: { count: number; test?: DownloadTest[]; text: string }[] }
   | { kind: 'stopSelf' }
   // One of the player's unstopped personnel that passes `test`, aboard the ship of a `shipMoved` event (#2153): Donatu
   // Corridor Cargo Haul's "stop one of your Acquisition personnel aboard". The pick is the order cost `stopPersonnel`'s.

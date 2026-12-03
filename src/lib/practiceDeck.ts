@@ -272,6 +272,12 @@ export const PRACTICE_BOT_INTERRUPTS_TSV = `1\tRusot Proud Nationalist
 1\tEscape
 1\tThe Central Command`;
 
+// The card `?fixture=bot-damar` (#2152) adds to the `?fixture=bot` table, for step 2.a, "about to draw dilemmas": Damar
+// Useful Adjutant at the end of the crew of the ship at Bilana System. An attempt there offers his discard before the
+// bot draws, so the Start waits; the hand pays the discard, and the bot then draws one fewer.
+export const BOT_DAMAR_CREW = ['Damar Useful Adjutant'];
+export const PRACTICE_BOT_DAMAR_TSV = '1\tDamar Useful Adjutant';
+
 // The cards `?fixture=attributes` (#1666) adds to the fixture deck: a [TN] personnel joins the crewed
 // ship's crew, and Dark Dissension, which makes each [TN] personnel Integrity -1 and Cunning +1, the
 // core, for the arrows of the attribute bands. Soliton Wave (#1827), which makes each ship in play
@@ -313,6 +319,22 @@ export const PRACTICE_SET67_TSV = `${PRACTICE_DECK_TSV.split('\n')
 1\tCheron Aid Planetary Recovery
 1\tCaldos IV Upgrade Colony
 1\tCrescent Nebula Take Out the Trash
+1\tMetron Arena Resolve Standing Conflict
+1\tCurnab Sector Prevent Historical Disruption (MAH)`;
+
+// The deck of `?fixture=turnstart` (#2162), a plain new game dealt in deck order, with no shuffle: the practice deck
+// with Ceti Alpha V Forge Settlement in slot 0, Boreth Place of Questions in slot 1 and Qo'noS Heart of the Empire in
+// slot 2, so Draw 7 offers both missions' start-of-turn chips (and Curnab Sector's), and To Rule in Hell and Kahless, the cards they
+// download, at the bottom of the draw deck. Draw 7 deals the Tricorder, the three Christenings, the two Energizes and
+// a Surprise Party. Next turn offers Forge Settlement's chip again, and not Boreth's, which is for the first turn.
+export const PRACTICE_TURNSTART_TSV = `${PRACTICE_DECK_TSV.split('\n')
+  .slice(0, -5)
+  .join('\n')}
+1\tTo Rule in Hell
+1\tKahless The Greatest Warrior of Them All
+1\tCeti Alpha V Forge Settlement
+1\tBoreth Place of Questions
+1\tQo'noS Heart of the Empire
 1\tMetron Arena Resolve Standing Conflict
 1\tCurnab Sector Prevent Historical Disruption (MAH)`;
 

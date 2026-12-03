@@ -349,6 +349,17 @@ offer stands (`botDrawWaiting`) the bot draws `attempt.draw`, searches with `att
 `botDrawDilemmas` action logs `botDrew`. An undo back into the window waits for the strip's Bot draws.
 With no 2.a offer, the Start is one `botAttempt`, as before.
 
+The 2.a cards (#2152) are Damar Useful Adjutant (the attempting side, solo or bot: the draw only, as his text
+reads), and, from the drawer's side and so only in a solo game (`event.bot !== true`), Surprise Snag, I Don't
+Like to Lose, Temporal Delineation and Not Easily Avoided. Their shapes: a `shuffle` with `pile: 'dilemmaPile'`,
+which a use runs at once in the order the `useTrigger` action carries; `drawToSpend` (k off the draw and onto the
+spend, capped at the draw); `searchDilemmaPile` (one dilemma on top of the shuffled rest); a "may" `changeSpend`
+with `ifCommands`; and the use costs `discardSelf` with `topOfDeck` and `discardFromHandChoice`. Argratha
+Rehabilitate Convict and The Manheim Effect are not modelled: Argratha changes the bot's own choice of dilemmas,
+not a response, and The Manheim Effect takes a dilemma from an opponent's completed mission, which neither the bot
+nor a solo game has. `?fixture=bot-damar` deals the bot table with Damar at the end of the crew at Bilana
+System, for a bot attempt with a 2.a offer (AGENTS.md is at its size budget, so the fixture is listed here).
+
 The attempt layout replaces the mission row: the attempted mission drawn whole, the ships and the
 attempting personnel, then the dilemma stack. The mission grows only while the personnel area keeps
 three cards at the crew panel's width. Which view shows, the attempt layout or the full table, is

@@ -435,13 +435,29 @@ export interface DilemmaModel {
 }
 
 /** The steps of `TimingEvent` a placed dilemma acts at (#2102). */
-export type PlacedStep = Extract<TimingEvent, 'dilemma.aboutToFace' | 'dilemma.revealed' | 'dilemma.action' | 'attempt.failed' | 'turn.end'>;
+export type PlacedStep = Extract<
+  TimingEvent,
+  'dilemma.aboutToFace' | 'dilemma.revealed' | 'dilemma.action' | 'dilemma.overcome' | 'attempt.failed' | 'turn.end'
+>;
+
+/**
+ * A dilemma overcome in this play (#2087, 4.a), as a `dilemma.overcome` hook reads it: the dilemma, and the
+ * personnel it killed and stopped, by their index in the group. Tragic Turn reads them: "When a dilemma is
+ * overcome here, if that dilemma killed any of your personnel, …".
+ */
+export interface PlacedOvercome {
+  dilemma: DilemmaModel;
+  killed: number[];
+  stopped: number[];
+}
 
 /**
  * The hooks of a placed dilemma (#2102), keyed by a step of `TimingEvent`. `copies` is the number of copies
  * of the placed dilemma on the mission. The engine calls `dilemma.aboutToFace` and `dilemma.revealed`; the
  * other steps are the slots of later issues ("a personnel uses a skill" #2094, "an attempt fails" #2088, "at
- * the end of each of your turns" #2092), and nothing calls them yet.
+ * the end of each of your turns" #2092), and nothing calls them yet. `dilemma.overcome` (#2087) is the step
+ * after a dilemma goes beneath the mission, each one the bot faced and each one overcome over the cost; part B
+ * of #2087 makes the engine call it, in placement order.
  */
 export interface PlacedHooks {
   /** 3.g, before `faced` is faced here (Chula: The Game stops one personnel per copy before a Chula dilemma). */
@@ -452,6 +468,7 @@ export interface PlacedHooks {
    */
   'dilemma.revealed'?: (branches: RequirementBranch[], copies: number) => RequirementBranch[];
   'dilemma.action'?: (state: import('./play').PlayState, copies: number) => void;
+  'dilemma.overcome'?: (state: import('./play').PlayState, overcome: PlacedOvercome, copies: number) => void;
   'attempt.failed'?: (state: import('./play').PlayState, copies: number) => void;
   'turn.end'?: (state: import('./play').PlayState, copies: number) => void;
 }

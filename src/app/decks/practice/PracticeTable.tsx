@@ -97,6 +97,7 @@ import {
   PRACTICE_TAIN_TSV,
   PRACTICE_MISSIONS_HAND,
   PRACTICE_MISSIONS_TSV,
+  PRACTICE_TURNSTART_TSV,
   PRACTICE_PLAYABLE_CREW,
   PRACTICE_PLAYABLE_HAND,
   PRACTICE_PLAYABLE_SHIP,
@@ -109,6 +110,8 @@ import {
   PRACTICE_BOT_DRILLS_TSV,
   PRACTICE_BOT_RESPONSES_TSV,
   BOT_RESPONSES_CREW,
+  PRACTICE_BOT_DAMAR_TSV,
+  BOT_DAMAR_CREW,
   BOT_INTERRUPTS_CREW,
   PRACTICE_BOT_INTERRUPTS_TSV,
   SECURITY_DRILLS_TITLE,
@@ -223,6 +226,7 @@ import {
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
 import {
+  commandsPersonnel,
   actionCharged,
   actionWarned,
   entryRuleWarnings,
@@ -2526,6 +2530,13 @@ function PracticeDrawContent() {
   // (`PRACTICE_MISSIONS_TSV`, which names them): Bilana System stays in slot 2, with Metron Arena and Curnab Sector
   // after it, and a play of Robert Tomlinson into the slot-0 away team offers that mission's spend.
   const isMissionsFixture = fixture === 'missions';
+  // `?fixture=turnstart` (#2162) deals a plain new game, as `?fixture=1` does, of `PRACTICE_TURNSTART_TSV` and in its
+  // order, with no shuffle of the draw deck or the dilemma pile, so Draw 7 deals the same hand every time. Its
+  // missions are Ceti Alpha V Forge Settlement, Boreth Place of Questions and Qo'noS Heart of the Empire, then Metron
+  // Arena and Curnab Sector; To Rule in Hell and Kahless are the last two cards of the draw deck. Draw 7 offers the
+  // Forge Settlement and Boreth chips, after Curnab Sector's own; Use on Forge Settlement asks for a discard and puts To Rule in Hell in the
+  // hand; after Next turn the Forge Settlement chip shows again and Boreth's, of the first turn only, does not.
+  const isTurnStartFixture = fixture === 'turnstart';
   // `?fixture=playable` (#1856) deals the piles table with Earth Cradle of the Federation on the crewed ship's
   // slot, a [Rom] ship on another, and four cards at the end of the hand, for the play-place highlight
   // (`PRACTICE_PLAYABLE_TSV`). A drag of Deanna Troi glows on `mission-on-2` and the Relativity's crew, Tomek
@@ -2617,7 +2628,7 @@ function PracticeDrawContent() {
   // `?fixture=bot-roadblock` (#1789) deals it with Self-Replicating Roadblock at the end of the hand instead.
   // `?fixture=bot-orders` (#2026) deals it with Krim and Joachim in the crew, Moab IV completed, a Chula dilemma beneath
   // it and its copy on top of the bot's pile, and a score of 5 (`PRACTICE_BOT_ORDERS_TSV` says why).
-  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : fixture === 'bot-responses' ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}` : null;
+  const botExtraTsv = fixture === 'bot-costs' ? PRACTICE_BOT_COSTS_TSV : fixture === 'bot-orders' ? PRACTICE_BOT_ORDERS_TSV : fixture === 'bot-roadblock' ? PRACTICE_BOT_ROADBLOCK_TSV : fixture === 'bot-select-again' ? PRACTICE_BOT_SELECT_AGAIN_TSV : fixture === 'bot-drills' ? PRACTICE_BOT_DRILLS_TSV : fixture === 'bot-responses' ? `${PRACTICE_BOT_RESPONSES_TSV}\n${PRACTICE_BOT_INTERRUPTS_TSV}` : fixture === 'bot-damar' ? PRACTICE_BOT_DAMAR_TSV : null;
   const isBotCostsFixture = botExtraTsv !== null;
   const isBotFixture = fixture === 'bot' || isBotCostsFixture || botRevealFixture !== null;
   const isFixture =
@@ -2628,6 +2639,7 @@ function PracticeDrawContent() {
     isCompletionFixture ||
     isSet67Fixture ||
     isMissionsFixture ||
+    isTurnStartFixture ||
     isPlayableFixture ||
     isKmtarFixture ||
     isTainFixture ||
@@ -3246,10 +3258,25 @@ function PracticeDrawContent() {
           onPay: (ids) => send({ ids }),
         };
       }
+      case 'drawToSpend':
+        // I Don't Like to Lose (#2152): k off the attempt's draw and onto its spend.
+        return { step: 'drawToSpend', max: step.upTo, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
+      case 'searchDilemmaPile':
+        // Not Easily Avoided (#2152): a dilemma of the pile to its top, the rest shuffled.
+        return { step: 'searchDilemmaPile', cards: table.dilemmaPile, onChoose: (id) => send({ ids: id ? [id] : [] }) };
+      case 'changeSpend':
+        // Temporal Delineation (#2152): a "may" spend of its own stage, with the condition it names.
+        if (!step.may) return undefined;
+        return {
+          step: 'attemptChange',
+          text: step.text ?? `Spend ${step.n} extra`,
+          action: `Spend +${step.n}`,
+          ...(step.ifCommands && !commandsPersonnel(table, step.ifCommands) ? { blocked: 'You command no such personnel.' } : {}),
+          onApply: () => send({}),
+        };
       case 'shuffle':
       case 'discardTop':
       case 'changeDraw':
-      case 'changeSpend':
         return undefined;
     }
   };
@@ -3699,12 +3726,20 @@ function PracticeDrawContent() {
     const deal: TableAction = {
       type: fixturePiles ? 'resetWithPiles' : 'reset',
       cards: createCardInstances(
-        fixturePiles ? [...cards, ...cards.filter((c: any) => c.type === 'personnel')] : shuffleArray(cards)
+        fixturePiles
+          ? [...cards, ...cards.filter((c: any) => c.type === 'personnel')]
+          : isTurnStartFixture
+            ? cards
+            : shuffleArray(cards)
       ),
       // A deck saved before #765 has no `backimagefile` on its missions, so it comes from `data`.
       missions: createCardInstances(withBackImageFiles(extractMissions(deck), data), 'up'),
       dilemmas: createCardInstances(
-        fixturePiles ? extractDilemmas(deck).filter((c: any) => !placedOnShipKeys.has(c.collectorsinfo)) : shuffleArray(extractDilemmas(deck))
+        fixturePiles
+          ? extractDilemmas(deck).filter((c: any) => !placedOnShipKeys.has(c.collectorsinfo))
+          : isTurnStartFixture
+            ? extractDilemmas(deck)
+            : shuffleArray(extractDilemmas(deck))
       ),
       ...(opponent ? { opponent } : {}),
       ...(opponent && dealtBotPile ? { botPile: dealtBotPile } : {}),
@@ -3936,11 +3971,14 @@ function PracticeDrawContent() {
   // `?fixture=bot-select-again` (#1847): Let's Try That Again at the end of the core, Dessert Disaster at
   // the end of the hand. `?fixture=bot-drills` (#1959): Security Drills at the end of the core.
   // `?fixture=bot-responses` (#2093): Relam, Revised Chakotay and Shran (#2166) at the end of the crew too, then Rusot (#2083).
+  // `?fixture=bot-damar` (#2152): Damar Useful Adjutant at the end of the crew, for a 2.a offer of a bot attempt.
   const botCostsFixtureExtras = () => {
     const rows = extractDrawDeck(deckFromTsv(botExtraTsv ?? '', data));
     const inCore = (r: any) => r.originalName === SELECT_AGAIN_FIXTURE_TITLE || r.originalName === SECURITY_DRILLS_TITLE;
     if (fixture === 'bot-orders') return { hand: [] as any[], crew: rows, core: [] as any[], lateHand: [] as any[] };
-    const inCrew = (r: any) => fixture === 'bot-responses' && [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW].includes(r.originalName);
+    const inCrew = (r: any) =>
+      (fixture === 'bot-responses' && [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW].includes(r.originalName)) ||
+      (fixture === 'bot-damar' && BOT_DAMAR_CREW.includes(r.originalName));
     return {
       hand: [] as any[],
       crew: rows.filter(inCrew),
@@ -3952,6 +3990,7 @@ function PracticeDrawContent() {
     if (isCompletionFixture) return deckFromTsv(PRACTICE_COMPLETION_TSV, data);
     if (isSet67Fixture) return deckFromTsv(PRACTICE_SET67_TSV, data);
     if (isMissionsFixture) return deckFromTsv(PRACTICE_MISSIONS_TSV, data);
+    if (isTurnStartFixture) return deckFromTsv(PRACTICE_TURNSTART_TSV, data);
     if (isPlayableFixture) return deckFromTsv(PRACTICE_PLAYABLE_TSV, data);
     if (isKmtarFixture) return deckFromTsv(PRACTICE_KMTAR_TSV, data);
     if (isTainFixture) return deckFromTsv(PRACTICE_TAIN_TSV, data);

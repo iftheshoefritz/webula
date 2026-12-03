@@ -96,6 +96,14 @@ export type ResolveStep =
   | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
   // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
   | { step: 'removeDilemma'; cards: CardInstance[]; onRemove: (id: string) => void }
+  // "subtract up to three dilemmas from the number … and add that same number to the total cost" (#2152): a stepper
+  // from 0 to `max`, at most the attempt's `draw`.
+  | { step: 'drawToSpend'; max: number; draw: number; onApply: (count: number) => void }
+  // A search of the dilemma pile (#2152): one of the `cards` to the top of the shuffled pile; with none, `onChoose`
+  // gets no id and only shuffles.
+  | { step: 'searchDilemmaPile'; cards: CardInstance[]; onChoose: (id?: string) => void }
+  // A "may" change of the attempt's spend (#2152): the clause, and `blocked`, why it cannot apply, when it cannot.
+  | { step: 'attemptChange'; text: string; action: string; blocked?: string; onApply: () => void }
   // "place that ship at your mission" (#2021): the `ship` the order's card left, and the mission `missions` it may go
   // to, by slot; with no ship or no mission, `onPlace` gets no slot and places nothing.
   | { step: 'placeShip'; ship?: CardInstance; atText: string; missions: { index: number; mission: CardInstance }[]; onPlace: (missionIndex?: number) => void }
@@ -1186,6 +1194,78 @@ function RemoveDilemmaStep({ step }: { step: Extract<ResolveStep, { step: 'remov
   );
 }
 
+// The draw-to-spend change of an attempt (#2152): a stepper from 0 to the most the draw allows, and the button.
+function DrawToSpendStep({ step }: { step: Extract<ResolveStep, { step: 'drawToSpend' }> }) {
+  const most = Math.max(0, Math.min(step.max, step.draw));
+  const [count, setCount] = useState(most);
+  const n = Math.max(0, Math.min(count, most));
+  return (
+    <div data-testid="resolve-step-draw-to-spend" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        Subtract up to {step.max} from the dilemmas drawn (now {step.draw}) and add as many to the total cost
+      </p>
+      <div className="flex items-center justify-center gap-2">
+        <button type="button" data-testid="resolve-draw-to-spend-minus" aria-label="One fewer" className="btn-icon-sm" disabled={n <= 0} onClick={() => setCount(n - 1)}>
+          −
+        </button>
+        <span data-testid="resolve-draw-to-spend-count" className="w-6 text-center text-lg font-semibold text-text-primary">
+          {n}
+        </span>
+        <button type="button" data-testid="resolve-draw-to-spend-plus" aria-label="One more" className="btn-icon-sm" disabled={n >= most} onClick={() => setCount(n + 1)}>
+          +
+        </button>
+      </div>
+      <button type="button" data-testid="resolve-draw-to-spend" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onApply(n)}>
+        Draw −{n}, spend +{n}
+      </button>
+    </div>
+  );
+}
+
+// The search of the dilemma pile (#2152): the pile as a list, a tap picks one, and the button puts it on top of the
+// shuffled pile. With an empty pile it says so, and the button only shuffles.
+function SearchDilemmaPileStep({ step }: { step: Extract<ResolveStep, { step: 'searchDilemmaPile' }> }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = step.cards.some((c) => c.id === picked) ? picked : null;
+  return (
+    <div data-testid="resolve-step-search-dilemma-pile" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">
+        {step.cards.length ? 'Choose a dilemma to place on top of your shuffled dilemma pile' : 'Your dilemma pile is empty: nothing to choose.'}
+      </p>
+      {step.cards.length > 0 && (
+        <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
+          {step.cards.map((c) => (
+            <DownloadOption key={c.id} card={c} on={c.id === chosen} disabled={false} onToggle={() => setPicked((id) => (id === c.id ? null : c.id))} />
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        data-testid="resolve-search-dilemma-pile"
+        className="btn-primary w-full whitespace-nowrap text-sm"
+        disabled={step.cards.length > 0 && !chosen}
+        onClick={() => step.onChoose(chosen ?? undefined)}
+      >
+        {step.cards.length ? 'Shuffle and place on top' : 'Shuffle'}
+      </button>
+    </div>
+  );
+}
+
+// A "may" change of the attempt's spend (#2152): the clause and its button, disabled with the reason when it cannot
+// apply; the panel's Done skips it.
+function AttemptChangeStep({ step }: { step: Extract<ResolveStep, { step: 'attemptChange' }> }) {
+  return (
+    <div data-testid="resolve-step-attempt-change" className="flex min-h-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">{step.text}</p>
+      {step.blocked && <p className="text-xs text-text-muted">{step.blocked}</p>}
+      <button type="button" data-testid="resolve-attempt-change" className="btn-primary w-full whitespace-nowrap text-sm" disabled={!!step.blocked} onClick={step.onApply}>
+        {step.action}
+      </button>
+    </div>
+  );
+}
+
 // The placement of a ship at a mission (#2021): the missions as a list, a tap picks one (another tap moves the pick),
 // and the button places the ship there. With no ship or no mission it says so, and Done ends the order.
 function PlaceShipStep({ step }: { step: Extract<ResolveStep, { step: 'placeShip' }> }) {
@@ -1546,6 +1626,12 @@ export function ResolvingPanel({
               <ExchangeTopStep key={`exchange-top-${instance.id}`} step={step} />
             ) : step.step === 'removeDilemma' ? (
               <RemoveDilemmaStep key={`remove-dilemma-${instance.id}`} step={step} />
+            ) : step.step === 'drawToSpend' ? (
+              <DrawToSpendStep key={`draw-to-spend-${instance.id}`} step={step} />
+            ) : step.step === 'searchDilemmaPile' ? (
+              <SearchDilemmaPileStep key={`search-dilemma-pile-${instance.id}`} step={step} />
+            ) : step.step === 'attemptChange' ? (
+              <AttemptChangeStep step={step} />
             ) : step.step === 'placeShip' ? (
               <PlaceShipStep key={`place-ship-${instance.id}`} step={step} />
             ) : step.step === 'examineTake' ? (

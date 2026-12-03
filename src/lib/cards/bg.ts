@@ -1,8 +1,8 @@
 // The card definitions of BG, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { discardFromHand, draw, overcomeDilemmaToPile, score } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
+import { discardFromHand, draw, maySpendIfCommands, overcomeDilemmaToPile, score, shuffleDilemmaPile } from '../effectSteps';
 import { crowded, ganges, isHeadquartersCard, movesBetween, rowAt, shipAttributes, shipsAt, subtractWhen, weaponsAndShields } from '../modifiers/builders';
 import { crewPersonnel, hasAffiliation, hasSkill, speciesOf } from '../modifiers/words';
 import { COMPLETED, missionAbility } from './missionAbilities';
@@ -144,6 +144,27 @@ export const BG: CardDefinition[] = [
     selfGain(
       'While this personnel is facing a dilemma, she is attributes +1 and gains Engineer, Navigation, Programming, Science, and Transporters.',
       { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Engineer', 'Navigation', 'Programming', 'Science', 'Transporters'] }
+    ),
+  ]),
+  defineCard('Temporal Delineation', [
+    // Rulebook v4, Glossary › attempting missions, p. 16: "2. Draw Dilemmas a. "When . . . about to draw dilemmas"
+    // triggers process." (#2152)
+    // The player's own dilemma pile: in a solo game the player draws for the opponent; in a bot game it would be the
+    // bot's card, so the row does not listen there.
+    // An interrupt, so an optional offer from the hand (Glossary › actions › Response actions, p. 15). The shuffle runs
+    // with the use; the extra spend is a "may" stage of its own, refused with no [Fut] or [Pa] personnel commanded.
+    triggered(
+      { when: 'attempt.aboutToDrawDilemmas' },
+      triggerRow(
+        'When you are about to draw dilemmas, shuffle your dilemma pile. If you command a [Fut] or [Pa] personnel, you may also spend one extra in total cost on dilemmas.',
+        'hand',
+        { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
+        [
+          shuffleDilemmaPile(),
+          maySpendIfCommands(1, [{ icons: ['[fut]', '[pa]'] }], 'If you command a [Fut] or [Pa] personnel, you may also spend one extra in total cost on dilemmas.'),
+        ],
+        { may: true, useCost: { kind: 'discardSelf' } }
+      )
     ),
   ]),
 ];
