@@ -1,7 +1,7 @@
 // The card definitions of CL, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { triggerRow } from '../triggers/model';
-import { triggered } from './actionAbilities';
+import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { changeDraw, changeSpend, download, removeDamage, shuffle } from '../effectSteps';
 import { attributes, rowAt, shipAttributes, toPlay, when, isHeadquartersCard, movesBetween, otherEnd, quadrantOf, subtractWhen } from '../modifiers/builders';
 import { rowIsNamed } from '../modifiers/words';
@@ -18,6 +18,27 @@ import { forEachHere } from '../costModels/titles/ownCostPlace';
 import { own, withRows } from '../costModels/rows';
 
 export const CL: CardDefinition[] = [
+  defineCard('Cavit Apprehensive First Officer', [
+    // (#2197) The change lasts the attempt, not "until the end of the turn": when the attempt ends he is killed or
+    // stopped, and a stopped personnel's attributes are not used (Glossary › stopped, p. 20).
+    usedInAttempt({
+      text: 'While this personnel is attempting a [DQ] mission, you may make him attributes +3 until the end of the turn. If you do this and fail this mission attempt, kill this personnel. Otherwise he is stopped. You may do this only once each turn.',
+      label: 'Attributes +3',
+      mission: { quadrant: 'd' },
+      limit: ONCE_EACH_TURN,
+      steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(3) }],
+    }),
+    // Beside the ability, as the delayed kills of #1835 are: offered only when he used it in the attempt that ends
+    // (`afterAbility`). The fail's event comes after the stop of 5.c (Glossary › attempting missions, p. 16).
+    triggered(
+      { when: 'attempt.failed' },
+      { ...triggerRow('If you do this and fail this mission attempt, kill this personnel.', 'table', { kind: 'attemptFailed' }, [], { useCost: { kind: 'killSelf' } }), afterAbility: 0 }
+    ),
+    triggered(
+      { when: 'mission.completed' },
+      { ...triggerRow('Otherwise he is stopped.', 'table', { kind: 'missionCompleted' }, [], { useCost: { kind: 'stopSelf' } }), afterAbility: 0 }
+    ),
+  ]),
   defineCard("Caretaker's Array Protect Ocampa", [
     // The card data spells the clause two ways: "At the start ofyour turn, …" (the CL and Promo rows) and "At the start
     // of your turn, …" (the MAH row). The ability quotes the words both share, so it models the clause of every copy;

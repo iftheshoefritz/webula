@@ -1,7 +1,7 @@
 // The card definitions of TITW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { mayCostModel } from '../costModels/titles/mayCost';
-import { bottomFromHand, draw } from '../effectSteps';
+import { bottomFromHand, draw, fromDiscardToHand } from '../effectSteps';
 import { attributes, completedCount, rowAt, shipAttributes, toPlay, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel, vornCrewed } from '../modifiers/words';
 import { commands, type ViewCard } from '../tableView';
@@ -13,6 +13,8 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { costAction, costRule } from './costAbilities';
 import { countOf, isSpace, ownModel } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
 
 // An [AU][SF] card (Jonathan Archer Defiant Commander).
 const auSf = (c: ViewCard): boolean => hasIcon(c, 'au') && hasAffiliation(c, 'starfleet');
@@ -21,6 +23,20 @@ const auSf = (c: ViewCard): boolean => hasIcon(c, 'au') && hasAffiliation(c, 'st
 const VORN = 'While your three [Kli] Treachery personnel are aboard,';
 
 export const TITW: CardDefinition[] = [
+  defineCard('U.S.S. Phoenix Wayward Starship', [
+    // (#2197) After the stop of 5.c (Glossary › attempting missions, p. 16). The cost goes first, so the three
+    // discarded cards may be the [TNG] card taken.
+    triggered(
+      { when: 'attempt.failed' },
+      triggerRow(
+        'When your personnel fail a mission attempt at a space mission, if this ship is at that mission, you may discard the top three cards of your deck to take a [TNG] card in your discard pile into hand. You may do this only once each turn.',
+        'table',
+        { kind: 'attemptFailed', mission: { type: 's' }, where: (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex },
+        [fromDiscardToHand(1, '[TNG] card', [{ icons: ['[tng]'] }])],
+        { may: true, useCost: { kind: 'discardTop', count: 3 }, limit: ONCE_EACH_TURN }
+      )
+    ),
+  ]),
   defineCard('Xhosa Sponsored Transport', [
     // The turn-start clause is not modelled.
     modifier(
