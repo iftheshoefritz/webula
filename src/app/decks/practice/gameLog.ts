@@ -3312,12 +3312,14 @@ function runStage(
     if (step.kind === 'nameCard') {
       // Data From the City of Rateg, Roger Korby (#2024): a card title, kept on the order's card, or on the played card
       // of a "when you play" effect (#1789). A dilemma, or a dilemma or an event, may be any title, as the named dilemma of a
-      // `nameDilemma` cost choice; a commanded personnel must be one of `nameCardTitles`.
-      if ((subject.kind !== 'order' && subject.kind !== 'play') || typeof input.name !== 'string') return null;
+      // `nameDilemma` cost choice; a commanded personnel must be one of `nameCardTitles`. A trigger's name is kept on its
+      // source card, Sendrii System's on the mission card (#2150).
+      if ((subject.kind !== 'order' && subject.kind !== 'play' && subject.kind !== 'trigger') || typeof input.name !== 'string') return null;
       const named = input.name.trim();
       if (!named) return null;
       if (step.of.kind === 'commandedPersonnel' && !nameCardTitles(table, step.of).includes(named)) return null;
-      table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named });
+      const holder = subject.kind === 'trigger' ? subject.pending.target.source : subject.pending.id;
+      table = tableReducer(table, { type: 'setNamed', id: holder, named });
       record = { step: 'name', named };
       continue;
     }

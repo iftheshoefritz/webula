@@ -205,3 +205,106 @@ describe('Boreth Place of Questions (#2149)', () => {
     expect(offered(nextTurn(initialGameState(table([QONOS, BORETH], { drawDeck: deck }))))).toEqual([]);
   });
 });
+
+// Issue #2150: the other start-of-turn missions, each with its real definition.
+describe('the other start-of-turn missions (#2150)', () => {
+  const hand = (n: number) => Array.from({ length: n }, (_, i) => deckCard(`h${i + 1}`, {}));
+  const inHand = (n: number) => hand(n).map((c) => ({ ...c, face: 'up' as const }));
+  const named = (id: string, name: string, extra: Record<string, unknown> = {}) => deckCard(id, { name: name.toLowerCase(), originalName: name, ...extra });
+
+  // "At the start of your turn, you may discard six cards from hand to draw five cards."
+  it('Ceti Alpha V Find Lifeless World: discards six cards from hand to draw five', () => {
+    const LIFELESS = mission('lifeless', 'Ceti Alpha V Find Lifeless World');
+    expect(offered(nextTurn(initialGameState(table([HQ, LIFELESS], { hand: inHand(5) }))))).toEqual([]);
+    const game = nextTurn(initialGameState(table([HQ, LIFELESS], { hand: inHand(6) })));
+    expect(offered(game)).toEqual(['Ceti Alpha V Find Lifeless World@lifeless']);
+    expect(take(game, 'lifeless', ['h1', 'h2', 'h3', 'h4', 'h5'])).toBe(game);
+    const taken = take(game, 'lifeless', ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+    expect(taken.table.discard).toHaveLength(6);
+    const drawn = send(taken, { type: 'effectStep', ids: [] });
+    expect(drawn.table.hand).toHaveLength(game.table.hand.length - 6 + 5);
+  });
+
+  // "At the start of each of your turns, you may discard a card from hand to download {For the Cause}."
+  it('Athos IV Maquis Base: discards a card from hand to download For the Cause into the hand', () => {
+    const ATHOS = mission('athos', 'Athos IV Maquis Base', 'h');
+    const deck = [deckCard('d1'), named('cause', 'For the Cause'), deckCard('d2')];
+    expect(offered(nextTurn(initialGameState(table([ATHOS], { drawDeck: deck, hand: [] }))))).toEqual([]);
+    const game = nextTurn(initialGameState(table([ATHOS], { drawDeck: deck, hand: inHand(2) })));
+    expect(offered(game)).toEqual(['Athos IV Maquis Base@athos']);
+    const downloaded = send(take(game, 'athos', ['h1']), { type: 'effectStep', ids: ['cause'] });
+    expect(downloaded.table.hand.map((c) => c.id)).toContain('cause');
+    expect(downloaded.table.discard.map((c) => c.id)).toEqual(['h1']);
+  });
+
+  // "At the start ofyour turn, you may discard a card from hand to download {Finding Our Way}." (CL, Promo); the MAH
+  // copy spells it "of your".
+  it("Caretaker's Array Protect Ocampa: from every copy, downloads Finding Our Way into the hand", () => {
+    const deck = [deckCard('d1'), named('fow', 'Finding Our Way'), deckCard('d2')];
+    for (const name of ["Caretaker's Array Protect Ocampa", "Caretaker's Array Protect Ocampa (MAH)", "Caretaker's Array Protect Ocampa (Promo)"]) {
+      const game = nextTurn(initialGameState(table([HQ, mission('array', name, 's')], { drawDeck: deck, hand: inHand(1) })));
+      expect(offered(game)).toEqual(["Caretaker's Array Protect Ocampa@array"]);
+      const downloaded = send(take(game, 'array', ['h1']), { type: 'effectStep', ids: ['fow'] });
+      expect(downloaded.table.hand.map((c) => c.id)).toEqual(['fow']);
+    }
+  });
+
+  // "At the start of your turn, you may discard four cards from hand to download a Temporal ship."
+  it('Curnab Sector Prevent Historical Disruption: discards four cards to download a Temporal ship', () => {
+    const CURNAB = mission('curnab', 'Curnab Sector Prevent Historical Disruption', 's');
+    const ship = named('timeship', 'Timeship', { type: 'ship', keywords: 'temporal' });
+    const other = named('cruiser', 'Cruiser', { type: 'ship', keywords: '' });
+    const deck = [other, ship, deckCard('d1')];
+    expect(offered(nextTurn(initialGameState(table([HQ, CURNAB], { drawDeck: deck, hand: inHand(3) }))))).toEqual([]);
+    const game = nextTurn(initialGameState(table([HQ, CURNAB], { drawDeck: deck, hand: inHand(4) })));
+    const taken = take(game, 'curnab', ['h1', 'h2', 'h3', 'h4']);
+    expect(send(taken, { type: 'effectStep', ids: ['cruiser'] })).toBe(taken);
+    expect(send(taken, { type: 'effectStep', ids: ['timeship'] }).table.hand.map((c) => c.id)).toEqual(['timeship']);
+  });
+
+  // "At the start of each of your turns, if your staffed [Maq] ship is at this mission, you may draw a card."
+  it('Soltok IV: offered only with a staffed [Maq] ship at its slot, and draws a card', () => {
+    const SOLTOK = mission('soltok', 'Soltok IV Transport "Medical Supplies"');
+    const crewman = card('crewman', { type: 'personnel', name: 'crewman', originalName: 'Crewman' });
+    const ship = (id: string, icons: string, crew: CardInstance[]) => card(id, { type: 'ship', name: id, originalName: id, icons }, { crew });
+    const withShips = (slot: number, ships: CardInstance[]) => {
+      const t = table([HQ, SOLTOK, NEAR]);
+      return { ...t, missions: t.missions.map((m, i) => (i === slot ? { ...m, ships } : m)) };
+    };
+    expect(offered(nextTurn(initialGameState(withShips(1, [ship('raider', '[Maq]', [])]))))).toEqual([]);
+    expect(offered(nextTurn(initialGameState(withShips(1, [ship('cruiser', '[Fed]', [crewman])]))))).toEqual([]);
+    expect(offered(nextTurn(initialGameState(withShips(2, [ship('raider', '[Maq]', [crewman])]))))).toEqual([]);
+    const game = nextTurn(initialGameState(withShips(1, [ship('raider', '[Maq]', [crewman])])));
+    expect(offered(game)).toEqual(['Soltok IV Transport "Medical Supplies"@soltok']);
+    expect(send(take(game, 'soltok'), { type: 'effectStep', ids: [] }).table.hand).toHaveLength(game.table.hand.length + 1);
+  });
+
+  // "At the start of your turn, if this is your first turn and any opponent has had a turn, you may download a
+  // personnel." The solo table's player always takes turn 1 (Setting Up the Game, p. 6).
+  it('Gateway Historical Research: not offered at Draw 7, nor at Next turn', () => {
+    const GATEWAY = mission('gateway', 'Gateway Historical Research');
+    const deck = [...hand(7), deckCard('kahless', { type: 'personnel' })];
+    const opening = draw7(table([HQ, GATEWAY], { drawDeck: deck }));
+    expect(opening.table.hand).toHaveLength(7);
+    expect(offered(opening)).toEqual([]);
+    expect(offered(nextTurn(opening))).toEqual([]);
+  });
+
+  // "At the start of your first turn, name a personnel." No "may": the mandatory stage.
+  it('Sendrii System Seek Savior: in the mandatory stage at Draw 7, with Skip, and names a personnel on the mission', () => {
+    const SENDRII = mission('sendrii', 'Sendrii System Seek Savior', 's');
+    const opening = draw7(table([HQ, SENDRII, FORGE], { drawDeck: [...hand(7), TO_RULE] }));
+    const window = triggerWindowOf(opening);
+    expect(window?.stage).toBe('mandatory');
+    expect(window?.offers.map((o) => o.name)).toEqual(['Sendrii System Seek Savior']);
+    expect(send(opening, { type: 'passTriggers' })).toBe(opening);
+    // Skip is kept; the optional Forge Settlement follows.
+    expect(offered(skip(opening, 'sendrii'))).toEqual(['Ceti Alpha V Forge Settlement@forge']);
+    const taken = take(opening, 'sendrii');
+    const done = send(taken, { type: 'effectStep', name: 'Kahless' });
+    expect(done.table.missions[1].mission?.named).toBe('Kahless');
+    expect(offered(done)).toEqual(['Ceti Alpha V Forge Settlement@forge']);
+    // Not at turn 2.
+    expect(offered(nextTurn(initialGameState(table([HQ, SENDRII]))))).toEqual([]);
+  });
+});

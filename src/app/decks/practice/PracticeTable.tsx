@@ -2691,7 +2691,9 @@ function PracticeDrawContent() {
       ? { what: 'a dilemma', titles: nameableDilemmaTitles(table, data) }
       : of.kind === 'dilemmaOrEvent'
         ? { what: 'a dilemma or an event', titles: nameableCardTitles(table, data) }
-        : { what: of.text, titles: nameCardTitles(table, of) };
+        : of.kind === 'personnel'
+          ? { what: 'a personnel', titles: nameableCardTitles(table, data, 'personnel') }
+          : { what: of.text, titles: nameCardTitles(table, of) };
   // The picker of a mission spend's choice (#1754, #2098), open with the slot it spends at.
   const [spendPickerSlot, setSpendPickerSlot] = useState<number | null>(null);
   // `play` marks the panel a play opened on the cards it revealed (#1738).

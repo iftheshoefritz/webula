@@ -1,5 +1,7 @@
 // The card definitions of CL, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
+import { triggered } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
 import { download, removeDamage, shuffle } from '../effectSteps';
 import { attributes, rowAt, shipAttributes, toPlay, when } from '../modifiers/builders';
 import { rowIsNamed } from '../modifiers/words';
@@ -8,7 +10,7 @@ import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { modifier, PLAYED, WHILE, selfGain } from './modifierAbilities';
-import { playDownload } from '../playModels/rows';
+import { playDownload, titled } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { costAction } from './costAbilities';
@@ -16,6 +18,20 @@ import { forEachHere } from '../costModels/titles/ownCostPlace';
 import { own, withRows } from '../costModels/rows';
 
 export const CL: CardDefinition[] = [
+  defineCard("Caretaker's Array Protect Ocampa", [
+    // The clause as the first row of the card data writes it, "ofyour" (the CL and Promo rows; the MAH row spells it
+    // "of your"). The discard is the use's cost (#2150); the download goes to the hand.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start ofyour turn, you may discard a card from hand to download {Finding Our Way}.',
+        'mission',
+        { kind: 'turnStarted' },
+        [download(1, '{Finding Our Way}', [titled('Finding Our Way')]), shuffle()],
+        { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+      )
+    ),
+  ]),
   defineCard('Quark Little Green Man', [
     selfGain(
       'While this personnel is present with a [Pa] personnel, he is attributes +1 and gains Acquisition, Diplomacy, and Treachery.',
