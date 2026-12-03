@@ -13,6 +13,10 @@ import { costFactsSource } from '../costModels/factsSource';
 import { firstDeltaPersonnel, isCompleted, isPersonnelPlay, landingQuadrant, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { isSpace, ownModel, perMission, plural, plusTwoPerPlanet } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
+import { examineUnchosen } from '../effectSteps';
+import { commands } from '../tableView';
 
 export const LD: CardDefinition[] = [
   defineCard('Orlitus Cluster Astronomical Survey', [
@@ -116,6 +120,29 @@ export const LD: CardDefinition[] = [
     selfGain(
       'While this personnel is attempting a mission worth 50 or more points, he is attributes +2.',
       { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, mission: { minPoints: 50 } }
+    ),
+  ]),
+  defineCard('Cold Calculations', [
+    // Rulebook v4, Glossary › attempting missions, p. 16: "d. Opponent selects any number (0 or more) of dilemmas from
+    // those drawn, uses them to form the dilemma stack, and places the rest face up on the bottom of the dilemma pile.
+    // e. "When . . . (choose/chosen) dilemmas" triggers process." (#2177)
+    // "an opponent": the bot, in a bot game. An interrupt, so an optional offer from the hand (Glossary › actions ›
+    // Response actions, p. 15), played to the discard pile by its use. Its play requirement gates the offer.
+    triggered(
+      { when: 'attempt.chosenDilemmas' },
+      triggerRow(
+        'When an opponent has chosen dilemmas, you may examine each of the unchosen dilemmas.',
+        'hand',
+        { kind: 'dilemmasChosen', where: (event) => event.bot === true && event.unchosen.length > 0 },
+        [examineUnchosen()],
+        {
+          may: true,
+          condition: commands({ of: 'personnel', unstopped: true, icon: '[voy]', skill: 'treachery' }, '[Voy] Treachery personnel', {
+            min: 3,
+            text: 'you must command three [Voy] Treachery personnel',
+          }),
+        }
+      )
     ),
   ]),
 ];

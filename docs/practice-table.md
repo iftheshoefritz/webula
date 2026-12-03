@@ -340,6 +340,11 @@ the bottom of the pile (#2176). The entry records their instance ids, `unchosen`
 them by id after a response moves one; a bot's entry still names none of them. A move back gives no
 event, and a second move to facing gives a new one.
 
+Two generic steps act on that event's unchosen dilemmas (#2177). `unchosenOnThis` places the ones the
+player picks, still on the dilemma pile, on the trigger's card in the core, "instead of beneath your
+dilemma pile" (Storage Compartment, Heightened Perception). `examineUnchosen` shows them and moves none
+(Cold Calculations, in a bot game); its record counts them, so the save and the log name none.
+
 Three spans of `spansOf` (`timing.ts`) hold during an attempt: `attemptingMission` for the whole
 attempt, `facingDilemma` while a dilemma is faced (`facedDilemmaOf`), and `checkingRequirements`
 once the stack of an attempt in facing is empty. An attempt ability is offered while the span its
