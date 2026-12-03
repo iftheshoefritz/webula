@@ -2,13 +2,34 @@
 
 import { inRegion, isHeadquartersCard, movesBetween, rowAt, subtractWhen } from '../modifiers/builders';
 import { hasWholeIcon, rowIsNamed } from '../modifiers/words';
-import type { ViewCard } from '../tableView';
+import { commands, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, modifier } from './modifierAbilities';
+import { download, shuffle } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { firstTurn } from '../triggers/titles/turnStart';
+import { triggered } from './actionAbilities';
 
 const isHeadquartersEarth = (c: ViewCard) => isHeadquartersCard(c) && rowIsNamed(c.row, 'earth');
 
 export const SC: CardDefinition[] = [
+  defineCard('Memad', [
+    // A card in the hand (#2148): its use discards it. "{[HQ] Cardassia Prime}" is the headquarters mission.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        'At the start of your first turn, if you command {[HQ] Cardassia Prime}, you may discard this card from hand to download an Assault or Maneuver event.',
+        'hand',
+        { kind: 'turnStarted', where: firstTurn },
+        [download(1, 'an Assault or Maneuver event', [{ types: ['event'], keywords: ['assault', 'maneuver'] }]), shuffle()],
+        {
+          may: true,
+          useCost: { kind: 'discardSelf' },
+          condition: commands({ of: 'missions', titled: 'Cardassia Prime', headquarters: true }, '{[HQ] Cardassia Prime}'),
+        }
+      )
+    ),
+  ]),
   defineCard('Hawk Conn Officer', [
     // "The same region": one Region every non-headquarters mission of the player's slots has.
     modifier(

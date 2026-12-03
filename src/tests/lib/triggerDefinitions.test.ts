@@ -293,6 +293,12 @@ const TURN_START_SINCE = [
   'Curnab Sector Prevent Historical Disruption',
   'Ceti Alpha V Find Lifeless World',
   'Soltok IV Transport "Medical Supplies"',
+  // The first-turn cards of the hand (#2148).
+  'Obrist Temporal Tactician',
+  'Purification Drone',
+  'Levin',
+  'Ortakin',
+  'Memad',
 ];
 // The `turnStarted` rows in chip order: the mandatory Sendrii System first, then by rank (Quintessence's 10), then in
 // definition order.
@@ -304,11 +310,16 @@ const TURN_STARTED = (invented: string[] = [], ranked = false) => [
   'Athos IV Maquis Base',
   'Gateway Historical Research',
   'Six of Ten Invalidation Drone',
+  'Obrist Temporal Tactician',
   'Curnab Sector Prevent Historical Disruption',
+  'Purification Drone',
+  'Levin',
+  'Ortakin',
   'Ceti Alpha V Forge Settlement',
   'Ceti Alpha V Find Lifeless World',
   'Soltok IV Transport "Medical Supplies"',
   'Boreth Place of Questions',
+  'Memad',
   ...(ranked ? [] : invented),
 ];
 // The rows of cards whose `module` path became a row since the move: Tristan Adams's prevent (#2141) and

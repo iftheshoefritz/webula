@@ -46,6 +46,7 @@ import { attemptWarningsOf } from './attemptRules';
 import { drawWarningsOf, ruleNamedFirst, ruleWarningsIn, ruleWarningsOf, ruleWarningText, type RuleWarning } from './playRules';
 import { branchPicksOf, revealPicksOf } from './attempt';
 import { completionEffectOf, involvedSpecies } from './completionEffects';
+import { tableViewOf } from './tableView';
 import { CostDestination, CostPlace, costPlayOf, drawCharge, moveCharge, printedCost } from '../../../lib/playCost';
 import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
 import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
@@ -188,7 +189,8 @@ export type EffectStepRecord = EffectStepTail &
     // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
     // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
     | { step: 'download'; cards: string[]; placed?: string; copyOf?: string }
-    | { step: 'shuffle' }
+    // The cards of the hand a shuffle took into the draw deck first (#2148, Obrist Temporal Tactician).
+    | { step: 'shuffle'; hand?: number }
     // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
     | { step: 'searchDilemmas'; card?: string }
     // The points a score step added (#1812), after the clamp of the score.
@@ -3137,7 +3139,9 @@ function runStage(
         picked = chosen.card;
         personnel = { personnel: chosen.name, personnelCost: wanted };
       } else {
-        wanted = drawWanted(count, { anyCompleted, pickedIcons: (icon) => cardHasIcon(picked?.card, icon) }) ?? 0;
+        // A count per mission (#2148) reads the missions as the stage starts.
+        const reader = count.kind === 'perMission' ? tableViewOf(table) : undefined;
+        wanted = drawWanted(count, { anyCompleted, pickedIcons: (icon) => cardHasIcon(picked?.card, icon), reader }) ?? 0;
       }
       const drawn = drawFree(table, wanted);
       table = drawn.table;
@@ -3147,10 +3151,14 @@ function runStage(
       continue;
     }
     if (step.kind === 'shuffle') {
+      // "Shuffle your hand into your deck" (#2148): the hand joins the draw deck before the shuffle.
+      const hand = step.withHand ? table.hand.length : undefined;
+      if (step.withHand) table = { ...table, drawDeck: [...table.drawDeck, ...table.hand], hand: [] };
       table = tableReducer(table, { type: 'shuffle', location: step.pile ?? 'drawDeck', ...(input.order ? { order: input.order } : {}) });
       if (step.pile) tail.dilemmaPileShuffled = true;
-      else tail.shuffled = true;
-      if (lead) record = { step: 'shuffle' };
+      // The record of a shuffle with the hand says it.
+      else if (!step.withHand) tail.shuffled = true;
+      if (lead) record = { step: 'shuffle', ...(hand !== undefined ? { hand } : {}) };
       continue;
     }
     if (step.kind === 'changeDraw' || step.kind === 'changeSpend') {
@@ -3755,7 +3763,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'searchDilemmas') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
   if (s.step === 'score') return isIndex(s.points);
-  if (s.step === 'shuffle') return true;
+  if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);
   if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
@@ -3831,7 +3839,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [`downloaded ${what}${event ? ` (${event})` : ''}`, ...(shuffled ? ['shuffled the draw deck'] : []), ...(placed ? [placed] : [])];
       }
       case 'shuffle':
-        return [];
+        return isIndex(s.hand) ? [`shuffled ${cardsCountText(s.hand)} of the hand into the draw deck`] : [];
       case 'score':
         return [`scored ${s.points} ${s.points === 1 ? 'point' : 'points'}`];
       case 'exchange':
@@ -4679,7 +4687,9 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
   // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries.
   (stage.lead.kind === 'shuffle' && stage.lead.pile === 'dilemmaPile') ||
-  (stage.lead.kind === 'draw' && stage.lead.count.kind === 'fixed');
+  // The hand into the draw deck (#2148, Obrist Temporal Tactician).
+  (stage.lead.kind === 'shuffle' && stage.lead.withHand === true) ||
+  (stage.lead.kind === 'draw' && (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission'));
 
 // The take of a trigger offer (#1904): the offer must be one the table lists, and the pick must fit its use cost, or
 // nothing changes. The cost is paid, the `triggerUsed` entry is written, and each stage that needs no input runs at
@@ -4753,7 +4763,17 @@ function triggerUseState(
         useCost.kind === 'stopSelf'
           ? tableReducer(table, { type: 'setStopped', ids: [source.id], stopped: true })
           : tableReducer(table, { type: 'move', id: source.id, to: 'discard' });
-      cost = useCost.kind === 'stopSelf' ? { stopped: true } : useCost.kind === 'killSelf' ? { killed: true } : { destroyed: true };
+      // A card of the hand other than an interrupt is discarded, not destroyed (#2148, Levin's "discard this card from
+      // hand"); an interrupt is destroyed: "which you destroy (place in your discard pile)" (Types of Cards › Interrupt, p. 5).
+      const discardedFromHand = useCost.kind === 'discardSelf' && start.hand.some((c) => c.id === source.id) && String(source.card?.type ?? '') !== 'interrupt';
+      cost =
+        useCost.kind === 'stopSelf'
+          ? { stopped: true }
+          : useCost.kind === 'killSelf'
+            ? { killed: true }
+            : discardedFromHand
+              ? { discarded: [cardName(start, source.id)] }
+              : { destroyed: true };
     }
     if (table === start) return state;
   }
