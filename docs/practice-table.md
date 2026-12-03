@@ -387,8 +387,16 @@ personnel are stopped." while the fail would stop someone (`attemptDoneFailsWith
 all that `endAttempt` does, takes `involved` before the stop, and stops those personnel, in one
 `attemptEnded` entry with `failed`. An attempt with no one left fails too and stops no one. Its events
 are `attemptFailed` (`attempt.failed`, the slot and the involved personnel, the subjects of a `self`
-row), then a `stopped` not by a dilemma. A completed mission gives no `attemptFailed`. The pending
-"about to fail" stop is #2196.
+row), then a `stopped` not by a dilemma. A completed mission gives no `attemptFailed`.
+
+The fail and its stop are pending first when a "When … about to fail" row answers them (#2196). Attempt
+done then only marks the attempt failing (`Attempt.failing`, an `attemptFailing` entry), and the
+`aboutToFail` event (`attempt.aboutToFail`, derived by `aboutToFailEventOf`) offers its rows at that
+entry, prevents first. Attempt done does nothing while one stands, and applies the fail once none
+does. With no row to answer, the fail applies at the first press. A prevent of the stop puts its
+personnel on `failing.notStopped`: the fail still involves them and does not stop them. Five of Twelve
+is such a prevent. Archer IV's row places one random involved personnel on the bottom of the draw deck,
+by the use `randomInvolvedToDeckBottom`, whose roll the action keeps.
 
 The attempt layout replaces the mission row: the attempted mission drawn whole, the ships and the
 attempting personnel, then the dilemma stack. The mission grows only while the personnel area keeps
