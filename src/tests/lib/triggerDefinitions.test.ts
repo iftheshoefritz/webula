@@ -277,8 +277,8 @@ const CONTEXTS: TriggerContext[] = [
 // Each `where` on each event and context, and each `mission.where` on each mission.
 const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c])), ...VIEW.missions.slice(0, 4).map((m) => [m])];
 
-// The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082.
-const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer'];
+// The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082 and #2083.
+const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer', 'Escape', 'The Central Command'];
 // The rows of cards whose `module` path became a row since the move: Tristan Adams's prevent (#2141) and
 // Self-Replicating Roadblock's return (#2114).
 const MODULE_ROWS_SINCE = ['Tristan Adams Deranged Psychiatrist', 'Self-Replicating Roadblock'];

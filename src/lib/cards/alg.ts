@@ -147,9 +147,10 @@ export const Alg: CardDefinition[] = [
     // or Treachery. The player chooses up to three of those (`preventsUpTo`); the rest of the action's personnel are
     // stopped. The top three cards are paid in full or not at all, so it is not offered with fewer in the draw deck. The
     // use removes it from the game: "do not place it in any discard pile" (Glossary › remove from the game, p. 19). "All
-    // interrupt response actions are optional." (Glossary › actions › Response actions, p. 15)
+    // interrupt response actions are optional." (Glossary › actions › Response actions, p. 15) The clause quotes the
+    // card data as it is, "thosepersonnel" too.
     preventAboutTo(
-      'When any number of your [Car] Officer and/or [Car] Treachery personnel are about to be stopped by a dilemma, discard the top three cards of your deck to prevent up to three of those personnel from being stopped. Remove this interrupt from the game.',
+      'When any number of your [Car] Officer and/or [Car] Treachery personnel are about to be stopped by a dilemma, discard the top three cards of your deck to prevent up to three of thosepersonnel from being stopped. Remove this interrupt from the game.',
       'hand',
       ['stop'],
       (event, { view }) =>

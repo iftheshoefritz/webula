@@ -56,7 +56,7 @@ const named = (cards: CardInstance[], name: string) => cards.find((c) => c.card?
 const crewOf = (s: GameState) => attemptingCards(s.table, s.table.attempt!.missionIndex, s.table.attempt!.shipId)!;
 const choose = (s: GameState, id: string): GameState => run(s, botResolveStepOf(s, [id])!.press);
 const offerOf = (s: GameState, name: string): TriggerOffer | undefined => triggerWindowOf(s)?.offers.find((o) => o.name === name);
-const use = (s: GameState, name: string, extra: Partial<Extract<GameAction, { type: 'useTrigger' }>> = {}) =>
+const takeOffer = (s: GameState, name: string, extra: Partial<Extract<GameAction, { type: 'useTrigger' }>> = {}) =>
   dispatch(s, { type: 'useTrigger', target: offerOf(s, name)!.target, ...extra });
 
 // Rusot chosen for Command Decisions' stop, The Central Command used (`used`), and the Resolve pressed past the prevented
@@ -64,7 +64,7 @@ const use = (s: GameState, name: string, extra: Partial<Extract<GameAction, { ty
 const afterCentralCommand = () => {
   const before = deal();
   const rusot = named(crewOf(before), RUSOT)!.id;
-  const used = use(choose(before, rusot), TCC);
+  const used = takeOffer(choose(before, rusot), TCC);
   let s = used;
   for (let i = 0; i < 5 && !offerOf(s, ESCAPE) && !s.table.attempt?.revealSnapshot?.resolved; i++) s = run(s, botResolveStepOf(s)!.press);
   return { rusot, before, used, s };
