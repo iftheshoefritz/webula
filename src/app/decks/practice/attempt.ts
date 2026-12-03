@@ -6,6 +6,7 @@ import {
   Attempt,
   attemptingCards,
   CardInstance,
+  FaceHookStop,
   findInstanceAnywhere,
   FIXTURE_DILEMMA_STACK,
   FIXTURE_SHIP_SLOT,
@@ -23,7 +24,20 @@ import type { BotTableFacts } from '../../../lib/dilemmaBot/gains';
 import { commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
 import { Rand } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
-import { PileAction, PileDestination, PileResolveWhere, PileSteps, modifiersText, pileActionsText, pileResolveOf, pileRevealPicksOf, playModifiersOf, reconcile, stepsOf } from '../../../lib/dilemmaBot/pile/resolve';
+import {
+  PileAction,
+  PileDestination,
+  PileResolveWhere,
+  PileSteps,
+  modifiersText,
+  pileActionsText,
+  pileFaceHooksOf,
+  pileResolveOf,
+  pileRevealPicksOf,
+  playModifiersOf,
+  reconcile,
+  stepsOf,
+} from '../../../lib/dilemmaBot/pile/resolve';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
@@ -94,7 +108,9 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
   // The attempted mission's change of the cost of a revealed dilemma (#1760), in a bot game only: the
   // bot chose its stack at printed costs, and the change counts from the reveal.
   const missionCost = attempt.botSpend !== undefined ? missionCostOf(table.missions[attempt.missionIndex]?.mission?.card) : undefined;
-  const costed = missionCost ? { ...built, missionCost } : built;
+  const priced = missionCost ? { ...built, missionCost } : built;
+  // The reveal applied the placed dilemmas' 3.g hooks (#2185): the play does not run them again for the top card.
+  const costed = snapshot?.dilemmaId === top.id && snapshot.hooks ? { ...priced, hooksDone: true as const } : priced;
   const revealedIds = attempt.botRevealed ?? [];
   const at = revealedIds.indexOf(top.id);
   return {
@@ -528,6 +544,22 @@ export function revealPicksOf(table: TableState, rand: Rand): string[][] | undef
   const play = snapshot && revealedPlayOf(table, snapshot);
   if (!snapshot || !play || play.top.id !== snapshot.dilemmaId) return undefined;
   return pileRevealPicksOf(play.top.card, play.attempt, { personnelIds: play.personnelIds, revealed: play.revealed, rest: play.rest, rand });
+}
+
+/**
+ * The stops of the placed dilemmas' `dilemma.aboutToFace` hooks before the revealed top card is faced (#2185, step
+ * 3.g), rolled with `rand` (`pileFaceHooksOf`): Chula: The Game's stop before a Chula dilemma. `table` is the table
+ * the reveal's `flip` leaves, with its snapshot and no roll yet. None when the snapshot is not for the top card, or
+ * when `prevented` names the card that prevents the whole dilemma (3.d), which is then never faced. The page rolls it
+ * before the `flip`, which applies the stops before it takes the snapshot; never at render.
+ */
+export function faceHooksOf(table: TableState, rand: Rand, prevented: string | null = null): FaceHookStop[] {
+  const snapshot = table.attempt?.revealSnapshot;
+  const play = snapshot && revealedPlayOf(table, snapshot);
+  if (prevented || !snapshot || !play || play.top.id !== snapshot.dilemmaId || !play.attempt.table.onMission?.length) return [];
+  return pileFaceHooksOf(play.top.card, play.attempt, { personnelIds: play.personnelIds, revealed: play.revealed, rest: play.rest, rand }).filter((h) =>
+    h.ids.every(Boolean)
+  );
 }
 
 const NO_OWN_GAINS: OwnGains = { gains: false };

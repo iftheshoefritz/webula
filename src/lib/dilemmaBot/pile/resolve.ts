@@ -743,6 +743,28 @@ export function pileRevealPicksOf(
 }
 
 /**
+ * The stops the placed dilemmas' `dilemma.aboutToFace` hooks make before `row` is faced (#2185), rolled with `rand`:
+ * each with the placed dilemma that made it (`why`) and the card ids, in play order. Step 3.g, "When . . . about to face
+ * . . . dilemma" triggers process, after the cost check of 3.f (Rulebook v4, Glossary › attempting missions, p. 16): a
+ * dilemma overcome over the spend, returned to the pile, or with no one left to face it gives none. Empty for a title
+ * with no model. The page rolls it before the `flip` that reveals `row`, and the table applies the stops before it
+ * takes the reveal snapshot; the label and the Resolve then play with `hooksDone`, so the hooks do not act twice.
+ */
+export function pileFaceHooksOf(
+  row: LabelRow,
+  attempt: PileAttempt,
+  input: Pick<PileResolveInput, 'personnelIds' | 'revealed' | 'rest'> & { rand: Rand },
+): { by: string; ids: string[] }[] {
+  const model = row?.originalName ? modelOf(row.originalName) : undefined;
+  if (!model) return [];
+  const all: PlayEffect[] = [];
+  playPileStack(withRevealedCost(attempt, model, input.revealed ?? []), [model, ...modelsOf(input.rest ?? [])], input.rand, undefined, 0, { effects: (e) => all.push(e) });
+  return all.flatMap((e) =>
+    e.title === model.title && e.hook && e.op === 'stop' && e.why && e.ks.length ? [{ by: e.why, ids: e.ks.map((k) => input.personnelIds[k] ?? '') }] : []
+  );
+}
+
+/**
  * The Resolve of a dilemma overcome over the spend at its reveal (#1760): no effect, it goes beneath the
  * mission, and the rest of the stack with it. "Overcome with the 2 after it: Stakoron II raised the cost
  * past the spend".
