@@ -81,7 +81,8 @@ describe('timingOf (#2005)', () => {
       ['into the stack', null, 'orders', 1],
       ['facing dilemmas', null, 'orders', 1],
       ['the reveal', 'dilemma.revealed', 'orders', 1],
-      ['overcome by hand', null, 'orders', 1],
+      // But the faced dilemma moved from the stack beneath the mission is overcome, 4.a (#2168).
+      ['overcome by hand', 'dilemma.overcome', 'orders', 1],
       ['the completion', 'mission.completed', 'orders', 1],
       ['the end of the attempt', null, 'orders', 1],
       ['the discard segment', 'turn.end', 'discard', 1],
@@ -120,7 +121,9 @@ describe('timingOf (#2005)', () => {
     const r = botResolveOf(dealt);
     if (!r.resolvable) throw new Error('not resolvable');
     const game = gameReducer(initialGameState(dealt), { type: 'resolveDilemma', dilemmaId: top.id, dilemma: 'Conflict of Interests', changes: r.changes, notes: r.notes, move: r.move });
-    expect(timingOf(game.log, game.table).step).toBe('dilemma.resolved');
+    // 3.i done, then 4.a: the Resolve puts the dilemma beneath the mission, so it is overcome last (#2168).
+    expect(game.log[game.log.length - 1].kind).toBe('dilemmaResolved');
+    expect(timingOf(game.log, game.table).step).toBe('dilemma.overcome');
     expect(timingOf(game.log, game.table).spans.map((s) => s.span)).not.toContain('facingDilemma');
   });
 });
@@ -140,7 +143,7 @@ describe('the step of each game event (#2005)', () => {
       });
     });
     expect([...kinds].sort()).toEqual(
-      ['attemptStarted', 'dilemmaRevealed', 'dilemmasDrawn', 'drew', 'missionCompleted', 'played', 'segmentEnded', 'segmentStarted', 'stopped', 'turnEnding', 'turnStarted'].sort()
+      ['attemptStarted', 'dilemmaOvercome', 'dilemmaRevealed', 'dilemmasDrawn', 'drew', 'missionCompleted', 'played', 'segmentEnded', 'segmentStarted', 'stopped', 'turnEnding', 'turnStarted'].sort()
     );
   });
 });

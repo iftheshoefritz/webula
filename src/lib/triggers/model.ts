@@ -52,6 +52,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   mission slot and the action's index in the dilemma's list. The "When … is about to be …" responses wait for it, and
  *   no subscriber of `stopped`, `killed` or `brigged` hears it. "In the case of dilemmas, "prevent" response actions
  *   can be taken before or after any action of the dilemma" (Glossary › actions › Response actions, p. 15);
+ * - `dilemmaOvercome`: a dilemma overcome (#2168, part A of #2087), once it is beneath the attempted mission: "4. Overcoming
+ *   Dilemmas a. After all dilemma actions are processed, if the Active Player has not been instructed to place it
+ *   somewhere, it is overcome." (Rulebook v4, Glossary › attempting missions, p. 16). The dilemma, the mission slot,
+ *   `how` (`OvercomeHow`), `prevented`, the card that prevented it, and, for a bot's Resolve, the personnel its ops
+ *   killed and stopped, by name. A dilemma placed anywhere else gives none;
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
  *   kill: a drag to the discard pile is not;
  * - `shipMoved`: a ship of the player's moved by the Move a Ship order (#2153), after it is at its destination: the
@@ -85,6 +90,15 @@ type GameEventBody =
     }
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
+  | {
+      kind: 'dilemmaOvercome';
+      dilemma: GameEventCard;
+      missionIndex: number;
+      how: OvercomeHow;
+      prevented?: string;
+      killed?: string[];
+      stopped?: string[];
+    }
   | { kind: 'stopped' | 'killed' | 'brigged'; cards: GameEventCard[]; byDilemma: boolean }
   | { kind: 'aboutTo'; op: AboutToOp; cards: GameEventCard[]; byDilemma: boolean; dilemma: GameEventCard; missionIndex: number; action: number }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
@@ -112,12 +126,22 @@ export interface RevealedDilemmaFacts {
   readonly requiresSkill: boolean;
 }
 
+/**
+ * How a dilemma was overcome (#2087): `faced`, after all its actions (4.a); or not faced, as "2. Execute Orders" ›
+ * "Facing Dilemmas" lists (p. 12): `noOneLeft`, "If all the personnel you have attempting a mission are killed,
+ * stopped, or otherwise removed … the remaining dilemmas in your opponent's dilemma stack are overcome"; `copy`, a
+ * second copy of a dilemma in the stack; `wrongType`, a dilemma of the wrong mission type; `overCost`, a dilemma whose
+ * cost takes the total past what may be spent, "along with any remaining dilemmas". The table gives no `copy` or
+ * `wrongType` yet: it never pulls those from a stack on its own.
+ */
+export type OvercomeHow = 'faced' | 'noOneLeft' | 'copy' | 'wrongType' | 'overCost';
+
 /** The op of a pending action of a dilemma (#2076), as the Resolve names it. */
 export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
- * missions (pp. 15–16): 1.b, 2.a, 2.c, 3.d, 3.i and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
+ * missions (pp. 15–16): 1.b, 2.a, 2.c, 3.d, 3.i, 4.a and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
  * Discard Excess Cards, p. 13); a ship's move (2. Execute Orders › Order – Move a Ship, p. 10).
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
@@ -130,6 +154,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   dilemmaResolved: 'dilemma.resolved',
   facingDilemma: 'dilemma.action',
   aboutTo: 'dilemma.action',
+  dilemmaOvercome: 'dilemma.overcome',
   missionCompleted: 'mission.completed',
   shipMoved: 'ship.moved',
   stopped: 'stopped',
@@ -149,7 +174,8 @@ export type GameEventOf<K extends GameEventKind> = Extract<GameEvent, { kind: K 
 
 /**
  * The cards an event is about, for "this personnel": the played card, the stopped, killed or placed in the brig, the
- * personnel facing a dilemma, the attempting personnel about to have dilemmas drawn against them (#2151).
+ * personnel facing a dilemma, the attempting personnel about to have dilemmas drawn against them (#2151), the dilemma
+ * overcome ("When this dilemma is overcome", #2087).
  */
 export function eventSubjects(event: GameEvent): GameEventCard[] {
   switch (event.kind) {
@@ -163,6 +189,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'dilemmaRevealed':
       return [event.dilemma, ...(event.facing ?? [])];
     case 'dilemmaResolved':
+    case 'dilemmaOvercome':
       return [event.dilemma];
     case 'facingDilemma':
     case 'aboutToDrawDilemmas':
@@ -183,7 +210,8 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
     event.kind === 'played' ||
     event.kind === 'facingDilemma' ||
     event.kind === 'aboutTo' ||
-    event.kind === 'dilemmaRevealed'
+    event.kind === 'dilemmaRevealed' ||
+    event.kind === 'dilemmaOvercome'
     ? event.missionIndex
     : undefined;
 };
