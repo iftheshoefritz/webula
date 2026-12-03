@@ -446,6 +446,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=completion`: the piles table with the missions whose completion acts on your cards. Use it for completion effects.
 - `?fixture=set67`: the piles table with the missions of set 67. Use it for Cheron's species count.
 - `?fixture=missions`: the piles table with Earth and Nimbus III. Use it for a mission's spend of counters and download.
+- `?fixture=turnstart`: a new game in a fixed order with Forge Settlement, Boreth and Qo'noS. Use it for start-of-turn chips.
 - `?fixture=playable`: the piles table with a headquarters and cards with play places in the hand. Use it for the play-place highlight.
 - `?fixture=kmtar`: the piles table with Diplomacy missions and K'mtar in the hand. Use it for his download of events.
 - `?fixture=tain`: the piles table with Intelligence missions and "when you play" personnel in the hand. Use it for play effects that examine or score.
