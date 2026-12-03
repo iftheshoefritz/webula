@@ -21,6 +21,7 @@ import { aboutToEventOf, dilemmaRevealedEventOf, facingDilemmaEventOf, gameEvent
 import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
+import { costCandidates } from './orders';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf, viewCardOf } from './tableView';
 
@@ -178,6 +179,8 @@ function eventOffers(
       if (!eventPasses(row, event, context, instance?.id)) continue;
       // A discard from hand that the hand cannot pay (#2082): Relam's "discard an event from hand" with no event in it.
       if (row.useCost?.kind === 'discardFromHand' && discardableFromHand(row.useCost, table.hand).length < row.useCost.count) continue;
+      // A stop of a personnel aboard the moved ship with none to stop (#2153).
+      if (row.useCost?.kind === 'stopPersonnelAboard' && !stopAboardCandidatesOf({ row, event }, table).length) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
       const missionIndex = eventMissionIndex(event);
       if (row.condition && !row.condition.holds(viewOf(), { ...(missionIndex !== undefined ? { missionIndex } : {}), ...(instance ? { id: instance.id } : {}) }))
@@ -186,6 +189,20 @@ function eventOffers(
     }
   }
   return offers;
+}
+
+/**
+ * The personnel a `stopPersonnelAboard` use cost may stop (#2153): the unstopped personnel of the moved ship's crew
+ * that pass its test, the candidates of the order cost `stopPersonnel` with that crew as the group present. None for
+ * any other row or event.
+ */
+export function stopAboardCandidatesOf(offer: Pick<TriggerOffer, 'row' | 'event'>, table: TableState): CardInstance[] {
+  const cost = offer.row.useCost;
+  const { event } = offer;
+  if (cost?.kind !== 'stopPersonnelAboard' || event.kind !== 'shipMoved' || !event.ship.id) return [];
+  const ship = findInstanceAnywhere(table, event.ship.id)?.instance;
+  if (!ship) return [];
+  return costCandidates(table, { kind: 'stopPersonnel', test: cost.test, text: cost.text, present: true }, ship.id, ship.crew ?? []);
 }
 
 /**

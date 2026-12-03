@@ -84,6 +84,7 @@ import {
   preventsRevealedDilemma,
   revealedPreventionOf,
   sameTriggerTarget,
+  stopAboardCandidatesOf,
   triggerWindowOf,
 } from './triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, targetsChosenPersonnel } from './attemptAbilities';
@@ -558,6 +559,8 @@ export interface TriggerCostRecord {
   killed?: true;
   stopped?: true;
   discarded?: string[];
+  // The personnel a `stopPersonnelAboard` cost stopped (#2153).
+  stoppedPersonnel?: string[];
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom
@@ -3160,6 +3163,16 @@ function runStage(
         record = { step: 'download', cards: names, placed: 'into its away team', ...unshuffled };
         continue;
       }
+      if (step.to.kind === 'onThis') {
+        // NX-Prototype (#2153): placed on the trigger's own card, "download a Damage card and place it on this ship".
+        const holder = subject.kind === 'trigger' ? subject.pending.instance : null;
+        if (!holder || !findInstanceAnywhere(table, holder.id)) return null;
+        const placed = tableReducer(table, { type: 'move', id: ids[0], to: { zone: 'on', targetId: holder.id } });
+        if (placed === table) return null;
+        table = placed;
+        record = { step: 'download', cards: names, placed: `on ${cardName(start, holder.id)}`, ...unshuffled };
+        continue;
+      }
       if (subject.kind !== 'play') return null;
       const ship = downloadPlaceShipsOf(table, subject.pending, step.to).find((sh) => sh.id === input.shipId);
       if (!ship) return null;
@@ -4539,6 +4552,12 @@ function triggerUseState(state: GameState, action: { target: TriggerTarget; ids?
       if (ids.length !== useCost.count || ids.length !== (action.ids?.length ?? 0) || !ids.every((id) => allowed.some((c) => c.id === id))) return state;
       table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
       cost = { discarded: ids.map((id) => cardName(start, id)) };
+    } else if (useCost.kind === 'stopPersonnelAboard') {
+      const ids = Array.isArray(action.ids) ? [...new Set(action.ids)] : [];
+      const allowed = stopAboardCandidatesOf(offer, start);
+      if (ids.length !== 1 || action.ids?.length !== 1 || !allowed.some((c) => c.id === ids[0])) return state;
+      table = tableReducer(table, { type: 'setStopped', ids, stopped: true });
+      cost = { stoppedPersonnel: ids.map((id) => cardName(start, id)) };
     } else {
       if (!source) return state;
       table =
@@ -4857,6 +4876,7 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(cost.killed === true ? ['killed it'] : []),
     ...(cost.stopped === true ? ['stopped it'] : []),
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
+    ...(isNames(cost.stoppedPersonnel) && cost.stoppedPersonnel.length ? [`stopped ${cardsText(cost.stoppedPersonnel)}`] : []),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".

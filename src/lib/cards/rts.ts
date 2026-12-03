@@ -1,6 +1,9 @@
 // The card definitions of RTS, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { placeShip, score } from '../effectSteps';
+import { placeShip, score, shuffle } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { movesToNonHeadquarters } from '../triggers/titles/move';
+import { triggered } from './actionAbilities';
 import { attributes, rowAt, shipAttributes, weaponsAndShields, when } from '../modifiers/builders';
 import { counted } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasIcon, isPersonnel, printedOf } from '../modifiers/words';
@@ -199,6 +202,20 @@ export const RTS: CardDefinition[] = [
     selfGain(
       'While this personnel is facing a dilemma at a [DQ] mission he gains Security, Transporters, and Treachery.',
       { span: 'facingDilemma', skills: ['Security', 'Transporters', 'Treachery'], mission: { quadrant: 'd' } }
+    ),
+  ]),
+  // (#2153) Not modelled: "This ship is Range -1 for each Human aboard." and "When a Damage card is placed on this ship,
+  // you may download a [SF] card."
+  defineCard('NX-Prototype', [
+    triggered(
+      { when: 'ship.moved' },
+      triggerRow(
+        'When this ship moves to a non-headquarters mission, you may download a Damage card and place it on this ship.',
+        'self',
+        { kind: 'shipMoved', self: true, where: movesToNonHeadquarters },
+        [{ kind: 'download', of: { kind: 'test', test: [{ damage: true }], testText: 'a Damage card' }, upTo: 1, to: { kind: 'onThis' }, may: true }, shuffle()],
+        { may: true }
+      )
     ),
   ]),
 ];
