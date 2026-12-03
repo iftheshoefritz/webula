@@ -2561,7 +2561,8 @@ function PracticeDrawContent() {
   // (`PRACTICE_PLAYABLE_TSV`). A drag of Deanna Troi glows on `mission-on-2` and the Relativity's crew, Tomek
   // on Haakona's crew, the Reliant on `ship-row-2`; Shuttlepod One, with no Enterprise, shows the plain highlight.
   // Two ships are damaged (#2188, `PRACTICE_PLAYABLE_DAMAGE_TSV`): in the discard segment the "Damage" chip shows for
-  // U.S.S. Galaxy at Earth, a headquarters, and not for Haakona at Metron Arena.
+  // U.S.S. Galaxy at Earth, a headquarters, and not for Haakona at Metron Arena. Tosk Noble Prey in the Relativity's
+  // crew (#2189) offers his mandatory "lose 5 points" there too, with no Skip.
   const isPlayableFixture = fixture === 'playable';
   // `?fixture=kmtar` (#1762) deals the piles table with five missions whose non-headquarters ones require
   // Diplomacy, and K'mtar at the end of the hand, so a play of him offers the download (`PRACTICE_KMTAR_TSV`).
@@ -3936,7 +3937,7 @@ function PracticeDrawContent() {
     core: [] as any[],
     lateHand: extractDrawDeck(deckFromTsv(PRACTICE_MISSIONS_TSV, data)).filter((r: any) => r.originalName === PRACTICE_MISSIONS_HAND),
   });
-  // The cards `?fixture=playable` adds (#1856): a [TOS] personnel to the crew, a [Rom] ship on a ship row, and
+  // The cards `?fixture=playable` adds (#1856): a [TOS] personnel and Tosk (#2189) to the crew, a [Rom] ship on a ship row, and
   // four cards at the end of the hand; and for damage (#2188) a [Fed] ship on Earth's ship row, and Damage cards on it
   // and on the [Rom] ship.
   const playableFixtureExtras = () => {

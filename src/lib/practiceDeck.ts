@@ -664,7 +664,8 @@ export const PRACTICE_MISSIONS_HAND = 'Robert Tomlinson';
 // which plays with an Enterprise and so has no place here, join the end of the hand (`PRACTICE_PLAYABLE_HAND`).
 // Two ships are damaged (#2188, `PRACTICE_PLAYABLE_DAMAGE_TSV`): at the end of the turn U.S.S. Galaxy, at Earth where
 // a [Fed] ship may be played, offers the "Damage" chip of the removal of damage at a headquarters, and Haakona, at
-// Metron Arena, no headquarters, does not.
+// Metron Arena, no headquarters, does not. Tosk Noble Prey joins the Relativity's crew after Tomlinson (#2189), so at
+// the end of the turn his mandatory "lose 5 points" stands at Earth, with no Skip, and the next-turn button warns.
 export const PRACTICE_PLAYABLE_TSV = `${PRACTICE_DECK_TSV.split('\n')
   .slice(0, -5)
   .join('\n')}
@@ -683,14 +684,16 @@ export const PRACTICE_PLAYABLE_TSV = `${PRACTICE_DECK_TSV.split('\n')
 // U.S.S. Galaxy, a [Fed] ship with no game text, on the ship row of Earth after the Relativity, with Crippling Attack, a
 // dilemma, and Pierce Their Defenses, an event, placed on it; and Precise Attack, an event, placed on Haakona. A
 // removal from the Akira sends the dilemma face up to the bottom of the dilemma pile and the event to the discard pile.
+// Tosk Noble Prey's row (#2189) is here too, not in `PRACTICE_PLAYABLE_TSV`, so the cost fixture tables keep their digests.
 export const PRACTICE_PLAYABLE_DAMAGE_TSV = `1\tU.S.S. Galaxy
 1\tCrippling Attack
 1\tPierce Their Defenses
-1\tPrecise Attack`;
+1\tPrecise Attack
+1\tTosk Noble Prey`;
 export const PRACTICE_PLAYABLE_DAMAGED_SHIP = 'U.S.S. Galaxy';
 export const PRACTICE_PLAYABLE_ON_DAMAGED_SHIP = ['Crippling Attack', 'Pierce Their Defenses'];
 export const PRACTICE_PLAYABLE_ON_SHIP = ['Precise Attack'];
-export const PRACTICE_PLAYABLE_CREW = ['Robert Tomlinson'];
+export const PRACTICE_PLAYABLE_CREW = ['Robert Tomlinson', 'Tosk Noble Prey'];
 export const PRACTICE_PLAYABLE_SHIP = 'Haakona';
 export const PRACTICE_PLAYABLE_SHIP_SLOT = 3;
 export const PRACTICE_PLAYABLE_HAND = [

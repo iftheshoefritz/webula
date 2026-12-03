@@ -32,7 +32,7 @@ import {
   gameEventsOf,
 } from './gameEvents';
 import { botResolveOf } from './attempt';
-import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, gameReducer, type GameState, type LogEntry, type TriggerTarget } from './gameLog';
+import { abilityUsable, attemptAbilityUsesOf, effectiveLog, effectSubjectOf, entrySegment, gameReducer, turnMissionFactsOf, turnPlaysOf, type GameState, type LogEntry, type TriggerTarget } from './gameLog';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { costCandidates } from './orders';
@@ -181,6 +181,16 @@ const rowsAt = (event: GameEvent): readonly TriggerRow[] =>
       ? triggerRowsAtStep('dilemma.action', event.kind)
       : triggerRowsAt(event);
 
+/**
+ * The view a trigger's filter and condition read (#2189): the table, with the facts of its turn from the log, the cards
+ * played (`playsThisTurn`, Learning Curve's "if you played two or more [Maq] personnel this turn"), the missions
+ * attempted (Meridian's front) and the missions that turned over (Meridian's back).
+ */
+export const triggerViewOf = (table: TableState, log: LogEntry[]): TableView => ({
+  ...tableViewOf(table, [], turnPlaysOf(log, table.turn)),
+  thisTurn: turnMissionFactsOf(log, table),
+});
+
 // The offers of the event `event`, the `k`th of the entry `at`, less those `records` took or skipped: each row it opens
 // whose source card stands in its place, whose limit allows another use, and whose filter and condition hold. A
 // "When … facing a dilemma" row (#2075), and a "When … about to face" row of 3.g (#2185), is also limited to one use on
@@ -326,8 +336,18 @@ export function endOfTurnOffered(state: { table: TableState; log: LogEntry[] }):
   const log = effectiveLog(state.log);
   const event: GameEvent = { kind: 'turnEnding', turn: table.turn, step: STEP_OF_EVENT.turnEnding };
   let view: TableView | null = null;
-  return eventOffers(table, log, log.length, event, 0, [], () => (view ??= tableViewOf(table))).length > 0;
+  return eventOffers(table, log, log.length, event, 0, [], () => (view ??= triggerViewOf(table, log))).length > 0;
 }
+
+/**
+ * Whether the player may skip an offer (#2189). A mandatory clause of the end of the turn, "At the end of your turn,
+ * … lose 5 points" with no "may", has no Skip: "Mandatory response actions do not [use the word 'may']" (Glossary ›
+ * actions › Response actions, p. 15). It stands through the discard segment, the next-turn button warns while it does,
+ * and the turn can still end. Every other offer keeps Skip, the mandatory ones of the start of the turn (#2149) and
+ * the delayed kills (#1835) too, as before.
+ */
+export const offerSkippable = (offer: Pick<TriggerOffer, 'row' | 'event'>): boolean =>
+  !(offer.event.kind === 'turnEnding' && offer.row.afterAbility === undefined && responseOfRow(offer.row).mandatory);
 
 /** Whether two offers' addresses are the same offer. */
 export const sameTriggerTarget = (a: TriggerTarget, b: TriggerTarget): boolean =>
@@ -352,7 +372,7 @@ export function pendingTriggersOf(state: { table: TableState; log: LogEntry[] })
   const index = lastActionEntry(log);
   const discard = discardEntryOf(log, table);
   let view: TableView | null = null;
-  const viewOf = () => (view ??= tableViewOf(table));
+  const viewOf = () => (view ??= triggerViewOf(table, log));
   const offers: TriggerOffer[] = [];
   const offersAt = (at: number, only?: GameEvent['kind']) => {
     const after = log.slice(at + 1);
@@ -457,7 +477,7 @@ export function aboutToDrawTriggersOf(state: { table: TableState; log: LogEntry[
   if (at < 0) return [];
   const k = gameEventsOf(log[at], table, log[at - 1]).length;
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
+  return eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)));
 }
 
 /**
@@ -502,7 +522,7 @@ export function aboutToTriggersOf(state: { table: TableState; log: LogEntry[] })
   const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');
   if (at < 0) return [];
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)), event.action);
+  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)), event.action);
 }
 
 /**
@@ -523,7 +543,7 @@ export function aboutToOvercomeTriggersOf(state: { table: TableState; log: LogEn
   const at = progress >= 0 ? progress : log.findLastIndex((e) => e.kind === 'flip');
   if (at < 0) return [];
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)), event.action);
+  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)), event.action);
 }
 
 /**
@@ -541,7 +561,7 @@ export function facingDilemmaTriggersOf(state: { table: TableState; log: LogEntr
   const progress = log.findLastIndex((e) => e.kind === 'dilemmaResolved' && !!e.progress && e.dilemmaId === event.dilemma.id);
   const at = progress >= 0 ? progress : log.length;
   let view: TableView | null = null;
-  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
+  return eventOffers(table, log, at, event, 0, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)));
 }
 
 /** The response window of the standing offers (#2006, `responseWindow.ts`): the offers the player may take now. */
@@ -644,6 +664,6 @@ function standingRevealedPreventOf(table: TableState, log: LogEntry[], top: Card
     event = events[k];
   }
   let view: TableView | null = null;
-  const offers = eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= tableViewOf(table)));
+  const offers = eventOffers(table, log, at, event, k, recordsIn(log.slice(at + 1)), () => (view ??= triggerViewOf(table, log)));
   return offers.find((o) => preventsRevealedDilemma(o.row) && responseOfRow(o.row).mandatory) ?? null;
 }
