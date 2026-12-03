@@ -299,6 +299,14 @@ export function personnelGainsOf(card: { name: string; originalName?: string }):
   return changesOf(card).flatMap((c) => (c.selfGain ? [personnelGainOf(c.selfGain)] : []));
 }
 
+/**
+ * Whether a card row cannot be stopped while it faces a dilemma (#2167): a `stop` row of its definition that forbids
+ * the stop ("While this personnel is facing a dilemma, he cannot be stopped", Lore The One).
+ */
+export function cannotBeStoppedOf(card: { name: string; originalName?: string }): boolean {
+  return changesOf(card).some((c) => c.stop === 'forbid');
+}
+
 /** The skill loss of a card row (#1360): the `skillLoss` row of its definition, or null. */
 export function personnelLossOf(card: { name: string; originalName?: string }): SkillLoss | null {
   return changesOf(card).find((c) => c.skillLoss)?.skillLoss ?? null;

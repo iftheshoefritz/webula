@@ -92,6 +92,8 @@ export type ResolveStep =
   | { step: 'takeDilemmas'; titles: string[]; missions: { index: number; mission: CardInstance }[]; onTake: (name: string, missionIndex?: number) => void }
   // Joachim's reveal (#2026): the `revealed` top cards of the bot's dilemma pile and the `removed` ones among them.
   | { step: 'revealDilemmas'; revealed: CardInstance[]; removed: CardInstance[]; onContinue: () => void }
+  // The unchosen dilemmas an `examineUnchosen` step shows (#2177, Cold Calculations), and a button that ends it.
+  | { step: 'examineDilemmas'; cards: CardInstance[]; onContinue: () => void }
   // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.
   | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
   // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
@@ -1074,6 +1076,23 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
   );
 }
 
+// The unchosen dilemmas of step 2.e (#2177): the cards as a row, a hold previews one, and the button ends the step.
+function ExamineDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'examineDilemmas' }> }) {
+  return (
+    <div data-testid="resolve-step-examine-dilemmas" className="flex min-h-0 min-w-0 flex-col gap-2">
+      <p className="text-sm text-text-primary">{step.cards.length ? 'Examine the unchosen dilemmas' : 'No unchosen dilemma is left to examine'}</p>
+      <div data-testid="resolve-examine-dilemmas-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+        {step.cards.map((c) => (
+          <HandOption key={c.id} instance={c} order={null} badge={false} testId="resolve-examined-dilemma" onToggle={() => {}} />
+        ))}
+      </div>
+      <button type="button" data-testid="resolve-examine-dilemmas" className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onContinue()}>
+        Done
+      </button>
+    </div>
+  );
+}
+
 // "Destroy an event." (#2014): the events in play as a row, a tap picks one (another tap moves the pick), and the
 // button destroys it. With no event in play it says so, and Done uses the order with no effect.
 function DestroyEventStep({ step }: { step: Extract<ResolveStep, { step: 'destroyEvent' }> }) {
@@ -1620,6 +1639,8 @@ export function ResolvingPanel({
               <TakeDilemmasStep key={`take-dilemmas-${instance.id}`} step={step} />
             ) : step.step === 'revealDilemmas' ? (
               <RevealDilemmasStep step={step} />
+            ) : step.step === 'examineDilemmas' ? (
+              <ExamineDilemmasStep step={step} />
             ) : step.step === 'destroyEvent' ? (
               <DestroyEventStep key={`destroy-event-${instance.id}`} step={step} />
             ) : step.step === 'exchangeTop' ? (

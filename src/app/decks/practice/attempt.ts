@@ -849,7 +849,8 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // the hand (#2083, `PRACTICE_BOT_INTERRUPTS_TSV`): choosing Rusot offers The Central Command from the hand before
   // the stop, and its prevent's random kill offers Escape. Shran In Archer's Debt follows Revised Chakotay in the crew
   // (#2166): choosing him overcomes the dilemma with his stop, which offers to discard a card from hand to put Command
-  // Decisions from beneath Bilana System on the bottom of the dilemma pile.
+  // Decisions from beneath Bilana System on the bottom of the dilemma pile. Lore The One follows Shran (#2167): he
+  // cannot be stopped while he faces a dilemma, so the choice does not offer him.
   'bot-responses': { title: 'Command Decisions', collectorsInfo: '1S017' },
   // The Needs of the Many, "Randomly select a personnel who has [Cmd] or Science to be killed", at Bilana System's
   // crew, with Tragic Turn placed on Bilana System (#2169): the preview reads "Kills 1; overcome; kills 1", and the

@@ -73,6 +73,7 @@ import {
   stagesOf,
   stepOf,
   drawToSpendCount,
+  unchosenTypeTakes,
   type DownloadTest,
 } from '../../../lib/effectSteps';
 import { botDeckRowsOf, botTriggerRowsFor, preventCountOf, responseOfRow, triggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
@@ -156,7 +157,7 @@ export interface LogMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile' | 'exchangeDilemma';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile' | 'unchosenOnThis' | 'examineUnchosen' | 'exchangeDilemma';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -239,6 +240,10 @@ export type EffectStepRecord = EffectStepTail &
     // top of the dilemma pile; the card it `took` from there, now beneath `mission`, overcome. None of the three when
     // the dilemma pile was empty or the dilemma had left the stack.
     | { step: 'exchangeDilemma'; card?: string; took?: string; mission?: string }
+    // The unchosen dilemmas an `unchosenOnThis` step placed on the trigger's card (#2177), by name, none for a pick of 0.
+    | { step: 'unchosenOnThis'; cards: string[] }
+    // How many unchosen dilemmas an `examineUnchosen` step showed (#2177): a count, never a name, as a bot's entry gives.
+    | { step: 'examineUnchosen'; count: number }
     | { step: EffectRecordStepName; skipped: true }
   );
 
@@ -489,6 +494,8 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // untouched, and `instead` the action the prevent did to them in its place (#2083, Escape's stop). A use between the actions of a dilemma in progress nests in its entry (`uses`), as an attempt ability's does.
   // `eventDilemma` (#2166): the instance id of the dilemma the offer's event named, which `overcomeDilemmaToPile` moves,
   // and `exchangeOvercomeDilemma` exchanges (#2170).
+  // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
+  // `unchosenOnThis` and `examineUnchosen` read. Ids, not names, as the `botAttempt` entry records them.
   | {
       kind: 'triggerUsed';
       target: TriggerTarget;
@@ -498,6 +505,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       dilemmaId?: string;
       prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' };
       eventDilemma?: string;
+      eventUnchosen?: string[];
     }
   // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
   // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
@@ -3220,6 +3228,26 @@ function runStage(
       if (lead) record = { step: 'exchangeDilemma', ...went };
       continue;
     }
+    if (step.kind === 'unchosenOnThis' || step.kind === 'examineUnchosen') {
+      if (!lead || subject.kind !== 'trigger') return null;
+      const candidates = unchosenCandidatesOf({ ...state, table }, subject.pending);
+      if (step.kind === 'examineUnchosen') {
+        // Cold Calculations (#2177): nothing moves, and the record counts the dilemmas the panel showed.
+        record = { step: 'examineUnchosen', count: candidates.length };
+        continue;
+      }
+      // Storage Compartment, Heightened Perception (#2177): the picked unchosen dilemmas, from the dilemma pile onto the
+      // trigger's card, which must still be in the core.
+      if (!Array.isArray(input.ids)) return null;
+      const ids = [...new Set(input.ids)];
+      const max = step.upTo === 'any' ? candidates.length : step.upTo;
+      const source = subject.pending.instance;
+      if (ids.length !== input.ids.length || ids.length > max || !ids.every((id) => candidates.some((c) => c.id === id))) return null;
+      if (ids.length && (!source || !table.core.some((c) => c.id === source.id))) return null;
+      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: { zone: 'on', targetId: source!.id } }), table);
+      record = { step: 'unchosenOnThis', cards: ids.map((id) => cardName(start, id)) };
+      continue;
+    }
     if (step.kind === 'discardTop') {
       // Quintessence (#1904): as many as the printed cost of the card the download took, as the draw deck holds.
       const wanted = downloaded.reduce((sum, c) => sum + printedCost(c.card), 0);
@@ -3776,7 +3804,7 @@ function missionSpendState(state: GameState, action: { slot: number; ids?: strin
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile', 'exchangeDilemma']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile', 'unchosenOnThis', 'examineUnchosen', 'exchangeDilemma']);
 
 const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -3794,6 +3822,7 @@ const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'exchangeDilemma') {
     return s.card === undefined ? s.took === undefined && s.mission === undefined : typeof s.card === 'string' && typeof s.took === 'string' && typeof s.mission === 'string';
   }
+  if (s.step === 'examineUnchosen') return isIndex(s.count);
   if (s.step === 'searchDilemmas') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
   if (s.step === 'score') return isIndex(s.points);
@@ -3931,6 +3960,10 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'overcomeToPile':
         // "placed Command Decisions from beneath Bilana System on the bottom of the dilemma pile, face up"
         return [s.card ? `placed ${s.card} from beneath ${s.mission} on the bottom of the dilemma pile, face up` : 'found no overcome dilemma'];
+      case 'unchosenOnThis':
+        return [s.cards.length ? `placed ${cardsText(s.cards)} on this event instead of beneath the dilemma pile` : 'placed no dilemma on this event'];
+      case 'examineUnchosen':
+        return [`examined ${s.count === 1 ? 'the unchosen dilemma' : `${s.count} unchosen dilemmas`}`];
       case 'searchDilemmas':
         return s.card ? [`chose ${s.card}`, 'shuffled the dilemma pile', `placed ${s.card} on top`] : ['found no dilemma', 'shuffled the dilemma pile'];
     }
@@ -4673,6 +4706,18 @@ export interface PendingTrigger {
   stage: EffectStage;
 }
 
+/**
+ * The unchosen dilemmas of the `dilemmasChosen` event a trigger in progress was taken on (#2177), the ids its
+ * `triggerUsed` entry recorded, each still on the dilemma pile, in the pile's order. An `unchosenOnThis` stage keeps
+ * only those of its types. A card moved off the pile since is none of them.
+ */
+export function unchosenCandidatesOf(state: { table: TableState; log: LogEntry[] }, pending: Pick<PendingTrigger, 'entry' | 'stage'>): CardInstance[] {
+  const used = state.log[pending.entry];
+  const ids = used?.kind === 'triggerUsed' && Array.isArray(used.eventUnchosen) ? used.eventUnchosen : [];
+  const lead = pending.stage.lead;
+  return state.table.dilemmaPile.filter((c) => ids.includes(c.id) && (lead.kind !== 'unchosenOnThis' || unchosenTypeTakes(lead, c.card)));
+}
+
 const isTriggerTarget = (t: unknown): t is TriggerTarget => {
   const x = t as Partial<TriggerTarget> | null | undefined;
   return !!x && isIndex(x.entry) && typeof x.source === 'string' && isIndex(x.row) && isIndex(x.event) && (x.action === undefined || isIndex(x.action));
@@ -4870,6 +4915,8 @@ function triggerUseState(
   const e = offer.event;
   const eventDilemma =
     e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'brigged' ? e.dilemma?.id : e.kind === 'aboutToOvercome' ? e.dilemma.id : undefined;
+  // The unchosen dilemmas of step 2.e (#2177), for a step that moves or examines them.
+  const eventUnchosen = e.kind === 'dilemmasChosen' ? e.unchosen.map((c) => c.id).filter((id): id is string => typeof id === 'string') : undefined;
   const entry: Extract<LogEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
@@ -4879,6 +4926,7 @@ function triggerUseState(
     effect: { steps: [] },
     ...(prevented ? { prevented } : {}),
     ...(eventDilemma ? { eventDilemma } : {}),
+    ...(eventUnchosen ? { eventUnchosen } : {}),
     turn: table.turn,
     segment: table.segment,
   };

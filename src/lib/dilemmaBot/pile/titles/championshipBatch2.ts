@@ -179,7 +179,7 @@ dilemma('Reflections', S, 2, 'own', (s) => {
     }
   } else for (let i = 0; i < count; i++) if (s.roll() < 1 / 3) hits++;
   s.trace?.(`  reveals ${hits} event${hits === 1 ? '' : 's'} or interrupts`);
-  s.stop(s.botChoice(s.unstopped(), hits));
+  s.stop(s.botChoice(s.stoppable(), hits));
 }, { category: '5b', assumption: 'the bot commands 3 [AU] cards for each turn of the game' });
 
 dilemma('Picking Up the Pieces', P, 2, 'all-but-one', allButOne(hasAny('geology', 'programming')));
@@ -192,9 +192,9 @@ dilemma('Psychokinetic Control', D, 0, 'changes-later', (s) => {
 // No family fits: the ship's staffing icons decide the second and the third stop.
 dilemma('Rush Job', S, 3, 'own', (s) => {
   const staffing = s.attempt.ship?.staffing ?? DEFAULT_STAFFING;
-  s.stop(s.playerChooses(s.unstopped()));
-  if (staffing.length < 4 && s.live) s.stop(s.playerChooses(s.unstopped()));
-  if (!staffing.includes('[cmd]') && s.live) s.stop(s.botChoice(s.unstopped()));
+  s.stop(s.playerChooses(s.stoppable()));
+  if (staffing.length < 4 && s.live) s.stop(s.playerChooses(s.stoppable()));
+  if (!staffing.includes('[cmd]') && s.live) s.stop(s.botChoice(s.stoppable()));
 });
 
 dilemma('Malfunctioning Generator', P, 4, 'unless', unless('2 Exobiology, 2 Physics, and Treachery or 2 Honor, 2 Medical, and Integrity>38', killRandom(2)), {

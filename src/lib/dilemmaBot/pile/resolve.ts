@@ -114,6 +114,8 @@ export interface PileAction {
   endsStack?: true;
   /** The card ids of a personnel action that a response prevented (#2076), left out of `ids`. */
   prevented?: string[];
+  /** The card ids of a stop that it ignored (#2167), since they cannot be stopped, left out of `ids`. */
+  cannotBeStopped?: string[];
 }
 
 /**
@@ -533,8 +535,11 @@ export function pileActionsText(actions: ReadonlyArray<PileAction>, nameOf: (id:
       const [verb, tail] = VERBS[a.op];
       // A prevented personnel (#2076): "Data not stopped (prevented)".
       const prevented = a.prevented?.length ? `${a.prevented.map(nameOf).join(', ')} not ${PAST[a.op]} (prevented)` : '';
-      const done = a.ids.length || !prevented ? `${verb.toLowerCase()} ${rolled ? a.ids.length : a.ids.map(nameOf).join(', ')}${tail}` : '';
-      push([done, prevented].filter(Boolean).join(', '));
+      // A personnel that cannot be stopped (#2167): "Lore The One cannot be stopped".
+      const immune = a.cannotBeStopped?.length ? `${a.cannotBeStopped.map(nameOf).join(', ')} cannot be stopped` : '';
+      const untouched = [prevented, immune].filter(Boolean);
+      const done = a.ids.length || !untouched.length ? `${verb.toLowerCase()} ${rolled ? a.ids.length : a.ids.map(nameOf).join(', ')}${tail}` : '';
+      push([done, ...untouched].join(', '));
     } else if (a.fetched) push(`adds ${a.fetched} on top of the stack`);
     else if (a.kind === 'overcome') push(`overcome; it goes under ${mission}`);
     else if (a.kind === 'return') push(a.endsStack ? 'returns to the dilemma pile with the rest of the stack' : 'returns to the dilemma pile');
@@ -560,7 +565,10 @@ function actionsOf(
   change: ReturnType<typeof stackChangeOf> = {},
 ): PileAction[] {
   const ids = (ks: number[]) => ks.map((k) => personnelIds[k]).filter((id): id is string => !!id);
-  const preventedOf = (e: PlayEffect) => ('prevented' in e && e.prevented?.length ? { prevented: ids(e.prevented) } : {});
+  const preventedOf = (e: PlayEffect) => ({
+    ...('prevented' in e && e.prevented?.length ? { prevented: ids(e.prevented) } : {}),
+    ...('cannotBeStopped' in e && e.cannotBeStopped?.length ? { cannotBeStopped: ids(e.cannotBeStopped) } : {}),
+  });
   const actions: PileAction[] = [];
   const after: PileAction[] = [];
   for (const e of records) {
@@ -610,7 +618,8 @@ export function isPileAction(value: unknown): value is PileAction {
     (a.to === undefined || PLACE_TO.includes(a.to)) &&
     (a.fetched === undefined || typeof a.fetched === 'string') &&
     (a.endsStack === undefined || a.endsStack === true) &&
-    (a.prevented === undefined || isIds(a.prevented))
+    (a.prevented === undefined || isIds(a.prevented)) &&
+    (a.cannotBeStopped === undefined || isIds(a.cannotBeStopped))
   );
 }
 

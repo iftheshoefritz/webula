@@ -69,6 +69,10 @@
 //   bottom of the dilemma pile, face up (Shran In Archer's Debt).
 // - `exchangeOvercomeDilemma` (#2170): the dilemma a trigger's "about to be overcome" event names, exchanged with the
 //   top card of the dilemma pile, which goes beneath the attempted mission (The Trial Never Ended).
+// - `unchosenOnThis` (#2177): up to N of the unchosen dilemmas a trigger's `dilemmasChosen` event names, still on the
+//   dilemma pile, placed on the trigger's source card instead (Storage Compartment, Heightened Perception).
+// - `examineUnchosen` (#2177): the unchosen dilemmas a trigger's `dilemmasChosen` event names, shown to the player, none
+//   moved and none named in the save (Cold Calculations).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -534,9 +538,37 @@ export interface ExchangeOvercomeDilemmaStep {
   kind: 'exchangeOvercomeDilemma';
 }
 
+/**
+ * "you may place one unused planet dilemma or space dilemma on this event instead of beneath your dilemma pile" (#2177,
+ * Storage Compartment), "you may place any unchosen dilemmas face down on this event" (Heightened Perception): the
+ * player picks 0 to `upTo` (`'any'`: all) of the unchosen dilemmas of the trigger's `dilemmasChosen` event that are
+ * still on the dilemma pile, where 2.d put them, and each goes from there onto the trigger's source card. The ids come
+ * from the event, never the bottom of the pile, so a second response that took one leaves the rest as they were. With
+ * `dilemmaTypes`, only a dilemma of one of those types, a dual dilemma being both. A placed card is always face up on
+ * this table (#809), so "face down" is not modelled: in a solo game the player chose the dilemmas and knows them.
+ */
+export interface UnchosenOnThisStep {
+  kind: 'unchosenOnThis';
+  upTo: number | 'any';
+  dilemmaTypes?: ('planet' | 'space')[];
+  /** The words of the dilemmas, for the panel: "unused planet dilemma or space dilemma". */
+  testText: string;
+}
+
+/**
+ * "you may examine each of the unchosen dilemmas" (#2177, Cold Calculations): the unchosen dilemmas of the trigger's
+ * `dilemmasChosen` event, read by id from the live table, shown to the player. Nothing moves. The record counts them and
+ * names none, so neither the save nor the log holds the bot's unchosen dilemmas (#1561).
+ */
+export interface ExamineUnchosenStep {
+  kind: 'examineUnchosen';
+}
+
 export type EffectStep =
   | OvercomeDilemmaToPileStep
   | ExchangeOvercomeDilemmaStep
+  | UnchosenOnThisStep
+  | ExamineUnchosenStep
   | ChangeDrawStep
   | ChangeSpendStep
   | DrawToSpendStep
@@ -605,6 +637,19 @@ export const shuffleHandIntoDeck = (): ShuffleStep => ({ kind: 'shuffle', withHa
 export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 export const overcomeDilemmaToPile = (): OvercomeDilemmaToPileStep => ({ kind: 'overcomeDilemmaToPile' });
 export const exchangeOvercomeDilemma = (): ExchangeOvercomeDilemmaStep => ({ kind: 'exchangeOvercomeDilemma' });
+export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTypes?: ('planet' | 'space')[]): UnchosenOnThisStep => ({
+  kind: 'unchosenOnThis',
+  upTo,
+  testText,
+  ...(dilemmaTypes ? { dilemmaTypes } : {}),
+});
+export const examineUnchosen = (): ExamineUnchosenStep => ({ kind: 'examineUnchosen' });
+/** Whether a dilemma passes an `unchosenOnThis` step's types (#2177): its `dilemmatype`, P, S or D (both), lowercased. */
+export function unchosenTypeTakes(step: Pick<UnchosenOnThisStep, 'dilemmaTypes'>, card: { dilemmatype?: unknown } | undefined): boolean {
+  if (!step.dilemmaTypes) return true;
+  const type = String(card?.dilemmatype ?? '').toLowerCase();
+  return type === 'd' || step.dilemmaTypes.some((t) => type === t[0]);
+}
 export const shuffleDilemmaPile = (): ShuffleStep => ({ kind: 'shuffle', pile: 'dilemmaPile' });
 export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[], text: string): ChangeSpendStep => ({ kind: 'changeSpend', n, may: true, ifCommands, text });
 export const drawToSpend = (upTo: number): DrawToSpendStep => ({ kind: 'drawToSpend', upTo });
