@@ -401,8 +401,7 @@ When verifying changes to the deck builder (`/decks`), always visit `/decks?fixt
 ### The minimum screen
 
 The smallest screen the practice table supports is an iPhone SE (2nd generation) in landscape,
-667×375 CSS px (`MIN_SCREEN` in `tableScale.ts`). It was the first-generation iPhone SE, 568×320,
-before, and some comments and older issues still name it.
+667×375 CSS px (`MIN_SCREEN` in `tableScale.ts`).
 
 Scale 1 is a 320 px tall table, so at 667×375 the table draws at a scale of about 1.17. A layout
 that must fit the minimum screen must fit it at that scale. `agent-browser` opens an 800×600 page.
@@ -477,6 +476,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand. Use it for an ability used while facing a dilemma.
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew. Use it for a prevent.
 - `?fixture=bot-damar`: the bot table with Damar in the crew. Use it for a 2.a offer.
+- `?fixture=bot-tragic-turn`: a bot attempt with Tragic Turn on the mission. Use it for an overcome hook.
 
 The hand of `?fixture=piles` holds the Tricorder (`card-1`), two events (`card-7`, `card-8`), two
 interrupts (`card-9`, `card-10`) and two ships (`card-39`, `card-40`). The examples below use them.

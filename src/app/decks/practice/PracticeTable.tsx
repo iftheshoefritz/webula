@@ -4018,10 +4018,15 @@ function PracticeDrawContent() {
     const next = botRevealFixture?.next
       ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.next!.collectorsInfo))
       : undefined;
+    // The fixture's dilemma on the attempted mission (#2169), when it has one.
+    const placed = botRevealFixture?.placed
+      ? data.find((row: any) => row.collectorsinfo === collectorsKey(botRevealFixture.placed!.collectorsInfo))
+      : undefined;
     const dealt: DeckList = {
       ...botDeck,
       ...(labelled ? { [labelled.collectorsinfo]: { count: 1, row: { ...labelled, count: 1, pile: 'dilemmaPile' } } } : {}),
       ...(next ? { [next.collectorsinfo]: { count: 1, row: { ...next, count: 1, pile: 'dilemmaPile' } } } : {}),
+      ...(placed ? { [placed.collectorsinfo]: { count: 1, row: { ...placed, count: 1, pile: 'dilemmaPile' } } } : {}),
     };
     // The fixture's mission (#1760) takes the place of the attempted slot's, in deck order.
     const mission = botRevealFixture?.mission

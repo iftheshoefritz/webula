@@ -10,7 +10,8 @@ ids, the log text and the card-by-card lists. How to check the table in a browse
 
 Scale 1 is a table 320 px tall, and the card sizes in `MissionRow.tsx` and `TableCard.tsx` are the
 sizes at scale 1. At the minimum screen, 667×375, the table draws at a scale of 375/320, about 1.17, and a layout
-that must fit the minimum screen must fit it at that scale.
+that must fit the minimum screen must fit it at that scale. The minimum screen was the first-generation iPhone SE,
+568×320, before, and some comments and older issues still name it.
 
 The missions and the ships draw at a mission scale of their own, never below the table scale. On a
 touch screen they grow until a mission column with two rows of ships fills the height above the
@@ -248,8 +249,9 @@ bot's registry's, and a "you may play" that the play-place parser reads needs no
 
 A dilemma that stays on a mission and acts later says so in its own model (`titles/`), through the
 `placed` hooks of `DilemmaModel`, keyed by a step of `TimingEvent` (#2102): Chula: The Game stops
-personnel at `dilemma.aboutToFace`, and Pattern Loss raises a check at `dilemma.revealed`. The engine
-(`play.ts`) calls the hooks of every dilemma on the attempted mission and names no title. So does
+personnel at `dilemma.aboutToFace`, Pattern Loss raises a check at `dilemma.revealed`, and Tragic Turn
+kills or stops one more at `dilemma.overcome` (#2169). The engine (`play.ts`) calls the hooks of every
+dilemma on the attempted mission and names no title. So does
 `noChoice`, the reason a title gets no Resolve.
 
 A draft never goes into a definition by itself: check it against the card, and paste its block into
@@ -374,7 +376,15 @@ Resolve is one action, one log entry and one undo, and it moves the dilemma wher
 
 Underneath, a dilemma's Resolve is an ordered list of its actions (#2059, `PileAction` in
 `src/lib/dilemmaBot/pile/resolve.ts`): selects, checks, stops, kills, brigs, places, a return, and
-the overcome beneath the mission, last. Its modifiers are continuous effects, not actions (3.i). The
+the overcome beneath the mission, last of its own. Its modifiers are continuous effects, not actions (3.i).
+
+The overcome is a step (Glossary › attempting missions, 4.a, p. 16; #2087, #2169). `faceRest` calls the
+`dilemma.overcome` hook of each placed dilemma once a faced dilemma goes beneath the mission, with the
+personnel that dilemma's own play killed and stopped, and once for each dilemma overcome unfaced, over the
+cost or with no one left (p. 12), with none. A dilemma that returns, goes elsewhere, is placed on the
+mission or ends the stack is not overcome. The hook's records carry `afterOvercome`: they are actions of
+the faced dilemma's list after its overcome, and its random select of the first dilemma takes the kept
+roll. So with Tragic Turn on the mission the preview reads "Kills 1; overcome; kills 1". The
 reveal snapshot keeps the progress, the actions applied so far (`RevealSnapshot.applied`), and the
 dilemma is resolved only after its last action. A re-play from a progress keeps the applied actions,
 their checks too, and reads the table now only for the actions after them. A press applies the list
