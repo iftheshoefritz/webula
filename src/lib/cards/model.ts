@@ -36,6 +36,7 @@ export const TIMING_EVENTS = [
   'play.prevent', // steps 5–6: the actions that prevent the play
   'play.played', // steps 8–9: the card is played
   'attempt.begins', // attempting missions, 1.b
+  'attempt.aboutToDrawDilemmas', // 2.a: before the opponent draws (2.b), a change of the draw and the spend
   'attempt.drawnDilemmas', // 2.c
   'dilemma.aboutToReveal', // 3.b
   'dilemma.revealed', // 3.d

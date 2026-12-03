@@ -252,7 +252,7 @@ import {
   botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
-import { dilemmaPreventionOf, endOfTurnTriggerSetUp, pendingTriggersOf, sameTriggerTarget } from './triggers';
+import { botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnTriggerSetUp, pendingTriggersOf, sameTriggerTarget } from './triggers';
 import { triggerUseNeedsPick, triggerUseStepOf, type TriggerUsePick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
@@ -5147,6 +5147,16 @@ function PracticeDrawContent() {
     cardTextOn,
     botRedrawUseOf(game)?.row ?? null
   );
+  // A split Start (#2151): the attempt waits in step 2.a while a response is offered, and the bot draws as soon as
+  // the last one is used, skipped or passed. Only an action that adds to the log draws, so an undo back into the
+  // window waits for the strip's Bot draws.
+  const botDrawReady = botDrawWaiting(game) && !botStart.choosing;
+  const botDrawLogLength = useRef(game.log.length);
+  useEffect(() => {
+    const grew = game.log.length > botDrawLogLength.current;
+    botDrawLogLength.current = game.log.length;
+    if (botDrawReady && grew) botStart.draw();
+  }, [botDrawReady, game.log.length, botStart]);
   // The undo button and Ctrl/Cmd+Z (#1194): the table goes back to the snapshot of the last log
   // entry, and the entry leaves the log. A panel, a hand or a selection may point at cards the
   // undone table holds elsewhere, so every one of them closes, as after a drag from outside them.
@@ -5529,6 +5539,13 @@ function PracticeDrawContent() {
             }}
             onStart={(personnel, subtract, bot, mission) => {
               if (bot && table.opponent === 'bot') {
+                // With a 2.a response on the table (#2151), the start alone, and the bot draws after it.
+                const begin = { type: 'startAttempt' as const, ...attemptDefaultsOpen, personnel, subtract, ...bot, ...mission, ...(cardTextOn ? { cardText: true as const } : {}) };
+                if (botStartSplits(game, begin)) {
+                  dispatch({ ...begin, botSplit: true });
+                  closeAfterStart();
+                  return;
+                }
                 botStart.start({ ...attemptDefaultsOpen, personnel, subtract, ...bot, ...mission });
                 return;
               }
@@ -5671,6 +5688,7 @@ function PracticeDrawContent() {
                   onMoveSelection={moveAttemptSelection}
                   canDrawDilemma={dilemmaPile.length > 0}
                   onDrawDilemma={drawChoiceDilemma}
+                  onBotDraw={botDrawReady ? () => botStart.draw() : undefined}
                   onSetPhase={setAttemptPhase}
                   dilemmaStack={
                     table.attempt.phase === 'choose' ? (

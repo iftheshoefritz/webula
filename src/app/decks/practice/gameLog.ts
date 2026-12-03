@@ -308,6 +308,9 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       downloaded?: string;
       // The rules the attempt broke as it began (#1917).
       warnings?: RuleWarning[];
+      // The start of a bot game's attempt that waits in step 2.a for a response before the bot draws (#2151):
+      // its `botDrew` entry follows.
+      bot?: true;
     }
   // The dilemmas still in the stack that Attempt done moved under the mission (#1170), when any.
   | { kind: 'attemptEnded'; mission: string; moved?: string[] }
@@ -341,6 +344,20 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       trigger?: BotDeckUse;
       // The rules the attempt broke as it began (#1917).
       warnings?: RuleWarning[];
+    }
+  // The bot's draw of a split Start (#2151), after its `attemptStarted` entry with `bot` and the 2.a responses:
+  // `botAttempt`'s fields of the draw and the stack, and the draw and the spend the bot drew and searched with.
+  | {
+      kind: 'botDrew';
+      mission: string;
+      draw: number;
+      spend: number;
+      drew: number;
+      stacked: number;
+      random?: true;
+      returned?: number;
+      redrew?: number;
+      trigger?: BotDeckUse;
     }
   // The effects of a bot game's revealed dilemma (#1587): the cards of each op the table applied, in
   // the action's order, and the notes the page gave.
@@ -981,7 +998,24 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
         ...attemptStartFields(before, after, action.downloadId),
         ...(action.changes?.length ? { changes: [...action.changes] } : {}),
         ...(action.ruleWarnings?.length ? { warnings: [...action.ruleWarnings] } : {}),
+        ...(action.botSpend !== undefined && action.botSplit ? { bot: true as const } : {}),
       };
+    case 'botDrawDilemmas': {
+      if (after === before || !before.attempt) return null;
+      const stacked = new Set(after.dilemmaStack.map((c) => c.id));
+      const returned = action.drawn.filter((id) => !stacked.has(id)).length;
+      return {
+        kind: 'botDrew',
+        mission: missionName(before, before.attempt.missionIndex),
+        draw: before.attempt.draw,
+        spend: before.attempt.spend,
+        drew: action.drawn.length,
+        stacked: stacked.size,
+        ...(action.random ? { random: true as const } : {}),
+        ...(returned ? { returned } : {}),
+        ...(action.redrawn ? { redrew: action.redrawn.length } : {}),
+      };
+    }
     case 'endAttempt':
       if (after === before || !before.attempt) return null;
       // The dilemmas go under the mission face up, so the log names each one, a face-down one too.
@@ -1280,7 +1314,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   if (action.type === 'reset' || action.type === 'resetWithPiles') {
     return { table: tableReducer(state.table, action), log: [], undo: [], redo: [] };
   }
-  if (action.type === 'botAttempt' && action.redrawn) return botRedrawState(state, action);
+  if ((action.type === 'botAttempt' || action.type === 'botDrawDilemmas') && action.redrawn) return botRedrawState(state, action);
   const actions = action.type === 'batch' ? action.actions : [action];
   const table = actions.reduce(tableReducer, state.table);
   const entry = withPreventUse(state, action, logEntryFor(state.table, action, table));
@@ -1845,6 +1879,7 @@ export const LOG_ENTRY_KINDS: Record<LogEntry['kind'], true> = {
   attemptEnded: true,
   attemptPhase: true,
   botAttempt: true,
+  botDrew: true,
   dilemmaResolved: true,
   dilemmaContinued: true,
   chargeCorrected: true,
@@ -2022,6 +2057,13 @@ export function logEntryText(entry: LogEntry): string {
       } and put ${entry.stacked} in the stack${entry.random ? ' at random' : ''}`;
       const returned = Array.isArray(entry.returned) ? entry.returned.length : (entry.returned ?? 0);
       return `${returned ? `${text}, and moved ${dilemmas(returned)} to the bottom of the dilemma pile` : text}${warningsText(entry.warnings)}`;
+    }
+    case 'botDrew': {
+      const dilemmas = (n: number) => `${n} ${n === 1 ? 'dilemma' : 'dilemmas'}`;
+      const text = `The bot drew ${dilemmas(entry.redrew ?? entry.drew)} at ${entry.mission} (draw ${entry.draw}, spend ${entry.spend})${
+        entry.redrew ? `, used ${redrawTitleOf(entry)} to return them and draw ${entry.drew} more,` : ''
+      } and put ${entry.stacked} in the stack${entry.random ? ' at random' : ''}`;
+      return entry.returned ? `${text}, and moved ${dilemmas(entry.returned)} to the bottom of the dilemma pile` : text;
     }
     case 'dilemmaResolved':
       return dilemmaResolvedText(entry, `Resolved ${entry.dilemma}`);
@@ -4139,7 +4181,7 @@ function isUseOf(entry: LogEntry, key: AbilityKey): boolean {
         !triggerUsesOf(entry).length
       );
     case 'botDeck': {
-      if (entry.kind !== 'botAttempt' || !entry.redrew) return false;
+      if ((entry.kind !== 'botAttempt' && entry.kind !== 'botDrew') || !entry.redrew) return false;
       if (isBotDeckUse(entry.trigger)) return entry.trigger.title.toLowerCase() === key.title.toLowerCase() && entry.trigger.row === key.index;
       // An entry from before #2113: a use of the row on `dilemmasDrawn`.
       return botDeckRowsOf(key.title)[key.index]?.event.kind === 'dilemmasDrawn';
@@ -4219,12 +4261,12 @@ const redrawTitleOf = (entry: { trigger?: unknown }): string =>
 
 // A bot attempt with a redraw (#2113): refused when no `botDeck` row is left to use, else applied as any table action,
 // and its entry records the use.
-function botRedrawState(state: GameState, action: Extract<TableAction, { type: 'botAttempt' }>): GameState {
+function botRedrawState(state: GameState, action: Extract<TableAction, { type: 'botAttempt' | 'botDrawDilemmas' }>): GameState {
   const found = botRedrawUseOf(state);
   if (!found) return state;
   const table = tableReducer(state.table, action);
   const entry = logEntryFor(state.table, action, table);
-  if (table === state.table || !entry || entry.kind !== 'botAttempt') return state;
+  if (table === state.table || !entry || (entry.kind !== 'botAttempt' && entry.kind !== 'botDrew')) return state;
   return { table, log: [...state.log, { ...entry, trigger: found.use }], undo: [...state.undo, state.table], redo: [] };
 }
 

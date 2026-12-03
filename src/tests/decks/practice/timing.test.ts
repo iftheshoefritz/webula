@@ -74,7 +74,8 @@ describe('timingOf (#2005)', () => {
       ['a play', 'play.played', 'playAndDraw', 1],
       ['a stop by hand', 'stopped', 'playAndDraw', 1],
       ['orders', 'segment.started', 'orders', 1],
-      ['the attempt', 'attempt.begins', 'orders', 1],
+      // Begun, with no dilemma drawn yet: step 2.a, "about to draw dilemmas" (#2151).
+      ['the attempt', 'attempt.aboutToDrawDilemmas', 'orders', 1],
       ['a dilemma drawn', 'attempt.drawnDilemmas', 'orders', 1],
       // A move by hand, a change of phase and the end of the attempt are no step: the spans say where the attempt is.
       ['into the stack', null, 'orders', 1],
