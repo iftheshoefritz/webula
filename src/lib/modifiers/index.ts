@@ -84,6 +84,8 @@ const AMOUNT_PLACES: Record<'attributes' | 'range' | 'span' | 'cost' | 'counterL
   // The keyword changes (#2111), read by `keywordChangesOn` and `keywordChangesInForce`: a ship of a ship row changes
   // every personnel the player commands.
   keywords: [['shipRow', 'commanded']],
+  // A personnel's immunity to a stop of its own (#2167), read by the dilemma bot's `cannotBeStoppedOf`.
+  stop: [['self', 'self']],
 };
 
 const isPermission = (q: Quantity): q is PermissionQuantity => (PERMISSION_QUANTITIES as readonly Quantity[]).includes(q);

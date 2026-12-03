@@ -5,7 +5,7 @@ import { counted, type AmountContext } from '../modifiers/model';
 import { commanded, crewPersonnel, hasAffiliation, hasKeyword, hasSkill, isPersonnel } from '../modifiers/words';
 import { shuffle, takeNamedDilemmas } from '../effectSteps';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, mustCommand, selfGain } from './modifierAbilities';
+import { ALWAYS, cannotBeStoppedFacingDilemma, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { core, shipWithCommanderAt } from '../tableView';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { drawOnPlay, playedPersonnel } from '../triggers/titles/play';
@@ -41,6 +41,11 @@ export const NE: CardDefinition[] = [
       rank: 10,
     },
   ]),
+  // "When a card is selected to perform an action and that card cannot perform that action, that action is ignored. …
+  // if a player's only Diplomacy or Leadership personnel is Lore, The One, his or her opponent cannot choose him to be
+  // stopped by Tense Negotiations" (Execute Orders › Facing Dilemmas, p. 11). His text covers the facing only, "until the
+  // end of step 4.a" (Glossary › attempting missions, 3.h): the stop of a failed attempt (5.c) still stops him (#2167).
+  defineCard('Lore The One', [cannotBeStoppedFacingDilemma('While this personnel is facing a dilemma, he cannot be stopped.')]),
   defineCard('Jadzia Dax Sworn Ally', [
     selfGain(
       'While this personnel is present with an Honor Klingon, she is attributes +1 and gains Honor.',

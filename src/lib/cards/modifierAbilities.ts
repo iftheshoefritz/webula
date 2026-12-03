@@ -30,6 +30,17 @@ export const selfGain = (clause: string, gain: SelfGain): AbilityInput => modifi
 /** The personnel's loss of all of its skills (#1360, #2109), as plain data the dilemma bot reads (`personnelLossOf`). */
 export const skillLoss = (clause: string, loss: SkillLoss): AbilityInput => modifier(clause, WHILE, rowAt('self', 'self', { skillLoss: loss }));
 
+/** "While facing a dilemma." The span of a row the dilemma bot reads only while the personnel faces one. */
+export const FACING_DILEMMA: Opener = { while: 'inChange', during: 'facingDilemma' };
+
+/**
+ * "While this personnel is facing a dilemma, he cannot be stopped." (#2167): a `stop` permission of the personnel's
+ * own, which the dilemma bot reads (`cannotBeStoppedOf`) into its `PilePersonnel`, so no dilemma stops him and no
+ * choice of a personnel to be stopped offers him. A kill, a brig and the stop of a failed attempt still apply.
+ */
+export const cannotBeStoppedFacingDilemma = (clause: string): AbilityInput =>
+  modifier(clause, FACING_DILEMMA, rowAt('self', 'self', { stop: 'forbid' }));
+
 /**
  * "While …, each {Drone} you own gains Dissident and loses Drone." (#2111): a ship's change of the keywords of every
  * personnel the player commands, as plain data the dilemma bot's table facts and the dilemma lab read.

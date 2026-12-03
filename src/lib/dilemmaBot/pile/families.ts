@@ -117,10 +117,12 @@ export const unlessGroup = (holds: (s: PlayState) => boolean, effect: Play, what
  * the second. … If you choose Relam to be stopped by Command Decisions, then use his text to prevent that, you have not
  * completely performed the first effect, and must then randomly select a personnel to be killed" ("2. Execute Orders"
  * › "Facing Dilemmas", p. 12). "Only an action by the player facing the dilemma will trigger this text" (p. 12): only
- * the player's responses prevent; a prevent by the bot's side is not modelled.
+ * the player's responses prevent; a prevent by the bot's side is not modelled. A personnel that cannot be stopped
+ * (#2167, `PlayState.stoppable`) cannot be chosen, so with Lore The One the only one left, the kill runs.
  */
 export const chooseOrElse = (test: Test, otherwise: Play | null): Play => (s) => {
-  const candidates = s.unstopped().filter((k) => test(s, k));
+  // A personnel that cannot be stopped is no candidate (#2167): with none left, the choice "cannot" be made.
+  const candidates = s.stoppable().filter((k) => test(s, k));
   if (candidates.length) {
     if (!s.stop(s.playerChooses(candidates)) && otherwise) otherwise(s);
   } else if (otherwise) otherwise(s);
@@ -208,7 +210,7 @@ export const selectUntil = (done: (s: PlayState, selected: number[]) => boolean,
  * the label shows the choice (#1574).
  */
 export const botChooses = (count: number, effect: 'stop' | 'kill' | 'brig' | 'discard', test?: Test): Play => (s) => {
-  const candidates = s.unstopped().filter((k) => !test || test(s, k));
+  const candidates = (effect === 'stop' ? s.stoppable() : s.unstopped()).filter((k) => !test || test(s, k));
   const chosen = s.botChoice(candidates, count);
   if (effect === 'stop') s.stop(chosen);
   else if (effect === 'kill') s.kill(chosen);
@@ -218,7 +220,7 @@ export const botChooses = (count: number, effect: 'stop' | 'kill' | 'brig' | 'di
 
 /** "Choose <count> personnel to be stopped." The player chooses. */
 export const playerStops = (count: number | ((s: PlayState) => number)): Play => (s) =>
-  s.stop(s.playerChooses(s.unstopped(), typeof count === 'number' ? count : count(s)));
+  s.stop(s.playerChooses(s.stoppable(), typeof count === 'number' ? count : count(s)));
 
 /** "Choose <count> personnel to be placed in your opponent's brig." The player chooses. */
 export const playerBrigs = (count: number): Play => (s) => s.brig(s.playerChooses(s.unstopped(), count));
@@ -236,7 +238,7 @@ export const playerDiscards = (count: number): Play => (s) => s.kill(s.playerCho
 export const anyOfThree = (test: Test, one: 'player' | 'random'): Play =>
   selectRandom(3, (s, selected) => {
     if (checkEach(s, selected, test).length) s.stop(selected);
-    else s.stop(one === 'player' ? s.playerChooses(selected) : s.select(1, selected));
+    else s.stop(one === 'player' ? s.playerChooses(s.stoppable(selected)) : s.select(1, selected));
   });
 
 /** "Randomly select three personnel. If any is a <icon> personnel, all are stopped. Otherwise, choose one to be stopped." */
