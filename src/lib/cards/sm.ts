@@ -1,10 +1,13 @@
 // The card definitions of SM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { defineCard, type CardDefinition } from './model';
-import { playDownload, tableCondition } from '../playModels/rows';
+import { playDownload, tableCondition, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
-import { score } from '../effectSteps';
-import { commandsEvents } from '../tableView';
+import { download, score, shuffle } from '../effectSteps';
+import { commands, commandsEvents } from '../tableView';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
+import { firstTurn } from '../triggers/titles/turnStart';
 import { cardsText, DISCARDS } from '../costModels/titles/deckDiscard';
 import { WHILE_COST } from './missionAbilities';
 import { costRule } from './costAbilities';
@@ -14,6 +17,19 @@ import { hasIcon, isPersonnel, str } from '../playPlaces/words';
 import { selfGain } from './modifierAbilities';
 
 export const SM: CardDefinition[] = [
+  defineCard('Boreth Place of Questions', [
+    // Qo'noS is a headquarters mission, so "command" reads the missions; `commandsCardTitled` reads the cards in play.
+    triggered(
+      { turn: 'start' },
+      triggerRow(
+        "At the start of your first turn, if you command {Qo'noS}, you may download {Kahless}.",
+        'mission',
+        { kind: 'turnStarted', where: firstTurn },
+        [download(1, '{Kahless}', [titled('Kahless')]), shuffle()],
+        { may: true, condition: commands({ of: 'missions', titled: "Qo'noS" }, "{Qo'noS}") }
+      )
+    ),
+  ]),
   defineCard('Klaa Dauntless Hunter', [
     // "When you play this personnel, if you command a Maneuver event, score 5 points."
     whenPlayed(

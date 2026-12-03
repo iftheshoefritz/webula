@@ -182,7 +182,9 @@ function eventOffers(
       // A stop of a personnel aboard the moved ship with none to stop (#2153).
       if (row.useCost?.kind === 'stopPersonnelAboard' && !stopAboardCandidatesOf({ row, event }, table).length) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
-      const missionIndex = eventMissionIndex(event);
+      // A row of an event with no mission, such as `turnStarted`, reads the source's own slot (#2149): a mission row
+      // tests "this mission".
+      const missionIndex = eventMissionIndex(event) ?? slot;
       if (row.condition && !row.condition.holds(viewOf(), { ...(missionIndex !== undefined ? { missionIndex } : {}), ...(instance ? { id: instance.id } : {}) }))
         continue;
       offers.push({ target, row, event, source: instance, name: instance?.card ? cardDisplayName(instance.card) : row.title });
