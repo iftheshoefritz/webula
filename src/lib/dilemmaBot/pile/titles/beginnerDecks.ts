@@ -147,10 +147,12 @@ dilemma('Space Seed', P, 9, 'unless', unless('3 Security and Strength>40 or 2 Te
   assumption: 'the bot commands 3 Genetically Enhanced personnel per turn (5b) and To Rule in Hell (5c), so it takes the two personnel',
 });
 
-// goesUnder: false, never beneath this mission: it returns to the dilemma pile at the end of the turn.
+// goesUnder: false, never beneath this mission: it is placed on the mission, and returns to the dilemma pile at the
+// end of the turn. "When you fail a mission attempt at this mission, begin your Discard Excess Cards segment" (#2198).
 dilemma('The Clown: Celebration', D, 1, 'no-effect', noEffect, {
-  goesUnder: false, placement: 'pileBottom',
-  gap: 'it acts when an attempt fails, and returns at the end of the turn (#1478)',
+  goesUnder: false, placement: 'placedOn',
+  placed: { 'attempt.failed': (fail) => fail.beginDiscard() },
+  gap: 'it returns to the dilemma pile at the end of the turn (#2092)',
 });
 
 // goesUnder: false, never beneath this mission: it is placed on the mission and stays there.
