@@ -4,10 +4,11 @@
 //
 // The helpers here need no React. `useOfflineDecks` at the bottom wraps them for the page.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DeckList } from '../../../types';
-import { withBackImageFiles } from '../deckBuilderUtils';
+import { cardPileFor, mergeDeckPiles, withBackImageFiles } from '../deckBuilderUtils';
 import { fingerprint, isValidBotPile } from './savedGame';
+import { CHULA_BOT_PILE, migratedBotPile } from '../../../lib/dilemmaBot/botPiles';
 import type { BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
 import { CARD_BACK_URL, CARD_DATA_URL, OFFLINE_CACHE_NAME, PLAYTEST_API_PATH, PLAYTEST_CARDS_URL } from './offlineCache';
 import { cardImageUrl, isPlaytestCard } from '../../../lib/cardImageUrl';
@@ -17,6 +18,23 @@ export { CARD_BACK_URL, CARD_DATA_URL, OFFLINE_CACHE_NAME, PLAYTEST_CARDS_URL };
 export const OFFLINE_DECKS_KEY = 'practiceOfflineDecks';
 const DOWNLOAD_CONCURRENCY = 4;
 
+// A bot pile downloaded with a record (#2120): the choice's id and name, the table's `botPile`
+// (absent for the Chula pile, which the table models as a bot game with no `botPile`), and the
+// pile's dilemmas. Offline, the bot list holds the piles of every record (`offlineBotPiles`).
+export interface OfflineBotPile {
+  id: string;
+  name: string;
+  botPile?: BotPileInfo;
+  dilemmas: DeckList;
+}
+
+// A record offers a plain game of `deck` and a bot game with each downloaded bot pile; the player
+// chooses (#2120). `deck` is the plain deck: missions, draw deck and the deck's own dilemmas, and
+// `fingerprint` is its fingerprint. `urls` covers `deck` and every pile of `botPiles`.
+//
+// A record whose own dilemmas are unknown has `botOnly: true` and offers only its bot piles; its
+// `deck` is the dealt bot game. A record of #2119 made during a bot game reads this way, and so
+// does one made during a bot game the page dealt with no plain deck, such as a fixture.
 export interface OfflineDeck {
   fingerprint: string;
   name: string;
@@ -26,19 +44,16 @@ export interface OfflineDeck {
   // The ETag or Last-Modified of the card data file the deck was made with, '' when unknown.
   dataVersion: string;
   savedAt: string;
-  // The bot game of the table at the time of the download (#2119). A record made during a bot game
-  // has `opponent: 'bot'`, and `botPile` too unless the pile was the Chula pile, which the table
-  // models as a bot game with no `botPile`. A pick of the record offline deals that bot game; the
-  // dealt deck already holds the bot's dilemmas, so `urls` caches their images. A record made
-  // during a plain game, or before #2119, has neither field and deals a plain game.
-  opponent?: 'bot';
-  botPile?: BotPileInfo;
+  botPiles?: OfflineBotPile[];
+  botOnly?: true;
 }
 
-// The bot game a record keeps: the table's `opponent` and `botPile`.
+// The table's bot game at the time of the download: its `botPile`, and `plainDeck`, the dealt
+// deck's missions and draw deck with the deck's own dilemmas, when the page knows them.
 export interface OfflineBotGame {
   opponent: 'bot';
   botPile?: BotPileInfo;
+  plainDeck?: DeckList | null;
 }
 
 export interface DownloadProgress {
@@ -91,21 +106,85 @@ const urlNames = (deck: DeckList, data: any[]): Map<string, string> => {
   return names;
 };
 
-// A record's bot game is untrusted JSON: `opponent` counts only as `'bot'`, and a `botPile` that
-// fails the saved game's shape check is dropped, so the record deals the Chula pile, as a save does.
-const withValidBotGame = (record: OfflineDeck): OfflineDeck => {
-  if (typeof record !== 'object' || record === null) return record;
-  const { opponent, botPile, ...rest } = record;
-  if (opponent !== 'bot') return rest;
-  return isValidBotPile(botPile) ? { ...rest, opponent, botPile } : { ...rest, opponent };
+// The dilemmas of a deck: the entries of its dilemma pile.
+export const dilemmasOf = (deck: DeckList): DeckList =>
+  Object.fromEntries(Object.entries(deck).filter(([, entry]) => entry?.row && cardPileFor(entry.row) === 'dilemmaPile'));
+
+const isObject = (value: unknown): value is Record<string, any> => typeof value === 'object' && value !== null;
+
+// The entry of a bot pile: the Chula pile when `botPile` is absent.
+const botPileEntry = (botPile: BotPileInfo | undefined, dilemmas: DeckList): OfflineBotPile =>
+  botPile
+    ? { id: botPile.id, name: botPile.name, botPile, dilemmas }
+    : { id: CHULA_BOT_PILE.id, name: CHULA_BOT_PILE.name, dilemmas };
+
+// A bot pile entry is untrusted JSON: one with no id, name or dilemmas is dropped, and a `botPile`
+// that fails the saved game's shape check makes the entry the Chula pile, as a save does.
+const validBotPile = (entry: unknown): OfflineBotPile | null => {
+  if (!isObject(entry) || typeof entry.id !== 'string' || typeof entry.name !== 'string' || !isObject(entry.dilemmas)) {
+    return null;
+  }
+  const dilemmas = entry.dilemmas as DeckList;
+  if (entry.botPile !== undefined && isValidBotPile(entry.botPile)) {
+    return botPileEntry(migratedBotPile(entry.botPile as BotPileInfo), dilemmas);
+  }
+  return botPileEntry(undefined, dilemmas);
 };
+
+// A record is untrusted JSON. A record of #2119 made during a bot game (`opponent: 'bot'` and an
+// optional `botPile`) holds the bot's dilemmas in place of the deck's own, so it reads as a bot-only
+// record with that pile. A record of #2119 made during a plain game is already in this shape.
+const withValidBotPiles = (record: OfflineDeck): OfflineDeck => {
+  if (!isObject(record)) return record;
+  const { opponent, botPile, botPiles, botOnly, ...rest } = record as OfflineDeck & { opponent?: unknown; botPile?: unknown };
+  if (opponent === 'bot') {
+    const legacyPile = isValidBotPile(botPile) ? migratedBotPile(botPile as BotPileInfo) : undefined;
+    return { ...rest, botOnly: true, botPiles: [botPileEntry(legacyPile, isObject(rest.deck) ? dilemmasOf(rest.deck) : {})] };
+  }
+  const piles = Array.isArray(botPiles) ? botPiles.map(validBotPile).filter((p): p is OfflineBotPile => p !== null) : [];
+  return {
+    ...rest,
+    ...(piles.length > 0 ? { botPiles: piles } : {}),
+    ...(botOnly === true && piles.length > 0 ? { botOnly: true as const } : {}),
+  };
+};
+
+// The bot game of a record with one of its piles: the record's missions and draw deck with the
+// pile as the dilemma pile, as `playDriveBot` deals it.
+export const botGameDeck = (record: OfflineDeck, pile: OfflineBotPile): DeckList =>
+  mergeDeckPiles(record.deck, pile.dilemmas, ['dilemmaPile']);
+
+// The bot piles offline, shared by every record (#2120): one per id, the Chula pile first, then
+// the rest by name. A pile leaves the list once no record holds it.
+export function offlineBotPiles(decks: OfflineDeck[]): OfflineBotPile[] {
+  const byId = new Map<string, OfflineBotPile>();
+  decks.forEach((d) => (d.botPiles ?? []).forEach((p) => {
+    if (!byId.has(p.id)) byId.set(p.id, p);
+  }));
+  return Array.from(byId.values()).sort((a, b) =>
+    a.id === CHULA_BOT_PILE.id ? -1 : b.id === CHULA_BOT_PILE.id ? 1 : a.name.localeCompare(b.name),
+  );
+}
+
+// The fingerprints of every game the records can deal offline: each record's plain deck (or a
+// bot-only record's dealt deck), and each record's missions and draw deck with each shared bot pile, so a saved bot
+// game resumes offline (#2119) when its pile was downloaded with any record.
+export function offlineFingerprints(decks: OfflineDeck[]): Set<string> {
+  const piles = offlineBotPiles(decks);
+  const keys = new Set<string>();
+  decks.forEach((d) => {
+    keys.add(d.fingerprint);
+    piles.forEach((p) => keys.add(fingerprint(botGameDeck(d, p))));
+  });
+  return keys;
+}
 
 // The record. Every localStorage access is in a try/catch, as the saved game's is (#976).
 export function readOfflineDecks(): OfflineDeck[] {
   try {
     const raw = localStorage.getItem(OFFLINE_DECKS_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.map(withValidBotGame) : [];
+    return Array.isArray(parsed) ? parsed.map(withValidBotPiles) : [];
   } catch {
     return [];
   }
@@ -340,8 +419,9 @@ export async function refreshOfflineDecks(
 
 // Downloads every URL of the deck and records the deck offline only when all of them are cached.
 // Otherwise it returns the failed URLs with their card names, and calling it again fetches only
-// those. `botGame` is the table's bot game at the time of the download (#2119), absent for a plain
-// game.
+// those. `deck` is the dealt deck. `botGame` is the table's bot game at the time of the download,
+// absent for a plain game: the record then keeps the plain deck and adds the bot's pile to the
+// piles the record already holds (#2120). With no plain deck the record is bot-only.
 export async function makeDeckOffline(
   name: string,
   deck: DeckList,
@@ -349,25 +429,41 @@ export async function makeDeckOffline(
   onProgress?: (progress: DownloadProgress) => void,
   botGame?: OfflineBotGame,
 ): Promise<MakeOfflineResult> {
-  const urls = deckUrls(deck, data);
+  const plainDeck = botGame ? botGame.plainDeck ?? null : deck;
+  const recordDeck = plainDeck ?? deck;
+  const key = fingerprint(recordDeck);
+  const existing = readOfflineDecks().find((d) => d.fingerprint === key);
+  const newPile = botGame ? botPileEntry(botGame.botPile, dilemmasOf(deck)) : null;
+  const botPiles = [
+    ...(existing?.botPiles ?? []).filter((p) => p.id !== newPile?.id),
+    ...(newPile ? [newPile] : []),
+  ];
+  const decks = [recordDeck, ...botPiles.map((p) => p.dilemmas)];
+  const urls = Array.from(new Set(decks.flatMap((d) => deckUrls(d, data))));
   const { bytes, failed } = await downloadUrls(urls, onProgress);
   if (failed.length > 0) {
-    const names = urlNames(deck, data);
+    const names = new Map(decks.flatMap((d) => Array.from(urlNames(d, data))));
     return { offline: false, failed: failed.map((url) => ({ url, name: names.get(url) ?? url })) };
   }
   const record: OfflineDeck = {
-    fingerprint: fingerprint(deck),
+    fingerprint: key,
     name,
-    deck,
+    deck: recordDeck,
     urls,
     bytes,
     dataVersion: await cachedDataVersion(),
     savedAt: new Date().toISOString(),
-    ...(botGame?.opponent === 'bot'
-      ? { opponent: 'bot' as const, ...(botGame.botPile ? { botPile: botGame.botPile } : {}) }
-      : {}),
+    ...(botPiles.length > 0 ? { botPiles } : {}),
+    ...(plainDeck ? {} : { botOnly: true as const }),
   };
-  addOfflineDeck(record);
+  const all = addOfflineDeck(record);
+  // A bot-only record whose bot game the new record now deals, a record of #2119 for one, goes:
+  // the new record holds every card of it, so no cached URL is dropped.
+  if (plainDeck) {
+    const covered = new Set(botPiles.map((p) => fingerprint(botGameDeck(record, p))));
+    const kept = all.filter((d) => !(d.botOnly && covered.has(d.fingerprint)));
+    if (kept.length !== all.length) writeOfflineDecks(kept);
+  }
   return { offline: true, record };
 }
 
@@ -428,10 +524,9 @@ export function useOfflineDecks(data: any[]) {
     setDecks(await removeOfflineDeck(deck));
   }, []);
 
-  const isOffline = useCallback(
-    (deck: DeckList) => decks.some((d) => d.fingerprint === fingerprint(deck)),
-    [decks],
-  );
+  const playable = useMemo(() => offlineFingerprints(decks), [decks]);
+  const isOffline = useCallback((deck: DeckList) => playable.has(fingerprint(deck)), [playable]);
+  const botPiles = useMemo(() => offlineBotPiles(decks), [decks]);
 
-  return { decks, progress, refreshing, failed, makeOffline, remove, isOffline };
+  return { decks, botPiles, progress, refreshing, failed, makeOffline, remove, isOffline };
 }
