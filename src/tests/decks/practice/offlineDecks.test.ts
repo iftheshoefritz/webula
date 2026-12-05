@@ -16,6 +16,8 @@ import {
   downloadUrls,
   findOfflineDeck,
   makeDeckOffline,
+  offlineBotPiles,
+  offlineFingerprints,
   OFFLINE_REFRESH_CACHE_NAME,
   readOfflineDecks,
   refreshOfflineDecks,
@@ -438,8 +440,8 @@ describe('the refresh when the card data changes', () => {
   });
 });
 
-// A record made during a bot game keeps that game's bot game (#2119).
-describe('the bot game of an offline deck (#2119)', () => {
+// A record keeps the plain deck and the bot piles downloaded with it (#2120).
+describe('the bot piles of an offline deck (#2120)', () => {
   const botPile: BotPileInfo = {
     id: 'beginner-pile',
     name: 'Beginner pile',
@@ -448,52 +450,120 @@ describe('the bot game of an offline deck (#2119)', () => {
     songCards: 0,
   };
   const playerDeck = deckOf(row('m1', { type: 'mission' }), row('p1', { type: 'personnel' }), row('d1', { type: 'dilemma' }));
+  const beginnerDilemmas = deckOf(row('b1', { type: 'dilemma' }));
+  const chulaDilemmas = deckOf(row('c1', { type: 'dilemma' }));
+  const botDeck = (dilemmas: DeckList) => mergeDeckPiles(playerDeck, dilemmas, ['dilemmaPile']);
 
-  const download = async (deck: DeckList, botGame?: { opponent: 'bot'; botPile?: BotPileInfo }) => {
+  const download = async (deck: DeckList, botGame?: { opponent: 'bot'; botPile?: BotPileInfo; plainDeck?: DeckList | null }) => {
     mockCaches();
     global.fetch = jest.fn(async () => response(10)) as any;
     return makeDeckOffline('My deck', deck, [], undefined, botGame);
   };
 
-  it('stores the flag and the pile of a beginner or Championship pile', async () => {
-    await download(playerDeck, { opponent: 'bot', botPile });
+  it('stores the plain deck and the pile of a bot game, and caches both piles', async () => {
+    const result = await download(botDeck(beginnerDilemmas), { opponent: 'bot', botPile, plainDeck: playerDeck });
     const saved = findOfflineDeck(playerDeck)!;
-    expect(saved.opponent).toBe('bot');
-    expect(saved.botPile).toEqual(botPile);
+    expect(saved.deck).toEqual(playerDeck);
+    expect(saved.botOnly).toBeUndefined();
+    expect(saved.botPiles).toEqual([{ id: 'beginner-pile', name: 'Beginner pile', botPile, dilemmas: beginnerDilemmas }]);
+    expect(result.offline && result.record.urls).toEqual(
+      expect.arrayContaining([cardImageUrl(row('d1')), cardImageUrl(row('b1'))]),
+    );
   });
 
-  it('stores only the flag for the Chula pile', async () => {
-    await download(playerDeck, { opponent: 'bot' });
-    const saved = findOfflineDeck(playerDeck)!;
-    expect(saved.opponent).toBe('bot');
-    expect('botPile' in saved).toBe(false);
+  it('stores the Chula pile with no botPile', async () => {
+    await download(botDeck(chulaDilemmas), { opponent: 'bot', plainDeck: playerDeck });
+    expect(findOfflineDeck(playerDeck)!.botPiles).toEqual([{ id: 'chula', name: 'Chula', dilemmas: chulaDilemmas }]);
   });
 
-  it('stores neither field for a plain game', async () => {
+  it('keeps the earlier bot piles when the deck is made available again', async () => {
+    await download(botDeck(beginnerDilemmas), { opponent: 'bot', botPile, plainDeck: playerDeck });
+    await download(botDeck(chulaDilemmas), { opponent: 'bot', plainDeck: playerDeck });
+    await download(playerDeck);
+    expect(readOfflineDecks()).toHaveLength(1);
+    expect(findOfflineDeck(playerDeck)!.botPiles!.map((p) => p.id)).toEqual(['beginner-pile', 'chula']);
+  });
+
+  it('stores a plain game with no bot piles', async () => {
     await download(playerDeck);
     const saved = findOfflineDeck(playerDeck)!;
-    expect('opponent' in saved).toBe(false);
-    expect('botPile' in saved).toBe(false);
+    expect('botPiles' in saved).toBe(false);
+    expect('botOnly' in saved).toBe(false);
   });
 
-  it('reads a malformed pile as the Chula pile, and a flag other than bot as a plain game', () => {
-    const a = deckOf(row('a'));
+  it('stores a bot game with no known plain deck as a bot-only record of the dealt deck', async () => {
+    const dealt = botDeck(beginnerDilemmas);
+    await download(dealt, { opponent: 'bot', botPile, plainDeck: null });
+    const saved = findOfflineDeck(dealt)!;
+    expect(saved.botOnly).toBe(true);
+    expect(saved.botPiles!.map((p) => p.id)).toEqual(['beginner-pile']);
+  });
+
+  it('drops a bot-only record once a full record deals its bot game', async () => {
+    const dealt = botDeck(beginnerDilemmas);
+    await download(dealt, { opponent: 'bot', botPile, plainDeck: null });
+    await download(dealt, { opponent: 'bot', botPile, plainDeck: playerDeck });
+    expect(readOfflineDecks().map((d) => d.fingerprint)).toEqual([fingerprint(playerDeck)]);
+  });
+
+  it('reads a #2119 bot record as a bot-only record with its pile, and a malformed pile as Chula', () => {
+    const a = botDeck(beginnerDilemmas);
     const b = deckOf(row('b'));
-    const c = deckOf(row('c'));
+    const c = botDeck(chulaDilemmas);
     localStorage.setItem(
       OFFLINE_DECKS_KEY,
       JSON.stringify([
-        { ...record(a, []), opponent: 'bot', botPile: { id: 3 } },
+        { ...record(a, []), opponent: 'bot', botPile },
         { ...record(b, []), opponent: 'human', botPile },
-        { ...record(c, []), opponent: 'bot', botPile },
+        { ...record(c, []), opponent: 'bot', botPile: { id: 3 } },
       ]),
     );
     const [ra, rb, rc] = readOfflineDecks();
-    expect(ra.opponent).toBe('bot');
-    expect('botPile' in ra).toBe(false);
+    expect(ra.botOnly).toBe(true);
+    expect(ra.botPiles).toEqual([{ id: 'beginner-pile', name: 'Beginner pile', botPile, dilemmas: beginnerDilemmas }]);
+    expect('opponent' in ra).toBe(false);
+    expect('botPiles' in rb).toBe(false);
     expect('opponent' in rb).toBe(false);
-    expect('botPile' in rb).toBe(false);
-    expect(rc.botPile).toEqual(botPile);
+    expect(rc.botPiles).toEqual([{ id: 'chula', name: 'Chula', dilemmas: chulaDilemmas }]);
+  });
+
+  it('drops a bot pile entry that is not a pile', () => {
+    localStorage.setItem(
+      OFFLINE_DECKS_KEY,
+      JSON.stringify([{ ...record(playerDeck, []), botPiles: [{ id: 'x' }, { id: 'chula', name: 'Chula', dilemmas: chulaDilemmas }] }]),
+    );
+    expect(readOfflineDecks()[0].botPiles!.map((p) => p.id)).toEqual(['chula']);
+  });
+
+  it('shares the bot piles of every record, Chula first', () => {
+    const other = deckOf(row('m2', { type: 'mission' }));
+    const piles = offlineBotPiles([
+      { ...record(playerDeck, []), botPiles: [{ id: 'beginner-pile', name: 'Beginner pile', botPile, dilemmas: beginnerDilemmas }] },
+      { ...record(other, []), botPiles: [{ id: 'chula', name: 'Chula', dilemmas: chulaDilemmas }] },
+    ]);
+    expect(piles.map((p) => p.id)).toEqual(['chula', 'beginner-pile']);
+  });
+
+  it('counts a deck offline as plain, or with any downloaded pile, but not with another pile', () => {
+    const other = deckOf(row('m2', { type: 'mission' }));
+    const keys = offlineFingerprints([
+      record(playerDeck, []),
+      { ...record(other, []), botPiles: [{ id: 'chula', name: 'Chula', dilemmas: chulaDilemmas }] },
+    ]);
+    expect(keys.has(fingerprint(playerDeck))).toBe(true);
+    expect(keys.has(fingerprint(botDeck(chulaDilemmas)))).toBe(true);
+    expect(keys.has(fingerprint(botDeck(beginnerDilemmas)))).toBe(false);
+  });
+
+  it('keeps a bot pile image while another record holds that pile', async () => {
+    const other = deckOf(row('m2', { type: 'mission' }));
+    const pileUrl = cardImageUrl(row('c1'));
+    const { store } = mockCaches();
+    store.set(pileUrl, response(1));
+    addOfflineDeck({ ...record(playerDeck, [pileUrl]), botPiles: [{ id: 'chula', name: 'Chula', dilemmas: chulaDilemmas }] });
+    addOfflineDeck({ ...record(other, [pileUrl]), botPiles: [{ id: 'chula', name: 'Chula', dilemmas: chulaDilemmas }] });
+    await removeOfflineDeck(playerDeck);
+    expect(store.has(pileUrl)).toBe(true);
   });
 
   it('lists the image of every dilemma of the Chula pile merged into the deck', () => {

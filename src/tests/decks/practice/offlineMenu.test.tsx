@@ -320,6 +320,25 @@ describe('the offline items of the game menu (#1052)', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Make available offline' }));
     });
-    expect(mockMakeDeckOffline.mock.calls[0][4]).toEqual({ opponent: 'bot', botPile });
+    expect(mockMakeDeckOffline.mock.calls[0][4]).toEqual({ opponent: 'bot', botPile, plainDeck: null });
+  });
+
+  // A save of a bot game keeps the deck's own dilemmas (#2120), and the download gets them.
+  it('passes the plain deck of a saved bot game to the download', async () => {
+    mockMakeDeckOffline.mockResolvedValue({ offline: false, failed: [] });
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+    const key = Object.keys(localStorage).find((k) => k.startsWith('practiceGame'))!;
+    const save = JSON.parse(localStorage.getItem(key)!);
+    save.table = { ...save.table, opponent: 'bot' };
+    save.plainDeck = save.dealtDeck;
+    localStorage.setItem(key, JSON.stringify(save));
+    cleanup();
+    await renderPage();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Make available offline' }));
+    });
+    expect(mockMakeDeckOffline.mock.calls[0][4]).toEqual({ opponent: 'bot', plainDeck: save.dealtDeck });
   });
 });

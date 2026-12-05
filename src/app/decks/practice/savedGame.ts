@@ -66,6 +66,10 @@ export interface SavedGame {
   // name after a restore. Absent in a save made before #1407.
   driveFileName?: string;
   dealtDeck: DeckList;
+  // In a bot game, the dealt deck with the deck's own dilemmas in place of the bot's pile (#2120),
+  // so a restored bot game can still be made available offline with its plain game. Absent in a
+  // plain game and in a save from before #2120.
+  plainDeck?: DeckList;
   table: SavedTable;
   // The entries of the game log (#1400), as they are: plain data with display names and no card
   // ids. Absent in a save made before #1400, which loads with an empty log.
@@ -75,6 +79,7 @@ export interface SavedGame {
 export interface RestoredGame {
   table: TableState;
   dealtDeck: DeckList;
+  plainDeck?: DeckList;
   source: SavedGameSource;
   driveFileId?: string;
   dilemmaDriveFileId?: string;
@@ -153,7 +158,8 @@ export function toSavedGame(
   driveFileId?: string,
   dilemmaDriveFileId?: string,
   log: LogEntry[] = [],
-  driveFileName?: string
+  driveFileName?: string,
+  plainDeck?: DeckList | null
 ): SavedGame {
   // The saved deck takes the `backimagefile` of a dealt mission (#765), so a restore needs no
   // card database to repair it.
@@ -173,6 +179,7 @@ export function toSavedGame(
     ...(dilemmaDriveFileId ? { dilemmaDriveFileId } : {}),
     ...(driveFileName ? { driveFileName } : {}),
     dealtDeck: savedDeck,
+    ...(plainDeck ? { plainDeck } : {}),
     table: savedTable,
     log,
   };
@@ -569,6 +576,7 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
   return {
     table,
     dealtDeck,
+    ...(isObject(save.plainDeck) ? { plainDeck: save.plainDeck as DeckList } : {}),
     source: save.source,
     ...(save.driveFileId ? { driveFileId: save.driveFileId } : {}),
     ...(save.dilemmaDriveFileId ? { dilemmaDriveFileId: save.dilemmaDriveFileId } : {}),
