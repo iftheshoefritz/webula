@@ -3,7 +3,7 @@
 // `ImageFile`s of the TSV with the same function, so the browser and the server agree on them.
 
 import { SETS } from './missionRequirements';
-import { normalisePlaytestTsv, PLAYTEST_PREFIX, playtestDeckKey, type OtherPlaytestSets, type PlaytestResult } from './playtestCards';
+import { normalisePlaytestTsv, PLAYTEST_PREFIX, playtestDeckKey, playtestSetAbbreviation, type OtherPlaytestSets, type PlaytestResult } from './playtestCards';
 import { isPlaytestImageFile, isPlaytestSetName, playtestSetKey } from './playtestImageFile';
 import type { ZipContents } from './zipReader';
 
@@ -83,8 +83,10 @@ export interface PlaytestSetCheck {
 /**
  * The checks of the set of an upload (#1644): the rows name exactly one valid set, which is not a
  * real set nor `playtest`; a new set is not in testing yet; a replace names a set in testing, and the
- * new name is no other set in testing. `replace` is the name of the set the upload replaces, null for
- * a new set, or undefined for the set of the same name when one is in testing.
+ * new name is no other set in testing; and its abbreviation, the suffix of its reprints (#2206), is
+ * no other set's in testing, so two sets can each reprint one real card. `replace` is the name of the
+ * set the upload replaces, null for a new set, or undefined for the set of the same name when one is
+ * in testing. A set name the owner typed (#2155) is already in the `Set` of every row.
  */
 export function checkPlaytestSet(
   normalisedTsv: string,
@@ -107,6 +109,14 @@ export function checkPlaytestSet(
     if (!inTesting.has(replaceKey)) errors.push(`The set ${replace} is not in testing`);
     else if (replaceKey !== key && inTesting.has(key)) errors.push(`The set ${inTesting.get(key)} is already in testing`);
   }
+  const abbreviation = playtestSetAbbreviation(name);
+  const clash = setsInTesting.find((set) => {
+    const other = playtestSetKey(set.name);
+    return other !== key && other !== replaceKey && playtestSetAbbreviation(set.name) === abbreviation;
+  });
+  if (clash) {
+    errors.push(`The set ${name} has the abbreviation ${abbreviation} of the set ${clash.name} in testing: name the set otherwise`);
+  }
   return { name, replace: replaceKey, errors };
 }
 
@@ -125,6 +135,7 @@ export function otherPlaytestSets(setsInTesting: PlaytestSetCards[], exclude: (s
 /**
  * The normalised TSV of an upload with every check of #1644: the TSV itself, the set, and no card
  * name or `CollectorsInfo` of another set in testing. The admin cards route and the preview share it.
+ * `setName`, the name the owner typed (#2155), replaces the `Set` of every row before any check.
  */
 export function checkPlaytestUpload(
   text: string,
@@ -132,13 +143,15 @@ export function checkPlaytestUpload(
   setsInTesting: PlaytestSetCards[],
   replace?: string | null,
   realTitles: Iterable<string> = [],
+  setName?: string,
 ): { result: PlaytestResult; set: PlaytestSetCheck } {
-  const first = normalisePlaytestTsv(text, realNames, undefined, realTitles);
+  const options = { setName };
+  const first = normalisePlaytestTsv(text, realNames, undefined, realTitles, options);
   if (first.errors.length > 0 || first.cards === 0) return { result: first, set: { name: null, replace: null, errors: [] } };
   const set = checkPlaytestSet(first.tsv, setsInTesting, replace);
   if (set.name === null) return { result: first, set };
   const others = otherPlaytestSets(setsInTesting, [playtestSetKey(set.name), set.replace]);
-  return { result: normalisePlaytestTsv(text, realNames, others, realTitles), set };
+  return { result: normalisePlaytestTsv(text, realNames, others, realTitles, options), set };
 }
 
 /** The number of characters of the base64 of `bytes` bytes. */
@@ -198,8 +211,9 @@ export function playtestPreview(
   setsInTesting: PlaytestSetCards[] = [],
   replace?: string | null,
   realTitles: Iterable<string> = [],
+  setName?: string,
 ): PlaytestPreview {
-  const { result, set } = checkPlaytestUpload(tsv, realNames, setsInTesting, replace, realTitles);
+  const { result, set } = checkPlaytestUpload(tsv, realNames, setsInTesting, replace, realTitles, setName);
   const errors = [...result.errors.map(problemText), ...set.errors, ...zip.errors];
   const warnings = result.warnings.map(problemText);
 
