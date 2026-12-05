@@ -54,7 +54,7 @@ import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, pl
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
 import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
 import { affiliationLabel, inPlayRowOf } from './keptAffiliation';
-import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, removeDamageShipsOf, shipAboardOf, unstopCandidates } from './orders';
+import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, removeDamageShipsOf, shipAboardOf, unstopCandidates, fromDiscardCandidates, triggerUnstopScopeOf, scopedUnstopCandidates } from './orders';
 import {
   downloadPlaceShips,
   downloadPlayCost,
@@ -75,9 +75,11 @@ import {
   stepOf,
   drawToSpendCount,
   unchosenTypeTakes,
+  pairedPickFits,
   type DownloadTest,
+  type UnstopStep,
 } from '../../../lib/effectSteps';
-import { botDeckRowsOf, botTriggerRowsFor, preventCountOf, responseOfRow, triggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
+import { botDeckRowsOf, botTriggerRowsFor, eventMissionIndex, preventCountOf, responseOfRow, triggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../lib/triggers';
 import { botPileTriggerTitles } from '../../../lib/dilemmaBot/botPiles';
 import {
   aboutToFailTriggersOf,
@@ -226,7 +228,7 @@ export type EffectStepRecord = EffectStepTail &
     // A random kill of the personnel about to face a dilemma (#2185, Empok Nor): the name of the one it killed.
     | { step: 'killRandom'; cards: string[] }
     // The cards of the discard pile a `fromDiscardToDeck` step put into the draw deck (#2015), none for a pick of 0.
-    | { step: 'fromDiscard'; cards: string[] }
+    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' }
     // The event a `destroyEvent` step destroyed (#2014), by name; none when no event was in play.
     | { step: 'destroy'; cards: string[] }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
@@ -527,6 +529,8 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
   // and `exchangeOvercomeDilemma` exchanges (#2170).
   // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
   // `unchosenOnThis` and `examineUnchosen` read. Ids, not names, as the `botAttempt` entry records them.
+  // `unstopScope` (#2197): the ids of the personnel a trigger's `unstop` stage may pick from, read when the use was
+  // taken, before its cost: the source's group (`present`) or every personnel at the event's mission (`at`).
   | {
       kind: 'triggerUsed';
       target: TriggerTarget;
@@ -537,6 +541,7 @@ export type LogEntry = { turn: number; segment?: TurnSegment } & (
       prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' };
       eventDilemma?: string;
       eventUnchosen?: string[];
+      unstopScope?: string[];
     }
   // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
   // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
@@ -655,6 +660,8 @@ export interface TriggerCostRecord {
   revealed?: string;
   // The personnel a `randomInvolvedToDeckBottom` use placed on the bottom of the draw deck (#2196, Archer IV).
   bottomOfDeck?: string[];
+  // The source a `removeSelf` cost removed from the game (#2197, Fel Hands-on).
+  removed?: true;
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom
@@ -3544,12 +3551,15 @@ function runStage(
     if (step.kind === 'fromDiscardToDeck') {
       // Three of Nine Tactician Drone (#2015): 0 to `upTo` cards of the discard pile, each to the draw deck, which the
       // `shuffle` after it shuffles.
+      // U.S.S. Phoenix (#2197): into the hand, one of the cards that pass the test while one is there.
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
-      const allowed = new Set(discardPileCards(table).map((c) => c.id));
+      const candidates = fromDiscardCandidates(table, step);
+      const allowed = new Set(candidates.map((c) => c.id));
       if (ids.length !== input.ids.length || ids.length > step.upTo || !ids.every((id) => allowed.has(id))) return null;
-      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck' }), table);
-      record = { step: 'fromDiscard', cards: ids.map((id) => cardName(start, id)) };
+      if (step.to === 'hand' && !ids.length && candidates.length) return null;
+      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: step.to === 'hand' ? 'hand' : 'drawDeck' }), table);
+      record = { step: 'fromDiscard', cards: ids.map((id) => cardName(start, id)), ...(step.to === 'hand' ? { to: 'hand' as const } : {}) };
       continue;
     }
     if (step.kind === 'chooseSkill') {
@@ -3634,10 +3644,16 @@ function runStage(
     if (step.kind === 'unstop') {
       // Furel Resistance Scout (#2020): from 0 to `upTo` distinct candidates (`unstopCandidates`), unstopped in one
       // `setStopped`. A pick of none is a use that unstops no one.
-      if (subject.kind !== 'order' || !Array.isArray(input.ids)) return null;
-      const ids = [...new Set(input.ids)];
-      const allowed = new Set(unstopCandidates(table, step, subject.pending.id).map((c) => c.id));
-      if (ids.length !== input.ids.length || ids.length > step.upTo || !ids.every((id) => allowed.has(id))) return null;
+      // A trigger's (#2197) reads the place its use recorded; `each` takes every candidate, with no pick.
+      if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
+      const candidates = subject.kind === 'order' ? unstopCandidates(table, step, subject.pending.id) : triggerUnstopCandidatesOf(state, subject.pending, step);
+      const picked = step.each ? candidates.map((c) => c.id) : input.ids;
+      if (!Array.isArray(picked)) return null;
+      const ids = [...new Set(picked)];
+      const allowed = new Map(candidates.map((c) => [c.id, c]));
+      const most = step.pairedWith ? step.upTo * 2 : step.each ? candidates.length : step.upTo;
+      if (ids.length !== picked.length || ids.length > most || !ids.every((id) => allowed.has(id))) return null;
+      if (!pairedPickFits(step, ids.map((id) => allowed.get(id)!.card))) return null;
       if (ids.length) table = tableReducer(table, { type: 'setStopped', ids, stopped: false });
       record = { step: 'unstop', cards: ids.map((id) => cardName(start, id)) };
       continue;
@@ -4108,7 +4124,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'killRandom':
         return [`killed ${s.cards.length ? cardsText(s.cards) : 'no one'} at random`];
       case 'fromDiscard':
-        return [`took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile into the draw deck`];
+        return [`took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile into ${s.to === 'hand' ? 'hand' : 'the draw deck'}`];
       case 'destroy':
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'remove':
@@ -4895,6 +4911,16 @@ export interface PendingTrigger {
 }
 
 /**
+ * The stopped personnel an `unstop` stage of a trigger in progress may pick (#2197): those of the place its
+ * `triggerUsed` entry recorded (`unstopScope`), still stopped, that pass the step's tests.
+ */
+export function triggerUnstopCandidatesOf(state: { table: TableState; log: LogEntry[] }, pending: Pick<PendingTrigger, 'entry'>, step: UnstopStep): CardInstance[] {
+  const used = state.log[pending.entry];
+  const scope = used?.kind === 'triggerUsed' && isNames(used.unstopScope) ? used.unstopScope : step.at || step.present ? [] : undefined;
+  return scopedUnstopCandidates(state.table, step, scope);
+}
+
+/**
  * The unchosen dilemmas of the `dilemmasChosen` event a trigger in progress was taken on (#2177), the ids its
  * `triggerUsed` entry recorded, each still on the dilemma pile, in the pile's order. An `unchosenOnThis` stage keeps
  * only those of its types. A card moved off the pile since is none of them.
@@ -4975,6 +5001,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'shuffle' && stage.lead.withHand === true && !stage.lead.may) ||
   // The reveal of the hand (#2175, Briori Sector).
   stage.lead.kind === 'revealHand' ||
+  // "Unstop each of …" (#2197, Savar Alien Pawn): every candidate.
+  (stage.lead.kind === 'unstop' && stage.lead.each === true) ||
   // A random kill (#2185, Empok Nor), with the personnel the `useTrigger` action carries.
   stage.lead.kind === 'killRandom' ||
   (stage.lead.kind === 'draw' && (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission'));
@@ -5010,6 +5038,9 @@ function triggerUseState(
   const start = state.table;
   let table = start;
   let cost: TriggerCostRecord | undefined;
+  // The place an `unstop` stage reads (#2197), before a cost that moves the source.
+  const unstopStep = triggerPlayerSteps(offer.row).find((st): st is UnstopStep => st.kind === 'unstop');
+  const unstopScope = unstopStep ? triggerUnstopScopeOf(start, unstopStep, eventMissionIndex(offer.event), offer.source?.id) : undefined;
   const useCost = offer.row.useCost;
   if (useCost) {
     const source = offer.source;
@@ -5045,6 +5076,12 @@ function triggerUseState(
       if (top.length < useCost.count) return state;
       table = top.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'discard' }), table);
       cost = { discardedTop: top.map((c) => cardName(start, c.id)) };
+    } else if (useCost.kind === 'removeSelf') {
+      // Fel Hands-on (#2197): "remove him from the game", to the discard pile and set apart there.
+      if (!source) return state;
+      table = tableReducer(table, { type: 'move', id: source.id, to: 'discard' });
+      table = tableReducer(table, { type: 'setRemovedFromGame', ids: [source.id], removedFromGame: true });
+      cost = { removed: true };
     } else if (useCost.kind === 'revealSelf') {
       // U.S.S. Oberth (#2175): "reveal this card from hand". The card stays in the hand; only the entry changes.
       if (!source || !start.hand.some((c) => c.id === source.id)) return state;
@@ -5153,6 +5190,7 @@ function triggerUseState(
     ...(prevented ? { prevented } : {}),
     ...(eventDilemma ? { eventDilemma } : {}),
     ...(eventUnchosen ? { eventUnchosen } : {}),
+    ...(unstopScope ? { unstopScope } : {}),
     turn: table.turn,
     segment: table.segment,
   };
@@ -5527,6 +5565,7 @@ function triggerUsedText(entry: TriggerUse): string {
   const costParts = [
     ...(cost.destroyed === true ? ['destroyed it'] : []),
     ...(cost.killed === true ? ['killed it'] : []),
+    ...(cost.removed === true ? ['removed it from the game'] : []),
     ...(cost.stopped === true ? ['stopped it'] : []),
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),

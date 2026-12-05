@@ -270,6 +270,7 @@ import {
   pendingOrderOf,
   pendingTriggerOf,
   unchosenCandidatesOf,
+  triggerUnstopCandidatesOf,
   botRedrawUseOf,
 } from './gameLog';
 import { responseWindowOf } from './responseWindow';
@@ -279,8 +280,8 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
 import { gainsSkill, replaceStepOf, windowOf } from '../../../lib/attemptAbilities';
-import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, removeDamageShipsOf, completedMissionSlots, revealedDilemmasOf, shipAboardOf, unstopCandidates } from './orders';
-import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf, type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
+import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, removeDamageShipsOf, completedMissionSlots, revealedDilemmasOf, shipAboardOf, unstopCandidates, fromDiscardCandidates } from './orders';
+import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, pairedPickFits, stepOf, type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
 import {
   CardHoldProvider,
   NO_CALLOUT_STYLE,
@@ -3245,9 +3246,21 @@ function PracticeDrawContent() {
         // Cold Calculations (#2177): the event's unchosen dilemmas, shown and left where they are.
         if (!pendingTrigger) return undefined;
         return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
-      case 'fromDiscardToDeck':
+      case 'fromDiscardToDeck': {
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
-        return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
+        if (step.to !== 'hand') return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
+        // U.S.S. Phoenix (#2197): a card of the test into the hand, one while one is there.
+        const cards = fromDiscardCandidates(table, step);
+        return {
+          step: 'orderCost',
+          task: `Take ${step.upTo === 1 ? 'a' : `up to ${step.upTo}`} ${step.testText ?? 'card'} from your discard pile into hand`,
+          action: 'Take',
+          count: step.upTo,
+          ...(cards.length ? {} : { upTo: true as const }),
+          cards,
+          onPay: (ids) => send({ ids }),
+        };
+      }
       case 'destroyEvent':
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
@@ -3292,15 +3305,19 @@ function PracticeDrawContent() {
             : {}),
         };
       case 'unstop': {
-        // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them.
-        if (!sourceId) return undefined;
+        // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them. A
+        // trigger's (#2197) reads the place its use recorded; Fel Hands-on's two groups must be of one size.
+        const cards = sourceId ? unstopCandidates(table, step, sourceId) : pendingTrigger ? triggerUnstopCandidatesOf(game, pendingTrigger, step) : null;
+        if (!cards) return undefined;
+        const byId = new Map(cards.map((c) => [c.id, c]));
         return {
           step: 'orderCost',
-          task: `Unstop up to ${step.upTo} ${step.testText}`,
+          task: step.pairedWith ? `Unstop up to ${step.upTo} ${step.testText} and as many ${step.pairedWith.testText}` : `Unstop up to ${step.upTo} ${step.testText}`,
           action: 'Unstop',
-          count: step.upTo,
+          count: step.pairedWith ? step.upTo * 2 : step.upTo,
           upTo: true,
-          cards: unstopCandidates(table, step, sourceId),
+          cards,
+          ...(step.pairedWith ? { accepts: (ids: string[]) => pairedPickFits(step, ids.map((id) => byId.get(id)?.card)) } : {}),
           onPay: (ids) => send({ ids }),
         };
       }
