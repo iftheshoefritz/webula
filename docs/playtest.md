@@ -79,7 +79,10 @@ by type, the errors, the warnings, the `ImageFile`s with no `<ImageFile>.jpg` in
 unused images. An error disables Publish, which sends the images of the set in batches under 3 MB of
 JSON (a Vercel function takes at most 4.5 MB), then the TSV. The preview offers "New set" or
 "Replace <set>" over the sets in testing, with the set of the TSV's own name pre-selected when it is
-in testing, so a corrected re-upload is one click. The status lists every set in testing: name,
+in testing, so a corrected re-upload is one click. A **Set name** field beside it (#2155) is
+prefilled with the TSV's own `Set` when the rows name one valid set; a different name replaces the
+`Set` of every row before every check, so rows that all say `Playtest`, name no set or several still
+publish under it. The status lists every set in testing: name,
 version, upload time, cards and images, and a Remove behind an inline confirm.
 
 The owner-only routes under `/api/playtest/admin/` answer 404 to anyone else, with
@@ -89,7 +92,8 @@ The owner-only routes under `/api/playtest/admin/` answer 404 to anyone else, wi
   legacyError, emails }`, counted from the stored TSVs.
 - `POST images`: `{ set, images: [{ imageFile, base64 }] }`.
 - `POST cards`: the TSV as text, with `?replace=<set>` to replace a set in testing and no `replace`
-  for a new set.
+  for a new set, and `?set=<name>` for the typed set name, which the route applies to the rows and
+  checks before it stores anything. The page sends the same name to `POST images`.
 - `DELETE sets`: `{ name }`, removes a set, its cards and its images.
 - `GET`, `POST` and `DELETE emails`: `{ email }`.
 
@@ -105,6 +109,24 @@ with the titles of the set's earlier rows as the known titles.
 in testing, and the new name is no other set in testing; and no card name or `CollectorsInfo` is one
 of another set in testing (the replaced set excepted), so the deck keys stay `pt-<n>`. It then checks
 the store holds every image under the set, and publishes.
+
+## Reprints of real cards
+
+A deck line resolves to the first row of its exact name, and the real rows come before the playtest
+rows, so a playtest card may not carry a real card's exact name. A row named like a real card is a
+reprint (#2206): the upload publishes it as `<Name> (PT-<ABBR>)`, with a warning in the preview, not
+an error. `<ABBR>` is the abbreviation of the final set name (`playtestSetAbbreviation`): its capital
+letters and digits in order (`TestSetA` is `TSA`), or its first three letters and digits uppercased
+when those are fewer than two (`delta` is `DEL`). Re-uploading the set gives the same suffixes, so
+saved decks still load. `VERSION_SUFFIX` in `cardTitleRule.js` reads `(PT-<ABBR>)` as a version
+suffix: the card shows its plain name and title, the uniqueness rules treat it as the real card, and
+a deck line of the reprint falls back to the real printing for a user who is not a playtester. A
+`{<number>}` reference to a reprint reads the plain name.
+
+No two sets in testing share an abbreviation, so two sets can each reprint one real card:
+`checkPlaytestSet` refuses a set whose abbreviation is another's, the set it replaces excepted. The
+checks of a name against the real cards, the upload itself and the other sets run on the suffixed
+name. When the rows name no single set and the owner typed none, a reprint is an error.
 
 In development, `/playtest/admin?fixture=1` renders the page with an in-memory store of two sets,
 `TestSetA` and `TestSetB` (`src/lib/playtestAdminFixture.ts`); production ignores it.

@@ -8,7 +8,8 @@ import { checkPlaytestUpload, playtestImageFiles, playtestSetCardsOf } from '../
 const MAX_TSV_BYTES = 2 * 1024 * 1024;
 
 // The playtest TSV of an upload (#1613), as plain text, for an owner only, with `?replace=<set>`
-// when it replaces a set in testing and no `replace` for a new set (#1644). The page sends it after
+// when it replaces a set in testing and no `replace` for a new set (#1644), and `?set=<name>` for
+// the set name the owner typed (#2155). The page sends it after
 // every image batch. The route runs `normalisePlaytestTsv` again with the names of the real cards
 // and the cards of the other sets in testing, so it never stores TSV the check did not pass, checks
 // the set of the rows, splits each name into its title and subtitle with the titles of the real
@@ -18,7 +19,10 @@ const MAX_TSV_BYTES = 2 * 1024 * 1024;
 export async function POST(req: Request) {
   if (!isPlaytestOwner(await callerEmail(req))) return playtestNotFound();
 
-  const replace = new URL(req.url).searchParams.get('replace');
+  const params = new URL(req.url).searchParams;
+  const replace = params.get('replace');
+  // The set name the owner typed (#2155): it replaces the `Set` of every row before the checks.
+  const setName = params.get('set') ?? undefined;
   const text = await req.text();
   if (text.length > MAX_TSV_BYTES) return playtestBadRequest('The TSV is too large', {}, 413);
 
@@ -33,6 +37,7 @@ export async function POST(req: Request) {
       sets.map(({ name, tsv }) => playtestSetCardsOf(name, tsv)),
       replace ?? null,
       realCards.map((card) => card.originalTitle),
+      setName,
     );
     // The set's errors first: a card of the set it fails to replace would read as a conflict.
     if (set.errors.length > 0) return playtestBadRequest(set.errors.join('; '), { errors: set.errors });
