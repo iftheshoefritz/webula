@@ -1,18 +1,9 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  abilityUsable,
-  abilityUsesThisTurn,
-  costUseAvailable,
-  GameAction,
-  GameState,
-  gameReducer,
-  initialGameState,
-  LogEntry,
-  turnCharges,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { costUseAvailable, GameAction, GameState, gameReducer, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { abilityUsable, abilityUsesThisTurn, turnCharges } from '../../../app/decks/practice/game/record/facts';
 import { ORDER_MODELS } from '../../../lib/orderModels';
 import { TRIGGER_ROWS } from '../../../lib/triggers';
 import { MISSION_MODELS } from '../../../lib/missionModels';
@@ -67,8 +58,8 @@ describe('the use limit (#1834)', () => {
 
   it('counts a per-dilemma limit by the faced dilemma that the use entries record (#2075)', () => {
     const key = { kind: 'trigger' as const, id: 'src', index: 0 };
-    const used = (dilemmaId?: string): LogEntry =>
-      ({ kind: 'triggerUsed', target: { entry: 0, source: 'src', row: 0, event: 0 }, card: 'X', effect: { steps: [] }, turn: 1, segment: 'orders', ...(dilemmaId ? { dilemmaId } : {}) }) as LogEntry;
+    const used = (dilemmaId?: string): RecordEntry =>
+      ({ kind: 'triggerUsed', target: { entry: 0, source: 'src', row: 0, event: 0 }, card: 'X', effect: { steps: [] }, turn: 1, segment: 'orders', ...(dilemmaId ? { dilemmaId } : {}) }) as RecordEntry;
     const log = [used('d1')];
     expect(abilityUsable(log, 1, key, ONCE_PER_DILEMMA, 'd1')).toBe(false);
     expect(abilityUsable(log, 1, key, ONCE_PER_DILEMMA, 'd2')).toBe(true);
@@ -82,9 +73,9 @@ describe('the use limit (#1834)', () => {
 
 describe('the reader of the log (#1834)', () => {
   const order = (turn: number, id = 'damar', index = 0) =>
-    ({ kind: 'orderUsed', id, order: index, card: 'Damar Ambitious Glinn', effect: {}, turn, segment: 'orders' }) as unknown as LogEntry;
+    ({ kind: 'orderUsed', id, order: index, card: 'Damar Ambitious Glinn', effect: {}, turn, segment: 'orders' }) as unknown as RecordEntry;
   const triggered = (turn: number, source = 'li') =>
-    ({ kind: 'triggerUsed', target: { entry: 0, source, row: 0, event: 0 }, card: 'Li Nalas', effect: {}, turn, segment: 'playAndDraw' }) as unknown as LogEntry;
+    ({ kind: 'triggerUsed', target: { entry: 0, source, row: 0, event: 0 }, card: 'Li Nalas', effect: {}, turn, segment: 'playAndDraw' }) as unknown as RecordEntry;
   const orderKey = { kind: 'order', id: 'damar', index: 0 } as const;
 
   it('counts the uses of one card instance and ability index this turn', () => {
@@ -112,7 +103,7 @@ describe('the reader of the log (#1834)', () => {
   });
 
   it('counts a mission spend by mission', () => {
-    const spend = (turn: number) => ({ kind: 'missionSpend', mission: 'Earth', cost: 1, steps: [{ step: 'draw', count: 2 }], turn, segment: 'playAndDraw' }) as unknown as LogEntry;
+    const spend = (turn: number) => ({ kind: 'missionSpend', mission: 'Earth', cost: 1, steps: [{ step: 'draw', count: 2 }], turn, segment: 'playAndDraw' }) as unknown as RecordEntry;
     const key = { kind: 'missionSpend', mission: 'Earth' } as const;
     expect(abilityUsable([spend(1)], 1, key, ONCE_EACH_TURN)).toBe(false);
     expect(abilityUsable([spend(1)], 2, key, ONCE_EACH_TURN)).toBe(true);

@@ -2,7 +2,8 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, isLogEntry, LogEntry, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import { playConditionLine, playConditionOf, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
@@ -119,7 +120,7 @@ describe('the pending effect and its steps (#1800)', () => {
     expect(lastText(done)).toBe(
       'Played Enabran Tain "Retired" Spymaster at Mission 0 (cost 3); drew 5 cards, then discarded Tricorder and Phaser'
     );
-    expect(isLogEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
 
     const undone = gameReducer(done, { type: 'undo' });
     expect(undone.table).toBe(before);
@@ -160,8 +161,8 @@ describe('the pending effect and its steps (#1800)', () => {
 
   it('a malformed record is dropped and the move kept', () => {
     const game = played();
-    const entry = game.log[0] as Extract<LogEntry, { kind: 'move' }>;
-    const broken = { ...entry, moves: [{ ...entry.moves[0], effects: [{ steps: 'x' }] }] } as unknown as LogEntry;
+    const entry = game.log[0] as Extract<RecordEntry, { kind: 'move' }>;
+    const broken = { ...entry, moves: [{ ...entry.moves[0], effects: [{ steps: 'x' }] }] } as unknown as RecordEntry;
     expect(logEntryText(broken)).toBe('Played Enabran Tain "Retired" Spymaster at Mission 0 (cost 3)');
     expect(pendingPlayEffectOf({ ...game, log: [broken] })?.id).toBe('tain');
   });
@@ -182,7 +183,7 @@ describe('the pending effect and its steps (#1800)', () => {
 
   it('a cancelled play has nothing pending', () => {
     const game = played();
-    const cancelled: LogEntry = { kind: 'playCancelled', card: 'Enabran Tain "Retired" Spymaster', target: { entry: 0, move: 0, card: 0 }, turn: 1, segment: 'playAndDraw' };
+    const cancelled: RecordEntry = { kind: 'playCancelled', card: 'Enabran Tain "Retired" Spymaster', target: { entry: 0, move: 0, card: 0 }, turn: 1, segment: 'playAndDraw' };
     expect(pendingPlayEffectOf({ ...game, log: [...game.log, cancelled] })).toBeNull();
   });
 

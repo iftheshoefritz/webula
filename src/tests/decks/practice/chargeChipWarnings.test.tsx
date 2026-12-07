@@ -1,11 +1,11 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { ChargeChip } from '../../../app/decks/practice/TurnCounters';
-import type { LogCharge } from '../../../app/decks/practice/gameLog';
+import type { RecordCharge } from '../../../app/decks/practice/game/record/facts';
 
 // The warnings of the play rules in the charge chip (#1821): a line each, with or without the charges.
 
-const charge: LogCharge = { target: { entry: 0, move: 0, card: 0 }, card: 'Data', draw: false, cost: 3 };
+const charge: RecordCharge = { target: { entry: 0, move: 0, card: 0 }, card: 'Data', draw: false, cost: 3 };
 
 describe('the warnings in the charge chip (#1821)', () => {
   it('shows each warning below the charge, with Counters on', () => {

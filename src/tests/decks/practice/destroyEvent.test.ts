@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, gameReducer, GameAction, GameState, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, gameReducer, GameAction, GameState, initialGameState, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { destroyEventCandidates } from '../../../app/decks/practice/orders';
 import { destroyEvent } from '../../../lib/effectSteps';
@@ -109,7 +110,7 @@ describe('the step "destroy an event" (#2014)', () => {
     const done = run(initialGameState(table(true)), use, { type: 'effectStep', ids: ['banner'] });
     const saved = JSON.parse(JSON.stringify(done.log[0]));
     expect(saved.effect.steps).toEqual([{ step: 'destroy', cards: ['Invented Banner'] }]);
-    expect(isLogEntry(saved)).toBe(true);
+    expect(isRecordEntry(saved)).toBe(true);
     expect(isPlayEffectRecord(saved.effect)).toBe(true);
     expect(isPlayEffectRecord({ steps: [{ step: 'destroy', cards: [] }] })).toBe(true);
     expect(isPlayEffectRecord({ steps: [{ step: 'destroy', cards: 'Invented Banner' }] })).toBe(false);

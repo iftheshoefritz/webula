@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { ChargeChip } from "../../../app/decks/practice/TurnCounters";
 import { PersonnelChoicePanel } from "../../../app/decks/practice/PersonnelChoicePanel";
 import { personnelCandidateGroups } from "../../../app/decks/practice/personnelChoice";
-import type { LogCharge } from "../../../app/decks/practice/gameLog";
+import type { RecordCharge } from '../../../app/decks/practice/game/record/facts';
 import {
   initialTableState,
   type CardInstance,
@@ -14,7 +14,7 @@ import {
 // The choice of personnel of Common Purpose (#1712): the chip's button and the picker.
 
 const target = { entry: 0, move: 0, card: 0 };
-const charge = (choiceTaken?: boolean): LogCharge => ({
+const charge = (choiceTaken?: boolean): RecordCharge => ({
   target,
   card: "Common Purpose",
   draw: false,

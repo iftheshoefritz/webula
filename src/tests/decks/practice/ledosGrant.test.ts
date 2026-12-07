@@ -1,6 +1,7 @@
 // Ledos (#1755): 5 more counters on the first turn, decided at the Draw 7 tap and kept on its log entry.
 import { tableReducer, initialTableState, CardInstance, TableState } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, turnCounters } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { turnCounters } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { limitPartsText } from '../../../app/decks/practice/TurnCounters';
 import { firstTurnGrantsOf } from '../../../lib/costModels/registry';

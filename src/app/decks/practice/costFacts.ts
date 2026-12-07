@@ -3,7 +3,7 @@
 // at every mission, never the brig; a stopped personnel meets no "you command" condition, #1751), the titles of the core, the hand by title and type, and each mission slot
 // (#1694) with its personnel and ships (#1702), the discard pile, the ships of the ship rows and the
 // score (#1700), and the cards placed on each core card (#1703). The plays of the turn (#1703) and the pending
-// discounts of the turn come from the log (`pendingDiscountsOf` in `gameLog.ts`). `costFactsOf` is a projection
+// discounts of the turn come from the log (`pendingDiscountsOf` in `game/record/facts.ts`). `costFactsOf` is a projection
 // of the table view (#1876, `tableViewOf`): it reads nothing of `TableState` beside it.
 
 import { DECK_TOP_FACTS } from '../../../lib/costModels/model';

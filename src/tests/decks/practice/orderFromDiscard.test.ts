@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, GameState, initialGameState, isLogEntry, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { discardPileCards } from '../../../app/decks/practice/orders';
 import { orderModelOf } from '../../../lib/orderModels';
@@ -104,7 +105,7 @@ describe("Three of Nine Tactician Drone's order (#2015)", () => {
       "Used Three of Nine Tactician Drone's order: placed Three of Nine Tactician Drone on the bottom of the draw deck, discarded Deck k0, Deck k1, Deck k2 and Deck k3 from the top of the draw deck, took Deck d1 and Deck k3 from the discard pile into the draw deck, shuffled the draw deck";
     expect(logEntryText(done.log[0])).toBe(text);
     const restored = JSON.parse(JSON.stringify(done.log[0]));
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(logEntryText(restored)).toBe(text);
     // A malformed record is dropped from the text, and does not throw.
     const bad = { ...restored, effect: { steps: [{ step: 'fromDiscard', cards: 2 }] } };

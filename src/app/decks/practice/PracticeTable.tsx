@@ -239,7 +239,9 @@ import {
 } from './attempt';
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
-import { commandsPersonnel, actionCharged, actionWarned, entryRuleWarnings, missionSpendOffersOf, ChargeTarget, costUseAvailable, entryCharges, GameAction, gameReducer, initialGameState, pendingDiscountsOf, resolvedRemoveFromGameAction, tableLimits, turnCharges, turnCounters, TurnCounters, withShuffleOrders, actionReveal, resolveStageOf, type EffectStepInput, type PendingPlayEffect, resolvingRecalled, pendingPlayEffectOf, downloadPlaceShipsOf, availableOrdersOf, pendingOrderOf, pendingTriggerOf, unchosenCandidatesOf, botRedrawUseOf } from './gameLog';
+import { commandsPersonnel, actionCharged, actionWarned, missionSpendOffersOf, costUseAvailable, GameAction, gameReducer, initialGameState, resolvedRemoveFromGameAction, withShuffleOrders, actionReveal, resolveStageOf, type EffectStepInput, type PendingPlayEffect, resolvingRecalled, pendingPlayEffectOf, downloadPlaceShipsOf, availableOrdersOf, pendingOrderOf, pendingTriggerOf, unchosenCandidatesOf, botRedrawUseOf } from './gameLog';
+import { entryRuleWarnings, ChargeTarget } from './game/record/entries';
+import { entryCharges, pendingDiscountsOf, tableLimits, turnCharges, turnCounters, TurnCounters } from './game/record/facts';
 import { logEntryText } from './gameLogText';
 import { responseWindowOf } from './responseWindow';
 import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnOffered, pendingTriggersOf, sameTriggerTarget } from './triggers';

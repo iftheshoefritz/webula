@@ -1,7 +1,8 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, GameState, gameReducer, initialGameState, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ORDER_MODELS, orderModelsOf } from '../../../lib/orderModels';
 import { clausesOf } from '../../../lib/modelCoverage';
@@ -183,7 +184,7 @@ describe('once each turn (#1866): Indebtedness', () => {
 
   it('reads a malformed orderUsed as no order', () => {
     const bad = { ...start, log: [{ kind: 'orderUsed', id: 'debt', card: 'Indebtedness', order: 'x', turn: 1, segment: 'orders' } as never] };
-    expect(isLogEntry(bad.log[0])).toBe(true);
+    expect(isRecordEntry(bad.log[0])).toBe(true);
     expect(pendingOrderOf(bad)).toBeNull();
   });
 });
@@ -359,7 +360,7 @@ describe('a cost that destroys the card and a step that removes a dilemma (#2013
     expect(undone.log).toEqual([]);
     // A restored log with the new records validates.
     const restored = JSON.parse(JSON.stringify(done.log[0]));
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(logEntryText(restored)).toBe(lastText(done));
   });
 
@@ -448,7 +449,7 @@ describe('a cost of cards from hand to the bottom, and a counted download (#2022
     expect(undone.log).toEqual([]);
     // A restored log with the new records validates.
     const restored = JSON.parse(JSON.stringify(done.log[0]));
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(logEntryText(restored)).toBe(lastText(done));
   });
 });

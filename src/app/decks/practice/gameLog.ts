@@ -17,41 +17,15 @@
 // and redo.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import {
-  applyResolveChange,
-  CardInstance,
-  cardsAt,
-  drawReshuffles,
-  shuffledIds,
-  facedDilemmaOf,
-  findInstanceAnywhere,
-  MoveTarget,
-  moveRangeCost,
-  ReorderZone,
-  AttemptPhase,
-  TurnSegment,
-  TURN_SEGMENTS,
-  ResolveNote,
-  ResolveOp,
-  resolvableSnapshot,
-  revealSnapshotOf,
-  TableAction,
-  TableState,
-  TableZone,
-  tableReducer,
-  Zone,
-} from './tableReducer';
-import { shipRangeOnTable } from './shipRange';
+import { CardInstance, cardsAt, drawReshuffles, shuffledIds, facedDilemmaOf, findInstanceAnywhere, MoveTarget, ResolveOp, resolvableSnapshot, revealSnapshotOf, TableAction, TableState, TableZone, tableReducer } from './tableReducer';
 import { attemptWarningsOf } from './attemptRules';
-import { drawWarningsOf, ruleWarningsIn, ruleWarningsOf, type RuleWarning } from './playRules';
+import { drawWarningsOf, ruleWarningsOf, type RuleWarning } from './playRules';
 import { branchPicksOf, faceHooksOf, revealPicksOf } from './attempt';
-import { completionEffectOf, involvedSpecies } from './completionEffects';
 import { printedCostOf, tableViewOf } from './tableView';
-import { CostDestination, CostPlace, costPlayOf, drawCharge, moveCharge, printedCost } from '../../../lib/playCost';
+import { CostPlace, costPlayOf, drawCharge, moveCharge, printedCost } from '../../../lib/playCost';
 import { resolveModelOf, resolveStagesOf } from '../../../lib/resolveModels';
-import { PlayConditionState, PlayConditionStatus, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
+import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../lib/playModels';
 import { costPartsOf, costPickCount, OrderCost, OrderCostPart, OrderModel, orderModelOf, orderStagesOf, partNeedsPick } from '../../../lib/orderModels';
-import { withinUseLimit, type UseLimit } from '../../../lib/useLimit';
 import { inPlayRowOf } from './keptAffiliation';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, costCandidates, costPayable, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, orderCardOf, orderCardsOf, OrderCard, removeDamageCandidates, removeDamageShipsOf, shipAboardOf, unstopCandidates } from './orders';
 import {
@@ -82,630 +56,24 @@ import { aboutToFailTriggersOf, dilemmaPreventionOf, endOfTurnOffered, faceKillC
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from './attemptAbilities';
 import { gainsSkill, killsAtEndOfTurn, replaceStepOf, windowOf } from '../../../lib/attemptAbilities';
 import type { AmountQuantity } from '../../../lib/modifiers/model';
-import { choiceDiscardTop, isCostUse, isCountedChoice, isDownloadChoice, isPersonnelChoice } from '../../../lib/costModels/model';
+import { choiceDiscardTop, isCountedChoice, isDownloadChoice, isPersonnelChoice } from '../../../lib/costModels/model';
 import { cardHasIcon, chosenPersonnel, downloadCopyOf, exchangeCandidatesOf, exchangeMatches, personnelCandidateGroups, personnelChoiceDelta } from './personnelChoice';
-import type { CostSource, CostTurnPlay, CostUse, CostUseEffect, LimitCap, LimitGrant, PendingDiscount, TurnLimitChoice } from '../../../lib/costModels/model';
-import { cappedLimit, firstTurnGrantsOf, limitCapsOf, limitGrantsOf, pendingDiscountOf, turnChoicesOf } from '../../../lib/costModels/registry';
+import type { CostTurnPlay, CostUse, PendingDiscount } from '../../../lib/costModels/model';
+import { cappedLimit } from '../../../lib/costModels/registry';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from './costFacts';
-import { playPasses, type PlayTest, type TurnMissionFacts } from '../../../lib/tableView';
+import { playPasses, type PlayTest } from '../../../lib/tableView';
 import { missionModelsWith, type MissionSpendModel } from '../../../lib/missionModels';
 import { commandsMissionTitled, slotsTitled, spendCandidatesOf, spendChoiceStep, type SpendCandidate } from './missionSpends';
+import { type BotDeckUse, type ChargeTarget, type DilemmaResolvedFields, type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, type RecordEntry, type RecordPlace, type NestedTriggerUse, type OrderCostRecord, type PlayEffectRecord, type PlayEffectStepRecord, type TriggerCostRecord, type TriggerTarget, entrySegment, isIndex, isNames, isPlayEffectRecord, isTriggerTarget, moveCosts, moveEffects, sameTarget } from './game/record/entries';
+import { cardName, completionOf, costDestination, recordEntryFor, missionName, moveEntry, tableZoneKey, type BatchAction } from './game/record/entryFor';
+import { type RecordCharge, abilityUsable, effectiveRecord, entryCharges, pendingDiscountsOf, tableLimits, turnChoiceTaken, turnCounterLimit, turnPlaysOf, uncappedTurnCounterLimit } from './game/record/facts';
 
-// A place a card can be, with the names the text needs captured at the time of the action, so a
-// later move of a ship or a mission card does not change an old entry.
-export type LogPlace =
-  | { kind: Zone }
-  | { kind: 'missions' }
-  | { kind: 'shipRow'; mission: string }
-  | { kind: 'crew'; ship: string }
-  | { kind: 'awayTeam'; mission: string }
-  | { kind: 'underMission'; mission: string }
-  | { kind: 'on'; card: string };
-
-// A card's display name, or null for a card the player did not see: the text says "a card".
-export type LogCard = string | null;
-
-export interface LogMove {
-  cards: LogCard[];
-  from: LogPlace;
-  to: LogPlace;
-  // Only for the draw deck and the dilemma pile, the two places whose order the player sees.
-  position?: 'top' | 'bottom';
-  // A move of ships from one mission's ship row to another's (#1634): the range each ship used,
-  // in the order of `cards`, and its printed Range less all it has used this turn, below 0 when
-  // over. Absent for every other move.
-  range?: LogRange[];
-  // The cost of each card played in the play and draw segment (#1606, #1698), in the
-  // order of `cards`, null for a card that was not a play. Absent when no card of the move was one.
-  costs?: (number | null)[];
-  // The source of each cost the table suggested (#1654), in the order of `cards`, null for a printed
-  // cost or a card that was not a play. Absent when no cost of the move had one, and in an entry from
-  // before #1654.
-  sources?: (CostSource | null)[];
-  // The traits of each played card that a standing rule tests (#1703), in the order of `cards`, null
-  // for a card that was not a play. Present with `costs`; absent in an entry from before #1703.
-  plays?: (CostTurnPlay | null)[];
-  // The uses the cards on the table offered for each played card (#1713), in the order of `cards`, null
-  // for a card with none. Absent when no card of the move had one.
-  uses?: (CostUse[] | null)[];
-  // The cards of the move that the same action removed from the game (#1730): the resolving event that
-  // Resolved → Remove from game sends to the discard pile, marked. Absent for every other move.
-  removedFromGame?: true;
-  // The record of each played card's "when you play" effect (#1800), in the order of `cards`, null for a card
-  // with none. Each step of the effect amends the play's own entry, so the play and its effect are one entry
-  // and one undo. Absent when no card of the move has a record.
-  effects?: (PlayEffectRecord | null)[];
-  // The card the moved card named (#1789), "Wavefront", in a save from before the name became a `nameCard` step of
-  // the play's effect (#2114): it amended the move that placed the card on a mission card. Read, never written.
-  named?: string;
-  // The play rules the move broke (#1821), recorded while "Check uniqueness and limits" was on: "Unique:
-  // Data is already in play". Absent when it broke none, and in an entry from before #1821.
-  warnings?: RuleWarning[];
-}
-
-// The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile' | 'unchosenOnThis' | 'examineUnchosen' | 'revealHand' | 'exchangeDilemma' | 'flipMission' | 'killRandom';
-
-// What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
-// deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
-interface EffectStepTail {
-  drew?: number;
-  shuffled?: boolean;
-  /** The cards a `discardTop` step sent from the top of the draw deck to the discard pile (#1904, Quintessence). */
-  discardedTop?: number;
-  /** The sums of the `changeDraw` and `changeSpend` steps that changed the attempt in progress (#2099), signed. */
-  drawChange?: number;
-  spendChange?: number;
-  /** A `shuffle` of the dilemma pile (#2152, Temporal Delineation). */
-  dilemmaPileShuffled?: true;
-}
-
-// The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
-// event: the cards it drew, the names of the cards it discarded, or the stage skipped.
-export type EffectStepRecord = EffectStepTail &
-  (
-    // A draw: the personnel whose printed cost set it (#1739), for These Are The Voyages.
-    | { step: 'draw'; count: number; personnel?: string; personnelCost?: number; botNoEffect?: true }
-    // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
-    | { step: 'revealHand'; cards: string[] }
-    | { step: 'discard'; cards: string[] }
-    // The cards of the hand that went to the bottom of the draw deck (#1739).
-    | { step: 'bottom'; count: number }
-    // The examine of the top of the draw deck (#1809): the names of the cards it took into hand, and how many it
-    // placed on the bottom. An examine that puts cards back on top (#2017) records how many, `top`; an older record
-    // has none.
-    | { step: 'examine'; taken: string[]; bottom: number; top?: number }
-    // The download (#1810): the names of the cards it took. A download to a place (#1811) names where the card
-    // went, "aboard Attack Ship" or "on top of the draw deck"; a play aboard the played ship is a move of its own in
-    // the same entry. A copy of a commanded personnel (#1746) names that personnel, `copyOf`.
-    // Kreetassa's (#2175) names the other card, which went to the discard pile, `discarded`.
-    | { step: 'download'; cards: string[]; placed?: string; copyOf?: string; discarded?: string }
-    // The cards of the hand a shuffle took into the draw deck first (#2148, Obrist Temporal Tactician).
-    | { step: 'shuffle'; hand?: number }
-    // Not Easily Avoided (#2152): the dilemma chosen and put on top of the shuffled dilemma pile; none from an empty pile.
-    | { step: 'searchDilemmas'; card?: string }
-    // The points a score step added (#1812), after the clamp of the score; below 0 for a loss (#2189).
-    | { step: 'score'; points: number }
-    // The mission a `flipMission` step turned over (#2189), and whether it shows its back now.
-    | { step: 'flipMission'; mission: string; flipped: boolean }
-    // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
-    | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
-    // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card.
-    | { step: 'choose'; skill: string }
-    // A kept change of affiliation (#2025, Mitena Haro): the order's card and the affiliation it became, lowercased;
-    // with no `affiliation`, no affiliation qualified and the card is its printed affiliation again.
-    | { step: 'affiliation'; card: string; affiliation?: string }
-    // A Damage card removed from a ship (#2019): the card, the ship, and where it went, the discard pile or (a
-    // dilemma) the bottom of the dilemma pile. With no card, the step had no effect: no Damage card on `ship`, or,
-    // with no `ship` either, the order's card was not aboard a ship.
-    | { step: 'removeDamage'; card?: string; ship?: string; to?: 'discard' | 'dilemmaPile' }
-    // A recorded name (#2024, Data From the City of Rateg): the card title named, kept on the order's card.
-    | { step: 'name'; named: string }
-    // An unstop (#2020): the names of the personnel it unstopped, none for a use that picked no one.
-    | { step: 'unstop'; cards: string[] }
-    // A random kill of the personnel about to face a dilemma (#2185, Empok Nor): the name of the one it killed.
-    | { step: 'killRandom'; cards: string[] }
-    // The cards of the discard pile a `fromDiscardToDeck` step put into the draw deck (#2015), none for a pick of 0.
-    | { step: 'fromDiscard'; cards: string[] }
-    // The event a `destroyEvent` step destroyed (#2014), by name; none when no event was in play.
-    | { step: 'destroy'; cards: string[] }
-    // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
-    | { step: 'remove'; removed: string }
-    // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
-    // they went beneath; no `mission` when there was no completed mission or no copy.
-    | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string }
-    // Joachim's reveal (#2026): the cards revealed from the top of the bot's dilemma pile, and those removed from the game.
-    | { step: 'revealDilemmas'; cards: string[]; removed: string[] }
-    // A ship placed at a mission (#2021): the ship's name and the mission's; neither when the step had no effect.
-    | { step: 'place'; ship?: string; mission?: string }
-    // The option a `chooseOne` step picked (#2018, Two of Nine Transtator Drone): its place among the step's options,
-    // which sets the stages after it, and its words, for the log.
-    | { step: 'option'; option: number; text: string }
-    // An exchange with the top of the draw deck (#2023, Seven of Nine Efficient Analyst): the hand card put on top. The
-    // card taken into hand is not named, as a draw names none. With no `card`, the hand or the draw deck was empty.
-    | { step: 'exchangeTop'; card?: string }
-    // A change of the draw or the spend of the attempt in progress (#2099), its numbers in the tail; with neither,
-    // no attempt was in progress.
-    | { step: 'attemptChange' }
-    // The overcome dilemma a trigger's event named (#2166, Shran In Archer's Debt), by name, and the mission it left
-    // for the bottom of the dilemma pile; neither when it was no longer beneath a mission.
-    | { step: 'overcomeToPile'; card?: string; mission?: string }
-    // The faced dilemma a trigger's "about to be overcome" event named (#2170, The Trial Never Ended), by name, put on
-    // top of the dilemma pile; the card it `took` from there, now beneath `mission`, overcome. None of the three when
-    // the dilemma pile was empty or the dilemma had left the stack.
-    | { step: 'exchangeDilemma'; card?: string; took?: string; mission?: string }
-    // The unchosen dilemmas an `unchosenOnThis` step placed on the trigger's card (#2177), by name, none for a pick of 0.
-    | { step: 'unchosenOnThis'; cards: string[] }
-    // How many unchosen dilemmas an `examineUnchosen` step showed (#2177): a count, never a name, as a bot's entry gives.
-    | { step: 'examineUnchosen'; count: number }
-    | { step: EffectRecordStepName; skipped: true }
-  );
-
-/** The record of one stage of a "when you play" effect (#1800), the generic record of #1863. */
-export type PlayEffectStepRecord = EffectStepRecord;
-
-// What a played card's "when you play" effect did so far (#1800): whether its condition held when the first
-// step ran, and its steps in order. The effect is done once every step of its model is here.
-export interface PlayEffectRecord {
-  condition?: PlayConditionStatus;
-  steps: PlayEffectStepRecord[];
-}
-
-// What the effect of a completion did (#1757).
-export interface CompletionLog {
-  moves?: LogMove[];
-  shuffled?: LogPlace;
-  flipped?: true;
-  // Cheron (#1828): the different species involved, counted at the completion, and the points it scored.
-  species?: number;
-  scored?: number;
-  // Ba'ku Planet (#1909): the personnel the completion killed, by name, in the order picked. Its moves are kills.
-  killed?: string[];
-}
-
-export interface LogRange {
-  used: number;
-  left: number;
-}
-
-// `segment` (#1605) is the segment of the turn after the action, as `turn` is; an entry from before
-// #1605 has none and reads as play and draw.
-export type LogEntry = { turn: number; segment?: TurnSegment } & (
-  // A draw that reached a face-up dilemma shuffled the dilemma pile first (#1283), and `shuffled`
-  // says so.
-  // `cost` is the 1 counter a draw from the draw deck costs in the play and draw segment (#1606).
-  | {
-      kind: 'draw';
-      from: 'drawDeck' | 'dilemmaPile';
-      to: 'hand' | 'dilemmaHand';
-      shuffled?: true;
-      cost?: number;
-      // The play rules a charged draw broke (#1916): Rule of Acquisition #6's "You cannot spend counters to draw cards".
-      warnings?: RuleWarning[];
-    }
-  // One player action, so one entry, even when its cards went to more than one place (a group
-  // dropped on a mission sends a ship to the ship row and a personnel to the away team). A
-  // download shuffles the pile after its moves, and `shuffled` names it.
-  // A play of a "when you play" effect after a correction of its charge (#1811, the Enterprise's play aboard
-  // itself) records the step in `effectOf`, the play it belongs to, so the step and the second play are one
-  // entry and one undo.
-  | { kind: 'move'; moves: LogMove[]; shuffled?: LogPlace; effectOf?: { target: ChargeTarget; card: string; effect: PlayEffectRecord } }
-  // `hooks` (#2185): the stops of the placed dilemmas' 3.g hooks the reveal applied, by the placed dilemma's name.
-  | { kind: 'flip'; cards: { name: string; face: 'up' | 'down' }[]; hooks?: { by: string; cards: string[] }[] }
-  | { kind: 'flipMission'; mission: string; flipped: boolean }
-  | { kind: 'shuffle'; place: LogPlace }
-  | { kind: 'reorder'; zone: ReorderZone }
-  | { kind: 'stopped'; cards: string[]; stopped: boolean }
-  | { kind: 'removedFromGame'; cards: string[]; removedFromGame: boolean }
-  // A completion with its effect on the player's cards (#1757) names what the effect did: its moves, the
-  // shuffle after them, and the flip of the mission. Absent for a plain completion.
-  | { kind: 'missionCompleted'; mission: string; completed: boolean; effect?: CompletionLog }
-  | { kind: 'nextTurn' }
-  // "Draw 7" drew the opening hand (#1736), `count` cards, at no cost.
-  // `grants`: the grants of the cost models to the first turn's limit (#1755, Ledos), decided at the tap
-  // and kept here, so a later change to the table leaves them, and an undo of the tap takes them back.
-  | { kind: 'openingHand'; count: number; grants?: LimitGrant[] }
-  // The next-turn button moved the turn to another segment of the same turn (#1605).
-  | { kind: 'segment'; to: TurnSegment }
-  | { kind: 'score'; delta: number; score: number }
-  // A mission attempt (#1163): the ship only at a space mission.
-  // The draw and the spend (#1759), the mission's changes and the cards its draw step drew; an entry from
-  // before #1759 has none of them, and reads as N.
-  | {
-      kind: 'attemptStarted';
-      mission: string;
-      ship?: string;
-      personnel: number;
-      subtract: number;
-      draw?: number;
-      spend?: number;
-      changes?: string[];
-      drewCards?: number;
-      downloaded?: string;
-      // The rules the attempt broke as it began (#1917).
-      warnings?: RuleWarning[];
-      // The start of a bot game's attempt that waits in step 2.a for a response before the bot draws (#2151):
-      // its `botDrew` entry follows.
-      bot?: true;
-    }
-  // The dilemmas still in the stack that Attempt done moved under the mission (#1170), when any.
-  // A fail (#2195): Attempt done while the mission is not completed. `involved` names the personnel involved (the
-  // unstopped ones of the row, as `MissionSlot.involved` keeps them) and `involvedIds` holds their instance ids, so the
-  // `attemptFailed` event finds them wherever they go next; `stopped` names the ones the fail stopped (5.c). An attempt
-  // with no one left fails too, with none involved.
-  // The attempt is about to fail (#2196): Attempt done on a mission that is not completed, while a "When … about to
-  // fail a mission attempt" response answers it. Its offers stand at this entry (`aboutToFailTriggersOf`), and the next
-  // Attempt done writes the fail's `attemptEnded`.
-  | { kind: 'attemptFailing'; mission: string }
-  | {
-      kind: 'attemptEnded';
-      mission: string;
-      moved?: string[];
-      failed?: true;
-      involved?: string[];
-      involvedIds?: string[];
-      stopped?: string[];
-    }
-  // A change of the attempt's phase (#1189). Choose -> face names the dilemmas it sent from the
-  // dilemma hand to the bottom of the dilemma pile, when any, and `unchosen` holds their instance ids
-  // (#2176), so the 2.e event finds them by id wherever they go next. An entry from before #2176 has none.
-  | { kind: 'attemptPhase'; mission: string; phase: AttemptPhase; returned?: string[]; unchosen?: string[] }
-  // Start in a bot game (#1299): the bot's draw and its stack, counted and never named, since the
-  // stack is face down. `returned` counts the drawn dilemmas the bot did not choose, which went to the
-  // bottom of the dilemma pile face up, and never names them: the player does not see them (#1561). A
-  // log saved before #1561 holds their names, and the text gives only how many. `redrew` counts the
-  // dilemmas the bot put back with a `botDeck` row before it drew again (#1563), and `trigger` is that use
-  // (#2113): the row's card title and its index among the card's `botDeck` rows (`botDeckRowsOf`). An
-  // entry from before #2113 has `redrew` and no `trigger`: it counts as one use of the `botDeck` row on
-  // `dilemmasDrawn`. `unchosen` holds the instance ids of the returned dilemmas (#2176), for the 2.e event:
-  // ids, not names, so the entry still names none of them. An entry from before #2176 has none.
-  | {
-      kind: 'botAttempt';
-      mission: string;
-      ship?: string;
-      personnel: number;
-      subtract: number;
-      draw?: number;
-      spend?: number;
-      changes?: string[];
-      drewCards?: number;
-      downloaded?: string;
-      drew: number;
-      stacked: number;
-      random?: true;
-      returned?: number | string[];
-      unchosen?: string[];
-      redrew?: number;
-      trigger?: BotDeckUse;
-      // The rules the attempt broke as it began (#1917).
-      warnings?: RuleWarning[];
-    }
-  // The bot's draw of a split Start (#2151), after its `attemptStarted` entry with `bot` and the 2.a responses:
-  // `botAttempt`'s fields of the draw and the stack, and the draw and the spend the bot drew and searched with.
-  | {
-      kind: 'botDrew';
-      mission: string;
-      draw: number;
-      spend: number;
-      drew: number;
-      stacked: number;
-      random?: true;
-      returned?: number;
-      unchosen?: string[];
-      redrew?: number;
-      trigger?: BotDeckUse;
-    }
-  // The effects of a bot game's revealed dilemma (#1587): the cards of each op the table applied, in
-  // the action's order, and the notes the page gave.
-  // `modifiers`: what the dilemma changed for the rest of the attempt (#1598), "abilities off for the rest of the attempt".
-  // `went`: where the dilemma went (#1599), "goes under Bilana System", only when it left the stack.
-  // `selected` and `checks`: the steps of a kept roll (#1629), the names of each random select and of
-  // the personnel who met each check, captured at dispatch. An entry from before #1629 has neither.
-  // `warnings`: the limit its placement broke (#1821), only when it left the stack.
-  | ({ kind: 'dilemmaResolved' } & DilemmaResolvedFields)
-  // The later actions of a dilemma resolved in several dispatches (#2069) that could not amend its `dilemmaResolved`
-  // entry, because another entry came after it (a move by hand, a correction): the entry `target`, and the parts of
-  // this entry, which later dispatches and uses amend, so its undo takes back those parts only. As `orderEffect`, it
-  // follows its target (`followsEntry`), so `lastActionEntry` never lands on it and it gives no `dilemmaResolved`
-  // event, even when its dispatch completes the dilemma; #2070 adds those events if its offers need them.
-  | ({ kind: 'dilemmaContinued'; target: number } & DilemmaResolvedFields)
-  // A correction of one charge by the player (#1607): `target` names the charge, `card` its card
-  // (null for an unseen card, absent for a draw), `from` and `to` the cost before and after.
-  // `source` is the title of the model whose choice the player took (#1654), "Goran". `count` is the
-  // count of a counted choice (#1695), and `counted` the label of what it counts. `used` is the card on
-  // the table whose use made the correction (#1713): its instance id, its name and what the use did to it.
-  | {
-      kind: 'chargeCorrected';
-      target: ChargeTarget;
-      card?: LogCard;
-      draw?: true;
-      from: number;
-      to: number;
-      source?: string;
-      count?: number;
-      counted?: string;
-      used?: LogUsedCard;
-      // The dilemma title a `nameDilemma` choice named (#1761), "Wavefront". The played card keeps it too (#2141).
-      named?: string;
-      // The cards a `discardTop` choice discarded from the top of the draw deck (#1744), top first.
-      discarded?: string[];
-      // The top card of the draw deck a `revealTop` use revealed (#1763), and whether it is a Dissident
-      // personnel, decided at the reveal, so the play from the draw deck it allows reads from the log alone.
-      revealed?: { id: string; name: string; dissident: boolean };
-    }
-  // A change of the turn's limit of counters by the player (#1607), and the limit it left.
-  // `source` names the model whose choice raised the limit (#1655), "Tricia Jenkins", and `target` the
-  // charge of the play that offered it. `stopped` names the personnel a choice of personnel stopped
-  // (#1712), Common Purpose's, and `affiliations` their different affiliations.
-  | {
-      kind: 'counterLimit';
-      delta: number;
-      limit: number;
-      source?: string;
-      target?: ChargeTarget;
-      stopped?: string[];
-      affiliations?: number;
-    }
-  // The player dismissed a pending discount (#1656): `target` names the charge of the play that made
-  // it, `source` the model's name, "Sarish Rez".
-  | { kind: 'discountDismissed'; target: ChargeTarget; source: string }
-  | { kind: 'eventsDownloaded'; target: ChargeTarget; source: string; cards: { id: string; name: string }[] }
-  // A Cancel of the resolving event (#1728): the event went back to the hand, and `target` names the
-  // charge of its play, absent for a move into the resolving zone that charged nothing. The effective
-  // log reads that play as no play from then on.
-  // A recalled event (#1764) went back to the discard pile instead: `returnedTo` is `'discard'`.
-  | { kind: 'playCancelled'; card: string; target?: ChargeTarget; returnedTo?: 'discard' }
-  // The free draw of the resolving event's text (#1739): `count` cards drawn, and the personnel whose
-  // printed cost set it, for These Are The Voyages. No counter is charged.
-  | { kind: 'resolveDrew'; event: string; count: number; personnel?: string; personnelCost?: number }
-  // The last step of the resolving event's text (#1739): `count` cards of the hand went to the bottom of
-  // the draw deck, and the event to the discard pile.
-  // A recalled event (#1764) was removed from the game instead (`removed`), here and in the three below.
-  | { kind: 'resolveBottom'; event: string; count: number; removed?: true }
-  // The one step of a "discard a card from hand to draw" event (#1745): `discarded` went from the hand to the
-  // discard pile, `count` cards were drawn free, and the event went to the discard pile.
-  | { kind: 'resolveDiscardDraw'; event: string; discarded: string; count: number; removed?: true }
-  // The one step of Second Edition (#1746): a copy of `personnel` downloaded from the draw deck, the deck
-  // shuffled, `count` cards drawn free (1 for an [AU] personnel), and the event to the discard pile.
-  | { kind: 'resolveDownloaded'; event: string; personnel: string; count: number; removed?: true }
-  | { kind: 'resolveExchanged'; event: string; fromHand: string; fromTable: string; removed?: true; replaced?: true }
-  // One stage of the resolving event's resolve model (#1863), the generic entry that replaces the five above for a
-  // new game: `step` is what the stage did, and `ended` that it was the last, so the event went to the discard
-  // pile (or, recalled, was removed from the game: `removed`).
-  | { kind: 'effectStep'; event: string; step: EffectStepRecord; ended?: true; removed?: true }
-  // A spend of counters a mission's text allows (#1754, #2098): what the steps of its `spend` row did, one record
-  // each stage, such as a draw of 2 or a download into its away team. `cost` is the charge, which the chip and the
-  // list correct as any other. An entry of a save from before #2098 is mapped on load (`savedGame.ts`).
-  | { kind: 'missionSpend'; mission: string; cost: number; steps: EffectStepRecord[] }
-  // Steps of a "when you play" effect (#1800) that could not amend the play's entry, because a correction of a
-  // charge came after it: the play at `target`, its card, and the steps of this entry. Its undo takes back
-  // those steps only.
-  | { kind: 'playEffect'; target: ChargeTarget; card: string; effect: PlayEffectRecord }
-  // A card named a card after its placement's entry (#1789): a card placed on the card `on`, named again from the
-  // badge in a card list panel (`NamedCardContext`), or, in a save from before #2114, named after another action.
-  | { kind: 'cardNamed'; card: string; named: string; on?: string }
-  // Let's Try That Again, Shall We? (#1847): the event `card` went to the discard pile, and the revealed
-  // `dilemma` selected again.
-  | { kind: 'selectedAgain'; card: string; dilemma: string }
-  // Dessert Disaster (#1847): the interrupt `card` went to the discard pile, and `to` took the place of
-  // `from` in the selection of the revealed `dilemma`.
-  | { kind: 'pickReplaced'; card: string; dilemma: string; from: string; to: string }
-  // An order of a card on the table (#1866): the card's instance id and name, which of its orders, what the cost
-  // did, and the record of its steps. Each stage of the order amends this entry while it is the last of the log,
-  // so the cost and every step are one entry and one undo.
-  | { kind: 'orderUsed'; id: string; card: string; order: number; cost?: OrderCostRecord; effect: PlayEffectRecord }
-  // Stages of an order that could not amend its entry, because another entry came after it: the order's entry
-  // `target`, its card, and the stages of this entry. Its undo takes back those stages only.
-  | { kind: 'orderEffect'; target: number; card: string; effect: PlayEffectRecord }
-  // A trigger the player took (#1903): the offer at `target`, its card's name and the record of its steps. No
-  // action makes it yet; `pendingTriggersOf` reads it, so a taken offer is no offer.
-  // `useTrigger` (#1904) writes it: the use cost (`cost`), then each stage amends it while it is the last entry.
-  // `dilemmaId` (#2075): the dilemma faced when it was taken (`facedDilemmaOf`), which a per-dilemma limit counts by.
-  // `prevented` (#2076): the pending action of a dilemma a prevent response prevented, its op and the names it left
-  // untouched, and `instead` the action the prevent did to them in its place (#2083, Escape's stop). A use between the actions of a dilemma in progress nests in its entry (`uses`), as an attempt ability's does.
-  // `eventDilemma` (#2166): the instance id of the dilemma the offer's event named, which `overcomeDilemmaToPile` moves,
-  // and `exchangeOvercomeDilemma` exchanges (#2170).
-  // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
-  // `unchosenOnThis` and `examineUnchosen` read. Ids, not names, as the `botAttempt` entry records them.
-  | {
-      kind: 'triggerUsed';
-      target: TriggerTarget;
-      card: string;
-      cost?: TriggerCostRecord;
-      effect: PlayEffectRecord;
-      dilemmaId?: string;
-      prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' };
-      eventDilemma?: string;
-      eventUnchosen?: string[];
-    }
-  // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
-  // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
-  | { kind: 'triggerEffect'; target: TriggerTarget; card: string; effect: PlayEffectRecord }
-  // A trigger the player skipped (#1903, `skipTrigger` of #1904): the offer at `target` and its card's name, so the
-  // skip is undone and survives a reload.
-  | { kind: 'triggerSkipped'; target: TriggerTarget; card: string }
-  // A Pass in a response window (#2006): the optional offers at `targets`, skipped at once, with their cards' names.
-  | { kind: 'triggersPassed'; targets: TriggerTarget[]; cards: string[] }
-  // An attempt ability the player used (#1835): the card's id and name, the ability's index, the name of the card it
-  // changed and the change, for the rest of the attempt, and whether it set up the kill at the end of the turn, which
-  // the delayed trigger rows read (`afterAbility`). A use in the `facingDilemma` window (#1956) also records the faced
-  // dilemma, its id and its name: its change lasts until the end of that dilemma. A `gainSkill` use (#1958) records
-  // the skill the target gained.
-  | {
-      kind: 'attemptAbilityUsed';
-      id: string;
-      card: string;
-      ability: number;
-      target: string;
-      changes: Partial<Record<AmountQuantity, number>>;
-      skill?: string;
-      killAtEndOfTurn?: true;
-      dilemmaId?: string;
-      dilemma?: string;
-      // What the row's cost did (#1957), as an order's.
-      cost?: OrderCostRecord;
-      // A `replace` use (#2085): the card from the discard pile that took the target's place, by name.
-      replacement?: string;
-    }
-);
-
-// The fields of a `dilemmaResolved` entry, and of its continuation (#2069).
-export interface DilemmaResolvedFields extends DilemmaResolveParts {
-  dilemma: string;
-  warnings?: RuleWarning[];
-  selected?: string[][];
-  checks?: ResolveCheck[];
-  ops: { op: ResolveOp; cards: string[] }[];
-  notes?: ResolveNote[];
-  modifiers?: string;
-  went?: string;
-  // What the Resolve did to the stack (#1600): the card it put on top, and how many of the rest
-  // returned to the dilemma pile.
-  added?: string;
-  restReturned?: number;
-  // The mission's cost change overcame it over the spend (#1760), "Stakoron II raised the cost past
-  // the spend", and how many of the rest went beneath the mission with it.
-  overcome?: string;
-  restUnder?: number;
-  // The card that prevented and overcame it (#1761), by its card title. Since #2140 a mandatory prevent row's offer that
-  // the Resolve took nests its use in `uses`, so one undo takes back both; the text names it by `prevented` alone.
-  prevented?: string;
-  // The card whose name returned it to the dilemma pile (#1789), the source of a `returnRevealedDilemma` row.
-  returned?: string;
-  // The personnel the player chose (#2077), by name, recorded by a press that stops before the action the choice
-  // feeds (`RevealSnapshot.chosen`): "chose Data".
-  chosen?: string[];
-}
-
-/** One use of an attempt ability (#1835): an `attemptAbilityUsed` entry, or a use nested in a dilemma's entry (#2069). */
-export type AttemptAbilityUse = Omit<Extract<LogEntry, { kind: 'attemptAbilityUsed' }>, 'kind' | 'turn' | 'segment'>;
-
-// The parts of a dilemma resolved in several dispatches (#2069), on its `dilemmaResolved` entry and its continuation.
-// `dilemmaId`: the dilemma's instance id, on every entry since #2166 (only while in progress before it), which the
-// `stopped`, `killed` and `brigged` events of the entry name; and `progress`: its actions applied so far against
-// `total`, while it is in progress; the dispatch that applies the last action drops `progress`. A press of the whole
-// list writes no `progress`, so an entry without `progress` is complete.
-// `uses`: the attempt abilities used between its actions, each with `at`, the length of `ops` (of each op), `selected`
-// and `checks` when it was used, so the text lists the parts in order. Since #2076 a prevent of a pending action used
-// there nests too, as a trigger use.
-interface DilemmaResolveParts {
-  dilemmaId?: string;
-  progress?: { applied: number; total: number };
-  uses?: (NestedAttemptAbilityUse | NestedTriggerUse)[];
-}
-
-type NestedAt = { at: { ops: number[]; selected: number; checks: number } };
-export type NestedAttemptAbilityUse = AttemptAbilityUse & NestedAt;
-/** A trigger use nested in a dilemma's entry (#2076): a `triggerUsed` entry less its kind, turn and segment. */
-export type TriggerUse = Omit<Extract<LogEntry, { kind: 'triggerUsed' }>, 'kind' | 'turn' | 'segment'>;
-export type NestedTriggerUse = TriggerUse & NestedAt;
-
-// One trigger offer of the log (#1903), addressed as `ChargeTarget` addresses a play: the index of the action's
-// entry, the instance id of the source card (`botDeck` for the bot's deck), the row among its title's rows, and the
-// event among the entry's events.
-// `action` (#2076): for an offer of a dilemma's pending action (`aboutToTriggersOf`), which has no entry of its own, the
-// action's index in the dilemma's list; `entry` is then the dilemma's entry in progress, or the flip that revealed it.
-// `rule` (#2188): the row is a rule of the table's (`RULE_TRIGGER_ROWS`), and `source` the card it acts on, such as the
-// damaged ship, so its offer is never one of that card's own rows.
-export interface TriggerTarget {
-  entry: number;
-  source: string;
-  row: number;
-  event: number;
-  action?: number;
-  rule?: true;
-}
-
-// What the use cost of a trigger did (#1904): its card destroyed or discarded, its card stopped, or the names of the
-// cards of the hand it discarded.
-export interface TriggerCostRecord {
-  destroyed?: true;
-  // The source was killed (#1835).
-  killed?: true;
-  stopped?: true;
-  discarded?: string[];
-  // The cards sent from the top of the draw deck to the discard pile, top first (#2083), by a `discardTop` cost or a
-  // `discardSelf` cost with `topOfDeck` (#2152, Surprise Snag).
-  discardedTop?: string[];
-  // An interrupt played from the hand by its use (#2083): to the discard pile, or removed from the game.
-  played?: 'discarded' | 'removed';
-  // The personnel a `stopPersonnelAboard` cost stopped (#2153).
-  stoppedPersonnel?: string[];
-  // The source a `revealSelf` cost showed from the hand, where it stays (#2175, U.S.S. Oberth).
-  revealed?: string;
-  // The personnel a `randomInvolvedToDeckBottom` use placed on the bottom of the draw deck (#2196, Archer IV).
-  bottomOfDeck?: string[];
-}
-
-// What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom
-// of the draw deck.
-export interface OrderCostRecord {
-  discarded?: string[];
-  stopped?: string[];
-  placed?: string[];
-  // The cards of the discard pile (#1837, Renewal Scroll) or the hand (#1957) placed on the ability's own card.
-  placedOnThis?: string[];
-  // The ability's own card, destroyed (#2013, Borg Nanoprobes).
-  destroyed?: string[];
-  // The cards a `discardTop` part sent from the top of the draw deck to the discard pile, top first (#2012).
-  discardedTop?: string[];
-  // The points a `losePoints` part took off the score (#2020), after the clamp at 0: 3 for "Lose 5 points" at a score of 3.
-  lostPoints?: number;
-  // The ability's own card, returned to hand (#2021), and the instance id of the ship it was aboard, for the
-  // `placeShip` step after it; no `aboard` when it was not aboard a ship.
-  returned?: string[];
-  aboard?: string;
-  // A cost of several parts (#2012): the record of each part, in the order it was paid. A one-part cost has none.
-  parts?: OrderCostRecord[];
-  // The text of the option a part with options was paid with (#2016), "two [TN] cards".
-  option?: string;
-}
-
-/** The names of the cards a cost stopped (#2012), in a one-part record or any part of a list; a malformed record has none. */
-export function costRecordStopped(record: unknown): string[] {
-  const of = (r: unknown): string[] => {
-    const stopped = r && typeof r === 'object' ? (r as OrderCostRecord).stopped : undefined;
-    return Array.isArray(stopped) ? stopped.filter((n): n is string => typeof n === 'string') : [];
-  };
-  const parts = record && typeof record === 'object' ? (record as OrderCostRecord).parts : undefined;
-  return [...of(record), ...(Array.isArray(parts) ? parts.flatMap(of) : [])];
-}
-
-// The card on the table a use acted on (#1713).
-export interface LogUsedCard {
-  id: string;
-  name: string;
-  effect: CostUseEffect;
-}
-
-// One charge of the log (#1607): the index of its entry in the log, and for a move entry the move and
-// the card within it. An index is stable: undo only drops the last entry, so the entry a correction
-// names can go only after the correction has gone, redo puts the entries back in their order, and a
-// reset empties the log.
-export interface ChargeTarget {
-  entry: number;
-  move?: number;
-  card?: number;
-}
-
-// One check of a resolved dilemma (#1629): the test's text and the names of the personnel who met it.
-// `subject`: a test of the selected personnel together, `all` when they passed it.
-export interface ResolveCheck {
-  text: string;
-  met: string[];
-  subject?: string;
-  all?: true;
-}
-
-// Several table actions that are one player action (#1065): a group drag, a selection's Discard,
-// Flip or Download. They apply through `tableReducer` in order, the same as one dispatch each, and
-// make one entry. `unseen` says the player did not see the cards' faces: a drag that showed the
-// card back (#814).
+// `batch` (`BatchAction`): several table actions that are one player action (#1065).
 // `undo` (#1194) takes back the player action of the last log entry, and makes no entry of its own.
 // `redo` (#1403) does again the last action that undo took back.
 export type GameAction =
   | TableAction
-  | { type: 'batch'; actions: TableAction[]; unseen?: boolean }
+  | BatchAction
   | { type: 'undo' }
   | { type: 'redo' }
   // A correction of a charge, and a change of the turn's limit of counters (#1607). They read the
@@ -773,11 +141,11 @@ export type GameAction =
   | { type: 'missionSpend'; slot: number; ids?: string[]; order?: string[] }
   // A restore of the saved game (#1400) that brings its log back too, and its undo and redo
   // histories (#1401).
-  | { type: 'restore'; state: TableState; log?: LogEntry[]; undo?: TableState[]; redo?: RedoStep[] };
+  | { type: 'restore'; state: TableState; log?: RecordEntry[]; undo?: TableState[]; redo?: RedoStep[] };
 
 export interface GameState {
   table: TableState;
-  log: LogEntry[];
+  log: RecordEntry[];
   // The table from just before the action of each of the last entries of `log`, in the same order.
   // A restored log (#1400) has no snapshots, so `undo` can be shorter than `log`: its last snapshot
   // belongs to the last entry, and undo goes back to it.
@@ -788,494 +156,8 @@ export interface GameState {
 }
 
 export interface RedoStep {
-  entry: LogEntry;
+  entry: RecordEntry;
   table: TableState;
-}
-
-// The draw and the spend an attempt started with (#1759), and the cards a draw step drew into the hand.
-// `downloadId`: the card a download step took as the attempt began (#1828), which is no draw.
-const attemptStartFields = (
-  before: TableState,
-  after: TableState,
-  downloadId?: string
-): { draw?: number; spend?: number; drewCards?: number; downloaded?: string } => {
-  const downloaded = downloadId ? before.drawDeck.find((c) => c.id === downloadId) : undefined;
-  const got = downloaded && after.hand.some((c) => c.id === downloadId) ? downloaded : undefined;
-  const drewCards = after.hand.length - before.hand.length - (got ? 1 : 0);
-  return {
-    ...(after.attempt ? { draw: after.attempt.draw, spend: after.attempt.spend } : {}),
-    ...(drewCards > 0 ? { drewCards } : {}),
-    ...(got ? { downloaded: cardDisplayName(got.card) } : {}),
-  };
-};
-
-const missionName = (state: TableState, index: number): string => {
-  const mission = state.missions[index]?.mission;
-  return mission ? cardDisplayName(mission.card) : `Mission ${index + 1}`;
-};
-
-// Where a resolved dilemma went (#1599), for the log, from the target of its move.
-function wentText(state: TableState, to: MoveTarget, position?: 'top' | 'bottom'): string {
-  if (to === 'core') return 'goes to your core';
-  if (to === 'dilemmaPile') return position === 'top' ? 'goes on top of the dilemma pile' : 'returns to the dilemma pile';
-  if (typeof to === 'object' && to.zone === 'missionPile') {
-    const mission = state.missions[to.missionIndex]?.mission;
-    return `goes under ${mission ? cardDisplayName(mission.card) : 'the mission'}`;
-  }
-  if (typeof to === 'object' && to.zone === 'on') return `is placed on ${cardName(state, to.targetId)}`;
-  return 'leaves the stack';
-}
-
-const cardName = (state: TableState, id: string): string => {
-  const found = findInstanceAnywhere(state, id);
-  return found ? cardDisplayName(found.instance.card) : 'a card';
-};
-
-// The place of a card or a move target, read from the table before the action.
-export function logPlace(state: TableState, zone: TableZone): LogPlace {
-  if (zone === 'missions') return { kind: 'missions' };
-  if (typeof zone === 'string') return { kind: zone };
-  switch (zone.zone) {
-    case 'shipRow':
-      return { kind: 'shipRow', mission: missionName(state, zone.missionIndex) };
-    case 'crew':
-      return { kind: 'crew', ship: cardName(state, zone.shipId) };
-    case 'missionPile':
-      return { kind: zone.pile, mission: missionName(state, zone.missionIndex) };
-    case 'on':
-      return { kind: 'on', card: cardName(state, zone.targetId) };
-  }
-}
-
-// A key per place, to tell a drop back in the card's own place, and to group moves.
-const tableZoneKey = (zone: TableZone): string => {
-  if (typeof zone === 'string') return zone;
-  switch (zone.zone) {
-    case 'shipRow':
-      return `shipRow-${zone.missionIndex}`;
-    case 'crew':
-      return `crew-${zone.shipId}`;
-    case 'missionPile':
-      return `missionPile-${zone.missionIndex}-${zone.pile}`;
-    case 'on':
-      return `on-${zone.targetId}`;
-  }
-};
-
-const placeKey = (place: LogPlace): string => JSON.stringify(place);
-
-const ORDERED_PLACES: ReadonlySet<MoveTarget> = new Set<MoveTarget>(['drawDeck', 'dilemmaPile']);
-
-// The moves of one player action, with every move that changed nothing left out: a refused move,
-// and a drop back in the card's own place (which only reorders an unordered zone).
-// `removed` names the cards the same action removed from the game (#1730), each in a group of its own.
-function moveEntry(
-  before: TableState,
-  moves: Extract<TableAction, { type: 'move' }>[],
-  unseen: boolean,
-  removed: ReadonlySet<string> = new Set()
-): LogMove[] {
-  const groups: LogMove[] = [];
-  let state = before;
-  for (const move of moves) {
-    const found = findInstanceAnywhere(state, move.id);
-    const next = tableReducer(state, move);
-    if (found && next !== state && tableZoneKey(found.zone) !== tableZoneKey(move.to)) {
-      const from = logPlace(state, found.zone);
-      const to = logPlace(state, move.to);
-      const position = ORDERED_PLACES.has(move.to) ? move.position ?? 'bottom' : undefined;
-      const card = unseen ? null : cardDisplayName(found.instance.card);
-      const used = moveRangeCost(state, found.zone, move.to, found.instance, !!move.cardText);
-      // The Range is the ship's on the table after the move (#1635), as its card shows it.
-      const range =
-        used === undefined
-          ? undefined
-          : { used, left: shipRangeOnTable(next, found.instance, !!move.cardText) - (next.rangeUsed?.[move.id] ?? 0) };
-      const cost = typeof move.cost === 'number' ? move.cost : null;
-      const source = cost !== null && move.costSource ? move.costSource : null;
-      const landed = cost !== null ? findInstanceAnywhere(next, move.id) : null;
-      const play =
-        cost !== null
-          ? turnPlayOf(found.instance.card, landed ? slotQuadrantOf(next, costDestination(next, landed.zone).missionIndex) : undefined)
-          : null;
-      const uses = cost !== null && move.costUses?.length ? move.costUses : null;
-      const removedFromGame = removed.has(move.id);
-      const warnings = move.ruleWarnings?.length ? move.ruleWarnings : null;
-      const group = groups.find(
-        (g) =>
-          placeKey(g.from) === placeKey(from) &&
-          placeKey(g.to) === placeKey(to) &&
-          g.position === position &&
-          !!g.removedFromGame === removedFromGame
-      );
-      if (group) {
-        if (cost !== null || group.costs) group.costs = [...(group.costs ?? group.cards.map(() => null)), cost];
-        if (source || group.sources) group.sources = [...(group.sources ?? group.cards.map(() => null)), source];
-        if (play || group.plays) group.plays = [...(group.plays ?? group.cards.map(() => null)), play];
-        if (uses || group.uses) group.uses = [...(group.uses ?? group.cards.map(() => null)), uses];
-        group.cards.push(card);
-        if (range) group.range = [...(group.range ?? []), range];
-        if (warnings) group.warnings = [...(group.warnings ?? []), ...warnings];
-      } else
-        groups.push({
-          cards: [card],
-          from,
-          to,
-          ...(position ? { position } : {}),
-          ...(range ? { range: [range] } : {}),
-          ...(cost !== null ? { costs: [cost] } : {}),
-          ...(source ? { sources: [source] } : {}),
-          ...(play ? { plays: [play] } : {}),
-          ...(uses ? { uses: [uses] } : {}),
-          ...(removedFromGame ? { removedFromGame: true as const } : {}),
-          ...(warnings ? { warnings: [...warnings] } : {}),
-        });
-    }
-    state = next;
-  }
-  // A 'top' drop dispatches its group in reverse (#677), so the cards read in the group's order.
-  return groups.map((g) =>
-    g.position === 'top'
-      ? {
-          ...g,
-          cards: [...g.cards].reverse(),
-          ...(g.costs ? { costs: [...g.costs].reverse() } : {}),
-          ...(g.sources ? { sources: [...g.sources].reverse() } : {}),
-          ...(g.plays ? { plays: [...g.plays].reverse() } : {}),
-          ...(g.uses ? { uses: [...g.uses].reverse() } : {}),
-        }
-      : g
-  );
-}
-
-function flipEntry(before: TableState, flips: Extract<TableAction, { type: 'flip' }>[]) {
-  const cards: { name: string; face: 'up' | 'down' }[] = [];
-  let state = before;
-  for (const flip of flips) {
-    const next = tableReducer(state, flip);
-    const found = next !== state ? findInstanceAnywhere(next, flip.id) : null;
-    if (found) cards.push({ name: cardDisplayName(found.instance.card), face: found.instance.face });
-    state = next;
-  }
-  return cards;
-}
-
-type EntryBody = LogEntry extends infer E ? (E extends LogEntry ? Omit<E, 'turn' | 'segment'> : never) : never;
-
-function singleEntry(before: TableState, action: TableAction, after: TableState): EntryBody | null {
-  switch (action.type) {
-    case 'drawCard':
-      if (after === before) return null;
-      return {
-        kind: 'draw',
-        from: action.from as 'drawDeck' | 'dilemmaPile',
-        to: action.to as 'hand' | 'dilemmaHand',
-        ...(drawReshuffles(before, action) ? { shuffled: true as const } : {}),
-        ...(typeof action.cost === 'number' ? { cost: action.cost } : {}),
-        ...(action.ruleWarnings?.length ? { warnings: [...action.ruleWarnings] } : {}),
-      };
-    case 'move': {
-      const moves = moveEntry(before, [action], false);
-      return moves.length ? { kind: 'move', moves } : null;
-    }
-    case 'selectAgain':
-    case 'replacePick': {
-      if (after === before) return null;
-      const dilemma = cardName(before, before.attempt!.revealSnapshot!.dilemmaId);
-      const card = cardName(before, action.type === 'selectAgain' ? action.eventId : action.cardId);
-      return action.type === 'selectAgain'
-        ? { kind: 'selectedAgain', card, dilemma }
-        : { kind: 'pickReplaced', card, dilemma, from: cardName(before, action.from), to: cardName(before, action.to) };
-    }
-    case 'flip': {
-      const cards = flipEntry(before, [action]);
-      const hooks = (after.attempt?.revealSnapshot?.dilemmaId === action.id ? after.attempt.revealSnapshot.hooks : undefined) ?? [];
-      return cards.length ? { kind: 'flip', cards, ...(hooks.length ? { hooks: hooks.map((h) => ({ by: h.by, cards: h.ids.map((id) => cardName(before, id)) })) } : {}) } : null;
-    }
-    case 'flipMission': {
-      if (after === before) return null;
-      const index = after.missions.findIndex((slot) => slot.mission?.id === action.id);
-      return { kind: 'flipMission', mission: missionName(before, index), flipped: !!after.missions[index].mission!.flipped };
-    }
-    case 'shuffle':
-      if (cardsAt(before, action.location).length < 2) return null;
-      return { kind: 'shuffle', place: logPlace(before, action.location) };
-    case 'reorder':
-      return after === before ? null : { kind: 'reorder', zone: action.zone };
-    case 'setStopped': {
-      const cards = action.ids
-        .map((id) => findInstanceAnywhere(before, id))
-        .filter((found) => found && !!found.instance.stopped !== action.stopped)
-        .map((found) => cardDisplayName(found!.instance.card));
-      return cards.length ? { kind: 'stopped', cards, stopped: action.stopped } : null;
-    }
-    case 'setRemovedFromGame': {
-      const cards = action.ids
-        .map((id) => findInstanceAnywhere(before, id))
-        .filter((found) => found && !!found.instance.removedFromGame !== action.removedFromGame)
-        .map((found) => cardDisplayName(found!.instance.card));
-      return cards.length ? { kind: 'removedFromGame', cards, removedFromGame: action.removedFromGame } : null;
-    }
-    case 'setMissionCompleted': {
-      const slot = before.missions[action.missionIndex];
-      if (!slot?.mission || !!slot.completed === action.completed) return null;
-      const entry = { kind: 'missionCompleted' as const, mission: missionName(before, action.missionIndex), completed: action.completed };
-      // A completion whose effect checks the species involved (#1828, Cheron) records the count, Skip too.
-      const scoring = action.completed ? completionEffectOf(before, action.missionIndex) : undefined;
-      return scoring?.kind === 'score' && scoring.condition?.kind === 'species'
-        ? { ...entry, effect: { species: involvedSpecies(before, action.missionIndex).length } }
-        : entry;
-    }
-    case 'startAttempt':
-      if (after === before) return null;
-      return {
-        kind: 'attemptStarted',
-        mission: missionName(before, action.missionIndex),
-        ...(action.shipId ? { ship: cardName(before, action.shipId) } : {}),
-        personnel: action.personnel,
-        subtract: action.subtract,
-        ...attemptStartFields(before, after, action.downloadId),
-        ...(action.changes?.length ? { changes: [...action.changes] } : {}),
-        ...(action.ruleWarnings?.length ? { warnings: [...action.ruleWarnings] } : {}),
-        ...(action.botSpend !== undefined && action.botSplit ? { bot: true as const } : {}),
-      };
-    case 'botDrawDilemmas': {
-      if (after === before || !before.attempt) return null;
-      const stacked = new Set(after.dilemmaStack.map((c) => c.id));
-      const unchosen = action.drawn.filter((id) => !stacked.has(id));
-      const returned = unchosen.length;
-      return {
-        kind: 'botDrew',
-        mission: missionName(before, before.attempt.missionIndex),
-        draw: before.attempt.draw,
-        spend: before.attempt.spend,
-        drew: action.drawn.length,
-        stacked: stacked.size,
-        ...(action.random ? { random: true as const } : {}),
-        ...(returned ? { returned, unchosen } : {}),
-        ...(action.redrawn ? { redrew: action.redrawn.length } : {}),
-      };
-    }
-    case 'endAttempt':
-      if (after === before || !before.attempt) return null;
-      // The dilemmas go under the mission face up, so the log names each one, a face-down one too.
-      const moved = before.dilemmaStack.map((c) => cardDisplayName(c.card));
-      const failed = !before.missions[before.attempt.missionIndex]?.completed;
-      const involved = failed ? (after.missions[before.attempt.missionIndex]?.involved ?? []).flatMap((id) => {
-        const found = findInstanceAnywhere(after, id);
-        return found ? [{ id, name: cardDisplayName(found.instance.card) }] : [];
-      }) : [];
-      return {
-        kind: 'attemptEnded',
-        mission: missionName(before, before.attempt.missionIndex),
-        ...(moved.length ? { moved } : {}),
-        ...(failed
-          ? {
-              failed: true as const,
-              involved: involved.map((c) => c.name),
-              involvedIds: involved.map((c) => c.id),
-              // Less those a prevent of the pending stop took out (#2196).
-              stopped: involved.filter((c) => !before.attempt!.failing?.notStopped?.includes(c.id)).map((c) => c.name),
-            }
-          : {}),
-      };
-    case 'failAttempt':
-      return after === before || !before.attempt ? null : { kind: 'attemptFailing', mission: missionName(before, before.attempt.missionIndex) };
-    case 'setAttemptPhase': {
-      if (after === before || !before.attempt) return null;
-      const unchosen = action.phase === 'face' ? before.dilemmaHand : [];
-      const returned = unchosen.map((c) => cardDisplayName(c.card));
-      return {
-        kind: 'attemptPhase',
-        mission: missionName(before, before.attempt.missionIndex),
-        phase: action.phase,
-        ...(returned.length ? { returned, unchosen: unchosen.map((c) => c.id) } : {}),
-      };
-    }
-    case 'botAttempt': {
-      if (after === before) return null;
-      const stacked = new Set(after.dilemmaStack.map((c) => c.id));
-      const unchosen = action.drawn.filter((id) => !stacked.has(id));
-      const returned = unchosen.length;
-      return {
-        kind: 'botAttempt',
-        mission: missionName(before, action.missionIndex),
-        ...(action.shipId ? { ship: cardName(before, action.shipId) } : {}),
-        personnel: action.personnel,
-        subtract: action.subtract,
-        ...attemptStartFields(before, after, action.downloadId),
-        ...(action.changes?.length ? { changes: [...action.changes] } : {}),
-        drew: action.drawn.length,
-        stacked: stacked.size,
-        ...(action.random ? { random: true as const } : {}),
-        ...(returned ? { returned, unchosen } : {}),
-        ...(action.redrawn ? { redrew: action.redrawn.length } : {}),
-        ...(action.ruleWarnings?.length ? { warnings: [...action.ruleWarnings] } : {}),
-      };
-    }
-    case 'resolveDilemma': {
-      if (after === before || !resolvableSnapshot(before, action.dilemmaId)) return null;
-      // Only the cards the table changed: a card that left the row first is skipped, and named nowhere.
-      const ops: { op: ResolveOp; cards: string[] }[] = [];
-      let state = before;
-      for (const { op, ids } of action.changes) {
-        const cards: string[] = [];
-        for (const id of ids) {
-          const next = applyResolveChange(state, op, id);
-          if (next !== state) cards.push(cardName(state, id));
-          state = next;
-        }
-        if (cards.length) ops.push({ op, cards });
-      }
-      const steps = action.steps;
-      const names = (ids: string[]) => ids.map((id) => cardName(before, id));
-      // As the preview, a select of personnel already selected adds no step.
-      const seen = new Set<string>();
-      const selects = (steps?.selects ?? []).filter((ids) => {
-        const fresh = !ids.length || ids.some((id) => !seen.has(id));
-        ids.forEach((id) => seen.add(id));
-        return fresh;
-      });
-      // A dispatch that leaves the dilemma unresolved (#2069) records its progress, and none of the end fields: the
-      // reducer applies the overcome, the modifiers and the move only with the last action.
-      const snapshot = after.attempt?.revealSnapshot;
-      const done = !!snapshot?.resolved;
-      return {
-        kind: 'dilemmaResolved',
-        dilemma: action.dilemma,
-        dilemmaId: action.dilemmaId,
-        ...(!done ? { progress: { applied: snapshot?.applied?.length ?? 0, total: action.total ?? 0 } } : {}),
-        ...(action.chosen?.length ? { chosen: names(action.chosen) } : {}),
-        ...(selects.length ? { selected: selects.map(names) } : {}),
-        ...(steps?.checks.length
-          ? {
-              checks: steps.checks.map((c) => ({
-                text: c.text,
-                met: names(c.met),
-                ...(c.subject ? { subject: c.subject } : {}),
-                ...(c.subject && c.met.length && c.met.length === c.ids.length ? { all: true as const } : {}),
-              })),
-            }
-          : {}),
-        ops,
-        ...(action.notes?.length ? { notes: action.notes } : {}),
-        // The modifiers ride on the dilemma's first dispatch (#2070), which may leave it unresolved.
-        ...(action.modifiersClause ? { modifiers: action.modifiersClause } : {}),
-        ...(() => {
-          if (!done) return {};
-          const went = action.move && !after.dilemmaStack.some((c) => c.id === action.dilemmaId) ? wentText(before, action.move.to, action.move.position) : null;
-          const added = action.fetchedId && after.dilemmaStack[0]?.id === action.fetchedId ? cardName(after, action.fetchedId) : null;
-          const restReturned = (action.restToPile ?? []).filter((id) => after.dilemmaPile.some((c) => c.id === id)).length;
-          const restUnder = action.overcome ? (action.restUnder ?? []).filter((id) => !after.dilemmaStack.some((c) => c.id === id)).length : 0;
-          return {
-            ...(went ? { went } : {}),
-            ...(added ? { added } : {}),
-            ...(restReturned ? { restReturned } : {}),
-            ...(action.overcome ? { overcome: action.overcome } : {}),
-            ...(restUnder ? { restUnder } : {}),
-            ...(action.prevented ? { prevented: action.prevented } : {}),
-            ...(action.returned ? { returned: action.returned } : {}),
-            ...(went && action.ruleWarnings?.length ? { warnings: [...action.ruleWarnings] } : {}),
-          };
-        })(),
-      };
-    }
-    // The turn waits while an event resolves (#1727): a held button makes no entry.
-    case 'nextTurn':
-      return after === before ? null : { kind: 'nextTurn' };
-    case 'drawOpeningHand': {
-      if (after === before) return null;
-      const grants = firstTurnGrantsOf(costFactsOf(before, []));
-      return { kind: 'openingHand', count: after.hand.length - before.hand.length, ...(grants.length ? { grants } : {}) };
-    }
-    case 'advanceSegment':
-      if (after === before) return null;
-      return after.turn !== before.turn ? { kind: 'nextTurn' } : { kind: 'segment', to: after.segment };
-    case 'adjustScore':
-      if (after.score === before.score) return null;
-      return { kind: 'score', delta: after.score - before.score, score: after.score };
-    default:
-      return null;
-  }
-}
-
-// A batch that completes a mission and then applies its effect (#1757): its first action marks a mission
-// complete, and more follow. Null for every other batch.
-const completionOf = (actions: TableAction[]): Extract<TableAction, { type: 'setMissionCompleted' }> | null => {
-  const first = actions[0];
-  return actions.length > 1 && first?.type === 'setMissionCompleted' && first.completed ? first : null;
-};
-
-// The entry of a completion and its effect (#1757): the `missionCompleted` entry, with what the effect did
-// once the completion applied. An effect that changed nothing leaves the plain entry.
-function completionEntry(
-  before: TableState,
-  completion: Extract<TableAction, { type: 'setMissionCompleted' }>,
-  rest: TableAction[],
-  after: TableState
-): EntryBody | null {
-  const done = tableReducer(before, completion);
-  const plain = singleEntry(before, completion, done);
-  if (!plain || plain.kind !== 'missionCompleted') return plain;
-  const moves = rest.filter((a): a is Extract<TableAction, { type: 'move' }> => a.type === 'move');
-  const logMoves = moves.length ? moveEntry(done, moves, false) : [];
-  const afterMoves = moves.reduce(tableReducer, done);
-  const shuffle = rest.find((a): a is Extract<TableAction, { type: 'shuffle' }> => a.type === 'shuffle');
-  const shuffled = shuffle && cardsAt(afterMoves, shuffle.location).length >= 2 ? logPlace(afterMoves, shuffle.location) : undefined;
-  const flip = rest.find((a): a is Extract<TableAction, { type: 'flipMission' }> => a.type === 'flipMission');
-  const flipped = flip ? !!after.missions[completion.missionIndex]?.mission?.flipped : false;
-  const scored = after.score - done.score;
-  const killed = completionEffectOf(before, completion.missionIndex)?.kind === 'kill' ? logMoves.flatMap((m) => m.cards).filter((c): c is string => typeof c === 'string') : [];
-  const effect: CompletionLog = {
-    ...plain.effect,
-    ...(logMoves.length ? { moves: logMoves } : {}),
-    ...(shuffled ? { shuffled } : {}),
-    ...(flipped ? { flipped: true as const } : {}),
-    ...(scored > 0 ? { scored } : {}),
-    ...(killed.length ? { killed } : {}),
-  };
-  return Object.keys(effect).length ? { ...plain, effect } : plain;
-}
-
-// The entry one player action makes, or null when it changed nothing the log records. `after` is
-// the table once every action of the batch applied. The entry belongs to the turn after the
-// action, so the entry of `nextTurn` heads the group of the new turn.
-export function logEntryFor(
-  before: TableState,
-  action: Exclude<GameAction, { type: 'undo' } | { type: 'redo' } | { type: 'correctCharge' } | { type: 'adjustCounterLimit' } | { type: 'dismissDiscount' } | { type: 'choosePersonnel' } | { type: 'downloadForCharge' } | { type: 'useCard' } | { type: 'discardForCharge' } | { type: 'cancelResolving' } | { type: 'missionSpend' } | { type: 'effectStep' } | { type: 'effectSkip' } | { type: 'useOrder' } | { type: 'useTrigger' } | { type: 'skipTrigger' } | { type: 'passTriggers' } | { type: 'useAttemptAbility' }>,
-  after: TableState,
-): LogEntry | null {
-  let body: EntryBody | null;
-  const completion = action.type === 'batch' ? completionOf(action.actions) : null;
-  if (completion) {
-    body = completionEntry(before, completion, action.type === 'batch' ? action.actions.slice(1) : [], after);
-  } else if (action.type === 'batch') {
-    const moves = action.actions.filter((a): a is Extract<TableAction, { type: 'move' }> => a.type === 'move');
-    const flips = action.actions.filter((a): a is Extract<TableAction, { type: 'flip' }> => a.type === 'flip');
-    if (moves.length) {
-      // A `setRemovedFromGame` after the moves marks the cards it removes on their move (#1730).
-      const removed = new Set(
-        action.actions.flatMap((a) => (a.type === 'setRemovedFromGame' && a.removedFromGame ? a.ids : []))
-      );
-      const logMoves = moveEntry(before, moves, !!action.unseen, removed);
-      // The shuffle of a download runs after its moves, so it shuffles what the moves left.
-      const afterMoves = moves.reduce(tableReducer, before);
-      const shuffle = action.actions.find((a): a is Extract<TableAction, { type: 'shuffle' }> => a.type === 'shuffle');
-      const shuffled =
-        shuffle && cardsAt(afterMoves, shuffle.location).length >= 2 ? logPlace(afterMoves, shuffle.location) : undefined;
-      body = logMoves.length || shuffled ? { kind: 'move', moves: logMoves, ...(shuffled ? { shuffled } : {}) } : null;
-    } else if (flips.length) {
-      const cards = flipEntry(before, flips);
-      body = cards.length ? { kind: 'flip', cards } : null;
-    } else if (action.actions.length === 1) {
-      body = singleEntry(before, action.actions[0], after);
-    } else {
-      body = null;
-    }
-  } else {
-    body = singleEntry(before, action, after);
-  }
-  return body ? ({ ...body, turn: after.turn, segment: after.segment } as LogEntry) : null;
 }
 
 // Resolved → Remove from game of the resolving event (#1730): the move Resolved → Discard makes, then the
@@ -1380,7 +262,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   if ((action.type === 'botAttempt' || action.type === 'botDrawDilemmas') && action.redrawn) return botRedrawState(state, action);
   const actions = action.type === 'batch' ? action.actions : [action];
   const table = actions.reduce(tableReducer, state.table);
-  const entry = withPreventUse(state, action, logEntryFor(state.table, action, table));
+  const entry = withPreventUse(state, action, recordEntryFor(state.table, action, table));
   if (table === state.table && !entry) return state;
   if (!entry) return { ...state, table, redo: [] };
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
@@ -1427,23 +309,6 @@ const costPlace = (zone: TableZone): CostPlace => {
   return zone.zone === 'missionPile' ? zone.pile : zone.zone;
 };
 
-// Where a card landed, for the cost models (#1702): the mission slot of a ship row or an away team, and
-// for a crew the slot of the ship's row and the ship. A card placed on a mission card gives that slot as
-// `onMissionIndex` (#1752). The core and a card placed on another card give neither.
-const costDestination = (table: TableState, zone: TableZone): CostDestination => {
-  if (typeof zone === 'string') return {};
-  if (zone.zone === 'on') {
-    const onMissionIndex = table.missions.findIndex((slot) => slot.mission?.id === zone.targetId);
-    return onMissionIndex >= 0 ? { onMissionIndex } : {};
-  }
-  if (zone.zone === 'shipRow' || zone.zone === 'missionPile') return { missionIndex: zone.missionIndex };
-  if (zone.zone === 'crew') {
-    const missionIndex = table.missions.findIndex((slot) => slot.ships.some((ship) => ship.id === zone.shipId));
-    return missionIndex >= 0 ? { missionIndex, shipId: zone.shipId } : { shipId: zone.shipId };
-  }
-  return {};
-};
-
 // The action with its charge in it (#1606): a `move` of a card from the hand that landed on the
 // table, or from the discard pile where the card's text allows it (#1698), and a `drawCard` from the draw deck, in the play and draw segment, as `moveCharge` and
 // `drawCharge` give it. The place a move reads is where the card landed, so a refused move costs
@@ -1459,7 +324,7 @@ interface TurnFacts {
 
 const noTurnFacts = (): TurnFacts => ({ pending: [], plays: [] });
 
-const turnFactsOf = (log: LogEntry[], turn: number): TurnFacts => ({
+const turnFactsOf = (log: RecordEntry[], turn: number): TurnFacts => ({
   pending: pendingDiscountsOf(log, turn),
   plays: turnPlaysOf(log, turn),
 });
@@ -1563,7 +428,7 @@ const withOrderAndCharge = (table: TableState, action: TableAction, turnFacts: T
 export function withShuffleOrders(
   table: TableState,
   action: GameAction,
-  log: LogEntry[] = [],
+  log: RecordEntry[] = [],
   cardText = false,
   checkRules = false
 ): GameAction {
@@ -1706,492 +571,8 @@ export function actionReveal(action: GameAction): string[] {
   return actions.flatMap((a) => (a.type === 'move' && a.costReveal?.length ? a.costReveal : []));
 }
 
-// The pending discounts of `turn` (#1656), oldest first: each play of the turn whose card's model makes
-// one, less those a later charge used (its source names the play) and those a `discountDismissed`
-// entry dismissed. Read from the effective log alone, so an undo, a redo and a reload agree, and the
-// next turn has none. A correction of the play that used a discount leaves it used, but a Cancel of it
-// (#1728) makes it no play, so the discount it used waits again. A play whose
-// choice was taken makes none (#1699): McCoy played at −2 ignores his next ability, the discount, and
-// an undo of the choice brings it back. A play that used the discount before the choice keeps its cost.
-export function pendingDiscountsOf(log: LogEntry[], turn: number): PendingDiscount[] {
-  const open: PendingDiscount[] = [];
-  const close = (origin: ChargeTarget) => {
-    const i = open.findIndex((d) => sameTarget(d.origin, origin));
-    if (i >= 0) open.splice(i, 1);
-  };
-  effectiveLog(log).forEach((entry, i) => {
-    if (entry.turn !== turn) return;
-    if (entry.kind === 'discountDismissed') {
-      if (entry.target) close(entry.target);
-      return;
-    }
-    if (entry.kind === 'chargeCorrected' && isRevealedCard(entry.revealed)) {
-      // The New Resistance (#1763): a revealed Dissident personnel plays from the draw deck at −3, once.
-      const revealed = entry.revealed;
-      if (revealed.dissident) {
-        open.push({
-          title: typeof entry.source === 'string' && entry.source ? entry.source : 'a card',
-          label: `revealed ${revealed.name}`,
-          amount: 3,
-          origin: { entry: i },
-          applies: (play) => play.id === revealed.id,
-          fromDrawDeck: true,
-        });
-      }
-      return;
-    }
-    if (entry.kind === 'eventsDownloaded') {
-      // K'mtar (#1762): one discount per downloaded card, for the play of that card alone. Its origin is the
-      // entry and the card's place in it, which no charge has, since the entry charges nothing.
-      const discount = downloadDiscountOf(log, entry);
-      downloadedCards(entry).forEach((card, c) =>
-        open.push({
-          title: entry.source,
-          label: `downloaded ${card.name}`,
-          amount: discount,
-          origin: { entry: i, card: c },
-          applies: (play) => play.id === card.id,
-        })
-      );
-      return;
-    }
-    for (const charge of withChoicesTaken(log, chargesOf(entry, i))) {
-      if (charge.source?.discount) close(charge.source.discount);
-      const made = charge.card && !charge.choiceTaken ? pendingDiscountOf(charge.card, charge.target) : null;
-      if (made) open.push(made);
-    }
-  });
-  return open;
-}
-
-const NO_TRAITS: CostTurnPlay = { type: '', unique: false, icons: [] };
-
-const isTurnPlay = (play: unknown): play is CostTurnPlay => {
-  const p = play as CostTurnPlay | null | undefined;
-  const strings = (v: unknown): boolean => v === undefined || (Array.isArray(v) && v.every((i) => typeof i === 'string'));
-  return (
-    !!p &&
-    typeof p.type === 'string' &&
-    typeof p.unique === 'boolean' &&
-    Array.isArray(p.icons) &&
-    p.icons.every((i) => typeof i === 'string') &&
-    strings(p.species) &&
-    strings(p.skills) &&
-    (p.quadrant === undefined || typeof p.quadrant === 'string') &&
-    (p.affiliation === undefined || typeof p.affiliation === 'string')
-  );
-};
-
-// The cards played in `turn` (#1703), oldest first, by the traits a standing rule tests: every card a
-// move of the effective log charged as a play, whatever its cost was corrected to. A play of an entry
-// from before #1703 has no traits and passes no test. Read from the log alone, so an undo, a redo and a
-// reload agree.
-export function turnPlaysOf(log: LogEntry[], turn: number): CostTurnPlay[] {
-  return effectiveLog(log).flatMap((entry) =>
-    entry.turn === turn && entry.kind === 'move'
-      ? entry.moves.flatMap((move) => {
-          const plays = Array.isArray(move.plays) && move.plays.length === move.cards.length ? move.plays : [];
-          return (moveCosts(move) ?? []).flatMap((cost, c) => (cost === null ? [] : [isTurnPlay(plays[c]) ? plays[c] : NO_TRAITS]));
-        })
-      : []
-  );
-}
-
-/**
- * The missions of the table's turn (#2189), from the effective log: the slots attempted (an `attemptStarted` or a
- * `botAttempt`), and those whose mission card turned over (a flip of the table, a completion that flipped it, a
- * `flipMission` step of an effect). The log names a mission, so each name finds the slot whose mission bears it now.
- */
-export function turnMissionFactsOf(log: LogEntry[], table: TableState): TurnMissionFacts {
-  const slotOf = (name: unknown): number[] => {
-    const i = typeof name === 'string' ? table.missions.findIndex((m, k) => !!m.mission && missionName(table, k) === name) : -1;
-    return i >= 0 ? [i] : [];
-  };
-  const attempted = new Set<number>();
-  const flipped = new Set<number>();
-  for (const entry of effectiveLog(log)) {
-    if (entry.turn !== table.turn) continue;
-    if (entry.kind === 'attemptStarted' || entry.kind === 'botAttempt') slotOf(entry.mission).forEach((i) => attempted.add(i));
-    if (entry.kind === 'flipMission' || (entry.kind === 'missionCompleted' && entry.effect?.flipped === true)) slotOf(entry.mission).forEach((i) => flipped.add(i));
-    if ((entry.kind === 'triggerUsed' || entry.kind === 'triggerEffect') && isPlayEffectRecord(entry.effect))
-      entry.effect.steps.forEach((r) => {
-        if (!('skipped' in r) && r.step === 'flipMission') slotOf(r.mission).forEach((i) => flipped.add(i));
-      });
-  }
-  return { attempted: [...attempted], flipped: [...flipped] };
-}
-
-// " (used range 4, 4 left)" after a ship's move between two ship rows, and for more than one ship
-// each ship's own numbers: " (Enterprise used range 4, 4 left; Defiant used range 4, over by 2)".
-// Nothing for any other move, an entry from before #1634 too.
-// The costs of a move (#1606), each card's number or null, or null for a move from before #1606 or
-// one whose costs do not match its cards.
-export const moveCosts = (move: LogMove): (number | null)[] | null => {
-  const costs = Array.isArray(move.costs) ? move.costs.map((c) => (typeof c === 'number' ? c : null)) : null;
-  return costs && costs.length === move.cards.length && costs.some((c) => c !== null) ? costs : null;
-};
-
-const isCostSource = (source: unknown): source is CostSource =>
-  !!source && typeof (source as CostSource).title === 'string' && typeof (source as CostSource).reason === 'string';
-
-// The source of each cost of a move (#1654), or null for one with none: an entry from before #1654,
-// a printed cost, or sources that do not match its cards.
-export const moveSources = (move: LogMove): (CostSource | null)[] => {
-  const sources = Array.isArray(move.sources) && move.sources.length === move.cards.length ? move.sources : [];
-  return move.cards.map((_, i) => (isCostSource(sources[i]) ? sources[i] : null));
-};
-
-// The uses offered for each cost of a move (#1713), an empty list for one with none or a malformed save.
-const moveUses = (move: LogMove): CostUse[][] => {
-  const uses = Array.isArray(move.uses) && move.uses.length === move.cards.length ? move.uses : [];
-  return move.cards.map((_, i) => (Array.isArray(uses[i]) ? uses[i]!.filter(isCostUse) : []));
-};
-
-// The text of one entry, one sentence with no full stop.
-// Every kind of entry, for the check of a saved log (#1400).
-export const LOG_ENTRY_KINDS: Record<LogEntry['kind'], true> = {
-  draw: true,
-  move: true,
-  flip: true,
-  flipMission: true,
-  shuffle: true,
-  reorder: true,
-  stopped: true,
-  removedFromGame: true,
-  missionCompleted: true,
-  nextTurn: true,
-  openingHand: true,
-  segment: true,
-  score: true,
-  attemptStarted: true,
-  attemptFailing: true,
-  attemptEnded: true,
-  attemptPhase: true,
-  botAttempt: true,
-  botDrew: true,
-  dilemmaResolved: true,
-  dilemmaContinued: true,
-  chargeCorrected: true,
-  counterLimit: true,
-  discountDismissed: true,
-  eventsDownloaded: true,
-  playCancelled: true,
-  resolveDrew: true,
-  resolveBottom: true,
-  resolveDiscardDraw: true,
-  resolveDownloaded: true,
-  resolveExchanged: true,
-  effectStep: true,
-  missionSpend: true,
-  playEffect: true,
-  cardNamed: true,
-  selectedAgain: true,
-  pickReplaced: true,
-  orderUsed: true,
-  orderEffect: true,
-  triggerUsed: true,
-  triggerEffect: true,
-  triggerSkipped: true,
-  triggersPassed: true,
-  attemptAbilityUsed: true,
-};
-
-// A saved entry (#1400) loads only when it is an object with a numeric turn and a kind the log knows.
-export const isLogEntry = (entry: unknown): entry is LogEntry =>
-  typeof entry === 'object' &&
-  entry !== null &&
-  typeof (entry as LogEntry).turn === 'number' &&
-  Object.hasOwn(LOG_ENTRY_KINDS, (entry as LogEntry).kind);
-
-export const USED_VERBS: Record<CostUseEffect, string> = { destroy: 'Destroyed', stop: 'Stopped', revealTop: 'Revealed' };
-
-export const isRevealedCard = (revealed: unknown): revealed is { id: string; name: string; dissident: boolean } => {
-  const r = revealed as { id?: unknown; name?: unknown; dissident?: unknown } | null | undefined;
-  return !!r && typeof r.id === 'string' && typeof r.name === 'string' && typeof r.dissident === 'boolean';
-};
-
-export const isUsedCard = (used: unknown): used is LogUsedCard => {
-  const u = used as LogUsedCard | null | undefined;
-  return !!u && typeof u.id === 'string' && typeof u.name === 'string' && Object.hasOwn(USED_VERBS, u.effect);
-};
-
-// The segment of an entry: play and draw for an entry from before #1605, or one with a value the
-// table does not know.
-export const entrySegment = (entry: LogEntry): TurnSegment =>
-  entry.segment && TURN_SEGMENTS.includes(entry.segment) ? entry.segment : 'playAndDraw';
-
-// The counters of a turn (#1607): 7, the grants of the cost models (#1655), and the player's changes to the limit.
-export const TURN_COUNTER_LIMIT = 7;
-
-export const isIndex = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
-
-// The entry `target` names with the charge it sets to `cost`, or null when it names no charge.
-function withCorrectedCharge(entry: LogEntry, target: ChargeTarget, cost: number): LogEntry | null {
-  if (entry.kind === 'draw' || entry.kind === 'missionSpend') {
-    return target.move === undefined && typeof entry.cost === 'number' ? { ...entry, cost } : null;
-  }
-  if (entry.kind !== 'move' || !isIndex(target.move) || !isIndex(target.card)) return null;
-  const move = entry.moves[target.move];
-  const costs = move ? moveCosts(move) : null;
-  if (!costs || costs[target.card] === null || costs[target.card] === undefined) return null;
-  const moves = entry.moves.map((m, i) =>
-    i === target.move ? { ...m, costs: costs.map((c, j) => (j === target.card ? cost : c)) } : m
-  );
-  return { ...entry, moves };
-}
-
-// The entry `target` names with that card's play taken out (#1728): its cost null, so no reader counts it
-// as a play, and the move reads as a plain move. Null when it names no play.
-function withCancelledPlay(entry: LogEntry, target: ChargeTarget): LogEntry | null {
-  if (entry.kind !== 'move' || !isIndex(target.move) || !isIndex(target.card)) return null;
-  const move = entry.moves[target.move];
-  const costs = move ? moveCosts(move) : null;
-  if (!costs || costs[target.card] === null || costs[target.card] === undefined) return null;
-  const moves = entry.moves.map((m, i) =>
-    i === target.move ? { ...m, costs: costs.map((c, j) => (j === target.card ? null : c)) } : m
-  );
-  return { ...entry, moves };
-}
-
-const effectiveCache = new WeakMap<LogEntry[], LogEntry[]>();
-
-// The log with each charge at the cost of the last correction aimed at it (#1607). The play's own
-// entry then reads the corrected cost, and the totals count it. A correction made in orders lands in
-// the orders group, while its charge sits in play and draw, so this runs over the whole log before
-// `logByTurn` groups it. A log with no correction is returned as it is.
-// A Cancel of the resolving event (#1728) takes its play out: the counters it spent go back, the
-// discount it used waits again, and the standing rules no longer count it.
-export function effectiveLog(log: LogEntry[]): LogEntry[] {
-  const cached = effectiveCache.get(log);
-  if (cached) return cached;
-  let result = log;
-  log.forEach((entry, i) => {
-    if (entry.kind === 'playCancelled') {
-      if (!entry.target || !isIndex(entry.target.entry) || entry.target.entry >= i) return;
-      const cancelled = withCancelledPlay(result[entry.target.entry], entry.target);
-      if (!cancelled) return;
-      if (result === log) result = [...log];
-      result[entry.target.entry] = cancelled;
-      return;
-    }
-    if (entry.kind !== 'chargeCorrected' || !entry.target || !isIndex(entry.target.entry) || entry.target.entry >= i) return;
-    if (typeof entry.to !== 'number' || entry.to < 0) return;
-    const corrected = withCorrectedCharge(result[entry.target.entry], entry.target, entry.to);
-    if (!corrected) return;
-    if (result === log) result = [...log];
-    result[entry.target.entry] = corrected;
-  });
-  effectiveCache.set(log, result);
-  return result;
-}
-
-// One charge, read from the effective log: its card (null for an unseen card), whether it is a draw,
-// and its cost.
-export interface LogCharge {
-  target: ChargeTarget;
-  card: LogCard;
-  draw: boolean;
-  cost: number;
-  // Where the table's cost came from (#1654), and whether the player took its choice: a correction
-  // aimed at this charge names the choice's source.
-  source?: CostSource;
-  choiceTaken?: boolean;
-  // The count of a counted choice (#1695): the `count` of the last correction that names the source and
-  // aims at this charge, 0 with none.
-  choiceCount?: number;
-  // The uses the cards on the table offered for this play (#1713), each `used` once a correction aimed
-  // at this charge names its card. Absent with none.
-  uses?: LogChargeUse[];
-}
-
-export interface LogChargeUse extends CostUse {
-  used: boolean;
-}
-
-// The charges of the entry at `index` of an effective log.
-function chargesOf(entry: LogEntry, index: number): LogCharge[] {
-  if (entry.kind === 'draw' && typeof entry.cost === 'number') {
-    return [{ target: { entry: index }, card: null, draw: true, cost: entry.cost }];
-  }
-  if (entry.kind === 'missionSpend' && typeof entry.cost === 'number') {
-    return [{ target: { entry: index }, card: missionSpendLabel(entry), draw: false, cost: entry.cost }];
-  }
-  if (entry.kind !== 'move') return [];
-  return entry.moves.flatMap((move, m) => {
-    const sources = moveSources(move);
-    const uses = moveUses(move);
-    return (moveCosts(move) ?? []).flatMap((cost, c) =>
-      cost === null
-        ? []
-        : [
-            {
-              target: { entry: index, move: m, card: c },
-              card: move.cards[c] ?? null,
-              draw: false,
-              cost,
-              ...(sources[c] ? { source: sources[c]! } : {}),
-              ...(uses[c].length ? { uses: uses[c].map((u) => ({ ...u, used: false })) } : {}),
-            },
-          ]
-    );
-  });
-}
-
-// The charges with `choiceTaken` set where a correction in `log` took the choice of the charge's source:
-// a `chargeCorrected` of its cost, or a `counterLimit` of the turn's limit (#1655), aimed at the charge.
-function withChoicesTaken(log: LogEntry[], charges: LogCharge[]): LogCharge[] {
-  return charges.map(withUsesTaken(log)).map((charge) => {
-    if (isCountedChoice(charge.source?.choice)) return { ...charge, choiceCount: choiceCountOf(log, charge) };
-    const taken =
-      !!charge.source?.choice &&
-      log.some(
-        (e) =>
-          (e.kind === 'chargeCorrected' || e.kind === 'counterLimit' || e.kind === 'eventsDownloaded') &&
-          !(e.kind === 'chargeCorrected' && e.used) &&
-          e.source === charge.source!.title &&
-          !!e.target &&
-          sameTarget(e.target, charge.target)
-      );
-    return taken ? { ...charge, choiceTaken: true } : charge;
-  });
-}
-
-// The charge with each use marked `used` where a `chargeCorrected` aimed at it names the use's card (#1713).
-const withUsesTaken =
-  (log: LogEntry[]) =>
-  (charge: LogCharge): LogCharge =>
-    charge.uses
-      ? {
-          ...charge,
-          uses: charge.uses.map((use) => ({
-            ...use,
-            used: log.some(
-              (e) => e.kind === 'chargeCorrected' && isUsedCard(e.used) && e.used.id === use.id && !!e.target && sameTarget(e.target, charge.target)
-            ),
-          })),
-        }
-      : charge;
-
 // The counters the uses taken on `charge` took off (#1713).
-const usedAmount = (charge: LogCharge): number => (charge.uses ?? []).reduce((sum, u) => (u.used ? sum + u.amount : sum), 0);
-
-// The count of a counted choice of `charge` (#1695): the `count` of the last `chargeCorrected` that names
-// its source and aims at it, or 0.
-function choiceCountOf(log: LogEntry[], charge: LogCharge): number {
-  for (let i = log.length - 1; i >= 0; i--) {
-    const e = log[i];
-    if (
-      e.kind === 'chargeCorrected' &&
-      !e.used &&
-      e.source === charge.source?.title &&
-      !!e.target &&
-      sameTarget(e.target, charge.target) &&
-      isIndex(e.count)
-    ) {
-      return e.count;
-    }
-  }
-  return 0;
-}
-
-// The charges of the entry at `index` (#1607), corrected.
-export const entryCharges = (log: LogEntry[], index: number): LogCharge[] => {
-  const entry = effectiveLog(log)[index];
-  return entry ? withChoicesTaken(log, chargesOf(entry, index)) : [];
-};
-
-// The charges of `turn`, in order: every one of its play and draw segment, corrected.
-export const turnCharges = (log: LogEntry[], turn: number): LogCharge[] =>
-  withChoicesTaken(
-    log,
-    effectiveLog(log).flatMap((entry, i) => (entry.turn === turn && entrySegment(entry) === 'playAndDraw' ? chargesOf(entry, i) : []))
-  );
-
-// The limit of counters of `turn` before any cap: 7, the `grants` of the cost models (#1655), and the
-// turn's changes, never below 0. A new turn starts at 7 and its grants. The grants read the table as it
-// stands now, so they belong to the current turn, the one the counter shows.
-// The grants the log keeps for `turn` (#1755): those of its opening hand, decided at the Draw 7 tap. A
-// malformed grant of an old save is left out.
-export const loggedGrantsOf = (log: LogEntry[], turn: number): LimitGrant[] =>
-  log.flatMap((e) =>
-    e.kind === 'openingHand' && e.turn === turn && Array.isArray(e.grants)
-      ? e.grants.filter((g) => !!g && typeof g.title === 'string' && typeof g.reason === 'string' && typeof g.amount === 'number' && Number.isFinite(g.amount))
-      : []
-  );
-
-export const uncappedTurnCounterLimit = (log: LogEntry[], turn: number, grants: LimitGrant[] = []): number =>
-  Math.max(
-    0,
-    log.reduce(
-      (limit, e) => (e.kind === 'counterLimit' && e.turn === turn && typeof e.delta === 'number' ? limit + e.delta : limit),
-      [...grants, ...loggedGrantsOf(log, turn)].reduce((sum, g) => sum + g.amount, TURN_COUNTER_LIMIT)
-    )
-  );
-
-// The limit of counters of `turn`: the uncapped limit, never above the `caps` of the cost models (#1704).
-// The changes of the turn keep their deltas against the uncapped limit, so a raise under a cap counts
-// once the cap goes.
-export const turnCounterLimit = (log: LogEntry[], turn: number, grants: LimitGrant[] = [], caps: LimitCap[] = []): number =>
-  cappedLimit(uncappedTurnCounterLimit(log, turn, grants), caps);
-
-// A choice of the turn (#1704) and whether the player took a choice of its model this turn.
-export interface TurnChoiceState extends TurnLimitChoice {
-  taken: boolean;
-}
-
-// Whether the player took a choice of the turn of the model `title` in `turn` (#1704): a `counterLimit`
-// of the turn that names it and no charge.
-const turnChoiceTaken = (log: LogEntry[], turn: number, title: string): boolean =>
-  log.some((e) => e.kind === 'counterLimit' && e.turn === turn && e.source === title && !e.target);
-
-export interface TurnCounters {
-  spent: number;
-  limit: number;
-  // The grants of the cost models to the limit (#1655), "Surprise Party +1".
-  grants: LimitGrant[];
-  // The caps of the cost models on the limit (#1704), with the limit before them, absent with none.
-  caps?: LimitCap[];
-  uncapped?: number;
-  // The choices of the turn of the cost models (#1704), absent with none.
-  choices?: TurnChoiceState[];
-}
-
-// What the cost models make of the current turn's limit, from the table as it stands: the grants
-// (#1655), the caps and the choices of the turn (#1704).
-export interface TableLimits {
-  grants: LimitGrant[];
-  caps: LimitCap[];
-  choices: TurnLimitChoice[];
-}
-
-export const tableLimits = (table: TableState): TableLimits => {
-  const facts = costFactsOf(table, []);
-  return { grants: limitGrantsOf(facts), caps: limitCapsOf(facts), choices: turnChoicesOf(facts) };
-};
-
-// The grants of the cost models to the current turn's limit (#1655), from the table as it stands.
-export const tableLimitGrants = (table: TableState): LimitGrant[] => limitGrantsOf(costFactsOf(table, []));
-
-// The counters `turn` spent and its limit, derived from the log and the grants, caps and choices of the
-// table, so an undo, a redo and a reload agree.
-export const turnCounters = (
-  log: LogEntry[],
-  turn: number,
-  grants: LimitGrant[] = [],
-  caps: LimitCap[] = [],
-  choices: TurnLimitChoice[] = []
-): TurnCounters => {
-  const uncapped = uncappedTurnCounterLimit(log, turn, grants);
-  return {
-    spent: turnCharges(log, turn).reduce((sum, c) => sum + c.cost, 0),
-    limit: cappedLimit(uncapped, caps),
-    grants: [...grants, ...loggedGrantsOf(log, turn)],
-    ...(caps.length ? { caps, uncapped } : {}),
-    ...(choices.length ? { choices: choices.map((c) => ({ ...c, taken: turnChoiceTaken(log, turn, c.title) })) } : {}),
-  };
-};
-
-const sameTarget = (a: ChargeTarget, b: ChargeTarget): boolean => a.entry === b.entry && a.move === b.move && a.card === b.card;
+const usedAmount = (charge: RecordCharge): number => (charge.uses ?? []).reduce((sum, u) => (u.used ? sum + u.amount : sum), 0);
 
 // The entry of a correction of a charge, or null when the action names no charge or changes nothing.
 // A cost below 0 is 0.
@@ -2199,7 +580,7 @@ const sameTarget = (a: ChargeTarget, b: ChargeTarget): boolean => a.entry === b.
 function chargeCorrectionEntry(
   state: GameState,
   action: { target: ChargeTarget; cost: number; source?: string; count?: number; named?: string }
-): LogEntry | null {
+): RecordEntry | null {
   const charge = entryCharges(state.log, action.target.entry).find((c) => sameTarget(c.target, action.target));
   if (!charge) return null;
   // A choice of the played card's model sets the cost it offered less the uses already taken on the play
@@ -2240,7 +621,7 @@ function chargeCorrectionEntry(
 // The table with `named` and the turn kept on the card the play at `target` played (#2141), as it stands now. Unchanged
 // when the card is no longer in an away team, a crew, a ship row or on a mission card.
 function withChargeNamed(state: GameState, target: ChargeTarget, named: string): TableState {
-  const entry = effectiveLog(state.log)[target.entry];
+  const entry = effectiveRecord(state.log)[target.entry];
   const move = entry?.kind === 'move' && target.move !== undefined ? entry.moves[target.move] : undefined;
   const name = move && target.card !== undefined ? move.cards[target.card] : null;
   const instance = move && name ? playedCardOnTable(state.table, name, move.to) : null;
@@ -2251,7 +632,7 @@ function withChargeNamed(state: GameState, target: ChargeTarget, named: string):
 // choice names its source and the charge that offered it (#1655), or no charge for a choice of the turn
 // (#1704), which a model makes once a turn. Under a cap (#1704) a raise still counts, against the uncapped
 // limit, and a lowering lowers the limit shown.
-function counterLimitEntry(state: GameState, action: { delta: number; source?: string; target?: ChargeTarget }): LogEntry | null {
+function counterLimitEntry(state: GameState, action: { delta: number; source?: string; target?: ChargeTarget }): RecordEntry | null {
   const { turn } = state.table;
   if (action.source && !action.target && turnChoiceTaken(state.log, turn, action.source)) return null;
   const { grants, caps } = tableLimits(state.table);
@@ -2298,23 +679,9 @@ function choosePersonnelState(state: GameState, action: { ids: string[]; source:
     turn,
     segment,
   };
-  const entry = { ...limit, stopped: chosen.map((c) => c.name), affiliations } as LogEntry;
+  const entry = { ...limit, stopped: chosen.map((c) => c.name), affiliations } as RecordEntry;
   const table = tableReducer(state.table, { type: 'setStopped', ids: chosen.map((c) => c.id), stopped: true });
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
-}
-
-// The cards of an `eventsDownloaded` entry (#1762), the malformed ones dropped.
-export const downloadedCards = (entry: { cards?: unknown }): { id: string; name: string }[] =>
-  Array.isArray(entry.cards)
-    ? entry.cards.filter((c): c is { id: string; name: string } => !!c && typeof c.id === 'string' && typeof c.name === 'string')
-    : [];
-
-// The counters each card of an `eventsDownloaded` entry takes off its own play: the discount of the choice
-// of the charge it took, or 0 when that charge is gone or offers no download.
-function downloadDiscountOf(log: LogEntry[], entry: { target?: ChargeTarget }): number {
-  if (!entry.target || !isIndex(entry.target.entry)) return 0;
-  const charge = entryCharges(log, entry.target.entry).find((c) => sameTarget(c.target, entry.target!));
-  return isDownloadChoice(charge?.source?.choice) ? charge.source.choice.discount : 0;
 }
 
 // A download of the play's charge (#1762, K'mtar): the charge must offer a download choice, under `source`,
@@ -2331,7 +698,7 @@ function downloadForChargeState(state: GameState, action: { ids: string[]; sourc
   if (!cards.every((c) => c?.card?.type === choice.download)) return state;
   let table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'hand' }), state.table);
   table = tableReducer(table, { type: 'shuffle', location: 'drawDeck', order: action.order ?? table.drawDeck.map((c) => c.id) });
-  const entry: LogEntry = {
+  const entry: RecordEntry = {
     kind: 'eventsDownloaded',
     target: charge.target,
     source: action.source,
@@ -2345,7 +712,7 @@ function downloadForChargeState(state: GameState, action: { ids: string[]; sourc
 // Whether the card of `use` still stands where its effect needs it (#1713): in the core for a destroy, and
 // for a stop unstopped in an away team or a crew, never the brig. With the `log`, a use with a `limit` (#1834)
 // that its card already took that many times this turn is not available either.
-export function costUseAvailable(table: TableState, use: Pick<CostUse, 'id' | 'effect' | 'title' | 'limit'>, log?: LogEntry[]): boolean {
+export function costUseAvailable(table: TableState, use: Pick<CostUse, 'id' | 'effect' | 'title' | 'limit'>, log?: RecordEntry[]): boolean {
   if (log && !abilityUsable(log, table.turn, { kind: 'tableUse', id: use.id, title: use.title }, use.limit)) return false;
   if (use.effect === 'destroy') return table.core.some((c) => c.id === use.id);
   if (use.effect === 'revealTop') return table.core.some((c) => c.id === use.id) && table.drawDeck.length > 0;
@@ -2367,7 +734,7 @@ function cardUseState(state: GameState, action: { target: ChargeTarget; id: stri
     // records it and whether it is a Dissident personnel, which lets it play from the draw deck at −3.
     const top = state.table.drawDeck[0];
     const play = costPlayOf(top.card, top.id);
-    const entry: LogEntry = {
+    const entry: RecordEntry = {
       kind: 'chargeCorrected',
       target: charge.target,
       card: charge.card,
@@ -2386,7 +753,7 @@ function cardUseState(state: GameState, action: { target: ChargeTarget; id: stri
     use.effect === 'destroy' ? { type: 'move', id: use.id, to: 'discard' } : { type: 'setStopped', ids: [use.id], stopped: true }
   );
   if (table === state.table) return state;
-  const entry: LogEntry = {
+  const entry: RecordEntry = {
     kind: 'chargeCorrected',
     target: charge.target,
     card: charge.card,
@@ -2414,13 +781,13 @@ function discardForChargeState(state: GameState, action: { target: ChargeTarget;
   const correction = chargeCorrectionEntry(state, { target: action.target, cost: choice.cost, source: action.source });
   if (!correction) return state;
   const table = top.reduce((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'discard' }), state.table);
-  const entry = { ...correction, discarded: top.map((c) => cardName(state.table, c.id)) } as LogEntry;
+  const entry = { ...correction, discarded: top.map((c) => cardName(state.table, c.id)) } as RecordEntry;
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
 // The entry of a dismiss of a pending discount (#1656), or null when no pending discount of the
 // current turn came from the play at `target`.
-function discountDismissedEntry(state: GameState, action: { target: ChargeTarget }): LogEntry | null {
+function discountDismissedEntry(state: GameState, action: { target: ChargeTarget }): RecordEntry | null {
   const discount = pendingDiscountsOf(state.log, state.table.turn).find((d) => sameTarget(d.origin, action.target));
   if (!discount) return null;
   return {
@@ -2435,13 +802,13 @@ function discountDismissedEntry(state: GameState, action: { target: ChargeTarget
 // The charge of the play that moved the resolving event in (#1728): the last move into the resolving zone
 // in the effective log. The zone holds one card and a move is the one way in, and undo drops the later
 // entries, so that move is this card's. Null when that move charged nothing, outside play and draw.
-function resolvingPlayOf(log: LogEntry[], name: string): ChargeTarget | null {
+function resolvingPlayOf(log: RecordEntry[], name: string): ChargeTarget | null {
   return resolvingMoveOf(log, name)?.target ?? null;
 }
 
 // The last move into the resolving zone in the effective log (#1764), with its charge, or null with none.
-function resolvingMoveOf(log: LogEntry[], name: string): { target: ChargeTarget | null; fromDiscard: boolean } | null {
-  const effective = effectiveLog(log);
+function resolvingMoveOf(log: RecordEntry[], name: string): { target: ChargeTarget | null; fromDiscard: boolean } | null {
+  const effective = effectiveRecord(log);
   for (let i = effective.length - 1; i >= 0; i--) {
     const entry = effective[i];
     if (entry.kind !== 'move') continue;
@@ -2459,7 +826,7 @@ function resolvingMoveOf(log: LogEntry[], name: string): { target: ChargeTarget 
 // Whether the resolving event was recalled (#1764): the play that moved it in, the last move into the
 // resolving zone in the effective log, came from the discard pile and was charged. A Recall play is the one
 // charged move from the discard pile into the zone, so an undo, a redo and a reload agree.
-export function resolvingRecalled(state: { table: TableState; log: LogEntry[] }): boolean {
+export function resolvingRecalled(state: { table: TableState; log: RecordEntry[] }): boolean {
   const event = state.table.resolving;
   if (!event) return false;
   const move = resolvingMoveOf(state.log, cardName(state.table, event.id));
@@ -2484,7 +851,7 @@ function cancelResolvingState(state: GameState): GameState {
   if (table === state.table) return state;
   const card = cardName(state.table, event.id);
   const target = resolvingPlayOf(state.log, card);
-  const entry: LogEntry = {
+  const entry: RecordEntry = {
     kind: 'playCancelled',
     card,
     ...(target ? { target } : {}),
@@ -2499,7 +866,7 @@ function cancelResolvingState(state: GameState): GameState {
 // agree: the number of stage records of this event after the latest move of a card into the resolving zone, a
 // `resolveDrew` of before #1863 counting as the first of These Are The Voyages' two. Null when nothing resolves,
 // the event has no model, or every stage is done.
-export function resolveStageOf(state: { table: TableState; log: LogEntry[] }): EffectStage | null {
+export function resolveStageOf(state: { table: TableState; log: RecordEntry[] }): EffectStage | null {
   const event = state.table.resolving;
   if (!event) return null;
   const name = cardName(state.table, event.id);
@@ -2565,7 +932,7 @@ type EffectSubject =
 // What `runStage` runs: an effect's stage, or a stage of a mission's spend of counters (#2098) at the mission `slot`.
 type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage };
 
-type PendingSubjectReader = (state: { table: TableState; log: LogEntry[] }) => EffectSubject | null;
+type PendingSubjectReader = (state: { table: TableState; log: RecordEntry[] }) => EffectSubject | null;
 
 const PENDING_ABILITIES: PendingSubjectReader[] = [
   (state) => {
@@ -2582,7 +949,7 @@ const PENDING_ABILITIES: PendingSubjectReader[] = [
   },
 ];
 
-export function effectSubjectOf(state: { table: TableState; log: LogEntry[] }): EffectSubject | null {
+export function effectSubjectOf(state: { table: TableState; log: RecordEntry[] }): EffectSubject | null {
   const event = state.table.resolving;
   if (event) {
     const stage = resolveStageOf(state);
@@ -3226,7 +1593,7 @@ function effectStepState(state: GameState, input: EffectStepInput): GameState {
     const recalled = subject.last && resolvingRecalled(state);
     const table = subject.last ? finishResolving(ran.table, subject.event.id, recalled) : ran.table;
     if (subject.last && table === ran.table) return state;
-    const entry: LogEntry = {
+    const entry: RecordEntry = {
       kind: 'effectStep',
       event: subject.name,
       step: ran.record,
@@ -3252,7 +1619,7 @@ function effectStepState(state: GameState, input: EffectStepInput): GameState {
   }
   // After a correction of the charge, one move entry of the second play holds the stage too.
   const condition = pending.steps.length === 0 && pending.condition ? { condition: pending.condition.status } : {};
-  const entry: LogEntry = {
+  const entry: RecordEntry = {
     kind: 'move',
     moves,
     effectOf: { target: { ...pending.target }, card: pending.name, effect: { ...condition, steps: [ran.record] } },
@@ -3276,26 +1643,6 @@ export function actionWarned(action: GameAction): boolean {
   return actions.some((a) => (a.type === 'move' || a.type === 'resolveDilemma' || a.type === 'drawCard') && !!a.ruleWarnings?.length);
 }
 
-// The warnings of the play rules an entry recorded (#1821), from its moves or its resolved dilemma's
-// placement, malformed ones left out.
-export function entryRuleWarnings(entry: LogEntry | undefined): RuleWarning[] {
-  if (entry?.kind === 'move') return entry.moves.flatMap((m) => ruleWarningsIn(m.warnings));
-  if (entry?.kind === 'dilemmaResolved' || entry?.kind === 'dilemmaContinued') return ruleWarningsIn(entry.warnings);
-  if (entry?.kind === 'draw') return ruleWarningsIn(entry.warnings);
-  return [];
-}
-
-// The records of a mission's spend (#2098), malformed ones left out.
-export const missionSpendRecords = (entry: Extract<LogEntry, { kind: 'missionSpend' }>): EffectStepRecord[] =>
-  Array.isArray(entry.steps) ? entry.steps.filter(isEffectStepRecord) : [];
-
-// The label of a mission's spend in the chip and the list (#1754), "Invented Planet: draw 2", or the
-// card a download took.
-export const missionSpendLabel = (entry: Extract<LogEntry, { kind: 'missionSpend' }>): string => {
-  const parts = missionSpendRecords(entry).flatMap((s) => ('skipped' in s ? [] : s.step === 'draw' ? [`draw ${s.count}`] : s.step === 'download' ? s.cards : []));
-  return `${entry.mission}: ${parts.join(', ') || 'spend'}`;
-};
-
 /**
  * An offer of a mission's spend of counters (#1754, #2098): the slot of the mission, its name, its `spend` row, the
  * entries of this turn's plays that enabled it (for the charge chip; none for another condition), and, when a step
@@ -3311,8 +1658,8 @@ export interface SpendOffer {
 
 // The entries of this turn's plays of a card that passes `play` into the away team of the mission `mission` or onto
 // its mission card, never into a crew there, in the effective log `log`, so a cancelled play enables nothing.
-function playsHereThisTurn(table: TableState, log: LogEntry[], mission: string, play: PlayTest): number[] {
-  const here = (to: LogPlace): boolean => (to.kind === 'awayTeam' && to.mission === mission) || (to.kind === 'on' && to.card === mission);
+function playsHereThisTurn(table: TableState, log: RecordEntry[], mission: string, play: PlayTest): number[] {
+  const here = (to: RecordPlace): boolean => (to.kind === 'awayTeam' && to.mission === mission) || (to.kind === 'on' && to.card === mission);
   return log.flatMap((e, i) =>
     e.turn === table.turn &&
     entrySegment(e) === 'playAndDraw' &&
@@ -3332,9 +1679,9 @@ function playsHereThisTurn(table: TableState, log: LogEntry[], mission: string, 
  * its `limit` allows another use (#1834), and its steps can do something: a draw needs a card in the draw deck, a
  * download a card that passes its test.
  */
-export function missionSpendOffersOf(table: TableState, log: LogEntry[]): SpendOffer[] {
+export function missionSpendOffersOf(table: TableState, log: RecordEntry[]): SpendOffer[] {
   if (table.segment !== 'playAndDraw') return [];
-  const effective = effectiveLog(log);
+  const effective = effectiveRecord(log);
   return missionModelsWith('spend').flatMap(({ model, ability: { spend } }) => {
     const slot = slotsTitled(table, model.title)[0];
     if (slot === undefined) return [];
@@ -3366,72 +1713,9 @@ function missionSpendState(state: GameState, action: { slot: number; ids?: strin
     steps.push(ran.record);
   }
   if (table === state.table) return state;
-  const entry: LogEntry = { kind: 'missionSpend', mission: offer.mission, cost: offer.spend.counters, steps, turn: table.turn, segment: table.segment };
+  const entry: RecordEntry = { kind: 'missionSpend', mission: offer.mission, cost: offer.spend.counters, steps, turn: table.turn, segment: table.segment };
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
-
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile', 'unchosenOnThis', 'examineUnchosen', 'revealHand', 'exchangeDilemma', 'flipMission', 'killRandom']);
-
-export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
-
-export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
-  const s = step as Record<string, unknown> | null | undefined;
-  if (!s || typeof s.step !== 'string' || !EFFECT_RECORD_STEP_NAMES.has(s.step)) return false;
-  if (s.skipped === true) return true;
-  if (s.drew !== undefined && !isIndex(s.drew)) return false;
-  if (s.discardedTop !== undefined && !isIndex(s.discardedTop)) return false;
-  if (s.drawChange !== undefined && !Number.isInteger(s.drawChange)) return false;
-  if (s.spendChange !== undefined && !Number.isInteger(s.spendChange)) return false;
-  if (s.dilemmaPileShuffled !== undefined && s.dilemmaPileShuffled !== true) return false;
-  if (s.step === 'attemptChange') return true;
-  if (s.step === 'overcomeToPile') return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
-  if (s.step === 'exchangeDilemma') {
-    return s.card === undefined ? s.took === undefined && s.mission === undefined : typeof s.card === 'string' && typeof s.took === 'string' && typeof s.mission === 'string';
-  }
-  if (s.step === 'examineUnchosen') return isIndex(s.count);
-  if (s.step === 'searchDilemmas') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
-  if (s.step === 'draw' || s.step === 'bottom') return isIndex(s.count);
-  if (s.step === 'revealHand') return isNames(s.cards);
-  if (s.step === 'score') return Number.isInteger(s.points);
-  if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
-  if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);
-  if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
-  if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
-  if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
-  if (s.step === 'affiliation') return typeof s.card === 'string' && s.card !== '' && (s.affiliation === undefined || (typeof s.affiliation === 'string' && s.affiliation !== ''));
-  if (s.step === 'removeDamage') {
-    if (s.ship !== undefined && (typeof s.ship !== 'string' || s.ship === '')) return false;
-    if (s.card === undefined) return s.to === undefined;
-    return typeof s.card === 'string' && s.card !== '' && typeof s.ship === 'string' && (s.to === 'discard' || s.to === 'dilemmaPile');
-  }
-  if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
-  if (s.step === 'remove') return typeof s.removed === 'string' && s.removed !== '';
-  if (s.step === 'takeDilemmas')
-    return typeof s.named === 'string' && s.named !== '' && isNames(s.cards) && (s.mission === undefined ? s.cards.length === 0 : typeof s.mission === 'string' && s.mission !== '');
-  if (s.step === 'revealDilemmas') return isNames(s.cards) && isNames(s.removed) && s.removed.every((r) => (s.cards as string[]).includes(r));
-  if (s.step === 'place') return s.ship === undefined ? s.mission === undefined : typeof s.ship === 'string' && typeof s.mission === 'string';
-  if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
-  if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
-  return isNames(s.cards);
-};
-
-// A record of a "when you play" effect (#1800) is read only when it is well formed: a malformed one of a saved
-// log is dropped, and its move kept.
-export const isPlayEffectRecord = (record: unknown): record is PlayEffectRecord => {
-  const r = record as { condition?: unknown; steps?: unknown } | null | undefined;
-  return (
-    !!r &&
-    Array.isArray(r.steps) &&
-    r.steps.every(isEffectStepRecord) &&
-    (r.condition === undefined || r.condition === 'met' || r.condition === 'notMet' || r.condition === 'unchecked')
-  );
-};
-
-// The record of each card of a move (#1800), null for a card with none or a malformed one.
-export const moveEffects = (move: LogMove): (PlayEffectRecord | null)[] => {
-  const effects = Array.isArray(move.effects) && move.effects.length === move.cards.length ? move.effects : [];
-  return move.cards.map((_, i) => (isPlayEffectRecord(effects[i]) ? effects[i]! : null));
-};
 
 // A "when you play" effect waiting for the player (#1800): the play at `target`, its card `id` where it stands
 // on the table, its model, its condition, the steps the record holds and the step that comes next.
@@ -3449,7 +1733,7 @@ export interface PendingPlayEffect {
 
 // The steps the log holds for the play at `target` (#1800): its move's record, then each `playEffect` entry
 // that names it, in order; the condition of the first that has one.
-function playEffectRecordOf(log: LogEntry[], target: ChargeTarget): PlayEffectRecord {
+function playEffectRecordOf(log: RecordEntry[], target: ChargeTarget): PlayEffectRecord {
   const entry = log[target.entry];
   const move = entry?.kind === 'move' && isIndex(target.move) ? entry.moves[target.move] : undefined;
   const own = move && isIndex(target.card) ? moveEffects(move)[target.card] : null;
@@ -3469,7 +1753,7 @@ function playEffectRecordOf(log: LogEntry[], target: ChargeTarget): PlayEffectRe
 
 // The played card on the table (#1800): in an away team, a crew or a ship row, or placed on a mission card (#1789), by
 // its name, the one at the place the play logged first.
-function playedCardOnTable(table: TableState, name: string, to: LogPlace): CardInstance | null {
+function playedCardOnTable(table: TableState, name: string, to: RecordPlace): CardInstance | null {
   const found: { instance: CardInstance; here: boolean }[] = [];
   table.missions.forEach((slot, i) => {
     const mission = missionName(table, i);
@@ -3489,11 +1773,11 @@ function playedCardOnTable(table: TableState, name: string, to: LogPlace): CardI
 // The pending "when you play" effect (#1800), derived from the effective log so an undo, a redo and a reload
 // agree: the latest play of the current turn's play and draw, when its card has a model, its record does not
 // hold every step yet, and the card still stands in an away team, a crew or a ship row, or on a mission card. A later play, the end
-// of the segment, the card leaving the table and a Cancel of the play (`effectiveLog`) end it. Null otherwise.
-export function pendingPlayEffectOf(state: { table: TableState; log: LogEntry[] }): PendingPlayEffect | null {
+// of the segment, the card leaving the table and a Cancel of the play (`effectiveRecord`) end it. Null otherwise.
+export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry[] }): PendingPlayEffect | null {
   const { table } = state;
   if (table.segment !== 'playAndDraw') return null;
-  const log = effectiveLog(state.log);
+  const log = effectiveRecord(state.log);
   for (let i = log.length - 1; i >= 0; i--) {
     const entry = log[i];
     if (entry.turn !== table.turn) return null;
@@ -3555,10 +1839,10 @@ function withPlayEffectSteps(state: GameState, pending: PendingPlayEffect, steps
     return { table, log: [...state.log.slice(0, -1), { ...entry, moves }], undo: state.undo, redo: [] };
   }
   if (entry?.kind === 'playEffect' && entry.target && sameTarget(entry.target, target) && isPlayEffectRecord(entry.effect)) {
-    const amended: LogEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
+    const amended: RecordEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
     return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
   }
-  const added: LogEntry = {
+  const added: RecordEntry = {
     kind: 'playEffect',
     target: { ...target },
     card: pending.name,
@@ -3623,7 +1907,7 @@ function effectSkipState(state: GameState): GameState {
 
 // A card names a card again (#1789), from its badge in a card list panel: a `cardNamed` entry of its own, whose undo
 // takes back the name only. The first name is the `nameCard` step of the card's play (#2114), recorded in the play's
-// effect. Nothing writes `LogMove.named` any more; an old save's still reads.
+// effect. Nothing writes `RecordMove.named` any more; an old save's still reads.
 function setNamedState(state: GameState, action: { id: string; named?: string }): GameState {
   const table = tableReducer(state.table, { type: 'setNamed', id: action.id, ...(action.named ? { named: action.named } : {}) });
   if (table === state.table || !action.named) return table === state.table ? state : { ...state, table, redo: [] };
@@ -3631,7 +1915,7 @@ function setNamedState(state: GameState, action: { id: string; named?: string })
   if (!found) return state;
   const name = cardName(table, action.id);
   const on = typeof found.zone === 'object' && found.zone.zone === 'on' ? cardName(table, found.zone.targetId) : undefined;
-  const entry: LogEntry = {
+  const entry: RecordEntry = {
     kind: 'cardNamed',
     card: name,
     named: action.named,
@@ -3667,11 +1951,11 @@ function costRecordAboard(record: unknown): string | undefined {
   return of(record) ?? (Array.isArray(parts) ? parts.map(of).find(Boolean) : undefined);
 }
 
-const isOrderUsed = (entry: LogEntry): entry is Extract<LogEntry, { kind: 'orderUsed' }> =>
+const isOrderUsed = (entry: RecordEntry): entry is Extract<RecordEntry, { kind: 'orderUsed' }> =>
   entry.kind === 'orderUsed' && typeof entry.id === 'string' && typeof entry.card === 'string' && isIndex(entry.order) && isPlayEffectRecord(entry.effect);
 
 // The stages the log holds for the order at `entry`: its own record, then each `orderEffect` entry that names it.
-function orderRecordOf(log: LogEntry[], entry: number): EffectStepRecord[] {
+function orderRecordOf(log: RecordEntry[], entry: number): EffectStepRecord[] {
   const own = log[entry];
   if (!own || !isOrderUsed(own)) return [];
   const later = log
@@ -3688,7 +1972,7 @@ const orderChoicesOf = (steps: EffectStepRecord[]): number[] =>
 // `orderUsed` of the current turn's orders segment, while its record lacks a stage. Its card need not be on the
 // table: a cost may have sent it to the bottom of the draw deck (Four of Nine). The end of the segment ends it, and
 // an unknown or malformed entry is no order. Null otherwise.
-export function pendingOrderOf(state: { table: TableState; log: LogEntry[] }): PendingOrder | null {
+export function pendingOrderOf(state: { table: TableState; log: RecordEntry[] }): PendingOrder | null {
   const { table, log } = state;
   if (table.segment !== 'orders') return null;
   for (let i = log.length - 1; i >= 0; i--) {
@@ -3711,156 +1995,11 @@ export function pendingOrderOf(state: { table: TableState; log: LogEntry[] }): P
 }
 
 /**
- * An ability whose uses `abilityUsesThisTurn` counts (#1834): by card instance and ability index for an order
- * (`orderUsed`), a trigger row (`triggerUsed`) and a table use of a play cost (a `chargeCorrected` with `used`, by
- * the use's model `title`); by mission name for a mission spend (`missionSpend`) and by mission name and
- * preventing card for a reveal's prevention (`dilemmaResolved` with `prevented`), since those entries name no instance.
- */
-export type AbilityKey =
-  | { kind: 'order'; id: string; index: number }
-  // A `botDeck` row (#2113), which has no card instance: by its card title and its index among the card's `botDeck` rows.
-  | { kind: 'botDeck'; title: string; index: number }
-  // A trigger row; `rule` (#2188) for a rule of the table's, whose `id` is the card it acts on, not a card of its title.
-  | { kind: 'trigger'; id: string; index: number; rule?: true }
-  | { kind: 'tableUse'; id: string; title: string }
-  | { kind: 'missionSpend'; mission: string }
-  | { kind: 'prevent'; mission: string; prevented: string }
-  | { kind: 'attemptAbility'; id: string; index: number };
-
-/**
- * The attempt ability uses of an entry (#2069): an `attemptAbilityUsed` entry itself, and the uses nested in a
- * dilemma's `dilemmaResolved` entry or its continuation, in order. A malformed nested use of a save is left out.
- */
-export function attemptAbilityUsesOf(entry: LogEntry): AttemptAbilityUse[] {
-  if (entry.kind === 'attemptAbilityUsed') return [entry];
-  if (entry.kind !== 'dilemmaResolved' && entry.kind !== 'dilemmaContinued') return [];
-  return nestedUsesOf(entry);
-}
-
-export const isNestedAbilityUse = (u: unknown): u is NestedAttemptAbilityUse => {
-  const x = u as Partial<NestedAttemptAbilityUse> | null;
-  return !!x && typeof x === 'object' && typeof x.id === 'string' && typeof x.card === 'string' && isIndex(x.ability);
-};
-export const isNestedTriggerUse = (u: unknown): u is NestedTriggerUse => {
-  const x = u as Partial<NestedTriggerUse> | null;
-  return !!x && typeof x === 'object' && isTriggerTarget(x.target) && typeof x.card === 'string' && isPlayEffectRecord(x.effect);
-};
-const nestedUsesOf = (entry: DilemmaResolvedFields): NestedAttemptAbilityUse[] => (Array.isArray(entry.uses) ? entry.uses.filter(isNestedAbilityUse) : []);
-
-/** The trigger uses `entry` is or holds (#2076): a `triggerUsed` entry, or the uses nested in a dilemma's entry. */
-export function triggerUsesOf(entry: LogEntry): TriggerUse[] {
-  if (entry.kind === 'triggerUsed') return [entry];
-  if (entry.kind !== 'dilemmaResolved' && entry.kind !== 'dilemmaContinued') return [];
-  return Array.isArray(entry.uses) ? entry.uses.filter(isNestedTriggerUse) : [];
-}
-
-// Whether the offer at `target` is of the trigger row `key`: its source, its row, and whether it is a rule's (#2188).
-const sameTriggerKey = (target: TriggerTarget, key: Extract<AbilityKey, { kind: 'trigger' }>): boolean =>
-  target.source === key.id && target.row === key.index && !!target.rule === !!key.rule;
-
-// How many uses of the ability `key` `entry` is or holds; with `dilemmaId`, only the uses made while that dilemma was
-// faced (#2075), as the entry records it: a trigger's `triggerUsed`, an attempt ability's own entry or a use nested in
-// a dilemma's entry. Another kind of use records no dilemma, so it counts none.
-function usesOf(entry: LogEntry, key: AbilityKey, dilemmaId?: string): number {
-  if (key.kind === 'attemptAbility')
-    return attemptAbilityUsesOf(entry).filter((u) => u.id === key.id && u.ability === key.index && (dilemmaId === undefined || u.dilemmaId === dilemmaId)).length;
-  if (key.kind === 'trigger')
-    return triggerUsesOf(entry).filter(
-      (u) => !!u.target && sameTriggerKey(u.target, key) && (dilemmaId === undefined || u.dilemmaId === dilemmaId),
-    ).length;
-  if (dilemmaId !== undefined) return 0;
-  return isUseOf(entry, key) ? 1 : 0;
-}
-
-// Whether `entry` is one use of the ability `key`.
-function isUseOf(entry: LogEntry, key: AbilityKey): boolean {
-  switch (key.kind) {
-    case 'order':
-      return entry.kind === 'orderUsed' && entry.id === key.id && entry.order === key.index;
-    case 'trigger':
-      return entry.kind === 'triggerUsed' && !!entry.target && sameTriggerKey(entry.target, key);
-    case 'tableUse':
-      return entry.kind === 'chargeCorrected' && isUsedCard(entry.used) && entry.used.id === key.id && entry.source === key.title;
-    case 'missionSpend':
-      return entry.kind === 'missionSpend' && entry.mission === key.mission;
-    case 'attemptAbility':
-      return entry.kind === 'attemptAbilityUsed' && entry.id === key.id && entry.ability === key.index;
-    case 'prevent':
-      // An entry since #2140 that holds the use of a prevent row is counted by the row's `trigger` key instead.
-      return (
-        entry.kind === 'dilemmaResolved' &&
-        entry.prevented === key.prevented &&
-        typeof entry.went === 'string' &&
-        entry.went.includes(key.mission) &&
-        !triggerUsesOf(entry).length
-      );
-    case 'botDeck': {
-      if ((entry.kind !== 'botAttempt' && entry.kind !== 'botDrew') || !entry.redrew) return false;
-      if (isBotDeckUse(entry.trigger)) return entry.trigger.title.toLowerCase() === key.title.toLowerCase() && entry.trigger.row === key.index;
-      // An entry from before #2113: a use of the row on `dilemmasDrawn`.
-      return botDeckRowsOf(key.title)[key.index]?.event.kind === 'dilemmasDrawn';
-    }
-  }
-}
-
-/**
- * The uses of the ability `key` in the whole game (#2113), from the effective log: an undo, which takes the entry out,
- * gives the use back.
- */
-export function abilityUsesThisGame(log: LogEntry[], key: AbilityKey): number {
-  return effectiveLog(log).reduce((n, e) => n + usesOf(e, key), 0);
-}
-
-/**
- * The uses of the ability `key` in the turn `turn` (#1834), from the effective log: an undo, which takes the entry
- * out, gives the use back, a cancelled play's corrections no longer count, and the next turn starts at 0.
- */
-export function abilityUsesThisTurn(log: LogEntry[], turn: number, key: AbilityKey): number {
-  return effectiveLog(log)
-    .filter((e) => e.turn === turn)
-    .reduce((n, e) => n + usesOf(e, key), 0);
-}
-
-/**
- * The uses of the ability `key` on the dilemma `dilemmaId` (#2075), in the turn `turn`, from the effective log, the
- * nested uses of a dilemma's entry too: an undo gives the use back, and the next dilemma starts at 0.
- */
-export function abilityUsesOnDilemma(log: LogEntry[], turn: number, key: AbilityKey, dilemmaId: string): number {
-  return effectiveLog(log)
-    .filter((e) => e.turn === turn)
-    .reduce((n, e) => n + usesOf(e, key, dilemmaId), 0);
-}
-
-/**
- * Whether the ability `key`, with `limit`, may be used again (#1834): this turn, or, for a `per: 'dilemma'` limit, on
- * the faced dilemma `dilemmaId` (#2075), which no faced dilemma never limits, or, for a `per: 'game'` limit, in the
- * game (#2113). Always with no limit.
- */
-export const abilityUsable = (log: LogEntry[], turn: number, key: AbilityKey, limit: UseLimit | undefined, dilemmaId?: string): boolean =>
-  !limit ||
-  (limit.per === 'dilemma'
-    ? dilemmaId === undefined || withinUseLimit(limit, abilityUsesOnDilemma(log, turn, key, dilemmaId))
-    : limit.per === 'game'
-      ? withinUseLimit(limit, abilityUsesThisGame(log, key))
-      : withinUseLimit(limit, abilityUsesThisTurn(log, turn, key)));
-
-/** A use of a `botDeck` row (#2113): the row's card title and its index among the card's `botDeck` rows. */
-export interface BotDeckUse {
-  title: string;
-  row: number;
-}
-
-export const isBotDeckUse = (u: unknown): u is BotDeckUse => {
-  const x = u as Partial<BotDeckUse> | null | undefined;
-  return !!x && typeof x === 'object' && typeof x.title === 'string' && isIndex(x.row);
-};
-
-/**
  * The `botDeck` row on `dilemmasDrawn` the bot may use to redraw its dilemmas now (#1563, #2113), with its use, or
  * null: the first row of its pile's trigger titles whose `limit` the uses in the log leave open. `botRedraws` takes
  * its `botPolicy`, and `gameReducer` refuses a `botAttempt` with `redrawn` when there is none.
  */
-export function botRedrawUseOf(state: { table: TableState; log: LogEntry[] }): { row: TriggerRow; use: BotDeckUse } | null {
+export function botRedrawUseOf(state: { table: TableState; log: RecordEntry[] }): { row: TriggerRow; use: BotDeckUse } | null {
   for (const row of botTriggerRowsFor(botPileTriggerTitles(state.table.botPile), 'dilemmasDrawn')) {
     const use = { title: row.title, row: botDeckRowsOf(row.title).indexOf(row) };
     if (abilityUsable(state.log, state.table.turn, { kind: 'botDeck', title: use.title, index: use.row }, row.limit)) return { row, use };
@@ -3874,7 +2013,7 @@ function botRedrawState(state: GameState, action: Extract<TableAction, { type: '
   const found = botRedrawUseOf(state);
   if (!found) return state;
   const table = tableReducer(state.table, action);
-  const entry = logEntryFor(state.table, action, table);
+  const entry = recordEntryFor(state.table, action, table);
   if (table === state.table || !entry || (entry.kind !== 'botAttempt' && entry.kind !== 'botDrew')) return state;
   return { table, log: [...state.log, { ...entry, trigger: found.use }], undo: [...state.undo, state.table], redo: [] };
 }
@@ -3888,7 +2027,7 @@ function botRedrawState(state: GameState, action: Extract<TableAction, { type: '
  * this list before its cost, so a card that its own cost stops ("stop this personnel") still pays it once; the reads
  * after the cost go through `orderCardsOf`, which keeps it.
  */
-export function availableOrdersOf(state: { table: TableState; log: LogEntry[] }): OrderCard[] {
+export function availableOrdersOf(state: { table: TableState; log: RecordEntry[] }): OrderCard[] {
   const { table, log } = state;
   if (table.segment !== 'orders' || table.attempt || table.resolving || pendingOrderOf(state) || pendingPlayEffectOf(state)) return [];
   return orderCardsOf(table).filter(
@@ -4026,7 +2165,7 @@ function orderUseState(state: GameState, action: { id: string; order: number; id
   if (!paid) return state;
   const { table, record } = paid;
   const condition = playConditionOf(order.model, costFactsOf(start, []), { id: action.id });
-  const entry: LogEntry = {
+  const entry: RecordEntry = {
     kind: 'orderUsed',
     id: action.id,
     card: order.name,
@@ -4046,14 +2185,14 @@ function withOrderSteps(state: GameState, pending: PendingOrder, steps: EffectSt
   const last = state.log.length - 1;
   const entry = state.log[last];
   if (pending.entry === last && entry && isOrderUsed(entry)) {
-    const amended: LogEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
+    const amended: RecordEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
     return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
   }
   if (entry?.kind === 'orderEffect' && entry.target === pending.entry && isPlayEffectRecord(entry.effect)) {
-    const amended: LogEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
+    const amended: RecordEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
     return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
   }
-  const added: LogEntry = {
+  const added: RecordEntry = {
     kind: 'orderEffect',
     target: pending.entry,
     card: pending.name,
@@ -4082,32 +2221,19 @@ export interface PendingTrigger {
  * `triggerUsed` entry recorded, each still on the dilemma pile, in the pile's order. An `unchosenOnThis` stage keeps
  * only those of its types. A card moved off the pile since is none of them.
  */
-export function unchosenCandidatesOf(state: { table: TableState; log: LogEntry[] }, pending: Pick<PendingTrigger, 'entry' | 'stage'>): CardInstance[] {
+export function unchosenCandidatesOf(state: { table: TableState; log: RecordEntry[] }, pending: Pick<PendingTrigger, 'entry' | 'stage'>): CardInstance[] {
   const used = state.log[pending.entry];
   const ids = used?.kind === 'triggerUsed' && Array.isArray(used.eventUnchosen) ? used.eventUnchosen : [];
   const lead = pending.stage.lead;
   return state.table.dilemmaPile.filter((c) => ids.includes(c.id) && (lead.kind !== 'unchosenOnThis' || unchosenTypeTakes(lead, c.card)));
 }
 
-const isTriggerTarget = (t: unknown): t is TriggerTarget => {
-  const x = t as Partial<TriggerTarget> | null | undefined;
-  return (
-    !!x &&
-    isIndex(x.entry) &&
-    typeof x.source === 'string' &&
-    isIndex(x.row) &&
-    isIndex(x.event) &&
-    (x.action === undefined || isIndex(x.action)) &&
-    (x.rule === undefined || x.rule === true)
-  );
-};
-
-const isTriggerUsed = (entry: LogEntry): entry is Extract<LogEntry, { kind: 'triggerUsed' }> =>
+const isTriggerUsed = (entry: RecordEntry): entry is Extract<RecordEntry, { kind: 'triggerUsed' }> =>
   entry.kind === 'triggerUsed' && isTriggerTarget(entry.target) && typeof entry.card === 'string' && isPlayEffectRecord(entry.effect);
 
 // The stages the log holds for the trigger taken at `entry`: its own record, then each `triggerEffect` entry that names
 // its offer.
-function triggerRecordOf(log: LogEntry[], entry: number): EffectStepRecord[] {
+function triggerRecordOf(log: RecordEntry[], entry: number): EffectStepRecord[] {
   const own = log[entry];
   if (!own || !isTriggerUsed(own)) return [];
   const later = log
@@ -4125,7 +2251,7 @@ const triggerPlayerSteps = (row: TriggerRow): EffectStep[] =>
  * `triggerUsed` of the current turn while its record lacks a stage of its row. Its card need not be on the table: a
  * use cost may have destroyed it, and "this personnel is killed" left it in the discard pile. Null otherwise.
  */
-export function pendingTriggerOf(state: { table: TableState; log: LogEntry[] }): PendingTrigger | null {
+export function pendingTriggerOf(state: { table: TableState; log: RecordEntry[] }): PendingTrigger | null {
   const { table, log } = state;
   for (let i = log.length - 1; i >= 0; i--) {
     const entry = log[i];
@@ -4326,7 +2452,7 @@ function triggerUseState(
     e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'brigged' ? e.dilemma?.id : e.kind === 'aboutToOvercome' ? e.dilemma.id : undefined;
   // The unchosen dilemmas of step 2.e (#2177), for a step that moves or examines them.
   const eventUnchosen = e.kind === 'dilemmasChosen' ? e.unchosen.map((c) => c.id).filter((id): id is string => typeof id === 'string') : undefined;
-  const entry: Extract<LogEntry, { kind: 'triggerUsed' }> = {
+  const entry: Extract<RecordEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
     card: offerCardOf(offer),
@@ -4389,7 +2515,7 @@ function withFacingGroup(table: TableState, picks: string[][] | undefined): Tabl
 
 // The rolls of a 3.g response (#2185), made here so the reducer rolls nothing: the personnel a random kill takes
 // (`faceKillCandidatesOf`), and the kept roll of the dilemma again over the group the response leaves.
-function withFaceRolls(table: TableState, log: LogEntry[], action: Extract<GameAction, { type: 'useTrigger' }>, offer: TriggerOffer): GameAction {
+function withFaceRolls(table: TableState, log: RecordEntry[], action: Extract<GameAction, { type: 'useTrigger' }>, offer: TriggerOffer): GameAction {
   let out = action;
   if (!out.ids && offer.row.steps.some((s) => s.kind === 'killRandom')) {
     const candidates = faceKillCandidatesOf(table);
@@ -4407,7 +2533,7 @@ function withFaceRolls(table: TableState, log: LogEntry[], action: Extract<GameA
 function triggerSkipState(state: GameState, action: { target: TriggerTarget }): GameState {
   const offer = offerInWindow(state, action.target);
   if (!offer || !offerSkippable(offer)) return state;
-  const entry: LogEntry = { kind: 'triggerSkipped', target: { ...action.target }, card: offerCardOf(offer), turn: state.table.turn, segment: state.table.segment };
+  const entry: RecordEntry = { kind: 'triggerSkipped', target: { ...action.target }, card: offerCardOf(offer), turn: state.table.turn, segment: state.table.segment };
   return { table: state.table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
@@ -4416,7 +2542,7 @@ function triggerSkipState(state: GameState, action: { target: TriggerTarget }): 
 function triggersPassState(state: GameState): GameState {
   const pass = triggerWindowOf(state)?.pass ?? [];
   if (!pass.length) return state;
-  const entry: LogEntry = {
+  const entry: RecordEntry = {
     kind: 'triggersPassed',
     targets: pass.map((o) => ({ ...o.target })),
     cards: pass.map(offerCardOf),
@@ -4477,7 +2603,7 @@ function attemptAbilityUseState(
   const changed: TableState = { ...paid.table, attempt: { ...paid.table.attempt, ...(timed ? { timed } : {}) } };
   const table = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
   if (!table) return state;
-  const entry: Extract<LogEntry, { kind: 'attemptAbilityUsed' }> = {
+  const entry: Extract<RecordEntry, { kind: 'attemptAbilityUsed' }> = {
     kind: 'attemptAbilityUsed',
     id: offer.id,
     card: offer.name,
@@ -4565,7 +2691,7 @@ function replacedTable(table: TableState, replacedId: string, replacementId: str
 
 // The `dilemmaResolved` entry of the dilemma `dilemmaId` while it is in progress (#2069): the index of the latest one
 // with a `progress`, or -1.
-function resolvingEntryOf(log: LogEntry[], dilemmaId: string): number {
+function resolvingEntryOf(log: RecordEntry[], dilemmaId: string): number {
   for (let i = log.length - 1; i >= 0; i--) {
     const e = log[i];
     if (e.kind === 'dilemmaResolved' && e.dilemmaId === dilemmaId && e.progress) return i;
@@ -4592,7 +2718,7 @@ function withDilemmaPart(
   if (entry.kind === 'dilemmaContinued' && entry.target === target) {
     return { table, log: [...state.log.slice(0, -1), amend(entry)], undo: state.undo, redo: [] };
   }
-  const added: LogEntry = amend({
+  const added: RecordEntry = amend({
     kind: 'dilemmaContinued' as const,
     target,
     dilemma: resolved.dilemma,
@@ -4607,7 +2733,7 @@ function withDilemmaPart(
 
 // The Resolve of a dilemma that a mandatory whole-dilemma prevent offer prevents (#2140, `revealedPreventionOf`) takes
 // the offer: its use nests in the dilemma's entry, so the row's limit counts it and one undo takes back both.
-function withPreventUse(state: GameState, action: GameAction, entry: LogEntry | null): LogEntry | null {
+function withPreventUse(state: GameState, action: GameAction, entry: RecordEntry | null): RecordEntry | null {
   if (action.type !== 'resolveDilemma' || !action.prevented || entry?.kind !== 'dilemmaResolved') return entry;
   const offer = revealedPreventionOf(state)?.offer;
   if (!offer) return entry;
@@ -4651,13 +2777,13 @@ function withResolvePart<T extends DilemmaResolvedFields>(entry: T, part: Dilemm
 
 // A later dispatch of a dilemma resolved in several (#2069): one whose snapshot already applied actions. Its record
 // goes into the dilemma's entry (`withDilemmaPart`), so the dilemma keeps one `dilemmaResolved` entry and one undo.
-// Null for a first dispatch, which `logEntryFor` logs as a new entry, and when the log holds no entry in progress.
+// Null for a first dispatch, which `recordEntryFor` logs as a new entry, and when the log holds no entry in progress.
 function laterResolveState(state: GameState, action: Extract<TableAction, { type: 'resolveDilemma' }>): GameState | null {
   const snapshot = state.table.attempt?.revealSnapshot;
   // A press after a recorded choice (#2077) is a later one too: the choice opened the dilemma's entry.
   if (!action.actions || !(snapshot?.applied?.length || snapshot?.chosen)) return null;
   const table = tableReducer(state.table, action);
-  const part = logEntryFor(state.table, action, table);
+  const part = recordEntryFor(state.table, action, table);
   if (!part || part.kind !== 'dilemmaResolved') return null;
   return withDilemmaPart(state, action.dilemmaId, table, (entry) => withResolvePart(entry, part));
 }
@@ -4669,14 +2795,14 @@ function withTriggerSteps(state: GameState, pending: PendingTrigger, steps: Effe
   const last = state.log.length - 1;
   const entry = state.log[last];
   if (pending.entry === last && entry && isTriggerUsed(entry)) {
-    const amended: LogEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
+    const amended: RecordEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
     return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
   }
   if (entry?.kind === 'triggerEffect' && isTriggerTarget(entry.target) && sameTriggerTarget(entry.target, pending.target) && isPlayEffectRecord(entry.effect)) {
-    const amended: LogEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
+    const amended: RecordEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
     return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
   }
-  const added: LogEntry = {
+  const added: RecordEntry = {
     kind: 'triggerEffect',
     target: { ...pending.target },
     card: pending.name,

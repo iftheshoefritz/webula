@@ -1,9 +1,10 @@
 // The text of the game log (#1065, #2217): the words of each entry, the log grouped by turn and by
 // segment, and the counters each segment charged. It only reports. It reads the entries and their
-// facts from `gameLog.ts`, and `gameLog.ts`, the rules and `src/lib/` never import it: a module
-// that needs a fact of the game reads the entries, not this text.
+// facts from the record (`game/record/`), and the record, the game model (`gameLog.ts`), the rules
+// and `src/lib/` never import it: a module that needs a fact of the game reads the record, not this
+// text.
 //
-// One text function stays in `gameLog.ts` because a fact of the record also calls it:
+// One text function is in the record because a fact of the record also calls it:
 // `missionSpendLabel`, the name of a mission spend's charge (`chargesOf`).
 
 import { TurnSegment, ResolveNote, ResolveOp } from './tableReducer';
@@ -13,7 +14,8 @@ import { affiliationLabel } from './keptAffiliation';
 import { triggerRowsFor } from '../../../lib/triggers';
 import { changesText } from '../../../lib/attemptAbilities';
 import type { CostSource } from '../../../lib/costModels/model';
-import { type AttemptAbilityUse, type DilemmaResolvedFields, type EffectStepRecord, type LogCard, type LogEntry, type LogMove, type LogPlace, type LogRange, type NestedAttemptAbilityUse, type NestedTriggerUse, type OrderCostRecord, type PlayEffectRecord, type ResolveCheck, type TriggerUse, USED_VERBS, downloadedCards, effectiveLog, entrySegment, isBotDeckUse, isEffectStepRecord, isIndex, isNames, isNestedAbilityUse, isNestedTriggerUse, isPlayEffectRecord, isRevealedCard, isUsedCard, missionSpendRecords, moveCosts, moveEffects, moveSources } from './gameLog';
+import { type AttemptAbilityUse, type DilemmaResolvedFields, type EffectStepRecord, type RecordCard, type RecordEntry, type RecordMove, type RecordPlace, type RecordRange, type NestedAttemptAbilityUse, type NestedTriggerUse, type OrderCostRecord, type PlayEffectRecord, type ResolveCheck, type TriggerUse, USED_VERBS, downloadedCards, entrySegment, isBotDeckUse, isEffectStepRecord, isIndex, isNames, isNestedAbilityUse, isNestedTriggerUse, isPlayEffectRecord, isRevealedCard, isUsedCard, missionSpendRecords, moveCosts, moveEffects, moveSources } from './game/record/entries';
+import { effectiveRecord } from './game/record/facts';
 
 // "12 personnel − 3 = draw/spend 9", then the mission's changes and its free draw (#1759). An entry
 // from before #1759 has no draw and spend, and reads as N.
@@ -40,7 +42,7 @@ const attemptNumbersText = (entry: {
 };
 
 // The text of a place, with "the", the same words as the labels of the card list panel.
-export function placeText(place: LogPlace): string {
+export function placeText(place: RecordPlace): string {
   switch (place.kind) {
     case 'drawDeck':
       return 'the draw deck';
@@ -79,7 +81,7 @@ export function placeText(place: LogPlace): string {
 
 // "Data", "Data and Worf", "Data, Worf and Riker". The unseen cards come last, as "a card" or
 // "2 cards".
-export function cardsText(cards: LogCard[]): string {
+export function cardsText(cards: RecordCard[]): string {
   const names = cards.filter((c): c is string => c !== null);
   const unseen = cards.length - names.length;
   const parts = [...names, ...(unseen === 1 ? ['a card'] : unseen > 1 ? [`${unseen} cards`] : [])];
@@ -87,11 +89,11 @@ export function cardsText(cards: LogCard[]): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
-const destinationText = (move: LogMove): string =>
+const destinationText = (move: RecordMove): string =>
   move.position ? `the ${move.position} of ${placeText(move.to)}` : placeText(move.to);
 
 // "used range 4, 4 left" or "used range 4, over by 2" (#1634).
-const rangeText = (range: LogRange): string =>
+const rangeText = (range: RecordRange): string =>
   `used range ${range.used}, ${range.left >= 0 ? `${range.left} left` : `over by ${-range.left}`}`;
 
 // ", Borg Nanoprobes: you command a Borg" after a cost the table suggested.
@@ -99,7 +101,7 @@ const sourceText = (source: CostSource | null): string => (source ? `, ${source.
 
 // " (cost 3)" after a play of one card, and for more than one card each played card's own cost:
 // " (Data cost 3; Worf cost 2)". A cost of 0 shows too: an interrupt is printed 0.
-const movedCostText = (move: LogMove): string => {
+const movedCostText = (move: RecordMove): string => {
   const costs = moveCosts(move);
   if (!costs) return '';
   const sources = moveSources(move);
@@ -110,7 +112,7 @@ const movedCostText = (move: LogMove): string => {
 
 // Where a card was played (#1606): " at Bajor" for a ship row or an away team, " on Data" for a card,
 // " to" the crew or the core, and nothing for an event that resolves (#1727).
-const playedPlaceText = (place: LogPlace): string => {
+const playedPlaceText = (place: RecordPlace): string => {
   if (place.kind === 'shipRow' || place.kind === 'awayTeam') return ` at ${place.mission}`;
   if (place.kind === 'on') return ` on ${place.card}`;
   if (place.kind === 'resolving') return '';
@@ -119,7 +121,7 @@ const playedPlaceText = (place: LogPlace): string => {
 
 // The text of one move, with its verb: "played" when every card of it was a play, and "resolved" for
 // the resolving event that goes to the discard pile (#1727) or the core (#1796), or is removed from the game (#1730).
-const moveText = (move: LogMove): { verb: 'played' | 'moved' | 'resolved'; text: string } => {
+const moveText = (move: RecordMove): { verb: 'played' | 'moved' | 'resolved'; text: string } => {
   const costs = moveCosts(move);
   if (costs && costs.every((c) => c !== null)) {
     return {
@@ -150,7 +152,7 @@ const warningsText = (warnings: unknown): string =>
     })
     .join('');
 
-const movedRangeText = (move: LogMove): string => {
+const movedRangeText = (move: RecordMove): string => {
   const ranges = Array.isArray(move.range) ? move.range.filter((r) => r && typeof r.used === 'number' && typeof r.left === 'number') : [];
   if (!ranges.length || ranges.length !== move.cards.length) return '';
   if (ranges.length === 1) return ` (${rangeText(ranges[0])})`;
@@ -240,7 +242,7 @@ function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string
   return `${head}: ${[...chose, ...parts].filter(Boolean).join('; ')}${notes}${went}${warningsText(entry.warnings)}`;
 }
 
-export function logEntryText(entry: LogEntry): string {
+export function logEntryText(entry: RecordEntry): string {
   switch (entry.kind) {
     case 'draw': {
       const cost = typeof entry.cost === 'number' ? ` (cost ${entry.cost})` : '';
@@ -493,13 +495,13 @@ export const TURN_SEGMENT_HEADINGS: Record<TurnSegment, string> = {
 
 export interface LogSegmentGroup {
   segment: TurnSegment;
-  entries: LogEntry[];
+  entries: RecordEntry[];
 }
 
 // The entries of each turn, oldest first, and within a turn each run of entries of one segment
 // (#1605).
-export function logByTurn(log: LogEntry[]): { turn: number; entries: LogEntry[]; segments: LogSegmentGroup[] }[] {
-  const groups: { turn: number; entries: LogEntry[]; segments: LogSegmentGroup[] }[] = [];
+export function logByTurn(log: RecordEntry[]): { turn: number; entries: RecordEntry[]; segments: LogSegmentGroup[] }[] {
+  const groups: { turn: number; entries: RecordEntry[]; segments: LogSegmentGroup[] }[] = [];
   for (const entry of log) {
     const segment = entrySegment(entry);
     let last = groups[groups.length - 1];
@@ -523,7 +525,7 @@ export interface SegmentCounters {
 // The counters the entries of one play and draw segment charged (#1606): the printed costs of the
 // cards played and the draws at 1. Null when nothing charged, so no total shows. It is derived from
 // the entries alone, so an undo, which drops an entry, takes its cost off the total.
-export function segmentCounters(entries: LogEntry[]): SegmentCounters | null {
+export function segmentCounters(entries: RecordEntry[]): SegmentCounters | null {
   let cards = 0;
   let draws = 0;
   let charged = false;
@@ -557,7 +559,7 @@ export const segmentCountersText = ({ cards, draws }: SegmentCounters): string =
 };
 
 // The total line of a segment of the log, only for a play and draw segment that charged counters.
-export function segmentTotalText(segment: TurnSegment, entries: LogEntry[]): string | null {
+export function segmentTotalText(segment: TurnSegment, entries: RecordEntry[]): string | null {
   if (segment !== 'playAndDraw') return null;
   const counters = segmentCounters(entries);
   return counters ? segmentCountersText(counters) : null;
@@ -567,9 +569,9 @@ export const EMPTY_LOG_TEXT = 'Nothing has happened yet.';
 
 // The whole log as plain text for the clipboard: a "Turn N" line, then under it each segment's
 // heading and one line per entry.
-export function gameLogText(log: LogEntry[]): string {
+export function gameLogText(log: RecordEntry[]): string {
   if (log.length === 0) return EMPTY_LOG_TEXT;
-  return logByTurn(effectiveLog(log))
+  return logByTurn(effectiveRecord(log))
     .map(({ turn, segments }) =>
       [
         `Turn ${turn}`,
@@ -738,7 +740,7 @@ export function playEffectText(record: PlayEffectRecord): string {
 
 // The text of a stage of a resolving event (#1863), in the words of the entries before it: "Discarded Tricorder,
 // drew 2 cards, and Days of Atonement went to the discard pile", "Drew 4 cards (These Are The Voyages, Data cost 4)".
-function effectStepEntryText(entry: Extract<LogEntry, { kind: 'effectStep' }>): string {
+function effectStepEntryText(entry: Extract<RecordEntry, { kind: 'effectStep' }>): string {
   const event = typeof entry.event === 'string' && entry.event ? entry.event : 'the event';
   const clauses = isEffectStepRecord(entry.step) ? effectStageClauses(entry.step, event) : [];
   const text = entry.ended === true ? (clauses.length ? `${clauses.join(', ')}, and ${event} ${eventWent(entry)}` : `${event} ${eventWent(entry)}`) : clauses.join(', ');
@@ -748,9 +750,9 @@ function effectStepEntryText(entry: Extract<LogEntry, { kind: 'effectStep' }>): 
 // "; drew 7 cards, then discarded Tricorder and Phaser" after a play whose effect has a record (#1800), each
 // card's own for a move of more than one card.
 // ", naming Wavefront" after the placement of a card that named a card, in a save from before #2114 (#1789).
-const movedNamedText = (move: LogMove): string => (typeof move.named === 'string' && move.named ? `, naming ${move.named}` : '');
+const movedNamedText = (move: RecordMove): string => (typeof move.named === 'string' && move.named ? `, naming ${move.named}` : '');
 
-const movedEffectsText = (move: LogMove): string =>
+const movedEffectsText = (move: RecordMove): string =>
   moveEffects(move)
     .map((record, i) =>
       record && record.steps.length ? `; ${move.cards.length > 1 ? `${move.cards[i] ?? 'a card'}: ` : ''}${playEffectText(record)}` : ''
@@ -797,7 +799,7 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
 }
 
 // "Used Damar Ambitious Glinn's order: discarded Hideki Class, drew 3 cards" (#1866).
-function orderUsedText(entry: Extract<LogEntry, { kind: 'orderUsed' }>): string {
+function orderUsedText(entry: Extract<RecordEntry, { kind: 'orderUsed' }>): string {
   const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
   const costParts = costRecordParts(entry.cost);
   const steps = isPlayEffectRecord(entry.effect) ? orderStepsText(entry.effect) : '';

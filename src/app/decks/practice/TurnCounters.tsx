@@ -3,7 +3,8 @@ import { LAYER_CHARGE_CHIP, LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../l
 import { choiceDiscardTop, countedCost, isCountedChoice, isDownloadChoice, isPersonnelChoice, type CostUse, type PendingDiscount } from '../../../lib/costModels/model';
 import { pendingDiscountText } from '../../../lib/costModels/registry';
 import { useEscapeLayer } from './useEscapeLayer';
-import { ChargeTarget, LogCharge, TurnCounters } from './gameLog';
+import { ChargeTarget } from './game/record/entries';
+import { RecordCharge, TurnCounters } from './game/record/facts';
 import type { TurnSegment } from './tableReducer';
 import { SAFE_INSET_CSS, safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 import { ruleWarningText, type RuleWarning } from './playRules';
@@ -16,7 +17,7 @@ import { ruleWarningText, type RuleWarning } from './playRules';
 export const CHARGE_CHIP_MS = 5000;
 
 // "Draw" for a draw, the card's name for a play, "A card" for an unseen one.
-export const chargeLabel = (charge: LogCharge): string => (charge.draw ? 'Draw' : (charge.card ?? 'A card'));
+export const chargeLabel = (charge: RecordCharge): string => (charge.draw ? 'Draw' : (charge.card ?? 'A card'));
 
 const targetKey = (target: ChargeTarget): string => `${target.entry}-${target.move ?? ''}-${target.card ?? ''}`;
 
@@ -95,7 +96,7 @@ function ChargeRow({
   uses,
   deckDiscard,
 }: {
-  charge: LogCharge;
+  charge: RecordCharge;
   onCorrect: OnCorrect;
   onRaiseLimit: OnRaiseLimit;
   onChoosePersonnel?: OnChoosePersonnel;
@@ -265,7 +266,7 @@ export function ChargeChip({
   missionSpend,
   warnings = [],
 }: {
-  charges: LogCharge[];
+  charges: RecordCharge[];
   onCorrect: OnCorrect;
   onRaiseLimit: OnRaiseLimit;
   onChoosePersonnel?: OnChoosePersonnel;
@@ -339,7 +340,7 @@ export function TurnCountersList({
   onDismiss,
   onClose,
 }: {
-  charges: LogCharge[];
+  charges: RecordCharge[];
   counters: TurnCounters;
   onCorrect: OnCorrect;
   onRaiseLimit: OnRaiseLimit;

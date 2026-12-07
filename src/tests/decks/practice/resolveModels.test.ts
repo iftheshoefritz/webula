@@ -1,5 +1,7 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, isLogEntry, resolveStageOf, turnCounters, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, resolveStageOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { turnCounters } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { personnelCandidateGroups } from '../../../app/decks/practice/personnelChoice';
 import { resolveModelOf } from '../../../lib/resolveModels';
@@ -170,6 +172,6 @@ describe('the step and the log (#1739)', () => {
   it('keeps both entries through a save', () => {
     const drew = gameReducer(resolvingGame(table()), { type: 'effectStep', personnelId: 'data' });
     const placed = gameReducer(drew, { type: 'effectStep', ids: ['d1', 'd2', 'd3'] });
-    for (const entry of JSON.parse(JSON.stringify(placed.log.slice(-2)))) expect(isLogEntry(entry)).toBe(true);
+    for (const entry of JSON.parse(JSON.stringify(placed.log.slice(-2)))) expect(isRecordEntry(entry)).toBe(true);
   });
 });

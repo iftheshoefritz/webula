@@ -2,7 +2,8 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, isLogEntry, resolveStageOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, resolveStageOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { exchangeCandidatesOf } from '../../../app/decks/practice/personnelChoice';
 import { ResolvingPanel, ResolveStep } from '../../../app/decks/practice/ResolvingPanel';
@@ -90,7 +91,7 @@ describe('the exchange (#1765)', () => {
     expect(after.log).toHaveLength(game.log.length + 1);
     const entry = after.log[after.log.length - 1];
     expect(logEntryText(entry)).toBe('Exchanged Hal Invented for Cru Invented, and Vidiian Organ Bank went to the discard pile');
-    expect(isLogEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
 
     const undone = gameReducer(after, { type: 'undo' });
     expect(undone.table).toBe(game.table);
@@ -197,7 +198,7 @@ describe('The Crossing (#1826)', () => {
     expect(after.log).toHaveLength(game.log.length + 1);
     const entry = after.log[after.log.length - 1];
     expect(logEntryText(entry)).toBe('Replaced Cru Invented with Hal Invented, Cru Invented went to the discard pile, and The Crossing went to the discard pile');
-    expect(isLogEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
     const undone = gameReducer(after, { type: 'undo' });
     expect(undone.table).toBe(game.table);
   });

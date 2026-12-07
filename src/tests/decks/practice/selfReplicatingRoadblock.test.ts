@@ -1,6 +1,7 @@
 import { tableReducer, initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { botResolveOf, pileTableInputOf } from '../../../app/decks/practice/attempt';
-import { GameState, gameReducer, initialGameState, pendingPlayEffectOf, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, pendingPlayEffectOf } from '../../../app/decks/practice/gameLog';
+import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { nameableCardTitles } from '../../../app/decks/practice/dilemmaTitles';
 import { pendingTriggersOf, revealedDilemmaReturnOf } from '../../../app/decks/practice/triggers';
@@ -138,12 +139,12 @@ describe('naming a card with Self-Replicating Roadblock (#1789)', () => {
     expect(logEntryText(restored!.log[0])).toMatch(new RegExp(`; named ${NAMED}$`));
   });
 
-  // A save from before #2114: the name amended the placement's move (`LogMove.named`).
+  // A save from before #2114: the name amended the placement's move (`RecordMove.named`).
   it('loads, renders and undoes an old save whose move holds the name', () => {
     const placedNamed = { ...roadblock(), named: NAMED };
     const before = table();
     const after = table({ hand: [], placed: [placedNamed] });
-    const log: LogEntry[] = [
+    const log: RecordEntry[] = [
       { kind: 'move', moves: [{ cards: [ROADBLOCK_TITLE], from: { kind: 'hand' }, to: { kind: 'on', card: 'Test Mission' }, named: NAMED }], turn: 1, segment: 'playAndDraw' },
     ];
     const deck: DeckList = Object.fromEntries(

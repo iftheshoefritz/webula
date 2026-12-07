@@ -21,7 +21,8 @@ import { downloadTakes } from '../../../lib/effectSteps';
 import { groupOf, keywordsOf, skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { missions } from '../../../lib/tableView';
-import { abilityUsable, type LogEntry } from './gameLog';
+import type { RecordEntry } from './game/record/entries';
+import { abilityUsable } from './game/record/facts';
 import { costCandidates, costPayable, discardPileCards } from './orders';
 import { costPartsOf, type OrderCost } from '../../../lib/orderModels';
 import { facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
@@ -95,7 +96,7 @@ export function gainSkillOptionsOf(table: TableState, targetId: string): string[
  * The "While ... facing a dilemma" offers of the table (#2070), as the revealed dilemma shows them: a `gainSkill` one
  * only when its target has a skill to gain. A Resolve stops at a moment between a dilemma's actions where one exists.
  */
-export function facingDilemmaOffersOf(state: { table: TableState; log: LogEntry[] }): AttemptAbilityOffer[] {
+export function facingDilemmaOffersOf(state: { table: TableState; log: RecordEntry[] }): AttemptAbilityOffer[] {
   return attemptAbilitiesOf(state).filter(
     (o) => windowOf(o.ability) === 'facingDilemma' && (!gainsSkill(o.ability) || gainSkillOptionsOf(state.table, o.targetId).length > 0),
   );
@@ -126,7 +127,7 @@ const handCanDiscard = (table: TableState, cost: OrderCost, sourceId: string): b
  * core's cards (#1956), one per chosen personnel. An ability that changes the ship it is aboard needs a ship: at a
  * planet mission it is not offered. Each is offered while its span holds (`spanOfAttemptAbility`).
  */
-export function attemptAbilitiesOf(state: { table: TableState; log: LogEntry[] }): AttemptAbilityOffer[] {
+export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[] }): AttemptAbilityOffer[] {
   const { table, log } = state;
   const group = attemptingGroupOf(table);
   if (!group) return [];

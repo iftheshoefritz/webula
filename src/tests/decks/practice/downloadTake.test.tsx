@@ -2,7 +2,8 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, isLogEntry, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import { downloadTakes, playConditionLine, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
@@ -140,7 +141,7 @@ describe('the download step (#1810)', () => {
     expect(ids(done.table.drawDeck)).toEqual(['q1', 't3', 'b1', 'e1', 't2', 't1']);
     expect(pendingPlayEffectOf(done)).toBeNull();
     expect(lastText(done)).toBe('Played Opaka Kai of Bajor at Mission 0 (cost 2); downloaded Card b2, shuffled the draw deck');
-    expect(isLogEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
 
     const undone = gameReducer(done, { type: 'undo' });
     expect(undone.table).toBe(before);

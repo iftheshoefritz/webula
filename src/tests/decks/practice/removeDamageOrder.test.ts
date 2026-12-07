@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, GameState, gameReducer, initialGameState, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { removeDamageCandidates } from '../../../app/decks/practice/orders';
 import { orderModelsOf } from '../../../lib/orderModels';
@@ -160,7 +161,7 @@ describe('the step "remove a Damage card from a ship" (#2019)', () => {
   it('restores its record from a saved log, and drops a malformed one', () => {
     const done = dispatch(used, { type: 'effectStep', ids: ['rift'] });
     const saved = JSON.parse(JSON.stringify(done.log[0]));
-    expect(isLogEntry(saved)).toBe(true);
+    expect(isRecordEntry(saved)).toBe(true);
     expect(isPlayEffectRecord(saved.effect)).toBe(true);
     expect(logEntryText(saved)).toBe(lastText(done));
     const step = saved.effect.steps[0];

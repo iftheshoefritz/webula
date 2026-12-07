@@ -1,7 +1,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { gameReducer, initialGameState, pendingTriggerOf, withShuffleOrders, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, pendingTriggerOf, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
@@ -50,7 +51,7 @@ const send = (game: GameState, action: GameAction): GameState => gameReducer(gam
 const run = (game: GameState, actions: GameAction[]) => actions.reduce(send, game);
 const offerNamed = (game: GameState, name: string) => pendingTriggersOf(game).find((o) => o.name.startsWith(name));
 const use = (game: GameState, name: string) => send(game, { type: 'useTrigger', target: offerNamed(game, name)!.target });
-const last = (game: GameState): LogEntry => game.log[game.log.length - 1];
+const last = (game: GameState): RecordEntry => game.log[game.log.length - 1];
 const pileIds = (game: GameState) => game.table.dilemmaPile.map((c) => c.id);
 
 // A solo attempt: three dilemmas drawn, `pit` in the stack, then the move to facing (2.d), which sends `wall` and

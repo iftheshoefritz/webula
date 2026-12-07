@@ -61,7 +61,8 @@ import {
   initialTableState,
   tableReducer,
 } from '../../../app/decks/practice/tableReducer';
-import { botRedrawUseOf, gameReducer, initialGameState, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { botRedrawUseOf, gameReducer, initialGameState, type GameState } from '../../../app/decks/practice/gameLog';
+import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botDeckRowsOf } from '../../../lib/triggers';
 import { botRedraws } from '../../../app/decks/practice/useBotAttemptStart';
@@ -270,7 +271,7 @@ describe('the botAttempt action with Unexpected Difficulties (#1563)', () => {
   it('counts an old entry with `redrew` and no record as the use, and keeps its text', () => {
     const before = initialGameState(udTable());
     const game = gameReducer(before, redrawAction(before.table));
-    const { trigger: _dropped, ...old } = game.log[0] as Extract<LogEntry, { kind: 'botAttempt' }>;
+    const { trigger: _dropped, ...old } = game.log[0] as Extract<RecordEntry, { kind: 'botAttempt' }>;
     const oldGame = { ...game, log: [old] };
     expect(botRedrawUseOf(oldGame)).toBeNull();
     const ended = sameTurnOf(oldGame);
@@ -340,7 +341,7 @@ const mockAttemptDeck = (skills: string) => {
 const saved = (fixture: string) => JSON.parse(localStorage.getItem(`practiceGame:fixture=${fixture}`)!).table;
 // Whether the saved log holds a redraw of the bot (#2113).
 const savedRedrew = (fixture: string): boolean =>
-  (JSON.parse(localStorage.getItem(`practiceGame:fixture=${fixture}`)!).log as LogEntry[]).some((e) => e.kind === 'botAttempt' && !!e.redrew);
+  (JSON.parse(localStorage.getItem(`practiceGame:fixture=${fixture}`)!).log as RecordEntry[]).some((e) => e.kind === 'botAttempt' && !!e.redrew);
 
 const openPopup = async (fixture: string, skills = 'Physics, 2 Science') => {
   mockAttemptDeck(skills);
