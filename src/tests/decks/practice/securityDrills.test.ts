@@ -1,7 +1,8 @@
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { botResolveOf } from '../../../app/decks/practice/attempt';
 import { attemptAbilitiesOf, gainSkillOptionsOf } from '../../../app/decks/practice/attemptAbilities';
-import { gameReducer, initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { type TableAction } from '../../../app/decks/practice/tableReducer';
 import { ATTEMPT_ABILITIES, attemptAbilitiesOfTitle, attemptAbilityRowValid } from '../../../lib/attemptAbilities';

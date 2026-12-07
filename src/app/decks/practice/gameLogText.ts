@@ -1,6 +1,6 @@
 // The text of the game log (#1065, #2217): the words of each entry, the log grouped by turn and by
 // segment, and the counters each segment charged. It only reports. It reads the entries and their
-// facts from the record (`game/record/`), and the record, the game model (`gameLog.ts`), the rules
+// facts from the record (`game/record/`), and the record, the game model (`game/`), the rules
 // and `src/lib/` never import it: a module that needs a fact of the game reads the record, not this
 // text.
 //

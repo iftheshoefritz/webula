@@ -7,7 +7,9 @@ import {
   TableAction,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, GameState, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { RecordEntry, isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { effectiveRecord, turnCharges, turnCounters, turnCounterLimit, tableLimitGrants, tableLimits, pendingDiscountsOf, turnPlaysOf } from '../../../app/decks/practice/game/record/facts';
 import { gameLogText, logEntryText, cardsText, EMPTY_LOG_TEXT, segmentCounters, segmentTotalText } from '../../../app/decks/practice/gameLogText';

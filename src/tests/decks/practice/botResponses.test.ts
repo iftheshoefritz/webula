@@ -8,7 +8,9 @@
 // (Rulebook v4, Glossary › actions › Response actions, p. 15)
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { BOT_REVEAL_FIXTURES, botResolveOf } from '../../../app/decks/practice/attempt';
-import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { attemptingCards, findInstanceAnywhere, type CardInstance } from '../../../app/decks/practice/tableReducer';
 import { triggerWindowOf, type TriggerOffer } from '../../../app/decks/practice/triggers';

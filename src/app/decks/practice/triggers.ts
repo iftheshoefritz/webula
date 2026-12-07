@@ -32,7 +32,9 @@ import {
   gameEventsOf,
 } from './gameEvents';
 import { botResolveOf } from './attempt';
-import { effectSubjectOf, gameReducer, type GameState } from './gameLog';
+import { gameReducer } from './game/gameReducer';
+import { effectSubjectOf } from './game/pending';
+import type { GameState } from './game/state';
 import { entrySegment, type RecordEntry, type TriggerTarget } from './game/record/entries';
 import { abilityUsable, attemptAbilityUsesOf, effectiveRecord, turnMissionFactsOf, turnPlaysOf } from './game/record/facts';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';

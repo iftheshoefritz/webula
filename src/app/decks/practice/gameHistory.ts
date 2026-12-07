@@ -9,7 +9,7 @@
 // chains back from the saved table (`rebuildSavedHistory`), and drops the whole history when a step
 // does not match the table it reaches.
 
-import { GameState } from './gameLog';
+import { GameState } from './game/state';
 import { isRecordEntry, RecordEntry } from './game/record/entries';
 import { CardInstance, MissionSlot, TableState, ZONE_FACE } from './tableReducer';
 import type { SavedCardInstance, SavedMissionSlot, SavedTable } from './savedGame';

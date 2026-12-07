@@ -7,7 +7,7 @@
 // A fact read from the entries alone is the same after an undo, a redo and a reload. `effectiveRecord`
 // applies the charge corrections and the cancelled plays first, and every counted fact reads it.
 //
-// The record never imports the game model (`gameLog.ts`) or the text of the log (`gameLogText.ts`).
+// The record never imports the game model (`game/`) or the text of the log (`gameLogText.ts`).
 // Rename only TypeScript names here: the save holds each entry's `kind` and fields.
 
 

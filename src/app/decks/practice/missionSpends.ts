@@ -1,5 +1,5 @@
 // The table's side of a mission's spend of counters (#1754, #2098): the `spend` abilities of the mission registry
-// (#1907), one primitive that a mission's definition opts into. `missionSpendOffersOf` (in `gameLog.ts`, since it
+// (#1907), one primitive that a mission's definition opts into. `missionSpendOffersOf` (in `game/effectSteps.ts`, since it
 // reads the log) gives the offers, and `gameReducer` checks each spend again and makes the one log entry
 // (`missionSpend`). These helpers read the table only, and name no mission: the rules text of each row is in the
 // comment beside its `defineCard` block.

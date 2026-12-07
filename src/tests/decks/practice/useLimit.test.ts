@@ -1,7 +1,10 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { costUseAvailable, GameAction, GameState, gameReducer, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { costUseAvailable } from '../../../app/decks/practice/game/costs';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { abilityUsable, abilityUsesThisTurn, turnCharges } from '../../../app/decks/practice/game/record/facts';
 import { ORDER_MODELS } from '../../../lib/orderModels';

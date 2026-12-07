@@ -431,7 +431,7 @@ export type TableAction =
       ruleWarnings?: RuleWarning[];
     }
   // `picks` is the roll the page made for the reveal snapshot this flip takes (#1594,
-  // `withShuffleOrders` in `gameLog.ts`), which the snapshot keeps, so the reducer stays pure.
+  // `withShuffleOrders` in `game/withShuffleOrders.ts`), which the snapshot keeps, so the reducer stays pure.
   // `hooks` (#2185): the stops the placed dilemmas' `dilemma.aboutToFace` hooks make before the revealed dilemma is
   // faced (`faceHooksOf`), rolled by the page too. The reducer stops them before it takes the snapshot, and the
   // snapshot keeps them.
@@ -451,7 +451,7 @@ export type TableAction =
   // opens both show the same shuffled order. Never changes a ship's crew or any other field of a
   // card instance, and changes a card's face only in the dilemma pile, which it turns face down
   // (#987). `order` is the result, the instance ids in the order the page chose (#1401,
-  // `withShuffleOrders` in `gameLog.ts`), so the reducer stays pure and a redo or a replay gives
+  // `withShuffleOrders` in `game/withShuffleOrders.ts`), so the reducer stays pure and a redo or a replay gives
   // the same order. With no order the cards keep their order.
   | { type: 'shuffle'; location: ShuffleLocation; order?: string[] }
   // Moves one card of the dilemma stack to sit where another card of the same stack currently
@@ -522,7 +522,7 @@ export type TableAction =
   // first draw, which it put on the bottom of the pile before it drew `drawn`; `pile` is then the pile
   // after both draws. It refuses exactly when `startAttempt` does, and when a drawn id is not in the
   // pile, and a redraw when its deck lacks the row. The row's once-a-game limit is counted from the log,
-  // so the game layer refuses a second redraw (`botRedrawUseOf` in `gameLog.ts`, #2113).
+  // so the game layer refuses a second redraw (`botRedrawUseOf` in `game/pending.ts`, #2113).
   | ({ type: 'botAttempt' } & AttemptStartExtras & Omit<Attempt, 'phase' | 'drawn' | 'draw' | 'spend' | 'botDraw' | 'botSpend' | 'botChoseNone' | 'botStack' | 'botRevealed' | 'revealSnapshot'> & {
       botDraw: number;
       botSpend: number;

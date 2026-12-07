@@ -544,6 +544,6 @@ Its row's `limit` is `ONCE_PER_GAME`, a `per: 'game'` use limit (#2113): the cou
 effective log, with no turn filter, so an undo of the attempt gives the use back. The `botAttempt`
 entry records the use as its `trigger`, the row's title and its index among the card's `botDeck`
 rows (`AbilityKey` `botDeck`); an entry from before #2113 with `redrew` counts as one use of the row
-on `dilemmasDrawn`. The page reads the usable row from the log (`botRedrawUseOf` in `gameLog.ts`),
+on `dilemmasDrawn`. The page reads the usable row from the log (`botRedrawUseOf` in `game/pending.ts`),
 and `gameReducer` refuses a second redraw. A save's `botUsedUnexpectedDifficulties` and its boolean
 pile flag from before #1906 are migrations on load.
