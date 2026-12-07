@@ -7,7 +7,7 @@ import {
   TableState,
   MISSION_SLOTS,
 } from '../../../app/decks/practice/tableReducer';
-import { toSavedGame, fromSavedGame } from '../../../app/decks/practice/savedGame';
+import { toSavedGame, fromSavedGame, SAVED_GAME_VERSION } from '../../../app/decks/practice/savedGame';
 import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { DeckList } from '../../../types';
 
@@ -171,7 +171,7 @@ describe('savedGame', () => {
     expect(restored).not.toBeNull();
     expect(restored!.table.opponent).toBeUndefined();
     expect(restored!.table).toEqual(dealtTable());
-    expect(fromSavedGame(JSON.stringify({ ...save, version: 3 }), deck)).toBeNull();
+    expect(fromSavedGame(JSON.stringify({ ...save, version: SAVED_GAME_VERSION + 1 }), deck)).toBeNull();
   });
 
   it('keeps the bot\'s pile of a bot game, and a save with none restores as a Chula bot game (#1520)', () => {

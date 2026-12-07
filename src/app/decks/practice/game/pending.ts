@@ -234,44 +234,32 @@ function costRecordAboard(record: unknown): string | undefined {
 export const isOrderUsed = (entry: RecordEntry): entry is Extract<RecordEntry, { kind: 'orderUsed' }> =>
   entry.kind === 'orderUsed' && typeof entry.id === 'string' && typeof entry.card === 'string' && isIndex(entry.order) && isPlayEffectRecord(entry.effect);
 
-// The stages the log holds for the order at `entry`: its own record, then each `orderEffect` entry that names it.
-function orderRecordOf(log: RecordEntry[], entry: number): EffectStepRecord[] {
-  const own = log[entry];
-  if (!own || !isOrderUsed(own)) return [];
-  const later = log
-    .slice(entry + 1)
-    .flatMap((e) => (e.kind === 'orderEffect' && e.target === entry && isPlayEffectRecord(e.effect) ? e.effect.steps : []));
-  return [...own.effect.steps, ...later];
-}
-
 // The options the `chooseOne` stages of an order's record picked (#2018), in order, for `orderStagesOf`.
 export const orderChoicesOf = (steps: EffectStepRecord[]): number[] =>
   steps.flatMap((s) => (s.step === 'option' && !('skipped' in s) ? [s.option] : []));
 
-// The order in progress (#1866), derived from the log so an undo, a redo and a reload agree: the latest
-// `orderUsed` of the current turn's orders segment, while its record lacks a stage. Its card need not be on the
-// table: a cost may have sent it to the bottom of the draw deck (Four of Nine). The end of the segment ends it, and
-// an unknown or malformed entry is no order. Null otherwise.
+// The order in progress (#1866), read from `table.effect.order` (#2220): its `orderUsed` entry of the current turn's
+// orders segment, while its record lacks a stage. `orderUseState` sets the field, `withOrderSteps` advances it and
+// clears it after the last stage, and the end of the segment clears it (`withEffectEnds`). Its card need not be on
+// the table: a cost may have sent it to the bottom of the draw deck (Four of Nine). An entry that is not that order's
+// is no order. Null otherwise.
 export function pendingOrderOf(state: { table: TableState; log: RecordEntry[] }): PendingOrder | null {
   const { table, log } = state;
-  if (table.segment !== 'orders') return null;
-  for (let i = log.length - 1; i >= 0; i--) {
-    const entry = log[i];
-    if (entry.turn !== table.turn || entrySegment(entry) !== 'orders') return null;
-    if (entry.kind !== 'orderUsed') continue;
-    if (!isOrderUsed(entry)) return null;
-    const model = orderModelOf(entry.card, entry.order);
-    if (!model) return null;
-    const steps = orderRecordOf(log, i);
-    const stage = orderStagesOf(model, orderChoicesOf(steps))[steps.length];
-    const instance = stage ? findInstanceAnywhere(table, entry.id)?.instance : undefined;
-    if (!stage || !instance) return null;
-    const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id });
-    const condition = live && entry.effect.condition ? { ...live, status: entry.effect.condition } : live;
-    const ship = costRecordAboard(entry.cost);
-    return { entry: i, id: entry.id, instance, name: entry.card, model, condition, steps, stage, ...(ship ? { ship } : {}) };
-  }
-  return null;
+  const order = table.effect?.order;
+  if (!order || table.segment !== 'orders') return null;
+  const entry = log[order.entry];
+  if (!entry || !isOrderUsed(entry) || entry.id !== order.id || entry.order !== order.order) return null;
+  if (entry.turn !== table.turn || entrySegment(entry) !== 'orders') return null;
+  const model = orderModelOf(order.card, order.order);
+  if (!model) return null;
+  const { steps } = order;
+  const stage = orderStagesOf(model, orderChoicesOf(steps))[steps.length];
+  const instance = stage ? findInstanceAnywhere(table, order.id)?.instance : undefined;
+  if (!stage || !instance) return null;
+  const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id });
+  const condition = live && entry.effect.condition ? { ...live, status: entry.effect.condition } : live;
+  const ship = costRecordAboard(entry.cost);
+  return { entry: order.entry, id: order.id, instance, name: order.card, model, condition, steps, stage, ...(ship ? { ship } : {}) };
 }
 
 /**

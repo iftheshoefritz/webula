@@ -102,7 +102,11 @@ describe('the step "destroy an event" (#2014)', () => {
     expect(used.table.discard.map((c) => c.id)).toContain('h1');
     expect(run(used, { type: 'effectStep', ids: ['h-ev'] })).toBe(used);
     const done = run(used, { type: 'effectStep', ids: [] });
-    expect(done.table).toEqual(used.table);
+    // The step changes no card; only the order in progress ends (#2220).
+    const { effect: _ended, ...cards } = done.table;
+    const { effect: _started, ...before } = used.table;
+    expect(cards).toEqual(before);
+    expect(done.table.effect).toBeUndefined();
     expect(pendingOrderOf(done)).toBeNull();
     expect(logEntryText(done.log[0])).toBe("Used Invented Saboteur's order: discarded Invented Fodder, destroyed no event");
     expect(run(done, { type: 'undo' }).table).toBe(start.table);
