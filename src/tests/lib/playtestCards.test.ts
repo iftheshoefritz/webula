@@ -17,10 +17,14 @@ jest.mock('d3', () => ({
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { parseCardData } from '../../lib/loadCards';
+import { parsedDeckWithMissing } from '../../app/decks/deckBuilderUtils';
+import { stripVersionSuffix } from '../../lib/cardCount';
 import {
   CARD_DATA_COLUMNS,
   PLAYTEST_COLUMNS,
   normalisePlaytestTsv,
+  playtestReprintName,
+  playtestSetAbbreviation,
 } from '../../lib/playtestCards';
 
 const HEADER = PLAYTEST_COLUMNS.join('\t');
@@ -214,9 +218,9 @@ describe('normalisePlaytestTsv: errors', () => {
     expect(result.tsv).not.toContain('Test Other Gadget');
   });
 
-  it('reports a name equal to a real card\'s name', () => {
-    const result = normalise(fileOf(EQUIPMENT, MISSION), ['Test Gadget']);
-    expect(result.errors).toEqual([expect.objectContaining({ line: 2, card: 'Test Gadget' })]);
+  it('reports a name equal to a real card\'s name when the rows name no single set', () => {
+    const result = normalise(fileOf(withField(EQUIPMENT, 'Set', ''), MISSION), ['Test Gadget']);
+    expect(result.errors).toEqual([expect.objectContaining({ line: 2, card: 'Test Gadget', message: expect.stringContaining('name the set') })]);
     expect(result.cards).toBe(1);
     expect(result.tsv).not.toContain('Test Gadget');
   });
@@ -319,5 +323,74 @@ describe('normalisePlaytestTsv: the title and the subtitle (#1971)', () => {
     expect([personnel.title, personnel.originalTitle, personnel.originalSubtitle])
       .toEqual(['test officer example persona', 'Test Officer Example Persona', '']);
     expect([mission.originalTitle, mission.subtitle]).toEqual(['Example Mission Place', '']);
+  });
+});
+
+describe('normalisePlaytestTsv: the set name the owner typed (#2155)', () => {
+  it('replaces the Set of every row, whatever the rows name', () => {
+    const result = normalisePlaytestTsv(fileOf(withField(PERSONNEL, 'Set', ''), withField(SHIP, 'Set', 'Other')), new Set(), undefined, [], { setName: ' TestSetNew ' });
+    expect(result.errors).toEqual([]);
+    expect(rowsOf(result.tsv).map((row) => row.Set)).toEqual(['TestSetNew', 'TestSetNew']);
+  });
+});
+
+describe('a playtest reprint of a real card (#2206)', () => {
+  it.each([
+    ['TestSetA', 'TSA'],
+    ['Set2Alpha', 'S2A'],
+    ['delta', 'DEL'],
+    ['Playtest', 'PLA'],
+    ['x-1', 'X1'],
+  ])('abbreviates the set %s as %s', (name, abbreviation) => {
+    expect(playtestSetAbbreviation(name)).toBe(abbreviation);
+  });
+
+  it('reads the suffix as a version suffix', () => {
+    expect(playtestReprintName('Test Gadget', 'TestSetA')).toBe('Test Gadget (PT-TSA)');
+    expect(stripVersionSuffix('Test Gadget (PT-TSA)')).toBe('Test Gadget');
+    expect(stripVersionSuffix('Test Gadget *VP (PT-S2A)')).toBe('Test Gadget');
+  });
+
+  const reprint = (...rows: string[]) =>
+    normalisePlaytestTsv(fileOf(...rows), new Set(['Test Gadget', 'Example Mission Place']), undefined, [], { setName: 'TestSetA' });
+
+  it('publishes the row under the suffixed name, with a warning, and the plain title', () => {
+    const result = reprint(EQUIPMENT);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([
+      { line: 2, card: 'Test Gadget', message: 'the name of a real card, published as Test Gadget (PT-TSA)' },
+    ]);
+    expect(rowsOf(result.tsv)[0]).toMatchObject({ Name: 'Test Gadget (PT-TSA)', Title: 'Test Gadget', Subtitle: '' });
+  });
+
+  it('gives the same suffix on every upload', () => {
+    expect(reprint(EQUIPMENT).tsv).toBe(reprint(EQUIPMENT).tsv);
+  });
+
+  it('reads a reference to a renamed card without the suffix', () => {
+    const result = reprint(PERSONNEL, MISSION);
+    expect(rowsOf(result.tsv)[0].gametext).toContain('See Example Mission Place.');
+    expect(rowsOf(result.tsv)[1].Name).toBe('Example Mission Place (PT-TSA)');
+  });
+
+  it('refuses a suffixed name that is a real card, a duplicate, or a card of another set in testing', () => {
+    const real = normalisePlaytestTsv(fileOf(EQUIPMENT), new Set(['Test Gadget', 'Test Gadget (PT-TSA)']), undefined, [], { setName: 'TestSetA' });
+    expect(real.errors).toEqual([expect.objectContaining({ message: 'The name Test Gadget (PT-TSA) is the name of a real card' })]);
+    const twice = reprint(EQUIPMENT, withField(EQUIPMENT, 'CollectorsInfo', '9005A'));
+    expect(twice.errors).toEqual([expect.objectContaining({ line: 3, message: 'The name Test Gadget (PT-TSA) is used by another playtest card' })]);
+    const others = { names: new Map([['Test Gadget (PT-TSA)', 'TestSetOld']]), keys: new Map() };
+    const other = normalisePlaytestTsv(fileOf(EQUIPMENT), new Set(['Test Gadget']), others, [], { setName: 'TestSetA' });
+    expect(other.errors).toEqual([expect.objectContaining({ message: 'The name Test Gadget (PT-TSA) is used by a card of the playtest set TestSetOld' })]);
+  });
+
+  it('loads a saved deck line as the reprint for a playtester, and as the real card for anyone else', () => {
+    const realRow = { originalName: 'Test Gadget', collectorsinfo: '1u1', type: 'equipment' };
+    const reprintRow = { ...parseCardData(reprint(EQUIPMENT).tsv).data[0] };
+    const lines = ['Deck:', '2\tTest Gadget (PT-TSA)'];
+    const asPlaytester = parsedDeckWithMissing(lines, [realRow, reprintRow], false);
+    expect(Object.keys(asPlaytester.deck)).toEqual(['pt-9004a']);
+    const asOther = parsedDeckWithMissing(lines, [realRow], false);
+    expect(Object.keys(asOther.deck)).toEqual(['1u1']);
+    expect(asOther.missing).toBe(0);
   });
 });

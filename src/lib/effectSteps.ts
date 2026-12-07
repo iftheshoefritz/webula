@@ -393,6 +393,14 @@ export interface ChooseAffiliationStep {
   min: number;
 }
 
+/**
+ * "Flip this mission." (#2189, Meridian, Neutral Sector): the mission card of the trigger's source slot turns over, as
+ * the table's `flipMission` action turns it. It needs no input, so a take runs it at once.
+ */
+export interface FlipMissionStep {
+  kind: 'flipMission';
+}
+
 /** "Destroy an event." (#2014): the player picks one event in play, which goes to the discard pile. */
 export interface DestroyEventStep {
   kind: 'destroyEvent';
@@ -639,6 +647,7 @@ export type EffectStep =
   | NameCardStep
   | FromDiscardToDeckStep
   | DestroyEventStep
+  | FlipMissionStep
   | RemoveDilemmaStep
   | DrawStep
   | RevealHandStep
@@ -722,6 +731,9 @@ export const searchDilemmaPile = (): SearchDilemmaPileStep => ({ kind: 'searchDi
 export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number => Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
 export const discardTopByDownloadedCost = (): DiscardTopStep => ({ kind: 'discardTop', count: { kind: 'downloadedCost' } });
 export const score = (points: number): ScoreStep => ({ kind: 'score', points, may: true });
+/** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
+export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
+export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
@@ -795,6 +807,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'changeSpend' && !step.may) ||
   step.kind === 'overcomeDilemmaToPile' ||
   step.kind === 'exchangeOvercomeDilemma' ||
+  step.kind === 'flipMission' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon' || step.count.kind === 'perMission'));
 

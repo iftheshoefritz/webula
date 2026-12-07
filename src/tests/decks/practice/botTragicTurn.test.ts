@@ -3,7 +3,8 @@
 // if that dilemma killed any of your personnel, randomly select a personnel attempting the mission to be killed." So
 // the Resolve kills the one of the kept roll, overcomes The Needs of the Many, then kills a second.
 import { botResolveOf, botResolvePressOf } from '../../../app/decks/practice/attempt';
-import { gameReducer, initialGameState, logEntryText } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));

@@ -148,11 +148,11 @@ import type { MissionsAndDrawSource } from './PracticeDeckPicker';
 import { usePracticeDrive } from './usePracticeDrive';
 import { editDeckDestination, navigateTo } from './editCurrentDeck';
 import { EDIT_DECK_HANDOFF_KEY } from '../../../hooks/useDriveSync';
-import { useOfflineDecks } from './offlineDecks';
+import { botGameDeck, useOfflineDecks } from './offlineDecks';
 import { OfflineMenuView, offlineItemLabel, settingsItemLabel } from './OfflineMenuView';
 import { OfflineDeckList, OfflineDeckPicker } from './OfflineDeckPicker';
 import { isBrowserOnline, useOnline } from './useOnline';
-import type { OfflineDeck } from './offlineDecks';
+import type { OfflineBotPile, OfflineDeck } from './offlineDecks';
 import {
   AttemptPhase,
   nextSegmentOf,
@@ -239,40 +239,8 @@ import {
 } from './attempt';
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
-import {
-  commandsPersonnel,
-  actionCharged,
-  actionWarned,
-  entryRuleWarnings,
-  missionSpendOffersOf,
-  ChargeTarget,
-  costUseAvailable,
-  entryCharges,
-  GameAction,
-  gameReducer,
-  initialGameState,
-  logEntryText,
-  pendingDiscountsOf,
-  resolvedRemoveFromGameAction,
-  tableLimits,
-  turnCharges,
-  turnCounters,
-  TurnCounters,
-  withShuffleOrders,
-  actionReveal,
-  resolveStageOf,
-  type EffectStepInput,
-  type PendingPlayEffect,
-  resolvingRecalled,
-  pendingPlayEffectOf,
-  downloadPlaceShipsOf,
-  availableOrdersOf,
-  pendingOrderOf,
-  pendingTriggerOf,
-  unchosenCandidatesOf,
-  triggerUnstopCandidatesOf,
-  botRedrawUseOf,
-} from './gameLog';
+import { commandsPersonnel, actionCharged, actionWarned, entryRuleWarnings, missionSpendOffersOf, ChargeTarget, costUseAvailable, entryCharges, GameAction, gameReducer, initialGameState, pendingDiscountsOf, resolvedRemoveFromGameAction, tableLimits, turnCharges, turnCounters, TurnCounters, withShuffleOrders, actionReveal, resolveStageOf, type EffectStepInput, type PendingPlayEffect, resolvingRecalled, pendingPlayEffectOf, downloadPlaceShipsOf, availableOrdersOf, pendingOrderOf, pendingTriggerOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, botRedrawUseOf } from './gameLog';
+import { logEntryText } from './gameLogText';
 import { responseWindowOf } from './responseWindow';
 import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnOffered, pendingTriggersOf, sameTriggerTarget } from './triggers';
 import { triggerUseNeedsPick, triggerUseStepOf, type TriggerUsePick } from './triggerUsePick';
@@ -539,6 +507,7 @@ function GameMenu({
   onTogglePileCarousel,
   botGame,
   botPile,
+  plainDeck,
   botPileName,
   touch,
 }: {
@@ -593,6 +562,9 @@ function GameMenu({
   botGame: boolean;
   // The bot game's pile, absent for the Chula pile: Make available offline keeps it (#2119).
   botPile?: BotPileInfo;
+  // The dealt deck with the deck's own dilemmas in a bot game, null when the page does not know
+  // them: Make available offline keeps it, so the record offers a plain game too (#2120).
+  plainDeck: DeckList | null;
   botPileName: string;
   // The touch layout, whose corner buttons take the round look of the iPadOS close button (#1394).
   touch: boolean;
@@ -644,7 +616,7 @@ function GameMenu({
               <OfflineMenuView
                 deck={deck}
                 deckName={deckName}
-                botGame={botGame ? { opponent: 'bot', botPile } : undefined}
+                botGame={botGame ? { opponent: 'bot', botPile, plainDeck } : undefined}
                 offline={offline}
                 itemClassName={SPLASH_ITEM_CLASS}
                 onBack={() => setView('settings')}
@@ -2562,7 +2534,8 @@ function PracticeDrawContent() {
   // (`PRACTICE_PLAYABLE_TSV`). A drag of Deanna Troi glows on `mission-on-2` and the Relativity's crew, Tomek
   // on Haakona's crew, the Reliant on `ship-row-2`; Shuttlepod One, with no Enterprise, shows the plain highlight.
   // Two ships are damaged (#2188, `PRACTICE_PLAYABLE_DAMAGE_TSV`): in the discard segment the "Damage" chip shows for
-  // U.S.S. Galaxy at Earth, a headquarters, and not for Haakona at Metron Arena.
+  // U.S.S. Galaxy at Earth, a headquarters, and not for Haakona at Metron Arena. Tosk Noble Prey in the Relativity's
+  // crew (#2189) offers his mandatory "lose 5 points" there too, with no Skip.
   const isPlayableFixture = fixture === 'playable';
   // `?fixture=kmtar` (#1762) deals the piles table with five missions whose non-headquarters ones require
   // Diplomacy, and K'mtar at the end of the hand, so a play of him offers the download (`PRACTICE_KMTAR_TSV`).
@@ -3669,6 +3642,11 @@ function PracticeDrawContent() {
   // holds the bot's pile. Every deal sets both.
   const [botGame, setBotGame] = useState(false);
   const [botPile, setBotPile] = useState<BotPileInfo | undefined>(undefined);
+  // In a bot game, the deck with its own dilemmas in place of the bot's pile (#2120), so Make
+  // available offline keeps a plain game too. Null in a plain game, and in a bot game whose own
+  // dilemmas the page does not know (a fixture, a save from before #2120). `dealDeck` clears it for
+  // a plain game; the bot deals set it after `dealDeck`, and Reset keeps it.
+  const [plainDeck, setPlainDeck] = useState<DeckList | null>(null);
   // The deck as it was dealt (#779), for the game menu's read-only Decklist panel. Every deal
   // goes through `dealDeck`, so this holds the fixture deck, the builder's deck, or a deck loaded
   // from Drive, whichever the table plays now.
@@ -3913,6 +3891,7 @@ function PracticeDrawContent() {
     setDealtDeck(deck);
     setBotGame(opponent === 'bot');
     setBotPile(opponent === 'bot' ? dealtBotPile : undefined);
+    if (opponent !== 'bot') setPlainDeck(null);
     setDealtOffline(!isBrowserOnline());
     setOpenHand(null);
     saveReadyRef.current = true;
@@ -3953,7 +3932,7 @@ function PracticeDrawContent() {
     core: [] as any[],
     lateHand: extractDrawDeck(deckFromTsv(PRACTICE_MISSIONS_TSV, data)).filter((r: any) => r.originalName === PRACTICE_MISSIONS_HAND),
   });
-  // The cards `?fixture=playable` adds (#1856): a [TOS] personnel to the crew, a [Rom] ship on a ship row, and
+  // The cards `?fixture=playable` adds (#1856): a [TOS] personnel and Tosk (#2189) to the crew, a [Rom] ship on a ship row, and
   // four cards at the end of the hand; and for damage (#2188) a [Fed] ship on Earth's ship row, and Damage cards on it
   // and on the [Rom] ship.
   const playableFixtureExtras = () => {
@@ -4194,6 +4173,7 @@ function PracticeDrawContent() {
       setDealtDeck(restored.dealtDeck);
       setBotGame(restored.table.opponent === 'bot');
       setBotPile(restored.table.botPile);
+      setPlainDeck(restored.table.opponent === 'bot' ? restored.plainDeck ?? null : null);
       setDealtOffline(!isBrowserOnline());
       setDeckEmpty(isDeckEmpty(restored.dealtDeck));
       if (restored.source === 'drive') {
@@ -4276,7 +4256,7 @@ function PracticeDrawContent() {
     if (!saveReadyRef.current || table === initialTableState) return;
     try {
       const save = loadedDeck
-        ? toSavedGame(table, dealtDeck, 'drive', driveFileId, dilemmaDriveFileId, game.log, driveFileName)
+        ? toSavedGame(table, dealtDeck, 'drive', driveFileId, dilemmaDriveFileId, game.log, driveFileName, plainDeck)
         : toSavedGame(table, dealtDeck, 'builder', undefined, undefined, game.log);
       localStorage.setItem(gameKey, JSON.stringify(save));
     } catch {
@@ -4291,7 +4271,7 @@ function PracticeDrawContent() {
       () => localStorage.removeItem(historyKey),
       historyLimitRef.current
     );
-  }, [table, game, dealtDeck, loadedDeck, driveFileId, dilemmaDriveFileId, driveFileName, gameKey]);
+  }, [table, game, dealtDeck, loadedDeck, driveFileId, dilemmaDriveFileId, driveFileName, plainDeck, gameKey]);
 
   useEffect(() => {
     screen.orientation?.lock?.('landscape')?.catch(() => {});
@@ -4449,11 +4429,15 @@ function PracticeDrawContent() {
       };
     }
     const deck = mergeDeckPiles(base.deck, pile, ['dilemmaPile']);
+    // The deck's own dilemmas (#2120): those of the base deck, unless the base is the deck dealt now
+    // in a bot game, whose dilemma pile is the last bot pile; then the own dilemmas carry over.
+    const plain = source.kind === 'current' && botGame ? plainDeck : base.deck;
     setLoadedDeck(deck);
     setDriveFileId(base.fileId);
     setDilemmaDriveFileId(undefined);
     setDriveFileName(base.name);
     dealDeck(deck, false, null, 'bot', null, pileInfo);
+    setPlainDeck(plain);
     setMissingCards(missing);
     drive.closePicker();
   };
@@ -4465,16 +4449,22 @@ function PracticeDrawContent() {
 
   // An offline deck chosen from the not-available message or from Load deck while offline (#1053).
   // It deals the same way a Drive load does, so Reset deals it again, and the save keeps it as a
-  // Drive game with no file, which restores it with no Drive call. A record made during a bot game
-  // deals a bot game with that game's pile, as `playDriveBot` does (#2119); its deck holds the pile.
-  const playOfflineDeck = (record: OfflineDeck, confirmFirst: boolean) => {
+  // Drive game with no file, which restores it with no Drive call. With a downloaded bot pile it
+  // deals a bot game with that pile, as `playDriveBot` does (#2120), and keeps the record's own
+  // dilemmas for a later Make available offline.
+  const playOfflineDeck = (record: OfflineDeck, confirmFirst: boolean, pile?: OfflineBotPile) => {
     if (confirmFirst && !window.confirm('Load this deck? This will throw away the current game.')) return;
-    setLoadedDeck(record.deck);
+    const deck = pile ? botGameDeck(record, pile) : record.deck;
+    setLoadedDeck(deck);
     setDriveFileId(undefined);
     setDilemmaDriveFileId(undefined);
     setDriveFileName(record.name);
-    if (record.opponent === 'bot') dealDeck(record.deck, false, null, 'bot', null, record.botPile);
-    else dealDeck(record.deck);
+    if (pile) {
+      dealDeck(deck, false, null, 'bot', null, pile.botPile);
+      setPlainDeck(record.botOnly ? null : record.deck);
+    } else {
+      dealDeck(deck);
+    }
     setMissingCards(0);
     drive.closePicker();
   };
@@ -5543,6 +5533,7 @@ function PracticeDrawContent() {
           onTogglePileCarousel={() => setPileCarouselOn((on) => !on)}
           botGame={table.opponent === 'bot'}
           botPile={table.botPile}
+          plainDeck={plainDeck}
           botPileName={table.botPile?.name ?? CHULA_BOT_PILE_NAME}
           touch={!finePointer}
         />
@@ -5737,7 +5728,8 @@ function PracticeDrawContent() {
         {drive.showPicker && !online && (
           <OfflineDeckPicker
             decks={offlineDecks.decks}
-            onChoose={(record) => playOfflineDeck(record, true)}
+            botPiles={offlineDecks.botPiles}
+            onChoose={(record, pile) => playOfflineDeck(record, true, pile)}
             onClose={drive.closePicker}
           />
         )}
@@ -5772,7 +5764,11 @@ function PracticeDrawContent() {
             <p className="text-lg text-text-primary">This deck is not available offline.</p>
             <p className="text-sm">Choose a deck that is available offline to play instead.</p>
             <div className="w-full max-w-sm">
-              <OfflineDeckList decks={offlineDecks.decks} onChoose={(record) => playOfflineDeck(record, false)} />
+              <OfflineDeckList
+                decks={offlineDecks.decks}
+                botPiles={offlineDecks.botPiles}
+                onChoose={(record, pile) => playOfflineDeck(record, false, pile)}
+              />
             </div>
           </div>
         )}

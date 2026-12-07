@@ -1,17 +1,8 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  GameAction,
-  GameState,
-  gameReducer,
-  initialGameState,
-  isLogEntry,
-  logEntryText,
-  pendingDiscountsOf,
-  turnCharges,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { GameAction, GameState, gameReducer, initialGameState, isLogEntry, pendingDiscountsOf, turnCharges, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
 import { costModelOf } from '../../../lib/costModels/registry';
 import { isDownloadChoice } from '../../../lib/costModels/model';

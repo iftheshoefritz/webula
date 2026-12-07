@@ -14,7 +14,8 @@
 // the mission attempt in progress, and is still killed as the original Drone would have been."
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { facingDilemmaOffersOf } from '../../../app/decks/practice/attemptAbilities';
-import { gameReducer, initialGameState, logEntryText, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { attemptingCards, findInstanceAnywhere, type CardInstance } from '../../../app/decks/practice/tableReducer';
 import { modifierCardOf, tableReadOf } from '../../../app/decks/practice/tableView';

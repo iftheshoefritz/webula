@@ -1,14 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  actionWarned,
-  entryRuleWarnings,
-  gameReducer,
-  GameAction,
-  GameState,
-  initialGameState,
-  logEntryText,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { actionWarned, entryRuleWarnings, gameReducer, GameAction, GameState, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { inPlayCards, ruleWarningsOf, ruleWarningText } from '../../../app/decks/practice/playRules';
 
 // Issue #1821: the table warns of a play of a unique card while another of its title is in play, and of a

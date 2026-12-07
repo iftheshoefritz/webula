@@ -3,19 +3,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { initialTableState, CardInstance, MissionSlot, MISSION_SLOTS, TableState } from '../../../app/decks/practice/tableReducer';
-import {
-  gameReducer,
-  GameAction,
-  GameState,
-  initialGameState,
-  isLogEntry,
-  LogEntry,
-  logEntryText,
-  pendingDiscountsOf,
-  turnCounters,
-  turnPlaysOf,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState, isLogEntry, LogEntry, pendingDiscountsOf, turnCounters, turnPlaysOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
 import { DeckList } from '../../../types';
 

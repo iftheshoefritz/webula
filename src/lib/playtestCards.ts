@@ -65,11 +65,45 @@ export interface OtherPlaytestSets {
 
 const NO_OTHER_SETS: OtherPlaytestSets = { names: new Map(), keys: new Map() };
 
+/**
+ * The abbreviation of a playtest set's name in the suffix of a reprint (#2206): its capital letters
+ * and digits in order (`TestSetA` is `TSA`), or, when they are fewer than two, its first three
+ * letters and digits uppercased (`delta` is `DEL`).
+ */
+export function playtestSetAbbreviation(setName: string): string {
+  const capitals = setName.replace(/[^A-Z0-9]/g, '');
+  return capitals.length >= 2 ? capitals : setName.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase();
+}
+
+/**
+ * The name a playtest reprint of a real card publishes under (#2206): `Name (PT-<ABBR>)`.
+ * `VERSION_SUFFIX` of `cardTitleRule.js` reads the suffix as a version suffix, so the card shows its
+ * plain name and a deck line falls back to the real printing for a user who is not a playtester.
+ */
+export const playtestReprintName = (name: string, setName: string) =>
+  `${name} (${PLAYTEST_PREFIX}${playtestSetAbbreviation(setName)})`;
+
+export interface NormaliseOptions {
+  /**
+   * The set name the owner typed on the admin page (#2155). It replaces the `Set` of every row, so
+   * the rows may name no set or several.
+   */
+  setName?: string;
+}
+
+/** The set the rows publish under: the override, or the single `Set` the rows name, or null. */
+function finalSetName(rows: PlaytestRow[], setName: string | undefined): string | null {
+  if (setName !== undefined) return setName || null;
+  const names = [...new Set(rows.map(({ fields }) => fields.Set))];
+  return names.length === 1 && names[0] ? names[0] : null;
+}
+
 export function normalisePlaytestTsv(
   text: string,
   realNames: Set<string>,
   others: OtherPlaytestSets = NO_OTHER_SETS,
   realTitles: Iterable<string> = [],
+  options: NormaliseOptions = {},
 ): PlaytestResult {
   const errors: Problem[] = [];
   const warnings: Problem[] = [];
@@ -110,11 +144,11 @@ export function normalisePlaytestTsv(
       });
       continue;
     }
-    rows.push({
-      line: start,
-      fields: Object.fromEntries(PLAYTEST_COLUMNS.map((column, j) => [column, fields[j].trim()])) as Record<PlaytestColumn, string>,
-    });
+    const row = Object.fromEntries(PLAYTEST_COLUMNS.map((column, j) => [column, fields[j].trim()])) as Record<PlaytestColumn, string>;
+    if (options.setName !== undefined) row.Set = options.setName.trim();
+    rows.push({ line: start, fields: row });
   }
+  const setName = finalSetName(rows, options.setName?.trim());
 
   // `{9003}` names the card whose `CollectorsInfo` is 9003 with a letter suffix.
   const namesByNumber = new Map<string, string[]>();
@@ -132,7 +166,8 @@ export function normalisePlaytestTsv(
   const seenNames = new Set<string>();
   const output: string[] = [CARD_DATA_COLUMNS.join('\t')];
 
-  for (const { line, fields } of rows) {
+  for (const { line, fields: input } of rows) {
+    const fields = { ...input };
     const card = fields.Name || undefined;
     const rowErrors: string[] = [];
     for (const column of ['Name', 'Type', 'ImageFile'] as const) {
@@ -147,10 +182,24 @@ export function normalisePlaytestTsv(
       seenKeys.add(key);
     }
     if (card) {
-      if (realNames.has(card)) rowErrors.push('The name is the name of a real card');
-      else if (seenNames.has(card)) rowErrors.push('The name is used by another playtest card');
-      else if (others.names.has(card)) rowErrors.push(`The name is used by a card of the playtest set ${others.names.get(card)}`);
-      seenNames.add(card);
+      // A reprint of a real card publishes under a suffixed name (#2206): a deck line resolves to the
+      // first row of its exact name, and the real rows come first, so the plain name would load the
+      // real card. Every later check runs on the suffixed name.
+      let name = card;
+      if (realNames.has(card) && setName === null) {
+        rowErrors.push('The name is the name of a real card; name the set to publish it as a reprint');
+      } else {
+        if (realNames.has(card)) {
+          name = playtestReprintName(card, setName!);
+          fields.Name = name;
+        }
+        const named = name !== card ? ` ${name}` : '';
+        if (name !== card && realNames.has(name)) rowErrors.push(`The name${named} is the name of a real card`);
+        else if (seenNames.has(name)) rowErrors.push(`The name${named} is used by another playtest card`);
+        else if (others.names.has(name)) rowErrors.push(`The name${named} is used by a card of the playtest set ${others.names.get(name)}`);
+        else if (name !== card) warnings.push({ line, card, message: `the name of a real card, published as ${name}` });
+      }
+      seenNames.add(name);
     }
     if (rowErrors.length > 0) {
       rowErrors.forEach((message) => errors.push({ line, card, message }));

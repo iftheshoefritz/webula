@@ -16,7 +16,8 @@
 // "When game text instructs you to remove a card from the game, do not place it in any discard pile." (Glossary ›
 // remove from the game, p. 19)
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
-import { gameReducer, initialGameState, logEntryText, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { attemptingCards, findInstanceAnywhere, type CardInstance } from '../../../app/decks/practice/tableReducer';
 import { triggerWindowOf, type TriggerOffer } from '../../../app/decks/practice/triggers';

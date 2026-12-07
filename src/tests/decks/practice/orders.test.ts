@@ -1,16 +1,8 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  availableOrdersOf,
-  GameState,
-  gameReducer,
-  initialGameState,
-  isLogEntry,
-  logEntryText,
-  pendingOrderOf,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ORDER_MODELS, orderModelsOf } from '../../../lib/orderModels';
 import { clausesOf } from '../../../lib/modelCoverage';
 import { cardTitleOf } from '../../../lib/cardTitle';

@@ -86,8 +86,12 @@ function signIn(email: string | null) {
 const url = (path: string) => `http://localhost/api/playtest/admin/${path}`;
 const jsonBody = (method: string, body: unknown) => ({ method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
 const IMAGE = { imageFile: 'PT9101', base64: 'AAAA' };
-const cards = (body: string, replace?: string) =>
-  postCards(new Request(url(`cards${replace === undefined ? '' : `?replace=${replace}`}`), { method: 'POST', body }));
+const cards = (body: string, replace?: string, set?: string) => {
+  const params = new URLSearchParams();
+  if (replace !== undefined) params.set('replace', replace);
+  if (set !== undefined) params.set('set', set);
+  return postCards(new Request(url(`cards${params.toString() ? `?${params}` : ''}`), { method: 'POST', body }));
+};
 
 const requests: [string, () => Promise<Response>][] = [
   ['GET status', () => getStatus(new Request(url('status')))],
@@ -184,12 +188,12 @@ describe('the playtest admin routes: an owner', () => {
 
   it('writes nothing for a TSV with an error', async () => {
     useStore({ images: { testseta: ['PT9101', 'PT9103'] } });
-    const bad = tsvOf(row('Invented Event One', '9101', 'PT9101'), row('A Real Card Name', '9103', 'PT9103'));
+    const bad = tsvOf(row('Invented Event One', '9101', 'PT9101'), row('Invented Event One', '9103', 'PT9103'));
     const response = await cards(bad);
     expect(response.status).toBe(400);
     const body = await response.json();
     expect(body.code).toBe('bad_request');
-    expect(body.errors[0].message).toBe('The name is the name of a real card');
+    expect(body.errors[0].message).toBe('The name is used by another playtest card');
     expect(writes()).toEqual([]);
   });
 
@@ -245,6 +249,7 @@ describe('the playtest admin routes: an owner', () => {
     ['a set named playtest', tsvOf(row('Invented X', '9301', 'PT9101', 'Playtest')), undefined, /a real set/],
     ['a card name of another set in testing', tsvOf(row('Invented B One', '9301', 'PT9101', 'TestSetC')), undefined, /playtest set TestSetB/],
     ['a CollectorsInfo of another set in testing', tsvOf(row('Invented New', '09201', 'PT9101', 'TestSetC')), undefined, /playtest set TestSetB/],
+    ['a set whose abbreviation is another set\'s in testing (#2206)', tsvOf(row('Invented X', '9301', 'PT9101', 'TheSetB')), undefined, /abbreviation TSB of the set TestSetB/],
   ])('rejects %s with a 400 and writes nothing', async (_, tsv, replace, message) => {
     useStore({
       sets: { TestSetA: { version: 2, tsv: OLD_TSV }, TestSetB: { version: 1, tsv: B_TSV } },
@@ -256,6 +261,39 @@ describe('the playtest admin routes: an owner', () => {
     expect(body.code).toBe('bad_request');
     expect(JSON.stringify(body)).toMatch(message);
     expect(writes()).toEqual([]);
+  });
+
+  it('publishes under the set name of ?set=, whatever the rows name (#2155)', async () => {
+    useStore({ images: { testsetnew: ['PT9101'] } });
+    const response = await cards(tsvOf(row('Invented X', '9101', 'PT9101', 'Playtest')), undefined, 'TestSetNew');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ set: 'TestSetNew' });
+    expect(fake.log).toContain('sadd playtest:sets TestSetNew');
+    const stored = await (getPlaytestAdminStore().readStatus());
+    expect(stored.sets[0].tsv).toContain('"TestSetNew"');
+    expect(stored.sets[0].tsv).not.toContain('"Playtest"');
+  });
+
+  it('refuses a ?set= name that breaks the rules, and writes nothing (#2155)', async () => {
+    useStore({ images: { ph: ['PT9101'] } });
+    const response = await cards(tsvOf(row('Invented X', '9101', 'PT9101')), undefined, 'Ph');
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).toMatch(/a real set/);
+    expect(writes()).toEqual([]);
+  });
+
+  it('publishes a reprint of a real card under the suffix of its set (#2206)', async () => {
+    useStore({ images: { testseta: ['PT9101'] } });
+    const response = await cards(tsvOf(row('A Real Card Name', '9101', 'PT9101')));
+    expect(response.status).toBe(200);
+    const stored = await (getPlaytestAdminStore().readStatus());
+    expect(stored.sets[0].tsv).toContain('"A Real Card Name (PT-TSA)"');
+  });
+
+  it('lets two sets in testing each reprint one real card (#2206)', async () => {
+    useStore({ images: { testseta: ['PT9101'], testsetb: ['PT9201'] } });
+    expect((await cards(tsvOf(row('A Real Card Name', '9101', 'PT9101')))).status).toBe(200);
+    expect((await cards(tsvOf(row('A Real Card Name', '9201', 'PT9201', 'TestSetB')))).status).toBe(200);
   });
 
   it('lets a replace reuse the card names and CollectorsInfos of the set it replaces', async () => {

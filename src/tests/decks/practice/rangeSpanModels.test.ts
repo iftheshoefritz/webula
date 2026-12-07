@@ -1,5 +1,6 @@
 import { tableReducer, initialTableState, CardInstance, MISSION_SLOTS, TableState } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, initialGameState, logEntryText, LogEntry, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, LogEntry, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { moveSpanTotal, shipRangeOnTable, shipRangesOnTable } from '../../../app/decks/practice/shipRange';
 import { rangeSpanModelOf } from '../../../app/decks/practice/rangeModels';
 import { pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';

@@ -5,7 +5,8 @@ import {
   MISSION_SLOTS,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, initialGameState, logEntryText, LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, LogEntry } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { toSavedGame, toSavedHistory, fromSavedGame } from '../../../app/decks/practice/savedGame';
 import { DeckList } from '../../../types';
 

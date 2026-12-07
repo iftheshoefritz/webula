@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, gameReducer, GameAction, GameState, initialGameState, logEntryText, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, gameReducer, GameAction, GameState, initialGameState, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { chooseSkillOptions } from '../../../app/decks/practice/orders';
 import { pileTableInputOf } from '../../../app/decks/practice/attempt';
 import { tableViewOf } from '../../../app/decks/practice/tableView';

@@ -411,6 +411,50 @@ describe('Play against the bot in the two-step Load deck (#1290)', () => {
     await openMenu();
     expect(screen.queryByTestId('game-menu-bot-game')).not.toBeInTheDocument();
   });
+
+  // The save keeps the deck's own dilemmas, so Make available offline keeps a plain game (#2120).
+  describe('the deck\'s own dilemmas in a bot game (#2120)', () => {
+    const playBot = async () => {
+      await click('Play against the bot');
+      await click('Play against the bot with the dilemmas of Chula');
+    };
+
+    it('saves the plain deck of the step-1 deck, with its own dilemmas', async () => {
+      await renderPage();
+      await openPicker();
+      await click('Load the missions and draw deck of Deck A');
+      await playBot();
+
+      expect(save().plainDeck).toEqual(deckA);
+    });
+
+    it('keeps the own dilemmas, not the last bot pile, when the bot plays the current deck again', async () => {
+      await renderPage();
+      await openPicker();
+      await click('Load the missions and draw deck of Deck A');
+      await playBot();
+      await openPicker();
+      await click('Keep the current missions and draw deck');
+      await playBot();
+
+      expect(save().plainDeck).toEqual(deckA);
+      await openMenu();
+      await click('Reset');
+      expect(save().plainDeck).toEqual(deckA);
+    });
+
+    it('drops it once a plain game is dealt', async () => {
+      await renderPage();
+      await openPicker();
+      await click('Load the missions and draw deck of Deck A');
+      await playBot();
+      await openPicker();
+      await click('Keep the current missions and draw deck');
+      await click('Load the dilemmas of Deck B');
+
+      expect(save().plainDeck).toBeUndefined();
+    });
+  });
   // Invented names only: no playtest card is ever committed (#1616). The card data is empty, so no
   // card of these texts is found.
   describe('the warning of cards not found (#1616)', () => {

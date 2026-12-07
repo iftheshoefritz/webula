@@ -7,29 +7,8 @@ import {
   TableAction,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import {
-  gameReducer,
-  gameLogText,
-  GameAction,
-  GameState,
-  initialGameState,
-  LogEntry,
-  logEntryText,
-  cardsText,
-  EMPTY_LOG_TEXT,
-  withShuffleOrders,
-  segmentCounters,
-  segmentTotalText,
-  isLogEntry,
-  effectiveLog,
-  turnCharges,
-  turnCounters,
-  turnCounterLimit,
-  tableLimitGrants,
-  tableLimits,
-  pendingDiscountsOf,
-  turnPlaysOf,
-} from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState, LogEntry, withShuffleOrders, isLogEntry, effectiveLog, turnCharges, turnCounters, turnCounterLimit, tableLimitGrants, tableLimits, pendingDiscountsOf, turnPlaysOf } from '../../../app/decks/practice/gameLog';
+import { gameLogText, logEntryText, cardsText, EMPTY_LOG_TEXT, segmentCounters, segmentTotalText } from '../../../app/decks/practice/gameLogText';
 
 jest.mock('../../../app/decks/deckBuilderUtils', () => ({
   ...jest.requireActual('../../../app/decks/deckBuilderUtils'),

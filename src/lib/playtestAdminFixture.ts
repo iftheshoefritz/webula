@@ -31,9 +31,9 @@ export function playtestAdminFixtureApi(): PlaytestAdminApi {
   return {
     status: async () => ({ ...status, sets: status.sets.map((set) => ({ ...set })), emails: emails() }),
     sendImages: async () => {},
-    async sendCards(tsv, replace) {
+    async sendCards(tsv, replace, setName) {
       // The checks of the cards route, with no real card names.
-      const { result, set } = checkPlaytestUpload(tsv, new Set(), status.sets, replace);
+      const { result, set } = checkPlaytestUpload(tsv, new Set(), status.sets, replace, [], setName);
       if (set.errors.length > 0) throw new Error(set.errors.join('; '));
       if (result.errors.length > 0) throw new Error('The TSV has errors');
       if (set.name === null) throw new Error('The TSV holds no cards');
