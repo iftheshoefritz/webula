@@ -99,8 +99,11 @@ describe('the step "choose one" (#2018)', () => {
     const start = initialGameState(table());
     const used = run(start, use);
     const chosen = run(used, choose(0));
-    // The choice changes no card.
-    expect(chosen.table).toBe(used.table);
+    // The choice changes no card; only the order in progress records it (#2220).
+    const { effect: _chosen, ...cards } = chosen.table;
+    const { effect: _used, ...before } = used.table;
+    expect(cards).toEqual(before);
+    expect(chosen.table.effect?.order?.steps).toHaveLength(1);
     expect(pendingOrderOf(chosen)?.stage.lead.kind).toBe('destroyEvent');
     const done = run(chosen, { type: 'effectStep', ids: ['banner'] });
     expect(done.table.core).toEqual([]);

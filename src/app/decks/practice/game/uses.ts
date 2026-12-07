@@ -6,6 +6,7 @@ import { CardInstance, facedDilemmaOf, ResolveOp, resolvableSnapshot, revealSnap
 import { printedCostOf } from '../tableView';
 import { moveCharge } from '../../../../lib/playCost';
 import { playConditionOf } from '../../../../lib/playModels';
+import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf } from '../orders';
 import { EffectStage, discardableFromHand } from '../../../../lib/effectSteps';
 import { preventCountOf, responseOfRow } from '../../../../lib/triggers';
@@ -22,6 +23,7 @@ import { withDilemmaPart } from './resolve';
 import { runStage } from './runStage';
 import { costPaid } from './costs';
 import { withTriggerSteps } from './effectSteps';
+import { withOrderInProgress } from './effectInProgress';
 
 // The use of an order (#1866): the order must be one the table offers, and the pick must fit its cost, or nothing
 // changes. The cost is paid at once, and the order's one `orderUsed` entry is written, with no step yet. It is no
@@ -45,7 +47,11 @@ export function orderUseState(state: GameState, action: { id: string; order: num
     turn: table.turn,
     segment: table.segment,
   };
-  return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+  // The order is in progress from its use (#2220) while it has a stage; one with none ends with its use.
+  const inProgress = orderStagesOf(order.model, [])[0]
+    ? { entry: state.log.length, id: action.id, card: order.name, order: action.order, steps: [] }
+    : undefined;
+  return { table: withOrderInProgress(table, inProgress), log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
 // Whether a stage runs with no input of the player (#1904): a score, a fixed draw, or a change of the attempt's draw or

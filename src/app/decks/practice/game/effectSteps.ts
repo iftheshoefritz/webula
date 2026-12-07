@@ -16,6 +16,7 @@ import type { EffectStepInput, GameState } from './state';
 import { type PendingOrder, type PendingPlayEffect, type PendingTrigger, effectSubjectOf, isOrderUsed, isTriggerUsed, orderChoicesOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf, triggerPlayerSteps } from './pending';
 import { finishResolving, resolvingRecalled } from './resolve';
 import { recordStepName, runStage } from './runStage';
+import { withOrderInProgress } from './effectInProgress';
 
 // The next stage of the effect being resolved (#1863). A resolving event's stage is one `effectStep` entry, and
 // after its last stage the event goes to the discard pile (a recalled one, #1764, removed from the game). A
@@ -216,7 +217,12 @@ export function effectSkipState(state: GameState): GameState {
 // Adds `steps` to the record of the order in progress (#1866), with the table they left. While its entry is the
 // last of the log, the steps amend it and the undo snapshot stays the table from before the use, so one undo takes
 // back the cost and every step. Otherwise they go into one `orderEffect` entry, which later steps amend.
-function withOrderSteps(state: GameState, pending: PendingOrder, steps: EffectStepRecord[], table: TableState): GameState {
+// The order in progress on the table advances by the same steps (#2220), and ends after its last stage.
+function withOrderSteps(state: GameState, pending: PendingOrder, steps: EffectStepRecord[], stepped: TableState): GameState {
+  const recorded = [...pending.steps, ...steps];
+  const more = !!orderStagesOf(pending.model, orderChoicesOf(recorded))[recorded.length];
+  const current = stepped.effect?.order;
+  const table = withOrderInProgress(stepped, more && current ? { ...current, steps: recorded } : undefined);
   const last = state.log.length - 1;
   const entry = state.log[last];
   if (pending.entry === last && entry && isOrderUsed(entry)) {

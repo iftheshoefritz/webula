@@ -15,6 +15,7 @@ import type { RuleWarning } from './playRules';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { triggerRowsFor, type GameEventOf, type TriggerContext } from '../../../lib/triggers';
 import { tableViewOf, viewCardOf } from './tableView';
+import type { EffectStepRecord } from './game/record/entries';
 
 export type Face = 'up' | 'down';
 // The core and the brig (#603) are two more flat, top-level zones: the core for any card not at
@@ -221,6 +222,24 @@ export interface TableState {
   // `drawOpeningHand` (or `nextTurn`) clears it. Only `reset` sets it, so absent means drawn: a
   // fixture that deals its own hand and a save from before it never show the button.
   openingHand?: 'pending';
+  // The effect in progress (#2220), one of each kind at most. `gameReducer` sets, advances and clears it, so
+  // the readers of the game model (`pendingOrderOf`) read it and walk no record. It rides the undo and redo
+  // snapshots with the rest of the table. Absent when nothing is in progress.
+  effect?: EffectInProgress;
+}
+
+// The effects in progress (#2220): an order (#1866) holds the entry of its `orderUsed`, its card, the order and
+// the stage records taken so far. The model, the instance, the condition and the next stage stay computed.
+export interface EffectInProgress {
+  order?: OrderInProgress;
+}
+
+export interface OrderInProgress {
+  entry: number;
+  id: string;
+  card: string;
+  order: number;
+  steps: EffectStepRecord[];
 }
 
 // The three segments of a turn (#1605): Play and Draw Cards, Execute Orders and Discard Excess

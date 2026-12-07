@@ -4,7 +4,8 @@
 // The text of the log (`gameLogText.ts`) only reports what this model and the record hold.
 //
 // The state and the actions are in `state.ts`. The rules the reducer applies are beside it, each a
-// module of its own: `pending.ts` (the effect in progress, which gates the turn), `runStage.ts` and
+// module of its own: `pending.ts` (the effect in progress, which gates the turn), `effectInProgress.ts`
+// (its field on the table, #2220), `runStage.ts` and
 // `effectSteps.ts` (the stages of an effect, the mission spends), `uses.ts` (the uses of triggers,
 // orders and attempt abilities), `costs.ts` (the costs, the charges and the downloads), `resolve.ts`
 // (the resolve of a dilemma and the Cancel of a resolving event), and `withShuffleOrders.ts` (what
@@ -22,6 +23,7 @@ import { aboutToFailTriggersOf, endOfTurnOffered } from '../triggers';
 import { recordEntryFor } from './record/entryFor';
 import type { GameAction, GameState } from './state';
 import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf } from './pending';
+import { withEffectEnds } from './effectInProgress';
 import { cancelResolvingState, laterResolveState, withPreventUse } from './resolve';
 import { cardUseState, chargeCorrectionEntry, choosePersonnelState, counterLimitEntry, discardForChargeState, discountDismissedEntry, downloadForChargeState, setNamedState, withChargeNamed } from './costs';
 import { effectSkipState, effectStepState, missionSpendState } from './effectSteps';
@@ -115,7 +117,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   }
   if ((action.type === 'botAttempt' || action.type === 'botDrawDilemmas') && action.redrawn) return botRedrawState(state, action);
   const actions = action.type === 'batch' ? action.actions : [action];
-  const table = actions.reduce(tableReducer, state.table);
+  // The ends of an effect in progress that a table action makes (#2220), such as the end of the orders segment.
+  const table = withEffectEnds(state.table, actions.reduce(tableReducer, state.table));
   const entry = withPreventUse(state, action, recordEntryFor(state.table, action, table));
   if (table === state.table && !entry) return state;
   if (!entry) return { ...state, table, redo: [] };

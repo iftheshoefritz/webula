@@ -30,8 +30,9 @@ import { migratedBotPile } from '../../../lib/dilemmaBot/botPiles';
 import { OVERWHELMED } from '../../../lib/dilemmaBot/pile/titles/championshipBatch2';
 import { drawSpend } from './drawSpend';
 import { rebuildSavedHistory, savedHistoryJson } from './gameHistory';
+import { withSavedEffects } from './savedEffectMigration';
 
-export const SAVED_GAME_VERSION = 2;
+export const SAVED_GAME_VERSION = 3;
 
 export type SavedGameSource = 'builder' | 'drive';
 
@@ -205,6 +206,9 @@ export const fingerprint = (deck: DeckList): string =>
 const MIGRATIONS: Record<number, (save: any) => any> = {
   // Version 2 (#1289) adds `table.opponent`. A save of version 1 has none, which is a game of one player.
   1: (save) => ({ ...save, version: 2 }),
+  // Version 3 (#2220) adds `table.effect`, the effect in progress. A save of version 2 has none, so once restored it
+  // takes the one the record holds (`withSavedEffects`, the only walk of the record for it).
+  2: (save) => ({ ...save, version: 3 }),
 };
 
 const migrate = (save: any): SavedGame | null => {
@@ -574,8 +578,10 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
       redo = [];
     }
   }
+  // A save of version 2 (#2220) takes its effect in progress from the record.
+  const game = typeof parsed.version === 'number' && parsed.version < 3 ? withSavedEffects({ table, log, undo, redo }) : { table, log, undo, redo };
   return {
-    table,
+    table: game.table,
     dealtDeck,
     ...(isObject(save.plainDeck) ? { plainDeck: save.plainDeck as DeckList } : {}),
     source: save.source,
@@ -583,8 +589,8 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
     ...(save.dilemmaDriveFileId ? { dilemmaDriveFileId: save.dilemmaDriveFileId } : {}),
     ...(typeof save.driveFileName === 'string' && save.driveFileName ? { driveFileName: save.driveFileName } : {}),
     log,
-    undo,
-    redo,
+    undo: game.undo,
+    redo: game.redo,
     maxInstanceId: restorer.maxInstanceId(),
   };
 }
