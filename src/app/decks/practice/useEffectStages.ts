@@ -1,0 +1,387 @@
+import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, resolveStageOf } from './game/pending';
+import { useState } from 'react';
+import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, type NameCardOf } from '../../../lib/effectSteps';
+import { ResolveStep } from './ResolvingPanel';
+import { type EffectStepInput, GameAction } from './game/state';
+import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
+import { costFactsOf } from './costFacts';
+import { CardInstance, findInstanceAnywhere, HAND_LIMIT } from './tableReducer';
+import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, discardPileCards, destroyEventCandidates, removableDilemmasOf, placeShipMissionsOf, unstopCandidates } from './orders';
+import { nameableDilemmaTitles } from './dilemmaTitles';
+import { commandsPersonnel } from './game/runStage';
+import { resolveModelOf } from '../../../lib/resolveModels';
+import { cardDisplayName } from '../../../lib/cardCount';
+import { presentationOf } from './ResolvePrompt';
+import type { Dispatch, SetStateAction } from 'react';
+import type { TableState } from './tableReducer';
+import type { GameState } from './game/state';
+
+// The stages of the effect in progress (#2226): the resolving event's, the pending "when you play" effect's, the
+// order's and the trigger's, each read through the readers of the game model, and the panel or prompt of each
+// stage (`stageView`). It holds page state only: the picks the player toggled and not yet sent (the bottom step of a
+// prompt, the discard of the hand limit) and whether the resolving panel is collapsed. It holds no game rule.
+export interface EffectStagesArgs {
+  table: TableState;
+  game: GameState;
+  data: any[];
+  dispatch: (action: GameAction) => void;
+  nameCardOptionsOf: (of: NameCardOf) => { what: string; titles: string[] };
+  setOpenHand: Dispatch<SetStateAction<'hand' | 'dilemmaHand' | null>>;
+}
+
+export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf, setOpenHand }: EffectStagesArgs) {
+  // Issue #1728: the resolving event shows in the modal panel, or after View table or Escape as a small
+  // card. Page state, not part of the save: an event that starts resolving, a restore, a reload and an
+  // undo that brings the event back all open the panel. Adjusted during render on the change of the id.
+  // The subject is the card whose play text is resolving: the event, or else the personnel or ship whose
+  // "when you play" effect is pending (#1800), derived from the log.
+  const pendingPlay = table.resolving ? null : pendingPlayEffectOf(game);
+  // The order in progress (#1866), the panel's third subject, derived from the log.
+  const pendingOrder = table.resolving ? null : pendingOrderOf(game);
+  // A trigger taken whose stages need input (#1904), the panel's fourth subject, derived from the log; and the
+  // offers of the last action, which wait while any subject is in progress.
+  const pendingTrigger = table.resolving ? null : pendingTriggerOf(game);
+  const resolvingId =
+    table.resolving?.id ??
+    (pendingPlay
+      ? `played-${pendingPlay.target.entry}-${pendingPlay.target.move}-${pendingPlay.target.card}`
+      : pendingOrder
+        ? `order-${pendingOrder.entry}`
+        : pendingTrigger
+          ? `trigger-${pendingTrigger.entry}`
+          : null);
+  const [resolvingCollapsed, setResolvingCollapsed] = useState(false);
+  const [prevResolvingId, setPrevResolvingId] = useState(resolvingId);
+  if (resolvingId !== prevResolvingId) {
+    setPrevResolvingId(resolvingId);
+    setResolvingCollapsed(false);
+  }
+  // The panel of a stage of an effect (#1863), the resolving event's or the pending "when you play" effect's: one
+  // builder for both, by the kind of the stage's first step, each dispatching the one `effectStep` action.
+  const anyMissionCompleted = table.missions.some((s) => s.completed === true);
+  // `sourceId` is the card whose ability the stage is, for a step that reads it (#1837, an order's choice).
+  const stageView = (stage: EffectStage, played: PendingPlayEffect | null, sourceId?: string): ResolveStep | undefined => {
+    const step = stage.lead;
+    const send = (input: EffectStepInput) => dispatch({ type: 'effectStep', ...input });
+    switch (step.kind) {
+      case 'draw':
+        if (step.count.kind === 'upTo')
+          return { step: 'drawUpTo', max: step.count.count, deck: table.drawDeck.length, onDraw: (count) => send({ count }) };
+        if (step.count.kind === 'personnelCost')
+          return {
+            step: 'draw',
+            groups: personnelCandidateGroups(table),
+            onDraw: (personnelId) => send(personnelId ? { personnelId } : {}),
+          };
+        return { step: 'draw', groups: [], fixed: drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0, onDraw: () => send({}) };
+      case 'discardFromHand': {
+        // A discard of one card to draw (#1745): Downfallen Civilization draws 3 while no mission slot is completed.
+        const drawAfter = stepOf(stage.steps.slice(1), 'draw');
+        if (drawAfter && step.count === 1)
+          return {
+            step: 'discardDraw',
+            draw: drawWanted(drawAfter.count, { anyCompleted: anyMissionCompleted }) ?? 0,
+            hand: table.hand,
+            onDiscardDraw: (id) => send({ ids: [id] }),
+          };
+        // A discard with a test (#1904, Six of Ten) lists only the cards of the hand that pass it.
+        const hand = discardableFromHand(step, table.hand);
+        return { step: 'discardFromHand', count: handCount(step, hand.length), hand, onDiscard: (ids) => send({ ids }) };
+      }
+      case 'bottomFromHand':
+        return { step: 'bottom', count: handCount(step, table.hand.length), hand: table.hand, onPlace: (ids) => send({ ids }) };
+      case 'examine': {
+        // The examine of #1809: the top of the draw deck, which stays there until the button.
+        const examined = table.drawDeck.slice(0, examineCount(step, table.drawDeck.length));
+        const max = examineTakeMax(step, costFactsOf(table, []));
+        // An examine that puts the cards back (#2017) has a panel of its own.
+        if (step.rest !== 'bottomOrdered')
+          return { step: 'examineReplace', examined, rest: step.rest, onApply: (top: string[], bottom: string[]) => send({ take: [], top, bottom }) };
+        return {
+          step: 'examineTake',
+          examined,
+          min: examineTakeMin(step, examined.map((c) => c.card), max),
+          max,
+          takes: (c: CardInstance) => examineTakes(step, c.card),
+          ...(step.testText ? { testText: step.testText } : {}),
+          onApply: (take: string[], bottom: string[]) => send({ take, bottom }),
+        };
+      }
+      case 'download': {
+        if (step.of.kind === 'copyOfCommanded')
+          return {
+            step: 'download',
+            groups: personnelCandidateGroups(table),
+            // Second Edition (#1746): the personnel with a copy in the draw deck.
+            available: (id) => downloadCopyOf(table, id) !== null,
+            onDownload: (personnelId) => send({ personnelId }),
+          };
+        // The download of #1810: the cards of the draw deck that pass the step's test, in deck order. A download to
+        // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
+        const of = step.of;
+        const to = step.to;
+        const max =
+          to.kind === 'hand' || to.kind === 'coreAndDiscard' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
+        return {
+          step: 'downloadCards',
+          cards: table.drawDeck.filter((c) => downloadTakes(of, c.card)),
+          max,
+          testText: of.testText,
+          // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
+          ...(max === 0 ? { noneText: 'You command no completed mission: nothing to download.' } : {}),
+          ...(to.kind === 'hand'
+            ? {}
+            : {
+                placeText:
+                  to.kind === 'drawDeckTop'
+                    ? 'then place it on top of your draw deck'
+                    : to.kind === 'playAboardThis'
+                      ? `and play it at cost −${to.discount} aboard this ship`
+                      : to.kind === 'thisAwayTeam'
+                        ? 'and place it on this planet'
+                        : to.kind === 'onThis'
+                          ? 'and place it on this card'
+                        : to.kind === 'coreAndDiscard'
+                          ? 'then place the first you pick in your core and discard the other'
+                        : `and place it aboard ${to.text}`,
+              }),
+          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || !played
+            ? {}
+            : { ships: downloadPlaceShipsOf(table, played, to) }),
+          onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
+        };
+      }
+      case 'score':
+        return { step: 'score', points: step.points, onScore: () => send({}) };
+      case 'chooseSkill': {
+        // Renewal Scroll (#1837): a skill of the card the order placed on its card.
+        if (!sourceId) return undefined;
+        const card = chooseSkillCardOf(table, sourceId);
+        return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step), onChoose: (skill) => send({ skill }) };
+      }
+      case 'chooseAffiliation': {
+        // Mitena Haro Planted Observer (#2025): the affiliations of which the player commands three personnel.
+        if (!sourceId) return undefined;
+        const current = findInstanceAnywhere(table, sourceId)?.instance.keptAffiliation;
+        return {
+          step: 'chooseAffiliation',
+          affiliations: chooseAffiliationOptions(table, step),
+          ...(current ? { current } : {}),
+          onChoose: (affiliation) => send(affiliation ? { affiliation } : {}),
+        };
+      }
+      case 'chooseOne':
+        // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
+        return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
+      case 'removeDamage': {
+        // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard. A
+        // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission.
+        const holder = sourceId ?? pendingTrigger?.target.source;
+        if (!holder) return undefined;
+        return { step: 'removeDamage', ships: removeDamageShipsOf(table, holder, step), cards: removeDamageCandidates(table, holder, step), onRemove: (ids) => send({ ids }) };
+      }
+      case 'nameCard':
+        // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands; the
+        // play of an event on a mission card (#1789): a dilemma or an event.
+        return { step: 'nameCard', ...nameCardOptionsOf(step.of), onName: (name) => send({ name }) };
+      case 'takeNamedDilemmas':
+        // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath.
+        return {
+          step: 'takeDilemmas',
+          titles: nameableDilemmaTitles(table, data),
+          missions: completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
+          onTake: (name, missionIndex) => send({ name, ...(missionIndex === undefined ? {} : { missionIndex }) }),
+        };
+      case 'revealRemoveDilemmas': {
+        // Joachim Sensible Challenger (#2026): the top of the bot's dilemma pile, and the ones removed from the game.
+        const { revealed, removed } = revealedDilemmasOf(table);
+        return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
+      }
+      case 'unchosenOnThis': {
+        // Storage Compartment, Heightened Perception (#2177): the event's unchosen dilemmas still on the pile.
+        if (!pendingTrigger) return undefined;
+        const cards = unchosenCandidatesOf(game, pendingTrigger);
+        const count = step.upTo === 'any' ? cards.length : step.upTo;
+        const task = step.upTo === 'any' ? `Place any ${step.testText} on this event` : `Place up to ${step.upTo} ${step.testText} on this event`;
+        return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
+      }
+      case 'examineUnchosen':
+        // Cold Calculations (#2177): the event's unchosen dilemmas, shown and left where they are.
+        if (!pendingTrigger) return undefined;
+        return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
+      case 'fromDiscardToDeck':
+        // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
+        return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
+      case 'destroyEvent':
+        // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
+        return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
+      case 'exchangeTop':
+        // Seven of Nine Efficient Analyst (#2023): a hand card for the top card of the draw deck, or none.
+        return { step: 'exchangeTop', hand: table.hand, deck: table.drawDeck.length, onExchange: (id) => send(id ? { handId: id } : {}) };
+      case 'removeDilemma':
+        // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
+        return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
+      case 'placeShip': {
+        // Geordi La Forge Battleship Engineer (#2021): the ship his cost recorded, to a mission the player picks.
+        const shipId = pendingOrder?.ship;
+        const ship = shipId ? table.missions.flatMap((s) => s.ships).find((c) => c.id === shipId) : undefined;
+        const missions = placeShipMissionsOf(table, step, shipId).map((index) => ({ index, mission: table.missions[index].mission! }));
+        return {
+          step: 'placeShip',
+          ...(ship ? { ship } : {}),
+          atText: step.atText,
+          missions,
+          onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
+        };
+      }
+      case 'exchange':
+        return {
+          step: 'exchange',
+          // Vidiian Organ Bank (#1765): a [Vid] personnel of the hand and an unstopped one on the table.
+          ...exchangeCandidatesOf(table, step.affiliation),
+          onExchange: (handId, tableId) => send({ handId, tableId }),
+          // The Crossing (#1826): two personnel of the same affiliation, the replaced one to the discard pile.
+          ...(step.affiliation === undefined
+            ? {
+                replace: {
+                  matches: (handId: string, tableId: string) => {
+                    const hand = table.hand.find((c) => c.id === handId);
+                    const onTable = personnelCandidateGroups(table)
+                      .flatMap((g) => g.cards)
+                      .find((c) => c.id === tableId);
+                    return !!hand && !!onTable && exchangeMatches(hand, onTable.card);
+                  },
+                },
+              }
+            : {}),
+        };
+      case 'unstop': {
+        // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them.
+        if (!sourceId) return undefined;
+        return {
+          step: 'orderCost',
+          task: `Unstop up to ${step.upTo} ${step.testText}`,
+          action: 'Unstop',
+          count: step.upTo,
+          upTo: true,
+          cards: unstopCandidates(table, step, sourceId),
+          onPay: (ids) => send({ ids }),
+        };
+      }
+      case 'drawToSpend':
+        // I Don't Like to Lose (#2152): k off the attempt's draw and onto its spend.
+        return { step: 'drawToSpend', max: step.upTo, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
+      case 'searchDilemmaPile':
+        // Not Easily Avoided (#2152): a dilemma of the pile to its top, the rest shuffled.
+        return { step: 'searchDilemmaPile', cards: table.dilemmaPile, onChoose: (id) => send({ ids: id ? [id] : [] }) };
+      case 'changeSpend':
+        // Temporal Delineation (#2152): a "may" spend of its own stage, with the condition it names.
+        if (!step.may) return undefined;
+        return {
+          step: 'attemptChange',
+          text: step.text ?? `Spend ${step.n} extra`,
+          action: `Spend +${step.n}`,
+          ...(step.ifCommands && !commandsPersonnel(table, step.ifCommands) ? { blocked: 'You command no such personnel.' } : {}),
+          onApply: () => send({}),
+        };
+      case 'shuffle': {
+        // Briori Sector (#2175): a "may" shuffle of the hand, with the draw after it, refused while the hand holds an
+        // interrupt. The panel of a "may" change serves it.
+        if (!step.may) return undefined;
+        const holds = step.unlessHandHolds;
+        return {
+          step: 'attemptChange',
+          text: step.text ?? 'Shuffle your hand into your deck',
+          action: 'Shuffle',
+          ...(holds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === holds) ? { blocked: `You revealed an ${holds}.` } : {}),
+          onApply: () => send({}),
+        };
+      }
+      case 'revealHand':
+      case 'discardTop':
+      case 'changeDraw':
+        return undefined;
+    }
+  };
+  const resolveStage = table.resolving ? resolveStageOf(game) : null;
+  const resolveModel = table.resolving ? resolveModelOf(cardDisplayName(table.resolving.card)) : undefined;
+  const resolvingStep: ResolveStep | undefined = resolveStage ? stageView(resolveStage, null) : undefined;
+  // Issue #1870: These Are The Voyages resolves in the prompt, with no panel (`presentationOf`). The picks are
+  // `resolveChoice`, page state of their own in tap order, never `selectedCardIds`: the one personnel of the draw
+  // step, or the cards of the hand of the bottom step. They clear on every change of the resolving card or of the
+  // step (an undo of the draw goes back to the draw step), and the bottom step opens the hand arc once there.
+  const promptStep =
+    presentationOf(resolveModel, resolvingStep) === 'prompt' && (resolvingStep?.step === 'draw' || resolvingStep?.step === 'bottom')
+      ? resolvingStep
+      : undefined;
+  const [resolveChoice, setResolveChoice] = useState<string[]>([]);
+  const resolveChoiceKey = `${resolvingId}:${resolveStage?.index ?? ''}`;
+  const [prevResolveChoiceKey, setPrevResolveChoiceKey] = useState(resolveChoiceKey);
+  if (resolveChoiceKey !== prevResolveChoiceKey) {
+    setPrevResolveChoiceKey(resolveChoiceKey);
+    setResolveChoice([]);
+    if (promptStep?.step === 'bottom') setOpenHand('hand');
+  }
+  // The picks of the bottom step still in the hand, in tap order.
+  const bottomPicks = promptStep?.step === 'bottom' ? resolveChoice.filter((id) => table.hand.some((c) => c.id === id)) : [];
+  const toggleBottomPick = (id: string) => {
+    if (promptStep?.step !== 'bottom') return;
+    const max = promptStep.count;
+    setResolveChoice((ids) => {
+      const live = ids.filter((i) => table.hand.some((c) => c.id === i));
+      return live.includes(id) ? live.filter((i) => i !== id) : live.length < max ? [...live, id] : live;
+    });
+  };
+  // Issue #1928: the discard segment asks for the cards over the hand limit in the hand arc, with the prompt of
+  // #1870. It opens by itself each time the turn enters the segment with an excess, and opens the hand arc there;
+  // Cancel or Escape closes it for the rest of the segment. Discard moves the picks to the discard pile in one
+  // `batch`, one entry and one undo, and never advances the turn: with no excess left the prompt hides, and an undo
+  // of the discard brings it back. It waits while an event resolves in its own prompt.
+  const discardExcess = table.segment === 'discard' ? Math.max(0, table.hand.length - HAND_LIMIT) : 0;
+  const discardKey = `${table.turn}:${table.segment}`;
+  const [prevDiscardKey, setPrevDiscardKey] = useState(discardKey);
+  const [discardChoice, setDiscardChoice] = useState<string[]>([]);
+  const [discardPromptClosed, setDiscardPromptClosed] = useState(false);
+  if (discardKey !== prevDiscardKey) {
+    setPrevDiscardKey(discardKey);
+    setDiscardChoice([]);
+    setDiscardPromptClosed(false);
+    if (discardExcess > 0) setOpenHand('hand');
+  }
+  const discardPromptShows = discardExcess > 0 && !discardPromptClosed && !promptStep;
+  const discardPicks = discardPromptShows ? discardChoice.filter((id) => table.hand.some((c) => c.id === id)) : [];
+  const toggleDiscardPick = (id: string) =>
+    setDiscardChoice((ids) => {
+      const live = ids.filter((i) => table.hand.some((c) => c.id === i));
+      return live.includes(id) ? live.filter((i) => i !== id) : live.length < discardExcess ? [...live, id] : live;
+    });
+  // The stage of the pending "when you play" effect (#1800), derived from the log, each amending the play's entry.
+  const playedStep: ResolveStep | undefined = pendingPlay ? stageView(pendingPlay.stage, pendingPlay) : undefined;
+  // The stage of the order in progress (#1866), each amending the order's entry, and the pick of an order's cost.
+  const orderStep: ResolveStep | undefined = pendingOrder ? stageView(pendingOrder.stage, null, pendingOrder.id) : undefined;
+  // The stage of the trigger in progress (#1904), each amending the trigger's entry.
+  const triggerStep: ResolveStep | undefined = pendingTrigger ? stageView(pendingTrigger.stage, null) : undefined;
+
+  return {
+    pendingPlay,
+    pendingOrder,
+    pendingTrigger,
+    resolvingCollapsed,
+    setResolvingCollapsed,
+    resolvingStep,
+    promptStep,
+    resolveChoice,
+    setResolveChoice,
+    bottomPicks,
+    toggleBottomPick,
+    discardExcess,
+    setDiscardChoice,
+    setDiscardPromptClosed,
+    discardPromptShows,
+    discardPicks,
+    toggleDiscardPick,
+    playedStep,
+    orderStep,
+    triggerStep,
+  };
+}
