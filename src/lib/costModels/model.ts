@@ -99,12 +99,12 @@ export interface CostFacts {
   score?: number;
   /** The player's mission slots, one entry per slot, in slot order (#1694). */
   missions?: CostMission[];
-  /** The pending discounts of the turn, oldest first (`pendingDiscountsOf` in `game/record.ts`, #1656). */
+  /** The pending discounts of the turn, oldest first (`pendingDiscountsOf` in `game/record/facts.ts`, #1656). */
   pending?: PendingDiscount[];
   /** The number of cards placed on each card of the core, in the order of `core` (#1703). Absent is none. */
   corePlaced?: number[];
   /**
-   * The cards played earlier this turn, oldest first, whatever they cost (`turnPlaysOf` in `game/record.ts`,
+   * The cards played earlier this turn, oldest first, whatever they cost (`turnPlaysOf` in `game/record/facts.ts`,
    * #1703), for "the first … each turn". Absent is none.
    */
   plays?: CostTurnPlay[];
