@@ -247,7 +247,11 @@ describe('the first shipped-deck trigger rows (#1904)', () => {
     expect(gameReducer(poor, { type: 'effectStep', ids: [] })).toBe(poor);
     const skipped = gameReducer(poor, { type: 'effectSkip' });
     expect(pendingTriggerOf(skipped)).toBeNull();
-    expect(skipped.table).toBe(poor.table);
+    // The skip changes no card; only the trigger in progress ends (#2220).
+    const { effect: _skipped, ...cards } = skipped.table;
+    const { effect: _poor, ...before } = poor.table;
+    expect(cards).toEqual(before);
+    expect(skipped.table.effect).toBeUndefined();
   });
 
   it('offers two start-of-turn actions together at the turn.start step, each once, in either order (#2005)', () => {

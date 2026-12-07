@@ -1,5 +1,6 @@
 // The effect in progress (#2219): the pending "when you play" effect, order and trigger, and the stage the
-// player must act on. `gameReducer` gates the turn on them. Each reader finds its effect in the record.
+// player must act on. `gameReducer` gates the turn on them. The readers of an order and a
+// trigger read `table.effect` (#2220); the reader of a play effect finds it in the record.
 
 import { cardDisplayName } from '../../../../lib/cardCount';
 import { CardInstance, findInstanceAnywhere, TableState } from '../tableReducer';
@@ -323,40 +324,28 @@ export function unchosenCandidatesOf(state: { table: TableState; log: RecordEntr
 export const isTriggerUsed = (entry: RecordEntry): entry is Extract<RecordEntry, { kind: 'triggerUsed' }> =>
   entry.kind === 'triggerUsed' && isTriggerTarget(entry.target) && typeof entry.card === 'string' && isPlayEffectRecord(entry.effect);
 
-// The stages the log holds for the trigger taken at `entry`: its own record, then each `triggerEffect` entry that names
-// its offer.
-function triggerRecordOf(log: RecordEntry[], entry: number): EffectStepRecord[] {
-  const own = log[entry];
-  if (!own || !isTriggerUsed(own)) return [];
-  const later = log
-    .slice(entry + 1)
-    .flatMap((e) => (e.kind === 'triggerEffect' && isTriggerTarget(e.target) && sameTriggerTarget(e.target, own.target) && isPlayEffectRecord(e.effect) ? e.effect.steps : []));
-  return [...own.effect.steps, ...later];
-}
-
 /** The steps of a trigger row the player runs: a `botDeck` row's bot-only step (#1906) is never one. */
 export const triggerPlayerSteps = (row: TriggerRow): EffectStep[] =>
   row.steps.filter((s): s is EffectStep => s.kind !== 'botRedrawDilemmas' && s.kind !== 'selectAgain' && s.kind !== 'replacePick');
 
 /**
- * The trigger in progress (#1904), derived from the log so an undo, a redo and a reload agree: the latest
- * `triggerUsed` of the current turn while its record lacks a stage of its row. Its card need not be on the table: a
- * use cost may have destroyed it, and "this personnel is killed" left it in the discard pile. Null otherwise.
+ * The trigger in progress (#1904), read from `table.effect.trigger` (#2220): its `triggerUsed` entry of the current
+ * turn, while its record lacks a stage of its row. `triggerUseState` sets the field, `withTriggerSteps` advances it
+ * and clears it after the last stage, and the end of the turn clears it (`withEffectEnds`). Its card need not be on
+ * the table: a use cost may have destroyed it, and "this personnel is killed" left it in the discard pile. An entry
+ * that is not that trigger's is no trigger. Null otherwise.
  */
 export function pendingTriggerOf(state: { table: TableState; log: RecordEntry[] }): PendingTrigger | null {
   const { table, log } = state;
-  for (let i = log.length - 1; i >= 0; i--) {
-    const entry = log[i];
-    if (entry.turn !== table.turn) return null;
-    if (entry.kind !== 'triggerUsed') continue;
-    if (!isTriggerUsed(entry)) return null;
-    const row = triggerRowsOf(entry.card)[entry.target.row];
-    if (!row) return null;
-    const steps = triggerRecordOf(log, i);
-    const stage = stagesOf(triggerPlayerSteps(row))[steps.length];
-    if (!stage) return null;
-    const instance = entry.target.source === 'botDeck' ? null : (findInstanceAnywhere(table, entry.target.source)?.instance ?? null);
-    return { entry: i, target: entry.target, row, name: entry.card, instance, steps, stage };
-  }
-  return null;
+  const trigger = table.effect?.trigger;
+  if (!trigger) return null;
+  const entry = log[trigger.entry];
+  if (!entry || !isTriggerUsed(entry) || entry.turn !== table.turn || entry.card !== trigger.card || !sameTriggerTarget(entry.target, trigger.target)) return null;
+  const row = triggerRowsOf(trigger.card)[trigger.target.row];
+  if (!row) return null;
+  const { steps } = trigger;
+  const stage = stagesOf(triggerPlayerSteps(row))[steps.length];
+  if (!stage) return null;
+  const instance = trigger.target.source === 'botDeck' ? null : (findInstanceAnywhere(table, trigger.target.source)?.instance ?? null);
+  return { entry: trigger.entry, target: trigger.target, row, name: trigger.card, instance, steps, stage };
 }
