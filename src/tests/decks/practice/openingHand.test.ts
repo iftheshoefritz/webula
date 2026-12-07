@@ -6,7 +6,8 @@ import {
   OPENING_HAND,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, initialGameState, logEntryText, turnCounters } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, turnCounters } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 
 const instance = (id: string): CardInstance => ({
   id,

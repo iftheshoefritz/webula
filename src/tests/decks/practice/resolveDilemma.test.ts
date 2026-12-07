@@ -8,7 +8,8 @@ import {
   MISSION_SLOTS,
 } from '../../../app/decks/practice/tableReducer';
 import { toSavedGame, toSavedHistory, fromSavedGame } from '../../../app/decks/practice/savedGame';
-import { gameReducer, initialGameState, isLogEntry, logEntryText } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, isLogEntry } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { DeckList } from '../../../types';
 
 // The reveal snapshot and the resolveDilemma action of the facing phase (#1587).

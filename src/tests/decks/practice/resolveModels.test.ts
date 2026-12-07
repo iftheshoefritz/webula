@@ -1,14 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  GameState,
-  gameReducer,
-  initialGameState,
-  isLogEntry,
-  logEntryText,
-  resolveStageOf,
-  turnCounters,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, isLogEntry, resolveStageOf, turnCounters, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { personnelCandidateGroups } from '../../../app/decks/practice/personnelChoice';
 import { resolveModelOf } from '../../../lib/resolveModels';
 import { bottomFromHand, draw, drawPersonnelCost } from '../../../lib/effectSteps';

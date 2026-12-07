@@ -1,7 +1,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { gameReducer, initialGameState, logEntryText, pendingTriggerOf, withShuffleOrders, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, pendingTriggerOf, withShuffleOrders, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 

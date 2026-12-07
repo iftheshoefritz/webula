@@ -1,13 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  actionWarned,
-  entryRuleWarnings,
-  gameReducer,
-  GameAction,
-  initialGameState,
-  logEntryText,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { actionWarned, entryRuleWarnings, gameReducer, GameAction, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { drawWarningsOf, isRuleWarning, ruleWarningsIn, ruleWarningsOf, ruleWarningText } from '../../../app/decks/practice/playRules';
 import { MODIFIER_ROWS, modifierRowsOf, modifierTitles, PERMISSION_QUANTITIES, rowsByTitle, row } from '../../../lib/modifiers';
 

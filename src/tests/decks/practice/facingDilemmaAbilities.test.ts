@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS, MoveTarget } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, GameState, initialGameState, logEntryText } from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { attemptAbilitiesOf } from '../../../app/decks/practice/attemptAbilities';
 import { attributesOnTableOf } from '../../../app/decks/practice/attributesOnTable';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';

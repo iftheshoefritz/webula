@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, logEntryText, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { placeShipMissionsOf, shipAboardOf } from '../../../app/decks/practice/orders';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { draftOf } from '../../../lib/cardDrafts';

@@ -2,7 +2,8 @@
 // snapshot's progress to the end, logs as before, and the snapshot is resolved only after the last action.
 import { BOT_REVEAL_FIXTURES, botResolveOf, botResolvePressOf } from '../../../app/decks/practice/attempt';
 import { TableState } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, initialGameState, logEntryText } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import { dilemmaPreventionOf } from '../../../app/decks/practice/triggers';
 import { dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';

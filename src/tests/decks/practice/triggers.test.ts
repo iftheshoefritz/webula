@@ -1,7 +1,8 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { GameState, gameReducer, initialGameState, isLogEntry, LogEntry, logEntryText } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, isLogEntry, LogEntry } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { lastActionEntry, pendingTriggersOf, preventsRevealedDilemma } from '../../../app/decks/practice/triggers';
 import { cardTitleOf } from '../../../lib/cardTitle';

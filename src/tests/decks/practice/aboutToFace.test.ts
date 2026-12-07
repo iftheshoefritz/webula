@@ -9,7 +9,8 @@
 // T'Pol Damaged Science Officer, and Chula: The Game, a dilemma of the bot's pile placed on the mission.
 import { botResolveOf } from '../../../app/decks/practice/attempt';
 import { aboutToFaceEventOf } from '../../../app/decks/practice/gameEvents';
-import { gameReducer, initialGameState, logEntryText, withShuffleOrders, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { attemptingCards, createCardInstances, type TableState } from '../../../app/decks/practice/tableReducer';
 import { aboutToFaceTriggersOf, pendingTriggersOf, triggerWindowOf } from '../../../app/decks/practice/triggers';

@@ -7,16 +7,8 @@ import {
   TableState,
   tableReducer,
 } from '../../../app/decks/practice/tableReducer';
-import {
-  gameReducer,
-  GameAction,
-  GameState,
-  initialGameState,
-  logEntryText,
-  turnCharges,
-  turnPlaysOf,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState, turnCharges, turnPlaysOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import {
   completionBatch,
   completionEffectOf,

@@ -30,7 +30,7 @@ jest.mock('next/link', () => {
 import React from 'react';
 import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
-import { EMPTY_LOG_TEXT } from '../../../app/decks/practice/gameLog';
+import { EMPTY_LOG_TEXT } from '../../../app/decks/practice/gameLogText';
 import { shuffleArray } from '../../../app/decks/deckBuilderUtils';
 import { FINE_POINTER_QUERY } from '../../../app/decks/practice/useFinePointer';
 

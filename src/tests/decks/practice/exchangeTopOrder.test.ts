@@ -1,15 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  availableOrdersOf,
-  GameState,
-  gameReducer,
-  initialGameState,
-  isLogEntry,
-  isPlayEffectRecord,
-  logEntryText,
-  pendingOrderOf,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { orderModelsOf } from '../../../lib/orderModels';
 
 // Issue #2023: the step "exchange a hand card with the top of the deck", Seven of Nine Efficient Analyst's second

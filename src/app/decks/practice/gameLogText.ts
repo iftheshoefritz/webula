@@ -1,0 +1,855 @@
+// The text of the game log (#1065, #2217): the words of each entry, the log grouped by turn and by
+// segment, and the counters each segment charged. It only reports. It reads the entries and their
+// facts from `gameLog.ts`, and `gameLog.ts`, the rules and `src/lib/` never import it: a module
+// that needs a fact of the game reads the entries, not this text.
+//
+// One text function stays in `gameLog.ts` because a fact of the record also calls it:
+// `missionSpendLabel`, the name of a mission spend's charge (`chargesOf`).
+
+import { TurnSegment, ResolveNote, ResolveOp } from './tableReducer';
+import { drawSpend, drawSpendText } from './drawSpend';
+import { ruleNamedFirst, ruleWarningsIn, ruleWarningText } from './playRules';
+import { affiliationLabel } from './keptAffiliation';
+import { triggerRowsFor } from '../../../lib/triggers';
+import { changesText } from '../../../lib/attemptAbilities';
+import type { CostSource } from '../../../lib/costModels/model';
+import { type AttemptAbilityUse, type DilemmaResolvedFields, type EffectStepRecord, type LogCard, type LogEntry, type LogMove, type LogPlace, type LogRange, type NestedAttemptAbilityUse, type NestedTriggerUse, type OrderCostRecord, type PlayEffectRecord, type ResolveCheck, type TriggerUse, USED_VERBS, downloadedCards, effectiveLog, entrySegment, isBotDeckUse, isEffectStepRecord, isIndex, isNames, isNestedAbilityUse, isNestedTriggerUse, isPlayEffectRecord, isRevealedCard, isUsedCard, missionSpendRecords, moveCosts, moveEffects, moveSources } from './gameLog';
+
+// "12 personnel − 3 = draw/spend 9", then the mission's changes and its free draw (#1759). An entry
+// from before #1759 has no draw and spend, and reads as N.
+const attemptNumbersText = (entry: {
+  personnel: number;
+  subtract: number;
+  draw?: number;
+  spend?: number;
+  changes?: string[];
+  drewCards?: number;
+  downloaded?: string;
+}): string => {
+  const n = drawSpend(entry.personnel, entry.subtract);
+  const draw = typeof entry.draw === 'number' ? entry.draw : n;
+  const spend = typeof entry.spend === 'number' ? entry.spend : n;
+  const notes = [
+    ...(Array.isArray(entry.changes) ? entry.changes : []),
+    ...(typeof entry.drewCards === 'number' && entry.drewCards > 0
+      ? [`drew ${entry.drewCards} ${entry.drewCards === 1 ? 'card' : 'cards'}`]
+      : []),
+    ...(typeof entry.downloaded === 'string' ? [`downloaded ${entry.downloaded}, shuffled the draw deck`] : []),
+  ];
+  return `${entry.personnel} personnel − ${entry.subtract} = ${drawSpendText(draw, spend)}${notes.length ? ` (${notes.join('; ')})` : ''}`;
+};
+
+// The text of a place, with "the", the same words as the labels of the card list panel.
+export function placeText(place: LogPlace): string {
+  switch (place.kind) {
+    case 'drawDeck':
+      return 'the draw deck';
+    case 'hand':
+      return 'the hand';
+    case 'discard':
+      return 'the discard pile';
+    case 'core':
+      return 'the core';
+    case 'brig':
+      return 'the brig';
+    case 'dilemmaPile':
+      return 'the dilemma pile';
+    case 'dilemmaHand':
+      return 'the dilemma hand';
+    case 'dilemmaStack':
+      return 'the dilemma stack';
+    case 'botBrig':
+      return "the bot's brig";
+    case 'resolving':
+      return 'the resolving zone';
+    case 'missions':
+      return 'the mission row';
+    case 'shipRow':
+      return place.mission;
+    case 'crew':
+      return `the crew of ${place.ship}`;
+    case 'awayTeam':
+      return `the away team at ${place.mission}`;
+    case 'underMission':
+      return `the pile under ${place.mission}`;
+    case 'on':
+      return `the cards on ${place.card}`;
+  }
+}
+
+// "Data", "Data and Worf", "Data, Worf and Riker". The unseen cards come last, as "a card" or
+// "2 cards".
+export function cardsText(cards: LogCard[]): string {
+  const names = cards.filter((c): c is string => c !== null);
+  const unseen = cards.length - names.length;
+  const parts = [...names, ...(unseen === 1 ? ['a card'] : unseen > 1 ? [`${unseen} cards`] : [])];
+  if (parts.length <= 1) return parts[0] ?? '';
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+const destinationText = (move: LogMove): string =>
+  move.position ? `the ${move.position} of ${placeText(move.to)}` : placeText(move.to);
+
+// "used range 4, 4 left" or "used range 4, over by 2" (#1634).
+const rangeText = (range: LogRange): string =>
+  `used range ${range.used}, ${range.left >= 0 ? `${range.left} left` : `over by ${-range.left}`}`;
+
+// ", Borg Nanoprobes: you command a Borg" after a cost the table suggested.
+const sourceText = (source: CostSource | null): string => (source ? `, ${source.title}: ${source.reason}` : '');
+
+// " (cost 3)" after a play of one card, and for more than one card each played card's own cost:
+// " (Data cost 3; Worf cost 2)". A cost of 0 shows too: an interrupt is printed 0.
+const movedCostText = (move: LogMove): string => {
+  const costs = moveCosts(move);
+  if (!costs) return '';
+  const sources = moveSources(move);
+  if (costs.length === 1) return ` (cost ${costs[0]}${sourceText(sources[0])})`;
+  const parts = costs.flatMap((c, i) => (c === null ? [] : [`${move.cards[i] ?? 'a card'} cost ${c}${sourceText(sources[i])}`]));
+  return ` (${parts.join('; ')})`;
+};
+
+// Where a card was played (#1606): " at Bajor" for a ship row or an away team, " on Data" for a card,
+// " to" the crew or the core, and nothing for an event that resolves (#1727).
+const playedPlaceText = (place: LogPlace): string => {
+  if (place.kind === 'shipRow' || place.kind === 'awayTeam') return ` at ${place.mission}`;
+  if (place.kind === 'on') return ` on ${place.card}`;
+  if (place.kind === 'resolving') return '';
+  return ` to ${placeText(place)}`;
+};
+
+// The text of one move, with its verb: "played" when every card of it was a play, and "resolved" for
+// the resolving event that goes to the discard pile (#1727) or the core (#1796), or is removed from the game (#1730).
+const moveText = (move: LogMove): { verb: 'played' | 'moved' | 'resolved'; text: string } => {
+  const costs = moveCosts(move);
+  if (costs && costs.every((c) => c !== null)) {
+    return {
+      verb: 'played',
+      text: `${cardsText(move.cards)}${playedPlaceText(move.to)}${movedCostText(move)}${movedNamedText(move)}${movedEffectsText(move)}${warningsText(move.warnings)}`,
+    };
+  }
+  if (move.from.kind === 'resolving' && move.to.kind === 'discard' && move.removedFromGame) {
+    return { verb: 'resolved', text: `${cardsText(move.cards)}, and removed it from the game` };
+  }
+  // A core event with a "When you play this event" clause (#1796) goes to the core once resolved.
+  if (move.from.kind === 'resolving' && (move.to.kind === 'discard' || move.to.kind === 'core')) {
+    return { verb: 'resolved', text: `${cardsText(move.cards)}, and it went to ${placeText(move.to)}` };
+  }
+  return {
+    verb: 'moved',
+    text: `${cardsText(move.cards)} from ${placeText(move.from)} to ${destinationText(move)}${movedRangeText(move)}${movedCostText(move)}${move.removedFromGame ? ', and removed from the game' : ''}${movedNamedText(move)}${movedEffectsText(move)}${warningsText(move.warnings)}`,
+  };
+};
+
+// The warnings of the play rules a move broke (#1821), "; unique: Data is already in play".
+const warningsText = (warnings: unknown): string =>
+  ruleWarningsIn(warnings)
+    .map((w) => {
+      const text = ruleWarningText(w);
+      // "Unique: …" reads "unique: …"; a permission's warning starts with its card's title, which keeps its case.
+      return `; ${ruleNamedFirst(w) ? text.charAt(0).toLowerCase() : text.charAt(0)}${text.slice(1)}`;
+    })
+    .join('');
+
+const movedRangeText = (move: LogMove): string => {
+  const ranges = Array.isArray(move.range) ? move.range.filter((r) => r && typeof r.used === 'number' && typeof r.left === 'number') : [];
+  if (!ranges.length || ranges.length !== move.cards.length) return '';
+  if (ranges.length === 1) return ` (${rangeText(ranges[0])})`;
+  return ` (${ranges.map((r, i) => `${move.cards[i] ?? 'a card'} ${rangeText(r)}`).join('; ')})`;
+};
+
+// The verb of each op of a resolved dilemma (#1587), and the phrase of its "already done" note.
+const RESOLVE_OP_TEXT: Record<ResolveOp, string> = {
+  stop: 'stopped',
+  kill: 'killed',
+  remove: 'removed from the game',
+  brig: "sent to the bot's brig",
+  holdInCore: 'held in the core',
+  returnToHand: 'returned to the hand',
+  topOfDeck: 'put on top of the draw deck',
+};
+
+const resolveNoteText = (note: ResolveNote): string =>
+  note.kind === 'alreadyDone'
+    ? `${note.done} of ${note.of} already ${RESOLVE_OP_TEXT[note.op]} by hand`
+    : `${note.text} goes by the table`;
+
+// "Worf has Integrity, Cunning or Strength > 6", "none has …", or "the selected personnel do not have …",
+// the words of the Resolve preview's check (#1628).
+const resolveCheckText = (check: ResolveCheck): string => {
+  if (check.subject) return `${check.subject} ${check.all ? 'have' : 'do not have'} ${check.text}`;
+  if (!check.met.length) return `none has ${check.text}`;
+  return `${check.met.join(', ')} ${check.met.length === 1 ? 'has' : 'have'} ${check.text}`;
+};
+
+const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+// The text of a dilemma's Resolve, after `head`: "Resolved Bynars' Password: stopped Data; it goes under …". With no
+// nested use (#2069) it reads as before.
+function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string {
+  const opsText = (ops: { op: ResolveOp; cards: string[] }[]) =>
+    ops.filter((o) => o.cards.length).map(({ op, cards }) => `${RESOLVE_OP_TEXT[op]} ${cardsText(cards)}`).join(', ');
+  const allOps = Array.isArray(entry.ops) ? entry.ops : [];
+  const ops = opsText(allOps);
+  const modifiers = typeof entry.modifiers === 'string' ? entry.modifiers : '';
+  // An overcome over the spend (#1760): "Overcome: Stakoron II raised the cost past the spend".
+  const overcome = typeof entry.overcome === 'string' ? `Overcome: ${entry.overcome}` : '';
+  // Prevented and overcome (#1761): "prevented and overcome (<the card title>)".
+  const prevented = typeof entry.prevented === 'string' ? `prevented and overcome (${entry.prevented})` : '';
+  // Named at the mission (#1789): "named by <the card>, no effect".
+  const returned = typeof entry.returned === 'string' ? `named by ${entry.returned}, no effect` : '';
+  // The player's choice (#2077), before the effects: "chose Data". A dilemma that has applied nothing else reads it alone.
+  const chose = isNames(entry.chosen) && entry.chosen.length ? [`chose ${cardsText(entry.chosen)}`] : [];
+  const effects = prevented || returned || overcome || [ops, modifiers].filter(Boolean).join('; ') || (chose.length ? '' : 'no effect');
+  // The steps of a kept roll (#1629): each selection, then each check, before the effects. An old
+  // entry has none.
+  const steps = [
+    ...(Array.isArray(entry.selected) ? entry.selected.map((names) => `selected ${names.join(', ') || 'no personnel'}`) : []),
+    ...(Array.isArray(entry.checks) ? entry.checks.map(resolveCheckText) : []),
+  ];
+  const went = [
+    typeof entry.went === 'string' ? `it ${entry.went}` : '',
+    typeof entry.added === 'string' ? `adds ${entry.added} on top of the stack` : '',
+    typeof entry.restReturned === 'number' ? 'the rest of the stack returns to the dilemma pile' : '',
+    typeof entry.restUnder === 'number' ? `the ${entry.restUnder} after it ${entry.restUnder === 1 ? 'goes' : 'go'} under the mission` : '',
+  ]
+    .filter(Boolean)
+    .map((part) => `; ${part}`)
+    .join('');
+  const notes = entry.notes?.length ? ` (${entry.notes.map(resolveNoteText).join('; ')})` : '';
+  // The use of a prevent that the Resolve took (#2140) reads as "prevented and overcome", not as a part.
+  const uses = nestedPartsOf(entry).filter((u) => !(prevented && !isNestedAbilityUse(u)));
+  // The uses between its actions (#2069): each segment of selections, checks and ops, then the use made after it.
+  const at = (use: NestedAttemptAbilityUse | NestedTriggerUse | null) =>
+    !use ? null : use.at && Array.isArray(use.at.ops) && isIndex(use.at.selected) && isIndex(use.at.checks) ? use.at : { ops: [], selected: 0, checks: 0 };
+  const parts = uses.length
+    ? [
+        ...[...uses, null].flatMap((use, i) => {
+          const from = at(uses[i - 1] ?? null) ?? { ops: [], selected: 0, checks: 0 };
+          const to = at(use);
+          const selected = Array.isArray(entry.selected)
+            ? entry.selected.slice(from.selected, to?.selected).map((names) => `selected ${names.join(', ') || 'no personnel'}`)
+            : [];
+          const checked = Array.isArray(entry.checks) ? entry.checks.slice(from.checks, to?.checks).map(resolveCheckText) : [];
+          const segment = opsText(allOps.map((o, k) => ({ op: o.op, cards: o.cards.slice(from.ops[k] ?? 0, to ? (to.ops[k] ?? 0) : undefined) })));
+          const used = !use ? [] : [isNestedAbilityUse(use) ? attemptAbilityUsedText(use) : triggerUsedText(use)];
+          return [...selected, ...checked, ...(segment ? [segment] : []), ...used];
+        }),
+        ...[prevented || returned || overcome, modifiers].filter(Boolean),
+      ]
+    : [...steps, effects];
+  return `${head}: ${[...chose, ...parts].filter(Boolean).join('; ')}${notes}${went}${warningsText(entry.warnings)}`;
+}
+
+export function logEntryText(entry: LogEntry): string {
+  switch (entry.kind) {
+    case 'draw': {
+      const cost = typeof entry.cost === 'number' ? ` (cost ${entry.cost})` : '';
+      const drew = `drew a ${entry.from === 'drawDeck' ? 'card' : 'dilemma'} from ${placeText({ kind: entry.from })} into ${placeText({ kind: entry.to })}${cost}${warningsText(entry.warnings)}`;
+      return entry.shuffled ? `Shuffled ${placeText({ kind: entry.from })}, then ${drew}` : capitalize(drew);
+    }
+    case 'move': {
+      // Each run of moves of one verb shares it: "Moved A from …; B from …; played C at …".
+      const moves = entry.moves.map(moveText).map((m, i, all) => (i > 0 && all[i - 1].verb === m.verb ? m.text : `${m.verb} ${m.text}`));
+      const shuffled = entry.shuffled ? `shuffled ${placeText(entry.shuffled)}` : null;
+      const effect = entry.effectOf && isPlayEffectRecord(entry.effectOf.effect) ? `${entry.effectOf.card}: ${playEffectText(entry.effectOf.effect)}; ` : '';
+      const text = moves.length ? `${effect}${effect ? moves.join('; ') : capitalize(moves.join('; '))}` : '';
+      if (!shuffled) return text;
+      return text ? `${text}, then ${shuffled}` : capitalize(shuffled);
+    }
+    case 'selectedAgain':
+      return `${entry.card}: ${entry.dilemma} selected again, and ${entry.card} went to the discard pile`;
+    case 'pickReplaced':
+      return `${entry.card}: replaced ${entry.from} with ${entry.to} in the selection of ${entry.dilemma}, and ${entry.card} went to the discard pile`;
+    case 'cardNamed':
+      return `${entry.card}${typeof entry.on === 'string' ? ` on ${entry.on}` : ''} named ${entry.named}`;
+    case 'flip': {
+      const byFace = (['up', 'down'] as const)
+        .map((face) => ({ face, names: entry.cards.filter((c) => c.face === face).map((c) => c.name) }))
+        .filter(({ names }) => names.length > 0)
+        .map(({ face, names }) => `${cardsText(names)} face ${face}`);
+      // The placed dilemmas' 3.g stops (#2185): "Turned Chula: Echoes face up; Chula: The Game stopped Data".
+      const hooks = Array.isArray(entry.hooks) ? entry.hooks.map((h) => `${h.by} stopped ${cardsText(h.cards)}`) : [];
+      return `Turned ${[...byFace, ...hooks].join('; ')}`;
+    }
+    case 'flipMission':
+      return `Flipped ${entry.mission} to its ${entry.flipped ? 'back' : 'front'}`;
+    case 'shuffle':
+      return `Shuffled ${placeText(entry.place)}`;
+    case 'reorder':
+      return entry.zone === 'dilemmaStack' ? 'Reordered the dilemma stack' : `Reordered the top of ${placeText({ kind: entry.zone })}`;
+    case 'stopped':
+      return `${entry.stopped ? 'Stopped' : 'Unstopped'} ${cardsText(entry.cards)}`;
+    case 'removedFromGame':
+      return `${entry.removedFromGame ? 'Removed' : 'Returned'} ${cardsText(entry.cards)} ${entry.removedFromGame ? 'from' : 'to'} the game`;
+    case 'missionCompleted': {
+      const marked = `Marked ${entry.mission} ${entry.completed ? 'complete' : 'not complete'}`;
+      const effect = entry.effect;
+      if (!effect) return marked;
+      // Cheron (#1828): "Completed Cheron Aid Planetary Recovery: 4 different species involved; scored 5 points".
+      if (typeof effect.species === 'number' && entry.completed) {
+        const scored = typeof effect.scored === 'number' && effect.scored > 0 ? `scored ${effect.scored} ${effect.scored === 1 ? 'point' : 'points'}` : 'no points';
+        return `Completed ${entry.mission}: ${effect.species} different species involved; ${scored}`;
+      }
+      // Ba'ku Planet (#1909): "Completed Ba'ku Planet Collect Metaphasic Particles: killed Vina, Kor; scored 10 points".
+      if (Array.isArray(effect.killed) && effect.killed.length && entry.completed) {
+        const scored = typeof effect.scored === 'number' && effect.scored > 0 ? `; scored ${effect.scored} ${effect.scored === 1 ? 'point' : 'points'}` : '';
+        return `Completed ${entry.mission}: killed ${cardsText(effect.killed.filter((n) => typeof n === 'string'))}${scored}`;
+      }
+      const moves = (effect.moves ?? []).map(moveText).map((m, i, all) => (i > 0 && all[i - 1].verb === m.verb ? m.text : `${m.verb} ${m.text}`));
+      const parts = [
+        ...(moves.length ? [moves.join('; ')] : []),
+        ...(effect.shuffled ? [`shuffled ${placeText(effect.shuffled)}`] : []),
+        ...(effect.flipped ? ['flipped it to its back'] : []),
+        // A score of another condition (#1908): "Marked Moab IV complete, and scored 5 points".
+        ...(typeof effect.scored === 'number' && effect.scored > 0 ? [`scored ${effect.scored} ${effect.scored === 1 ? 'point' : 'points'}`] : []),
+      ];
+      return parts.length ? `${marked}, and ${parts.join(', then ')}` : marked;
+    }
+    case 'nextTurn':
+      return `Started turn ${entry.turn}`;
+    case 'openingHand':
+      return `Drew the opening hand (${entry.count} ${entry.count === 1 ? 'card' : 'cards'})${
+        Array.isArray(entry.grants) && entry.grants.length ? `; ${entry.grants.map((g) => `${g.title} +${g.amount} counters this turn`).join(', ')}` : ''
+      }`;
+    case 'segment':
+      return `Went to ${entry.to === 'discard' ? 'discard' : 'orders'}`;
+    case 'score':
+      return `Score ${entry.delta > 0 ? '+' : ''}${entry.delta} (now ${entry.score})`;
+    case 'attemptStarted':
+      return `Attempted ${entry.mission}${entry.ship ? ` with ${entry.ship}` : ''}: ${attemptNumbersText(entry)}${warningsText(entry.warnings)}`;
+    case 'attemptFailing':
+      return `About to fail the attempt at ${entry.mission}`;
+    case 'attemptEnded': {
+      const ended = entry.failed
+        ? `Failed the attempt at ${entry.mission}${Array.isArray(entry.stopped) && entry.stopped.length ? `; stopped ${cardsText(entry.stopped)}` : ''}`
+        : `Ended the attempt at ${entry.mission}`;
+      return entry.moved?.length ? `${ended}, and moved ${cardsText(entry.moved)} under ${entry.mission}` : ended;
+    }
+    case 'botAttempt': {
+      const dilemmas = (n: number) => `${n} ${n === 1 ? 'dilemma' : 'dilemmas'}`;
+      const text = `Attempted ${entry.mission}${entry.ship ? ` with ${entry.ship}` : ''}: ${attemptNumbersText(entry)}; the bot drew ${dilemmas(entry.redrew ?? entry.drew)}${
+        entry.redrew ? `, used ${redrawTitleOf(entry)} to return them and draw ${entry.drew} more,` : ''
+      } and put ${entry.stacked} in the stack${entry.random ? ' at random' : ''}`;
+      const returned = Array.isArray(entry.returned) ? entry.returned.length : (entry.returned ?? 0);
+      return `${returned ? `${text}, and moved ${dilemmas(returned)} to the bottom of the dilemma pile` : text}${warningsText(entry.warnings)}`;
+    }
+    case 'botDrew': {
+      const dilemmas = (n: number) => `${n} ${n === 1 ? 'dilemma' : 'dilemmas'}`;
+      const text = `The bot drew ${dilemmas(entry.redrew ?? entry.drew)} at ${entry.mission} (draw ${entry.draw}, spend ${entry.spend})${
+        entry.redrew ? `, used ${redrawTitleOf(entry)} to return them and draw ${entry.drew} more,` : ''
+      } and put ${entry.stacked} in the stack${entry.random ? ' at random' : ''}`;
+      return entry.returned ? `${text}, and moved ${dilemmas(entry.returned)} to the bottom of the dilemma pile` : text;
+    }
+    case 'dilemmaResolved':
+      return dilemmaResolvedText(entry, `Resolved ${entry.dilemma}`);
+    case 'dilemmaContinued':
+      return dilemmaResolvedText(entry, `Resolved ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'a dilemma'}, continued`);
+    case 'attemptPhase': {
+      const text =
+        entry.phase === 'face'
+          ? `Started facing dilemmas at ${entry.mission}`
+          : `Went back to the dilemma choice at ${entry.mission}`;
+      return entry.returned?.length
+        ? `${text}, and moved ${cardsText(entry.returned)} to the bottom of the dilemma pile`
+        : text;
+    }
+    case 'chargeCorrected': {
+      const source = typeof entry.source === 'string' && entry.source ? entry.source : '';
+      // "Revealed Hogue (The New Resistance): a Dissident" (#1763).
+      if (isRevealedCard(entry.revealed)) {
+        return `Revealed ${entry.revealed.name}${source ? ` (${source})` : ''}: ${entry.revealed.dissident ? 'a Dissident' : 'not a Dissident'}`;
+      }
+      // "Destroyed Delivery Boy: charged Machinations 0 counters (was 2)" (#1713).
+      if (isUsedCard(entry.used)) {
+        return `${USED_VERBS[entry.used.effect]} ${entry.used.name}: charged ${entry.card ?? 'a card'} ${countersText(entry.to)} (was ${entry.from})`;
+      }
+      // " (Tacking Into the Wind, completed missions of the opponent: 2)" for a counted choice (#1695).
+      const what = typeof entry.counted === 'string' && entry.counted ? `, ${entry.counted.toLowerCase()}` : '';
+      const counted = source && isIndex(entry.count) ? `${what}: ${entry.count}` : '';
+      // "Discarded A, B and C from the top of the draw deck: charged Type III Galor 4 counters (was 6)" (#1744).
+      const discarded = Array.isArray(entry.discarded) ? entry.discarded.filter((n) => typeof n === 'string') : [];
+      if (discarded.length) {
+        return `Discarded ${cardsText(discarded)} from the top of the draw deck: charged ${entry.card ?? 'a card'} ${countersText(entry.to)} (was ${entry.from})${
+          source ? ` (${source})` : ''
+        }`;
+      }
+      // ", named Wavefront" for a choice that names a dilemma (#1761).
+      const named = typeof entry.named === 'string' && entry.named ? `, named ${entry.named}` : '';
+      return `Charged ${entry.draw ? 'a draw' : (entry.card ?? 'a card')} ${countersText(entry.to)} (was ${entry.from})${
+        source ? ` (${source}${counted}${named})` : ''
+      }`;
+    }
+    case 'counterLimit': {
+      const text = `et this turn's counters to ${entry.limit}${typeof entry.source === 'string' && entry.source ? ` (${entry.source})` : ''}`;
+      // "Stopped Data, Kira Nerys (2 affiliations): set this turn's counters to 9 (Common Purpose)" (#1712).
+      const stopped = Array.isArray(entry.stopped) ? entry.stopped.filter((n) => typeof n === 'string') : [];
+      if (!stopped.length) return `S${text}`;
+      const n = isIndex(entry.affiliations) ? entry.affiliations : null;
+      return `Stopped ${stopped.join(', ')}${n !== null ? ` (${n} ${n === 1 ? 'affiliation' : 'affiliations'})` : ''}: s${text}`;
+    }
+    case 'eventsDownloaded': {
+      // "Downloaded Ferengi Tradition and At What Cost? (K'mtar), then shuffled the draw deck" (#1762).
+      const names = downloadedCards(entry).map((c) => c.name);
+      const source = typeof entry.source === 'string' && entry.source ? ` (${entry.source})` : '';
+      return `Downloaded ${names.length ? cardsText(names) : 'no card'}${source}, then shuffled the draw deck`;
+    }
+    case 'discountDismissed':
+      return `Dismissed the discount of ${typeof entry.source === 'string' && entry.source ? entry.source : 'a card'}`;
+    case 'playCancelled':
+      return `Cancelled playing ${typeof entry.card === 'string' && entry.card ? entry.card : 'a card'}${
+        entry.returnedTo === 'discard' ? ', and it went back to the discard pile' : ''
+      }`;
+    case 'resolveDrew': {
+      // "Drew 4 cards (These Are The Voyages, Data cost 4)" (#1739).
+      const n = isIndex(entry.count) ? entry.count : 0;
+      const event = typeof entry.event === 'string' && entry.event ? entry.event : 'an event';
+      const personnel =
+        typeof entry.personnel === 'string' && entry.personnel && isIndex(entry.personnelCost)
+          ? `, ${entry.personnel} cost ${entry.personnelCost}`
+          : '';
+      return `Drew ${n} ${n === 1 ? 'card' : 'cards'} (${event}${personnel})`;
+    }
+    case 'resolveBottom': {
+      // "Put 3 cards on the bottom of the draw deck, and These Are The Voyages went to the discard pile".
+      const n = isIndex(entry.count) ? entry.count : 0;
+      const event = typeof entry.event === 'string' && entry.event ? entry.event : 'the event';
+      return n > 0
+        ? `Put ${n} ${n === 1 ? 'card' : 'cards'} on the bottom of the draw deck, and ${event} ${eventWent(entry)}`
+        : `${event} ${eventWent(entry)}`;
+    }
+    case 'resolveDiscardDraw': {
+      // "Discarded Tricorder, drew 2 cards, and Days of Atonement went to the discard pile" (#1745).
+      const n = isIndex(entry.count) ? entry.count : 0;
+      const event = typeof entry.event === 'string' && entry.event ? entry.event : 'the event';
+      const discarded = typeof entry.discarded === 'string' && entry.discarded ? entry.discarded : 'a card';
+      return `Discarded ${discarded}, drew ${n} ${n === 1 ? 'card' : 'cards'}, and ${event} ${eventWent(entry)}`;
+    }
+    case 'resolveDownloaded': {
+      // "Downloaded Data (Second Edition), shuffled the draw deck, drew 1 card, and Second Edition went to the
+      // discard pile" (#1746), with no draw clause for a personnel that is not [AU].
+      const n = isIndex(entry.count) ? entry.count : 0;
+      const event = typeof entry.event === 'string' && entry.event ? entry.event : 'the event';
+      const personnel = typeof entry.personnel === 'string' && entry.personnel ? entry.personnel : 'a personnel';
+      const drew = n > 0 ? `, drew ${n} ${n === 1 ? 'card' : 'cards'}` : '';
+      return `Downloaded ${personnel} (${event}), shuffled the draw deck${drew}, and ${event} ${eventWent(entry)}`;
+    }
+    case 'resolveExchanged': {
+      // "Exchanged Danara Pel for Motura, and Vidiian Organ Bank went to the discard pile" (#1765): the hand's
+      // personnel first, the table's second.
+      const event = typeof entry.event === 'string' && entry.event ? entry.event : 'the event';
+      const fromHand = typeof entry.fromHand === 'string' && entry.fromHand ? entry.fromHand : 'a personnel';
+      const fromTable = typeof entry.fromTable === 'string' && entry.fromTable ? entry.fromTable : 'a personnel';
+      // The Crossing (#1826): "Replaced Archer with Reed, Archer went to the discard pile, and The Crossing went
+      // to the discard pile".
+      if (entry.replaced === true) return `Replaced ${fromTable} with ${fromHand}, ${fromTable} went to the discard pile, and ${event} ${eventWent(entry)}`;
+      return `Exchanged ${fromHand} for ${fromTable}, and ${event} ${eventWent(entry)}`;
+    }
+    case 'effectStep':
+      return effectStepEntryText(entry);
+    case 'missionSpend': {
+      // "Spent 1 counter at Invented Planet, and drew 2 cards", "Spent 3 counters at Invented Planet, and downloaded
+      // Korrd Obsolete Consul into its away team".
+      const spent = `Spent ${countersText(isIndex(entry.cost) ? entry.cost : 0)} at ${entry.mission}`;
+      const clauses = missionSpendRecords(entry).flatMap(missionSpendClauses);
+      return clauses.length ? `${spent}, and ${clauses.join(', and ')}` : spent;
+    }
+    case 'orderUsed':
+      return orderUsedText(entry);
+    case 'orderEffect': {
+      const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
+      return `${card}'s order: ${isPlayEffectRecord(entry.effect) ? orderStepsText(entry.effect) : 'no effect'}`;
+    }
+    case 'triggerUsed':
+      return triggerUsedText(entry);
+    case 'triggerEffect': {
+      const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
+      return `${card}: ${isPlayEffectRecord(entry.effect) ? playEffectText(entry.effect) : 'no effect'}`;
+    }
+    case 'attemptAbilityUsed':
+      return attemptAbilityUsedText(entry);
+    case 'triggerSkipped':
+      return `Skipped ${typeof entry.card === 'string' && entry.card ? entry.card : 'a card'}`;
+    case 'triggersPassed': {
+      const cards = Array.isArray(entry.cards) ? entry.cards.filter((c) => typeof c === 'string' && c) : [];
+      return cards.length ? `Passed: ${cards.join(', ')}` : 'Passed';
+    }
+    case 'playEffect': {
+      // "Enabran Tain: discarded Tricorder and Phaser" (#1800).
+      const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
+      return `${card}: ${isPlayEffectRecord(entry.effect) ? playEffectText(entry.effect) : 'no effect'}`;
+    }
+  }
+}
+
+// "1 counter", "3 counters".
+const countersText = (n: number): string => `${n} ${n === 1 ? 'counter' : 'counters'}`;
+
+// The rulebook names of the segments of a turn (#1605), the headings of the log.
+export const TURN_SEGMENT_HEADINGS: Record<TurnSegment, string> = {
+  playAndDraw: 'Play and Draw Cards',
+  orders: 'Execute Orders',
+  discard: 'Discard Excess Cards',
+};
+
+export interface LogSegmentGroup {
+  segment: TurnSegment;
+  entries: LogEntry[];
+}
+
+// The entries of each turn, oldest first, and within a turn each run of entries of one segment
+// (#1605).
+export function logByTurn(log: LogEntry[]): { turn: number; entries: LogEntry[]; segments: LogSegmentGroup[] }[] {
+  const groups: { turn: number; entries: LogEntry[]; segments: LogSegmentGroup[] }[] = [];
+  for (const entry of log) {
+    const segment = entrySegment(entry);
+    let last = groups[groups.length - 1];
+    if (!last || last.turn !== entry.turn) {
+      last = { turn: entry.turn, entries: [], segments: [] };
+      groups.push(last);
+    }
+    last.entries.push(entry);
+    const run = last.segments[last.segments.length - 1];
+    if (run && run.segment === segment) run.entries.push(entry);
+    else last.segments.push({ segment, entries: [entry] });
+  }
+  return groups;
+}
+
+export interface SegmentCounters {
+  cards: number;
+  draws: number;
+}
+
+// The counters the entries of one play and draw segment charged (#1606): the printed costs of the
+// cards played and the draws at 1. Null when nothing charged, so no total shows. It is derived from
+// the entries alone, so an undo, which drops an entry, takes its cost off the total.
+export function segmentCounters(entries: LogEntry[]): SegmentCounters | null {
+  let cards = 0;
+  let draws = 0;
+  let charged = false;
+  for (const entry of entries) {
+    if (entry.kind === 'draw' && typeof entry.cost === 'number') {
+      draws += entry.cost;
+      charged = true;
+    }
+    // A mission's spend (#1754): one that draws buys draws, any other a card.
+    if (entry.kind === 'missionSpend' && typeof entry.cost === 'number') {
+      if (missionSpendRecords(entry).some((s) => s.step === 'draw')) draws += entry.cost;
+      else cards += entry.cost;
+      charged = true;
+    }
+    if (entry.kind === 'move') {
+      for (const move of entry.moves) {
+        for (const cost of moveCosts(move) ?? []) {
+          if (cost === null) continue;
+          cards += cost;
+          charged = true;
+        }
+      }
+    }
+  }
+  return charged ? { cards, draws } : null;
+}
+
+// "7 counters: 6 on cards, 1 on draws".
+export const segmentCountersText = ({ cards, draws }: SegmentCounters): string => {
+  return `${countersText(cards + draws)}: ${cards} on cards, ${draws} on draws`;
+};
+
+// The total line of a segment of the log, only for a play and draw segment that charged counters.
+export function segmentTotalText(segment: TurnSegment, entries: LogEntry[]): string | null {
+  if (segment !== 'playAndDraw') return null;
+  const counters = segmentCounters(entries);
+  return counters ? segmentCountersText(counters) : null;
+}
+
+export const EMPTY_LOG_TEXT = 'Nothing has happened yet.';
+
+// The whole log as plain text for the clipboard: a "Turn N" line, then under it each segment's
+// heading and one line per entry.
+export function gameLogText(log: LogEntry[]): string {
+  if (log.length === 0) return EMPTY_LOG_TEXT;
+  return logByTurn(effectiveLog(log))
+    .map(({ turn, segments }) =>
+      [
+        `Turn ${turn}`,
+        ...segments.flatMap(({ segment, entries }) => {
+          const total = segmentTotalText(segment, entries);
+          return [TURN_SEGMENT_HEADINGS[segment], ...(total ? [total] : []), ...entries.map((e) => `- ${logEntryText(e)}`)];
+        }),
+      ].join('\n')
+    )
+    .join('\n\n');
+}
+
+const eventWent = (entry: { removed?: unknown }): string =>
+  entry.removed === true ? 'was removed from the game' : 'went to the discard pile';
+
+// The words of one record of a mission's spend, after "Spent 1 counter at …, and": "drew 2 cards", "downloaded Korrd
+// Obsolete Consul into its away team". Its shuffle and a skipped stage add none.
+function missionSpendClauses(s: EffectStepRecord): string[] {
+  if ('skipped' in s) return [];
+  if (s.step === 'draw') return [`drew ${cardsCountText(s.count)}`];
+  if (s.step === 'download') return [`downloaded ${s.cards.length ? cardsText(s.cards) : 'a card'}${typeof s.placed === 'string' && s.placed ? ` ${s.placed}` : ''}`];
+  if (s.step === 'shuffle') return [];
+  return effectStageClauses(s);
+}
+
+const cardsCountText = (n: number): string => `${n} ${n === 1 ? 'card' : 'cards'}`;
+
+// An examine that puts the cards back (#2017): "examined 2 cards, put 2 back on top", "examined 1 card, placed it on
+// the bottom", "examined no card".
+function examineReplaceClauses(examined: number, top: number, bottom: number): string[] {
+  const back = (n: number) => (examined === 1 ? 'it' : `${n}`);
+  return [
+    `examined ${examined ? cardsCountText(examined) : 'no card'}`,
+    ...(top ? [`put ${back(top)} back on top`] : []),
+    ...(bottom ? [`placed ${back(bottom)} on the bottom`] : []),
+  ];
+}
+
+// The text of one stage of an effect (#1863), its clauses in order: the stage's own, then its tail. `event` names
+// the resolving event whose stage it is, for the words of its entries, "Drew 4 cards (Miracle Working)".
+function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
+  if ('skipped' in s) return [`skipped the ${s.step}`];
+  const shuffled = s.step === 'download' ? s.shuffled !== false : s.shuffled === true;
+  const own: string[] = (() => {
+    switch (s.step) {
+      case 'draw': {
+        const personnel = typeof s.personnel === 'string' && s.personnel && isIndex(s.personnelCost) ? `${s.personnel} cost ${s.personnelCost}` : '';
+        const why = event ? ` (${event}${personnel ? `, ${personnel}` : ''})` : personnel ? ` (${personnel})` : '';
+        return [`drew ${cardsCountText(s.count)}${why}`, ...(s.botNoEffect === true ? ["the bot's draw has no effect"] : [])];
+      }
+      case 'discard':
+        return [`discarded ${s.cards.length ? cardsText(s.cards) : 'no card'}`];
+      case 'bottom':
+        return s.count > 0 ? [`put ${cardsCountText(s.count)} on the bottom of the draw deck`] : [];
+      case 'examine':
+        return isIndex(s.top) ? examineReplaceClauses(s.taken.length + s.top + s.bottom, s.top, s.bottom) : [`took ${s.taken.length ? cardsText(s.taken) : 'no card'}, placed ${s.bottom} on the bottom`];
+      case 'download': {
+        const what = typeof s.copyOf === 'string' && s.copyOf ? s.copyOf : s.cards.length ? cardsText(s.cards) : 'no card';
+        // Kreetassa (#2175): "placed Ritual A in the core, discarded Ritual B".
+        const discarded = typeof s.discarded === 'string' && s.discarded ? s.discarded : '';
+        const placed = typeof s.placed === 'string' && s.placed ? `placed ${discarded ? s.cards[0] : 'it'} ${s.placed}` : '';
+        return [
+          `downloaded ${what}${event ? ` (${event})` : ''}`,
+          ...(shuffled ? ['shuffled the draw deck'] : []),
+          ...(placed ? [placed] : []),
+          ...(discarded ? [`discarded ${discarded}`] : []),
+        ];
+      }
+      case 'revealHand':
+        return [s.cards.length ? `revealed the hand: ${cardsText(s.cards)}` : 'revealed an empty hand'];
+      case 'shuffle':
+        return isIndex(s.hand) ? [`shuffled ${cardsCountText(s.hand)} of the hand into the draw deck`] : [];
+      case 'score': {
+        const n = Math.abs(s.points);
+        return [`${s.points < 0 ? 'lost' : 'scored'} ${n} ${n === 1 ? 'point' : 'points'}`];
+      }
+      case 'flipMission':
+        return [`flipped ${s.mission} to its ${s.flipped ? 'back' : 'front'}`];
+      case 'exchange':
+        // The Crossing (#1826): "Replaced Archer with Reed, Archer went to the discard pile".
+        return s.replaced === true
+          ? [`replaced ${s.fromTable} with ${s.fromHand}`, `${s.fromTable} went to the discard pile`]
+          : [`exchanged ${s.fromHand} for ${s.fromTable}`];
+      case 'choose':
+        return [`chose ${s.skill}`];
+      case 'affiliation':
+        // "Mitena Haro Planted Observer became Bajoran", or, with none to pick, her printed affiliation again.
+        return [s.affiliation ? `${s.card} became ${affiliationLabel(s.affiliation)}` : `${s.card} became no other affiliation`];
+      case 'removeDamage':
+        // "removed Crippling Attack from U.S.S. Voyager to the bottom of the dilemma pile"
+        if (s.card)
+          return [`removed ${s.card} from ${s.ship} to ${s.to === 'dilemmaPile' ? 'the bottom of the dilemma pile' : 'the discard pile'}`];
+        return [s.ship ? `found no Damage card on ${s.ship}` : 'removed no Damage card (not aboard a ship)'];
+      case 'name':
+        return [`named ${s.named}`];
+      case 'unstop':
+        return [`unstopped ${s.cards.length ? cardsText(s.cards) : 'no one'}`];
+      case 'killRandom':
+        return [`killed ${s.cards.length ? cardsText(s.cards) : 'no one'} at random`];
+      case 'fromDiscard':
+        return [`took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile into the draw deck`];
+      case 'destroy':
+        return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
+      case 'remove':
+        return [`removed ${s.removed} from the game`];
+      case 'place':
+        return [s.ship ? `placed ${s.ship} at ${s.mission}` : 'placed no ship'];
+      case 'takeDilemmas':
+        return [
+          `named ${s.named}`,
+          s.cards.length ? `placed ${cardsText(s.cards)} beneath ${s.mission}` : 'took no copy',
+          "shuffled the bot's dilemma pile",
+        ];
+      case 'revealDilemmas':
+        return [
+          s.cards.length ? `revealed ${cardsText(s.cards)}` : 'revealed no dilemma',
+          ...(s.removed.length ? [`removed ${cardsText(s.removed)} from the game`] : []),
+          "shuffled the bot's dilemma pile",
+        ];
+      case 'option':
+        return [`chose to ${s.text}`];
+      case 'exchangeTop':
+        return [s.card ? `put ${s.card} on top of the draw deck and took the top card into hand` : 'exchanged no card'];
+      case 'attemptChange':
+        return s.drawChange === undefined && s.spendChange === undefined ? ['changed no attempt'] : [];
+      case 'exchangeDilemma':
+        // "exchanged Command Decisions with Pinned Down from the top of the dilemma pile; Pinned Down is overcome beneath Bilana System"
+        return [
+          s.card
+            ? `exchanged ${s.card} with ${s.took} from the top of the dilemma pile; ${s.took} is overcome beneath ${s.mission}`
+            : 'exchanged no dilemma',
+        ];
+      case 'overcomeToPile':
+        // "placed Command Decisions from beneath Bilana System on the bottom of the dilemma pile, face up"
+        return [s.card ? `placed ${s.card} from beneath ${s.mission} on the bottom of the dilemma pile, face up` : 'found no overcome dilemma'];
+      case 'unchosenOnThis':
+        return [s.cards.length ? `placed ${cardsText(s.cards)} on this event instead of beneath the dilemma pile` : 'placed no dilemma on this event'];
+      case 'examineUnchosen':
+        return [`examined ${s.count === 1 ? 'the unchosen dilemma' : `${s.count} unchosen dilemmas`}`];
+      case 'searchDilemmas':
+        return s.card ? [`chose ${s.card}`, 'shuffled the dilemma pile', `placed ${s.card} on top`] : ['found no dilemma', 'shuffled the dilemma pile'];
+    }
+  })();
+  // "draw −1", "spend +1", as `attemptChangeText` writes a mission's change.
+  const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
+  return [
+    ...own,
+    ...(isIndex(s.discardedTop) ? [`discarded ${cardsCountText(s.discardedTop)} from the top of the draw deck`] : []),
+    ...(s.step !== 'download' && shuffled ? ['shuffled the draw deck'] : []),
+    ...(s.dilemmaPileShuffled === true ? ['shuffled the dilemma pile'] : []),
+    ...(isIndex(s.drew) ? [`drew ${cardsCountText(s.drew)}`] : []),
+    ...(Number.isInteger(s.drawChange) ? [`draw ${signed(s.drawChange!)}`] : []),
+    ...(Number.isInteger(s.spendChange) ? [`spend ${signed(s.spendChange!)}`] : []),
+  ];
+}
+
+// "drew 7 cards, then discarded Tricorder and Phaser", "skipped its play text", "drew 3 cards, then skipped the
+// discard", with " (condition not met)" when its condition did not hold (#1800).
+export function playEffectText(record: PlayEffectRecord): string {
+  const taken = record.steps.filter((s) => !('skipped' in s));
+  const skipped = record.steps.filter((s) => 'skipped' in s);
+  const parts = record.steps.map((s) => effectStageClauses(s).join(', '));
+  const text = !taken.length && skipped.length ? 'skipped its play text' : parts.join(', then ');
+  return `${text}${record.condition === 'notMet' ? ' (condition not met)' : record.condition === 'unchecked' ? ' (condition not checked)' : ''}`;
+}
+
+// The text of a stage of a resolving event (#1863), in the words of the entries before it: "Discarded Tricorder,
+// drew 2 cards, and Days of Atonement went to the discard pile", "Drew 4 cards (These Are The Voyages, Data cost 4)".
+function effectStepEntryText(entry: Extract<LogEntry, { kind: 'effectStep' }>): string {
+  const event = typeof entry.event === 'string' && entry.event ? entry.event : 'the event';
+  const clauses = isEffectStepRecord(entry.step) ? effectStageClauses(entry.step, event) : [];
+  const text = entry.ended === true ? (clauses.length ? `${clauses.join(', ')}, and ${event} ${eventWent(entry)}` : `${event} ${eventWent(entry)}`) : clauses.join(', ');
+  return capitalize(text);
+}
+
+// "; drew 7 cards, then discarded Tricorder and Phaser" after a play whose effect has a record (#1800), each
+// card's own for a move of more than one card.
+// ", naming Wavefront" after the placement of a card that named a card, in a save from before #2114 (#1789).
+const movedNamedText = (move: LogMove): string => (typeof move.named === 'string' && move.named ? `, naming ${move.named}` : '');
+
+const movedEffectsText = (move: LogMove): string =>
+  moveEffects(move)
+    .map((record, i) =>
+      record && record.steps.length ? `; ${move.cards.length > 1 ? `${move.cards[i] ?? 'a card'}: ` : ''}${playEffectText(record)}` : ''
+    )
+    .join('');
+// Every use nested in a dilemma's entry, in order: the attempt abilities and the trigger uses (#2076).
+const nestedPartsOf = (entry: DilemmaResolvedFields): (NestedAttemptAbilityUse | NestedTriggerUse)[] =>
+  Array.isArray(entry.uses) ? entry.uses.filter((u) => isNestedAbilityUse(u) || isNestedTriggerUse(u)) : [];
+
+// The title of the card a `botAttempt` entry's redraw used: its `trigger`, or, for an entry from before #2113, the
+// title of the `botDeck` row on `dilemmasDrawn`.
+const redrawTitleOf = (entry: { trigger?: unknown }): string =>
+  isBotDeckUse(entry.trigger) ? entry.trigger.title : (triggerRowsFor('dilemmasDrawn').find((r) => r.source === 'botDeck')?.title ?? 'a card');
+
+// "drew 3 cards", "drew 1 card, then discarded Tricorder", "skipped the draw".
+function orderStepsText(record: PlayEffectRecord): string {
+  return record.steps.map((s) => effectStageClauses(s).join(', ')).join(', then ');
+}
+
+// The words of what a cost did, for an order or an attempt ability (#1957): "discarded Hideki Class", "placed Tasha
+// Yar on it".
+// A cost of several parts (#2012) names each part in the order it was paid, "placed Three of Nine on the bottom of
+// the draw deck, discarded A, B, C and D from the top of the draw deck".
+function costRecordParts(record: OrderCostRecord | undefined): string[] {
+  const cost = record && typeof record === 'object' ? record : {};
+  if (Array.isArray(cost.parts)) return cost.parts.flatMap((p) => costPartRecordParts(p));
+  return costPartRecordParts(cost);
+}
+
+// The option of a part with options (#2016) follows its discard: "discarded Leeta and Modern Galor (two [TN] cards)".
+function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
+  const cost = record && typeof record === 'object' ? record : {};
+  const option = typeof cost.option === 'string' && cost.option ? ` (${cost.option})` : '';
+  return [
+    ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}${option}`] : []),
+    ...(isNames(cost.stopped) && cost.stopped.length ? [`stopped ${cardsText(cost.stopped)}`] : []),
+    ...(isNames(cost.placed) && cost.placed.length ? [`placed ${cardsText(cost.placed)} on the bottom of the draw deck`] : []),
+    ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
+    ...(isNames(cost.destroyed) && cost.destroyed.length ? [`destroyed ${cardsText(cost.destroyed)}`] : []),
+    ...(isNames(cost.returned) && cost.returned.length ? [`returned ${cardsText(cost.returned)} to hand`] : []),
+    ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
+    ...(isIndex(cost.lostPoints) && cost.lostPoints > 0 ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
+  ];
+}
+
+// "Used Damar Ambitious Glinn's order: discarded Hideki Class, drew 3 cards" (#1866).
+function orderUsedText(entry: Extract<LogEntry, { kind: 'orderUsed' }>): string {
+  const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
+  const costParts = costRecordParts(entry.cost);
+  const steps = isPlayEffectRecord(entry.effect) ? orderStepsText(entry.effect) : '';
+  const parts = [...costParts, ...(steps ? [steps] : [])];
+  const condition = isPlayEffectRecord(entry.effect)
+    ? entry.effect.condition === 'notMet'
+      ? ' (condition not met)'
+      : entry.effect.condition === 'unchecked'
+        ? ' (condition not checked)'
+        : ''
+    : '';
+  return `Used ${card}'s order${parts.length ? `: ${parts.join(', ')}` : ''}${condition}`;
+}
+
+// "Storil Courageous Captain: made U.S.S. Saratoga Weapons +5 until the end of this mission attempt; it is killed at
+// the end of this turn" (#1835); "Security Drills: made Tasha Yar gain Security until the end of Ancient Computer"
+// (#1958); a cost first (#1957), "Security Drills: placed Data on it, made …".
+function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
+  const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
+  const target = typeof entry.target === 'string' && entry.target ? entry.target : 'a card';
+  const changes = entry.changes && typeof entry.changes === 'object' ? changesText(entry.changes) : '';
+  const gain = typeof entry.skill === 'string' && entry.skill ? `gain ${entry.skill}` : '';
+  const what = [changes, gain].filter(Boolean).join(' and ');
+  const until = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'this mission attempt';
+  const replaced = typeof entry.replacement === 'string' && entry.replacement ? `replaced ${target} with ${entry.replacement}` : '';
+  const made = what ? `made ${target === card ? 'itself' : target} ${what} until the end of ${until}` : replaced || 'used';
+  const paid = costRecordParts(entry.cost).join(', ');
+  return `${card}: ${paid ? `${paid}, ` : ''}${made}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
+}
+
+// "Distant Exploration: scored 5 points", "Hurried Departure: destroyed it, then scored 10 points" (#1904).
+function triggerUsedText(entry: TriggerUse): string {
+  const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
+  const cost = entry.cost ?? {};
+  const costParts = [
+    ...(cost.destroyed === true ? ['destroyed it'] : []),
+    ...(cost.killed === true ? ['killed it'] : []),
+    ...(cost.stopped === true ? ['stopped it'] : []),
+    ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
+    ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
+    ...(isNames(cost.stoppedPersonnel) && cost.stoppedPersonnel.length ? [`stopped ${cardsText(cost.stoppedPersonnel)}`] : []),
+    ...(typeof cost.revealed === 'string' && cost.revealed ? [`revealed ${cost.revealed} from the hand`] : []),
+    ...(isNames(cost.bottomOfDeck) && cost.bottomOfDeck.length ? [`placed ${cardsText(cost.bottomOfDeck)} on the bottom of the draw deck`] : []),
+  ];
+  const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
+  // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".
+  const prevented =
+    entry.prevented && isNames(entry.prevented.cards) && Object.hasOwn(RESOLVE_OP_TEXT, entry.prevented.op)
+      ? `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}${entry.prevented.instead === 'stop' ? ', stopped instead' : ''}`
+      : '';
+  // An interrupt played by its use (#2083): "then discarded Escape", "then removed The Central Command from the game".
+  const played = cost.played === 'removed' ? `removed ${card} from the game` : cost.played === 'discarded' ? `discarded ${card}` : '';
+  const parts = [...costParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : []), ...(played ? [played] : [])];
+  return `${card}: ${parts.length ? parts.join(', then ') : 'used'}`;
+}

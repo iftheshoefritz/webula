@@ -1,5 +1,6 @@
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableState } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, logEntryText, pendingTriggerOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, pendingTriggerOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { endOfTurnOffered, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { DAMAGE_RULE_ROW, triggerRowsOf } from '../../../lib/triggers';
 import { cardData } from '../../fixtures/botFixtureTables';
