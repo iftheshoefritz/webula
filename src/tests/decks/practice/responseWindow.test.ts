@@ -1,4 +1,5 @@
-import { gameReducer, initialGameState, logEntryText, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { responseWindowOf } from '../../../app/decks/practice/responseWindow';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf, triggerWindowOf, type TriggerOffer } from '../../../app/decks/practice/triggers';

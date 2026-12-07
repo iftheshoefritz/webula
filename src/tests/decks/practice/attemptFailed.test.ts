@@ -7,7 +7,8 @@
 // that mission attempt are stopped." (Execute Orders › Checking Mission Requirements, p. 12)
 import { attemptDoneFailsWithStop } from '../../../app/decks/practice/attempt';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { gameReducer, initialGameState, logEntryText, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { eventMissionIndex, eventSubjects, STEP_OF_EVENT, type GameEvent } from '../../../lib/triggers';

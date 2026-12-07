@@ -5,7 +5,8 @@
 // triggers process." (Rulebook v4, Glossary › attempting missions, 5.c, p. 16)
 import { attemptDoneFailsWithStop } from '../../../app/decks/practice/attempt';
 import { aboutToFailEventOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { gameReducer, initialGameState, logEntryText, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { aboutToFailTriggersOf, pendingTriggersOf, triggerWindowOf } from '../../../app/decks/practice/triggers';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';

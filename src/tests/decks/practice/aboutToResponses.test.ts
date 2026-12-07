@@ -12,7 +12,8 @@
 // Both join the crew of the ship at Bilana System of a bot attempt that the test deals; the hand holds the piles deal's
 // two events, Chakotay First Officer and a second Revised Chakotay.
 import { botResolveOf } from '../../../app/decks/practice/attempt';
-import { gameReducer, initialGameState, logEntryText, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { attemptingCards, findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { tableViewOf, viewCardOf } from '../../../app/decks/practice/tableView';

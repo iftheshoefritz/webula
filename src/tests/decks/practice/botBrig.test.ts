@@ -7,7 +7,8 @@ import {
   MISSION_SLOTS,
 } from '../../../app/decks/practice/tableReducer';
 import { toSavedGame, toSavedHistory, fromSavedGame } from '../../../app/decks/practice/savedGame';
-import { gameReducer, initialGameState, logEntryText } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { DeckList } from '../../../types';
 
 // The bot's brig (#1580): a hidden zone for the player's personnel the bot holds captive.

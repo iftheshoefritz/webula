@@ -23,7 +23,8 @@ import {
   selectAgainEventOf,
   tableReducer,
 } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, initialGameState, logEntryText, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { TRIGGER_TITLES, onRevealedCard, triggerRowsOf } from '../../../lib/triggers';
 

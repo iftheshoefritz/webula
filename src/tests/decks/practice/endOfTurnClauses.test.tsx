@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableState } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, logEntryText, turnMissionFactsOf, turnPlaysOf, withShuffleOrders, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, turnMissionFactsOf, turnPlaysOf, withShuffleOrders, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { endOfTurnOffered, offerSkippable, pendingTriggersOf, triggerViewOf, triggerWindowOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { TriggerOffers } from '../../../app/decks/practice/TriggerOffers';
 import { triggerRowsOf } from '../../../lib/triggers';

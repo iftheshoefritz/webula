@@ -3,21 +3,8 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { deckFromTsv, extractDilemmas, extractDrawDeck, extractMissions } from '../../../app/decks/deckBuilderUtils';
 import { createCardInstances, tableReducer } from '../../../app/decks/practice/tableReducer';
-import {
-  GameState,
-  abilityUsable,
-  missionSpendLabel,
-  missionSpendOffersOf,
-  gameReducer,
-  initialGameState,
-  isLogEntry,
-  logEntryText,
-  segmentCounters,
-  turnCounters,
-  withShuffleOrders,
-  GameAction,
-  entryCharges,
-} from '../../../app/decks/practice/gameLog';
+import { GameState, abilityUsable, missionSpendLabel, missionSpendOffersOf, gameReducer, initialGameState, isLogEntry, turnCounters, withShuffleOrders, GameAction, entryCharges } from '../../../app/decks/practice/gameLog';
+import { logEntryText, segmentCounters } from '../../../app/decks/practice/gameLogText';
 import { spendLabelOf, spendShortOf } from '../../../app/decks/practice/missionSpends';
 import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
 import { MISSION_MODELS, type MissionModel } from '../../../lib/missionModels';

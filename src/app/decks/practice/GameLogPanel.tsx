@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
 import { useEscapeLayer } from './useEscapeLayer';
 import PanelCloseButton from './PanelCloseButton';
-import { effectiveLog, EMPTY_LOG_TEXT, gameLogText, LogEntry, logByTurn, logEntryText, segmentTotalText, TURN_SEGMENT_HEADINGS } from './gameLog';
+import { effectiveLog, LogEntry } from './gameLog';
+import { EMPTY_LOG_TEXT, gameLogText, logByTurn, logEntryText, segmentTotalText, TURN_SEGMENT_HEADINGS } from './gameLogText';
 import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 
 // How long the Copy button says "Copied" or "Copy failed".

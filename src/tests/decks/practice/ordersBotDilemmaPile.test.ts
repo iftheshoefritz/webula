@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, logEntryText, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costPayable, orderCardsOf, revealedDilemmasOf } from '../../../app/decks/practice/orders';
 import { orderModelOf, orderModelsOf } from '../../../lib/orderModels';
 import { draftOf } from '../../../lib/cardDrafts';

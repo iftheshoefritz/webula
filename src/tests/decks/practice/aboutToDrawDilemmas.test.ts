@@ -1,4 +1,5 @@
-import { gameReducer, initialGameState, logEntryText, abilityUsesThisGame, withShuffleOrders, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, abilityUsesThisGame, withShuffleOrders, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import { drawFromDilemmaPile, initialTableState, MISSION_SLOTS, type CardInstance, type TableAction, type TableState } from '../../../app/decks/practice/tableReducer';
 import { timingOf } from '../../../app/decks/practice/timing';
