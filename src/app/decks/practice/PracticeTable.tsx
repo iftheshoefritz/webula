@@ -23,11 +23,11 @@ import { PracticeDeckPicker } from './PracticeDeckPicker';
 import { OfflineDeckList, OfflineDeckPicker } from './OfflineDeckPicker';
 import { AttemptPhase, nextSegmentOf, HAND_LIMIT, CardInstance, TableAction, TableZone, findInstanceAnywhere, replacePickOptionsOf, selectAgainEventOf, initialTableState, tableReducer } from './tableReducer';
 import CardHand from './CardHand';
-import MissionRow, { SHIP_ROW_GAP, missionColumnHeight, shipRowLineHeight, shipsPerRow, underMissionHeadroom } from './MissionRow';
+import MissionRow, { underMissionHeadroom } from './MissionRow';
 import CardPreview from './CardPreview';
 import DecklistPanel from './DecklistPanel';
 import GameLogPanel from './GameLogPanel';
-import { CHARGE_CHIP_MS, ChargeChip, TurnCountersList, type DeckDiscardHandlers, type UseHandlers } from './TurnCounters';
+import { ChargeChip, TurnCountersList } from './TurnCounters';
 import { MissionSpendProvider, type MissionSpendOffer } from './MissionSpendContext';
 import { MissionSpendPicker } from './MissionSpendPicker';
 import { spendLabelOf, spendShortOf } from './missionSpends';
@@ -47,13 +47,15 @@ import { AttemptDialog } from './AttemptPanel';
 import { useBotAttemptStart } from './useBotAttemptStart';
 import AttemptLayout from './AttemptLayout';
 import { type BotRowMarks } from './AttemptPersonnelRow';
-import { AttemptMoveDestination, AttemptPanel, attemptDefaults, attemptMissionRulesOf, attemptMoveDestinations, attemptViewKey, canAttempt, attemptModifiersText, attemptDonePromptText, attemptDoneFailsWithStop, ATTEMPT_FAIL_CONFIRM, botLabelOf, botResolveOf } from './attempt';
+import { AttemptMoveDestination, AttemptPanel, attemptDefaults, attemptMissionRulesOf, attemptMoveDestinations, canAttempt, attemptModifiersText, attemptDonePromptText, attemptDoneFailsWithStop, ATTEMPT_FAIL_CONFIRM, botLabelOf, botResolveOf } from './attempt';
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
 import { practiceFixtureOf } from './practiceFixtures';
 import { useDeckLoad } from './useDeckLoad';
 import { DOWNLOAD_HAND, usePracticePanels, type DownloadPile, type FlatPanelLocation } from './usePracticePanels';
 import { usePracticeDrag } from './usePracticeDrag';
+import { usePracticeLayout } from './usePracticeLayout';
+import { useTurnControls } from './useTurnControls';
 import { practiceGameKey, usePracticeSave } from './usePracticeSave';
 import { gameReducer } from './game/gameReducer';
 import { withShuffleOrders } from './game/withShuffleOrders';
@@ -62,8 +64,8 @@ import { costUseAvailable } from './game/costs';
 import { commandsPersonnel } from './game/runStage';
 import { resolveStageOf, type PendingPlayEffect, pendingPlayEffectOf, downloadPlaceShipsOf, availableOrdersOf, pendingOrderOf, pendingTriggerOf, unchosenCandidatesOf, botRedrawUseOf } from './game/pending';
 import { actionCharged, actionWarned, GameAction, initialGameState, resolvedRemoveFromGameAction, actionReveal, type EffectStepInput } from './game/state';
-import { entryRuleWarnings, ChargeTarget } from './game/record/entries';
-import { entryCharges, pendingDiscountsOf, tableLimits, turnCharges, turnCounters } from './game/record/facts';
+import { ChargeTarget } from './game/record/entries';
+import { entryCharges, pendingDiscountsOf, turnCharges, turnCounters } from './game/record/facts';
 import { logEntryText } from './gameLogText';
 import { responseWindowOf } from './responseWindow';
 import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnOffered, pendingTriggersOf, sameTriggerTarget } from './triggers';
@@ -76,19 +78,15 @@ import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCa
 import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf, type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
 import { CardHoldProvider, PreviewSide, previewCardSelector, swallowClickOf } from './useCardHold';
 import { PlaceOnHoldProvider } from './PlaceOnHoldContext';
-import { flatRowMaxOffset, flatRowWidths, useElementHeight, useElementWidth } from './flatRowWidths';
+import { flatRowMaxOffset } from './flatRowWidths';
 import { useTableSensors } from './panelScrollSensor';
 import CountBadge from './CountBadge';
 import CardListPanel from './CardListPanel';
 import PileCarousel from './PileCarousel';
 import FlatCardRow from './FlatCardRow';
 import { PILE_CARD_BORDER_STYLE } from './TableCard';
-import { DESKTOP_RESERVED_SHIP_ROWS, TOUCH_RESERVED_SHIP_ROWS, DESKTOP_FULL_TABLE_RESERVE, MENU_BUTTON_GUTTER, TOUCH_CONTROLS_COLUMN, computeBottomRowScale, desktopMissionSlotBudget, useAttemptLayout, useMissionScale, useShipRowCount, useTableScale, turnScoreColumnLayout } from './tableScale';
-import { usePanelBottomInset } from './panelBottomInset';
-import { useToolbarScrollRoom } from './toolbarScrollRoom';
-import { viewerCardSize } from './viewerCardSize';
-import { useFinePointer } from './useFinePointer';
-import { type SafeAreaInsets, safeAreaMargins, useSafeAreaInsets } from './useSafeAreaInsets';
+import { DESKTOP_FULL_TABLE_RESERVE, MENU_BUTTON_GUTTER, TOUCH_CONTROLS_COLUMN, desktopMissionSlotBudget, turnScoreColumnLayout } from './tableScale';
+import { type SafeAreaInsets, safeAreaMargins } from './useSafeAreaInsets';
 import { DraggedCardTypeProvider, PlayPlacesProvider } from './DraggedCardTypeContext';
 import { RangeUsedProvider } from './RangeUsedContext';
 import { TableCardUse, TableCardUseProvider } from './TableCardUseContext';
@@ -102,12 +100,11 @@ import { ResolveStep, ResolvingMini, ResolvingPanel } from './ResolvingPanel';
 import { DiscardPrompt, ResolveCandidates, ResolvePrompt, presentationOf } from './ResolvePrompt';
 import { resolveModelOf } from '../../../lib/resolveModels';
 import { createCenterOnPointerModifier } from './centerOnPointer';
-import { useFullscreen } from './useFullscreen';
 import { TapDebugOverlay, useDebugTaps } from './TapDebugOverlay';
 import { useServiceWorker } from './useServiceWorker';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
 import { DRAW_PILE_BOTTOM_DROPPABLE_ID, DRAW_PILE_TOP_DROPPABLE_ID } from './pileDropIds';
-import { TurnScoreColumn, controlsColumnTop } from './TurnScoreColumn';
+import { TurnScoreColumn } from './TurnScoreColumn';
 import { GameMenu } from './GameMenu';
 import { DilemmaPileButton, DiscardPile, DrawPileButton, PileControls, TablePlane } from './PracticePiles';
 import { DilemmaStackFaceUp, DilemmaStackPile } from './DilemmaStack';
@@ -194,14 +191,6 @@ const isAwayTeamZone = (zone: TableZone): boolean =>
 // #1190: this row is the stack of the facing phase only. In the dilemma choice every card is face
 // up, and `DilemmaStackFaceUp` below draws the stack instead, with a drop target per card.
 
-// The height of a mission column with the ship rows `useMissionScale` reserves, on a desktop (#992)
-// and on a touch screen. Defined once at module level, so the hook's effect does not run again on
-// every render.
-const desktopMissionColumnHeight = (scale: number): number =>
-  missionColumnHeight(scale, true, DESKTOP_RESERVED_SHIP_ROWS);
-const touchMissionColumnHeight = (scale: number): number =>
-  missionColumnHeight(scale, false, TOUCH_RESERVED_SHIP_ROWS);
-
 // Issue #1125: the open hand draws as an arc between the draw deck and the dilemma pile. The
 // open dilemma hand draws as the same arc, in the same gap (#1150).
 const HAND_ARC_BETWEEN = { left: '[data-testid="draw-pile"]', right: '[data-testid="dilemma-pile-group"]' };
@@ -255,10 +244,6 @@ function PracticeDrawContent() {
   // joins each action in `withShuffleOrders`, so the reducer reads no storage; it blocks no move.
   const [checkRulesOn, setCheckRulesOn] = useLocalStorage<boolean>(CHECK_RULES_KEY, false);
   const [pileCarouselOn, setPileCarouselOn] = useLocalStorage<boolean>(PILE_CAROUSEL_KEY, false);
-  // The brief chip of the last charge: the index of its entry in the log. It is page state, so a
-  // reload does not bring it back. A newer charge replaces it, undo and redo remove it, and it shows
-  // only while its entry is of the current turn, so the next turn removes it too.
-  const [chargeChip, setChargeChip] = useState<{ entry: number } | null>(null);
   const [countersListOpen, setCountersListOpen] = useState(false);
   // The picker of a choice of personnel (#1712): the charge that offered it and the model's title. It
   // is page state, and the chip's timer does not close it: it stays open until Confirm or Cancel.
@@ -329,11 +314,6 @@ function PracticeDrawContent() {
     }
     setCompletionPanel(missionIndex);
   };
-  useEffect(() => {
-    if (!chargeChip) return;
-    const timer = setTimeout(() => setChargeChip(null), CHARGE_CHIP_MS);
-    return () => clearTimeout(timer);
-  }, [chargeChip]);
   const { drawDeck, hand, discard, core, brig, dilemmaPile, dilemmaHand, dilemmaStack, missions, turn, score } = table;
   const [deckEmpty, setDeckEmpty] = useState(true);
   // The card a press and hold shows in the preview, while the pointer stays down. The preview
@@ -426,99 +406,44 @@ function PracticeDrawContent() {
     dispatch({ type: 'shuffle', location });
     bumpShuffleCount(location);
   };
-  const [gameLayer, setGameLayer] = useState<HTMLDivElement | null>(null);
-  // Issue #717: grows the mission cards, the ship cards, and every card-list-panel card grid past
-  // their base pixel size once the game layer (which already tracks the browser's toolbar
-  // showing/hiding, `fixed inset-0`) measures more room than the baseline they were tuned
-  // against. `viewerCardWidth`/`viewerCardHeight` feed every `CardListPanel` and `CardHand` below; `MissionRow`
-  // derives its own ship-row sizes from the same `scale`.
-  // Issue #1383: the practice route draws under the home indicator (`viewport-fit=cover`), so the
-  // bottom row rises by the bottom safe-area inset, and the table scale measures the safe height.
-  // Every inset is 0 off an iPhone.
-  const safeArea = useSafeAreaInsets();
-  // Issue #1384: the content column pads itself by the side insets too, so every width the scale
-  // math works with is the game layer's less both of them.
-  const safeAreaSides = safeArea.left + safeArea.right;
-  const scale = useTableScale(gameLayer, safeArea.bottom, safeAreaSides);
-  const fullscreen = useFullscreen(gameLayer);
-  // #1068: keeps room to scroll the browser's toolbar away again after it comes back. In an app
-  // added to the home screen it pins the document's scroll at 0 instead (#1155).
-  useToolbarScrollRoom(gameLayer, fullscreen.standalone);
-  // Every viewer (a card list panel, the open fan) draws its card at 1.5x the table card (#802),
-  // up to a fixed width on a desktop (#946).
-  const finePointer = useFinePointer();
-  const { width: viewerCardWidth, height: viewerCardHeight } = viewerCardSize(scale, finePointer);
-  // Issue #828: every card list panel anchors its bottom just above the bottom row.
-  const [bottomRow, setBottomRow] = useState<HTMLDivElement | null>(null);
-  const panelBottom = usePanelBottomInset(gameLayer, bottomRow);
-  // Issue #1029: the core and the brig grow into the free space of the bottom row.
-  const [flatRows, setFlatRows] = useState<HTMLDivElement | null>(null);
-  const flatRowsWidth = useElementWidth(flatRows);
-  // Issue #930: the ship rows take a second and a third row of ships when the gap between the
-  // mission rows and the bottom row has room for them.
-  const [missionRows, setMissionRows] = useState<HTMLDivElement | null>(null);
-  // Issue #992: on a desktop the missions and the ships show the whole card, and grow into a large
-  // gap above the bottom row. A phone or a tablet keeps the art crop, and grows it into that gap
-  // the same way, never below the table scale.
-  const missionScale = useMissionScale(
-    finePointer,
-    scale,
-    gameLayer,
-    missionRows,
-    bottomRow,
-    desktopMissionColumnHeight,
-    touchMissionColumnHeight,
-    safeAreaSides,
-  );
-  // Issue #1060: every desktop mission slot reserves the width of a turned mission, as far as the
-  // width of the table allows.
-  const gameLayerWidth = useElementWidth(gameLayer);
-  // Issue #1395: the room of the touch turn and score column, from the top of the game layer down
-  // to the top of the bottom row.
-  const gameLayerHeight = useElementHeight(gameLayer);
-  // Issue #1465: the bottom row grows on a large screen, up to a cap. The full table and the attempt
-  // layout share it, so View full table does not resize the row.
-  const bottomRowScale = computeBottomRowScale({
-    gameLayerWidth,
-    gameLayerHeight,
-    tableScale: scale,
-    desktop: finePointer,
-    columnHeight: finePointer ? desktopMissionColumnHeight : touchMissionColumnHeight,
-    insetTop: safeArea.top,
-    insetBottom: safeArea.bottom,
-    insetSides: safeAreaSides,
-  });
-  const flatWidths = flatRowWidths(flatRowsWidth, core.length, brig.length, bottomRowScale);
-  const turnScoreTop = controlsColumnTop(
-    (fullscreen.systemExitControl ? 3 : 4) + (finePointer ? 1 : 0),
-    fullscreen.isFullscreen && fullscreen.systemControlsInset,
-    finePointer
-  );
-  const shipRows = useShipRowCount(
-    missionRows,
-    bottomRow,
-    shipRowLineHeight(missionScale, finePointer),
-    SHIP_ROW_GAP,
-    Math.max(0, ...missions.map((slot) => slot.ships.length)),
-    shipsPerRow(missionScale),
-  );
-  // Issue #1164: an attempt in progress shows the attempt layout in place of the mission row, until
-  // View full table. Page state, not part of the save: the attempt the player chose the full table
-  // for, by its identity (#1189), so a change of phase or a draw keeps the full table, and a new
-  // attempt, a restored game, or a reload opens in the attempt layout.
-  const attemptKey = attemptViewKey(table.attempt);
-  const [fullTableFor, setFullTableFor] = useState<string | null>(null);
-  // The choice is cleared when the attempt ends, so a new attempt at the same mission and ship opens
-  // in the attempt layout. Adjusted during render on the change of `attemptKey`.
   // Issue #1519: the card ids whose bot label the player dismissed, for the rest of the attempt. Page
   // state, not part of the save, so a reload shows the labels again.
   const [dismissedBotLabels, setDismissedBotLabels] = useState<ReadonlySet<string>>(() => new Set());
-  const [prevAttemptKey, setPrevAttemptKey] = useState(attemptKey);
-  if (attemptKey !== prevAttemptKey) {
-    setPrevAttemptKey(attemptKey);
-    if (!attemptKey) setFullTableFor(null);
-    setDismissedBotLabels(new Set());
-  }
+  // The layout and the scale (`usePracticeLayout.ts`).
+  const {
+    gameLayer,
+    setGameLayer,
+    safeArea,
+    safeAreaSides,
+    scale,
+    fullscreen,
+    finePointer,
+    viewerCardWidth,
+    viewerCardHeight,
+    bottomRow,
+    setBottomRow,
+    panelBottom,
+    setFlatRows,
+    setMissionRows,
+    missionScale,
+    gameLayerWidth,
+    gameLayerHeight,
+    bottomRowScale,
+    flatWidths,
+    turnScoreTop,
+    shipRows,
+    attemptKey,
+    setFullTableFor,
+    attemptLayoutShows,
+    setParkedFor,
+    attemptLayoutParked,
+    viewFullTableTimerRef,
+    dilemmaHandShows,
+    attemptPersonnelCards,
+    setAttemptLayoutEl,
+    setAttemptStrip,
+    attemptSizes,
+  } = usePracticeLayout({ table, openHand, setOpenHand, setDismissedBotLabels });
   // Issue #1519: in a bot game's facing phase, the revealed top card of the dilemma stack shows the
   // bot's choice for it. Worked out once per revealed top card, from the table as it stands when the
   // card is revealed, so a stop made while resolving it leaves the label alone.
@@ -538,7 +463,6 @@ function PracticeDrawContent() {
     );
   }
   const botLabelText = botLabel && !dismissedBotLabels.has(botLabel.id) ? botLabel.text : null;
-  const attemptLayoutShows = attemptKey !== null && fullTableFor !== attemptKey;
   // Issue #1728: the resolving event shows in the modal panel, or after View table or Escape as a small
   // card. Page state, not part of the save: an event that starts resolving, a restore, a reload and an
   // undo that brings the event back all open the panel. Adjusted during render on the change of the id.
@@ -1012,48 +936,6 @@ function PracticeDrawContent() {
     }
     return [...byCard.values()].filter((a) => a.picks.length > 0);
   })();
-  // Issue #1342: a drag from the row of the attempting personnel that holds over View full table
-  // switches to the full table mid-drag. The attempt layout then stays mounted, parked, until that
-  // drag ends: hidden, with only the row, so the node the press started on stays in the document
-  // (WebKit sends a touch's events to it, as `CardHand` explains) and no droppable mounts twice.
-  const [parkedFor, setParkedFor] = useState<string | null>(null);
-  const attemptLayoutParked = !attemptLayoutShows && parkedFor !== null && parkedFor === attemptKey;
-  const viewFullTableTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // The dilemma hand shows only in the dilemma choice of the attempt layout (#1223): the full table
-  // has no dilemma hand and no tap to draw a dilemma.
-  const dilemmaHandShows = attemptLayoutShows && table.attempt?.phase === 'choose';
-  // The dilemma hand closes for good when it stops showing, adjusted during render on the change.
-  const [prevDilemmaHandShows, setPrevDilemmaHandShows] = useState(dilemmaHandShows);
-  if (dilemmaHandShows !== prevDilemmaHandShows) {
-    setPrevDilemmaHandShows(dilemmaHandShows);
-    if (!dilemmaHandShows && openHand === 'dilemmaHand') setOpenHand(null);
-  }
-  // The cards of the row of the attempting personnel (#1165): the away team at a planet mission,
-  // the crew of the attempting ship at a space mission. Null with no attempt, or no attempt layout.
-  const attemptPersonnelCards: CardInstance[] | null = (() => {
-    if (!attemptLayoutShows || !table.attempt) return null;
-    const slot = missions[table.attempt.missionIndex];
-    if (!slot) return null;
-    if (table.attempt.shipId === undefined) return slot.awayTeam;
-    return slot.ships.find((ship) => ship.id === table.attempt?.shipId)?.crew ?? [];
-  })();
-  const [attemptLayoutEl, setAttemptLayoutEl] = useState<HTMLDivElement | null>(null);
-  const [attemptStrip, setAttemptStrip] = useState<HTMLDivElement | null>(null);
-  const attemptSizes = useAttemptLayout(
-    finePointer,
-    scale,
-    gameLayer,
-    attemptLayoutShows ? attemptLayoutEl : null,
-    attemptLayoutShows ? attemptStrip : null,
-    bottomRow,
-    table.attempt ? missions[table.attempt.missionIndex]?.ships.length ?? 0 : 0,
-    attemptPersonnelCards ? { count: attemptPersonnelCards.length, space: table.attempt?.shipId !== undefined } : undefined,
-    (table.attempt ? missions[table.attempt.missionIndex]?.mission?.placedOn?.length ?? 0 : 0) > 0,
-    desktopMissionColumnHeight,
-    touchMissionColumnHeight,
-    safeAreaSides,
-  );
-  // The panels (`usePracticePanels.ts`).
   const panels = usePracticePanels({ pileCarouselOn, attemptLayoutShows, setGameMenuOpen, table });
   const {
     openReveal,
@@ -1230,62 +1112,24 @@ function PracticeDrawContent() {
     if (phase === 'face') setOpenHand(null);
   };
 
-  // Moves the turn to its next segment, or at the end of the turn raises the turn counter by one and
-  // unstops every stopped personnel card on the table (#718, #1605).
-  // The turn waits while an event resolves (#1728): the reducer ignores the action then too.
-  // A pending "when you play" effect holds it too (#1800).
-  const turnBlockedBy = table.resolving
-    ? `Resolve ${cardDisplayName(table.resolving.card)} first`
-    : pendingPlay
-      ? `Resolve ${pendingPlay.name} first`
-      : pendingOrder
-        ? `Resolve ${pendingOrder.name} first`
-        : pendingTrigger
-          ? `Resolve ${pendingTrigger.name} first`
-          : null;
-  const turnWarning = endOfTurnOffer ? `Resolve ${endOfTurnOffer.name} first` : null;
-  const nextTurn = () => {
-    if (turnBlockedBy) return;
-    dispatch({ type: 'advanceSegment' });
-  };
+  // The turn, the score and the charges (`useTurnControls.ts`).
+  const {
+    chargeChip,
+    setChargeChip,
+    turnBlockedBy,
+    turnWarning,
+    nextTurn,
+    adjustScore,
+    currentCounters,
+    chipCharges,
+    chipWarnings,
+    chargeChipShown,
+    correctCharge,
+    raiseLimit,
+    cardUseHandlers,
+    deckDiscardHandlers,
+  } = useTurnControls({ table, game, dispatch, turnCountersOn, pendingPlay, pendingOrder, pendingTrigger, endOfTurnOffer });
 
-  // Changes the score counter by SCORE_STEP points (#719), clamped by the reducer to the
-  // 0-140 range.
-  const adjustScore = (delta: number) => {
-    dispatch({ type: 'adjustScore', delta });
-  };
-
-  // The counters of the turn (#1607), derived from the log, and the corrections of its charges.
-  const currentLimits = turnCountersOn ? tableLimits(table) : null;
-  const currentCounters = currentLimits
-    ? turnCounters(game.log, turn, currentLimits.grants, currentLimits.caps, currentLimits.choices)
-    : null;
-  const chipCharges =
-    chargeChip && game.log[chargeChip.entry]?.turn === turn ? entryCharges(game.log, chargeChip.entry) : [];
-  // The warnings of the play rules the chip's entry broke (#1821): they show with Counters on or off.
-  const chipWarnings = chargeChip && game.log[chargeChip.entry]?.turn === turn ? entryRuleWarnings(game.log[chargeChip.entry]) : [];
-  const chargeChipShown = (turnCountersOn && chipCharges.length > 0) || chipWarnings.length > 0;
-  // `source` names the model whose choice the player took (#1654), and `count` the count of a counted
-  // choice (#1695).
-  const correctCharge = (target: ChargeTarget, cost: number, source?: string, count?: number) =>
-    dispatch({ type: 'correctCharge', target, cost, ...(source ? { source } : {}), ...(count !== undefined ? { count } : {}) });
-  // A model's choice that raises the turn's limit (#1655), "Tricia Jenkins".
-  const raiseLimit = (target: ChargeTarget, delta: number, source: string) =>
-    dispatch({ type: 'adjustCounterLimit', delta, source, target });
-  // A use of a card on the table for a play (#1713), Delivery Boy's, from the chip, the list or the card.
-  const cardUseHandlers: UseHandlers = {
-    onUse: (target, id) => dispatch({ type: 'useCard', target, id }),
-    available: (use) => costUseAvailable(table, use, game.log),
-  };
-  // A choice that discards the top of the draw deck (#1744), Type III Galor's, from the chip or the list.
-  const deckDiscardHandlers: DeckDiscardHandlers = {
-    onDiscard: (target, source) => dispatch({ type: 'discardForCharge', target, source }),
-    deckCount: table.drawDeck.length,
-  };
-  // The cards that offer a use for a charge of this turn's play and draw (#1713), each for the latest
-  // charge it can still serve, so its badge takes that one.
-  // Issue #1789: the play of a card placed on a mission card whose "when you play" effect names a card asks for the
-  // name through its `nameCard` step. Each such card on a mission card shows its name, or "Name a card", in the
   // panel, where a tap names it again (`playNameStepOf`).
   const renaming = renamingId ? findInstanceAnywhere(table, renamingId)?.instance : undefined;
   const renamingStep = renaming ? playNameStepOf(renaming) : undefined;
