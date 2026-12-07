@@ -11,7 +11,8 @@
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { botResolvePressOf } from '../../../app/decks/practice/attempt';
 import { attemptAbilitiesOf, attemptingGroupOf } from '../../../app/decks/practice/attemptAbilities';
-import { gameReducer, initialGameState, logEntryText, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import type { CardInstance, TableState } from '../../../app/decks/practice/tableReducer';
 import { facingDilemmaTriggersOf, pendingTriggersOf, triggerWindowOf } from '../../../app/decks/practice/triggers';

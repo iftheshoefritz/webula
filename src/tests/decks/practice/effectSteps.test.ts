@@ -1,16 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  GameState,
-  gameReducer,
-  initialGameState,
-  isLogEntry,
-  LogEntry,
-  logEntryText,
-  pendingPlayEffectOf,
-  recordStepName,
-  resolveStageOf,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, isLogEntry, LogEntry, pendingPlayEffectOf, recordStepName, resolveStageOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { bottomFromHand, discardFromHand, draw, drawUpTo, EffectStep, stagesOf } from '../../../lib/effectSteps';
 import type { PlayModel } from '../../../lib/playModels';
 import type { ResolveModel } from '../../../lib/resolveModels';

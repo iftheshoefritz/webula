@@ -1,4 +1,5 @@
-import { gameReducer, initialGameState, logEntryText, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { moveSpanTotal, rangeUsedDisplay, shipRangesOnTable } from '../../../app/decks/practice/shipRange';
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableState } from '../../../app/decks/practice/tableReducer';
 import { cardData } from '../../fixtures/modifierTables';

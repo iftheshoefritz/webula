@@ -2,16 +2,8 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  GameAction,
-  GameState,
-  gameReducer,
-  initialGameState,
-  isLogEntry,
-  logEntryText,
-  resolveStageOf,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { GameAction, GameState, gameReducer, initialGameState, isLogEntry, resolveStageOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { downloadCopyOf } from '../../../app/decks/practice/personnelChoice';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import { resolveModelOf } from '../../../lib/resolveModels';

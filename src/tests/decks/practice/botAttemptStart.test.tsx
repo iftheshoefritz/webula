@@ -61,7 +61,8 @@ import {
   initialTableState,
   tableReducer,
 } from '../../../app/decks/practice/tableReducer';
-import { botRedrawUseOf, gameReducer, initialGameState, logEntryText, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { botRedrawUseOf, gameReducer, initialGameState, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botDeckRowsOf } from '../../../lib/triggers';
 import { botRedraws } from '../../../app/decks/practice/useBotAttemptStart';
 import { PileSearchResult } from '../../../lib/dilemmaBot/pile/search';

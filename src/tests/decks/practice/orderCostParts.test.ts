@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, GameState, initialGameState, isLogEntry, logEntryText, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState, isLogEntry, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { attributesOnTableOf } from '../../../app/decks/practice/attributesOnTable';
 import { draw } from '../../../lib/effectSteps';

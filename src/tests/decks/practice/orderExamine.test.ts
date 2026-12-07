@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, logEntryText, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { orderModelOf } from '../../../lib/orderModels';
 
 // Issue #2017: the orders that examine the top of the draw deck and put the cards back, on top in the player's

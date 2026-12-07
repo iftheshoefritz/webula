@@ -1,14 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  actionReveal,
-  entryCharges,
-  gameReducer,
-  GameAction,
-  GameState,
-  initialGameState,
-  logEntryText,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { actionReveal, entryCharges, gameReducer, GameAction, GameState, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
 import { costModelOf } from '../../../lib/costModels/registry';
 import { CostFacts } from '../../../lib/costModels/model';

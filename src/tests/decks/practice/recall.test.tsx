@@ -2,19 +2,8 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS, tableReducer } from '../../../app/decks/practice/tableReducer';
-import {
-  GameAction,
-  GameState,
-  gameReducer,
-  initialGameState,
-  isLogEntry,
-  logEntryText,
-  resolvedRemoveFromGameAction,
-  resolvingRecalled,
-  turnCharges,
-  turnCounters,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { GameAction, GameState, gameReducer, initialGameState, isLogEntry, resolvedRemoveFromGameAction, resolvingRecalled, turnCharges, turnCounters, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
 import { playTargetEligible } from '../../../app/decks/practice/playTargetRules';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';

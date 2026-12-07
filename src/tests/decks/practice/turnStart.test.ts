@@ -1,5 +1,6 @@
 import type { CardDefinition } from '../../../lib/cards';
-import { GameAction, GameState, gameReducer, initialGameState, logEntryText, pendingTriggerOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { GameAction, GameState, gameReducer, initialGameState, pendingTriggerOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf, triggerWindowOf } from '../../../app/decks/practice/triggers';
 import { tableViewOf } from '../../../app/decks/practice/tableView';

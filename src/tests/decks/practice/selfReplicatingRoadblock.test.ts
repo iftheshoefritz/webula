@@ -1,6 +1,7 @@
 import { tableReducer, initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { botResolveOf, pileTableInputOf } from '../../../app/decks/practice/attempt';
-import { GameState, gameReducer, initialGameState, logEntryText, pendingPlayEffectOf, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, pendingPlayEffectOf, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { nameableCardTitles } from '../../../app/decks/practice/dilemmaTitles';
 import { pendingTriggersOf, revealedDilemmaReturnOf } from '../../../app/decks/practice/triggers';
 import { tableViewOf } from '../../../app/decks/practice/tableView';
