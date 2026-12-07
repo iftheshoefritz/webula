@@ -4,7 +4,8 @@ import { attemptMissionRules } from '../../../app/decks/practice/attemptMissions
 import { attemptMissionRulesOf } from '../../../app/decks/practice/attempt';
 import { completionBatch, completionEffectOf, scoreActions, scoreHolds } from '../../../app/decks/practice/completionEffects';
 import { CompletionEffectPanel } from '../../../app/decks/practice/CompletionEffectPanel';
-import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableAction, TableState } from '../../../app/decks/practice/tableReducer';
 

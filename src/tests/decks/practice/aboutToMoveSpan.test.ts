@@ -1,4 +1,5 @@
-import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState } from '../../../app/decks/practice/game/state';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { moveSpanTotal, rangeUsedDisplay, shipRangesOnTable } from '../../../app/decks/practice/shipRange';

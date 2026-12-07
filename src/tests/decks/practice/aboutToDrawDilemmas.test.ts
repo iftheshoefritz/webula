@@ -1,4 +1,6 @@
-import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { abilityUsesThisGame } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';

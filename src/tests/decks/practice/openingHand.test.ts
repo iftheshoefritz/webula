@@ -6,7 +6,8 @@ import {
   OPENING_HAND,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState } from '../../../app/decks/practice/game/state';
 import { turnCounters } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 

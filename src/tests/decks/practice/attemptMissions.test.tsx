@@ -5,7 +5,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { AttemptDialog } from '../../../app/decks/practice/AttemptPanel';
 import { attemptMissionRules } from '../../../app/decks/practice/attemptMissions';
 import { attemptMissionRulesOf } from '../../../app/decks/practice/attempt';
-import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import {

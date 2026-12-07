@@ -1,5 +1,9 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, pendingPlayEffectOf, recordStepName, resolveStageOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { recordStepName } from '../../../app/decks/practice/game/runStage';
+import { pendingPlayEffectOf, resolveStageOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { isRecordEntry, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { bottomFromHand, discardFromHand, draw, drawUpTo, EffectStep, stagesOf } from '../../../lib/effectSteps';

@@ -61,7 +61,9 @@ import {
   initialTableState,
   tableReducer,
 } from '../../../app/decks/practice/tableReducer';
-import { botRedrawUseOf, gameReducer, initialGameState, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { botRedrawUseOf } from '../../../app/decks/practice/game/pending';
+import { initialGameState, type GameState } from '../../../app/decks/practice/game/state';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botDeckRowsOf } from '../../../lib/triggers';

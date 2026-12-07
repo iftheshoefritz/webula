@@ -239,7 +239,14 @@ import {
 } from './attempt';
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
-import { commandsPersonnel, actionCharged, actionWarned, missionSpendOffersOf, costUseAvailable, GameAction, gameReducer, initialGameState, resolvedRemoveFromGameAction, withShuffleOrders, actionReveal, resolveStageOf, type EffectStepInput, type PendingPlayEffect, resolvingRecalled, pendingPlayEffectOf, downloadPlaceShipsOf, availableOrdersOf, pendingOrderOf, pendingTriggerOf, unchosenCandidatesOf, botRedrawUseOf } from './gameLog';
+import { gameReducer } from './game/gameReducer';
+import { withShuffleOrders } from './game/withShuffleOrders';
+import { missionSpendOffersOf } from './game/effectSteps';
+import { costUseAvailable } from './game/costs';
+import { commandsPersonnel } from './game/runStage';
+import { resolvingRecalled } from './game/resolve';
+import { resolveStageOf, type PendingPlayEffect, pendingPlayEffectOf, downloadPlaceShipsOf, availableOrdersOf, pendingOrderOf, pendingTriggerOf, unchosenCandidatesOf, botRedrawUseOf } from './game/pending';
+import { actionCharged, actionWarned, GameAction, initialGameState, resolvedRemoveFromGameAction, actionReveal, type EffectStepInput } from './game/state';
 import { entryRuleWarnings, ChargeTarget } from './game/record/entries';
 import { entryCharges, pendingDiscountsOf, tableLimits, turnCharges, turnCounters, TurnCounters } from './game/record/facts';
 import { logEntryText } from './gameLogText';

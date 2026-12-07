@@ -8,7 +8,7 @@
 // `withShuffleOrders` rolls it. Page state, not saved.
 
 import { discardableFromHand } from '../../../lib/effectSteps';
-import type { GameAction } from './gameLog';
+import type { GameAction } from './game/state';
 import type { TriggerTarget } from './game/record/entries';
 import type { ResolveStep } from './ResolvingPanel';
 import { preventCountOf } from '../../../lib/triggers';

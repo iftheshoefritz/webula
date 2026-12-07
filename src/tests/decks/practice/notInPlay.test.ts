@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS, tableReducer, MoveTarget } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, initialGameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { GameAction, initialGameState } from '../../../app/decks/practice/game/state';
 import { inPlayCards, ruleWarningsOf } from '../../../app/decks/practice/playRules';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import { DeckList } from '../../../types';

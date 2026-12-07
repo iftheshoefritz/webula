@@ -1,6 +1,9 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { costUseAvailable, gameReducer, GameAction, GameState, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { costUseAvailable } from '../../../app/decks/practice/game/costs';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { turnCharges, type RecordCharge } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';

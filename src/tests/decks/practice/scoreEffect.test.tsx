@@ -2,14 +2,17 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS, SCORE_MAX } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import type { CommandedTraits, CostMission } from '../../../lib/costModels/model';
 import { PlayConditionFacts, playConditionLine, playConditionOf, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { playModelCoverage } from '../../../lib/playModels/coverage';
-import { recordStepName } from '../../../app/decks/practice/gameLog';
+import { recordStepName } from '../../../app/decks/practice/game/runStage';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
 const stageSummary = (m: PlayModel) => playStagesOf(m).map((s) => ({ step: recordStepName(s.lead), may: s.may }));

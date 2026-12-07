@@ -10,7 +10,7 @@
 // - `onAttemptStart`: `attemptMissions.ts`, the attempt popup's change and offers.
 // - `onDilemmaReveal`: a cost change (`dilemmaBot/pile/missionCost.ts`) of a dilemma revealed here. A
 //   prevent-and-overcome is a trigger row (#2140, `preventRevealed`), not a row here.
-// - `spend`: `missionSpendOffersOf` in `gameLog.ts`, an action that spends counters, one offer, one picker and one
+// - `spend`: `missionSpendOffersOf` in `game/effectSteps.ts`, an action that spends counters, one offer, one picker and one
 //   `missionSpend` entry for every row (#2098).
 // - `standingCost`: the cost models of the family `missionRule`, each the cost ability beside it in its card's
 //   definition (#2001); this registry lists their titles.

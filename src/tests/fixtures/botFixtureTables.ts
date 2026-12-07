@@ -8,7 +8,7 @@ import { chulaPileDeck } from '../../lib/dilemmaBot/chulaPile';
 import { collectorsKey } from '../../lib/dilemmaBot/opponentPile';
 import { BOT_REVEAL_FIXTURES, BotRevealFixture, fixtureBotLabelAttempt } from '../../app/decks/practice/attempt';
 import { FIXTURE_SHIP_SLOT, createCardInstances, initialTableState, tableReducer, TableAction, TableState } from '../../app/decks/practice/tableReducer';
-import { withShuffleOrders } from '../../app/decks/practice/gameLog';
+import { withShuffleOrders } from '../../app/decks/practice/game/withShuffleOrders';
 
 // The rows are read by hand, normalised as `parseCardData` does: Jest does not load the real d3.
 export const cardData: any[] = (() => {

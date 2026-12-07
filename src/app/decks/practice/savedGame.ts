@@ -22,7 +22,7 @@ import {
   pruneDilemmaTimed,
   pruneKeptAffiliation,
 } from './tableReducer';
-import { GameState, RedoStep } from './gameLog';
+import { GameState, RedoStep } from './game/state';
 import { isRecordEntry, RecordEntry } from './game/record/entries';
 import { revealPicksOf } from './attempt';
 import { isPileAction, isPreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
