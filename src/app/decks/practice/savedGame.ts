@@ -32,7 +32,7 @@ import { drawSpend } from './drawSpend';
 import { rebuildSavedHistory, savedHistoryJson } from './gameHistory';
 import { withSavedEffects } from './savedEffectMigration';
 
-export const SAVED_GAME_VERSION = 4;
+export const SAVED_GAME_VERSION = 5;
 
 export type SavedGameSource = 'builder' | 'drive';
 
@@ -211,6 +211,9 @@ const MIGRATIONS: Record<number, (save: any) => any> = {
   2: (save) => ({ ...save, version: 3 }),
   // Version 4 (#2220) adds `table.effect.trigger`, the trigger in progress, which a save of version 3 takes the same way.
   3: (save) => ({ ...save, version: 4 }),
+  // Version 5 (#2220) adds `table.effect.plays`, the plays of the segment with their "when you play" effects, which a
+  // save of version 4 takes the same way.
+  4: (save) => ({ ...save, version: 5 }),
 };
 
 const migrate = (save: any): SavedGame | null => {
@@ -580,8 +583,8 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
       redo = [];
     }
   }
-  // A save of version 2 or 3 (#2220) takes the effects in progress it lacks from the record.
-  const game = typeof parsed.version === 'number' && parsed.version < 4 ? withSavedEffects({ table, log, undo, redo }, parsed.version) : { table, log, undo, redo };
+  // A save of version 2 to 4 (#2220) takes the effects in progress it lacks from the record.
+  const game = typeof parsed.version === 'number' && parsed.version < 5 ? withSavedEffects({ table, log, undo, redo }, parsed.version) : { table, log, undo, redo };
   return {
     table: game.table,
     dealtDeck,

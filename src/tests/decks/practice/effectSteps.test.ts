@@ -4,6 +4,7 @@ import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleO
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { pendingPlayEffectOf, resolveStageOf } from '../../../app/decks/practice/game/pending';
 import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { withSavedEffects } from '../../../app/decks/practice/savedEffectMigration';
 import { isRecordEntry, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { bottomFromHand, discardFromHand, draw, drawUpTo, EffectStep, stagesOf } from '../../../lib/effectSteps';
@@ -134,7 +135,10 @@ describe('a save from before #1863 (#1863)', () => {
     const last = played.log[played.log.length - 1];
     if (last.kind !== 'move') throw new Error('no move');
     // The record as a save from before #1863 holds it, the draw step taken.
-    const old: GameState = { ...played, log: [...played.log.slice(0, -1), { ...last, moves: [{ ...last.moves[0], effects: [{ steps: [{ step: 'draw', count: 0 }] }] }] }] };
+    // A save that old has no plays on the table (#2220): the restore takes them from the record.
+    const { effect: _none, ...saved } = played.table;
+    const log = [...played.log.slice(0, -1), { ...last, moves: [{ ...last.moves[0], effects: [{ steps: [{ step: 'draw' as const, count: 0 }] }] }] }];
+    const old: GameState = withSavedEffects({ ...played, table: saved, log }, 4);
     expect(pendingPlayEffectOf(old)?.stage.lead.kind).toBe('discardFromHand');
     const discarded = dispatch(old, { type: 'effectStep', ids: ['h1', 'h2'] });
     expect(pendingPlayEffectOf(discarded)).toBeNull();

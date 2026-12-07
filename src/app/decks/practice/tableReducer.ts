@@ -15,7 +15,7 @@ import type { RuleWarning } from './playRules';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { triggerRowsFor, type GameEventOf, type TriggerContext } from '../../../lib/triggers';
 import { tableViewOf, viewCardOf } from './tableView';
-import type { EffectStepRecord, TriggerTarget } from './game/record/entries';
+import type { ChargeTarget, EffectStepRecord, PlayEffectRecord, RecordPlace, TriggerTarget } from './game/record/entries';
 
 export type Face = 'up' | 'down';
 // The core and the brig (#603) are two more flat, top-level zones: the core for any card not at
@@ -231,9 +231,21 @@ export interface TableState {
 // The effects in progress (#2220): an order (#1866) holds the entry of its `orderUsed`, its card, the order and
 // the stage records taken so far; a trigger (#1904) the entry of its `triggerUsed`, its offer's address, its card and
 // the stage records. The model or row, the instance, the condition and the next stage stay computed.
+// The plays of the play and draw segment (#1800) are kept, latest last, each with the stage records of its "when you
+// play" effect: the latest is the one in progress, and a Cancel of it (#1728) takes it out, so the play before it is
+// the latest again. A play of a card with no effect is kept too, since a later play ends the effect of an earlier one.
 export interface EffectInProgress {
   order?: OrderInProgress;
   trigger?: TriggerInProgress;
+  plays?: PlayInProgress[];
+}
+
+export interface PlayInProgress {
+  target: Required<ChargeTarget>;
+  card: string;
+  to: RecordPlace;
+  condition?: PlayEffectRecord['condition'];
+  steps: EffectStepRecord[];
 }
 
 export interface TriggerInProgress {

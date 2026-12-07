@@ -16,7 +16,7 @@ import type { EffectStepInput, GameState } from './state';
 import { type PendingOrder, type PendingPlayEffect, type PendingTrigger, effectSubjectOf, isOrderUsed, isTriggerUsed, orderChoicesOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf, triggerPlayerSteps } from './pending';
 import { finishResolving, resolvingRecalled } from './resolve';
 import { recordStepName, runStage } from './runStage';
-import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
+import { withOrderInProgress, withPlaySteps, withTriggerInProgress } from './effectInProgress';
 
 // The next stage of the effect being resolved (#1863). A resolving event's stage is one `effectStep` entry, and
 // after its last stage the event goes to the discard pile (a recalled one, #1764, removed from the game). A
@@ -65,7 +65,8 @@ export function effectStepState(state: GameState, input: EffectStepInput): GameS
     turn: state.table.turn,
     segment: state.table.segment,
   };
-  return { table: ran.table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+  const table = withPlaySteps(ran.table, pending.target, [ran.record], condition.condition);
+  return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
 /**
@@ -146,9 +147,11 @@ export function missionSpendState(state: GameState, action: { slot: number; ids?
 // the last of the log, the steps amend its move and the undo snapshot stays the table from before the play, so
 // one undo takes back the play and every step. After a correction of a charge the steps go into one
 // `playEffect` entry of their own, which later steps amend, and whose undo takes back the effect only.
-function withPlayEffectSteps(state: GameState, pending: PendingPlayEffect, steps: PlayEffectStepRecord[], table: TableState): GameState {
+// The play on the table advances by the same steps (#2220).
+function withPlayEffectSteps(state: GameState, pending: PendingPlayEffect, steps: PlayEffectStepRecord[], stepped: TableState): GameState {
   const last = state.log.length - 1;
   const condition = pending.steps.length === 0 && pending.condition ? { condition: pending.condition.status } : {};
+  const table = withPlaySteps(stepped, pending.target, steps, condition.condition);
   const entry = state.log[last];
   const { target } = pending;
   if (target.entry === last && entry?.kind === 'move' && isIndex(target.move) && isIndex(target.card)) {

@@ -1,6 +1,6 @@
 // The effect in progress (#2219): the pending "when you play" effect, order and trigger, and the stage the
-// player must act on. `gameReducer` gates the turn on them. The readers of an order and a
-// trigger read `table.effect` (#2220); the reader of a play effect finds it in the record.
+// player must act on. `gameReducer` gates the turn on them. Each reader reads its effect
+// from `table.effect` (#2220) and walks no record.
 
 import { cardDisplayName } from '../../../../lib/cardCount';
 import { CardInstance, findInstanceAnywhere, TableState } from '../tableReducer';
@@ -14,9 +14,9 @@ import { botDeckRowsOf, botTriggerRowsFor, triggerRowsOf, type TriggerRow } from
 import { botPileTriggerTitles } from '../../../../lib/dilemmaBot/botPiles';
 import { sameTriggerTarget } from '../triggers';
 import { costFactsOf } from '../costFacts';
-import { type BotDeckUse, type ChargeTarget, type EffectStepRecord, type RecordEntry, type RecordPlace, type OrderCostRecord, type PlayEffectRecord, type PlayEffectStepRecord, type TriggerTarget, entrySegment, isIndex, isPlayEffectRecord, isTriggerTarget, moveCosts, moveEffects, sameTarget } from './record/entries';
+import { type BotDeckUse, type ChargeTarget, type EffectStepRecord, type RecordEntry, type RecordPlace, type OrderCostRecord, type PlayEffectStepRecord, type TriggerTarget, entrySegment, isIndex, isPlayEffectRecord, isTriggerTarget } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
-import { abilityUsable, effectiveRecord, entryCharges } from './record/facts';
+import { abilityUsable, entryCharges } from './record/facts';
 
 // The stage of the resolving event's resolve model (#1739, #1863), derived from the log so an undo and a reload
 // agree: the number of stage records of this event after the latest move of a card into the resolving zone, a
@@ -105,26 +105,6 @@ export interface PendingPlayEffect {
   stage: EffectStage;
 }
 
-// The steps the log holds for the play at `target` (#1800): its move's record, then each `playEffect` entry
-// that names it, in order; the condition of the first that has one.
-function playEffectRecordOf(log: RecordEntry[], target: ChargeTarget): PlayEffectRecord {
-  const entry = log[target.entry];
-  const move = entry?.kind === 'move' && isIndex(target.move) ? entry.moves[target.move] : undefined;
-  const own = move && isIndex(target.card) ? moveEffects(move)[target.card] : null;
-  const later = log
-    .slice(target.entry + 1)
-    .flatMap((e) =>
-      e.kind === 'playEffect' && !!e.target && sameTarget(e.target, target) && isPlayEffectRecord(e.effect)
-        ? [e.effect]
-        : e.kind === 'move' && e.effectOf?.target && sameTarget(e.effectOf.target, target) && isPlayEffectRecord(e.effectOf.effect)
-          ? [e.effectOf.effect]
-          : []
-    );
-  const records = [...(own ? [own] : []), ...later];
-  const condition = records.find((r) => r.condition !== undefined)?.condition;
-  return { ...(condition ? { condition } : {}), steps: records.flatMap((r) => r.steps) };
-}
-
 // The played card on the table (#1800): in an away team, a crew or a ship row, or placed on a mission card (#1789), by
 // its name, the one at the place the play logged first.
 export function playedCardOnTable(table: TableState, name: string, to: RecordPlace): CardInstance | null {
@@ -144,53 +124,39 @@ export function playedCardOnTable(table: TableState, name: string, to: RecordPla
   return (found.find((f) => f.here) ?? found[0])?.instance ?? null;
 }
 
-// The pending "when you play" effect (#1800), derived from the effective log so an undo, a redo and a reload
-// agree: the latest play of the current turn's play and draw, when its card has a model, its record does not
-// hold every step yet, and the card still stands in an away team, a crew or a ship row, or on a mission card. A later play, the end
-// of the segment, the card leaving the table and a Cancel of the play (`effectiveRecord`) end it. Null otherwise.
+// The pending "when you play" effect (#1800), read from `table.effect.plays` (#2220): the latest play of the current
+// turn's play and draw, when its card has a model, its record does not hold every step yet, and the card still stands
+// in an away team, a crew or a ship row, or on a mission card. `withPlaysRecorded` adds each play and takes out a
+// cancelled one (`playCancelled`), `withPlayEffectSteps` advances it, and the end of the segment clears the plays
+// (`withEffectEnds`), so a later play and a Cancel of the play end it, and a Cancel of a later play brings it back.
+// The Enterprise's choice (#1811) is a counted fact of the charge, read from the record. Null otherwise.
 export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry[] }): PendingPlayEffect | null {
   const { table } = state;
   if (table.segment !== 'playAndDraw') return null;
-  const log = effectiveRecord(state.log);
-  for (let i = log.length - 1; i >= 0; i--) {
-    const entry = log[i];
-    if (entry.turn !== table.turn) return null;
-    if (entrySegment(entry) !== 'playAndDraw') return null;
-    if (entry.kind !== 'move') continue;
-    for (let m = entry.moves.length - 1; m >= 0; m--) {
-      const move = entry.moves[m];
-      const costs = moveCosts(move);
-      if (!costs) continue;
-      for (let c = costs.length - 1; c >= 0; c--) {
-        if (costs[c] === null) continue;
-        const name = move.cards[c];
-        const model = name ? playModelOf(name) : undefined;
-        if (!name || !model) return null;
-        const target = { entry: i, move: m, card: c };
-        // The Enterprise's "play at cost -4 to ignore its next ability" (#1811): the choice taken ignores the effect.
-        if (
-          model.ignoredByCostChoice &&
-          entryCharges(state.log, i).some((ch) => ch.target.move === m && ch.target.card === c && ch.choiceTaken)
-        )
-          return null;
-        const record = playEffectRecordOf(log, target);
-        const stage = playStagesOf(model)[record.steps.length];
-        if (!stage) return null;
-        const instance = playedCardOnTable(table, name, move.to);
-        if (!instance) return null;
-        const missionIndex = table.missions.findIndex(
-          (slot) =>
-            slot.awayTeam.includes(instance) ||
-            slot.ships.some((ship) => ship === instance || (ship.crew ?? []).includes(instance)) ||
-            (slot.mission?.placedOn ?? []).includes(instance)
-        );
-        const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}) });
-        const condition = live && record.condition ? { ...live, status: record.condition } : live;
-        return { target, id: instance.id, instance, name, model, condition, steps: record.steps, stage };
-      }
-    }
-  }
-  return null;
+  const play = table.effect?.plays?.at(-1);
+  if (!play) return null;
+  const { target, card: name } = play;
+  const model = name ? playModelOf(name) : undefined;
+  if (!name || !model) return null;
+  // The Enterprise's "play at cost -4 to ignore its next ability" (#1811): the choice taken ignores the effect.
+  if (
+    model.ignoredByCostChoice &&
+    entryCharges(state.log, target.entry).some((ch) => ch.target.move === target.move && ch.target.card === target.card && ch.choiceTaken)
+  )
+    return null;
+  const stage = playStagesOf(model)[play.steps.length];
+  if (!stage) return null;
+  const instance = playedCardOnTable(table, name, play.to);
+  if (!instance) return null;
+  const missionIndex = table.missions.findIndex(
+    (slot) =>
+      slot.awayTeam.includes(instance) ||
+      slot.ships.some((ship) => ship === instance || (ship.crew ?? []).includes(instance)) ||
+      (slot.mission?.placedOn ?? []).includes(instance)
+  );
+  const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}) });
+  const condition = live && play.condition ? { ...live, status: play.condition } : live;
+  return { target, id: instance.id, instance, name, model, condition, steps: play.steps, stage };
 }
 
 // The ships of the player as destinations of a download to a place (#1811), in slot order.

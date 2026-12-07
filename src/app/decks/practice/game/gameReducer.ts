@@ -23,7 +23,7 @@ import { aboutToFailTriggersOf, endOfTurnOffered } from '../triggers';
 import { recordEntryFor } from './record/entryFor';
 import type { GameAction, GameState } from './state';
 import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf } from './pending';
-import { withEffectEnds } from './effectInProgress';
+import { withEffectEnds, withPlaysRecorded } from './effectInProgress';
 import { cancelResolvingState, laterResolveState, withPreventUse } from './resolve';
 import { cardUseState, chargeCorrectionEntry, choosePersonnelState, counterLimitEntry, discardForChargeState, discountDismissedEntry, downloadForChargeState, setNamedState, withChargeNamed } from './costs';
 import { effectSkipState, effectStepState, missionSpendState } from './effectSteps';
@@ -40,7 +40,12 @@ import { attemptAbilityUseState, orderUseState, triggerSkipState, triggerUseStat
 // Undo keeps the undone entry and the table it leaves, and `redo` puts both back (#1403). Any other
 // action that changes the table empties the redo history, logged or not, and so do a deal and a
 // reset.
+// The plays of the segment on the table follow the entries each action adds (#2220, `withPlaysRecorded`).
 export function gameReducer(state: GameState, action: GameAction): GameState {
+  return withPlaysRecorded(state, action, reduce(state, action));
+}
+
+function reduce(state: GameState, action: GameAction): GameState {
   if (action.type === 'undo') {
     if (!state.undo.length) return state;
     const entry = state.log[state.log.length - 1];
