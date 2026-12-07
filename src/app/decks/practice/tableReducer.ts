@@ -15,7 +15,7 @@ import type { RuleWarning } from './playRules';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { triggerRowsFor, type GameEventOf, type TriggerContext } from '../../../lib/triggers';
 import { tableViewOf, viewCardOf } from './tableView';
-import type { EffectStepRecord } from './game/record/entries';
+import type { EffectStepRecord, TriggerTarget } from './game/record/entries';
 
 export type Face = 'up' | 'down';
 // The core and the brig (#603) are two more flat, top-level zones: the core for any card not at
@@ -229,9 +229,18 @@ export interface TableState {
 }
 
 // The effects in progress (#2220): an order (#1866) holds the entry of its `orderUsed`, its card, the order and
-// the stage records taken so far. The model, the instance, the condition and the next stage stay computed.
+// the stage records taken so far; a trigger (#1904) the entry of its `triggerUsed`, its offer's address, its card and
+// the stage records. The model or row, the instance, the condition and the next stage stay computed.
 export interface EffectInProgress {
   order?: OrderInProgress;
+  trigger?: TriggerInProgress;
+}
+
+export interface TriggerInProgress {
+  entry: number;
+  target: TriggerTarget;
+  card: string;
+  steps: EffectStepRecord[];
 }
 
 export interface OrderInProgress {

@@ -75,8 +75,8 @@ or skipped. While it stands, the next-turn button reads "Resolve <card> first" b
 and the turn can end with it unused.
 
 The counters, the charges, the pending discounts and the use limits are all derived from the log.
-The order in progress is not: it is a field of the table, `TableState.effect` (#2220), which the game model sets
-on the use, advances on each stage and clears at its ends, so an undo, a redo and a reload bring it back with the
+The order and the trigger in progress are not: each is a field of the table, `TableState.effect` (#2220), which the
+game model sets on the use or the take, advances on each stage and clears at its ends, so an undo, a redo and a reload bring it back with the
 table.
 A correction, of a charge or of the counter limit, is a log entry and never a change to the table,
 and the log is read through its corrections (the effective log). An undo of any action therefore

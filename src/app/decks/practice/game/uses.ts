@@ -8,7 +8,7 @@ import { moveCharge } from '../../../../lib/playCost';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf } from '../orders';
-import { EffectStage, discardableFromHand } from '../../../../lib/effectSteps';
+import { EffectStage, discardableFromHand, stagesOf } from '../../../../lib/effectSteps';
 import { preventCountOf, responseOfRow } from '../../../../lib/triggers';
 import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, randomDiscardsOf, randomInvolvedOf, preventerOf, preventsRevealedDilemma, stopAboardCandidatesOf, triggerWindowOf } from '../triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from '../attemptAbilities';
@@ -23,7 +23,7 @@ import { withDilemmaPart } from './resolve';
 import { runStage } from './runStage';
 import { costPaid } from './costs';
 import { withTriggerSteps } from './effectSteps';
-import { withOrderInProgress } from './effectInProgress';
+import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
 
 // The use of an order (#1866): the order must be one the table offers, and the pick must fit its cost, or nothing
 // changes. The cost is paid at once, and the order's one `orderUsed` entry is written, with no step yet. It is no
@@ -264,7 +264,10 @@ export function triggerUseState(
     }));
     if (nested) return nested;
   }
-  let next: GameState = { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+  // The trigger is in progress from its take (#2220) while its row has a stage the player runs; one with none ends
+  // with its take.
+  const inProgress = stagesOf(triggerPlayerSteps(offer.row))[0] ? { entry: state.log.length, target: { ...action.target }, card: entry.card, steps: [] } : undefined;
+  let next: GameState = { table: withTriggerInProgress(table, inProgress), log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
   // The stages that need no input, in order, each amending the entry.
   for (;;) {
     const pending = pendingTriggerOf(next);

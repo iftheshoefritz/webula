@@ -148,7 +148,14 @@ describe('a save of version 2 (#2220)', () => {
     expect(restored.table).not.toHaveProperty('effect');
   });
 
-  it('keeps the field of a save of version 3 as it is', () => {
+  it('keeps the order of a save of version 3 as it is', () => {
+    const used = play([USE]);
+    const save = { ...toSavedGame(used.table, deck, 'builder', undefined, undefined, used.log), version: 3 };
+    const restored = fromSavedGame(JSON.stringify(save), deck)!;
+    expect(restored.table.effect).toEqual(used.table.effect);
+  });
+
+  it('keeps the field of a save of today as it is', () => {
     const used = play([USE]);
     const restored = fromSavedGame(JSON.stringify(toSavedGame(used.table, deck, 'builder', undefined, undefined, used.log)), deck)!;
     expect(restored.table.effect).toEqual(used.table.effect);

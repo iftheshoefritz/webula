@@ -16,7 +16,7 @@ import type { EffectStepInput, GameState } from './state';
 import { type PendingOrder, type PendingPlayEffect, type PendingTrigger, effectSubjectOf, isOrderUsed, isTriggerUsed, orderChoicesOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf, triggerPlayerSteps } from './pending';
 import { finishResolving, resolvingRecalled } from './resolve';
 import { recordStepName, runStage } from './runStage';
-import { withOrderInProgress } from './effectInProgress';
+import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
 
 // The next stage of the effect being resolved (#1863). A resolving event's stage is one `effectStep` entry, and
 // after its last stage the event goes to the discard pile (a recalled one, #1764, removed from the game). A
@@ -247,7 +247,11 @@ function withOrderSteps(state: GameState, pending: PendingOrder, steps: EffectSt
 // Adds `steps` to the record of the trigger in progress (#1904), with the table they left. While its entry is the last
 // of the log, the steps amend it and the undo snapshot stays the table from before the take, so one undo takes back
 // the cost and every step. Otherwise they go into one `triggerEffect` entry, which later steps amend.
-export function withTriggerSteps(state: GameState, pending: PendingTrigger, steps: EffectStepRecord[], table: TableState): GameState {
+// The trigger in progress on the table advances by the same steps (#2220), and ends after its last stage.
+export function withTriggerSteps(state: GameState, pending: PendingTrigger, steps: EffectStepRecord[], stepped: TableState): GameState {
+  const recorded = [...pending.steps, ...steps];
+  const more = !!stagesOf(triggerPlayerSteps(pending.row))[recorded.length];
+  const table = withTriggerInProgress(stepped, more ? { entry: pending.entry, target: { ...pending.target }, card: pending.name, steps: recorded } : undefined);
   const last = state.log.length - 1;
   const entry = state.log[last];
   if (pending.entry === last && entry && isTriggerUsed(entry)) {
