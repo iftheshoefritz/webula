@@ -5,15 +5,8 @@ import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtil
 import { botResolvePressOf } from '../../../app/decks/practice/attempt';
 import { attemptAbilitiesOf } from '../../../app/decks/practice/attemptAbilities';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import {
-  abilityUsesThisTurn,
-  gameReducer,
-  initialGameState,
-  isLogEntry,
-  logEntryText,
-  type GameAction,
-  type GameState,
-} from '../../../app/decks/practice/gameLog';
+import { abilityUsesThisTurn, gameReducer, initialGameState, isLogEntry, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import { type CardInstance, type TableAction, type TableState } from '../../../app/decks/practice/tableReducer';
 import { timingOf } from '../../../app/decks/practice/timing';

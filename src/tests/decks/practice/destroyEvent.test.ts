@@ -1,15 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  availableOrdersOf,
-  gameReducer,
-  GameAction,
-  GameState,
-  initialGameState,
-  isLogEntry,
-  isPlayEffectRecord,
-  logEntryText,
-  pendingOrderOf,
-} from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, gameReducer, GameAction, GameState, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { destroyEventCandidates } from '../../../app/decks/practice/orders';
 import { destroyEvent } from '../../../lib/effectSteps';
 import type { OrderModel } from '../../../lib/orderModels';

@@ -42,7 +42,7 @@ function fakeApi(): PlaytestAdminApi & { log: string[] } {
       emails,
     }),
     sendImages: async (set, images) => { log.push(`images:${set}:${images.map((i) => i.imageFile).join(',')}`); },
-    sendCards: async (_, replace) => { log.push(`cards:${replace ?? 'new set'}`); },
+    sendCards: async (_, replace, setName) => { log.push(`cards:${replace ?? 'new set'}${setName === undefined ? '' : `:as ${setName}`}`); },
     removeSet: async (name) => { log.push(`removeSet:${name}`); },
     addEmail: async (email) => { log.push(`add:${email}`); emails = [...emails, email.toLowerCase()]; return emails; },
     removeEmail: async (email) => { log.push(`remove:${email}`); emails = emails.filter((e) => e !== email); return emails; },
@@ -74,11 +74,20 @@ describe('PlaytestUpload: the preview', () => {
     expect(screen.getByTestId('playtest-publish')).toBeDisabled();
   });
 
-  it('lists a TSV error, such as the name of a real card, and disables Publish', async () => {
+  it('lists a TSV error, such as a name used twice, and disables Publish', async () => {
+    render(<PlaytestUpload realNames={new Set()} api={fakeApi()} onPublished={() => {}} />);
+    await pick(tsvOf(row('Invented Twice', '9201', 'PT9201', 'Event'), row('Invented Twice', '9202', 'PT9202', 'Event')), zipOf('PT9201.jpg', 'PT9202.jpg'));
+    expect(screen.getByTestId('playtest-preview-errors')).toHaveTextContent('Line 3 (Invented Twice): The name is used by another playtest card');
+    expect(screen.getByTestId('playtest-publish')).toBeDisabled();
+  });
+
+  it('publishes a reprint of a real card under the suffix of its set, with a warning (#2206)', async () => {
     render(<PlaytestUpload realNames={new Set(['Invented Helper'])} api={fakeApi()} onPublished={() => {}} />);
     await pick(GOOD_TSV, zipOf('PT9201.jpg', 'PT9202.jpg', 'PT9203.jpg'));
-    expect(screen.getByTestId('playtest-preview-errors')).toHaveTextContent('Line 3 (Invented Helper): The name is the name of a real card');
-    expect(screen.getByTestId('playtest-publish')).toBeDisabled();
+    expect(screen.getByTestId('playtest-preview-warnings'))
+      .toHaveTextContent('Line 3 (Invented Helper): the name of a real card, published as Invented Helper (PT-TSA)');
+    expect(screen.queryByTestId('playtest-preview-errors')).toBeNull();
+    expect(screen.getByTestId('playtest-publish')).toBeEnabled();
   });
 
   it('publishes a clean upload: the images, then the cards', async () => {
@@ -160,6 +169,50 @@ describe('PlaytestUpload: the sets in testing (#1644)', () => {
     rerender(<PlaytestUpload realNames={new Set()} sets={[]} api={fakeApi()} onPublished={() => {}} />);
     await pick(tsvOf(row('Invented X', '9401', 'PT9201', 'Event', { Set: 'Playtest' })), zipOf('PT9201.jpg'));
     expect(screen.getByTestId('playtest-preview-errors')).toHaveTextContent('The Set Playtest is the name of a real set');
+  });
+});
+
+describe('PlaytestUpload: the set name field (#2155)', () => {
+  const playtestRows = tsvOf(row('Invented X', '9401', 'PT9201', 'Event', { Set: 'Playtest' }));
+
+  it('prefills the Set of the TSV, and a typed name clears its error and publishes under it', async () => {
+    const api = fakeApi();
+    render(<PlaytestUpload realNames={new Set()} api={api} onPublished={() => {}} />);
+    await pick(playtestRows, zipOf('PT9201.jpg'));
+    const field = screen.getByTestId('playtest-set-name') as HTMLInputElement;
+    expect(field.value).toBe('Playtest');
+    expect(screen.getByTestId('playtest-preview-errors')).toHaveTextContent('The Set Playtest is the name of a real set');
+    expect(screen.getByTestId('playtest-publish')).toBeDisabled();
+
+    fireEvent.change(field, { target: { value: 'TestSetNew' } });
+    expect(screen.queryByTestId('playtest-preview-errors')).toBeNull();
+    expect(screen.getByTestId('playtest-preview-set')).toHaveTextContent('Set TestSetNew: a new set');
+    await act(async () => { fireEvent.click(screen.getByTestId('playtest-publish')); });
+    expect(api.log).toEqual(['images:TestSetNew:PT9201', 'cards:new set:as TestSetNew']);
+  });
+
+  it('leaves the field empty for rows with two sets, and a typed name publishes them as one', async () => {
+    render(<PlaytestUpload realNames={new Set()} api={fakeApi()} onPublished={() => {}} />);
+    await pick(tsvOf(row('Invented X', '9401', 'PT9201', 'Event'), row('Invented Y', '9402', 'PT9202', 'Event', { Set: '' })), zipOf('PT9201.jpg', 'PT9202.jpg'));
+    const field = screen.getByTestId('playtest-set-name') as HTMLInputElement;
+    expect(field.value).toBe('');
+    expect(screen.getByTestId('playtest-publish')).toBeDisabled();
+    fireEvent.change(field, { target: { value: 'TestSetNew' } });
+    expect(screen.getByTestId('playtest-publish')).toBeEnabled();
+  });
+
+  it('shows the error of a typed name that breaks the rules', async () => {
+    render(<PlaytestUpload realNames={new Set()} sets={[{ name: 'TestSetB', cardNames: [], collectorsInfo: [] }]} api={fakeApi()} onPublished={() => {}} />);
+    await pick(playtestRows, zipOf('PT9201.jpg'));
+    const field = screen.getByTestId('playtest-set-name');
+    fireEvent.change(field, { target: { value: 'Test Set' } });
+    expect(screen.getByTestId('playtest-preview-errors')).toHaveTextContent('may hold only letters, digits');
+    fireEvent.change(field, { target: { value: 'Ph' } });
+    expect(screen.getByTestId('playtest-preview-errors')).toHaveTextContent('is the name of a real set');
+    fireEvent.change(field, { target: { value: 'TestSetB' } });
+    fireEvent.change(screen.getByTestId('playtest-replace-choice'), { target: { value: '' } });
+    expect(screen.getByTestId('playtest-preview-errors')).toHaveTextContent('The set TestSetB is already in testing');
+    expect(screen.getByTestId('playtest-publish')).toBeDisabled();
   });
 });
 

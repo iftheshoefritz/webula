@@ -1,14 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import {
-  gameReducer,
-  GameAction,
-  GameState,
-  initialGameState,
-  isLogEntry,
-  logEntryText,
-  pendingOrderOf,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState, isLogEntry, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { discardPileCards } from '../../../app/decks/practice/orders';
 import { orderModelOf } from '../../../lib/orderModels';
 

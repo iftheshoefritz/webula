@@ -312,6 +312,15 @@ export interface KillStep {
 }
 
 /**
+ * "randomly select one of those personnel to be killed" (#2185, Empok Nor Deadly Salvage): one of the unstopped
+ * personnel about to face the dilemma, at random, to the discard pile, a kill. The page rolls it before the dispatch
+ * (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload kill the same one.
+ */
+export interface KillRandomStep {
+  kind: 'killRandom';
+}
+
+/**
  * "Unstop up to two stopped Bajoran Resistance personnel present." (#2020): the player picks from 0 to `upTo` of their
  * stopped personnel, never the brig, that pass a test of the download's fields; with `present`, only those of the
  * ability's own away team or crew, as the `stopPersonnel` cost reads it (#1960). Each picked one is unstopped. A pick
@@ -368,6 +377,14 @@ export interface ChooseAffiliationStep {
   kind: 'chooseAffiliation';
   /** How many unstopped personnel of one affiliation the player must command for it to be offered. */
   min: number;
+}
+
+/**
+ * "Flip this mission." (#2189, Meridian, Neutral Sector): the mission card of the trigger's source slot turns over, as
+ * the table's `flipMission` action turns it. It needs no input, so a take runs it at once.
+ */
+export interface FlipMissionStep {
+  kind: 'flipMission';
 }
 
 /** "Destroy an event." (#2014): the player picks one event in play, which goes to the discard pile. */
@@ -608,6 +625,7 @@ export type EffectStep =
   | NameCardStep
   | FromDiscardToDeckStep
   | DestroyEventStep
+  | FlipMissionStep
   | RemoveDilemmaStep
   | DrawStep
   | RevealHandStep
@@ -620,6 +638,7 @@ export type EffectStep =
   | ScoreStep
   | ExchangeStep
   | KillStep
+  | KillRandomStep
   | UnstopStep;
 
 export type EffectStepKind = EffectStep['kind'];
@@ -690,6 +709,9 @@ export const searchDilemmaPile = (): SearchDilemmaPileStep => ({ kind: 'searchDi
 export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number => Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
 export const discardTopByDownloadedCost = (): DiscardTopStep => ({ kind: 'discardTop', count: { kind: 'downloadedCost' } });
 export const score = (points: number): ScoreStep => ({ kind: 'score', points, may: true });
+/** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
+export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
+export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
@@ -705,6 +727,7 @@ export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeName
 export const revealRemoveDilemmas = (): RevealRemoveDilemmasStep => ({ kind: 'revealRemoveDilemmas' });
 export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
+export const killRandom = (): KillRandomStep => ({ kind: 'killRandom' });
 export const unstop = (upTo: number, testText: string, test: DownloadTest[], opts: { present?: true } = {}): UnstopStep => ({
   kind: 'unstop',
   upTo,
@@ -731,6 +754,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'changeSpend' && !step.may) ||
   step.kind === 'overcomeDilemmaToPile' ||
   step.kind === 'exchangeOvercomeDilemma' ||
+  step.kind === 'flipMission' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon' || step.count.kind === 'perMission'));
 

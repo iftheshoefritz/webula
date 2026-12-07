@@ -1,6 +1,7 @@
 import { tableReducer, initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { botLabelOf, botResolveOf } from '../../../app/decks/practice/attempt';
-import { gameReducer, initialGameState, logEntryText } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 
 // Issue #1588: the Resolve of the revealed dilemma on the practice table, from the reveal snapshot.
 

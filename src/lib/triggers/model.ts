@@ -56,6 +56,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   attempt revealed so far, in order, this one last (#2140), and `facing`, the personnel unstopped in its reveal
  *   snapshot (`RevealSnapshot.personnel`), who face it whatever stops them later (#2141). They are subjects of the
  *   event with the dilemma, so a `self` row of a personnel listens to the dilemmas it faces;
+ * - `aboutToFaceDilemma`: step 3.g of a bot attempt (#2185), "When . . . about to face . . . dilemma", after the cost
+ *   check of 3.f and before the first action of the revealed dilemma: the dilemma, the slot, the ship at a space
+ *   mission, the unstopped attempting personnel about to face it, and `faced`, its place among the dilemmas the attempt
+ *   faces (1 for the first; a dilemma prevented, returned or overcome unfaced does not count). No entry gives it: the
+ *   window is derived from the table (`aboutToFaceEventOf`), and its offers stand at the flip that revealed the dilemma;
  * - `dilemmaResolved`: the bot's Resolve of a revealed dilemma;
  * - `facingDilemma`: a moment of the facing of a revealed dilemma, between two of its actions in a bot's stepped
  *   Resolve (#2075): the dilemma, the mission slot and the unstopped personnel facing it, the "When … facing a
@@ -112,6 +117,7 @@ type GameEventBody =
       revealed?: RevealedDilemmaFacts[];
       facing?: GameEventCard[];
     }
+  | { kind: 'aboutToFaceDilemma'; dilemma: GameEventCard; missionIndex: number; shipId?: string; personnel: GameEventCard[]; faced: number; bot: true }
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
   | {
@@ -172,7 +178,7 @@ export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 're
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
- * missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.d, 3.i, 4.a (and just before it) and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
+ * missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.d, 3.g, 3.i, 4.a (and just before it) and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
  * Discard Excess Cards, p. 13); a ship's move (2. Execute Orders › Order – Move a Ship, p. 10).
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
@@ -183,6 +189,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   dilemmasDrawn: 'attempt.drawnDilemmas',
   dilemmasChosen: 'attempt.chosenDilemmas',
   dilemmaRevealed: 'dilemma.revealed',
+  aboutToFaceDilemma: 'dilemma.aboutToFace',
   dilemmaResolved: 'dilemma.resolved',
   facingDilemma: 'dilemma.action',
   aboutTo: 'dilemma.action',
@@ -209,7 +216,7 @@ export type GameEventOf<K extends GameEventKind> = Extract<GameEvent, { kind: K 
 
 /**
  * The cards an event is about, for "this personnel": the played card, the stopped, killed or placed in the brig, the
- * personnel facing a dilemma, the attempting personnel about to have dilemmas drawn against them (#2151), the dilemma
+ * personnel facing a dilemma or about to face one (#2185), the attempting personnel about to have dilemmas drawn against them (#2151), the dilemma
  * overcome ("When this dilemma is overcome", #2087).
  */
 export function eventSubjects(event: GameEvent): GameEventCard[] {
@@ -229,6 +236,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'aboutToOvercome':
       return [event.dilemma];
     case 'facingDilemma':
+    case 'aboutToFaceDilemma':
     case 'aboutToDrawDilemmas':
       return event.personnel;
     case 'attemptFailed':
@@ -251,6 +259,7 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
     event.kind === 'dilemmasChosen' ||
     event.kind === 'played' ||
     event.kind === 'facingDilemma' ||
+    event.kind === 'aboutToFaceDilemma' ||
     event.kind === 'aboutTo' ||
     event.kind === 'dilemmaRevealed' ||
     event.kind === 'dilemmaOvercome' ||

@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, logEntryText, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { GameState, gameReducer, initialGameState, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { downloadTakes, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { playModelCoverage } from '../../../lib/playModels/coverage';
 import { recordStepName, type PendingPlayEffect } from '../../../app/decks/practice/gameLog';

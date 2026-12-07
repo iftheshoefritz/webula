@@ -5,10 +5,12 @@ import { signIn } from 'next-auth/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FaSignInAlt } from 'react-icons/fa';
 import type { PlaytestImage } from '../lib/playtestStore';
+import { normalisePlaytestTsv } from '../lib/playtestCards';
 import {
   bytesToBase64,
   imageBatches,
   playtestPreview,
+  setNameOfTsv,
   zipImages,
   type PlaytestPreview,
   type PlaytestSetCards,
@@ -40,8 +42,11 @@ export interface PlaytestAdminApi {
   status(): Promise<PlaytestAdminStatus>;
   /** One batch of the images of the set `set`. */
   sendImages(set: string, images: PlaytestImage[]): Promise<void>;
-  /** The TSV, replacing the set in testing `replace`, or a new set when null. */
-  sendCards(tsv: string, replace: string | null): Promise<void>;
+  /**
+   * The TSV, replacing the set in testing `replace`, or a new set when null, under the set name the
+   * owner typed (#2155), or under the TSV's own `Set` when `setName` is undefined.
+   */
+  sendCards(tsv: string, replace: string | null, setName?: string): Promise<void>;
   /** Removes the set in testing `name`, its cards and its images. */
   removeSet(name: string): Promise<void>;
   addEmail(email: string): Promise<string[]>;
@@ -80,8 +85,11 @@ export const fetchPlaytestAdminApi: PlaytestAdminApi = {
   async sendImages(set, images) {
     await call('/api/playtest/admin/images', json('POST', { set, images }));
   },
-  async sendCards(tsv, replace) {
-    const query = replace === null ? '' : `?replace=${encodeURIComponent(replace)}`;
+  async sendCards(tsv, replace, setName) {
+    const params = new URLSearchParams();
+    if (replace !== null) params.set('replace', replace);
+    if (setName !== undefined) params.set('set', setName);
+    const query = params.toString() ? `?${params}` : '';
     await call(`/api/playtest/admin/cards${query}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: tsv });
   },
   async removeSet(name) {
@@ -147,18 +155,43 @@ function ReplaceChoice({ sets, value, onChange }: { sets: PlaytestSetCards[]; va
   );
 }
 
+/**
+ * The set name of the upload (#2155): it replaces the `Set` of every row, so a TSV whose rows all say
+ * `Playtest`, or name no set, publishes without an edit of the file.
+ */
+function SetNameField({ value, onChange }: { value: string; onChange: (setName: string) => void }) {
+  return (
+    <label className="mt-2 flex items-center gap-2 text-sm">
+      Set name
+      <input
+        type="text"
+        className="rounded bg-gray-800 border border-gray-600 px-2 py-1"
+        data-testid="playtest-set-name"
+        placeholder="The Set of the TSV"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
+
 export function PlaytestPreviewView({
   preview,
   sets = NO_SETS,
   onReplaceChange,
+  setName,
+  onSetNameChange,
 }: {
   preview: PlaytestPreview;
   sets?: PlaytestSetCards[];
   onReplaceChange?: (replace: string | null) => void;
+  setName?: string;
+  onSetNameChange?: (setName: string) => void;
 }) {
   return (
     <div className="mt-4 rounded border border-gray-600 p-3" data-testid="playtest-preview">
       <p data-testid="playtest-preview-count">{preview.result.cards} card(s)</p>
+      {onSetNameChange && <SetNameField value={setName ?? ''} onChange={onSetNameChange} />}
       {preview.set.name && (
         <p className="text-sm" data-testid="playtest-preview-set">
           Set {preview.set.name}: {preview.set.replace === null ? 'a new set' : `replaces ${setNameOf(sets, preview.set.replace)}`}
@@ -202,16 +235,26 @@ export function PlaytestUpload({
   // The owner's choice: the name of the set to replace, null for a new set, or undefined for the
   // default, the set of the TSV's own name when one is in testing.
   const [replaceChoice, setReplaceChoice] = useState<string | null | undefined>(undefined);
+  // The set name field (#2155), prefilled with the TSV's own `Set`. Empty, or the TSV's own `Set`,
+  // is no override, so such an upload publishes as it did before the field.
+  const [ownSetName, setOwnSetName] = useState('');
+  const [setNameInput, setSetNameInput] = useState('');
+  const typed = setNameInput.trim();
+  const setNameOverride = typed && typed !== ownSetName ? typed : undefined;
 
   const preview = useMemo(
-    () => (tsv !== null && zip !== null ? playtestPreview(tsv, zip, realNames, sets, replaceChoice, realTitles) : null),
-    [tsv, zip, realNames, sets, replaceChoice, realTitles],
+    () => (tsv !== null && zip !== null ? playtestPreview(tsv, zip, realNames, sets, replaceChoice, realTitles, setNameOverride) : null),
+    [tsv, zip, realNames, sets, replaceChoice, realTitles, setNameOverride],
   );
 
   const pickTsv = async (file: File | undefined) => {
     setProgress(null);
     setReplaceChoice(undefined);
-    setTsv(file ? new TextDecoder().decode(await readFile(file)) : null);
+    const text = file ? new TextDecoder().decode(await readFile(file)) : null;
+    const own = text === null ? null : setNameOfTsv(normalisePlaytestTsv(text, new Set()).tsv);
+    setOwnSetName(own && 'name' in own ? own.name : '');
+    setSetNameInput(own && 'name' in own ? own.name : '');
+    setTsv(text);
   };
   const pickZip = async (file: File | undefined) => {
     setProgress(null);
@@ -236,7 +279,7 @@ export function PlaytestUpload({
         })));
       }
       setProgress('Sending the cards');
-      await api.sendCards(tsv, replace);
+      await api.sendCards(tsv, replace, setNameOverride);
       setProgress(`Published ${preview.result.cards} card(s) and ${preview.imagesToSend.length} image(s)`);
       setReplaceChoice(undefined);
       onPublished();
@@ -261,7 +304,15 @@ export function PlaytestUpload({
             onChange={(e) => pickZip(e.target.files?.[0])} />
         </label>
       </div>
-      {preview && <PlaytestPreviewView preview={preview} sets={sets} onReplaceChange={setReplaceChoice} />}
+      {preview && (
+        <PlaytestPreviewView
+          preview={preview}
+          sets={sets}
+          onReplaceChange={setReplaceChoice}
+          setName={setNameInput}
+          onSetNameChange={setSetNameInput}
+        />
+      )}
       <button
         className="btn-primary mt-4 disabled:opacity-50"
         data-testid="playtest-publish"

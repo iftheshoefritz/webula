@@ -301,6 +301,43 @@ export function facingDilemmaEventOf(table: TableState): GameEvent | null {
 }
 
 /**
+ * Step 3.g of the revealed dilemma of a bot attempt (#2185), or null: "f. Check dilemma for duplication, type, and cost.
+ * If it fails any of these, it is overcome. Otherwise, the dilemma's cost is deducted from the total allowed. g. "When .
+ * . . about to face . . . dilemma" triggers process." (Rulebook v4, Glossary › attempting missions, p. 16). It holds
+ * while the face-up top card of the stack has its reveal snapshot and no action of its Resolve has applied (no
+ * `applied`, no recorded choice, not resolved), and some attempting personnel is unstopped. The table runs the cost
+ * check only for the bot, so a game by hand has no 3.g. `aboutToFaceTriggersOf` also drops it for a dilemma the cost
+ * check overcame, a 3.d prevent prevented or a card returned, which is never faced. `faced` counts the dilemmas faced
+ * in this attempt, this one included, from `log`: a dilemma prevented, returned or overcome at its reveal was not
+ * faced. Derived, never stored, so an undo and a reload restore the moment.
+ */
+export function aboutToFaceEventOf(table: TableState, log: LogEntry[] = []): GameEventOf<'aboutToFaceDilemma'> | null {
+  const attempt = table.attempt;
+  const top = table.dilemmaStack[0];
+  const snapshot = attempt?.revealSnapshot;
+  if (!attempt || attempt.botSpend === undefined || attempt.phase !== 'face' || !top || top.face !== 'up') return null;
+  if (!snapshot || snapshot.dilemmaId !== top.id || snapshot.resolved || snapshot.overcome || snapshot.applied?.length || snapshot.chosen) return null;
+  const row = attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [];
+  const personnel = row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ id: c.id, name: nameOf(c) }));
+  if (!personnel.length) return null;
+  const revealed = attempt.botRevealed ?? [];
+  const before = revealed.slice(0, Math.max(0, revealed.indexOf(top.id)));
+  const unfaced = new Set(
+    log.flatMap((e) => (e.kind === 'dilemmaResolved' && !e.progress && typeof e.dilemmaId === 'string' && (e.prevented || e.returned || e.overcome) ? [e.dilemmaId] : []))
+  );
+  return {
+    kind: 'aboutToFaceDilemma',
+    dilemma: { id: top.id, name: nameOf(top) },
+    missionIndex: attempt.missionIndex,
+    ...(attempt.shipId !== undefined ? { shipId: attempt.shipId } : {}),
+    personnel,
+    faced: before.filter((id) => !unfaced.has(id)).length + 1,
+    bot: true,
+    step: STEP_OF_EVENT.aboutToFaceDilemma,
+  };
+}
+
+/**
  * Step 2.a of the attempt in progress (#2151), or null: "2. Draw Dilemmas a. "When . . . about to draw dilemmas"
  * triggers process. b. Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus or
  * minus any modifiers, minimum 0)." (Rulebook v4, Glossary › attempting missions, p. 16). It holds while the attempt
@@ -620,7 +657,14 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
     }
     case 'flip': {
       const event = revealedEvent(table, entry);
-      return event ? [event] : [];
+      // The stops of the placed dilemmas' 3.g hooks the reveal applied (#2185), each by the placed dilemma.
+      const hooks: GameEvent[] = (Array.isArray(entry.hooks) ? entry.hooks : []).flatMap((h) => {
+        const cards = names(h?.cards);
+        return cards.length && typeof h.by === 'string'
+          ? [{ kind: 'stopped' as const, cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true, dilemma: { name: h.by } }]
+          : [];
+      });
+      return [...(event ? [event] : []), ...hooks];
     }
     case 'dilemmaResolved':
       return [...resolvedEvents(table, entry), ...resolvedOvercomeEvents(table, entry)];

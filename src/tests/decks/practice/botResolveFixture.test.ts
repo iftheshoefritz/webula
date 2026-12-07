@@ -3,7 +3,8 @@
 import { BOT_REVEAL_FIXTURES, BotRevealFixture, attemptDonePrompt, attemptDonePromptText, attemptModifiersText, botLabelOf, botResolveOf } from '../../../app/decks/practice/attempt';
 import { findInstanceAnywhere, revealSnapshotOf, tableReducer, TableAction, TableState } from '../../../app/decks/practice/tableReducer';
 import { BOT_SKILLS } from '../../../lib/dilemmaBot/requirements';
-import { gameReducer, initialGameState, logEntryText } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import { dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';

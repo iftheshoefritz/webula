@@ -2,7 +2,8 @@ import React from 'react';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { gameReducer, GameAction, GameState, initialGameState, logEntryText, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableState } from '../../../app/decks/practice/tableReducer';
 import {
   completionBatch,

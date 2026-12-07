@@ -10,15 +10,8 @@ import {
   MISSION_SLOTS,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import {
-  gameReducer,
-  GameAction,
-  GameState,
-  initialGameState,
-  logEntryText,
-  turnCounters,
-  withShuffleOrders,
-} from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState, turnCounters, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
 import { resolvesOnPlay } from '../../../lib/playCost';
 import { DeckList } from '../../../types';

@@ -7,7 +7,8 @@
 // "Each dilemma beneath a mission is an overcome dilemma" (Rulebook v4, Glossary › dilemma); a dilemma is overcome
 // once its gametext is processed (Glossary › attempting missions, 3.i before 4.a).
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
-import { gameReducer, initialGameState, logEntryText, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { attemptingCards, type CardInstance } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf, triggerWindowOf, type TriggerOffer } from '../../../app/decks/practice/triggers';

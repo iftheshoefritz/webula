@@ -445,7 +445,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=set67`: the piles table with the missions of set 67. Use it for Cheron's species count.
 - `?fixture=missions`: the piles table with Earth and Nimbus III. Use it for a mission's spend of counters and download.
 - `?fixture=turnstart`: an unshuffled new game with Forge Settlement and Boreth. Use it for start-of-turn chips.
-- `?fixture=playable`: the piles table with a headquarters, damaged ships and cards with play places in the hand. Use it for play places or damage.
+- `?fixture=playable`: the piles table with a headquarters, damaged ships, Tosk aboard and play places in hand. Use it for those or a mandatory clause.
 - `?fixture=kmtar`: the piles table with Diplomacy missions and K'mtar in the hand. Use it for his download of events.
 - `?fixture=tain`: the piles table with Intelligence missions and "when you play" personnel in the hand. Use it for play effects that examine or score.
 - `?fixture=downloads`: the piles table with personnel that download in the hand. Use it for a download into hand or to a place.
@@ -478,6 +478,7 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew. Use it for a prevent.
 - `?fixture=bot-damar`: the bot table with Damar in the crew. Use it for a 2.a offer.
 - `?fixture=bot-tragic-turn`: a bot attempt with Tragic Turn on the mission. Use it for an overcome hook.
+- `?fixture=bot-about-to-face`: a bot attempt at Empok Nor Deadly Salvage. Use it for step 3.g, "about to face".
 
 The hand of `?fixture=piles` holds the Tricorder (`card-1`), two events (`card-7`, `card-8`), two
 interrupts (`card-9`, `card-10`) and two ships (`card-39`, `card-40`). The examples below use them.
@@ -663,9 +664,6 @@ bash scripts/watch_landed.sh install            # again after every open or relo
 bash scripts/practice_drag.sh card-8 core
 bash scripts/watch_landed.sh print              # prints the record, then clears it
 ```
-
-Under `agent-browser set media … reduced-motion` the record lists `landed-ring` and no
-`animate-landed-bump`.
 
 ### The clips of the Controls panel
 

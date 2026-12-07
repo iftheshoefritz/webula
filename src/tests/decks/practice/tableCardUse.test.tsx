@@ -1,17 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import {
-  costUseAvailable,
-  gameReducer,
-  GameAction,
-  GameState,
-  initialGameState,
-  isLogEntry,
-  logEntryText,
-  turnCharges,
-  withShuffleOrders,
-  type LogCharge,
-} from '../../../app/decks/practice/gameLog';
+import { costUseAvailable, gameReducer, GameAction, GameState, initialGameState, isLogEntry, turnCharges, withShuffleOrders, type LogCharge } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ChargeChip } from '../../../app/decks/practice/TurnCounters';
 import { initialTableState, CardInstance, MissionSlot, MISSION_SLOTS, TableState } from '../../../app/decks/practice/tableReducer';
 

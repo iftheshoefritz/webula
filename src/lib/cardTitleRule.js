@@ -6,8 +6,11 @@
 /** @typedef {{ CollectorsInfo: string, Name: string, Title: string, Subtitle: string }} CardTitleRow */
 /** @typedef {{ CollectorsInfo: string, Name: string, Type: string }} CardTitleCard */
 
-/** The version suffixes of a deck line or a card name that one model covers, such as "*VP", "*VAP" or "(IDR)". */
-const VERSION_SUFFIX = /\s*(\*VAP|\*VP|\*AP|\*A|\*|\((IDR|ID|FOW|R2|SR|AC|SS|Promo|MAH|BP)\))\s*$/i;
+/**
+ * The version suffixes of a deck line or a card name that one model covers, such as "*VP", "*VAP" or
+ * "(IDR)", and "(PT-<ABBR>)", the suffix of a playtest reprint of a real card (#2206).
+ */
+const VERSION_SUFFIX = /\s*(\*VAP|\*VP|\*AP|\*A|\*|\((IDR|ID|FOW|R2|SR|AC|SS|Promo|MAH|BP|PT-[A-Z0-9]+)\))\s*$/i;
 
 /** A card name less its version suffixes, quotes kept: "Sylvia *VP" is "Sylvia". @param {string} name @returns {string} */
 function nameLessVersion(name) {

@@ -11,7 +11,8 @@
 // prevent that."), and Watchful Eye, an event in the core with another response to the same stop. The dilemma is an
 // invented model, put in the registry under a real title: "Stop a personnel. Kill another." (or the kill first).
 import { botResolvePressOf } from '../../../app/decks/practice/attempt';
-import { gameReducer, initialGameState, logEntryText, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { aboutToTriggersOf, pendingTriggersOf, triggerWindowOf } from '../../../app/decks/practice/triggers';

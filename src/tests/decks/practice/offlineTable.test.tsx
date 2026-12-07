@@ -40,6 +40,7 @@ jest.mock('react-icons/fa', () => ({
   FaTimes: () => null,
   FaArrowLeft: () => null,
   FaExchangeAlt: () => null,
+  FaRobot: () => null,
 }));
 
 jest.mock('next/link', () => {
@@ -227,9 +228,13 @@ describe('the practice table while offline (#1053)', () => {
     expect(screen.queryByTestId('offline-deck-picker')).not.toBeInTheDocument();
   });
 
-  // A record made during a bot game deals a bot game with that game's pile (#2119).
-  describe('a record made during a bot game (#2119)', () => {
+  // Each record offers a plain game and a bot game with any downloaded bot pile (#2120).
+  describe('the choice of a plain game or a bot game (#2120)', () => {
     const botPile = { id: 'beginner-pile', name: 'Beginner pile', affiliations: ['Federation'] };
+    const dilemmas = (prefix: string) =>
+      deckOf(makeCards(2, prefix).map((c) => ({ ...c, type: 'dilemma', pile: 'dilemmaPile' })));
+    const beginnerPile = { id: 'beginner-pile', name: 'Beginner pile', botPile, dilemmas: dilemmas('7B') };
+    const chulaPile = { id: 'chula', name: 'Chula', dilemmas: dilemmas('7C') };
     const botGameText = async () => {
       if (!screen.queryByTestId('game-menu-bot-game')) {
         await act(async () => {
@@ -238,45 +243,85 @@ describe('the practice table while offline (#1053)', () => {
       }
       return screen.queryByTestId('game-menu-bot-game')?.textContent ?? null;
     };
-
-    it('deals a bot game with its pile from the not-available list', async () => {
-      localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([{ ...recordOf(offlineDeck, 'Offline deck'), opponent: 'bot', botPile }]));
-      await renderPage();
-
+    const click = async (name: string) => {
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Play Offline deck' }));
+        fireEvent.click(screen.getByRole('button', { name }));
       });
+    };
 
+    it('deals the plain game of a record with bot piles from the not-available list', async () => {
+      localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([{ ...recordOf(offlineDeck, 'Offline deck'), botPiles: [beginnerPile] }]));
+      await renderPage();
+      await click('Play Offline deck');
+
+      expect(drawPileCount()).toBe('20');
+      expect(await botGameText()).toBeNull();
+    });
+
+    it('lists only the downloaded bot piles, and a pick deals a bot game with that pile', async () => {
+      localStorage.setItem(
+        OFFLINE_DECKS_KEY,
+        JSON.stringify([
+          { ...recordOf(offlineDeck, 'Offline deck'), botPiles: [beginnerPile] },
+          { ...recordOf(deckOf(makeCards(5, '5X')), 'Other deck'), botPiles: [chulaPile] },
+        ]),
+      );
+      await renderPage();
+      await click('Play Offline deck against the bot');
+
+      const list = screen.getByTestId('offline-deck-bot-pile');
+      expect(within(list).getAllByRole('button').map((b) => b.getAttribute('data-testid'))).toEqual([
+        'bot-pile-chula',
+        'bot-pile-beginner-pile',
+      ]);
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('bot-pile-beginner-pile'));
+      });
       expect(await botGameText()).toBe('Offline deck vs the bot (Beginner pile)');
     });
 
-    it('deals a bot game from Load deck, with the Chula pile for a record with only the flag', async () => {
+    it('goes Back from the bot piles to the decks', async () => {
+      localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([{ ...recordOf(offlineDeck, 'Offline deck'), botPiles: [chulaPile] }]));
+      await renderPage();
+      await click('Play Offline deck against the bot');
+      await click('Back');
+      expect(screen.getByTestId('offline-deck-choices')).toBeInTheDocument();
+    });
+
+    it('deals a bot game with the Chula pile from Load deck', async () => {
       localStorage.setItem(
         OFFLINE_DECKS_KEY,
-        JSON.stringify([recordOf(builderDeck, 'My deck'), { ...recordOf(offlineDeck, 'Offline deck'), opponent: 'bot' }]),
+        JSON.stringify([recordOf(builderDeck, 'My deck'), { ...recordOf(offlineDeck, 'Offline deck'), botPiles: [chulaPile] }]),
       );
       jest.spyOn(window, 'confirm').mockReturnValue(true);
       await renderPage();
+      await click('Load deck');
+      await click('Play Offline deck against the bot');
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Load deck' }));
-      });
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Play Offline deck' }));
+        fireEvent.click(screen.getByTestId('bot-pile-chula'));
       });
 
       expect(await botGameText()).toBe('Offline deck vs the bot (Chula)');
     });
 
-    it('deals a plain game for a record with neither field', async () => {
+    it('shows no bot button when no record holds a bot pile', async () => {
       localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([recordOf(offlineDeck, 'Offline deck')]));
       await renderPage();
 
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Play Offline deck' }));
-      });
+      expect(screen.getByRole('button', { name: 'Play Offline deck' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Play Offline deck against the bot' })).not.toBeInTheDocument();
+    });
 
-      expect(drawPileCount()).toBe('20');
-      expect(await botGameText()).toBeNull();
+    it('offers only the bot game of a #2119 record made during a bot game', async () => {
+      localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([{ ...recordOf(offlineDeck, 'Offline deck'), opponent: 'bot', botPile }]));
+      await renderPage();
+
+      expect(screen.queryByRole('button', { name: 'Play Offline deck' })).not.toBeInTheDocument();
+      await click('Play Offline deck against the bot');
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('bot-pile-beginner-pile'));
+      });
+      expect(await botGameText()).toBe('Offline deck vs the bot (Beginner pile)');
     });
   });
 });

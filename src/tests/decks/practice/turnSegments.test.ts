@@ -8,15 +8,8 @@ import {
   MISSION_SLOTS,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import {
-  gameReducer,
-  gameLogText,
-  initialGameState,
-  isLogEntry,
-  LogEntry,
-  logByTurn,
-  logEntryText,
-} from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, isLogEntry, LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameLogText, logByTurn, logEntryText } from '../../../app/decks/practice/gameLogText';
 
 const instance = (id: string, name: string, type = 'personnel', extra: Partial<CardInstance> = {}): CardInstance => ({
   id,
