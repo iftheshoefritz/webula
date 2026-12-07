@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { collisionDetection } from './collisionDetection';
-import { costFactsOf } from './costFacts';
 import { PlayTarget } from './PlayTarget';
 import { removesItselfFromGame, resolvesThenCore } from '../../../lib/playCost';
 import { FaLayerGroup, FaTimes } from 'react-icons/fa';
@@ -21,7 +20,7 @@ import { cardTitleOf } from '../../../lib/cardTitle';
 import { LAYER_LOAD_WARNING } from '../../../lib/layers';
 import { PracticeDeckPicker } from './PracticeDeckPicker';
 import { OfflineDeckList, OfflineDeckPicker } from './OfflineDeckPicker';
-import { AttemptPhase, nextSegmentOf, HAND_LIMIT, CardInstance, TableAction, TableZone, findInstanceAnywhere, replacePickOptionsOf, selectAgainEventOf, initialTableState, tableReducer } from './tableReducer';
+import { AttemptPhase, nextSegmentOf, CardInstance, TableAction, TableZone, findInstanceAnywhere, replacePickOptionsOf, selectAgainEventOf, initialTableState, tableReducer } from './tableReducer';
 import CardHand from './CardHand';
 import MissionRow, { underMissionHeadroom } from './MissionRow';
 import CardPreview from './CardPreview';
@@ -36,7 +35,7 @@ import { isDownloadChoice } from '../../../lib/costModels/model';
 import { DownloadChoicePanel } from './DownloadChoicePanel';
 import { CompletionEffectPanel } from './CompletionEffectPanel';
 import { completionBatch, completionEffectOf, flipActions } from './completionEffects';
-import { downloadCopyOf, exchangeCandidatesOf, exchangeMatches, personnelCandidateGroups } from './personnelChoice';
+import { personnelCandidateGroups } from './personnelChoice';
 import { nameableCardTitles, nameableDilemmaTitles } from './dilemmaTitles';
 import { DilemmaNamePicker } from './DilemmaNamePicker';
 import { NamedCardProvider, type NamedCards } from './NamedCardContext';
@@ -56,26 +55,26 @@ import { DOWNLOAD_HAND, usePracticePanels, type DownloadPile, type FlatPanelLoca
 import { usePracticeDrag } from './usePracticeDrag';
 import { usePracticeLayout } from './usePracticeLayout';
 import { useTurnControls } from './useTurnControls';
+import { useEffectStages } from './useEffectStages';
+import { useEffectOffers } from './useEffectOffers';
 import { practiceGameKey, usePracticeSave } from './usePracticeSave';
 import { gameReducer } from './game/gameReducer';
 import { withShuffleOrders } from './game/withShuffleOrders';
 import { missionSpendOffersOf } from './game/effectSteps';
 import { costUseAvailable } from './game/costs';
-import { commandsPersonnel } from './game/runStage';
-import { resolveStageOf, type PendingPlayEffect, pendingPlayEffectOf, downloadPlaceShipsOf, availableOrdersOf, pendingOrderOf, pendingTriggerOf, unchosenCandidatesOf, botRedrawUseOf } from './game/pending';
-import { actionCharged, actionWarned, GameAction, initialGameState, resolvedRemoveFromGameAction, actionReveal, type EffectStepInput } from './game/state';
+import { pendingPlayEffectOf, botRedrawUseOf } from './game/pending';
+import { actionCharged, actionWarned, GameAction, initialGameState, resolvedRemoveFromGameAction, actionReveal } from './game/state';
 import { ChargeTarget } from './game/record/entries';
 import { entryCharges, pendingDiscountsOf, turnCharges, turnCounters } from './game/record/facts';
 import { logEntryText } from './gameLogText';
-import { responseWindowOf } from './responseWindow';
-import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf, endOfTurnOffered, pendingTriggersOf, sameTriggerTarget } from './triggers';
-import { triggerUseNeedsPick, triggerUseStepOf, type TriggerUsePick } from './triggerUsePick';
+import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventionOf } from './triggers';
+import { triggerUseNeedsPick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
-import { costNeedsPick, costOptionsOf, costPickCount, OrderCostPart, pickPartsOf } from '../../../lib/orderModels';
-import { gainsSkill, replaceStepOf, windowOf } from '../../../lib/attemptAbilities';
-import { chooseAffiliationOptions, chooseSkillCardOf, chooseSkillOptions, nameCardTitles, costCandidates, discardPileCards, destroyEventCandidates, OrderCard, orderCardsOf, orderCostCandidates, payableCostOptions, placeShipMissionsOf, removableDilemmasOf, removeDamageCandidates, removeDamageShipsOf, completedMissionSlots, revealedDilemmasOf, unstopCandidates } from './orders';
-import { discardableFromHand, downloadMost, downloadTakes, drawWanted, EffectStage, examineCount, examineTakeMax, examineTakeMin, examineTakes, handCount, stepOf, type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
+import { costNeedsPick } from '../../../lib/orderModels';
+import { windowOf } from '../../../lib/attemptAbilities';
+import { nameCardTitles, OrderCard, orderCardsOf } from './orders';
+import { type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
 import { CardHoldProvider, PreviewSide, previewCardSelector, swallowClickOf } from './useCardHold';
 import { PlaceOnHoldProvider } from './PlaceOnHoldContext';
 import { flatRowMaxOffset } from './flatRowWidths';
@@ -92,13 +91,11 @@ import { RangeUsedProvider } from './RangeUsedContext';
 import { TableCardUse, TableCardUseProvider } from './TableCardUseContext';
 import { shipRangesOnTable } from './shipRange';
 import { attributesOnTableOf } from './attributesOnTable';
-import { attemptAbilitiesOf, attemptingGroupOf, facingDilemmaOffersOf, gainSkillOptionsOf, replaceOptionsOf, type AttemptAbilityOffer } from './attemptAbilities';
 import { botResolveStepOf } from './resolvePress';
 import { LandedZoneProvider } from './LandedZoneContext';
 import { TABLE_3D_CLASS } from './table3d';
-import { ResolveStep, ResolvingMini, ResolvingPanel } from './ResolvingPanel';
-import { DiscardPrompt, ResolveCandidates, ResolvePrompt, presentationOf } from './ResolvePrompt';
-import { resolveModelOf } from '../../../lib/resolveModels';
+import { ResolvingMini, ResolvingPanel } from './ResolvingPanel';
+import { DiscardPrompt, ResolveCandidates, ResolvePrompt } from './ResolvePrompt';
 import { createCenterOnPointerModifier } from './centerOnPointer';
 import { TapDebugOverlay, useDebugTaps } from './TapDebugOverlay';
 import { useServiceWorker } from './useServiceWorker';
@@ -463,60 +460,49 @@ function PracticeDrawContent() {
     );
   }
   const botLabelText = botLabel && !dismissedBotLabels.has(botLabel.id) ? botLabel.text : null;
-  // Issue #1728: the resolving event shows in the modal panel, or after View table or Escape as a small
-  // card. Page state, not part of the save: an event that starts resolving, a restore, a reload and an
-  // undo that brings the event back all open the panel. Adjusted during render on the change of the id.
-  // The subject is the card whose play text is resolving: the event, or else the personnel or ship whose
-  // "when you play" effect is pending (#1800), derived from the log.
-  const pendingPlay = table.resolving ? null : pendingPlayEffectOf(game);
-  // The order in progress (#1866), the panel's third subject, derived from the log.
-  const pendingOrder = table.resolving ? null : pendingOrderOf(game);
-  // A trigger taken whose stages need input (#1904), the panel's fourth subject, derived from the log; and the
-  // offers of the last action, which wait while any subject is in progress.
-  const pendingTrigger = table.resolving ? null : pendingTriggerOf(game);
-  const triggerOffers = pendingTriggersOf(game);
-  // The response window of those offers (#2006): the ones the player may take now, and whether Pass ends it.
-  const triggerWindow = responseWindowOf(triggerOffers);
-  // The picks of a trigger's use that asks for cards first (#2093): a discard from hand, a personnel to prevent for.
-  // The pick ends when its offer leaves the window.
-  const [triggerChoice, setTriggerChoice] = useState<TriggerUsePick | null>(null);
-  const choosingTrigger = triggerChoice ? (triggerWindow?.offers.find((o) => sameTriggerTarget(o.target, triggerChoice.target)) ?? null) : null;
-  const triggerCostStep: ResolveStep | undefined =
-    triggerChoice && choosingTrigger
-      ? triggerUseStepOf(choosingTrigger, table, triggerChoice, setTriggerChoice, (action) => {
-          setTriggerChoice(null);
-          dispatch(action);
-        })
-      : undefined;
-  // An end-of-turn offer (#1946, #2188): a delayed kill set up this turn, a row or a rule's offer at the end of the
-  // turn, takes the turn through discard; offered there, it makes the next-turn button warn, and the turn can still end
-  // with it unused.
-  const endOfTurn = endOfTurnOffered(game);
-  const endOfTurnOffer = triggerOffers.find((o) => o.event.kind === 'turnEnding');
-  const resolvingId =
-    table.resolving?.id ??
-    (pendingPlay
-      ? `played-${pendingPlay.target.entry}-${pendingPlay.target.move}-${pendingPlay.target.card}`
-      : pendingOrder
-        ? `order-${pendingOrder.entry}`
-        : pendingTrigger
-          ? `trigger-${pendingTrigger.entry}`
-          : null);
-  const [resolvingCollapsed, setResolvingCollapsed] = useState(false);
-  // The orders the table offers (#1866), and the one whose cost the player is choosing, page state: an order whose
-  // cost takes a pick (a discard, a stop, a card present) shows that pick in the panel before it is used.
-  const availableOrders = availableOrdersOf(game);
-  // A cost of several parts (#2012) shows one pick per part that takes one, in order: `picks` holds those made.
-  // `option` is the option chosen of a part with options (#2016).
-  const [orderChoice, setOrderChoice] = useState<{ id: string; index: number; picks: string[][]; option?: number } | null>(null);
-  const choosingOrder = orderChoice
-    ? (availableOrders.find((o) => o.instance.id === orderChoice.id && o.model.index === orderChoice.index) ?? null)
-    : null;
-  const [prevResolvingId, setPrevResolvingId] = useState(resolvingId);
-  if (resolvingId !== prevResolvingId) {
-    setPrevResolvingId(resolvingId);
-    setResolvingCollapsed(false);
-  }
+  // The stages of the effect in progress (`useEffectStages.ts`) and the offers the player may take
+  // (`useEffectOffers.ts`).
+  const {
+    pendingPlay,
+    pendingOrder,
+    pendingTrigger,
+    resolvingCollapsed,
+    setResolvingCollapsed,
+    resolvingStep,
+    promptStep,
+    resolveChoice,
+    setResolveChoice,
+    bottomPicks,
+    toggleBottomPick,
+    discardExcess,
+    setDiscardChoice,
+    setDiscardPromptClosed,
+    discardPromptShows,
+    discardPicks,
+    toggleDiscardPick,
+    playedStep,
+    orderStep,
+    triggerStep,
+  } = useEffectStages({ table, game, data, dispatch, nameCardOptionsOf, setOpenHand });
+  const {
+    triggerOffers,
+    triggerWindow,
+    setTriggerChoice,
+    choosingTrigger,
+    triggerCostStep,
+    endOfTurn,
+    endOfTurnOffer,
+    availableOrders,
+    setOrderChoice,
+    choosingOrder,
+    orderCostStep,
+    abilityOffers,
+    setAbilityChoice,
+    choosingAbility,
+    choosingAbilityInstance,
+    abilityCostStep,
+    facingAbilities,
+  } = useEffectOffers({ table, game, dispatch });
   // The step of the resolving event's resolve model (#1739), derived from the log, so an undo and a reload
   // agree: These Are The Voyages and Miracle Working draw free, then put cards of the hand on the bottom.
   // The download choice the picker is for (#1762), read from the log, so an undo that takes the play away
@@ -528,413 +514,6 @@ function PracticeDrawContent() {
     );
     const choice = charge?.source?.choice;
     return charge && !charge.choiceTaken && charge.source?.title === downloadChoice.source && isDownloadChoice(choice) ? choice : null;
-  })();
-  // The panel of a stage of an effect (#1863), the resolving event's or the pending "when you play" effect's: one
-  // builder for both, by the kind of the stage's first step, each dispatching the one `effectStep` action.
-  const anyMissionCompleted = table.missions.some((s) => s.completed === true);
-  // `sourceId` is the card whose ability the stage is, for a step that reads it (#1837, an order's choice).
-  const stageView = (stage: EffectStage, played: PendingPlayEffect | null, sourceId?: string): ResolveStep | undefined => {
-    const step = stage.lead;
-    const send = (input: EffectStepInput) => dispatch({ type: 'effectStep', ...input });
-    switch (step.kind) {
-      case 'draw':
-        if (step.count.kind === 'upTo')
-          return { step: 'drawUpTo', max: step.count.count, deck: table.drawDeck.length, onDraw: (count) => send({ count }) };
-        if (step.count.kind === 'personnelCost')
-          return {
-            step: 'draw',
-            groups: personnelCandidateGroups(table),
-            onDraw: (personnelId) => send(personnelId ? { personnelId } : {}),
-          };
-        return { step: 'draw', groups: [], fixed: drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0, onDraw: () => send({}) };
-      case 'discardFromHand': {
-        // A discard of one card to draw (#1745): Downfallen Civilization draws 3 while no mission slot is completed.
-        const drawAfter = stepOf(stage.steps.slice(1), 'draw');
-        if (drawAfter && step.count === 1)
-          return {
-            step: 'discardDraw',
-            draw: drawWanted(drawAfter.count, { anyCompleted: anyMissionCompleted }) ?? 0,
-            hand: table.hand,
-            onDiscardDraw: (id) => send({ ids: [id] }),
-          };
-        // A discard with a test (#1904, Six of Ten) lists only the cards of the hand that pass it.
-        const hand = discardableFromHand(step, table.hand);
-        return { step: 'discardFromHand', count: handCount(step, hand.length), hand, onDiscard: (ids) => send({ ids }) };
-      }
-      case 'bottomFromHand':
-        return { step: 'bottom', count: handCount(step, table.hand.length), hand: table.hand, onPlace: (ids) => send({ ids }) };
-      case 'examine': {
-        // The examine of #1809: the top of the draw deck, which stays there until the button.
-        const examined = table.drawDeck.slice(0, examineCount(step, table.drawDeck.length));
-        const max = examineTakeMax(step, costFactsOf(table, []));
-        // An examine that puts the cards back (#2017) has a panel of its own.
-        if (step.rest !== 'bottomOrdered')
-          return { step: 'examineReplace', examined, rest: step.rest, onApply: (top: string[], bottom: string[]) => send({ take: [], top, bottom }) };
-        return {
-          step: 'examineTake',
-          examined,
-          min: examineTakeMin(step, examined.map((c) => c.card), max),
-          max,
-          takes: (c: CardInstance) => examineTakes(step, c.card),
-          ...(step.testText ? { testText: step.testText } : {}),
-          onApply: (take: string[], bottom: string[]) => send({ take, bottom }),
-        };
-      }
-      case 'download': {
-        if (step.of.kind === 'copyOfCommanded')
-          return {
-            step: 'download',
-            groups: personnelCandidateGroups(table),
-            // Second Edition (#1746): the personnel with a copy in the draw deck.
-            available: (id) => downloadCopyOf(table, id) !== null,
-            onDownload: (personnelId) => send({ personnelId }),
-          };
-        // The download of #1810: the cards of the draw deck that pass the step's test, in deck order. A download to
-        // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
-        const of = step.of;
-        const to = step.to;
-        const max =
-          to.kind === 'hand' || to.kind === 'coreAndDiscard' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
-        return {
-          step: 'downloadCards',
-          cards: table.drawDeck.filter((c) => downloadTakes(of, c.card)),
-          max,
-          testText: of.testText,
-          // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
-          ...(max === 0 ? { noneText: 'You command no completed mission: nothing to download.' } : {}),
-          ...(to.kind === 'hand'
-            ? {}
-            : {
-                placeText:
-                  to.kind === 'drawDeckTop'
-                    ? 'then place it on top of your draw deck'
-                    : to.kind === 'playAboardThis'
-                      ? `and play it at cost −${to.discount} aboard this ship`
-                      : to.kind === 'thisAwayTeam'
-                        ? 'and place it on this planet'
-                        : to.kind === 'onThis'
-                          ? 'and place it on this card'
-                        : to.kind === 'coreAndDiscard'
-                          ? 'then place the first you pick in your core and discard the other'
-                        : `and place it aboard ${to.text}`,
-              }),
-          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || !played
-            ? {}
-            : { ships: downloadPlaceShipsOf(table, played, to) }),
-          onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
-        };
-      }
-      case 'score':
-        return { step: 'score', points: step.points, onScore: () => send({}) };
-      case 'chooseSkill': {
-        // Renewal Scroll (#1837): a skill of the card the order placed on its card.
-        if (!sourceId) return undefined;
-        const card = chooseSkillCardOf(table, sourceId);
-        return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step), onChoose: (skill) => send({ skill }) };
-      }
-      case 'chooseAffiliation': {
-        // Mitena Haro Planted Observer (#2025): the affiliations of which the player commands three personnel.
-        if (!sourceId) return undefined;
-        const current = findInstanceAnywhere(table, sourceId)?.instance.keptAffiliation;
-        return {
-          step: 'chooseAffiliation',
-          affiliations: chooseAffiliationOptions(table, step),
-          ...(current ? { current } : {}),
-          onChoose: (affiliation) => send(affiliation ? { affiliation } : {}),
-        };
-      }
-      case 'chooseOne':
-        // Two of Nine Transtator Drone (#2018): the options as buttons; the pick opens the option's first stage.
-        return { step: 'chooseOne', options: step.options.map((o) => o.text), onChoose: (option) => send({ option }) };
-      case 'removeDamage': {
-        // B'Elanna Torres Straightforward Engineer (#2019): a Damage card on the ship the order's card is aboard. A
-        // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission.
-        const holder = sourceId ?? pendingTrigger?.target.source;
-        if (!holder) return undefined;
-        return { step: 'removeDamage', ships: removeDamageShipsOf(table, holder, step), cards: removeDamageCandidates(table, holder, step), onRemove: (ids) => send({ ids }) };
-      }
-      case 'nameCard':
-        // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands; the
-        // play of an event on a mission card (#1789): a dilemma or an event.
-        return { step: 'nameCard', ...nameCardOptionsOf(step.of), onName: (name) => send({ name }) };
-      case 'takeNamedDilemmas':
-        // Krim Thoughtful Tactician (#2026): a dilemma of the bot's, and the completed mission its copies go beneath.
-        return {
-          step: 'takeDilemmas',
-          titles: nameableDilemmaTitles(table, data),
-          missions: completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
-          onTake: (name, missionIndex) => send({ name, ...(missionIndex === undefined ? {} : { missionIndex }) }),
-        };
-      case 'revealRemoveDilemmas': {
-        // Joachim Sensible Challenger (#2026): the top of the bot's dilemma pile, and the ones removed from the game.
-        const { revealed, removed } = revealedDilemmasOf(table);
-        return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
-      }
-      case 'unchosenOnThis': {
-        // Storage Compartment, Heightened Perception (#2177): the event's unchosen dilemmas still on the pile.
-        if (!pendingTrigger) return undefined;
-        const cards = unchosenCandidatesOf(game, pendingTrigger);
-        const count = step.upTo === 'any' ? cards.length : step.upTo;
-        const task = step.upTo === 'any' ? `Place any ${step.testText} on this event` : `Place up to ${step.upTo} ${step.testText} on this event`;
-        return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
-      }
-      case 'examineUnchosen':
-        // Cold Calculations (#2177): the event's unchosen dilemmas, shown and left where they are.
-        if (!pendingTrigger) return undefined;
-        return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
-      case 'fromDiscardToDeck':
-        // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
-        return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
-      case 'destroyEvent':
-        // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
-        return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
-      case 'exchangeTop':
-        // Seven of Nine Efficient Analyst (#2023): a hand card for the top card of the draw deck, or none.
-        return { step: 'exchangeTop', hand: table.hand, deck: table.drawDeck.length, onExchange: (id) => send(id ? { handId: id } : {}) };
-      case 'removeDilemma':
-        // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
-        return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
-      case 'placeShip': {
-        // Geordi La Forge Battleship Engineer (#2021): the ship his cost recorded, to a mission the player picks.
-        const shipId = pendingOrder?.ship;
-        const ship = shipId ? table.missions.flatMap((s) => s.ships).find((c) => c.id === shipId) : undefined;
-        const missions = placeShipMissionsOf(table, step, shipId).map((index) => ({ index, mission: table.missions[index].mission! }));
-        return {
-          step: 'placeShip',
-          ...(ship ? { ship } : {}),
-          atText: step.atText,
-          missions,
-          onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
-        };
-      }
-      case 'exchange':
-        return {
-          step: 'exchange',
-          // Vidiian Organ Bank (#1765): a [Vid] personnel of the hand and an unstopped one on the table.
-          ...exchangeCandidatesOf(table, step.affiliation),
-          onExchange: (handId, tableId) => send({ handId, tableId }),
-          // The Crossing (#1826): two personnel of the same affiliation, the replaced one to the discard pile.
-          ...(step.affiliation === undefined
-            ? {
-                replace: {
-                  matches: (handId: string, tableId: string) => {
-                    const hand = table.hand.find((c) => c.id === handId);
-                    const onTable = personnelCandidateGroups(table)
-                      .flatMap((g) => g.cards)
-                      .find((c) => c.id === tableId);
-                    return !!hand && !!onTable && exchangeMatches(hand, onTable.card);
-                  },
-                },
-              }
-            : {}),
-        };
-      case 'unstop': {
-        // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them.
-        if (!sourceId) return undefined;
-        return {
-          step: 'orderCost',
-          task: `Unstop up to ${step.upTo} ${step.testText}`,
-          action: 'Unstop',
-          count: step.upTo,
-          upTo: true,
-          cards: unstopCandidates(table, step, sourceId),
-          onPay: (ids) => send({ ids }),
-        };
-      }
-      case 'drawToSpend':
-        // I Don't Like to Lose (#2152): k off the attempt's draw and onto its spend.
-        return { step: 'drawToSpend', max: step.upTo, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
-      case 'searchDilemmaPile':
-        // Not Easily Avoided (#2152): a dilemma of the pile to its top, the rest shuffled.
-        return { step: 'searchDilemmaPile', cards: table.dilemmaPile, onChoose: (id) => send({ ids: id ? [id] : [] }) };
-      case 'changeSpend':
-        // Temporal Delineation (#2152): a "may" spend of its own stage, with the condition it names.
-        if (!step.may) return undefined;
-        return {
-          step: 'attemptChange',
-          text: step.text ?? `Spend ${step.n} extra`,
-          action: `Spend +${step.n}`,
-          ...(step.ifCommands && !commandsPersonnel(table, step.ifCommands) ? { blocked: 'You command no such personnel.' } : {}),
-          onApply: () => send({}),
-        };
-      case 'shuffle': {
-        // Briori Sector (#2175): a "may" shuffle of the hand, with the draw after it, refused while the hand holds an
-        // interrupt. The panel of a "may" change serves it.
-        if (!step.may) return undefined;
-        const holds = step.unlessHandHolds;
-        return {
-          step: 'attemptChange',
-          text: step.text ?? 'Shuffle your hand into your deck',
-          action: 'Shuffle',
-          ...(holds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === holds) ? { blocked: `You revealed an ${holds}.` } : {}),
-          onApply: () => send({}),
-        };
-      }
-      case 'revealHand':
-      case 'discardTop':
-      case 'changeDraw':
-        return undefined;
-    }
-  };
-  const resolveStage = table.resolving ? resolveStageOf(game) : null;
-  const resolveModel = table.resolving ? resolveModelOf(cardDisplayName(table.resolving.card)) : undefined;
-  const resolvingStep: ResolveStep | undefined = resolveStage ? stageView(resolveStage, null) : undefined;
-  // Issue #1870: These Are The Voyages resolves in the prompt, with no panel (`presentationOf`). The picks are
-  // `resolveChoice`, page state of their own in tap order, never `selectedCardIds`: the one personnel of the draw
-  // step, or the cards of the hand of the bottom step. They clear on every change of the resolving card or of the
-  // step (an undo of the draw goes back to the draw step), and the bottom step opens the hand arc once there.
-  const promptStep =
-    presentationOf(resolveModel, resolvingStep) === 'prompt' && (resolvingStep?.step === 'draw' || resolvingStep?.step === 'bottom')
-      ? resolvingStep
-      : undefined;
-  const [resolveChoice, setResolveChoice] = useState<string[]>([]);
-  const resolveChoiceKey = `${resolvingId}:${resolveStage?.index ?? ''}`;
-  const [prevResolveChoiceKey, setPrevResolveChoiceKey] = useState(resolveChoiceKey);
-  if (resolveChoiceKey !== prevResolveChoiceKey) {
-    setPrevResolveChoiceKey(resolveChoiceKey);
-    setResolveChoice([]);
-    if (promptStep?.step === 'bottom') setOpenHand('hand');
-  }
-  // The picks of the bottom step still in the hand, in tap order.
-  const bottomPicks = promptStep?.step === 'bottom' ? resolveChoice.filter((id) => table.hand.some((c) => c.id === id)) : [];
-  const toggleBottomPick = (id: string) => {
-    if (promptStep?.step !== 'bottom') return;
-    const max = promptStep.count;
-    setResolveChoice((ids) => {
-      const live = ids.filter((i) => table.hand.some((c) => c.id === i));
-      return live.includes(id) ? live.filter((i) => i !== id) : live.length < max ? [...live, id] : live;
-    });
-  };
-  // Issue #1928: the discard segment asks for the cards over the hand limit in the hand arc, with the prompt of
-  // #1870. It opens by itself each time the turn enters the segment with an excess, and opens the hand arc there;
-  // Cancel or Escape closes it for the rest of the segment. Discard moves the picks to the discard pile in one
-  // `batch`, one entry and one undo, and never advances the turn: with no excess left the prompt hides, and an undo
-  // of the discard brings it back. It waits while an event resolves in its own prompt.
-  const discardExcess = table.segment === 'discard' ? Math.max(0, table.hand.length - HAND_LIMIT) : 0;
-  const discardKey = `${table.turn}:${table.segment}`;
-  const [prevDiscardKey, setPrevDiscardKey] = useState(discardKey);
-  const [discardChoice, setDiscardChoice] = useState<string[]>([]);
-  const [discardPromptClosed, setDiscardPromptClosed] = useState(false);
-  if (discardKey !== prevDiscardKey) {
-    setPrevDiscardKey(discardKey);
-    setDiscardChoice([]);
-    setDiscardPromptClosed(false);
-    if (discardExcess > 0) setOpenHand('hand');
-  }
-  const discardPromptShows = discardExcess > 0 && !discardPromptClosed && !promptStep;
-  const discardPicks = discardPromptShows ? discardChoice.filter((id) => table.hand.some((c) => c.id === id)) : [];
-  const toggleDiscardPick = (id: string) =>
-    setDiscardChoice((ids) => {
-      const live = ids.filter((i) => table.hand.some((c) => c.id === i));
-      return live.includes(id) ? live.filter((i) => i !== id) : live.length < discardExcess ? [...live, id] : live;
-    });
-  // The stage of the pending "when you play" effect (#1800), derived from the log, each amending the play's entry.
-  const playedStep: ResolveStep | undefined = pendingPlay ? stageView(pendingPlay.stage, pendingPlay) : undefined;
-  // The stage of the order in progress (#1866), each amending the order's entry, and the pick of an order's cost.
-  const orderStep: ResolveStep | undefined = pendingOrder ? stageView(pendingOrder.stage, null, pendingOrder.id) : undefined;
-  // The stage of the trigger in progress (#1904), each amending the trigger's entry.
-  const triggerStep: ResolveStep | undefined = pendingTrigger ? stageView(pendingTrigger.stage, null) : undefined;
-  const orderCostPart = choosingOrder && orderChoice ? pickPartsOf(choosingOrder.model.cost)[orderChoice.picks.length] : undefined;
-  const orderOffered = choosingOrder && orderCostPart ? payableCostOptions(table, orderCostPart, choosingOrder.instance.id, choosingOrder.group) : [];
-  const orderOption = offeredOption(orderOffered, orderChoice?.option);
-  const orderCostStep: ResolveStep | undefined =
-    choosingOrder && orderChoice && orderCostPart
-      ? {
-          step: 'orderCost',
-          ...orderCostWords(orderCostPart, orderOption),
-          count: costPickCount(orderCostPart, orderOption),
-          cards: withoutPicked(orderCostCandidates(table, choosingOrder, orderCostPart, orderOption), orderChoice.picks),
-          ...costOptionChips(orderCostPart, orderOffered, orderOption, (option) => setOrderChoice({ ...orderChoice, option })),
-          onPay: (ids) => {
-            const picks = [...orderChoice.picks, ids];
-            if (picks.length < pickPartsOf(choosingOrder.model.cost).length) return setOrderChoice({ ...orderChoice, picks });
-            setOrderChoice(null);
-            dispatch({
-              type: 'useOrder',
-              id: choosingOrder.instance.id,
-              order: choosingOrder.model.index,
-              ...(picks.length === 1 ? { ids } : { picks }),
-              ...(orderOption !== undefined ? { option: orderOption } : {}),
-            });
-          },
-        }
-      : undefined;
-  // The attempt abilities of the table (#1835). A "while facing a dilemma" one (#1959, Security Drills) is offered on
-  // the revealed dilemma, not on the strip: one pick per personnel, and per skill it has for a `gainSkill` step. A
-  // pick whose cost takes a card shows that pick in the panel first, as an order's does; page state, not saved.
-  const abilityOffers = attemptAbilitiesOf(game);
-  type AbilityUse = { id: string; index: number; targetId: string; skill?: string; replacementId?: string };
-  const [abilityChoice, setAbilityChoice] = useState<AbilityUse | null>(null);
-  // The picks made of an ability's cost of several parts (#2012), and the option of a part with options (#2016), as an
-  // order's.
-  const [abilityPicks, setAbilityPicks] = useState<string[][]>([]);
-  const [abilityOption, setAbilityOption] = useState<number | undefined>(undefined);
-  const offerOf = (use: AbilityUse): AttemptAbilityOffer | undefined =>
-    abilityOffers.find(
-      (o) =>
-        o.id === use.id &&
-        o.ability.index === use.index &&
-        o.targetId === use.targetId &&
-        (use.skill === undefined || gainSkillOptionsOf(table, o.targetId).includes(use.skill)),
-    );
-  const choosingAbility = abilityChoice ? (offerOf(abilityChoice) ?? null) : null;
-  const choosingAbilityInstance = choosingAbility ? findInstanceAnywhere(table, choosingAbility.id)?.instance : undefined;
-  const dispatchAbility = (use: AbilityUse) => dispatch({ type: 'useAttemptAbility', ...use });
-  const startAbility = (o: AttemptAbilityOffer, use: AbilityUse) => {
-    if (o.ability.cost && costNeedsPick(o.ability.cost)) {
-      setAbilityChoice(use);
-      setAbilityPicks([]);
-      setAbilityOption(undefined);
-    } else dispatchAbility(use);
-  };
-  const abilityCost = choosingAbility?.ability.cost;
-  const abilityCostPart = abilityCost ? pickPartsOf(abilityCost)[abilityPicks.length] : undefined;
-  const abilityGroup = attemptingGroupOf(table)?.cards;
-  const abilityOffered = choosingAbility && abilityCostPart ? payableCostOptions(table, abilityCostPart, choosingAbility.id, abilityGroup) : [];
-  const abilityCostOption = offeredOption(abilityOffered, abilityOption);
-  const abilityCostStep: ResolveStep | undefined =
-    abilityChoice && choosingAbility && abilityCost && abilityCostPart
-      ? {
-          step: 'orderCost',
-          ...orderCostWords(abilityCostPart, abilityCostOption),
-          count: costPickCount(abilityCostPart, abilityCostOption),
-          cards: withoutPicked(costCandidates(table, abilityCostPart, choosingAbility.id, abilityGroup, abilityCostOption), abilityPicks),
-          ...costOptionChips(abilityCostPart, abilityOffered, abilityCostOption, setAbilityOption),
-          onPay: (ids) => {
-            const picks = [...abilityPicks, ids];
-            if (picks.length < pickPartsOf(abilityCost).length) return setAbilityPicks(picks);
-            setAbilityChoice(null);
-            setAbilityPicks([]);
-            setAbilityOption(undefined);
-            dispatch({
-              type: 'useAttemptAbility',
-              ...abilityChoice,
-              ...(picks.length === 1 ? { ids } : { picks }),
-              ...(abilityCostOption !== undefined ? { option: abilityCostOption } : {}),
-            });
-          },
-        }
-      : undefined;
-  const facingAbilities = (() => {
-    const byCard = new Map<string, { key: string; name: string; title: string; picks: { key: string; text: string; onPick: () => void }[] }>();
-    for (const o of facingDilemmaOffersOf(game)) {
-      const key = `${o.id}:${o.ability.index}`;
-      const entry = byCard.get(key) ?? { key, name: o.name, title: `${o.name}: ${o.ability.text}`, picks: [] };
-      byCard.set(key, entry);
-      const base = { id: o.id, index: o.ability.index, targetId: o.targetId };
-      // A `replace` (#2085): one pick per card of the discard pile that may take the target's place.
-      const replace = replaceStepOf(o.ability);
-      const uses: { use: AbilityUse; text: string }[] = gainsSkill(o.ability)
-        ? gainSkillOptionsOf(table, o.targetId).map((skill) => ({ use: { ...base, skill }, text: `${o.targetName} gains ${skill}` }))
-        : replace
-          ? replaceOptionsOf(table, replace).map((r) => ({
-              use: { ...base, replacementId: r.id },
-              text: `Replace ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
-            }))
-          : [{ use: base, text: `${o.targetName}: ${o.ability.label}` }];
-      for (const { use, text } of uses) entry.picks.push({ key: `${o.targetId}:${use.skill ?? ''}:${use.replacementId ?? ''}`, text, onPick: () => startAbility(o, use) });
-    }
-    return [...byCard.values()].filter((a) => a.picks.length > 0);
   })();
   const panels = usePracticePanels({ pileCarouselOn, attemptLayoutShows, setGameMenuOpen, table });
   const {
@@ -2688,47 +2267,4 @@ export default function PracticeTable() {
       <PracticeDrawContent />
     </Suspense>
   );
-}
-
-// The cards a later part of a cost of several parts may pick (#2012): never one an earlier part picked. The reducer
-// reads each part's candidates on the table the earlier parts left.
-function withoutPicked(cards: CardInstance[], picks: string[][]): CardInstance[] {
-  const picked = new Set(picks.flat());
-  return cards.filter((c) => !picked.has(c.id));
-}
-
-// The option of a part with options the pick uses (#2016): the one the player chose, while the hand can pay it, or the
-// only one it can pay. Undefined while the player has still to choose, or for a part with no options.
-function offeredOption(offered: number[], chosen: number | undefined): number | undefined {
-  if (chosen !== undefined && offered.includes(chosen)) return chosen;
-  return offered.length === 1 ? offered[0] : undefined;
-}
-
-// The chips of the options of a part with options (#2016), only those the hand can pay; none for any other part.
-function costOptionChips(
-  cost: OrderCostPart,
-  offered: number[],
-  option: number | undefined,
-  choose: (option: number) => void,
-): { options?: { text: string; chosen: boolean; onChoose: () => void }[] } {
-  const options = costOptionsOf(cost);
-  if (!options.length) return {};
-  return { options: offered.map((i) => ({ text: options[i].text, chosen: i === option, onChoose: () => choose(i) })) };
-}
-
-// The words of the pick of a part of an order's cost (#1866): the task and the button. A part with options (#2016)
-// names the chosen option, or every option while none is chosen.
-function orderCostWords(cost: OrderCostPart, option?: number): { task: string; action: string } {
-  if (cost.kind === 'discardFromHand') return { task: `Discard ${cost.count === 1 ? cost.text : `${cost.count} × ${cost.text}`} from your hand`, action: 'Discard' };
-  if (cost.kind === 'discardFromHandChoice') {
-    const chosen = option === undefined ? undefined : cost.options[option];
-    return { task: `Discard ${chosen ? chosen.text : cost.options.map((o) => o.text).join(' or ')} from your hand`, action: 'Discard' };
-  }
-  if (cost.kind === 'stopPersonnel') return { task: `Stop ${cost.text}`, action: 'Stop' };
-  if (cost.kind === 'placeFromHandOnBottom')
-    return { task: `Place ${cost.text} from your hand on the bottom of your draw deck`, action: 'Place on bottom' };
-  if (cost.kind === 'placePresentOnBottom') return { task: `Place ${cost.text} on the bottom of your draw deck`, action: 'Place on bottom' };
-  if (cost.kind === 'placeFromDiscardOnThis' || cost.kind === 'placeFromHandOnThis') return { task: `Place ${cost.text} on this card`, action: 'Place' };
-  if (cost.kind === 'destroyThis') return { task: 'Destroy this card', action: 'Destroy' };
-  return { task: '', action: 'Use' };
 }
