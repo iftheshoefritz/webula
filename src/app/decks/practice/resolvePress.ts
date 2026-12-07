@@ -11,12 +11,12 @@
 
 import { botResolveSplitOf, type BotResolveSplit } from './attempt';
 import { facingDilemmaOffersOf } from './attemptAbilities';
-import type { LogEntry } from './gameLog';
+import type { RecordEntry } from './game/record/entries';
 import type { TableState } from './tableReducer';
 import { aboutToOvercomeTriggersOf, aboutToTriggersOf, dilemmaPreventionOf, facingDilemmaTriggersOf } from './triggers';
 
 export function botResolveStepOf(
-  game: { table: TableState; log: LogEntry[] },
+  game: { table: TableState; log: RecordEntry[] },
   selected: ReadonlyArray<string> = [],
   prevented: string | null = dilemmaPreventionOf(game),
 ): BotResolveSplit | null {

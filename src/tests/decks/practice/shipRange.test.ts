@@ -5,7 +5,8 @@ import {
   MISSION_SLOTS,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, initialGameState, LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { toSavedGame, toSavedHistory, fromSavedGame } from '../../../app/decks/practice/savedGame';
 import { DeckList } from '../../../types';
@@ -52,7 +53,7 @@ const start = (): TableState => ({
 
 const toRow = (id: string, missionIndex: number) => ({ type: 'move' as const, id, to: { zone: 'shipRow' as const, missionIndex } });
 
-const lastText = (log: LogEntry[]) => logEntryText(log[log.length - 1]);
+const lastText = (log: RecordEntry[]) => logEntryText(log[log.length - 1]);
 
 describe('tableReducer: the range a ship uses (#1634)', () => {
   it('adds the spans of both missions to a ship that moves between two ship rows', () => {
@@ -102,7 +103,7 @@ describe('the game log of a ship move (#1634)', () => {
   it('adds nothing to a ship entering play, nor to an entry from before #1634', () => {
     const game = gameReducer(initialGameState(start()), toRow('card-12', 1));
     expect(lastText(game.log)).toBe('Moved Defiant from the hand to Angel I');
-    const old: LogEntry = {
+    const old: RecordEntry = {
       turn: 1,
       kind: 'move',
       moves: [{ cards: ['Relativity'], from: { kind: 'shipRow', mission: 'Moab IV' }, to: { kind: 'shipRow', mission: 'Angel I' } }],

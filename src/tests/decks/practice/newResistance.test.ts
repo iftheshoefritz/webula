@@ -1,5 +1,7 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS, tableReducer } from '../../../app/decks/practice/tableReducer';
-import { GameAction, GameState, gameReducer, initialGameState, isLogEntry, pendingDiscountsOf, turnCharges, turnCounters, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { GameAction, GameState, gameReducer, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { pendingDiscountsOf, turnCharges, turnCounters } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
 import { costUsesOf } from '../../../lib/costModels/registry';
@@ -65,7 +67,7 @@ describe('the reveal (#1763)', () => {
     expect(after.table).toBe(before.table);
     expect(after.log).toHaveLength(2);
     expect(logEntryText(after.log[1])).toBe('Revealed Rebel top (The New Resistance): a Dissident');
-    expect(isLogEntry(JSON.parse(JSON.stringify(after.log[1])))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(after.log[1])))).toBe(true);
     expect(turnCharges(after.log, 1)[0]).toMatchObject({ cost: 2, uses: [expect.objectContaining({ used: true })] });
     expect(play(after, reveal)).toBe(after);
     expect(play(after, { type: 'undo' }).log).toEqual(before.log);

@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, GameState, gameReducer, initialGameState, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { nameCardTitles } from '../../../app/decks/practice/orders';
 import { orderModelsOf } from '../../../lib/orderModels';
@@ -66,7 +67,7 @@ describe('a name kept on the card (#2024): Data From the City of Rateg', () => {
     expect(undone.log).toEqual([]);
     // A restored log with the new record validates.
     const restored = JSON.parse(JSON.stringify(named.log[0]));
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(logEntryText(restored)).toBe(lastText(named));
     expect(isPlayEffectRecord(restored.effect)).toBe(true);
     expect(isPlayEffectRecord({ ...restored.effect, steps: [{ step: 'name', named: '' }] })).toBe(false);

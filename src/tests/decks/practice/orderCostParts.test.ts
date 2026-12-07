@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, GameState, initialGameState, isLogEntry, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { attributesOnTableOf } from '../../../app/decks/practice/attributesOnTable';
@@ -125,10 +126,10 @@ describe('a cost of two parts with no pick: place this on the bottom and discard
   it('restores a log with the new record, and a malformed part shows no words and does not throw', () => {
     const used = run(initialGameState(table()), useDrone);
     const restored = JSON.parse(JSON.stringify(used.log[0]));
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(logEntryText(restored)).toBe(logEntryText(used.log[0]));
     const bad = { ...restored, cost: { parts: [{ placed: ['Invented Drone'] }, { discardedTop: 4 }, null] } };
-    expect(isLogEntry(bad)).toBe(true);
+    expect(isRecordEntry(bad)).toBe(true);
     expect(logEntryText(bad)).toBe("Used Invented Drone's order: placed Invented Drone on the bottom of the draw deck");
     expect(logEntryText({ ...restored, cost: { parts: 'x' } })).toBe("Used Invented Drone's order");
   });

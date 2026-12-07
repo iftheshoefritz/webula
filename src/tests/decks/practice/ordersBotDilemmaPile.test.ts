@@ -1,5 +1,6 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { availableOrdersOf, GameState, gameReducer, initialGameState, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costPayable, orderCardsOf, revealedDilemmasOf } from '../../../app/decks/practice/orders';
 import { orderModelOf, orderModelsOf } from '../../../lib/orderModels';
@@ -140,7 +141,7 @@ describe("Krim's take: each copy of the named dilemma beneath your completed mis
   it('reads back a restored log the same, and a malformed record fails', () => {
     const done = dispatch(dispatch(initialGameState(table({ completed: [0], pile: PILE() })), { type: 'useOrder', id: 'krim', order: 0 }), { type: 'effectStep', name: 'Invented Echoes' });
     const restored = JSON.parse(JSON.stringify(done.log[0]));
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(isPlayEffectRecord(restored.effect)).toBe(true);
     expect(logEntryText(restored)).toBe(lastText(done));
     const step = restored.effect.steps[0];
@@ -182,7 +183,7 @@ describe("Joachim's reveal: the top cards, one per completed planet mission, the
     const done = dispatch(dispatch(begin, { type: 'useOrder', id: 'joachim', order: 0 }), { type: 'effectStep' });
     expect(gameReducer(done, { type: 'undo' }).table).toEqual(begin.table);
     const restored = JSON.parse(JSON.stringify(done.log[0]));
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(isPlayEffectRecord(restored.effect)).toBe(true);
     expect(logEntryText(restored)).toBe(lastText(done));
     const step = restored.effect.steps[0];

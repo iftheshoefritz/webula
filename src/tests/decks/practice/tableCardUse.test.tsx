@@ -1,6 +1,8 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { costUseAvailable, gameReducer, GameAction, GameState, initialGameState, isLogEntry, turnCharges, withShuffleOrders, type LogCharge } from '../../../app/decks/practice/gameLog';
+import { costUseAvailable, gameReducer, GameAction, GameState, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { turnCharges, type RecordCharge } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ChargeChip } from '../../../app/decks/practice/TurnCounters';
 import { initialTableState, CardInstance, MissionSlot, MISSION_SLOTS, TableState } from '../../../app/decks/practice/tableReducer';
@@ -53,7 +55,7 @@ describe('Delivery Boy in the core (#1713)', () => {
     expect(play(used, { type: 'useCard', target: charge.target, id: 'd1' })).toBe(used);
     // A reload keeps it.
     const saved = JSON.parse(JSON.stringify(used.log));
-    expect(saved.every(isLogEntry)).toBe(true);
+    expect(saved.every(isRecordEntry)).toBe(true);
     expect(turnCharges(saved, 1)[0].uses?.[0].used).toBe(true);
     const undone = play(used, { type: 'undo' });
     expect(undone.table).toBe(before.table);
@@ -149,7 +151,7 @@ describe("a use stacks with the played card's own choice (#1713)", () => {
 
 describe('ChargeRow shows the use beside the choice (#1713)', () => {
   const target = { entry: 0, move: 0, card: 0 };
-  const charge = (used = false): LogCharge => ({
+  const charge = (used = false): RecordCharge => ({
     target,
     card: 'Goran',
     draw: false,

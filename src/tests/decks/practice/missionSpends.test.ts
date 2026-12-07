@@ -3,7 +3,9 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { deckFromTsv, extractDilemmas, extractDrawDeck, extractMissions } from '../../../app/decks/deckBuilderUtils';
 import { createCardInstances, tableReducer } from '../../../app/decks/practice/tableReducer';
-import { GameState, abilityUsable, missionSpendLabel, missionSpendOffersOf, gameReducer, initialGameState, isLogEntry, turnCounters, withShuffleOrders, GameAction, entryCharges } from '../../../app/decks/practice/gameLog';
+import { GameState, missionSpendOffersOf, gameReducer, initialGameState, withShuffleOrders, GameAction } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { abilityUsable, missionSpendLabel, turnCounters, entryCharges } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText, segmentCounters } from '../../../app/decks/practice/gameLogText';
 import { spendLabelOf, spendShortOf } from '../../../app/decks/practice/missionSpends';
 import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
@@ -117,7 +119,7 @@ describe("Earth's spend (#1754)", () => {
     expect(spentState.log).toHaveLength(played.log.length + 1);
     const entry = spentState.log[spentState.log.length - 1];
     expect(logEntryText(entry)).toBe(`Spent 1 counter at ${EARTH}, and drew 2 cards`);
-    expect(isLogEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
     // Once a turn: no offer, a second spend changes nothing, a second [TOS] play offers nothing.
     expect(earthSpendOf(spentState)).toBeNull();
     expect(act(spentState, { type: 'missionSpend', slot: 0 })).toBe(spentState);

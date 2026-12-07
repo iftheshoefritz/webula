@@ -1,4 +1,5 @@
-import { effectSubjectOf, GameAction, GameState, gameReducer, initialGameState, LogEntry, pendingTriggerOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { effectSubjectOf, GameAction, GameState, gameReducer, initialGameState, pendingTriggerOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
@@ -44,7 +45,7 @@ function table(extra: Partial<TableState> = {}, slots: Partial<TableState['missi
   };
 }
 
-const entry = (body: object, extra: Partial<LogEntry> = {}): LogEntry => ({ turn: 1, ...body, ...extra }) as LogEntry;
+const entry = (body: object, extra: Partial<RecordEntry> = {}): RecordEntry => ({ turn: 1, ...body, ...extra }) as RecordEntry;
 // The page's dispatch: the action with its shuffle orders, then the reducer.
 const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
 const complete = (game: GameState, missionIndex: number): GameState => send(game, { type: 'setMissionCompleted', missionIndex, completed: true });

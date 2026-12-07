@@ -13,7 +13,8 @@ import {
   tableReducer,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, GameState, initialGameState, resolvedRemoveFromGameAction, turnCounters, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer, GameAction, GameState, initialGameState, resolvedRemoveFromGameAction, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { turnCounters } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';

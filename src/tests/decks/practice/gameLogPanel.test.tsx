@@ -1,14 +1,14 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import GameLogPanel from '../../../app/decks/practice/GameLogPanel';
-import { LogEntry } from '../../../app/decks/practice/gameLog';
+import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 
 // jsdom does no layout, so the scroller's sizes are stubbed: 1000 px of content in a 200 px box.
 const SCROLL_HEIGHT = 1000;
 const CLIENT_HEIGHT = 200;
 
-const shuffle = (turn: number): LogEntry => ({ turn, kind: 'shuffle', place: { kind: 'drawDeck' } });
-const log: LogEntry[] = [shuffle(1), shuffle(1), shuffle(2), shuffle(3)];
+const shuffle = (turn: number): RecordEntry => ({ turn, kind: 'shuffle', place: { kind: 'drawDeck' } });
+const log: RecordEntry[] = [shuffle(1), shuffle(1), shuffle(2), shuffle(3)];
 
 describe('the game log opens at the newest entry (#1562)', () => {
   const scrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollHeight');
@@ -55,7 +55,7 @@ describe('the game log opens at the newest entry (#1562)', () => {
 
 describe('the total of a play and draw segment (#1606)', () => {
   it('shows the counters under the heading, and none for a segment that charged nothing', () => {
-    const entries: LogEntry[] = [
+    const entries: RecordEntry[] = [
       { turn: 1, segment: 'playAndDraw', kind: 'draw', from: 'drawDeck', to: 'hand', cost: 1 },
       {
         turn: 1,

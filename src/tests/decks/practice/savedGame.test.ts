@@ -8,7 +8,7 @@ import {
   MISSION_SLOTS,
 } from '../../../app/decks/practice/tableReducer';
 import { toSavedGame, fromSavedGame } from '../../../app/decks/practice/savedGame';
-import { LogEntry } from '../../../app/decks/practice/gameLog';
+import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { DeckList } from '../../../types';
 
 const row = (collectorsinfo: string, type: string, extra: Record<string, any> = {}) => ({
@@ -131,7 +131,7 @@ describe('savedGame', () => {
   });
 
   it('saves the game log and restores it (#1400)', () => {
-    const log: LogEntry[] = [
+    const log: RecordEntry[] = [
       { kind: 'draw', from: 'drawDeck', to: 'hand', turn: 1 },
       { kind: 'nextTurn', turn: 2 },
       { kind: 'move', moves: [{ cards: ['Card 1E1'], from: { kind: 'hand' }, to: { kind: 'core' } }], turn: 2 },

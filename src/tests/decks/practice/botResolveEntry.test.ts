@@ -5,7 +5,9 @@ import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtil
 import { botResolvePressOf } from '../../../app/decks/practice/attempt';
 import { attemptAbilitiesOf } from '../../../app/decks/practice/attemptAbilities';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { abilityUsesThisTurn, gameReducer, initialGameState, isLogEntry, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { abilityUsesThisTurn } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import { type CardInstance, type TableAction, type TableState } from '../../../app/decks/practice/tableReducer';
@@ -187,7 +189,7 @@ describe('one dilemmaResolved entry per dilemma (#2069)', () => {
     const dealt = { ...deck, ...Object.fromEntries(middle.table.core.map(added)), ...Object.fromEntries(middle.table.core.flatMap((c) => c.placedOn ?? []).map(added)) };
     const saved = fromSavedGame(JSON.stringify(toSavedGame(middle.table, dealt, 'builder', undefined, undefined, middle.log)), dealt)!;
     expect(saved).not.toBeNull();
-    expect(log.every(isLogEntry)).toBe(true);
+    expect(log.every(isRecordEntry)).toBe(true);
     const restored: GameState = { table: saved.table, log: saved.log, undo: [], redo: [] };
     expect(restored.log).toEqual(middle.log);
     const done = run(restored, rest);

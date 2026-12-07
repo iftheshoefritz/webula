@@ -8,7 +8,8 @@ import {
   MISSION_SLOTS,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, initialGameState, isLogEntry, LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { isRecordEntry, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { gameLogText, logByTurn, logEntryText } from '../../../app/decks/practice/gameLogText';
 
 const instance = (id: string, name: string, type = 'personnel', extra: Partial<CardInstance> = {}): CardInstance => ({
@@ -117,7 +118,7 @@ describe('gameReducer and the log of the segments (#1605)', () => {
   });
 
   it('heads the entries of each segment under their turn in the text', () => {
-    const log: LogEntry[] = [
+    const log: RecordEntry[] = [
       { kind: 'score', delta: 5, score: 5, turn: 1, segment: 'playAndDraw' },
       { kind: 'segment', to: 'orders', turn: 1, segment: 'orders' },
       { kind: 'segment', to: 'discard', turn: 1, segment: 'discard' },
@@ -142,7 +143,7 @@ describe('gameReducer and the log of the segments (#1605)', () => {
 
   it('reads an entry from before the segments as play and draw', () => {
     const old = { kind: 'score', delta: 5, score: 5, turn: 1 };
-    expect(isLogEntry(old)).toBe(true);
-    expect(logByTurn([old as LogEntry])[0].segments).toEqual([{ segment: 'playAndDraw', entries: [old] }]);
+    expect(isRecordEntry(old)).toBe(true);
+    expect(logByTurn([old as RecordEntry])[0].segments).toEqual([{ segment: 'playAndDraw', entries: [old] }]);
   });
 });
