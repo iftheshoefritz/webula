@@ -133,7 +133,7 @@ export type EffectStepRecord = EffectStepTail &
     // A random kill of the personnel about to face a dilemma (#2185, Empok Nor): the name of the one it killed.
     | { step: 'killRandom'; cards: string[] }
     // The cards of the discard pile a `fromDiscardToDeck` step put into the draw deck (#2015), none for a pick of 0.
-    | { step: 'fromDiscard'; cards: string[] }
+    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' }
     // The event a `destroyEvent` step destroyed (#2014), by name; none when no event was in play.
     | { step: 'destroy'; cards: string[] }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
@@ -434,6 +434,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
   // and `exchangeOvercomeDilemma` exchanges (#2170).
   // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
   // `unchosenOnThis` and `examineUnchosen` read. Ids, not names, as the `botAttempt` entry records them.
+  // `unstopScope` (#2197): the ids of the personnel a trigger's `unstop` stage may pick from, read when the use was
+  // taken, before its cost: the source's group (`present`) or every personnel at the event's mission (`at`).
   // `placedDilemma` (#2191): what the end-of-turn clause of a bot dilemma placed on the table did, by name.
   | {
       kind: 'triggerUsed';
@@ -445,6 +447,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' };
       eventDilemma?: string;
       eventUnchosen?: string[];
+      unstopScope?: string[];
       placedDilemma?: PlacedTurnEndRecord;
     }
   // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
@@ -564,6 +567,8 @@ export interface TriggerCostRecord {
   revealed?: string;
   // The personnel a `randomInvolvedToDeckBottom` use placed on the bottom of the draw deck (#2196, Archer IV).
   bottomOfDeck?: string[];
+  // The source a `removeSelf` cost removed from the game (#2197, Fel Hands-on).
+  removed?: true;
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom

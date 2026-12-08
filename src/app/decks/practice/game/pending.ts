@@ -8,13 +8,13 @@ import { resolveModelOf, resolveStagesOf } from '../../../../lib/resolveModels';
 import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
 import { inPlayRowOf } from '../keptAffiliation';
-import { costPayable, orderCardsOf, OrderCard } from '../orders';
-import { downloadPlaceShips, DownloadTo, EffectStage, EffectStep, stagesOf, unchosenTypeTakes } from '../../../../lib/effectSteps';
+import { costPayable, orderCardsOf, OrderCard, scopedUnstopCandidates } from '../orders';
+import { downloadPlaceShips, DownloadTo, EffectStage, EffectStep, stagesOf, unchosenTypeTakes, type UnstopStep } from '../../../../lib/effectSteps';
 import { botDeckRowsOf, botTriggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../../lib/triggers';
 import { botPileTriggerTitles } from '../../../../lib/dilemmaBot/botPiles';
 import { sameTriggerTarget } from '../triggers';
 import { costFactsOf } from '../costFacts';
-import { type BotDeckUse, type ChargeTarget, type EffectStepRecord, type RecordEntry, type RecordPlace, type OrderCostRecord, type PlayEffectStepRecord, type TriggerTarget, entrySegment, isIndex, isPlayEffectRecord, isTriggerTarget } from './record/entries';
+import { type BotDeckUse, type ChargeTarget, type EffectStepRecord, type RecordEntry, type RecordPlace, type OrderCostRecord, type PlayEffectStepRecord, type TriggerTarget, entrySegment, isIndex, isPlayEffectRecord, isTriggerTarget, isNames } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { abilityUsable, entryCharges } from './record/facts';
 
@@ -273,6 +273,16 @@ export interface PendingTrigger {
   instance: CardInstance | null;
   steps: EffectStepRecord[];
   stage: EffectStage;
+}
+
+/**
+ * The stopped personnel an `unstop` stage of a trigger in progress may pick (#2197): those of the place its
+ * `triggerUsed` entry recorded (`unstopScope`), still stopped, that pass the step's tests.
+ */
+export function triggerUnstopCandidatesOf(state: { table: TableState; log: RecordEntry[] }, pending: Pick<PendingTrigger, 'entry'>, step: UnstopStep): CardInstance[] {
+  const used = state.log[pending.entry];
+  const scope = used?.kind === 'triggerUsed' && isNames(used.unstopScope) ? used.unstopScope : step.at || step.present ? [] : undefined;
+  return scopedUnstopCandidates(state.table, step, scope);
 }
 
 /**

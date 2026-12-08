@@ -7,9 +7,9 @@ import { printedCostOf } from '../tableView';
 import { moveCharge } from '../../../../lib/playCost';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
-import { orderCardOf } from '../orders';
-import { EffectStage, discardableFromHand, stagesOf } from '../../../../lib/effectSteps';
-import { preventCountOf, responseOfRow } from '../../../../lib/triggers';
+import { orderCardOf, triggerUnstopScopeOf } from '../orders';
+import { EffectStage, discardableFromHand, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
+import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
 import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, randomDiscardsOf, randomInvolvedOf, preventerOf, preventsRevealedDilemma, stopAboardCandidatesOf, triggerWindowOf } from '../triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from '../attemptAbilities';
 import { gainsSkill, killsAtEndOfTurn, replaceStepOf, windowOf } from '../../../../lib/attemptAbilities';
@@ -70,6 +70,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'shuffle' && stage.lead.withHand === true && !stage.lead.may) ||
   // The reveal of the hand (#2175, Briori Sector).
   stage.lead.kind === 'revealHand' ||
+  // "Unstop each of …" (#2197, Savar Alien Pawn): every candidate.
+  (stage.lead.kind === 'unstop' && stage.lead.each === true) ||
   // A random kill (#2185, Empok Nor), with the personnel the `useTrigger` action carries.
   stage.lead.kind === 'killRandom' ||
   (stage.lead.kind === 'draw' && (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission'));
@@ -105,6 +107,9 @@ export function triggerUseState(
   const start = state.table;
   let table = start;
   let cost: TriggerCostRecord | undefined;
+  // The place an `unstop` stage reads (#2197), before a cost that moves the source.
+  const unstopStep = triggerPlayerSteps(offer.row).find((st): st is UnstopStep => st.kind === 'unstop');
+  const unstopScope = unstopStep ? triggerUnstopScopeOf(start, unstopStep, eventMissionIndex(offer.event), offer.source?.id) : undefined;
   const useCost = offer.row.useCost;
   if (useCost) {
     const source = offer.source;
@@ -140,6 +145,12 @@ export function triggerUseState(
       if (top.length < useCost.count) return state;
       table = top.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'discard' }), table);
       cost = { discardedTop: top.map((c) => cardName(start, c.id)) };
+    } else if (useCost.kind === 'removeSelf') {
+      // Fel Hands-on (#2197): "remove him from the game", to the discard pile and set apart there.
+      if (!source) return state;
+      table = tableReducer(table, { type: 'move', id: source.id, to: 'discard' });
+      table = tableReducer(table, { type: 'setRemovedFromGame', ids: [source.id], removedFromGame: true });
+      cost = { removed: true };
     } else if (useCost.kind === 'revealSelf') {
       // U.S.S. Oberth (#2175): "reveal this card from hand". The card stays in the hand; only the entry changes.
       if (!source || !start.hand.some((c) => c.id === source.id)) return state;
@@ -256,6 +267,7 @@ export function triggerUseState(
     ...(prevented ? { prevented } : {}),
     ...(eventDilemma ? { eventDilemma } : {}),
     ...(eventUnchosen ? { eventUnchosen } : {}),
+    ...(unstopScope ? { unstopScope } : {}),
     ...(placedDilemma ? { placedDilemma } : {}),
     turn: table.turn,
     segment: table.segment,

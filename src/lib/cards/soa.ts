@@ -4,7 +4,7 @@ import { rowAt, shipAttributes, weaponsAndShields } from '../modifiers/builders'
 import type { AmountContext } from '../modifiers/model';
 import { commanded, hasIcon, hasWord, isPersonnel, isShip } from '../modifiers/words';
 import { atHeadquartersMission, commandsKeywordCard, ships } from '../tableView';
-import { losePoints } from '../effectSteps';
+import { losePoints, unstop } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -22,6 +22,25 @@ const tnPersonnel = ({ view, target }: AmountContext) => hasIcon(target, 'tn') &
 const MANEUVER_EVENT = commandsKeywordCard({ keyword: 'maneuver', type: 'event' });
 
 export const SOA: CardDefinition[] = [
+  defineCard('Savar Alien Pawn', [
+    // (#2197) After the stop of 5.c (Glossary › attempting missions, p. 16). "Each dilemma beneath a mission is an
+    // overcome dilemma." (Glossary › dilemmas, p. 17), the dilemmas the fail put beneath too. "Present": the away team
+    // or the crew he stood in (Other Important Rules › Present, p. 13), read before his kill.
+    triggered(
+      { when: 'attempt.failed' },
+      triggerRow(
+        'When you fail a mission attempt involving this personnel, if there are one or less dilemmas overcome at this mission, you may kill him to unstop each of your stopped Bluegill personnel present.',
+        'self',
+        {
+          kind: 'attemptFailed',
+          self: true,
+          where: (event, { view }) => (view.missions[event.missionIndex]?.underMission ?? []).filter((c) => c.type === 'dilemma').length <= 1,
+        },
+        [unstop(0, 'stopped Bluegill personnel present', [{ types: ['personnel'], keywords: ['bluegill'] }], { present: true, each: true })],
+        { may: true, useCost: { kind: 'killSelf' } }
+      )
+    ),
+  ]),
   defineCard('Dark Dissension', [
     modifier(
       'Plays in your core. Your [TN] ships are each Weapons +1 and Shields -1. Your [TN] personnel are each Integrity -1 and Cunning +1.',

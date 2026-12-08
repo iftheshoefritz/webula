@@ -171,10 +171,25 @@ const setUpIndex = (log: RecordEntry[], index: number, id: string, ability: numb
     .slice(0, index)
     .findIndex((e) => e.turn === turn && attemptAbilityUsesOf(e).some((u) => u.id === id && u.ability === ability && u.killAtEndOfTurn === true));
 
+// Whether the card `id` used its attempt ability `ability` since the latest start of an attempt before the entry
+// `index` (#2197), that entry itself too: a use nested in a dilemma's entry stands at that entry.
+function usedInThisAttempt(log: RecordEntry[], index: number, id: string, ability: number): boolean {
+  for (let i = Math.min(index, log.length - 1); i >= 0; i--) {
+    if (attemptAbilityUsesOf(log[i]).some((u) => u.id === id && u.ability === ability)) return true;
+    if (log[i].kind === 'attemptStarted') return false;
+  }
+  return false;
+}
+
 // Whether a delayed row (#1835) is offered at `event` of the entry `index`: at the end of the turn the ability was used
 // in (#1946); or, for a save from before #1946 whose turn ended with no discard segment after the use, at the start
 // of the next turn.
+//
+// A row on the end of an attempt (#2197), Cavit Apprehensive First Officer's "If you do this and fail this mission
+// attempt, kill this personnel. Otherwise he is stopped.": offered at the `attemptFailed` or `missionCompleted` event
+// when the card used the ability since the start of the attempt that ends.
 function delayedOffered(log: RecordEntry[], index: number, id: string, ability: number, event: GameEvent): boolean {
+  if (event.kind === 'attemptFailed' || event.kind === 'missionCompleted') return usedInThisAttempt(log, index, id, ability);
   if (event.kind === 'turnEnding') return setUpBefore(log, index, id, ability, event.turn);
   if (event.kind !== 'turnStarted') return false;
   const used = setUpIndex(log, index, id, ability, event.turn - 1);

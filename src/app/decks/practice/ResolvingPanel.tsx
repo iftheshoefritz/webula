@@ -126,6 +126,8 @@ export type ResolveStep =
       cards: CardInstance[];
       upTo?: true;
       options?: { text: string; chosen: boolean; onChoose: () => void }[];
+      // Whether the pick may be paid, beyond its count (#2197, Fel Hands-on's two groups of one size).
+      accepts?: (ids: string[]) => boolean;
       onPay: (ids: string[]) => void;
     }
   // The examine of the top of the draw deck of a played card (#1809): the `examined` cards, of which the player
@@ -758,7 +760,7 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
         type="button"
         data-testid="resolve-order-cost"
         className="btn-primary w-full whitespace-nowrap text-sm"
-        disabled={step.upTo ? picked.length > step.count : step.count < 1 || picked.length !== step.count}
+        disabled={(step.upTo ? picked.length > step.count : step.count < 1 || picked.length !== step.count) || (step.accepts ? !step.accepts(picked) : false)}
         onClick={() => step.onPay(picked)}
       >
         {step.upTo ? `${step.action} ${picked.length}` : step.action}

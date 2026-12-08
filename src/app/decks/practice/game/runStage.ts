@@ -4,15 +4,15 @@
 import { CardInstance, findInstanceAnywhere, MoveTarget, TableAction, TableState, tableReducer } from '../tableReducer';
 import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
-import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, removeDamageCandidates, removeDamageShipsOf, unstopCandidates } from '../orders';
-import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examineCount, examineTakeMax, examineTakeMin, examineTakes, discardableFromHand, handCount, drawToSpendCount, type DownloadTest } from '../../../../lib/effectSteps';
+import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
+import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examineCount, examineTakeMax, examineTakeMin, examineTakes, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits } from '../../../../lib/effectSteps';
 import { faceKillCandidatesOf } from '../triggers';
 import { cardHasIcon, downloadCopyOf, exchangeCandidatesOf, exchangeMatches, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import type { EffectStepInput, GameState } from './state';
-import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf } from './pending';
+import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf } from './pending';
 
 // What `runStage` runs: an effect's stage, or a stage of a mission's spend of counters (#2098) at the mission `slot`.
 type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage };
@@ -374,12 +374,15 @@ export function runStage(
     if (step.kind === 'fromDiscardToDeck') {
       // Three of Nine Tactician Drone (#2015): 0 to `upTo` cards of the discard pile, each to the draw deck, which the
       // `shuffle` after it shuffles.
+      // U.S.S. Phoenix (#2197): into the hand, one of the cards that pass the test while one is there.
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
-      const allowed = new Set(discardPileCards(table).map((c) => c.id));
+      const candidates = fromDiscardCandidates(table, step);
+      const allowed = new Set(candidates.map((c) => c.id));
       if (ids.length !== input.ids.length || ids.length > step.upTo || !ids.every((id) => allowed.has(id))) return null;
-      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck' }), table);
-      record = { step: 'fromDiscard', cards: ids.map((id) => cardName(start, id)) };
+      if (step.to === 'hand' && !ids.length && candidates.length) return null;
+      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: step.to === 'hand' ? 'hand' : 'drawDeck' }), table);
+      record = { step: 'fromDiscard', cards: ids.map((id) => cardName(start, id)), ...(step.to === 'hand' ? { to: 'hand' as const } : {}) };
       continue;
     }
     if (step.kind === 'chooseSkill') {
@@ -464,10 +467,16 @@ export function runStage(
     if (step.kind === 'unstop') {
       // Furel Resistance Scout (#2020): from 0 to `upTo` distinct candidates (`unstopCandidates`), unstopped in one
       // `setStopped`. A pick of none is a use that unstops no one.
-      if (subject.kind !== 'order' || !Array.isArray(input.ids)) return null;
-      const ids = [...new Set(input.ids)];
-      const allowed = new Set(unstopCandidates(table, step, subject.pending.id).map((c) => c.id));
-      if (ids.length !== input.ids.length || ids.length > step.upTo || !ids.every((id) => allowed.has(id))) return null;
+      // A trigger's (#2197) reads the place its use recorded; `each` takes every candidate, with no pick.
+      if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
+      const candidates = subject.kind === 'order' ? unstopCandidates(table, step, subject.pending.id) : triggerUnstopCandidatesOf(state, subject.pending, step);
+      const picked = step.each ? candidates.map((c) => c.id) : input.ids;
+      if (!Array.isArray(picked)) return null;
+      const ids = [...new Set(picked)];
+      const allowed = new Map(candidates.map((c) => [c.id, c]));
+      const most = step.pairedWith ? step.upTo * 2 : step.each ? candidates.length : step.upTo;
+      if (ids.length !== picked.length || ids.length > most || !ids.every((id) => allowed.has(id))) return null;
+      if (!pairedPickFits(step, ids.map((id) => allowed.get(id)!.card))) return null;
       if (ids.length) table = tableReducer(table, { type: 'setStopped', ids, stopped: false });
       record = { step: 'unstop', cards: ids.map((id) => cardName(start, id)) };
       continue;

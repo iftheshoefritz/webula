@@ -4,7 +4,7 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { downloadTakes, isDamageCard, type ChooseAffiliationStep, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type RemoveDamageStep, type UnstopStep } from '../../../lib/effectSteps';
+import { downloadTakes, isDamageCard, type ChooseAffiliationStep, type FromDiscardToDeckStep, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type RemoveDamageStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
@@ -65,6 +65,10 @@ export const orderCostCandidates = (table: TableState, order: OrderCard, part?: 
 
 /** The cards of the discard pile, never one removed from the game, which the practice table keeps there too. */
 export const discardPileCards = (table: TableState): CardInstance[] => table.discard.filter((c) => !c.removedFromGame);
+
+/** The cards a `fromDiscardToDeck` step may take: the discard pile, only those of its test when it has one (#2197). */
+export const fromDiscardCandidates = (table: TableState, step: Pick<FromDiscardToDeckStep, 'test'>): CardInstance[] =>
+  discardPileCards(table).filter((c) => !step.test || downloadTakes({ test: step.test }, c.card));
 
 /**
  * The cards the cost part `cost` of the ability of the card `sourceId` may take, for an order or an attempt ability
@@ -128,6 +132,36 @@ export function unstopCandidates(table: TableState, step: UnstopStep, sourceId: 
   return personnelCandidateGroups(table, true)
     .flatMap((g) => g.cards.map((c) => c.card))
     .filter((c) => c.id !== sourceId && (!present || present.has(c.id)) && downloadTakes({ test: step.test }, c.card));
+}
+
+/**
+ * The personnel a trigger's `unstop` stage may pick from (#2197), read when the use is taken, before its cost moves
+ * the source: with `at`, every personnel at the mission `missionIndex`, of its away team and its crews; with
+ * `present`, the away team or the crew the source `sourceId` stands in, "present" as Other Important Rules › Present
+ * (p. 13) reads it: "If a card is aboard a ship, it is present with any other personnel and equipment aboard the same
+ * ship." Undefined for a step with neither.
+ */
+export function triggerUnstopScopeOf(table: TableState, step: UnstopStep, missionIndex: number | undefined, sourceId: string | undefined): string[] | undefined {
+  const ids = (cards: CardInstance[]) => cards.filter((c) => typeOf(c) === 'personnel').map((c) => c.id);
+  if (step.at === 'eventMission') {
+    const slot = missionIndex !== undefined ? table.missions[missionIndex] : undefined;
+    return slot ? [...ids(slot.awayTeam), ...slot.ships.flatMap((sh) => ids(sh.crew ?? []))] : [];
+  }
+  if (!step.present) return undefined;
+  for (const slot of table.missions) {
+    if (slot.awayTeam.some((c) => c.id === sourceId)) return ids(slot.awayTeam);
+    const ship = slot.ships.find((sh) => (sh.crew ?? []).some((c) => c.id === sourceId));
+    if (ship) return ids(ship.crew ?? []);
+  }
+  return [];
+}
+
+/** The stopped personnel of a trigger's `unstop` stage (#2197): those of `scope` that pass the step's tests. */
+export function scopedUnstopCandidates(table: TableState, step: UnstopStep, scope: string[] | undefined): CardInstance[] {
+  const within = scope ? new Set(scope) : null;
+  return personnelCandidateGroups(table, true)
+    .flatMap((g) => g.cards.map((c) => c.card))
+    .filter((c) => (!within || within.has(c.id)) && (downloadTakes({ test: step.test }, c.card) || (!!step.pairedWith && downloadTakes({ test: step.pairedWith.test }, c.card))));
 }
 
 /**

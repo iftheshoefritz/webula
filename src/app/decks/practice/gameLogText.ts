@@ -672,7 +672,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'killRandom':
         return [`killed ${s.cards.length ? cardsText(s.cards) : 'no one'} at random`];
       case 'fromDiscard':
-        return [`took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile into the draw deck`];
+        return [`took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile into ${s.to === 'hand' ? 'hand' : 'the draw deck'}`];
       case 'destroy':
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'remove':
@@ -837,6 +837,7 @@ function triggerUsedText(entry: TriggerUse): string {
   const costParts = [
     ...(cost.destroyed === true ? ['destroyed it'] : []),
     ...(cost.killed === true ? ['killed it'] : []),
+    ...(cost.removed === true ? ['removed it from the game'] : []),
     ...(cost.stopped === true ? ['stopped it'] : []),
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),

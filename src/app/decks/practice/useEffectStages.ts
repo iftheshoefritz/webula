@@ -1,12 +1,12 @@
-import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, resolveStageOf } from './game/pending';
+import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf } from './game/pending';
 import { useState } from 'react';
-import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, type NameCardOf } from '../../../lib/effectSteps';
+import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, HAND_LIMIT } from './tableReducer';
-import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, discardPileCards, destroyEventCandidates, removableDilemmasOf, placeShipMissionsOf, unstopCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, discardPileCards, destroyEventCandidates, removableDilemmasOf, placeShipMissionsOf, unstopCandidates, fromDiscardCandidates } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
 import { resolveModelOf } from '../../../lib/resolveModels';
@@ -209,9 +209,21 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // Cold Calculations (#2177): the event's unchosen dilemmas, shown and left where they are.
         if (!pendingTrigger) return undefined;
         return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
-      case 'fromDiscardToDeck':
+      case 'fromDiscardToDeck': {
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
-        return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
+        if (step.to !== 'hand') return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
+        // U.S.S. Phoenix (#2197): a card of the test into the hand, one while one is there.
+        const cards = fromDiscardCandidates(table, step);
+        return {
+          step: 'orderCost',
+          task: `Take ${step.upTo === 1 ? 'a' : `up to ${step.upTo}`} ${step.testText ?? 'card'} from your discard pile into hand`,
+          action: 'Take',
+          count: step.upTo,
+          ...(cards.length ? {} : { upTo: true as const }),
+          cards,
+          onPay: (ids) => send({ ids }),
+        };
+      }
       case 'destroyEvent':
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
@@ -256,15 +268,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             : {}),
         };
       case 'unstop': {
-        // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them.
-        if (!sourceId) return undefined;
+        // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them. A
+        // trigger's (#2197) reads the place its use recorded; Fel Hands-on's two groups must be of one size.
+        const cards = sourceId ? unstopCandidates(table, step, sourceId) : pendingTrigger ? triggerUnstopCandidatesOf(game, pendingTrigger, step) : null;
+        if (!cards) return undefined;
+        const byId = new Map(cards.map((c) => [c.id, c]));
         return {
           step: 'orderCost',
-          task: `Unstop up to ${step.upTo} ${step.testText}`,
+          task: step.pairedWith ? `Unstop up to ${step.upTo} ${step.testText} and as many ${step.pairedWith.testText}` : `Unstop up to ${step.upTo} ${step.testText}`,
           action: 'Unstop',
-          count: step.upTo,
+          count: step.pairedWith ? step.upTo * 2 : step.upTo,
           upTo: true,
-          cards: unstopCandidates(table, step, sourceId),
+          cards,
+          ...(step.pairedWith ? { accepts: (ids: string[]) => pairedPickFits(step, ids.map((id) => byId.get(id)?.card)) } : {}),
           onPay: (ids) => send({ ids }),
         };
       }
