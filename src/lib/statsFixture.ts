@@ -75,7 +75,7 @@ for (const day of ['2026-10-12', '2026-10-13']) {
   runs.push(run('Claude Implementation Plan', `${day}T20:00:00Z`, 4, 'success',
     { num_turns: 10, total_cost_usd_estimate: 0.7, models: { 'claude-opus-5-5': { input_tokens: 42, output_tokens: 13000 } } }));
 }
-// Two weeks later, with no run in 2026-W45: the token chart has a gap there, and the duration chart
+// Two weeks later, with no run in 2026-W45: the token chart joins its line across those days, and the duration chart
 // has a point for the week of these runs.
 for (const hour of [10, 15]) {
   runs.push(run('Claude Issue Implementation', `2026-11-11T${hour}:00:00Z`, 20, 'success',

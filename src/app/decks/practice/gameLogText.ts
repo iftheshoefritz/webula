@@ -851,8 +851,16 @@ function triggerUsedText(entry: TriggerUse): string {
     entry.prevented && isNames(entry.prevented.cards) && Object.hasOwn(RESOLVE_OP_TEXT, entry.prevented.op)
       ? `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}${entry.prevented.instead === 'stop' ? ', stopped instead' : ''}`
       : '';
+  // A bot dilemma's end-of-turn clause (#2191): "Nanite Attack: killed Data", "Instigate Dissension: revealed …, then
+  // removed it from the game".
+  const placed = entry.placedDilemma ?? {};
+  const placedParts = [
+    ...(isNames(placed.killed) && placed.killed.length ? [`killed ${cardsText(placed.killed)}`] : []),
+    ...(isNames(placed.revealed) && placed.revealed.length ? [`revealed ${cardsText(placed.revealed)} from the hand`] : []),
+    ...(placed.removed === true ? ['removed it from the game'] : []),
+  ];
   // An interrupt played by its use (#2083): "then discarded Escape", "then removed The Central Command from the game".
   const played = cost.played === 'removed' ? `removed ${card} from the game` : cost.played === 'discarded' ? `discarded ${card}` : '';
-  const parts = [...costParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : []), ...(played ? [played] : [])];
+  const parts = [...costParts, ...placedParts, ...(steps ? [steps] : []), ...(prevented ? [prevented] : []), ...(played ? [played] : [])];
   return `${card}: ${parts.length ? parts.join(', then ') : 'used'}`;
 }

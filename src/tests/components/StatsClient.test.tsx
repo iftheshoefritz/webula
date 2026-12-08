@@ -4,10 +4,14 @@ jest.mock('next/navigation', () => ({ useSearchParams: () => mockSearchParams })
 // The mock records the datasets of each chart, so a test can read their `hidden`.
 type MockDataset = { label: string; hidden?: boolean; data: (number | null)[]; spanGaps?: boolean };
 const mockCharts: MockDataset[][] = [];
+// The x tick callback of each chart, at the same index as its datasets in `mockCharts`.
+type MockTick = ((this: { chart: { width: number } }, value: unknown, index: number) => string | null) | undefined;
+const mockTicks: MockTick[] = [];
 const mockBars: { labels: string[]; data: number[] }[] = [];
 jest.mock('react-chartjs-2', () => ({
-  Line: ({ data }: { data: { datasets: MockDataset[] } }) => {
+  Line: ({ data, options }: { data: { datasets: MockDataset[] }; options?: { scales?: { x?: { ticks?: { callback?: MockTick } } } } }) => {
     mockCharts.push(data.datasets);
+    mockTicks.push(options?.scales?.x?.ticks?.callback);
     return <div data-testid="line-chart" />;
   },
   Bar: ({ data }: { data: { labels: string[]; datasets: { data: number[] }[] } }) => {
@@ -145,25 +149,35 @@ describe('StatsClient (#1417)', () => {
     expect(chart()[0].data).not.toEqual(withoutOutliers.medianSeconds.map(hours));
   });
 
-  it('charts the median tokens per run of each Claude workflow by week, with toggles and a caption (#2116)', async () => {
+  it('charts the median tokens per run of each Claude workflow by day, with a tick per week, toggles and a caption (#2116)', async () => {
     env.NODE_ENV = 'development';
     mockSearchParams = new URLSearchParams('fixture=1');
     await act(async () => { render(<StatsClient />); });
-    const { weeks, series, leftOut } = STATS_FIXTURE.weeklyTokens;
-    const legend = screen.getByTestId('stats-weekly-tokens-legend');
+    const { days, series, leftOut } = STATS_FIXTURE.dailyTokens;
+    const legend = screen.getByTestId('stats-daily-tokens-legend');
     const buttons = within(legend).getAllByRole('button');
     expect(buttons.map((b) => b.textContent)).toEqual(series.map((s) => s.workflow));
     expect(buttons.length).toBeGreaterThanOrEqual(2);
     // Claude Issue Outcome has only null counts in the fixture, so it has no line.
     expect(within(legend).queryByText('Claude Issue Outcome')).not.toBeInTheDocument();
-    const chart = () => mockCharts.filter((c) => c.length === series.length && c[0].data.length === weeks.length
-      && c[0].data[0] === Math.round((series[0].medianTokens[0] ?? 0) / 1e4) / 100).pop()!;
-    expect(chart()[0].spanGaps).toBe(false);
+    const isTokens = (c: MockDataset[]) => c.length === series.length && c[0].data.length === days.length
+      && c[0].data[0] === Math.round((series[0].medianTokens[0] ?? 0) / 1e4) / 100;
+    const chart = () => mockCharts.filter(isTokens).pop()!;
     expect(chart()[0].data).toContain(null);
+    // A tick on each Monday, named by its ISO week, and none on the other days.
+    const tick = mockTicks[mockCharts.lastIndexOf(chart())]!;
+    const ticks = (width: number) => days.map((_, i) => tick.call({ chart: { width } }, i, i));
+    expect(days[0]).toBe('2026-10-12');
+    expect(ticks(1000)[0]).toBe('W42');
+    expect(ticks(1000)[7]).toBe('W43');
+    expect(ticks(1000).filter((t) => t !== null)).toHaveLength(Math.ceil(days.length / 7));
+    expect(ticks(1000)[1]).toBeNull();
+    // On a narrow chart, every other week keeps its tick.
+    expect(ticks(150).filter((t) => t !== null)).toEqual(['W42', 'W44', 'W46']);
     fireEvent.click(buttons[0]);
     expect(chart().filter((d) => d.hidden).map((d) => d.label)).toEqual([series[0].workflow]);
     expect(leftOut).toBeGreaterThan(0);
-    expect(screen.getByTestId('stats-weekly-tokens-caption')).toHaveTextContent(`${leftOut} Claude runs are left out`);
+    expect(screen.getByTestId('stats-daily-tokens-caption')).toHaveTextContent(`${leftOut} Claude runs are left out`);
   });
 
   it('never renders the fixture in production', async () => {

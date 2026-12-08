@@ -64,7 +64,7 @@ percentile of the duration, the share of runs that did not succeed, and the turn
 where Claude ran; per CI job the median and 90th percentile; the median duration by ISO week; the
 issue counts per status of the latest snapshot and over time; a histogram of the cycle time of the
 completed issues; the median cycle time of the issues completed in each ISO week; the median
-tokens per run of each Claude workflow by ISO week; and the 20
+tokens per run of each Claude workflow by day; and the 20
 completed issues slowest from the first label to the close.
 
 The cycle time of an issue runs from `first_label_at` to `closed_at`, for a `kind: 'issue'` with
@@ -91,9 +91,13 @@ hide and show the series (#1989).
 The token chart (#2116) counts a run's input, cache creation, cache read and output tokens of all
 its models together (`runTokens`). A run has tokens only when it has at least one model and every
 model has all four counts as numbers; the caption counts the Claude runs left out. Each point is the
-median per run of the week of `created_at`, with the runs counted and the week's total in the
-tooltip. It has every week from the first to the last with tokens, a gap for a week with no run, and
-a series for each workflow with `WEEKLY_MIN_RUNS` runs with tokens, taken from the data.
+median per run of the UTC day of `created_at`, with the runs counted and the day's total in the
+tooltip (`dailyTokens`). A week's median mixes the days before and after a change, such as the
+smaller AGENTS.md of 2026-11-27, so the chart is by day. The x axis labels only the Monday of each
+ISO week, with the week (`W48`), and draws a grid line there only; the tooltip names the day and its
+week. It has every day from the first to the last with tokens, and the line joins the days with a
+run across the days with none. A workflow needs `WEEKLY_MIN_RUNS` runs with tokens in all for a
+series, taken from the data.
 
 It reads `/api/stats`. The page and the route are public, with no sign-in (#1990): the records are
 on the public branch `stats/update`, every figure but the cost estimate comes from GitHub's public

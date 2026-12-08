@@ -378,6 +378,8 @@ const FAILED_SINCE = [
 // The mandatory clauses and the flips of the end of the turn (#2189).
 const TURN_END_FLIP_SINCE = ['Meridian Explore Extradimensional World', 'Neutral Sector Support Gorkon Initiative', 'Tosk Noble Prey'];
 const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station', ...TURN_END_FLIP_SINCE];
+// The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
+const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
@@ -456,6 +458,7 @@ describe('the order of the trigger chips (#1999)', () => {
       'Tosk Noble Prey',
       'Tellarite Cargo Lane Automated Repair Station',
       'Damage',
+      ...PLACED_DILEMMAS_SINCE,
     ]],
     ['aboutTo', ADDED_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],

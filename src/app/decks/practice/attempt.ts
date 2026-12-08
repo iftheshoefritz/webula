@@ -50,6 +50,7 @@ import { revealedDilemmaReturnOf } from './triggers';
 import { returnedNamesAt } from '../../../lib/triggers';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
+import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { PERSONNEL_QUANTITIES, attributeOf, skillsGainedOf, tableFactsOf, timedSkillsOf, type OwnGains } from '../../../lib/modifiers';
 import type { TableView, ViewMission, ViewTableCard } from '../../../lib/tableView';
 
@@ -194,9 +195,9 @@ export type BotResolve =
 export type ResolveMove = { to: MoveTarget; position?: 'top' | 'bottom' };
 
 // The move of a destination at the attempted mission: beneath it, face up after the dilemmas already
-// there, as `endAttempt` puts them; the core; placed on the mission card; or the bottom (face up) or the
-// top (face down) of the dilemma pile, as a `move` there lands. Null when the mission slot has no card
-// to place on.
+// there, as `endAttempt` puts them; the core; placed on the mission card, the attempting ship or a headquarters
+// mission card; or the bottom (face up) or the top (face down) of the dilemma pile, as a `move` there lands. Null
+// when there is no card to place on.
 export function resolveMoveOf(table: TableState, destination: PileDestination): ResolveMove | null {
   const attempt = table.attempt;
   if (!attempt) return null;
@@ -213,6 +214,14 @@ export function resolveMoveOf(table: TableState, destination: PileDestination): 
       return { to: 'dilemmaPile', position: 'bottom' };
     case 'pileTop':
       return { to: 'dilemmaPile', position: 'top' };
+    // Nanite Attack (#2191): on the attempting ship, at a space mission.
+    case 'placedOnShip':
+      return attempt.shipId ? { to: { zone: 'on', targetId: attempt.shipId } } : null;
+    // Instigate Dissension (#2191): on the first of the player's headquarters missions, in mission order, the bot's choice.
+    case 'placedOnHeadquarters': {
+      const headquarters = table.missions.find((slot) => slot.mission && isHeadquarters(slot.mission.card))?.mission;
+      return headquarters ? { to: { zone: 'on', targetId: headquarters.id } } : null;
+    }
   }
 }
 
@@ -899,6 +908,11 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // crew, with Tragic Turn placed on Bilana System (#2169): the preview reads "Kills 1; overcome; kills 1", and the
   // Resolve kills the one of the kept roll, overcomes it, then kills a second, Tragic Turn's, also of the kept roll.
   'bot-tragic-turn': { title: 'The Needs of the Many', collectorsInfo: '29V013', placed: { title: 'Tragic Turn', collectorsInfo: '5P003' } },
+  // Dead Weight, "No effect" at Bilana System's crew (#1598), with Programmed Compulsion placed on Bilana System (#2191):
+  // after the attempt, the end of the turn offers its "If you have a staffed ship at this mission, you may remove this
+  // dilemma from the game", which the crewed ship there meets. A fixture's title is its key here, so it is not Conflict
+  // of Interests, `bot-resolve-noeffect`'s.
+  'bot-compulsion': { title: 'Dead Weight', collectorsInfo: '36V005', placed: { title: 'Programmed Compulsion', collectorsInfo: '24V007' } },
   // Chula: Echoes, "Randomly select three personnel. If the highest Cunning among those personnel is even, all three of
   // them are stopped.", at Empok Nor Deadly Salvage in slot 0 with Moab IV's away team (#2185): step 3.g stands after
   // the reveal, with Empok Nor's mandatory offer, "When your personnel are about to face a dilemma here, randomly
