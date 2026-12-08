@@ -7,8 +7,8 @@ import {
   TableState,
   MISSION_SLOTS,
 } from '../../../app/decks/practice/tableReducer';
-import { toSavedGame, fromSavedGame } from '../../../app/decks/practice/savedGame';
-import { LogEntry } from '../../../app/decks/practice/gameLog';
+import { toSavedGame, fromSavedGame, SAVED_GAME_VERSION } from '../../../app/decks/practice/savedGame';
+import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { DeckList } from '../../../types';
 
 const row = (collectorsinfo: string, type: string, extra: Record<string, any> = {}) => ({
@@ -131,7 +131,7 @@ describe('savedGame', () => {
   });
 
   it('saves the game log and restores it (#1400)', () => {
-    const log: LogEntry[] = [
+    const log: RecordEntry[] = [
       { kind: 'draw', from: 'drawDeck', to: 'hand', turn: 1 },
       { kind: 'nextTurn', turn: 2 },
       { kind: 'move', moves: [{ cards: ['Card 1E1'], from: { kind: 'hand' }, to: { kind: 'core' } }], turn: 2 },
@@ -171,7 +171,7 @@ describe('savedGame', () => {
     expect(restored).not.toBeNull();
     expect(restored!.table.opponent).toBeUndefined();
     expect(restored!.table).toEqual(dealtTable());
-    expect(fromSavedGame(JSON.stringify({ ...save, version: 3 }), deck)).toBeNull();
+    expect(fromSavedGame(JSON.stringify({ ...save, version: SAVED_GAME_VERSION + 1 }), deck)).toBeNull();
   });
 
   it('keeps the bot\'s pile of a bot game, and a save with none restores as a Chula bot game (#1520)', () => {

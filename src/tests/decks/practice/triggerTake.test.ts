@@ -1,4 +1,8 @@
-import { effectSubjectOf, GameAction, GameState, gameReducer, initialGameState, LogEntry, pendingTriggerOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { effectSubjectOf, pendingTriggerOf } from '../../../app/decks/practice/game/pending';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
@@ -44,7 +48,7 @@ function table(extra: Partial<TableState> = {}, slots: Partial<TableState['missi
   };
 }
 
-const entry = (body: object, extra: Partial<LogEntry> = {}): LogEntry => ({ turn: 1, ...body, ...extra }) as LogEntry;
+const entry = (body: object, extra: Partial<RecordEntry> = {}): RecordEntry => ({ turn: 1, ...body, ...extra }) as RecordEntry;
 // The page's dispatch: the action with its shuffle orders, then the reducer.
 const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
 const complete = (game: GameState, missionIndex: number): GameState => send(game, { type: 'setMissionCompleted', missionIndex, completed: true });
@@ -243,7 +247,11 @@ describe('the first shipped-deck trigger rows (#1904)', () => {
     expect(gameReducer(poor, { type: 'effectStep', ids: [] })).toBe(poor);
     const skipped = gameReducer(poor, { type: 'effectSkip' });
     expect(pendingTriggerOf(skipped)).toBeNull();
-    expect(skipped.table).toBe(poor.table);
+    // The skip changes no card; only the trigger in progress ends (#2220).
+    const { effect: _skipped, ...cards } = skipped.table;
+    const { effect: _poor, ...before } = poor.table;
+    expect(cards).toEqual(before);
+    expect(skipped.table.effect).toBeUndefined();
   });
 
   it('offers two start-of-turn actions together at the turn.start step, each once, in either order (#2005)', () => {

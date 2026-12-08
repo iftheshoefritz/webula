@@ -29,7 +29,8 @@
 import type { Span, TimingEvent } from '../../../lib/cards/model';
 import { stepOfEvent, type GameEvent } from '../../../lib/triggers/model';
 import { aboutToDrawEventOf, gameEventsOf } from './gameEvents';
-import { effectiveLog, type LogEntry } from './gameLog';
+import type { RecordEntry } from './game/record/entries';
+import { effectiveRecord } from './game/record/facts';
 import { lastActionEntry } from './triggers';
 import { attemptingCards, facedDilemmaOf, type TableState, type TurnSegment } from './tableReducer';
 
@@ -80,8 +81,8 @@ function stepOfEvents(events: GameEvent[]): TimingEvent | null {
  * the end of the attempt); the spans still say where the attempt is. An earlier entry is not read again: the table
  * now no longer shows what it did (a revealed dilemma that left the top of the stack).
  */
-export function timingOf(log: LogEntry[], table: TableState): Timing {
-  const effective = effectiveLog(log);
+export function timingOf(log: RecordEntry[], table: TableState): Timing {
+  const effective = effectiveRecord(log);
   const at = lastActionEntry(effective);
   const reached = at >= 0 ? stepOfEvents(gameEventsOf(effective[at], table, effective[at - 1])) : null;
   // After the start (1.b), an attempt with no dilemma drawn yet is in step 2.a (#2151).

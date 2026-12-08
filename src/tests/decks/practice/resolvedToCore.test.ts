@@ -3,7 +3,10 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { initialTableState, CardInstance, MissionSlot, MISSION_SLOTS, TableState } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, GameState, initialGameState, turnCounters, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { turnCounters } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { resolvesOnPlay, resolvesThenCore } from '../../../lib/playCost';
 

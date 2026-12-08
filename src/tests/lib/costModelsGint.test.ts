@@ -2,7 +2,7 @@ import { costModelOf, limitGrantsOf } from '../../lib/costModels/registry';
 import { CostFacts } from '../../lib/costModels/model';
 import { partnerTraitsOf } from '../../lib/dilemmaBot/simulator';
 import { costFactsOf } from '../../app/decks/practice/costFacts';
-import { tableLimitGrants } from '../../app/decks/practice/gameLog';
+import { tableLimitGrants } from '../../app/decks/practice/game/record/facts';
 import { CardInstance, initialTableState, MissionSlot, TableState } from '../../app/decks/practice/tableReducer';
 
 // Gint, The First Grand Nagus (#1768): "While you command four cards that have a cost of four or more, you

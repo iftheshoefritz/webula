@@ -22,15 +22,17 @@ import {
   pruneDilemmaTimed,
   pruneKeptAffiliation,
 } from './tableReducer';
-import { GameState, isLogEntry, LogEntry, RedoStep } from './gameLog';
+import { GameState, RedoStep } from './game/state';
+import { isRecordEntry, RecordEntry } from './game/record/entries';
 import { revealPicksOf } from './attempt';
 import { isPileAction, isPreventedAction } from '../../../lib/dilemmaBot/pile/resolve';
 import { migratedBotPile } from '../../../lib/dilemmaBot/botPiles';
 import { OVERWHELMED } from '../../../lib/dilemmaBot/pile/titles/championshipBatch2';
 import { drawSpend } from './drawSpend';
 import { rebuildSavedHistory, savedHistoryJson } from './gameHistory';
+import { withSavedEffects } from './savedEffectMigration';
 
-export const SAVED_GAME_VERSION = 2;
+export const SAVED_GAME_VERSION = 5;
 
 export type SavedGameSource = 'builder' | 'drive';
 
@@ -73,7 +75,7 @@ export interface SavedGame {
   table: SavedTable;
   // The entries of the game log (#1400), as they are: plain data with display names and no card
   // ids. Absent in a save made before #1400, which loads with an empty log.
-  log?: LogEntry[];
+  log?: RecordEntry[];
 }
 
 export interface RestoredGame {
@@ -84,7 +86,7 @@ export interface RestoredGame {
   driveFileId?: string;
   dilemmaDriveFileId?: string;
   driveFileName?: string;
-  log: LogEntry[];
+  log: RecordEntry[];
   // The undo and redo histories (#1401), empty when the save has none or they do not fit it.
   undo: TableState[];
   redo: RedoStep[];
@@ -157,7 +159,7 @@ export function toSavedGame(
   source: SavedGameSource,
   driveFileId?: string,
   dilemmaDriveFileId?: string,
-  log: LogEntry[] = [],
+  log: RecordEntry[] = [],
   driveFileName?: string,
   plainDeck?: DeckList | null
 ): SavedGame {
@@ -204,6 +206,14 @@ export const fingerprint = (deck: DeckList): string =>
 const MIGRATIONS: Record<number, (save: any) => any> = {
   // Version 2 (#1289) adds `table.opponent`. A save of version 1 has none, which is a game of one player.
   1: (save) => ({ ...save, version: 2 }),
+  // Version 3 (#2220) adds `table.effect`, the effect in progress. A save of version 2 has none, so once restored it
+  // takes the one the record holds (`withSavedEffects`, the only walk of the record for it).
+  2: (save) => ({ ...save, version: 3 }),
+  // Version 4 (#2220) adds `table.effect.trigger`, the trigger in progress, which a save of version 3 takes the same way.
+  3: (save) => ({ ...save, version: 4 }),
+  // Version 5 (#2220) adds `table.effect.plays`, the plays of the segment with their "when you play" effects, which a
+  // save of version 4 takes the same way.
+  4: (save) => ({ ...save, version: 5 }),
 };
 
 const migrate = (save: any): SavedGame | null => {
@@ -323,9 +333,9 @@ const isValidRangeUsed = (rangeUsed: unknown): boolean =>
 
 // A saved log (#1400) loads only when every entry is an object with a numeric turn and a kind the
 // log knows. A bad log loads as an empty one and never drops the table.
-const restoredLog = (log: unknown): LogEntry[] => {
+const restoredLog = (log: unknown): RecordEntry[] => {
   const entries = Array.isArray(log) ? log.map(migratedSavedEntry) : null;
-  return entries && entries.every(isLogEntry) ? entries : [];
+  return entries && entries.every(isRecordEntry) ? entries : [];
 };
 
 // Only for saves from before #2098: a `missionSpend` entry named its mission's kind, `spend: 'earth'` with the
@@ -573,8 +583,10 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
       redo = [];
     }
   }
+  // A save of version 2 to 4 (#2220) takes the effects in progress it lacks from the record.
+  const game = typeof parsed.version === 'number' && parsed.version < 5 ? withSavedEffects({ table, log, undo, redo }, parsed.version) : { table, log, undo, redo };
   return {
-    table,
+    table: game.table,
     dealtDeck,
     ...(isObject(save.plainDeck) ? { plainDeck: save.plainDeck as DeckList } : {}),
     source: save.source,
@@ -582,8 +594,8 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
     ...(save.dilemmaDriveFileId ? { dilemmaDriveFileId: save.dilemmaDriveFileId } : {}),
     ...(typeof save.driveFileName === 'string' && save.driveFileName ? { driveFileName: save.driveFileName } : {}),
     log,
-    undo,
-    redo,
+    undo: game.undo,
+    redo: game.redo,
     maxInstanceId: restorer.maxInstanceId(),
   };
 }

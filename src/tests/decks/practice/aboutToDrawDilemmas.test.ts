@@ -1,4 +1,8 @@
-import { gameReducer, initialGameState, abilityUsesThisGame, withShuffleOrders, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
+import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { abilityUsesThisGame } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import { drawFromDilemmaPile, initialTableState, MISSION_SLOTS, type CardInstance, type TableAction, type TableState } from '../../../app/decks/practice/tableReducer';
@@ -171,6 +175,6 @@ describe("the bot's Start split (#2151)", () => {
 
   it("counts a redraw of the split draw as a use of the bot's row, once a game (#2113)", () => {
     const entry = { kind: 'botDrew', mission: 'Far Rock', draw: 3, spend: 3, drew: 3, stacked: 2, redrew: 3, trigger: { title: 'Unexpected Difficulties', row: 0 }, turn: 1, segment: 'orders' };
-    expect(abilityUsesThisGame([entry as LogEntry], { kind: 'botDeck', title: 'Unexpected Difficulties', index: 0 })).toBe(1);
+    expect(abilityUsesThisGame([entry as RecordEntry], { kind: 'botDeck', title: 'Unexpected Difficulties', index: 0 })).toBe(1);
   });
 });

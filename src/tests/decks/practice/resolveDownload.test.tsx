@@ -2,7 +2,11 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameAction, GameState, gameReducer, initialGameState, isLogEntry, resolveStageOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { resolveStageOf } from '../../../app/decks/practice/game/pending';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { downloadCopyOf } from '../../../app/decks/practice/personnelChoice';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
@@ -105,7 +109,7 @@ describe('the download (#1746)', () => {
     expect(logEntryText(entry)).toBe(
       'Downloaded Ann Invented (Second Edition), shuffled the draw deck, and Second Edition went to the discard pile'
     );
-    expect(isLogEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
 
     const undone = gameReducer(after, { type: 'undo' });
     expect(undone.table).toBe(game.table);

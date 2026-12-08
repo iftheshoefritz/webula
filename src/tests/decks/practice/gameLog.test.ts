@@ -7,7 +7,11 @@ import {
   TableAction,
   TableState,
 } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, GameState, initialGameState, LogEntry, withShuffleOrders, isLogEntry, effectiveLog, turnCharges, turnCounters, turnCounterLimit, tableLimitGrants, tableLimits, pendingDiscountsOf, turnPlaysOf } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { RecordEntry, isRecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { effectiveRecord, turnCharges, turnCounters, turnCounterLimit, tableLimitGrants, tableLimits, pendingDiscountsOf, turnPlaysOf } from '../../../app/decks/practice/game/record/facts';
 import { gameLogText, logEntryText, cardsText, EMPTY_LOG_TEXT, segmentCounters, segmentTotalText } from '../../../app/decks/practice/gameLogText';
 
 jest.mock('../../../app/decks/deckBuilderUtils', () => ({
@@ -38,7 +42,7 @@ const table = (overrides: Partial<TableState> = {}): TableState => ({ ...initial
 const run = (start: TableState, ...actions: GameAction[]): GameState =>
   actions.reduce((state, action) => gameReducer(state, withShuffleOrders(state.table, action)), initialGameState(start));
 
-const onlyEntry = (state: GameState): LogEntry => {
+const onlyEntry = (state: GameState): RecordEntry => {
   expect(state.log).toHaveLength(1);
   return state.log[0];
 };
@@ -260,7 +264,7 @@ describe('gameReducer: which actions make an entry (#1065)', () => {
   });
 
   it('takes the log a restore carries, with no undo snapshot (#1400)', () => {
-    const saved: LogEntry[] = [{ kind: 'nextTurn', turn: 2 }, { kind: 'score', delta: 5, score: 5, turn: 2 }];
+    const saved: RecordEntry[] = [{ kind: 'nextTurn', turn: 2 }, { kind: 'score', delta: 5, score: 5, turn: 2 }];
     const restored = gameReducer(initialGameState(table()), { type: 'restore', state: table({ hand: [data] }), log: saved });
     expect(restored.log).toEqual(saved);
     expect(restored.undo).toEqual([]);
@@ -302,7 +306,7 @@ describe('the text of the game log (#1065)', () => {
   });
 
   it('groups the whole log by turn, oldest first', () => {
-    const log: LogEntry[] = [
+    const log: RecordEntry[] = [
       { kind: 'draw', turn: 1, from: 'drawDeck', to: 'hand' },
       { kind: 'shuffle', turn: 1, place: { kind: 'drawDeck' } },
       { kind: 'nextTurn', turn: 2 },
@@ -420,7 +424,7 @@ describe('gameReducer: undo (#1194)', () => {
   });
 
   it('after a restore with a log, undoes only the entries made since, and then nothing (#1400)', () => {
-    const saved: LogEntry[] = [{ kind: 'nextTurn', turn: 2 }];
+    const saved: RecordEntry[] = [{ kind: 'nextTurn', turn: 2 }];
     const restored = gameReducer(initialGameState(table()), { type: 'restore', state: table({ hand: [data] }), log: saved });
     expect(gameReducer(restored, { type: 'undo' })).toBe(restored);
     const moved = gameReducer(restored, { type: 'move', id: 'c1', to: 'core' });
@@ -641,8 +645,8 @@ describe('the cost of a play and a draw (#1606)', () => {
   });
 
   it('reads an entry with no cost, or a malformed one, as before', () => {
-    const old: LogEntry = { kind: 'move', turn: 1, moves: [{ cards: ['Data'], from: { kind: 'hand' }, to: { kind: 'core' } }] };
-    const malformed = { ...old, moves: [{ ...old.moves[0], costs: ['x'] }] } as unknown as LogEntry;
+    const old: RecordEntry = { kind: 'move', turn: 1, moves: [{ cards: ['Data'], from: { kind: 'hand' }, to: { kind: 'core' } }] };
+    const malformed = { ...old, moves: [{ ...old.moves[0], costs: ['x'] }] } as unknown as RecordEntry;
     expect(logEntryText(old)).toBe('Moved Data from the hand to the core');
     expect(logEntryText(malformed)).toBe('Moved Data from the hand to the core');
     expect(segmentCounters([old, malformed])).toBeNull();
@@ -685,8 +689,8 @@ describe('the corrections of the turn\'s counters (#1607)', () => {
   it('corrects a single-card move, and the play then reads the corrected cost', () => {
     const state = apply(played(), { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 0 });
     expect(logEntryText(state.log[3])).toBe('Charged Enterprise 0 counters (was 4)');
-    expect(logEntryText(effectiveLog(state.log)[0])).toBe('Played Enterprise at Earth (cost 0)');
-    expect(logEntryText(effectiveLog(state.log)[1])).toBe('Played Goran and Worf at Earth (Goran cost 3; Worf cost 2)');
+    expect(logEntryText(effectiveRecord(state.log)[0])).toBe('Played Enterprise at Earth (cost 0)');
+    expect(logEntryText(effectiveRecord(state.log)[1])).toBe('Played Goran and Worf at Earth (Goran cost 3; Worf cost 2)');
     expect(turnCounters(state.log, 1).spent).toBe(6);
     expect(gameLogText(state.log)).toContain('Played Enterprise at Earth (cost 0)');
     expect(gameLogText(state.log)).toContain('6 counters: 5 on cards, 1 on draws');
@@ -698,7 +702,7 @@ describe('the corrections of the turn\'s counters (#1607)', () => {
       { type: 'correctCharge', target: { entry: 1, move: 0, card: 1 }, cost: 3 },
       { type: 'correctCharge', target: { entry: 2 }, cost: 0 }
     );
-    const log = effectiveLog(state.log);
+    const log = effectiveRecord(state.log);
     expect(logEntryText(log[1])).toBe('Played Goran and Worf at Earth (Goran cost 3; Worf cost 3)');
     expect(logEntryText(log[2])).toBe('Drew a card from the draw deck into the hand (cost 0)');
     expect(logEntryText(state.log[4])).toBe('Charged a draw 0 counters (was 1)');
@@ -728,7 +732,7 @@ describe('the corrections of the turn\'s counters (#1607)', () => {
   it('corrects the play and draw total from the orders segment', () => {
     const state = apply(played(), { type: 'advanceSegment' }, { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 1 });
     expect(state.log[4]).toMatchObject({ kind: 'chargeCorrected', segment: 'orders' });
-    expect(segmentTotalText('playAndDraw', effectiveLog(state.log).slice(0, 3))).toBe('7 counters: 6 on cards, 1 on draws');
+    expect(segmentTotalText('playAndDraw', effectiveRecord(state.log).slice(0, 3))).toBe('7 counters: 6 on cards, 1 on draws');
     expect(gameLogText(state.log)).toContain('7 counters: 6 on cards, 1 on draws');
     expect(turnCounters(state.log, 1).spent).toBe(7);
   });
@@ -765,7 +769,7 @@ describe('the corrections of the turn\'s counters (#1607)', () => {
       { type: 'adjustCounterLimit', delta: 1 }
     );
     const saved = JSON.parse(JSON.stringify(state.log));
-    expect(saved.every(isLogEntry)).toBe(true);
+    expect(saved.every(isRecordEntry)).toBe(true);
     expect(turnCounters(saved, 1)).toEqual({ spent: 6, limit: 8, grants: [] });
   });
 });
@@ -832,15 +836,15 @@ describe('the cost models in the log (#1654)', () => {
   });
 
   it('reads an entry from before #1654, and a malformed source, as before', () => {
-    const old: LogEntry = {
+    const old: RecordEntry = {
       kind: 'move',
       turn: 1,
       moves: [{ cards: ['Data'], from: { kind: 'hand' }, to: { kind: 'core' }, costs: [3] }],
     };
     expect(logEntryText(old)).toBe('Played Data to the core (cost 3)');
-    const malformed = { ...old, moves: [{ ...old.moves[0], sources: [{ title: 3 }] }] } as unknown as LogEntry;
+    const malformed = { ...old, moves: [{ ...old.moves[0], sources: [{ title: 3 }] }] } as unknown as RecordEntry;
     expect(logEntryText(malformed)).toBe('Played Data to the core (cost 3)');
-    const correction: LogEntry = { kind: 'chargeCorrected', target: { entry: 0, move: 0, card: 0 }, card: 'Data', from: 3, to: 2, turn: 1 };
+    const correction: RecordEntry = { kind: 'chargeCorrected', target: { entry: 0, move: 0, card: 0 }, card: 'Data', from: 3, to: 2, turn: 1 };
     expect(logEntryText(correction)).toBe('Charged Data 2 counters (was 3)');
   });
 });
@@ -892,7 +896,7 @@ describe('the cost models of the limit (#1655)', () => {
     expect(chosen.table).toBe(played.table);
     // A reload keeps the limit and its source.
     const saved = JSON.parse(JSON.stringify(chosen.log));
-    expect(saved.every(isLogEntry)).toBe(true);
+    expect(saved.every(isRecordEntry)).toBe(true);
     expect(turnCounters(saved, 1).limit).toBe(12);
     expect(turnCharges(saved, 1)[0].choiceTaken).toBe(true);
     const undone = play(chosen, { type: 'undo' });
@@ -901,7 +905,7 @@ describe('the cost models of the limit (#1655)', () => {
   });
 
   it('reads a counterLimit entry from before #1655, with no source', () => {
-    const old: LogEntry = { kind: 'counterLimit', delta: 1, limit: 8, turn: 1 };
+    const old: RecordEntry = { kind: 'counterLimit', delta: 1, limit: 8, turn: 1 };
     expect(logEntryText(old)).toBe("Set this turn's counters to 8");
     expect(turnCounterLimit([old], 1)).toBe(8);
   });
@@ -958,7 +962,7 @@ describe("Common Purpose's choice of personnel (#1712)", () => {
     expect(play(chosen, { type: 'choosePersonnel', ids: ['p1'], source: 'Common Purpose', target: charge.target })).toBe(chosen);
     // A reload keeps the entry.
     const saved = JSON.parse(JSON.stringify(chosen.log));
-    expect(saved.every(isLogEntry)).toBe(true);
+    expect(saved.every(isRecordEntry)).toBe(true);
     expect(turnCounters(saved, 1).limit).toBe(9);
     expect(turnCharges(saved, 1)[0].choiceTaken).toBe(true);
     const undone = play(chosen, { type: 'undo' });
@@ -1131,7 +1135,7 @@ describe('a pending discount of a cost model (#1656)', () => {
     expect(pendingDiscountsOf(undone.log, 1)).toHaveLength(1);
     // A reload keeps the dismiss and the discount.
     const saved = JSON.parse(JSON.stringify(dismissed.log));
-    expect(saved.every(isLogEntry)).toBe(true);
+    expect(saved.every(isRecordEntry)).toBe(true);
     expect(pendingDiscountsOf(saved, 1)).toEqual([]);
     expect(pendingDiscountsOf(JSON.parse(JSON.stringify(played.log)), 1)).toHaveLength(1);
   });
@@ -1209,7 +1213,7 @@ describe('a counted choice in the log (#1695)', () => {
     const twice = count(once, 2, 0);
     expect(turnCharges(twice.log, 1)[0]).toEqual(expect.objectContaining({ cost: 0, choiceCount: 2 }));
     const saved = JSON.parse(JSON.stringify(twice.log));
-    expect(saved.every(isLogEntry)).toBe(true);
+    expect(saved.every(isRecordEntry)).toBe(true);
     expect(turnCharges(saved, 1)[0].choiceCount).toBe(2);
     const undone = play(twice, { type: 'undo' });
     expect(turnCharges(undone.log, 1)[0]).toEqual(expect.objectContaining({ cost: 2, choiceCount: 1 }));
@@ -1230,10 +1234,10 @@ describe('a counted choice in the log (#1695)', () => {
     const past = count(played(), 3, 0);
     expect(turnCharges(past.log, 1)[0]).toEqual(expect.objectContaining({ cost: 0, choiceCount: 0 }));
     const state = played();
-    const move = state.log[0] as Extract<LogEntry, { kind: 'move' }>;
+    const move = state.log[0] as Extract<RecordEntry, { kind: 'move' }>;
     const broken = [
       { ...move, moves: [{ ...move.moves[0], sources: [{ title: 'Tacking Into the Wind', reason: 'x', choice: { label: 'x', step: 'two' } }] }] },
-    ] as unknown as LogEntry[];
+    ] as unknown as RecordEntry[];
     const [charge] = turnCharges(broken, 1);
     expect(charge.choiceCount).toBeUndefined();
     expect(charge.choiceTaken).toBeUndefined();

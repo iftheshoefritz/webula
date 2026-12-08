@@ -1,5 +1,9 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { orderModelsOf } from '../../../lib/orderModels';
 
@@ -89,7 +93,7 @@ describe('the step "exchange a hand card with the top of the deck" (#2023)', () 
   it('restores its record from a saved log, and drops a malformed one', () => {
     const done = dispatch(used, { type: 'effectStep', handId: 'h1' });
     const saved = JSON.parse(JSON.stringify(done.log[0]));
-    expect(isLogEntry(saved)).toBe(true);
+    expect(isRecordEntry(saved)).toBe(true);
     expect(isPlayEffectRecord(saved.effect)).toBe(true);
     expect(logEntryText(saved)).toBe(lastText(done));
     expect(isPlayEffectRecord({ steps: [{ step: 'exchangeTop' }] })).toBe(true);

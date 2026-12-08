@@ -2,12 +2,18 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, isLogEntry, LogEntry, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
+import { withPlaysRecorded } from '../../../app/decks/practice/game/effectInProgress';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import { playConditionLine, playConditionOf, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import type { CostMission } from '../../../lib/costModels/model';
-import { recordStepName, type PendingPlayEffect } from '../../../app/decks/practice/gameLog';
+import { recordStepName } from '../../../app/decks/practice/game/runStage';
+import type { PendingPlayEffect } from '../../../app/decks/practice/game/pending';
 import { discardFromHand, drawUpTo, drawUpToCount, handCount, stepOf } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
@@ -119,7 +125,7 @@ describe('the pending effect and its steps (#1800)', () => {
     expect(lastText(done)).toBe(
       'Played Enabran Tain "Retired" Spymaster at Mission 0 (cost 3); drew 5 cards, then discarded Tricorder and Phaser'
     );
-    expect(isLogEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
 
     const undone = gameReducer(done, { type: 'undo' });
     expect(undone.table).toBe(before);
@@ -138,7 +144,10 @@ describe('the pending effect and its steps (#1800)', () => {
     const start = played();
     const skipped = dispatch(start, { type: 'effectSkip' });
     expect(skipped.log).toHaveLength(1);
-    expect(skipped.table).toBe(start.table);
+    // The skip changes no card; only the play's record on the table takes the skipped steps (#2220).
+    const { effect: _skipped, ...cards } = skipped.table;
+    const { effect: _start, ...before } = start.table;
+    expect(cards).toEqual(before);
     expect(pendingPlayEffectOf(skipped)).toBeNull();
     expect(lastText(skipped)).toBe('Played Enabran Tain "Retired" Spymaster at Mission 0 (cost 3); skipped its play text');
   });
@@ -160,8 +169,8 @@ describe('the pending effect and its steps (#1800)', () => {
 
   it('a malformed record is dropped and the move kept', () => {
     const game = played();
-    const entry = game.log[0] as Extract<LogEntry, { kind: 'move' }>;
-    const broken = { ...entry, moves: [{ ...entry.moves[0], effects: [{ steps: 'x' }] }] } as unknown as LogEntry;
+    const entry = game.log[0] as Extract<RecordEntry, { kind: 'move' }>;
+    const broken = { ...entry, moves: [{ ...entry.moves[0], effects: [{ steps: 'x' }] }] } as unknown as RecordEntry;
     expect(logEntryText(broken)).toBe('Played Enabran Tain "Retired" Spymaster at Mission 0 (cost 3)');
     expect(pendingPlayEffectOf({ ...game, log: [broken] })?.id).toBe('tain');
   });
@@ -182,8 +191,11 @@ describe('the pending effect and its steps (#1800)', () => {
 
   it('a cancelled play has nothing pending', () => {
     const game = played();
-    const cancelled: LogEntry = { kind: 'playCancelled', card: 'Enabran Tain "Retired" Spymaster', target: { entry: 0, move: 0, card: 0 }, turn: 1, segment: 'playAndDraw' };
-    expect(pendingPlayEffectOf({ ...game, log: [...game.log, cancelled] })).toBeNull();
+    const cancelled: RecordEntry = { kind: 'playCancelled', card: 'Enabran Tain "Retired" Spymaster', target: { entry: 0, move: 0, card: 0 }, turn: 1, segment: 'playAndDraw' };
+    // The entry goes through the setter of the reducer, which takes the cancelled play out of the plays (#2220).
+    const after = withPlaysRecorded(game, { type: 'cancelResolving' }, { ...game, log: [...game.log, cancelled] });
+    expect(after.table.effect).toBeUndefined();
+    expect(pendingPlayEffectOf(after)).toBeNull();
   });
 
   it('a later play, the card leaving the table and the end of the segment end it', () => {

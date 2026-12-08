@@ -10,7 +10,8 @@ import {
 } from '../../../app/decks/practice/tableReducer';
 import { drawSpend } from '../../../app/decks/practice/drawSpend';
 import { attemptViewKey } from '../../../app/decks/practice/attempt';
-import { gameReducer, initialGameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { toSavedGame, fromSavedGame } from '../../../app/decks/practice/savedGame';
 import { DeckList } from '../../../types';

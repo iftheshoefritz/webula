@@ -1,7 +1,11 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameAction, GameState, gameReducer, initialGameState, isLogEntry, pendingDiscountsOf, turnCharges, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { pendingDiscountsOf, turnCharges } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
 import { costModelOf } from '../../../lib/costModels/registry';
@@ -82,7 +86,7 @@ describe("K'mtar's download (#1762)", () => {
     expect(after.table.drawDeck.map((c) => c.id)).toEqual(['e2', 't']);
     expect(after.log).toHaveLength(2);
     expect(logEntryText(after.log[1])).toBe("Downloaded Event e1 and Event e3 (K'mtar), then shuffled the draw deck");
-    expect(isLogEntry(JSON.parse(JSON.stringify(after.log[1])))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(after.log[1])))).toBe(true);
     expect(turnCharges(after.log, 1)[0].choiceTaken).toBe(true);
 
     const undone = play(after, { type: 'undo' });

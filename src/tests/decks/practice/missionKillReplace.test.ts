@@ -5,7 +5,9 @@
 import { pileTableInputOf } from '../../../app/decks/practice/attempt';
 import { completionBatch, completionEffectOf, killActions, killCandidates } from '../../../app/decks/practice/completionEffects';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
 import { kill, scorePerPick, scorePoints, stagesOf } from '../../../lib/effectSteps';

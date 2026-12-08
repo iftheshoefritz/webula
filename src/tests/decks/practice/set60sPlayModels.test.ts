@@ -1,9 +1,13 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { downloadTakes, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { playModelCoverage } from '../../../lib/playModels/coverage';
-import { recordStepName, type PendingPlayEffect } from '../../../app/decks/practice/gameLog';
+import { recordStepName } from '../../../app/decks/practice/game/runStage';
+import type { PendingPlayEffect } from '../../../app/decks/practice/game/pending';
 import { stepOf } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".

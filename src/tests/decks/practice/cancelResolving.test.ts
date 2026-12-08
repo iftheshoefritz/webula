@@ -3,7 +3,11 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { initialTableState, CardInstance, MissionSlot, MISSION_SLOTS, TableState } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, GameState, initialGameState, isLogEntry, LogEntry, pendingDiscountsOf, turnCounters, turnPlaysOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry, RecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { pendingDiscountsOf, turnCounters, turnPlaysOf } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
 import { DeckList } from '../../../types';
@@ -100,7 +104,7 @@ describe('cancelResolving (#1728)', () => {
 
   it('leaves a pending discount the play used pending again', () => {
     const origin = { entry: 0, move: 0, card: 0 };
-    const log: LogEntry[] = [
+    const log: RecordEntry[] = [
       {
         kind: 'move',
         moves: [{ cards: ['Sarish Rez Ministerial Adjutant'], from: { kind: 'hand' }, to: { kind: 'core' }, costs: [3] }],
@@ -133,7 +137,7 @@ describe('cancelResolving (#1728)', () => {
   it('keeps the entry through a save', () => {
     const deck: DeckList = { voyages: { count: 1, row: voyages }, atWhatCost: { count: 1, row: atWhatCost } };
     const game = run(table(), play, cancel);
-    expect(isLogEntry(game.log[1])).toBe(true);
+    expect(isRecordEntry(game.log[1])).toBe(true);
     const json = JSON.stringify(toSavedGame(game.table, deck, 'builder', undefined, undefined, game.log));
     const restored = fromSavedGame(json, deck, toSavedHistory(game, deck))!;
     expect(restored.log.map(logEntryText)).toEqual(game.log.map(logEntryText));

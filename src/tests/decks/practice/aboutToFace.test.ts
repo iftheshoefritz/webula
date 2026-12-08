@@ -9,7 +9,10 @@
 // T'Pol Damaged Science Officer, and Chula: The Game, a dilemma of the bot's pile placed on the mission.
 import { botResolveOf } from '../../../app/decks/practice/attempt';
 import { aboutToFaceEventOf } from '../../../app/decks/practice/gameEvents';
-import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
+import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { attemptingCards, createCardInstances, type TableState } from '../../../app/decks/practice/tableReducer';
@@ -108,7 +111,7 @@ describe('?fixture=bot-about-to-face: Empok Nor Deadly Salvage at 3.g (#2185)', 
 describe("T'Pol Damaged Science Officer at 3.g (#2185)", () => {
   const tpolRow = cardData.find((r) => r.originalName === TPOL);
   // Becalmed at Bilana System, with T'Pol at the end of the crew; `revealedBefore` dilemmas count as revealed before it.
-  const deal = (revealedBefore: string[] = [], log: LogEntry[] = []): GameState => {
+  const deal = (revealedBefore: string[] = [], log: RecordEntry[] = []): GameState => {
     const { table } = dealRevealFixtureWithDeck('bot-resolve-becalmed', true, { crew: [tpolRow] });
     const attempt = table.attempt!;
     return { ...initialGameState({ ...table, attempt: { ...attempt, botRevealed: [...revealedBefore, ...(attempt.botRevealed ?? [])] } }), log: [...log] };
@@ -141,7 +144,7 @@ describe("T'Pol Damaged Science Officer at 3.g (#2185)", () => {
   });
 
   it('does not count a dilemma overcome at its reveal, which was not faced', () => {
-    const overcome = { kind: 'dilemmaResolved', turn: 1, dilemmaId: 'd2', dilemma: 'An Overcome Dilemma', ops: [], overcome: true } as unknown as LogEntry;
+    const overcome = { kind: 'dilemmaResolved', turn: 1, dilemmaId: 'd2', dilemma: 'An Overcome Dilemma', ops: [], overcome: true } as unknown as RecordEntry;
     const s = deal(['d1', 'd2'], [overcome]);
     expect(aboutToFaceEventOf(s.table, s.log)?.faced).toBe(2);
     expect(tpolOffers(s)).toEqual([]);

@@ -1,5 +1,9 @@
 import { initialTableState, tableReducer, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { chooseAffiliationOptions } from '../../../app/decks/practice/orders';
 import { affiliationOf, inPlayRowOf } from '../../../app/decks/practice/keptAffiliation';
@@ -132,7 +136,7 @@ describe('the order keeps the affiliation on her card (#2025)', () => {
   it('a restored log with the new record validates', () => {
     const done = becomes(start(), 'bajoran');
     const restored = JSON.parse(JSON.stringify(done.log[0]));
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(logEntryText(restored)).toBe(lastText(done));
     expect(isPlayEffectRecord(restored.effect)).toBe(true);
     expect(isPlayEffectRecord({ ...restored.effect, steps: [{ step: 'affiliation', card: '' }] })).toBe(false);

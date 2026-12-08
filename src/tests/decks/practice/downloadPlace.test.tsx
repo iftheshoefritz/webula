@@ -2,11 +2,17 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, downloadPlaceShipsOf, entryCharges, gameReducer, initialGameState, isLogEntry, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { downloadPlaceShipsOf, pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { entryCharges } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText, segmentCounters } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import { downloadTakes, playConditionLine, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
-import { recordStepName, type PendingPlayEffect } from '../../../app/decks/practice/gameLog';
+import { recordStepName } from '../../../app/decks/practice/game/runStage';
+import type { PendingPlayEffect } from '../../../app/decks/practice/game/pending';
 import { stepOf } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
@@ -112,7 +118,7 @@ describe('the download-to-a-place step (#1811)', () => {
     expect(ids(done.table.drawDeck)).toEqual(['ev', 'k3', 'd1', 'k5']);
     expect(pendingPlayEffectOf(done)).toBeNull();
     expect(lastText(done)).toBe('Played Gelnon Aloof Tactician at Mission 3 (cost 3); downloaded Card jh, shuffled the draw deck, placed it aboard Ship dom0');
-    expect(isLogEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
     expect(gameReducer(done, { type: 'undo' }).table).toBe(before);
   });
 

@@ -12,7 +12,7 @@ import { AFFILIATION_ABBREVIATIONS } from '../../../lib/missionRequirements';
 import { downloadTakes, scorePoints, type DownloadTest } from '../../../lib/effectSteps';
 import { abilityOf, missionModelOfCard, missionModelsWith, type CompletionCondition, type CompletionWatch, type MissionCompletion } from '../../../lib/missionModels';
 import { missionAt, personnel } from '../../../lib/tableView';
-import type { GameAction } from './gameLog';
+import type { GameAction } from './game/state';
 import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
 import { affiliationOf } from './keptAffiliation';
