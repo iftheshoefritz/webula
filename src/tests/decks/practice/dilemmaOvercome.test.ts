@@ -1,6 +1,7 @@
 import { botResolveOf } from '../../../app/decks/practice/attempt';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { gameReducer, initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { timingOf } from '../../../app/decks/practice/timing';
 import { cardDisplayName } from '../../../lib/cardCount';

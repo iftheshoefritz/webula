@@ -1,5 +1,9 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { placeShipMissionsOf, shipAboardOf } from '../../../app/decks/practice/orders';
 import { orderModelsOf } from '../../../lib/orderModels';
@@ -99,7 +103,7 @@ describe('the cost "return this personnel to hand" and the step "place that ship
     const used = dispatch(initialGameState(table([GEORDI, MATE])), { type: 'useOrder', id: 'geordi', order: 0 });
     const done = dispatch(used, { type: 'effectStep', missionIndex: 2 });
     const restored = JSON.parse(JSON.stringify(done.log[0]));
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(logEntryText(restored)).toBe(logEntryText(done.log[0]));
     // A malformed place record is no record of the order's steps.
     const broken = { ...restored, effect: { ...restored.effect, steps: [{ step: 'place', ship: 'Ship ship' }] } };

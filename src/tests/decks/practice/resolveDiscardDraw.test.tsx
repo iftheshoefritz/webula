@@ -2,7 +2,11 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, isLogEntry, resolveStageOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { resolveStageOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel, ResolveStep } from '../../../app/decks/practice/ResolvingPanel';
 import { resolveModelOf } from '../../../lib/resolveModels';
@@ -75,7 +79,7 @@ describe('the step (#1745)', () => {
     expect(after.log).toHaveLength(game.log.length + 1);
     const entry = after.log[after.log.length - 1];
     expect(logEntryText(entry)).toBe('Discarded Tricorder, drew 2 cards, and Days of Atonement went to the discard pile');
-    expect(isLogEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
     expect(resolveStageOf(after)).toBeNull();
 
     const undone = gameReducer(after, { type: 'undo' });

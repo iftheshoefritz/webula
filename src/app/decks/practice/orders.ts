@@ -1,6 +1,6 @@
 // The cards of the table that may use an order (#1866), each from its own place: a personnel or an equipment in
 // an away team or a crew, a ship on a ship row, an event in the core or placed on a mission card. The order
-// registry is `src/lib/orderModels/`; the log, the reducer and the pending order are in `gameLog.ts`.
+// registry is `src/lib/orderModels/`; the record is in `game/record/`, the reducer in `game/gameReducer.ts` and the pending order in `game/pending.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';

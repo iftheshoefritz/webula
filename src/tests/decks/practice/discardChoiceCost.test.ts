@@ -1,5 +1,8 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, gameReducer, GameAction, GameState, initialGameState, isLogEntry, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costCandidates, orderCardOf, payableCostOptions } from '../../../app/decks/practice/orders';
 import { destroyEvent } from '../../../lib/effectSteps';
@@ -131,7 +134,7 @@ describe('a discard cost with an alternative (#2016)', () => {
     const done = run(initialGameState(table()), use(1, ['t1', 't2']), { type: 'effectStep', ids: ['banner'] });
     const restored = JSON.parse(JSON.stringify(done.log[0]));
     expect(restored.cost).toEqual({ discarded: ['Rebel Helper', 'Rebel Ship'], option: 'two [TN] cards' });
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(logEntryText(restored)).toBe(logEntryText(done.log[0]));
     expect(logEntryText({ ...restored, cost: { discarded: ['Rebel Helper'], option: 7 } })).toBe(
       "Used Invented Representative's order: discarded Rebel Helper, destroyed Invented Banner",

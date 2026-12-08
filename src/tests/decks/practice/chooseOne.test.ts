@@ -1,5 +1,8 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, GameAction, GameState, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { pendingOrderOf } from '../../../app/decks/practice/game/pending';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { chooseOne, destroyEvent, download, draw, shuffle, stagesOf } from '../../../lib/effectSteps';
 import { orderModelOf, type OrderModel } from '../../../lib/orderModels';
@@ -96,8 +99,11 @@ describe('the step "choose one" (#2018)', () => {
     const start = initialGameState(table());
     const used = run(start, use);
     const chosen = run(used, choose(0));
-    // The choice changes no card.
-    expect(chosen.table).toBe(used.table);
+    // The choice changes no card; only the order in progress records it (#2220).
+    const { effect: _chosen, ...cards } = chosen.table;
+    const { effect: _used, ...before } = used.table;
+    expect(cards).toEqual(before);
+    expect(chosen.table.effect?.order?.steps).toHaveLength(1);
     expect(pendingOrderOf(chosen)?.stage.lead.kind).toBe('destroyEvent');
     const done = run(chosen, { type: 'effectStep', ids: ['banner'] });
     expect(done.table.core).toEqual([]);
@@ -151,7 +157,7 @@ describe('the step "choose one" (#2018)', () => {
     const chosen = run(initialGameState(table()), use, choose(2));
     const saved = JSON.parse(JSON.stringify(chosen.log));
     expect(saved[0].effect.steps).toEqual([{ step: 'option', option: 2, text: 'draw three cards' }]);
-    expect(saved.every(isLogEntry)).toBe(true);
+    expect(saved.every(isRecordEntry)).toBe(true);
     expect(pendingOrderOf({ table: chosen.table, log: saved })?.stage.lead.kind).toBe('draw');
     expect(isPlayEffectRecord({ steps: [{ step: 'option', option: 0, text: 'destroy an event' }] })).toBe(true);
     expect(isPlayEffectRecord({ steps: [{ step: 'option', skipped: true }] })).toBe(true);

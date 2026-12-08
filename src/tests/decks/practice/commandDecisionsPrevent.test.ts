@@ -8,7 +8,9 @@
 // attempting group with Leadership or Officer ("When this personnel is about to be stopped by a dilemma, you may
 // discard a card from hand to prevent that.").
 import { botResolveOf } from '../../../app/decks/practice/attempt';
-import { gameReducer, initialGameState, withShuffleOrders, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';

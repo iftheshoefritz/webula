@@ -1,5 +1,9 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { pendingOrderOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { orderModelOf } from '../../../lib/orderModels';
 
@@ -62,7 +66,7 @@ describe("Seven of Nine Efficient Analyst's order (#2017)", () => {
     expect(done.table.hand).toEqual(start.table.hand);
     expect(pendingOrderOf(done)).toBeNull();
     expect(lastText(done)).toBe("Used Seven of Nine Efficient Analyst's order: examined 2 cards, put 2 back on top");
-    expect(done.log.every(isLogEntry)).toBe(true);
+    expect(done.log.every(isRecordEntry)).toBe(true);
     const undone = dispatch(done, { type: 'undo' });
     expect(undone.table).toBe(start.table);
     expect(undone.log).toEqual([]);
@@ -113,7 +117,7 @@ describe("Foresight's order (#2017)", () => {
     const bottom = dispatch(used, { type: 'effectStep', take: [], top: [], bottom: ['d1'] });
     expect(deckIds(bottom)).toEqual(['d2', 'd3', 'd1']);
     expect(lastText(bottom)).toBe("Used Foresight's order: stopped Drone, examined 1 card, placed it on the bottom");
-    expect(bottom.log.every(isLogEntry)).toBe(true);
+    expect(bottom.log.every(isRecordEntry)).toBe(true);
     const undone = dispatch(bottom, { type: 'undo' });
     expect(undone.table).toBe(start.table);
     expect(undone.table.missions[0].awayTeam.some((c) => c.stopped)).toBe(false);
@@ -139,7 +143,7 @@ describe('the examine record (#2017)', () => {
   it('validates with and without the count on top', () => {
     const valid = (examine: Record<string, unknown>) => {
       const entry = withExamine(examine);
-      return isPlayEffectRecord(entry.effect) && isLogEntry(entry);
+      return isPlayEffectRecord(entry.effect) && isRecordEntry(entry);
     };
     expect(valid({ step: 'examine', taken: [], bottom: 0, top: 2 })).toBe(true);
     // An older record, of an examine that takes, has no `top`.

@@ -430,8 +430,8 @@ covers the table; `menu=0` starts with it closed. The usual check URL is
 splash is open.
 
 Each fixture deals the same table on every load. The deal of each one, its cards, their places and
-ids, and what a check sees, is in the comment beside it in the code: its branch in
-`PracticeDrawContent` (`PracticeTable.tsx`), its TSV constant in `src/lib/practiceDeck.ts`, its
+ids, and what a check sees, is in the comment beside it in the code: its entry in
+`practiceFixtureOf` (`practiceFixtures.ts`), its TSV constant in `src/lib/practiceDeck.ts`, its
 entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWithPiles` and the
 `FIXTURE_*` constants in `tableReducer.ts`.
 

@@ -75,6 +75,10 @@ or skipped. While it stands, the next-turn button reads "Resolve <card> first" b
 and the turn can end with it unused.
 
 The counters, the charges, the pending discounts and the use limits are all derived from the log.
+The effects in progress are not: the order, the trigger and the plays of the play and draw segment are fields of the
+table, `TableState.effect` (#2220), which the game model sets on the use, the take or the play, advances on each stage
+and clears at their ends, so an undo, a redo and a reload bring it back with the
+table.
 A correction, of a charge or of the counter limit, is a log entry and never a change to the table,
 and the log is read through its corrections (the effective log). An undo of any action therefore
 gives back what it spent or used.
@@ -544,6 +548,6 @@ Its row's `limit` is `ONCE_PER_GAME`, a `per: 'game'` use limit (#2113): the cou
 effective log, with no turn filter, so an undo of the attempt gives the use back. The `botAttempt`
 entry records the use as its `trigger`, the row's title and its index among the card's `botDeck`
 rows (`AbilityKey` `botDeck`); an entry from before #2113 with `redrew` counts as one use of the row
-on `dilemmasDrawn`. The page reads the usable row from the log (`botRedrawUseOf` in `gameLog.ts`),
+on `dilemmasDrawn`. The page reads the usable row from the log (`botRedrawUseOf` in `game/pending.ts`),
 and `gameReducer` refuses a second redraw. A save's `botUsedUnexpectedDifficulties` and its boolean
 pile flag from before #1906 are migrations on load.

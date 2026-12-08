@@ -2,12 +2,12 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ChargeChip } from '../../../app/decks/practice/TurnCounters';
 import { DilemmaNamePicker } from '../../../app/decks/practice/DilemmaNamePicker';
-import type { LogCharge } from '../../../app/decks/practice/gameLog';
+import type { RecordCharge } from '../../../app/decks/practice/game/record/facts';
 
 // Tristan Adams's "+2: name a dilemma" (#1761): the chip's button and the picker of a title.
 
 const target = { entry: 0, move: 0, card: 0 };
-const charge: LogCharge = {
+const charge: RecordCharge = {
   target,
   card: 'Tristan Adams Deranged Psychiatrist',
   draw: false,

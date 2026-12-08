@@ -1,5 +1,11 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, isLogEntry, LogEntry, pendingPlayEffectOf, recordStepName, resolveStageOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { recordStepName } from '../../../app/decks/practice/game/runStage';
+import { pendingPlayEffectOf, resolveStageOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { withSavedEffects } from '../../../app/decks/practice/savedEffectMigration';
+import { isRecordEntry, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { bottomFromHand, discardFromHand, draw, drawUpTo, EffectStep, stagesOf } from '../../../lib/effectSteps';
 import type { PlayModel } from '../../../lib/playModels';
@@ -90,7 +96,7 @@ describe('the registries as lists of steps (#1863)', () => {
 
 describe('a save from before #1863 (#1863)', () => {
   const TATV = event('tatv', 'These Are The Voyages');
-  const at = (game: GameState, entries: LogEntry[]): GameState => ({ ...game, log: [...game.log, ...entries] });
+  const at = (game: GameState, entries: RecordEntry[]): GameState => ({ ...game, log: [...game.log, ...entries] });
   const stamp = { turn: 1, segment: 'playAndDraw' as const };
 
   it('reads a resolveDrew mid-way through These Are The Voyages as its first stage, and the next stage applies', () => {
@@ -112,8 +118,8 @@ describe('a save from before #1863 (#1863)', () => {
         { kind: 'resolveDownloaded', event: 'Second Edition', personnel: 'Data', count: 1, removed: true },
         { kind: 'resolveExchanged', event: 'The Crossing', fromHand: 'Hal', fromTable: 'Cru', replaced: true },
       ] as const
-    ).map((e) => ({ ...e, ...stamp }) as LogEntry);
-    expect(texts.every((e) => isLogEntry(JSON.parse(JSON.stringify(e))))).toBe(true);
+    ).map((e) => ({ ...e, ...stamp }) as RecordEntry);
+    expect(texts.every((e) => isRecordEntry(JSON.parse(JSON.stringify(e))))).toBe(true);
     expect(texts.map(logEntryText)).toEqual([
       'Put 3 cards on the bottom of the draw deck, and Miracle Working went to the discard pile',
       'Discarded Tricorder, drew 2 cards, and Days of Atonement went to the discard pile',
@@ -129,7 +135,10 @@ describe('a save from before #1863 (#1863)', () => {
     const last = played.log[played.log.length - 1];
     if (last.kind !== 'move') throw new Error('no move');
     // The record as a save from before #1863 holds it, the draw step taken.
-    const old: GameState = { ...played, log: [...played.log.slice(0, -1), { ...last, moves: [{ ...last.moves[0], effects: [{ steps: [{ step: 'draw', count: 0 }] }] }] }] };
+    // A save that old has no plays on the table (#2220): the restore takes them from the record.
+    const { effect: _none, ...saved } = played.table;
+    const log = [...played.log.slice(0, -1), { ...last, moves: [{ ...last.moves[0], effects: [{ steps: [{ step: 'draw' as const, count: 0 }] }] }] }];
+    const old: GameState = withSavedEffects({ ...played, table: saved, log }, 4);
     expect(pendingPlayEffectOf(old)?.stage.lead.kind).toBe('discardFromHand');
     const discarded = dispatch(old, { type: 'effectStep', ids: ['h1', 'h2'] });
     expect(pendingPlayEffectOf(discarded)).toBeNull();
@@ -164,7 +173,7 @@ describe('a new order of existing steps is a data row (#1863)', () => {
     expect(placed.table.drawDeck.map((c) => c.id).slice(-1)).toEqual(['d1']);
     expect(placed.table.discard.map((c) => c.id)).toEqual(['ins']);
     expect(lastText(placed)).toBe('Put 1 card on the bottom of the draw deck, and Invented Insight went to the discard pile');
-    expect(isLogEntry(JSON.parse(JSON.stringify(placed.log[placed.log.length - 1])))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(placed.log[placed.log.length - 1])))).toBe(true);
     expect(gameReducer(placed, { type: 'undo' }).table).toBe(drew.table);
   });
 });

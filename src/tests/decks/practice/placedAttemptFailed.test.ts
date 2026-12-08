@@ -4,7 +4,8 @@
 // triggers and "When . . . mission attempt fails" triggers process." (Rulebook v4, Glossary › attempting missions, 5.c,
 // p. 16). The Clown: Celebration: "When you fail a mission attempt at this mission, begin your Discard Excess Cards
 // segment."
-import { gameReducer, initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { REGISTRY } from '../../../lib/dilemmaBot/pile/registry';

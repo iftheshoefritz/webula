@@ -1,6 +1,6 @@
 // The use limit of an ability (#1834): "You may do this only once each turn" and "(limit two per turn)" limit how
 // often a card's ability is used. One field, shared by the order rows, the trigger rows, the mission spends and
-// reveals, and the table uses of a play cost, and one reader of the log (`abilityUsesThisTurn` in `gameLog.ts`)
+// reveals, and the table uses of a play cost, and one reader of the log (`abilityUsesThisTurn` in `game/record/facts.ts`)
 // that counts the uses of an ability this turn, so an undo gives a use back and the next turn starts again.
 //
 // Since #2075 a limit may count the uses on one dilemma instead (`per: 'dilemma'`), by the id of the faced dilemma

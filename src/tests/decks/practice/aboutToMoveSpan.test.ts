@@ -1,4 +1,6 @@
-import { gameReducer, initialGameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState } from '../../../app/decks/practice/game/state';
+import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { moveSpanTotal, rangeUsedDisplay, shipRangesOnTable } from '../../../app/decks/practice/shipRange';
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableState } from '../../../app/decks/practice/tableReducer';
@@ -166,7 +168,7 @@ describe('the log and the Range pill follow the reduced span (#2154)', () => {
     };
     const game = gameReducer(initialGameState(table), { type: 'move', id: xhosa.id, to: { zone: 'shipRow', missionIndex: 1 }, cardText: true });
     const range = Number(xhosa.card!.range);
-    const last = (log: LogEntry[]) => logEntryText(log[log.length - 1]);
+    const last = (log: RecordEntry[]) => logEntryText(log[log.length - 1]);
     expect(game.table.rangeUsed).toEqual({ [xhosa.id]: 3 });
     expect(last(game.log)).toBe(`Moved Xhosa from Badlands Mission to Plain Mission (used range 3, ${range - 3} left)`);
     const pill = rangeUsedDisplay(xhosa, game.table.rangeUsed, shipRangesOnTable(game.table, game.table.rangeUsed));

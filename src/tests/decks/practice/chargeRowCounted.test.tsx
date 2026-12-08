@@ -1,12 +1,12 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ChargeChip } from '../../../app/decks/practice/TurnCounters';
-import type { LogCharge } from '../../../app/decks/practice/gameLog';
+import type { RecordCharge } from '../../../app/decks/practice/game/record/facts';
 
 // The stepper of a counted choice in the chip and the list (#1695).
 
 const target = { entry: 0, move: 0, card: 0 };
-const charge = (choiceCount: number, cost: number): LogCharge => ({
+const charge = (choiceCount: number, cost: number): RecordCharge => ({
   target,
   card: 'Tacking Into the Wind',
   draw: false,
@@ -39,7 +39,7 @@ describe('a counted choice in the charge row (#1695)', () => {
   });
 
   it('shows no choice for a malformed counted choice', () => {
-    const broken = { ...charge(0, 4), source: { title: 'X', reason: 'y', choice: { label: 'x', step: 2, max: 2 } } } as LogCharge;
+    const broken = { ...charge(0, 4), source: { title: 'X', reason: 'y', choice: { label: 'x', step: 2, max: 2 } } } as RecordCharge;
     render(<ChargeChip charges={[broken]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} />);
     expect(screen.queryByTestId('charge-choice')).toBeNull();
     expect(screen.queryByTestId('charge-choice-count')).toBeNull();

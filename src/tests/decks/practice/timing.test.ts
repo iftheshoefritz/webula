@@ -1,6 +1,8 @@
 import { botResolveOf } from '../../../app/decks/practice/attempt';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { gameReducer, initialGameState, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
+import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { spansOf, timingOf } from '../../../app/decks/practice/timing';
 import { STEP_OF_EVENT, type GameEventKind } from '../../../lib/triggers';
@@ -137,7 +139,7 @@ describe('the step of each game event (#2005)', () => {
     Object.values(after).forEach(({ log, table: t }) => {
       const i = log.length - 1;
       if (i < 0) return;
-      const e: LogEntry = log[i];
+      const e: RecordEntry = log[i];
       gameEventsOf(e, t, log[i - 1]).forEach((event) => {
         expect([event.kind, event.step]).toEqual([event.kind, STEP_OF_EVENT[event.kind]]);
         kinds.add(event.kind);
