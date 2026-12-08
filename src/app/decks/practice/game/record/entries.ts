@@ -272,6 +272,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       involved?: string[];
       involvedIds?: string[];
       stopped?: string[];
+      // A dilemma placed on the mission began the discard segment on the fail (#2198).
+      discardSegment?: true;
     }
   // A change of the attempt's phase (#1189). Choose -> face names the dilemmas it sent from the
   // dilemma hand to the bottom of the dilemma pile, when any, and `unchosen` holds their instance ids

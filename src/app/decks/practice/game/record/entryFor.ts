@@ -295,6 +295,7 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
               involvedIds: involved.map((c) => c.id),
               // Less those a prevent of the pending stop took out (#2196).
               stopped: involved.filter((c) => !before.attempt!.failing?.notStopped?.includes(c.id)).map((c) => c.name),
+              ...(after.segment === 'discard' && before.segment !== 'discard' ? { discardSegment: true as const } : {}),
             }
           : {}),
       };
