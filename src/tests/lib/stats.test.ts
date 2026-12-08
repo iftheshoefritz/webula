@@ -1,6 +1,6 @@
 import {
   CYCLE_TIME_CAP_SECONDS, cycleTimeBucket, cycleTimeHistogram, ciJobStats, formatDuration, isoWeek, latestSnapshot, parseJsonLines, percentile, runTokens, slowestIssues,
-  statusSeries, summarizeStats, weeklyCompletion, WEEKLY_MIN_RUNS, weeklySeries, weeklyTokens, workflowStats, formatTokens,
+  statusSeries, summarizeStats, weeklyCompletion, WEEKLY_MIN_RUNS, weeklySeries, dailyTokens, workflowStats, formatTokens,
 } from '../../lib/stats';
 import type { IssueSnapshot, ItemRecord, RunRecord } from '../../lib/stats';
 
@@ -248,7 +248,7 @@ describe('stats aggregation (#1417)', () => {
   });
 });
 
-describe('the token use of the Claude workflows by week (#2116)', () => {
+describe('the token use of the Claude workflows by day (#2116)', () => {
   const full = (scale: number) => ({
     'claude-haiku-4-5-20251001': { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 10 },
     'claude-opus-5-5': {
@@ -257,7 +257,7 @@ describe('the token use of the Claude workflows by week (#2116)', () => {
   });
   const tokenRun = (workflow: string, start: number, scale: number): RunRecord =>
     run(workflow, start, 5, 'success', { claude: { num_turns: 10, models: full(scale) } });
-  const WEEK = 7 * 24 * 60;
+  const DAY = 24 * 60;
 
   it('sums the four counts over the models of a run', () => {
     expect(runTokens(tokenRun('A', 0, 1))).toBe(110 + 40 + 1000 + 10000 + 500);
@@ -282,13 +282,13 @@ describe('the token use of the Claude workflows by week (#2116)', () => {
     }))).toBeNull();
   });
 
-  it('takes the median per run, the count and the total per week, with a gap for an empty week', () => {
+  it('takes the median per run, the count and the total per UTC day, with a gap for an empty day', () => {
     const perRun = (scale: number) => runTokens(tokenRun('A', 0, scale))!;
     const runs = [
-      // Week 1: WEEKLY_MIN_RUNS runs of A, scales 1 to WEEKLY_MIN_RUNS.
+      // Day 1: WEEKLY_MIN_RUNS runs of A, scales 1 to WEEKLY_MIN_RUNS.
       ...Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => tokenRun('A', i * 10, i + 1)),
-      // Week 3: two runs of A. Week 2 has none.
-      tokenRun('A', 2 * WEEK, 3), tokenRun('A', 2 * WEEK + 10, 5),
+      // Day 3: two runs of A, the second one minute before midnight. Day 2 has none.
+      tokenRun('A', 2 * DAY, 3), tokenRun('A', 3 * DAY - 1, 5),
       // Under WEEKLY_MIN_RUNS runs with tokens: no series.
       ...Array.from({ length: WEEKLY_MIN_RUNS - 1 }, (_, i) => tokenRun('B', i * 10, 1)),
       // Claude ran with no token counts: left out, and B still has too few.
@@ -297,8 +297,8 @@ describe('the token use of the Claude workflows by week (#2116)', () => {
       // No claude field: neither counted nor left out.
       run('C', 0, 5),
     ];
-    const result = weeklyTokens(runs);
-    expect(result.weeks).toEqual([isoWeek(at(0)), isoWeek(at(WEEK)), isoWeek(at(2 * WEEK))]);
+    const result = dailyTokens(runs);
+    expect(result.days).toEqual(['2026-10-26', '2026-10-27', '2026-10-28']);
     expect(result.series.map((s) => s.workflow)).toEqual(['A']);
     const [a] = result.series;
     expect(a.medianTokens).toEqual([perRun(Math.ceil(WEEKLY_MIN_RUNS / 2)), null, perRun(3)]);
@@ -308,8 +308,13 @@ describe('the token use of the Claude workflows by week (#2116)', () => {
     expect(result.leftOut).toBe(2);
   });
 
-  it('has no week and no series with no run with tokens', () => {
-    expect(weeklyTokens([run('A', 0, 5)])).toEqual({ weeks: [], series: [], leftOut: 0 });
+  it('has no day and no series with no run with tokens', () => {
+    expect(dailyTokens([run('A', 0, 5)])).toEqual({ days: [], series: [], leftOut: 0 });
+  });
+
+  it('runs every day across a month end', () => {
+    const runs = [tokenRun('A', 5 * DAY, 1), ...Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => tokenRun('A', i, 1))];
+    expect(dailyTokens(runs).days).toEqual(['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31']);
   });
 
   it('formats a token count', () => {
@@ -322,6 +327,6 @@ describe('the token use of the Claude workflows by week (#2116)', () => {
 
   it('carries the series in the summary', () => {
     const runs = Array.from({ length: WEEKLY_MIN_RUNS }, (_, i) => tokenRun('A', i * 10, 1));
-    expect(summarizeStats({ runs, issues: [], items: [] }).weeklyTokens).toEqual(weeklyTokens(runs));
+    expect(summarizeStats({ runs, issues: [], items: [] }).dailyTokens).toEqual(dailyTokens(runs));
   });
 });
