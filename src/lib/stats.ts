@@ -91,11 +91,11 @@ export interface WeeklySeries {
   series: { workflow: string; medianSeconds: (number | null)[] }[];
 }
 
-/** The token use of the Claude workflows by ISO week (#2116). */
-export interface WeeklyTokens {
-  /** Every ISO week, `YYYY-Www`, from the first to the last week of the runs with tokens, none skipped. */
-  weeks: string[];
-  /** Per workflow and week: the median tokens per run, the runs counted and the week's total; null and 0 for no run. */
+/** The token use of the Claude workflows by UTC day (#2116). */
+export interface DailyTokens {
+  /** Every UTC date, `YYYY-MM-DD`, from the first to the last day of the runs with tokens, none skipped. */
+  days: string[];
+  /** Per workflow and day: the median tokens per run, the runs counted and the day's total; null and 0 for no run. */
   series: { workflow: string; medianTokens: (number | null)[]; counts: number[]; totals: number[] }[];
   /** The runs where Claude ran that have no token counts (`runTokens` null), left out of the chart. */
   leftOut: number;
@@ -143,7 +143,7 @@ export interface StatsSummary {
   workflows: WorkflowStats[];
   ciJobs: JobStats[];
   weekly: WeeklySeries;
-  weeklyTokens: WeeklyTokens;
+  dailyTokens: DailyTokens;
   latestSnapshot: LatestSnapshot | null;
   statuses: StatusSeries;
   slowestIssues: SlowIssue[];
@@ -347,30 +347,29 @@ export function runTokens(run: RunRecord): number | null {
 }
 
 /**
- * The median tokens per run of each workflow by ISO week of `created_at` (#2116), with the runs
- * counted and the week's total. A workflow needs `WEEKLY_MIN_RUNS` runs with tokens for a series;
- * the workflows come from the data. A week with no run is a gap.
+ * The median tokens per run of each workflow by UTC day of `created_at` (#2116), with the runs
+ * counted and the day's total. A day shows a change of the workflows, such as a smaller AGENTS.md,
+ * on the day it landed, where a week mixes the days before and after it. A workflow needs
+ * `WEEKLY_MIN_RUNS` runs with tokens for a series; the workflows come from the data.
  */
-export function weeklyTokens(runs: RunRecord[]): WeeklyTokens {
-  const counted: { run: RunRecord; tokens: number; week: string }[] = [];
+export function dailyTokens(runs: RunRecord[]): DailyTokens {
+  const counted: { run: RunRecord; tokens: number; day: string }[] = [];
   let leftOut = 0;
   for (const run of runs) {
     if (!run.claude) continue;
     const tokens = runTokens(run);
     if (tokens === null) leftOut++;
-    else counted.push({ run, tokens, week: isoWeek(run.created_at) });
+    else counted.push({ run, tokens, day: utcDate(run.created_at) });
   }
-  let first: string | null = null;
-  for (const { run } of counted) if (first === null || run.created_at < first) first = run.created_at;
-  const last = counted.map((c) => c.week).sort().pop();
-  const weeks = first && last ? weeksBetween(first, last) : [];
+  const sorted = counted.map((c) => c.day).sort();
+  const days = sorted.length ? daysBetween(sorted[0], sorted[sorted.length - 1]) : [];
   const byWorkflow = new Map<string, typeof counted>();
   for (const c of counted) byWorkflow.set(c.run.workflow, [...(byWorkflow.get(c.run.workflow) ?? []), c]);
   const series = Array.from(byWorkflow)
     .filter(([, list]) => list.length >= WEEKLY_MIN_RUNS)
     .sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b))
     .map(([workflow, list]) => {
-      const values = weeks.map((week) => list.filter((c) => c.week === week).map((c) => c.tokens));
+      const values = days.map((day) => list.filter((c) => c.day === day).map((c) => c.tokens));
       return {
         workflow,
         medianTokens: values.map(median),
@@ -378,7 +377,21 @@ export function weeklyTokens(runs: RunRecord[]): WeeklyTokens {
         totals: values.map((v) => v.reduce((a, b) => a + b, 0)),
       };
     });
-  return { weeks, series, leftOut };
+  return { days, series, leftOut };
+}
+
+/** The UTC date of a time, `YYYY-MM-DD`. */
+function utcDate(time: string): string {
+  return new Date(time).toISOString().slice(0, 10);
+}
+
+/** Every UTC date from `first` to `last`, both `YYYY-MM-DD`. */
+function daysBetween(first: string, last: string): string[] {
+  const days: string[] = [];
+  for (const day = new Date(`${first}T00:00:00Z`); utcDate(day.toISOString()) <= last; day.setUTCDate(day.getUTCDate() + 1)) {
+    days.push(utcDate(day.toISOString()));
+  }
+  return days;
 }
 
 /** Sums the snapshots of one date across repositories. */
@@ -529,7 +542,7 @@ export function summarizeStats({ runs, issues, items }: StatsRecords): StatsSumm
     workflows: workflowStats(runs),
     ciJobs: ciJobStats(runs),
     weekly: weeklySeries(runs),
-    weeklyTokens: weeklyTokens(runs),
+    dailyTokens: dailyTokens(runs),
     latestSnapshot: latestSnapshot(issues),
     statuses: statusSeries(issues),
     slowestIssues: slowestIssues(items),

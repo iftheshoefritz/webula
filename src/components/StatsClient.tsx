@@ -7,7 +7,7 @@ import { Bar, Line } from 'react-chartjs-2';
 import {
   BarController, BarElement, Chart, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip,
 } from 'chart.js';
-import { CYCLE_TIME_CAP_SECONDS, DEFAULT_CYCLE_TIME_PERIOD, WEEKLY_MIN_RUNS, formatDuration, formatTokens } from '../lib/stats';
+import { CYCLE_TIME_CAP_SECONDS, DEFAULT_CYCLE_TIME_PERIOD, WEEKLY_MIN_RUNS, formatDuration, formatTokens, isoWeek } from '../lib/stats';
 import type { CycleTimeHistogram, StatsSummary } from '../lib/stats';
 import { STATS_FIXTURE, statsFixtureAllowed } from '../lib/statsFixture';
 
@@ -23,6 +23,9 @@ function seriesColor(i: number, n: number): string {
   return `hsl(${Math.round((360 * i) / Math.max(n, 1))}, 70%, 60%)`;
 }
 
+/** The width, in CSS px, that one x tick of `LineChart`'s `xTick` needs, its label and a gap. */
+const X_TICK_PX = 40;
+
 const usd = (n: number | null) => (n === null ? '–' : `$${n.toFixed(2)}`);
 const date = (iso: string | null) => (iso ? iso.slice(0, 10) : '–');
 
@@ -32,7 +35,7 @@ const date = (iso: string | null) => (iso ? iso.slice(0, 10) : '–');
  * room for, with no sign that it did. A hidden series is kept by its label, which stays stable when
  * the data changes.
  */
-function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabel, legendTestId, spanGaps = true }: {
+function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabel, legendTestId, spanGaps = true, xTick, formatTitle }: {
   labels: string[];
   /** `counts`, with `countLabel`, adds the count behind each point to its tooltip. */
   series: { label: string; data: (number | null)[]; counts?: number[] }[];
@@ -45,6 +48,10 @@ function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabe
   legendTestId: string;
   /** False leaves a null point as a break in the line, as the weekly completion chart's empty weeks (#2065). */
   spanGaps?: boolean;
+  /** The x tick of a label, or null for none: the label and its grid line are not drawn. Every label otherwise. */
+  xTick?: (label: string) => string | null;
+  /** The tooltip title of a label; the label itself otherwise. */
+  formatTitle?: (label: string) => string;
 }) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (label: string) =>
@@ -74,6 +81,26 @@ function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabe
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             scales: {
+              ...(xTick
+                ? {
+                    x: {
+                      ticks: {
+                        autoSkip: false,
+                        maxRotation: 0,
+                        // Every `stride`th tick, so each has X_TICK_PX of the chart's width: 14 weeks
+                        // of labels overlap on a phone.
+                        callback(this: { chart: { width: number } }, _value: unknown, index: number) {
+                          const tick = xTick(labels[index] ?? '');
+                          if (tick === null) return null;
+                          const ticked = labels.slice(0, index).filter((l) => xTick(l) !== null).length;
+                          const all = labels.filter((l) => xTick(l) !== null).length;
+                          const stride = Math.max(1, Math.ceil((all * X_TICK_PX) / Math.max(this.chart.width, 1)));
+                          return ticked % stride === 0 ? tick : null;
+                        },
+                      },
+                    },
+                  }
+                : {}),
               y: { beginAtZero: true, title: { display: true, text: yTitle } },
             },
             plugins: {
@@ -81,6 +108,7 @@ function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabe
               tooltip: unitSeconds || formatPoint
                 ? {
                     callbacks: {
+                      ...(formatTitle ? { title: (items: { label: string }[]) => formatTitle(items[0]?.label ?? '') } : {}),
                       label: (ctx) => {
                         const y = ctx.parsed.y ?? 0;
                         const value = formatPoint
@@ -233,15 +261,21 @@ function WeeklyCompletionChart({ completion }: { completion: StatsSummary['weekl
   );
 }
 
+/** The ISO week of a UTC date, `W48`, for a Monday, the first day of the week; null for any other day. */
+function mondayTick(day: string): string | null {
+  return new Date(`${day}T00:00:00Z`).getUTCDay() === 1 ? isoWeek(day).slice(5) : null;
+}
+
 /**
- * The median tokens per run of each Claude workflow by ISO week (#2116): input, cache and output
- * tokens together, all models of a run together. The tooltip adds the runs counted and the week's total.
+ * The median tokens per run of each Claude workflow by UTC day (#2116): input, cache and output
+ * tokens together, all models of a run together. The x axis has a tick for each ISO week, on its
+ * Monday. The tooltip names the day and its week, and adds the runs counted and the day's total.
  */
-function WeeklyTokensChart({ tokens }: { tokens: StatsSummary['weeklyTokens'] }) {
+function DailyTokensChart({ tokens }: { tokens: StatsSummary['dailyTokens'] }) {
   return (
     <>
       <LineChart
-        labels={tokens.weeks}
+        labels={tokens.days}
         series={tokens.series.map((s) => ({
           label: s.workflow,
           data: s.medianTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100)),
@@ -253,12 +287,14 @@ function WeeklyTokensChart({ tokens }: { tokens: StatsSummary['weeklyTokens'] })
           return `${formatTokens(s?.medianTokens[j] ?? null)} median, ${formatTokens(s?.totals[j] ?? null)} total`;
         }}
         countLabel="runs"
-        legendTestId="stats-weekly-tokens-legend"
-        spanGaps={false}
+        legendTestId="stats-daily-tokens-legend"
+        xTick={mondayTick}
+        formatTitle={(day) => `${day} (${isoWeek(day)})`}
       />
-      <p className="mt-2 text-xs text-gray-400" data-testid="stats-weekly-tokens-caption">
-        Input, cache and output tokens together, by the week the run was created. A workflow needs{' '}
-        {WEEKLY_MIN_RUNS} runs with tokens for a line, and a week with no run is a gap.{' '}
+      <p className="mt-2 text-xs text-gray-400" data-testid="stats-daily-tokens-caption">
+        Input, cache and output tokens together, by the UTC day the run was created; a tick marks the
+        Monday of each ISO week. A workflow needs {WEEKLY_MIN_RUNS} runs with tokens for a line, and the
+        line joins the days with a run across the days with none.{' '}
         {tokens.leftOut} Claude {tokens.leftOut === 1 ? 'run is' : 'runs are'} left out for no token
         counts: Claude stopped at once, the log printed a short result record, or the run is older than the
         90 days of log retention and was filed before the cache counts were kept.
@@ -359,8 +395,8 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
         />
       </Section>
 
-      <Section title="Median tokens per run by week" testId="stats-weekly-tokens">
-        <WeeklyTokensChart tokens={stats.weeklyTokens} />
+      <Section title="Median tokens per run by day" testId="stats-daily-tokens">
+        <DailyTokensChart tokens={stats.dailyTokens} />
       </Section>
 
       <Section title="Issues by status" testId="stats-statuses">
