@@ -322,7 +322,8 @@ export type PlayEffect = {
   /** Every personnel aboard, stopped ones too, and the count of `PileResult` it filled. */
   | { op: 'loseShip'; ks: number[]; count: 'shipLost' | 'moved' }
   | { op: 'returnsToPile' }
-  | { op: 'notPlacedUnder'; where: string }
+  /** `to`: where it goes (#2191), the core when absent. */
+  | { op: 'notPlacedUnder'; where: string; to?: DilemmaPlacement }
   /** The title put on top of the stack, or null when the fetch fetched nothing. */
   | { op: 'addBestOnTop'; added: string | null }
   | { op: 'endStack' }
@@ -395,8 +396,12 @@ export interface PlayContext {
 }
 
 /** A title of the registry. */
-/** Where a dilemma that never goes beneath the mission goes (#1599). */
-export type DilemmaPlacement = 'core' | 'placedOn' | 'pileBottom' | 'pileTop';
+/**
+ * Where a dilemma that never goes beneath the mission goes (#1599). `placedOnShip` (#2191): on the attempting ship,
+ * Nanite Attack's "this dilemma is placed on your ship". `placedOnHeadquarters` (#2191): on one of the player's
+ * headquarters missions, which the bot chooses (Instigate Dissension).
+ */
+export type DilemmaPlacement = 'core' | 'placedOn' | 'pileBottom' | 'pileTop' | 'placedOnShip' | 'placedOnHeadquarters';
 
 export interface DilemmaModel {
   title: string;
@@ -422,7 +427,8 @@ export interface DilemmaModel {
   /**
    * Where a dilemma with `goesUnder: false` goes once faced (#1599): the player's core, placed on the
    * attempted mission, the bottom of the dilemma pile (it returns, once played or at the end of the turn),
-   * or the top of the dilemma pile. Set on every such model; absent on the others.
+   * or the top of the dilemma pile. Set on every such model; absent on the others. A dilemma that goes elsewhere
+   * only when its effect fires names the place in its `notPlacedUnder` record (#2191).
    */
   placement?: DilemmaPlacement;
   /**
@@ -487,11 +493,13 @@ export interface PlacedFail {
 /**
  * The hooks of a placed dilemma (#2102), keyed by a step of `TimingEvent`. `copies` is the number of copies
  * of the placed dilemma on the mission. The engine calls `dilemma.aboutToFace`, `dilemma.revealed` and
- * `dilemma.overcome`; the table's fail calls `attempt.failed` (#2198, `placedFailOf`); the other steps are the slots of
- * later issues ("a personnel uses a skill" #2094, "at the end of each of your turns" #2092), and nothing calls them yet. `dilemma.overcome` (#2087) is
+ * `dilemma.overcome`; the table's fail calls `attempt.failed` (#2198, `placedFailOf`); `dilemma.action` is the slot of a
+ * later issue ("a personnel uses a skill" #2094), and nothing calls it yet. `dilemma.overcome` (#2087) is
  * the step after a dilemma goes beneath the mission, each one the bot faced and each one overcome unfaced (over the
  * cost, or with no one left), in placement order. Its random `select` of the first dilemma takes the kept roll
- * (`picks`), and its records are actions of the faced dilemma's Resolve after the overcome.
+ * (`picks`), and its records are actions of the faced dilemma's Resolve after the overcome. `turn.end` (#2191) is no
+ * step of an attempt: the practice table reads it, for each bot dilemma placed on the player's table at the end of the
+ * player's turn (`PlacedTurnEndHook`).
  */
 export interface PlacedHooks {
   /** 3.g, before `faced` is faced here (Chula: The Game stops one personnel per copy before a Chula dilemma). */
@@ -505,7 +513,64 @@ export interface PlacedHooks {
   'dilemma.overcome'?: (state: import('./play').PlayState, overcome: PlacedOvercome, copies: number) => void;
   /** 5.c, a failed attempt at the mission (#2198): the table fails it, so no play runs, and the hook acts on the fail. */
   'attempt.failed'?: (fail: PlacedFail, copies: number) => void;
-  'turn.end'?: (state: import('./play').PlayState, copies: number) => void;
+  'turn.end'?: PlacedTurnEndHook;
+}
+
+/** A card of the player's table or hand, as a `turn.end` hook reads it (#2191): its instance id and its name. */
+export interface PlacedTurnEndCard {
+  id: string;
+  name: string;
+}
+
+/** A personnel of the player's hand, as a `turn.end` hook reads it (#2191, Instigate Dissension). */
+export interface PlacedTurnEndHandPersonnel extends PlacedTurnEndCard {
+  /** The card title, less its version suffix: two copies of a title are not "different" personnel. */
+  title: string;
+  /** A [NA] personnel. */
+  nonAligned: boolean;
+  /** Whether it could be played at the mission the dilemma lies on, by the play-place check of the table. */
+  playableHere: boolean;
+}
+
+/** The card a placed dilemma lies on at the end of the turn (#2191): a ship with the personnel aboard, or a mission. */
+export type PlacedTurnEndOn =
+  | { kind: 'ship'; name: string; aboard: PlacedTurnEndCard[] }
+  | {
+      kind: 'mission';
+      name: string;
+      /** A headquarters mission. */
+      headquarters: boolean;
+      /** The player has a staffed ship at this mission: one with a personnel aboard, as the bot reads "staffed". */
+      staffedShip: boolean;
+    };
+
+/**
+ * The table side of the end of the player's turn (#2191), as a placed dilemma's `turn.end` hook acts on it. The hook
+ * reads the card it lies on and the hand, and calls the actions; the table applies them in call order.
+ */
+export interface PlacedTurnEnd {
+  on: PlacedTurnEndOn;
+  /** The personnel of the player's hand. */
+  hand: PlacedTurnEndHandPersonnel[];
+  /** A random selection of `count` of `pool`: fewer when the pool is smaller. */
+  select(count: number, pool: PlacedTurnEndCard[]): PlacedTurnEndCard[];
+  /** The personnel are killed, by the dilemma. */
+  kill(cards: PlacedTurnEndCard[]): void;
+  /** The cards of the hand are revealed; they stay in the hand. */
+  reveal(cards: PlacedTurnEndCard[]): void;
+  /** The dilemma itself is removed from the game. */
+  removeFromGame(): void;
+}
+
+/**
+ * "At the end of each of your turns, …" of a dilemma placed on the player's table (#2191). The practice table offers it
+ * once per copy at the end of each of the player's turns in a bot game, as an offer of the turn's end (`turnEnding`),
+ * when `act` would do anything: each copy is its own ability. `may`: the clause is a "you may". `text` is the chip's.
+ */
+export interface PlacedTurnEndHook {
+  text: string;
+  may: boolean;
+  act: (context: PlacedTurnEnd) => void;
 }
 
 export const costOf = (model: DilemmaModel, attempt: PileAttempt) => (model.cost ? model.cost(attempt) : model.printedCost);

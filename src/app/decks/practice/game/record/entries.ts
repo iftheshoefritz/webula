@@ -16,6 +16,7 @@ import { ruleWarningsIn, type RuleWarning } from '../../playRules';
 import { PlayConditionStatus } from '../../../../../lib/playModels';
 import type { AmountQuantity } from '../../../../../lib/modifiers/model';
 import type { CostSource, CostTurnPlay, CostUse, CostUseEffect, LimitGrant } from '../../../../../lib/costModels/model';
+import type { PlacedTurnEndRecord } from '../../placedTurnEnd';
 
 // A place a card can be, with the names the text needs captured at the time of the action, so a
 // later move of a ship or a mission card does not change an old entry.
@@ -435,6 +436,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
   // and `exchangeOvercomeDilemma` exchanges (#2170).
   // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
   // `unchosenOnThis` and `examineUnchosen` read. Ids, not names, as the `botAttempt` entry records them.
+  // `placedDilemma` (#2191): what the end-of-turn clause of a bot dilemma placed on the table did, by name.
   | {
       kind: 'triggerUsed';
       target: TriggerTarget;
@@ -445,6 +447,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' };
       eventDilemma?: string;
       eventUnchosen?: string[];
+      placedDilemma?: PlacedTurnEndRecord;
     }
   // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
   // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.

@@ -19,6 +19,7 @@ import type { GameAction } from './state';
 import { effectSubjectOf } from './pending';
 import { missionSpendOffersOf } from './effectSteps';
 import { gameReducer } from './gameReducer';
+import { placedTurnEndPicksOf } from '../placedTurnEnd';
 
 // The action with the result of each shuffle in it (#1401): a `shuffle`, the shuffle of a `batch`
 // after its moves, and a `drawCard` that `drawReshuffles`. The page calls this before each dispatch,
@@ -213,6 +214,11 @@ export function withShuffleOrders(
           ? randomInvolvedOf(table, offer.event)
           : [];
     const rolled = candidates.length ? { ...action, ids: [candidates[Math.floor(Math.random() * candidates.length)]] } : action;
+    // A bot dilemma's end-of-turn clause (#2191) carries the roll of its random selections, as Nanite Attack's kill.
+    if (offer?.row.source === 'placedBotDilemma' && offer.source && !action.picks) {
+      const picks = placedTurnEndPicksOf(table, offer.source.id, Math.random);
+      return picks?.length ? { ...action, picks } : action;
+    }
     // A prevent that sends a dilemma to its "if you cannot" branch (#2077) carries the roll of the random select the
     // branch reaches, which the reveal never rolled.
     if (rolled.picks) return rolled;

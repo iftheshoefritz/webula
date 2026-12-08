@@ -23,6 +23,7 @@ import { withDilemmaPart } from './resolve';
 import { runStage } from './runStage';
 import { costPaid } from './costs';
 import { withTriggerSteps } from './effectSteps';
+import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
 
 // The use of an order (#1866): the order must be one the table offers, and the pick must fit its cost, or nothing
@@ -185,6 +186,14 @@ export function triggerUseState(
     if (offer.row.removeFromGame) table = tableReducer(table, { type: 'setRemovedFromGame', ids: [interrupt.id], removedFromGame: true });
     cost = { ...cost, played: offer.row.removeFromGame ? 'removed' : 'discarded' };
   }
+  // A bot dilemma's end-of-turn clause (#2191) runs its pile model's hook with the roll the page made.
+  let placedDilemma: PlacedTurnEndRecord | undefined;
+  if (offer.row.source === 'placedBotDilemma') {
+    const applied = offer.source && applyPlacedTurnEnd(table, offer.source.id, Array.isArray(action.picks) && action.picks.every(isNames) ? action.picks : []);
+    if (!applied) return state;
+    table = applied.table;
+    placedDilemma = applied.record;
+  }
   const faced = facedDilemmaOf(start);
   // A prevent of a dilemma's pending action (#2076) records the action on the Resolve's progress, so the re-play skips
   // it and the rest of the dilemma goes on. "In the case of dilemmas, "prevent" response actions can be taken before or
@@ -247,6 +256,7 @@ export function triggerUseState(
     ...(prevented ? { prevented } : {}),
     ...(eventDilemma ? { eventDilemma } : {}),
     ...(eventUnchosen ? { eventUnchosen } : {}),
+    ...(placedDilemma ? { placedDilemma } : {}),
     turn: table.turn,
     segment: table.segment,
   };
