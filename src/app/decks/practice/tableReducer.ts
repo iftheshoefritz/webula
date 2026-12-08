@@ -15,6 +15,7 @@ import type { RuleWarning } from './playRules';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { triggerRowsFor, type GameEventOf, type TriggerContext } from '../../../lib/triggers';
 import { tableViewOf, viewCardOf } from './tableView';
+import type { ChargeTarget, EffectStepRecord, PlayEffectRecord, RecordPlace, TriggerTarget } from './game/record/entries';
 
 export type Face = 'up' | 'down';
 // The core and the brig (#603) are two more flat, top-level zones: the core for any card not at
@@ -221,6 +222,45 @@ export interface TableState {
   // `drawOpeningHand` (or `nextTurn`) clears it. Only `reset` sets it, so absent means drawn: a
   // fixture that deals its own hand and a save from before it never show the button.
   openingHand?: 'pending';
+  // The effect in progress (#2220), one of each kind at most. `gameReducer` sets, advances and clears it, so
+  // the readers of the game model (`pendingOrderOf`) read it and walk no record. It rides the undo and redo
+  // snapshots with the rest of the table. Absent when nothing is in progress.
+  effect?: EffectInProgress;
+}
+
+// The effects in progress (#2220): an order (#1866) holds the entry of its `orderUsed`, its card, the order and
+// the stage records taken so far; a trigger (#1904) the entry of its `triggerUsed`, its offer's address, its card and
+// the stage records. The model or row, the instance, the condition and the next stage stay computed.
+// The plays of the play and draw segment (#1800) are kept, latest last, each with the stage records of its "when you
+// play" effect: the latest is the one in progress, and a Cancel of it (#1728) takes it out, so the play before it is
+// the latest again. A play of a card with no effect is kept too, since a later play ends the effect of an earlier one.
+export interface EffectInProgress {
+  order?: OrderInProgress;
+  trigger?: TriggerInProgress;
+  plays?: PlayInProgress[];
+}
+
+export interface PlayInProgress {
+  target: Required<ChargeTarget>;
+  card: string;
+  to: RecordPlace;
+  condition?: PlayEffectRecord['condition'];
+  steps: EffectStepRecord[];
+}
+
+export interface TriggerInProgress {
+  entry: number;
+  target: TriggerTarget;
+  card: string;
+  steps: EffectStepRecord[];
+}
+
+export interface OrderInProgress {
+  entry: number;
+  id: string;
+  card: string;
+  order: number;
+  steps: EffectStepRecord[];
 }
 
 // The three segments of a turn (#1605): Play and Draw Cards, Execute Orders and Discard Excess
@@ -431,7 +471,7 @@ export type TableAction =
       ruleWarnings?: RuleWarning[];
     }
   // `picks` is the roll the page made for the reveal snapshot this flip takes (#1594,
-  // `withShuffleOrders` in `gameLog.ts`), which the snapshot keeps, so the reducer stays pure.
+  // `withShuffleOrders` in `game/withShuffleOrders.ts`), which the snapshot keeps, so the reducer stays pure.
   // `hooks` (#2185): the stops the placed dilemmas' `dilemma.aboutToFace` hooks make before the revealed dilemma is
   // faced (`faceHooksOf`), rolled by the page too. The reducer stops them before it takes the snapshot, and the
   // snapshot keeps them.
@@ -451,7 +491,7 @@ export type TableAction =
   // opens both show the same shuffled order. Never changes a ship's crew or any other field of a
   // card instance, and changes a card's face only in the dilemma pile, which it turns face down
   // (#987). `order` is the result, the instance ids in the order the page chose (#1401,
-  // `withShuffleOrders` in `gameLog.ts`), so the reducer stays pure and a redo or a replay gives
+  // `withShuffleOrders` in `game/withShuffleOrders.ts`), so the reducer stays pure and a redo or a replay gives
   // the same order. With no order the cards keep their order.
   | { type: 'shuffle'; location: ShuffleLocation; order?: string[] }
   // Moves one card of the dilemma stack to sit where another card of the same stack currently
@@ -522,7 +562,7 @@ export type TableAction =
   // first draw, which it put on the bottom of the pile before it drew `drawn`; `pile` is then the pile
   // after both draws. It refuses exactly when `startAttempt` does, and when a drawn id is not in the
   // pile, and a redraw when its deck lacks the row. The row's once-a-game limit is counted from the log,
-  // so the game layer refuses a second redraw (`botRedrawUseOf` in `gameLog.ts`, #2113).
+  // so the game layer refuses a second redraw (`botRedrawUseOf` in `game/pending.ts`, #2113).
   | ({ type: 'botAttempt' } & AttemptStartExtras & Omit<Attempt, 'phase' | 'drawn' | 'draw' | 'spend' | 'botDraw' | 'botSpend' | 'botChoseNone' | 'botStack' | 'botRevealed' | 'revealSnapshot'> & {
       botDraw: number;
       botSpend: number;

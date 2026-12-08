@@ -1,7 +1,9 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { GameState, gameReducer, initialGameState, isLogEntry, LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry, RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
 import { lastActionEntry, pendingTriggersOf, preventsRevealedDilemma } from '../../../app/decks/practice/triggers';
@@ -47,7 +49,7 @@ function table(extra: Partial<TableState> = {}, slots: Partial<TableState['missi
   };
 }
 
-const entry = (body: object, extra: Partial<LogEntry> = {}): LogEntry => ({ turn: 1, ...body, ...extra }) as LogEntry;
+const entry = (body: object, extra: Partial<RecordEntry> = {}): RecordEntry => ({ turn: 1, ...body, ...extra }) as RecordEntry;
 const kinds = (entries: { kind: string }[]) => entries.map((e) => e.kind);
 
 // The events of an entry without the step each carries (#2005), which the test of the steps reads.
@@ -273,7 +275,7 @@ describe('the trigger offers (#1903)', () => {
     const done = complete(initialGameState(table({}, [{ mission: { ...HQ, placedOn: [DISTANT, other] } }])), 1);
     expect(offered(done)).toEqual(['Distant Exploration@dx', 'Distant Exploration@dx2']);
     const skipped = entry({ kind: 'triggerSkipped', target: { entry: 0, source: 'dx', row: 0, event: 0 }, card: 'Distant Exploration' });
-    expect(isLogEntry(skipped)).toBe(true);
+    expect(isRecordEntry(skipped)).toBe(true);
     expect(logEntryText(skipped)).toBe('Skipped Distant Exploration');
     expect(offered({ ...done, log: [...done.log, skipped] })).toEqual(['Distant Exploration@dx2']);
     const used = entry({ kind: 'triggerUsed', target: { entry: 0, source: 'dx2', row: 0, event: 0 }, card: 'Distant Exploration', effect: { steps: [{ step: 'score', points: 5 }] } });

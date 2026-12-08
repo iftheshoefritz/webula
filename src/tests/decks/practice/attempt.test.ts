@@ -19,7 +19,8 @@ import {
   fixtureAttemptStack,
   FIXTURE_ATTEMPT_PLACED,
 } from '../../../app/decks/practice/attempt';
-import { gameReducer, initialGameState, GameAction, GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState, GameAction, GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { toSavedGame, fromSavedGame } from '../../../app/decks/practice/savedGame';
 import { DeckList } from '../../../types';

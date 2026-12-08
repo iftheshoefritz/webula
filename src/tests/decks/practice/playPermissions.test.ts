@@ -1,5 +1,8 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { actionWarned, entryRuleWarnings, gameReducer, GameAction, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { actionWarned, GameAction, initialGameState } from '../../../app/decks/practice/game/state';
+import { entryRuleWarnings } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { drawWarningsOf, isRuleWarning, ruleWarningsIn, ruleWarningsOf, ruleWarningText } from '../../../app/decks/practice/playRules';
 import { MODIFIER_ROWS, modifierRowsOf, modifierTitles, PERMISSION_QUANTITIES, rowsByTitle, row } from '../../../lib/modifiers';

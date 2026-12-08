@@ -8,7 +8,9 @@ import {
   MISSION_SLOTS,
 } from '../../../app/decks/practice/tableReducer';
 import { toSavedGame, toSavedHistory, fromSavedGame } from '../../../app/decks/practice/savedGame';
-import { gameReducer, initialGameState, isLogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { DeckList } from '../../../types';
 
@@ -169,7 +171,7 @@ describe('resolveDilemma in the log, undo and redo', () => {
     );
     expect(game.log).toHaveLength(2);
     expect(logEntryText(game.log[1])).toBe('Resolved Limited Welcome: killed Data, stopped Riker (1 of 2 already killed by hand)');
-    expect(isLogEntry(game.log[1])).toBe(true);
+    expect(isRecordEntry(game.log[1])).toBe(true);
   });
 
   it('lists the selection and the check before the result, with the names at dispatch (#1629)', () => {
@@ -185,12 +187,12 @@ describe('resolveDilemma in the log, undo and redo', () => {
     expect(logEntryText(game.log[1])).toBe(
       'Resolved Limited Welcome: selected Data, Riker; Riker has Integrity, Cunning or Strength > 6; the selected personnel do not have Honor; stopped Riker'
     );
-    expect(isLogEntry(game.log[1])).toBe(true);
+    expect(isRecordEntry(game.log[1])).toBe(true);
   });
 
   it('renders an entry from before #1629, with no steps', () => {
     const old = { turn: 1, kind: 'dilemmaResolved', dilemma: 'Becalmed', ops: [{ op: 'stop', cards: ['Worf'] }], went: 'goes under Bilana System' };
-    expect(isLogEntry(old)).toBe(true);
+    expect(isRecordEntry(old)).toBe(true);
     expect(logEntryText(old as any)).toBe('Resolved Becalmed: stopped Worf; it goes under Bilana System');
   });
 

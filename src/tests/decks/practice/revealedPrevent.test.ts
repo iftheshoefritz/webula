@@ -1,7 +1,9 @@
 // Issue #2140: the prevent of a whole revealed dilemma is a trigger row that names no card (`preventRevealed`). An
 // invented mission with its own row, made by the same helper as Sigma Iotia II's, prevents and overcomes a dilemma
 // revealed at it, and only there. The mission, its personnel and the dilemmas are invented.
-import { gameReducer, initialGameState, withShuffleOrders, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { initialGameState, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { MISSION_SLOTS, initialTableState, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';

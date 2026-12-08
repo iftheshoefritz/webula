@@ -1,5 +1,7 @@
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableState } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { initialGameState, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { endOfTurnOffered, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { botResolveOf, resolveMoveOf } from '../../../app/decks/practice/attempt';

@@ -1,5 +1,7 @@
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
-import { gameReducer, initialGameState, type GameAction, type GameState, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
+import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, tableReducer, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { timingOf } from '../../../app/decks/practice/timing';
@@ -35,7 +37,7 @@ function table(): TableState {
 }
 
 const run = (state: GameState, actions: GameAction[]) => actions.reduce(gameReducer, state);
-const last = (state: GameState): LogEntry => state.log[state.log.length - 1];
+const last = (state: GameState): RecordEntry => state.log[state.log.length - 1];
 const chosenOf = (state: GameState, t: TableState = state.table) =>
   gameEventsOf(last(state), t, state.log[state.log.length - 2]).filter(
     (e): e is GameEventOf<'dilemmasChosen'> & { step?: string } => e.kind === 'dilemmasChosen'
@@ -92,7 +94,7 @@ describe('the chosen-dilemmas step 2.e (#2176)', () => {
 
   it('gives no unchosen dilemmas for an entry saved before the field', () => {
     const faced = gameReducer(chosenSolo(), { type: 'setAttemptPhase', phase: 'face' });
-    const old: LogEntry = { kind: 'attemptPhase', mission: 'rock', phase: 'face', returned: ['wall', 'gap'], turn: 1, segment: 'orders' };
+    const old: RecordEntry = { kind: 'attemptPhase', mission: 'rock', phase: 'face', returned: ['wall', 'gap'], turn: 1, segment: 'orders' };
     const events = gameEventsOf(old, faced.table, last(chosenSolo()));
     expect(events).toEqual([{ kind: 'dilemmasChosen', missionIndex: 0, chosen: [{ id: 'pit', name: 'pit' }], unchosen: [], step: 'attempt.chosenDilemmas' }]);
   });
@@ -124,7 +126,7 @@ describe('the chosen-dilemmas step 2.e (#2176)', () => {
   });
 
   it('gives no event for a move to facing in a bot attempt', () => {
-    const entry: LogEntry = { kind: 'attemptPhase', mission: 'rock', phase: 'face', turn: 1, segment: 'orders' };
+    const entry: RecordEntry = { kind: 'attemptPhase', mission: 'rock', phase: 'face', turn: 1, segment: 'orders' };
     const botTable: TableState = { ...table(), attempt: { missionIndex: 0, personnel: 1, subtract: 0, phase: 'face', drawn: 3, draw: 3, spend: 3, botSpend: 3 } };
     expect(gameEventsOf(entry, botTable, entry)).toEqual([]);
   });

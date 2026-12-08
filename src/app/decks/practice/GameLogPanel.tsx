@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
 import { useEscapeLayer } from './useEscapeLayer';
 import PanelCloseButton from './PanelCloseButton';
-import { effectiveLog, LogEntry } from './gameLog';
+import { RecordEntry } from './game/record/entries';
+import { effectiveRecord } from './game/record/facts';
 import { EMPTY_LOG_TEXT, gameLogText, logByTurn, logEntryText, segmentTotalText, TURN_SEGMENT_HEADINGS } from './gameLogText';
 import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 
@@ -17,7 +18,7 @@ const AT_END_SLACK = 4;
 // open it follows a new entry (an undo or a redo by the keyboard) only when it was at the end.
 // Copy puts the whole log on the clipboard as plain text. A tap on the backdrop or
 // Escape closes it, the same as the Decklist panel.
-export default function GameLogPanel({ log, onClose }: { log: LogEntry[]; onClose: () => void }) {
+export default function GameLogPanel({ log, onClose }: { log: RecordEntry[]; onClose: () => void }) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEscapeLayer(onClose);
@@ -77,7 +78,7 @@ export default function GameLogPanel({ log, onClose }: { log: LogEntry[]; onClos
             <p className="py-1 text-sm text-text-muted">{EMPTY_LOG_TEXT}</p>
           ) : (
             // Each charge at its corrected cost (#1607).
-            logByTurn(effectiveLog(log)).map(({ turn, segments }, groupIndex) => (
+            logByTurn(effectiveRecord(log)).map(({ turn, segments }, groupIndex) => (
               <section key={groupIndex} data-testid={`game-log-turn-${turn}`} className="mb-3 last:mb-0">
                 <h3 className="text-xs uppercase tracking-wide text-text-muted">Turn {turn}</h3>
                 {segments.map(({ segment, entries }, segmentIndex) => {

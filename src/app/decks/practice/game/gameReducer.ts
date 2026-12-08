@@ -1,0 +1,153 @@
+// The game model of the practice table (#2214, #2219): `gameReducer`, the page's reducer. It wraps
+// `tableReducer`, writes one entry of the record (`record/`) for each player action, keeps undo
+// (#1194) and redo (#1403), and handles the actions that read the record or run an effect itself.
+// The text of the log (`gameLogText.ts`) only reports what this model and the record hold.
+//
+// The state and the actions are in `state.ts`. The rules the reducer applies are beside it, each a
+// module of its own: `pending.ts` (the effect in progress, which gates the turn), `effectInProgress.ts`
+// (its field on the table, #2220), `runStage.ts` and
+// `effectSteps.ts` (the stages of an effect, the mission spends), `uses.ts` (the uses of triggers,
+// orders and attempt abilities), `costs.ts` (the costs, the charges and the downloads), `resolve.ts`
+// (the resolve of a dilemma and the Cancel of a resolving event), and `withShuffleOrders.ts` (what
+// the page fills in before a dispatch: the random orders, the charges and the rule warnings).
+//
+// Beside each entry the state keeps the table from just before its action, for undo, and an undone
+// entry keeps the table its action left, for redo. Those snapshots are the structured record of every
+// random result: the order a shuffle replaced and the faces a shuffle of the dilemma pile turned down.
+// The text never reads them, so the UI never shows them. In memory they are whole tables. The page
+// saves them as the changes between neighbouring tables, under a key of their own (#1401,
+// `gameHistory.ts`), so a reload keeps undo and redo.
+
+import { TableAction, tableReducer } from '../tableReducer';
+import { aboutToFailTriggersOf, endOfTurnOffered } from '../triggers';
+import { recordEntryFor } from './record/entryFor';
+import type { GameAction, GameState } from './state';
+import { botRedrawUseOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf } from './pending';
+import { withEffectEnds, withPlaysRecorded } from './effectInProgress';
+import { cancelResolvingState, laterResolveState, withPreventUse } from './resolve';
+import { cardUseState, chargeCorrectionEntry, choosePersonnelState, counterLimitEntry, discardForChargeState, discountDismissedEntry, downloadForChargeState, setNamedState, withChargeNamed } from './costs';
+import { effectSkipState, effectStepState, missionSpendState } from './effectSteps';
+import { attemptAbilityUseState, orderUseState, triggerSkipState, triggerUseState, triggersPassState } from './uses';
+
+// The page's reducer: the table, through `tableReducer`, and the log beside it. The log is built
+// here, in the reducer, and not in an effect: StrictMode runs a reducer twice, and an append in an
+// effect or a handler would log twice. An action that changes nothing returns the same state.
+// Each entry keeps the table from before its action, and `undo` goes back to it and drops the
+// entry (#1194). An action that makes no entry keeps no snapshot, so the undo of the next entry
+// takes it back too. A deal and a reset empty both, so undo never goes past a deal. A restore
+// takes the saved log (#1400) and the saved undo and redo histories (#1401), which are empty when the
+// save has none.
+// Undo keeps the undone entry and the table it leaves, and `redo` puts both back (#1403). Any other
+// action that changes the table empties the redo history, logged or not, and so do a deal and a
+// reset.
+// The plays of the segment on the table follow the entries each action adds (#2220, `withPlaysRecorded`).
+export function gameReducer(state: GameState, action: GameAction): GameState {
+  return withPlaysRecorded(state, action, reduce(state, action));
+}
+
+function reduce(state: GameState, action: GameAction): GameState {
+  if (action.type === 'undo') {
+    if (!state.undo.length) return state;
+    const entry = state.log[state.log.length - 1];
+    return {
+      table: state.undo[state.undo.length - 1],
+      log: state.log.slice(0, -1),
+      undo: state.undo.slice(0, -1),
+      redo: [...state.redo, { entry, table: state.table }],
+    };
+  }
+  if (action.type === 'redo') {
+    if (!state.redo.length) return state;
+    const step = state.redo[state.redo.length - 1];
+    return {
+      table: step.table,
+      log: [...state.log, step.entry],
+      undo: [...state.undo, state.table],
+      redo: state.redo.slice(0, -1),
+    };
+  }
+  // A correction changes no card, so its undo snapshot is the table as it is (#1607). A choice that names a dilemma
+  // (#2141) also keeps the name and its turn on the played card, in the same transition, so one undo takes back both.
+  if (action.type === 'correctCharge' || action.type === 'adjustCounterLimit' || action.type === 'dismissDiscount') {
+    const entry =
+      action.type === 'correctCharge'
+        ? chargeCorrectionEntry(state, action)
+        : action.type === 'adjustCounterLimit'
+          ? counterLimitEntry(state, action)
+          : discountDismissedEntry(state, action);
+    if (!entry) return state;
+    const table = entry.kind === 'chargeCorrected' && entry.named ? withChargeNamed(state, entry.target, entry.named) : state.table;
+    return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+  }
+  if (action.type === 'choosePersonnel') return choosePersonnelState(state, action);
+  if (action.type === 'downloadForCharge') return downloadForChargeState(state, action);
+  if (action.type === 'useCard') return cardUseState(state, action);
+  if (action.type === 'discardForCharge') return discardForChargeState(state, action);
+  if (action.type === 'cancelResolving') return cancelResolvingState(state);
+  if (action.type === 'missionSpend') return missionSpendState(state, action);
+  if (action.type === 'effectStep') return effectStepState(state, action);
+  if (action.type === 'effectSkip') return effectSkipState(state);
+  if (action.type === 'useOrder') return orderUseState(state, action);
+  if (action.type === 'useTrigger') return triggerUseState(state, action);
+  if (action.type === 'skipTrigger') return triggerSkipState(state, action);
+  if (action.type === 'passTriggers') return triggersPassState(state);
+  if (action.type === 'useAttemptAbility') return attemptAbilityUseState(state, action);
+  if (action.type === 'resolveDilemma') {
+    const later = laterResolveState(state, action);
+    if (later) return later;
+  }
+  if (action.type === 'setNamed') return setNamedState(state, action);
+  if (action.type === 'endAttempt') {
+    const split = attemptDoneState(state);
+    if (split) return split;
+  }
+  // The turn waits while a "when you play" effect is pending (#1800), as it does for a resolving event, and while
+  // an order is (#1866).
+  if ((action.type === 'advanceSegment' || action.type === 'nextTurn') && (pendingPlayEffectOf(state) || pendingOrderOf(state) || pendingTriggerOf(state)))
+    return state;
+  // An end-of-turn offer (#1946, #2188) takes the turn through its discard segment, where it is offered; the page reads
+  // the same `endOfTurnOffered` for the button's label.
+  if (action.type === 'advanceSegment' && action.endOfTurn === undefined && state.table.segment === 'orders' && endOfTurnOffered(state))
+    return gameReducer(state, { ...action, endOfTurn: true });
+  if (action.type === 'restore') {
+    return {
+      table: tableReducer(state.table, action),
+      log: 'log' in action ? action.log ?? [] : [],
+      undo: 'undo' in action ? action.undo ?? [] : [],
+      redo: 'redo' in action ? action.redo ?? [] : [],
+    };
+  }
+  if (action.type === 'reset' || action.type === 'resetWithPiles') {
+    return { table: tableReducer(state.table, action), log: [], undo: [], redo: [] };
+  }
+  if ((action.type === 'botAttempt' || action.type === 'botDrawDilemmas') && action.redrawn) return botRedrawState(state, action);
+  const actions = action.type === 'batch' ? action.actions : [action];
+  // The ends of an effect in progress that a table action makes (#2220), such as the end of the orders segment.
+  const table = withEffectEnds(state.table, actions.reduce(tableReducer, state.table));
+  const entry = withPreventUse(state, action, recordEntryFor(state.table, action, table));
+  if (table === state.table && !entry) return state;
+  if (!entry) return { ...state, table, redo: [] };
+  return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+}
+
+// Attempt done on a mission that is not completed (#2196), or null for the fail at once: "When you are about to fail a
+// mission attempt …" responses come before the stop of 5.c. With one to offer, the attempt is failing (`failAttempt`)
+// and its offers stand; while one stands, Attempt done does nothing; once none does, it applies the fail.
+function attemptDoneState(state: GameState): GameState | null {
+  const attempt = state.table.attempt;
+  if (!attempt || state.table.missions[attempt.missionIndex]?.completed) return null;
+  if (attempt.failing) return aboutToFailTriggersOf(state).length ? state : null;
+  const failing = gameReducer(state, { type: 'failAttempt' });
+  return failing !== state && aboutToFailTriggersOf(failing).length ? failing : null;
+}
+
+// A bot attempt with a redraw (#2113): refused when no `botDeck` row is left to use, else applied as any table action,
+// and its entry records the use.
+function botRedrawState(state: GameState, action: Extract<TableAction, { type: 'botAttempt' | 'botDrawDilemmas' }>): GameState {
+  const found = botRedrawUseOf(state);
+  if (!found) return state;
+  const table = tableReducer(state.table, action);
+  const entry = recordEntryFor(state.table, action, table);
+  if (table === state.table || !entry || (entry.kind !== 'botAttempt' && entry.kind !== 'botDrew')) return state;
+  return { table, log: [...state.log, { ...entry, trigger: found.use }], undo: [...state.undo, state.table], redo: [] };
+}

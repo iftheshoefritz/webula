@@ -1,7 +1,7 @@
 // The play rules the table checks and warns about (#1821): uniqueness, and "(limit one per mission)" and
 // "(limit one per ship)"; and the permissions of the modifier rows (#1916): a play requirement ("To play this event,
 // you must command three [Bor] personnel") and "You cannot spend counters to draw cards". The table enforces neither: a move that breaks one still lands, and the page
-// stamps the warnings on the action (`withShuffleOrders` in `gameLog.ts`) only while the setting "Check
+// stamps the warnings on the action (`withShuffleOrders` in `game/withShuffleOrders.ts`) only while the setting "Check
 // uniqueness and limits" is on, so the reducer reads no storage.
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf } from '../../../lib/cardTitle';

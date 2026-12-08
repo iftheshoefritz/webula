@@ -1,12 +1,12 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { ChargeChip } from '../../../app/decks/practice/TurnCounters';
-import type { LogCharge } from '../../../app/decks/practice/gameLog';
+import type { RecordCharge } from '../../../app/decks/practice/game/record/facts';
 
 // A long title gives way to the cost in the charge row (#1797).
 
 const longTitle = 'U.S.S. Enterprise-E, Flagship of the Federation';
-const charge: LogCharge = { target: { entry: 0, move: 0, card: 0 }, card: longTitle, draw: false, cost: 6 };
+const charge: RecordCharge = { target: { entry: 0, move: 0, card: 0 }, card: longTitle, draw: false, cost: 6 };
 
 describe('the charge row with a long title (#1797)', () => {
   it('truncates the title alone and keeps the cost outside it', () => {

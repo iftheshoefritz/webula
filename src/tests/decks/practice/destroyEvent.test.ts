@@ -1,5 +1,8 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, gameReducer, GameAction, GameState, initialGameState, isLogEntry, isPlayEffectRecord, pendingOrderOf } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
+import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { destroyEventCandidates } from '../../../app/decks/practice/orders';
 import { destroyEvent } from '../../../lib/effectSteps';
@@ -99,7 +102,11 @@ describe('the step "destroy an event" (#2014)', () => {
     expect(used.table.discard.map((c) => c.id)).toContain('h1');
     expect(run(used, { type: 'effectStep', ids: ['h-ev'] })).toBe(used);
     const done = run(used, { type: 'effectStep', ids: [] });
-    expect(done.table).toEqual(used.table);
+    // The step changes no card; only the order in progress ends (#2220).
+    const { effect: _ended, ...cards } = done.table;
+    const { effect: _started, ...before } = used.table;
+    expect(cards).toEqual(before);
+    expect(done.table.effect).toBeUndefined();
     expect(pendingOrderOf(done)).toBeNull();
     expect(logEntryText(done.log[0])).toBe("Used Invented Saboteur's order: discarded Invented Fodder, destroyed no event");
     expect(run(done, { type: 'undo' }).table).toBe(start.table);
@@ -109,7 +116,7 @@ describe('the step "destroy an event" (#2014)', () => {
     const done = run(initialGameState(table(true)), use, { type: 'effectStep', ids: ['banner'] });
     const saved = JSON.parse(JSON.stringify(done.log[0]));
     expect(saved.effect.steps).toEqual([{ step: 'destroy', cards: ['Invented Banner'] }]);
-    expect(isLogEntry(saved)).toBe(true);
+    expect(isRecordEntry(saved)).toBe(true);
     expect(isPlayEffectRecord(saved.effect)).toBe(true);
     expect(isPlayEffectRecord({ steps: [{ step: 'destroy', cards: [] }] })).toBe(true);
     expect(isPlayEffectRecord({ steps: [{ step: 'destroy', cards: 'Invented Banner' }] })).toBe(false);

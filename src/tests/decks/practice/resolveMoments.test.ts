@@ -4,7 +4,8 @@ import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtil
 import { BOT_REVEAL_FIXTURES, botResolvePressOf, botResolveSplitOf } from '../../../app/decks/practice/attempt';
 import { attemptAbilitiesOf, facingDilemmaOffersOf, gainSkillOptionsOf } from '../../../app/decks/practice/attemptAbilities';
 import { dilemmaPreventionOf } from '../../../app/decks/practice/triggers';
-import { gameReducer, initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';

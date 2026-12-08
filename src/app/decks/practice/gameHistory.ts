@@ -9,7 +9,8 @@
 // chains back from the saved table (`rebuildSavedHistory`), and drops the whole history when a step
 // does not match the table it reaches.
 
-import { GameState, isLogEntry, LogEntry } from './gameLog';
+import { GameState } from './game/state';
+import { isRecordEntry, RecordEntry } from './game/record/entries';
 import { CardInstance, MissionSlot, TableState, ZONE_FACE } from './tableReducer';
 import type { SavedCardInstance, SavedMissionSlot, SavedTable } from './savedGame';
 
@@ -38,7 +39,7 @@ export interface SavedHistory {
   // The change of each kept undo step, oldest first. They belong to the last entries of the log.
   undo: TableDelta[];
   // The redo steps, in the order of `GameState.redo`: the last one is the next redo.
-  redo: { entry: LogEntry; delta: TableDelta }[];
+  redo: { entry: RecordEntry; delta: TableDelta }[];
 }
 
 type SaveCard = (instance: CardInstance) => SavedCardInstance;
@@ -194,9 +195,9 @@ function step(table: SavedTable, delta: TableDelta, from: 0 | 1, to: 0 | 1): Sav
 export function rebuildSavedHistory(
   table: SavedTable,
   json: string,
-  log: LogEntry[],
+  log: RecordEntry[],
   migrate: (entry: unknown) => unknown = (entry) => entry
-): { undo: SavedTable[]; redo: { entry: LogEntry; table: SavedTable }[] } | null {
+): { undo: SavedTable[]; redo: { entry: RecordEntry; table: SavedTable }[] } | null {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -208,7 +209,7 @@ export function rebuildSavedHistory(
   const redo: any[] | null = Array.isArray(parsed.redo) ? parsed.redo.map((s: unknown) => (isObject(s) ? { ...s, entry: migrate(s.entry) } : s)) : null;
   if (!Array.isArray(undo) || !redo || undo.length > log.length) return null;
   if (!undo.every(isDelta)) return null;
-  if (!redo.every((s) => isObject(s) && isLogEntry(s.entry) && isDelta(s.delta))) return null;
+  if (!redo.every((s) => isObject(s) && isRecordEntry(s.entry) && isDelta(s.delta))) return null;
   if (!isObject(table) || !Array.isArray(table.missions)) return null;
 
   const undoTables: SavedTable[] = [];
@@ -218,7 +219,7 @@ export function rebuildSavedHistory(
     if (!current) return null;
     undoTables.unshift(current);
   }
-  const redoSteps: { entry: LogEntry; table: SavedTable }[] = [];
+  const redoSteps: { entry: RecordEntry; table: SavedTable }[] = [];
   current = table;
   for (let i = redo.length - 1; i >= 0; i--) {
     current = step(current, redo[i].delta, 0, 1);

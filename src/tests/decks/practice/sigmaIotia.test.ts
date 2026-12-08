@@ -1,5 +1,8 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, abilityUsesThisTurn, gameReducer, initialGameState, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { abilityUsesThisTurn } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { aboutToEventOf } from '../../../app/decks/practice/gameEvents';
 import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';

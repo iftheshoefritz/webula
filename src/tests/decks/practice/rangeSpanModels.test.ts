@@ -1,5 +1,8 @@
 import { tableReducer, initialTableState, CardInstance, MISSION_SLOTS, TableState } from '../../../app/decks/practice/tableReducer';
-import { gameReducer, initialGameState, LogEntry, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { initialGameState } from '../../../app/decks/practice/game/state';
+import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { moveSpanTotal, shipRangeOnTable, shipRangesOnTable } from '../../../app/decks/practice/shipRange';
 import { rangeSpanModelOf } from '../../../app/decks/practice/rangeModels';
@@ -47,7 +50,7 @@ const toRow = (id: string, missionIndex: number) => ({
   to: { zone: 'shipRow' as const, missionIndex },
   cardText: true,
 });
-const lastText = (log: LogEntry[]) => logEntryText(log[log.length - 1]);
+const lastText = (log: RecordEntry[]) => logEntryText(log[log.length - 1]);
 
 describe('the span total of a move (#1635)', () => {
   const s = ship('Relativity', 'federation', '8');

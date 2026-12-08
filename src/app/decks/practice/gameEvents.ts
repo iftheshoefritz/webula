@@ -19,7 +19,7 @@ import {
   type RevealedDilemmaFacts,
 } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
-import { costRecordStopped, entrySegment, type LogEntry, type LogMove, type LogPlace } from './gameLog';
+import { costRecordStopped, entrySegment, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
@@ -68,7 +68,7 @@ const missionName = (table: TableState, index: number | undefined): string => {
 };
 
 // Whether a located card stands at the place a move logged.
-function atPlace(table: TableState, found: Located, to: LogPlace): boolean {
+function atPlace(table: TableState, found: Located, to: RecordPlace): boolean {
   switch (to.kind) {
     case 'awayTeam':
       return found.place === 'awayTeam' && missionName(table, found.missionIndex) === to.mission;
@@ -87,7 +87,7 @@ function atPlace(table: TableState, found: Located, to: LogPlace): boolean {
 }
 
 // The instance a move logged at `to` by `name`: the one at that place, else none.
-function playedInstance(table: TableState, name: string, to: LogPlace): Located | null {
+function playedInstance(table: TableState, name: string, to: RecordPlace): Located | null {
   return locatedCards(table).find((f) => nameOf(f.instance) === name && atPlace(table, f, to)) ?? null;
 }
 
@@ -105,7 +105,7 @@ const names = (value: unknown): string[] => (Array.isArray(value) ? value.filter
 const isTurnPlay = (play: unknown): play is CostTurnPlay => typeof play === 'object' && play !== null && typeof (play as CostTurnPlay).type === 'string';
 
 // The plays of a move: each card whose cost is a number. A move of an entry from before #1703 has no `plays`.
-function playedEvents(table: TableState, move: LogMove): GameEvent[] {
+function playedEvents(table: TableState, move: RecordMove): GameEvent[] {
   if (!Array.isArray(move.costs)) return [];
   return move.costs.flatMap((cost, c) => {
     const name = move.cards[c];
@@ -132,10 +132,10 @@ function playedEvents(table: TableState, move: LogMove): GameEvent[] {
  * its destination. "This order allows you to move your ship from one mission to another." (Rulebook v4, 2. Execute
  * Orders › Order – Move a Ship, p. 10). The table has no Move button: a drag is the move, so the log tells the order
  * from a fix. A move is the order when it goes from one mission's ship row to another mission's, with the Range it used
- * recorded (`LogMove.range`), in the orders segment. The same drag in play and draw or in discard is a fix of the
+ * recorded (`RecordMove.range`), in the orders segment. The same drag in play and draw or in discard is a fix of the
  * table and gives no event, nor does a move of a crew or an away team.
  */
-function shipMovedEvents(table: TableState, move: LogMove, segment: GameEventSegment): GameEvent[] {
+function shipMovedEvents(table: TableState, move: RecordMove, segment: GameEventSegment): GameEvent[] {
   const { from, to } = move;
   if (segment !== 'orders' || from.kind !== 'shipRow' || to.kind !== 'shipRow' || from.mission === to.mission || !Array.isArray(move.range)) return [];
   const view = tableViewOf(table);
@@ -212,7 +212,7 @@ function completedEvent(table: TableState, mission: string): GameEvent | null {
 }
 
 // The top card of the facing stack, revealed by this flip: face up, named by the entry, in `'face'`.
-function revealedEvent(table: TableState, entry: Extract<LogEntry, { kind: 'flip' }>): GameEvent | null {
+function revealedEvent(table: TableState, entry: Extract<RecordEntry, { kind: 'flip' }>): GameEvent | null {
   const top = table.dilemmaStack[0];
   if (table.attempt?.phase !== 'face' || !top || top.face !== 'up') return null;
   const name = nameOf(top);
@@ -311,7 +311,7 @@ export function facingDilemmaEventOf(table: TableState): GameEvent | null {
  * in this attempt, this one included, from `log`: a dilemma prevented, returned or overcome at its reveal was not
  * faced. Derived, never stored, so an undo and a reload restore the moment.
  */
-export function aboutToFaceEventOf(table: TableState, log: LogEntry[] = []): GameEventOf<'aboutToFaceDilemma'> | null {
+export function aboutToFaceEventOf(table: TableState, log: RecordEntry[] = []): GameEventOf<'aboutToFaceDilemma'> | null {
   const attempt = table.attempt;
   const top = table.dilemmaStack[0];
   const snapshot = attempt?.revealSnapshot;
@@ -445,7 +445,7 @@ export function aboutToOvercomeEventOf(table: TableState, prevented: string | nu
  * `exchangeDilemma` record of its use: The Trial Never Ended's "(The new dilemma is overcome.)". The faced dilemma went
  * to the dilemma pile, not beneath the mission, so it gives none.
  */
-function exchangedOvercomeEvents(table: TableState, entry: Extract<LogEntry, { kind: 'triggerUsed' }>): GameEvent[] {
+function exchangedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
   const steps = Array.isArray(entry.effect?.steps) ? entry.effect.steps : [];
   return steps.flatMap((s) => {
     if (s?.step !== 'exchangeDilemma' || 'skipped' in s || typeof s.took !== 'string' || typeof s.mission !== 'string') return [];
@@ -461,7 +461,7 @@ function exchangedOvercomeEvents(table: TableState, entry: Extract<LogEntry, { k
 // (#2069), whose dilemma has actions left, gives only the stops, kills and brigs applied so far, so the step stays in
 // the facing of the dilemma until its last action applies. Its first event is the moment it stopped at (#2075), while
 // the table still faces its dilemma, so the "When … facing a dilemma" offers keep one address through its parts.
-function resolvedEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
+function resolvedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
   const facing = entry.progress ? facingDilemmaEventOf(table) : null;
   const events: GameEvent[] = entry.progress
     ? facing && facing.kind === 'facingDilemma' && facing.dilemma.id === entry.dilemmaId
@@ -477,12 +477,12 @@ function resolvedEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dil
  * through it (`lastActionEntry`), so `pendingTriggersOf` adds these after the entry's own events. Shran In Archer's
  * Debt's stop by Command Decisions lands there once a Pass came between the choice and the stop.
  */
-export function continuedEventsOf(table: TableState, entry: LogEntry): GameEvent[] {
+export function continuedEventsOf(table: TableState, entry: RecordEntry): GameEvent[] {
   return entry.kind === 'dilemmaContinued' ? partEvents(table, entry).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] })) : [];
 }
 
 // The stops, kills and brigs of a dilemma's entry or its continuation, and the stops of the prevents nested in it.
-function partEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dilemmaResolved' | 'dilemmaContinued' }>): GameEvent[] {
+function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dilemmaResolved' | 'dilemmaContinued' }>): GameEvent[] {
   const events: GameEvent[] = [];
   // The dilemma that did it (#2166), by the instance id the entry records; a save from before #2166 may name none.
   const dilemma = typeof entry.dilemmaId === 'string' ? { dilemma: { id: entry.dilemmaId, name: String(entry.dilemma ?? '') } } : {};
@@ -523,7 +523,7 @@ const overcomeEvent = (dilemma: GameEventCard, missionIndex: number, how: GameEv
  * Execute Orders › Facing Dilemmas, p. 12). A dilemma in progress, placed on the mission, in the core or returned to the
  * pile gives none.
  */
-function resolvedOvercomeEvents(table: TableState, entry: Extract<LogEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
+function resolvedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dilemmaResolved' }>): GameEvent[] {
   if (entry.progress || typeof entry.went !== 'string' || !entry.went.startsWith('goes under ')) return [];
   const name = String(entry.dilemma ?? '');
   const snapshotId = table.attempt?.revealSnapshot?.dilemmaId;
@@ -561,7 +561,7 @@ function resolvedOvercomeEvents(table: TableState, entry: Extract<LogEntry, { ki
  * attempt faces dilemmas, the player's 4.a. A bot game overcomes by its Resolve, and the same move outside the facing is
  * a fix of the table.
  */
-function movedOvercomeEvents(table: TableState, move: LogMove): GameEvent[] {
+function movedOvercomeEvents(table: TableState, move: RecordMove): GameEvent[] {
   const attempt = table.attempt;
   if (!attempt || attempt.phase !== 'face' || attempt.botSpend !== undefined) return [];
   if (move.from.kind !== 'dilemmaStack' || move.to.kind !== 'underMission' || move.to.mission !== missionName(table, attempt.missionIndex)) return [];
@@ -575,7 +575,7 @@ function movedOvercomeEvents(table: TableState, move: LogMove): GameEvent[] {
  * opponent's dilemma stack are overcome" (Rulebook v4, 2. Execute Orders › Facing Dilemmas, p. 12). One action, with
  * one event per dilemma.
  */
-function endedOvercomeEvents(table: TableState, entry: Extract<LogEntry, { kind: 'attemptEnded' }>): GameEvent[] {
+function endedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'attemptEnded' }>): GameEvent[] {
   const moved = names(entry.moved);
   const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === entry.mission);
   if (!moved.length || missionIndex < 0) return [];
@@ -590,7 +590,7 @@ function endedOvercomeEvents(table: TableState, entry: Extract<LogEntry, { kind:
  * is the action that is part of it, so the fail comes first and a "When … stopped" row hears the stop after it. An
  * attempt with no one left fails with none involved and stops no one.
  */
-function failedEvents(table: TableState, entry: Extract<LogEntry, { kind: 'attemptEnded' }>): GameEvent[] {
+function failedEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'attemptEnded' }>): GameEvent[] {
   if (entry.failed !== true) return [];
   const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === entry.mission);
   if (missionIndex < 0) return [];
@@ -616,7 +616,7 @@ const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
   cards.length ? [{ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: false }] : [];
 
 // The events of the entry itself, before those of a change of segment.
-function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
+function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
   switch (entry.kind) {
     case 'move':
       return (Array.isArray(entry.moves) ? entry.moves : []).flatMap((m) => [
@@ -688,7 +688,7 @@ function entryEvents(entry: LogEntry, table: TableState): GameEvent[] {
 }
 
 // The kills of a bot dilemma's end-of-turn clause (#2191, Nanite Attack), by that dilemma, its offer's source.
-function placedDilemmaKills(table: TableState, entry: Extract<LogEntry, { kind: 'triggerUsed' }>): GameEvent[] {
+function placedDilemmaKills(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
   const killed = names(entry.placedDilemma?.killed);
   if (!killed.length) return [];
   const dilemma = typeof entry.target?.source === 'string' ? { dilemma: { id: entry.target.source, name: String(entry.card ?? '') } } : {};
@@ -704,12 +704,12 @@ function placedDilemmaKills(table: TableState, entry: Extract<LogEntry, { kind: 
  * turn (`turnEnding`). An entry from before a field existed gives the events it can: a move with no `plays` its
  * plays with no traits, an entry with no `segment` play and draw. Each event has its `step` (`STEP_OF_EVENT`, #2005).
  */
-export function gameEventsOf(entry: LogEntry, table: TableState, previous?: LogEntry): GameEvent[] {
+export function gameEventsOf(entry: RecordEntry, table: TableState, previous?: RecordEntry): GameEvent[] {
   // Each event carries the step of the timing sequences it is (#2005).
   return untimedEventsOf(entry, table, previous).map((e) => ({ ...e, step: STEP_OF_EVENT[e.kind] }));
 }
 
-function untimedEventsOf(entry: LogEntry, table: TableState, previous?: LogEntry): GameEvent[] {
+function untimedEventsOf(entry: RecordEntry, table: TableState, previous?: RecordEntry): GameEvent[] {
   const before: GameEventSegment = previous ? entrySegment(previous) : 'playAndDraw';
   if (entry.kind === 'nextTurn') {
     return [

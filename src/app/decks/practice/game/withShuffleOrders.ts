@@ -1,0 +1,327 @@
+// What the page fills in before a dispatch (#2219): the random orders of a shuffle, the charges of a play
+// or a draw, and the rule warnings, so `gameReducer` and `tableReducer` stay pure.
+
+import { cardsAt, drawReshuffles, shuffledIds, findInstanceAnywhere, TableAction, TableState, TableZone, tableReducer } from '../tableReducer';
+import { attemptWarningsOf } from '../attemptRules';
+import { drawWarningsOf, ruleWarningsOf } from '../playRules';
+import { branchPicksOf, faceHooksOf, revealPicksOf } from '../attempt';
+import { CostPlace, drawCharge, moveCharge } from '../../../../lib/playCost';
+import { completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf } from '../orders';
+import { stepOf } from '../../../../lib/effectSteps';
+import { dilemmaPreventionOf, faceKillCandidatesOf, offerInWindow, randomDiscardsOf, randomInvolvedOf, revealedPreventionOf, type TriggerOffer } from '../triggers';
+import { downloadCopyOf } from '../personnelChoice';
+import type { CostTurnPlay, PendingDiscount } from '../../../../lib/costModels/model';
+import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../costFacts';
+import { type RecordEntry, sameTarget } from './record/entries';
+import { completionOf, costDestination, tableZoneKey } from './record/entryFor';
+import { pendingDiscountsOf, turnPlaysOf } from './record/facts';
+import type { GameAction } from './state';
+import { effectSubjectOf } from './pending';
+import { missionSpendOffersOf } from './effectSteps';
+import { gameReducer } from './gameReducer';
+import { placedTurnEndPicksOf } from '../placedTurnEnd';
+
+// The action with the result of each shuffle in it (#1401): a `shuffle`, the shuffle of a `batch`
+// after its moves, and a `drawCard` that `drawReshuffles`. The page calls this before each dispatch,
+// with the table it shows, and the reducer applies the order, so it calls no random function. An
+// action that already holds its order keeps it.
+function withShuffleOrder(table: TableState, action: TableAction): TableAction {
+  if (action.type === 'shuffle' && !action.order) return { ...action, order: shuffledIds(cardsAt(table, action.location)) };
+  if (action.type === 'drawCard' && !action.order && drawReshuffles(table, action)) {
+    return { ...action, order: shuffledIds(table.dilemmaPile) };
+  }
+  // Let's Try That Again's fresh roll of the revealed top card (#1847), from the table as it stands.
+  if (action.type === 'selectAgain' && !action.picks) {
+    const picks = revealPicksOf(table, Math.random);
+    return picks ? { ...action, picks } : action;
+  }
+  // A flip that takes a reveal snapshot of a dilemma that selects at random carries that roll (#1594,
+  // #1628), so the snapshot keeps it.
+  if (action.type === 'flip' && !action.picks) {
+    const next = tableReducer(table, action);
+    const picks = next.attempt?.revealSnapshot !== table.attempt?.revealSnapshot ? revealPicksOf(next, Math.random) : undefined;
+    if (picks) return { ...action, picks };
+  }
+  return action;
+}
+
+// The kind of a place, for the classifier of costs.
+const costPlace = (zone: TableZone): CostPlace => {
+  if (typeof zone === 'string') return zone;
+  return zone.zone === 'missionPile' ? zone.pile : zone.zone;
+};
+
+// The action with its charge in it (#1606): a `move` of a card from the hand that landed on the
+// table, or from the discard pile where the card's text allows it (#1698), and a `drawCard` from the draw deck, in the play and draw segment, as `moveCharge` and
+// `drawCharge` give it. The place a move reads is where the card landed, so a refused move costs
+// nothing. The reducer ignores the field and the log reads it. An action that already holds a cost
+// keeps it. A move reads the facts of the cost models (#1654) from the table and `turnFacts`, the
+// pending discounts of the turn (#1656); a play that uses a discount takes the discount off, so the
+// next action of a batch sees it gone. A download makes no play free: it only takes a card into the
+// hand. The plays of the turn (#1703) gain each play, so the next action of a batch sees it.
+interface TurnFacts {
+  pending: PendingDiscount[];
+  plays: CostTurnPlay[];
+}
+
+const noTurnFacts = (): TurnFacts => ({ pending: [], plays: [] });
+
+const turnFactsOf = (log: RecordEntry[], turn: number): TurnFacts => ({
+  pending: pendingDiscountsOf(log, turn),
+  plays: turnPlaysOf(log, turn),
+});
+
+// A play whose charge reveals cards of the opponent's dilemma pile (#1738) comes back with a move of each
+// of them to the bottom of that pile, in pile order, so the play, the reveal and the moves are one batch,
+// one entry and one undo. A play whose charge discards the top of the draw deck (#1744) comes back the same
+// way with a move of each of those cards to the discard pile, top first.
+function withCharge(table: TableState, action: TableAction, turnFacts: TurnFacts): TableAction[] {
+  const { pending, plays } = turnFacts;
+  if (action.type === 'drawCard' && action.cost === undefined) {
+    const charge = drawCharge(table.segment, action.from, action.to);
+    if (charge && tableReducer(table, action) !== table) return [{ ...action, cost: charge.cost }];
+  }
+  if (action.type === 'move' && action.cost === undefined) {
+    const found = findInstanceAnywhere(table, action.id);
+    const next = found ? tableReducer(table, action) : table;
+    const landed = next !== table ? findInstanceAnywhere(next, action.id) : null;
+    // A card marked removed from the game (#1730) never plays from the discard pile (#1764).
+    const removed = found?.instance.removedFromGame === true && costPlace(found.zone) === 'discard';
+    const charge =
+      found && landed && !removed
+        ? moveCharge(
+            table.segment,
+            costPlace(found.zone),
+            costPlace(landed.zone),
+            found.instance.card,
+            costFactsOf(table, pending, plays),
+            action.id,
+            costDestination(next, landed.zone)
+          )
+        : null;
+    if (charge?.kind === 'play')
+      plays.push(turnPlayOf(found!.instance.card, slotQuadrantOf(next, costDestination(next, landed!.zone).missionIndex)));
+    const uses = charge?.kind === 'play' && charge.uses?.length ? { costUses: charge.uses } : {};
+    const revealIds = charge?.kind === 'play' && charge.reveal?.ids.length ? charge.reveal.ids : [];
+    const discardIds = charge?.kind === 'play' && charge.discard?.ids.length ? charge.discard.ids : [];
+    const reveal = { ...(revealIds.length ? { costReveal: revealIds } : {}), ...(discardIds.length ? { costDiscard: discardIds } : {}) };
+    const toBottom: TableAction[] = [
+      ...revealIds.map((id): TableAction => ({ type: 'move', id, to: 'dilemmaPile', position: 'bottom' })),
+      ...discardIds.map((id): TableAction => ({ type: 'move', id, to: 'discard' })),
+    ];
+    if (charge?.kind === 'play' && charge.source) {
+      const discount = charge.source.discount;
+      const usedDiscount = discount ? pending.findIndex((d) => sameTarget(d.origin, discount)) : -1;
+      if (usedDiscount >= 0) pending.splice(usedDiscount, 1);
+      return [{ ...action, cost: charge.cost, costSource: charge.source, ...uses, ...reveal }, ...toBottom];
+    }
+    if (charge) return [{ ...action, cost: charge.cost, ...uses, ...reveal }, ...toBottom];
+  }
+  return [action];
+}
+
+// The setting "Apply card text to attributes" (#1668) joins every move while it is on, so the reducer
+// reads no storage and a redo puts back the range the move used.
+const withCardText = (action: TableAction, cardText: boolean): TableAction =>
+  cardText && action.type === 'move' && action.cardText === undefined ? { ...action, cardText: true } : action;
+
+// The play rules each action of `actions` breaks (#1821), stamped on it as `ruleWarnings`, while the setting
+// "Check uniqueness and limits" is on: a move that changed its place, read from the table before it, a play
+// (a charged move) for uniqueness too, and the placement of a resolved dilemma. The actions run in turn, so
+// the second of two copies of a batch sees the first.
+function withRuleWarnings(table: TableState, actions: TableAction[]): TableAction[] {
+  let state = table;
+  return actions.map((a) => {
+    let out = a;
+    if (a.type === 'move' && a.ruleWarnings === undefined) {
+      const found = findInstanceAnywhere(state, a.id);
+      const next = found ? tableReducer(state, a) : state;
+      const landed = next !== state ? findInstanceAnywhere(next, a.id) : null;
+      if (found && landed && tableZoneKey(found.zone) !== tableZoneKey(landed.zone)) {
+        const warnings = ruleWarningsOf(state, found.instance, landed.zone, typeof a.cost === 'number');
+        if (warnings.length) out = { ...a, ruleWarnings: warnings };
+      }
+    } else if (a.type === 'drawCard' && a.from === 'drawDeck' && typeof a.cost === 'number' && a.ruleWarnings === undefined) {
+      // A charged draw (#1916): a spend of counters to draw, which a card in the core may forbid.
+      const warnings = drawWarningsOf(state);
+      if (warnings.length) out = { ...a, ruleWarnings: warnings };
+    } else if ((a.type === 'startAttempt' || a.type === 'botAttempt') && a.ruleWarnings === undefined && !state.attempt) {
+      // The attempt rules (#1917), read from the table before the attempt.
+      const warnings = attemptWarningsOf(state, a);
+      if (warnings.length) out = { ...a, ruleWarnings: warnings };
+    } else if (a.type === 'resolveDilemma' && a.move && a.ruleWarnings === undefined) {
+      const found = findInstanceAnywhere(state, a.dilemmaId);
+      const warnings = found ? ruleWarningsOf(state, found.instance, a.move.to, false) : [];
+      if (warnings.length) out = { ...a, ruleWarnings: warnings };
+    }
+    state = tableReducer(state, out);
+    return out;
+  });
+}
+
+const withOrderAndCharge = (table: TableState, action: TableAction, turnFacts: TurnFacts, cardText: boolean, checkRules: boolean): TableAction[] => {
+  const chosen = withCharge(table, withShuffleOrder(table, withCardText(action, cardText)), turnFacts);
+  return checkRules ? withRuleWarnings(table, chosen) : chosen;
+};
+
+// `log` is the game's log, for the pending discounts of the turn (#1656). With none, no discount waits.
+// `cardText` is the setting "Apply card text to attributes" (#1668), off by default. `checkRules` is the
+// setting "Check uniqueness and limits" (#1821), off by default: with it off no action carries a warning.
+export function withShuffleOrders(
+  table: TableState,
+  action: GameAction,
+  log: RecordEntry[] = [],
+  cardText = false,
+  checkRules = false
+): GameAction {
+  if (
+    action.type === 'undo' ||
+    action.type === 'redo' ||
+    action.type === 'restore' ||
+    action.type === 'correctCharge' ||
+    action.type === 'adjustCounterLimit' ||
+    action.type === 'dismissDiscount' ||
+    action.type === 'choosePersonnel' ||
+    action.type === 'useCard' ||
+    action.type === 'discardForCharge' ||
+    action.type === 'cancelResolving' ||
+    action.type === 'effectSkip' ||
+    action.type === 'useOrder' ||
+    action.type === 'skipTrigger' ||
+    action.type === 'passTriggers' ||
+    action.type === 'useAttemptAbility'
+  ) {
+    return action;
+  }
+  // The stops of the placed dilemmas' 3.g hooks (#2185), rolled before the flip that reveals a bot attempt's dilemma,
+  // which applies them before its snapshot, so the roll of the snapshot is made over the group they leave.
+  if (action.type === 'flip' && !action.picks && action.hooks === undefined) {
+    const next = tableReducer(table, action);
+    if (next.attempt?.revealSnapshot && next.attempt.revealSnapshot !== table.attempt?.revealSnapshot) {
+      const hooks = faceHooksOf(next, Math.random, revealedPreventionOf({ table: next, log })?.by ?? null);
+      if (hooks.length) return withShuffleOrders(table, { ...action, hooks }, log, cardText, checkRules);
+    }
+  }
+  if (action.type === 'useTrigger') {
+    // An interrupt's random discard from the hand (#2083, Escape) carries the card rolled here, so an undo, a redo and
+    // a reload discard the same one.
+    const offer = action.ids ? undefined : offerInWindow({ table, log }, action.target);
+    // Archer IV's random personnel involved (#2196) too.
+    const candidates =
+      offer?.row.useCost?.kind === 'discardRandomFromHand'
+        ? randomDiscardsOf(table, offer.source?.id)
+        : offer?.row.useCost?.kind === 'randomInvolvedToDeckBottom'
+          ? randomInvolvedOf(table, offer.event)
+          : [];
+    const rolled = candidates.length ? { ...action, ids: [candidates[Math.floor(Math.random() * candidates.length)]] } : action;
+    // A bot dilemma's end-of-turn clause (#2191) carries the roll of its random selections, as Nanite Attack's kill.
+    if (offer?.row.source === 'placedBotDilemma' && offer.source && !action.picks) {
+      const picks = placedTurnEndPicksOf(table, offer.source.id, Math.random);
+      return picks?.length ? { ...action, picks } : action;
+    }
+    // A prevent that sends a dilemma to its "if you cannot" branch (#2077) carries the roll of the random select the
+    // branch reaches, which the reveal never rolled.
+    if (rolled.picks) return rolled;
+    // A 3.g response (#2185) rolls its random kill, and the kept roll again over the group it leaves.
+    const facing = offer?.event.kind === 'aboutToFaceDilemma' ? offer : undefined;
+    if (facing) return withFaceRolls(table, log, rolled, facing);
+    // A use that shuffles the dilemma pile at once (#2152, Temporal Delineation) carries the order.
+    if (!rolled.order && offerInWindow({ table, log }, rolled.target)?.row.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile')) {
+      return { ...rolled, order: shuffledIds(table.dilemmaPile) };
+    }
+    const before = table.attempt?.revealSnapshot?.preventedActions?.length ?? 0;
+    const next = gameReducer({ table, log, undo: [], redo: [] }, rolled).table;
+    if ((next.attempt?.revealSnapshot?.preventedActions?.length ?? 0) <= before) return rolled;
+    const picks = branchPicksOf(next, Math.random, dilemmaPreventionOf({ table: next, log }));
+    return picks ? { ...rolled, picks } : rolled;
+  }
+  if (action.type === 'effectStep') {
+    // A stage that shuffles the draw deck (#1863) gets the order of the cards that stay in it.
+    const subject = effectSubjectOf({ table, log });
+    if (!subject) return action;
+    const steps = subject.stage.steps;
+    const download = stepOf(steps, 'download');
+    let out = action;
+    // Not Easily Avoided's search (#2152) shuffles the dilemma pile less the chosen dilemma, which goes on top.
+    if (!action.order && steps[0]?.kind === 'searchDilemmaPile') {
+      const chosen = Array.isArray(action.ids) ? action.ids : [];
+      return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !chosen.includes(c.id))) };
+    }
+    // Krim's and Joachim's stage (#2026) shuffles the bot's dilemma pile, less the cards that leave it.
+    const pileStep = steps.find((s) => s.kind === 'takeNamedDilemmas' || s.kind === 'revealRemoveDilemmas');
+    if (!action.order && pileStep) {
+      const name = typeof action.name === 'string' ? action.name.trim() : '';
+      const leaving = new Set(
+        (pileStep.kind === 'revealRemoveDilemmas'
+          ? revealedDilemmasOf(table).removed
+          : completedMissionSlots(table).length
+            ? namedDilemmaCopies(table, name)
+            : []
+        ).map((c) => c.id),
+      );
+      return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
+    }
+    if (!action.order && steps.some((s) => s.kind === 'shuffle')) {
+      // The cards a `fromDiscardToDeck` step takes (#2015) join the draw deck before its shuffle.
+      const joining = stepOf(steps, 'fromDiscardToDeck') && Array.isArray(action.ids) ? table.discard.filter((c) => action.ids!.includes(c.id)) : [];
+      // A shuffle of the hand into the draw deck (#2175, Briori Sector) takes the hand in too.
+      if (steps.some((s) => s.kind === 'shuffle' && s.withHand)) joining.push(...table.hand);
+      const leaving =
+        download?.of.kind === 'copyOfCommanded' ? [downloadCopyOf(table, action.personnelId ?? '')?.id] : Array.isArray(action.ids) && !joining.length ? action.ids : [];
+      out = { ...out, order: shuffledIds([...table.drawDeck.filter((c) => !leaving.includes(c.id)), ...joining]) };
+    }
+    // A download played aboard a ship (#1811) is a play, so it checks uniqueness (#1821).
+    const card = download && action.shipId && action.ids?.length === 1 ? table.drawDeck.find((c) => c.id === action.ids![0]) : undefined;
+    const warnings = checkRules && card && action.shipId && !action.ruleWarnings ? ruleWarningsOf(table, card, { zone: 'crew', shipId: action.shipId }, true) : [];
+    return warnings.length ? { ...out, ruleWarnings: warnings } : out;
+  }
+  if (action.type === 'downloadForCharge') {
+    if (action.order) return action;
+    return { ...action, order: shuffledIds(table.drawDeck.filter((c) => !action.ids.includes(c.id))) };
+  }
+  if (action.type === 'missionSpend') {
+    // A spend whose steps shuffle the draw deck gets the order of the cards that stay in it.
+    const offer = missionSpendOffersOf(table, log).find((o) => o.slot === action.slot);
+    if (action.order || !offer?.spend.steps.some((s) => s.kind === 'shuffle')) return action;
+    const leaving = action.ids ?? [];
+    return { ...action, order: shuffledIds(table.drawDeck.filter((c) => !leaving.includes(c.id))) };
+  }
+  if (action.type === 'batch') {
+    if (!action.actions.some((a) => a.type === 'shuffle' || a.type === 'drawCard' || a.type === 'flip' || a.type === 'move')) {
+      return action;
+    }
+    const turnFacts = turnFactsOf(log, table.turn);
+    // The moves of a completion's effect (#1757) are no plays: they take no charge.
+    const effect = !!completionOf(action.actions);
+    let state = table;
+    const actions = action.actions.flatMap((a) => {
+      const chosen = effect && a.type === 'move' ? [a] : withOrderAndCharge(state, a, turnFacts, cardText, checkRules);
+      state = chosen.reduce(tableReducer, state);
+      return chosen;
+    });
+    return { ...action, actions };
+  }
+  if ((action.type === 'startAttempt' || action.type === 'botAttempt') && action.downloadId && !action.downloadOrder) {
+    // A download as the attempt begins (#1828) shuffles the draw deck in an order the page chooses.
+    const { downloadId } = action;
+    const ordered = { ...action, downloadOrder: shuffledIds(table.drawDeck.filter((c) => c.id !== downloadId)) };
+    return checkRules ? withRuleWarnings(table, [ordered])[0] : ordered;
+  }
+  const chosen = withOrderAndCharge(table, action, action.type === 'move' ? turnFactsOf(log, table.turn) : noTurnFacts(), cardText, checkRules);
+  return chosen.length === 1 ? chosen[0] : { type: 'batch', actions: chosen };
+}
+
+// The rolls of a 3.g response (#2185), made here so the reducer rolls nothing: the personnel a random kill takes
+// (`faceKillCandidatesOf`), and the kept roll of the dilemma again over the group the response leaves.
+function withFaceRolls(table: TableState, log: RecordEntry[], action: Extract<GameAction, { type: 'useTrigger' }>, offer: TriggerOffer): GameAction {
+  let out = action;
+  if (!out.ids && offer.row.steps.some((s) => s.kind === 'killRandom')) {
+    const candidates = faceKillCandidatesOf(table);
+    if (candidates.length) out = { ...out, ids: [candidates[Math.floor(Math.random() * candidates.length)]] };
+  }
+  const next = gameReducer({ table, log, undo: [], redo: [] }, out).table;
+  const snapshot = next.attempt?.revealSnapshot;
+  if (!snapshot || snapshot.personnel === table.attempt?.revealSnapshot?.personnel) return out;
+  const picks = revealPicksOf(next, Math.random);
+  return picks ? { ...out, picks } : out;
+}

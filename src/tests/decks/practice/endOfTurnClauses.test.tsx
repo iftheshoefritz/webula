@@ -1,7 +1,11 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableState } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, turnMissionFactsOf, turnPlaysOf, withShuffleOrders, type LogEntry } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
+import { turnMissionFactsOf, turnPlaysOf } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { endOfTurnOffered, offerSkippable, pendingTriggersOf, triggerViewOf, triggerWindowOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { TriggerOffers } from '../../../app/decks/practice/TriggerOffers';
@@ -55,9 +59,9 @@ function table(options: { toskAt?: number; meridianBack?: boolean; gorkonBack?: 
 }
 
 // An attempt at `mission` in `turn`, as the log records it.
-const attempted = (mission: string, turn: number): LogEntry => ({ kind: 'attemptStarted', mission, personnel: 1, subtract: 0, turn, segment: 'orders' });
+const attempted = (mission: string, turn: number): RecordEntry => ({ kind: 'attemptStarted', mission, personnel: 1, subtract: 0, turn, segment: 'orders' });
 
-const gameOf = (t: TableState, log: LogEntry[] = []): GameState => ({ ...initialGameState(t), log });
+const gameOf = (t: TableState, log: RecordEntry[] = []): GameState => ({ ...initialGameState(t), log });
 const dispatch = (game: GameState, action: Parameters<typeof withShuffleOrders>[1]): GameState =>
   gameReducer(game, withShuffleOrders(game.table, action, game.log));
 const advance = { type: 'advanceSegment' } as const;

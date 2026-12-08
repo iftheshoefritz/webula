@@ -1,5 +1,9 @@
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { availableOrdersOf, GameState, gameReducer, initialGameState, isLogEntry, pendingOrderOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costPayable, unstopCandidates } from '../../../app/decks/practice/orders';
 import { orderModelsOf } from '../../../lib/orderModels';
@@ -104,7 +108,7 @@ describe('the cost "lose 5 points" (#2020): Furel Resistance Scout', () => {
     const used = dispatch(initialGameState(table(7, awayTeam)), { type: 'useOrder', id: 'furel', order: 0 });
     const done = dispatch(used, { type: 'effectStep', ids: ['a2'] });
     const restored = JSON.parse(JSON.stringify(done.log[0]));
-    expect(isLogEntry(restored)).toBe(true);
+    expect(isRecordEntry(restored)).toBe(true);
     expect(logEntryText(restored)).toBe("Used Furel Resistance Scout's order: lost 5 points, unstopped Ally a2");
     // A malformed cost record says nothing of the points.
     expect(logEntryText({ ...restored, cost: { lostPoints: 'five' } })).toBe("Used Furel Resistance Scout's order: unstopped Ally a2");

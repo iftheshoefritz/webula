@@ -2,7 +2,11 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { GameState, gameReducer, initialGameState, isLogEntry, pendingPlayEffectOf, withShuffleOrders } from '../../../app/decks/practice/gameLog';
+import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
+import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
+import { pendingPlayEffectOf } from '../../../app/decks/practice/game/pending';
+import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
+import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
 import {
@@ -14,7 +18,7 @@ import {
   PlayModel,
   playStagesOf,
 } from '../../../lib/playModels';
-import { recordStepName } from '../../../app/decks/practice/gameLog';
+import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { stepOf } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
@@ -120,7 +124,7 @@ describe('the examine step (#1809)', () => {
     expect(ids(done.table.drawDeck)).toEqual(['d5', 'd6', 'd4', 'd1', 'd3']);
     expect(pendingPlayEffectOf(done)).toBeNull();
     expect(lastText(done)).toBe('Played Requisitions Drone at Mission 0 (cost 2); took Card d2, placed 3 on the bottom');
-    expect(isLogEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
+    expect(isRecordEntry(JSON.parse(JSON.stringify(done.log[0])))).toBe(true);
 
     const undone = gameReducer(done, { type: 'undo' });
     expect(undone.table).toBe(before);
