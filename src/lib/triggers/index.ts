@@ -9,7 +9,7 @@ import { returnsRevealedDilemma, STEP_OF_EVENT, type GameEvent, type GameEventKi
 import { RULE_TRIGGER_ROWS } from './rules';
 
 export * from './model';
-export { DAMAGE_RULE_ROW, RULE_TRIGGER_ROWS } from './rules';
+export { DAMAGE_RULE_ROW, PLACED_DILEMMA_ROWS, RULE_TRIGGER_ROWS } from './rules';
 export { isTheNamedCard, namedHere } from './titles/reveal';
 
 /** What kind of response a row is (#2006): the `response` and `mandatory` of its ability in its card's definition. */
