@@ -385,6 +385,13 @@ attempt, `facingDilemma` while a dilemma is faced (`facedDilemmaOf`), and `check
 once the stack of an attempt in facing is empty. An attempt ability is offered while the span its
 definition opens `during` holds (`spanOfAttemptAbility`).
 
+An `examineTopDilemma` attempt ability (#2194, Julian Bashir Displaced Doctor) is offered only at step
+3.b of a bot attempt (`aboutToRevealEventOf`), while the top card of the stack is face down. Its use
+moves nothing: its `attemptAbilityUsed` entry records the card's id with `examinedTop`, never its name,
+and the page shows the card to the player in a panel until Done. With `banAboutToReveal`,
+`aboutToRevealTriggersOf` then offers no 3.b row of a card the player owns for that dilemma id; the next
+dilemma has its offers again.
+
 Every attempt keeps its own draw and spend, set at the start, from the popup's numbers, the bot's,
 or a mission that changes them. A mission's change is its `changeDraw` and `changeSpend` effect steps
 (#2099), and a trigger row can change the numbers with the same steps while the attempt runs, never below

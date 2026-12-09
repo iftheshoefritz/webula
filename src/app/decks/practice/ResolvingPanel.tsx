@@ -93,8 +93,9 @@ export type ResolveStep =
   // Joachim's reveal (#2026): the `revealed` top cards of the bot's dilemma pile and the `removed` ones among them.
   | { step: 'revealDilemmas'; revealed: CardInstance[]; removed: CardInstance[]; onContinue: () => void }
   // The unchosen dilemmas an `examineUnchosen` step shows (#2177, Cold Calculations), and a button that ends it; with
-  // `stack`, the dilemma stack an `examineStack` step shows (#2187, Math is Just Another Language).
-  | { step: 'examineDilemmas'; cards: CardInstance[]; stack?: true; onContinue: () => void }
+  // `stack`, the dilemma stack an `examineStack` step shows (#2187, Math is Just Another Language); with `top`, the
+  // face-down top card an attempt ability examined (#2194), shown to the player alone and left face down on the stack.
+  | { step: 'examineDilemmas'; cards: CardInstance[]; stack?: true; top?: true; onContinue: () => void }
   // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.
   | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
   // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
@@ -1093,7 +1094,9 @@ function RevealDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'reve
 function ExamineDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'examineDilemmas' }> }) {
   return (
     <div data-testid="resolve-step-examine-dilemmas" className="flex min-h-0 min-w-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">{step.stack
+      <p className="text-sm text-text-primary">{step.top
+          ? 'Examine the top card of the dilemma stack'
+          : step.stack
           ? step.cards.length ? 'Examine the dilemma stack' : 'No dilemma is left in the stack'
           : step.cards.length ? 'Examine the unchosen dilemmas' : 'No unchosen dilemma is left to examine'}</p>
       <div data-testid="resolve-examine-dilemmas-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">

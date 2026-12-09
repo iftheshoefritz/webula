@@ -397,8 +397,8 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the attempt abilities', () => {
-    // Cavit's ability (#2197) came after the move.
-    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES.filter((a) => !FAILED_SINCE.includes(a.title)), {
+    // Cavit's ability (#2197) and Bashir's examine (#2194) came after the move.
+    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES.filter((a) => ![...FAILED_SINCE, 'Julian Bashir Displaced Doctor'].includes(a.title)), {
       orderFree:
         'every reader looks an ability up by title (`attemptAbilitiesOfTitle`), in `index` order, and the model backlog reads `ATTEMPT_ABILITY_TITLES` as a set',
     });

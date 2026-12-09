@@ -12,7 +12,7 @@ import { EffectStage, discardableFromHand, stagesOf, type UnstopStep } from '../
 import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
 import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, randomDiscardsOf, randomInvolvedOf, preventerOf, preventsRevealedDilemma, stopAboardCandidatesOf, triggerWindowOf } from '../triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from '../attemptAbilities';
-import { gainsSkill, killsAtEndOfTurn, replaceStepOf, windowOf } from '../../../../lib/attemptAbilities';
+import { examineTopDilemmaStepOf, gainsSkill, killsAtEndOfTurn, replaceStepOf, windowOf } from '../../../../lib/attemptAbilities';
 import type { AmountQuantity } from '../../../../lib/modifiers/model';
 import { costFactsOf } from '../costFacts';
 import { type RecordEntry, type TriggerCostRecord, type TriggerTarget, isIndex, isNames } from './record/entries';
@@ -371,7 +371,8 @@ export function triggersPassState(state: GameState): GameState {
 // `gainSkill` use (#1958) needs a skill among `gainSkillOptionsOf` of its target, and its change holds that skill.
 // A `modify` step `by: 'discardedCost'` (#2085) multiplies its numbers by the printed cost of the cards the cost moved
 // from the hand to the discard pile. A `replace` use (#2085) needs a `replacementId` among `replaceOptionsOf`, and
-// changes the table with `replacedTable`, after the cost.
+// changes the table with `replacedTable`, after the cost. An `examineTopDilemma` use (#2194) changes nothing on the
+// table: it records the id of the face-down top card, never its name, for the page's examine and the 3.b ban.
 export function attemptAbilityUseState(
   state: GameState,
   action: { id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number; replacementId?: string },
@@ -396,6 +397,7 @@ export function attemptAbilityUseState(
   const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action);
   if (!paid || !paid.table.attempt) return state;
   const faced = windowOf(offer.ability) === 'facingDilemma' ? facedDilemmaOf(state.table) : undefined;
+  const examined = examineTopDilemmaStepOf(offer.ability) ? state.table.dilemmaStack[0] : undefined;
   const step = modifyStepOf(offer.ability);
   const changes = step?.by === 'discardedCost' ? timesDiscardedCost(step.changes, state.table, paid.table) : (step?.changes ?? {});
   const skills = gains ? [action.skill!] : [];
@@ -426,6 +428,7 @@ export function attemptAbilityUseState(
     ...(gains ? { skill: action.skill! } : {}),
     ...(killsAtEndOfTurn(offer.ability) ? { killAtEndOfTurn: true as const } : {}),
     ...(faced ? { dilemmaId: faced.id, dilemma: faced.card ? cardDisplayName(faced.card) : faced.id } : {}),
+    ...(examined ? { dilemmaId: examined.id, examinedTop: true as const } : {}),
     ...(paid.record ? { cost: paid.record } : {}),
     ...(replacement ? { replacement: replacement.card ? cardDisplayName(replacement.card) : replacement.id } : {}),
     turn: table.turn,

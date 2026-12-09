@@ -846,7 +846,9 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const what = [changes, gain].filter(Boolean).join(' and ');
   const until = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'this mission attempt';
   const replaced = typeof entry.replacement === 'string' && entry.replacement ? `replaced ${target} with ${entry.replacement}` : '';
-  const made = what ? `made ${target === card ? 'itself' : target} ${what} until the end of ${until}` : replaced || 'used';
+  // "Julian Bashir Displaced Doctor: examined the top card of the dilemma stack" (#2194), never naming it.
+  const examined = entry.examinedTop === true ? 'examined the top card of the dilemma stack' : '';
+  const made = what ? `made ${target === card ? 'itself' : target} ${what} until the end of ${until}` : replaced || examined || 'used';
   const paid = costRecordParts(entry.cost).join(', ');
   return `${card}: ${paid ? `${paid}, ` : ''}${made}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }
