@@ -497,9 +497,9 @@ describe('the order of the trigger chips (#1999)', () => {
         'Neelix Culinary Usurper',
         'Observation Drone',
         'Debate Over Dinner',
-        'Azetbur Visionary Chancellor',
         // An optional row of a user of the cover (#2284): TUC.
         'Kes Experienced Ocampa',
+        'Azetbur Visionary Chancellor',
         'Arctus Baran Treasure Seeker',
         'Krem Unidentified Pirate',
         "Elder T'Pol Displaced Survivor",
