@@ -78,6 +78,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'unstop' && stage.lead.each === true) ||
   // A random kill (#2185, Empok Nor), with the personnel the `useTrigger` action carries.
   stage.lead.kind === 'killRandom' ||
+  // A step on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
+  stage.lead.kind === 'unrevealedDilemma' ||
   (stage.lead.kind === 'draw' && (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission'));
 
 // The take of a trigger offer (#1904): the offer must be one the table lists, and the pick must fit its use cost, or
@@ -126,6 +128,17 @@ export function triggerUseState(
       if (ids.length !== part.count || ids.length !== (action.ids?.length ?? 0) || !ids.every((id) => allowed.some((c) => c.id === id))) return state;
       table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
       cost = { discarded: ids.map((id) => cardName(start, id)) };
+      // "stop him and discard a Prophet card from hand" (#2186, Benjamin Sisko Corporeal Intercessor).
+      if (useCost.kind === 'discardFromHand' && useCost.stopSelf) {
+        if (!source) return state;
+        table = tableReducer(table, { type: 'setStopped', ids: [source.id], stopped: true });
+        cost = { stopped: true, ...cost };
+      }
+    } else if (useCost.kind === 'losePoints') {
+      // "you may lose 5 points to …" (#2186, Jean-Luc Picard Bearer of Ill Tidings): the score's clamp stops it at 0.
+      const lost = tableReducer(table, { type: 'adjustScore', delta: -useCost.points });
+      cost = { lostPoints: table.score - lost.score };
+      table = lost;
     } else if (useCost.kind === 'discardSelf' && useCost.topOfDeck) {
       // Surprise Snag (#2152): the interrupt to the discard pile, and the top of the draw deck after it.
       if (!source || start.drawDeck.length < useCost.topOfDeck) return state;
@@ -186,7 +199,7 @@ export function triggerUseState(
               ? { discarded: [cardName(start, source.id)] }
               : { destroyed: true };
     }
-    if (table === start && useCost.kind !== 'revealSelf') return state;
+    if (table === start && useCost.kind !== 'revealSelf' && useCost.kind !== 'losePoints') return state;
   }
   // An interrupt's use plays it from the hand (#2083): "An interrupt is a card representing an important occurrence,
   // which you destroy (place in your discard pile) after you play it. Interrupts have no cost." (Types of Cards ›
@@ -266,7 +279,8 @@ export function triggerUseState(
     target: { ...action.target },
     card: offerCardOf(offer),
     ...(cost ? { cost } : {}),
-    ...(faced ? { dilemmaId: faced.id } : {}),
+    // The dilemma about to be revealed (#2186), face down, which a per-dilemma limit counts by and the steps act on.
+    ...(offer.event.kind === 'aboutToRevealDilemma' ? { dilemmaId: offer.event.dilemma.id } : faced ? { dilemmaId: faced.id } : {}),
     effect: { steps: [] },
     ...(prevented ? { prevented } : {}),
     ...(eventDilemma ? { eventDilemma } : {}),
@@ -298,7 +312,7 @@ export function triggerUseState(
   for (;;) {
     const pending = pendingTriggerOf(next);
     if (!pending || pending.entry !== next.log.length - 1 || !stageNeedsNoInput(pending.stage)) break;
-    const input = pending.stage.lead.kind === 'shuffle' && action.order ? { order: action.order } : pending.stage.lead.kind === 'killRandom' && action.ids ? { ids: action.ids } : {};
+    const input = (pending.stage.lead.kind === 'shuffle' || pending.stage.lead.kind === 'unrevealedDilemma') && action.order ? { order: action.order } : pending.stage.lead.kind === 'killRandom' && action.ids ? { ids: action.ids } : {};
     const ran = runStage(next, { kind: 'trigger', pending, stage: pending.stage }, input);
     if (!ran) break;
     next = withTriggerSteps(next, pending, [ran.record], ran.table);

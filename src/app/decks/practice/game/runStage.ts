@@ -471,6 +471,34 @@ export function runStage(
       if (lead) record = { step: 'killRandom', cards: candidates.length ? [cardName(start, ids[0])] : [] };
       continue;
     }
+    if (step.kind === 'unrevealedDilemma') {
+      // Step 3.b (#2186): the dilemma the use recorded (`dilemmaId`), while it is still the face-down top card of the
+      // stack. Otherwise the stage does nothing, and its record says so.
+      const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
+      const id = used?.kind === 'triggerUsed' ? used.dilemmaId : undefined;
+      const top = table.dilemmaStack[0];
+      const attempt = table.attempt;
+      if (!attempt || !top || top.id !== id || top.face !== 'down') {
+        if (lead) record = { step: 'unrevealedDilemma' };
+        continue;
+      }
+      if (step.to === 'overcome') {
+        // Beneath the attempted mission, face up, as an overcome dilemma: "A dilemma being placed beneath a mission for
+        // any reason is being overcome" (Glossary › dilemmas). It is never revealed, so no reveal snapshot is taken.
+        const name = cardName(start, top.id);
+        table = tableReducer(table, { type: 'move', id: top.id, to: { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' } });
+        if (lead) record = { step: 'unrevealedDilemma', to: 'overcome', card: name, mission: missionName(start, attempt.missionIndex) };
+      } else if (step.to === 'stackBottom') {
+        table = { ...table, dilemmaStack: [...table.dilemmaStack.slice(1), top] };
+        if (lead) record = { step: 'unrevealedDilemma', to: 'stackBottom' };
+      } else {
+        // The order the page rolled (`withShuffleOrders`), so the reducer rolls nothing.
+        if (!Array.isArray(input.order)) return null;
+        table = tableReducer(table, { type: 'shuffle', location: 'dilemmaStack', order: input.order });
+        if (lead) record = { step: 'unrevealedDilemma', to: 'shuffleStack' };
+      }
+      continue;
+    }
     if (step.kind === 'unstop') {
       // Furel Resistance Scout (#2020): from 0 to `upTo` distinct candidates (`unstopCandidates`), unstopped in one
       // `setStopped`. A pick of none is a use that unstops no one.

@@ -56,6 +56,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   attempt revealed so far, in order, this one last (#2140), and `facing`, the personnel unstopped in its reveal
  *   snapshot (`RevealSnapshot.personnel`), who face it whatever stops them later (#2141). They are subjects of the
  *   event with the dilemma, so a `self` row of a personnel listens to the dilemmas it faces;
+ * - `aboutToRevealDilemma`: step 3.b of a bot attempt (#2186), "When . . . dilemma . . . about to (be) reveal(ed)",
+ *   while the top card of the stack is face down and not yet revealed: that card by its instance id alone (the player
+ *   has not seen it, so no offer and no log names it), the slot, the ship at a space mission, and the unstopped
+ *   attempting personnel, its subjects. No entry gives it: the window is derived from the table
+ *   (`aboutToRevealEventOf`), and a press of Reveal declines its offers;
  * - `aboutToFaceDilemma`: step 3.g of a bot attempt (#2185), "When . . . about to face . . . dilemma", after the cost
  *   check of 3.f and before the first action of the revealed dilemma: the dilemma, the slot, the ship at a space
  *   mission, the unstopped attempting personnel about to face it, and `faced`, its place among the dilemmas the attempt
@@ -117,6 +122,7 @@ type GameEventBody =
       revealed?: RevealedDilemmaFacts[];
       facing?: GameEventCard[];
     }
+  | { kind: 'aboutToRevealDilemma'; dilemma: GameEventCard; missionIndex: number; shipId?: string; personnel: GameEventCard[]; bot: true }
   | { kind: 'aboutToFaceDilemma'; dilemma: GameEventCard; missionIndex: number; shipId?: string; personnel: GameEventCard[]; faced: number; bot: true }
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
@@ -178,7 +184,7 @@ export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 're
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
- * missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.d, 3.g, 3.i, 4.a (and just before it) and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
+ * missions (pp. 15–16): 1.b, 2.a, 2.c, 2.e, 3.b, 3.d, 3.g, 3.i, 4.a (and just before it) and 5.d; the turn's start, its segments and its end (Turn Sequence, p. 8;
  * Discard Excess Cards, p. 13); a ship's move (2. Execute Orders › Order – Move a Ship, p. 10).
  */
 export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
@@ -188,6 +194,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   aboutToDrawDilemmas: 'attempt.aboutToDrawDilemmas',
   dilemmasDrawn: 'attempt.drawnDilemmas',
   dilemmasChosen: 'attempt.chosenDilemmas',
+  aboutToRevealDilemma: 'dilemma.aboutToReveal',
   dilemmaRevealed: 'dilemma.revealed',
   aboutToFaceDilemma: 'dilemma.aboutToFace',
   dilemmaResolved: 'dilemma.resolved',
@@ -236,6 +243,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'aboutToOvercome':
       return [event.dilemma];
     case 'facingDilemma':
+    case 'aboutToRevealDilemma':
     case 'aboutToFaceDilemma':
     case 'aboutToDrawDilemmas':
       return event.personnel;
@@ -259,6 +267,7 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
     event.kind === 'dilemmasChosen' ||
     event.kind === 'played' ||
     event.kind === 'facingDilemma' ||
+    event.kind === 'aboutToRevealDilemma' ||
     event.kind === 'aboutToFaceDilemma' ||
     event.kind === 'aboutTo' ||
     event.kind === 'dilemmaRevealed' ||
@@ -322,7 +331,9 @@ export interface TriggerEvent<K extends GameEventKind = GameEventKind> {
 export type TriggerUseCost =
   | { kind: 'destroySelf' }
   | { kind: 'discardSelf'; topOfDeck?: number }
-  | { kind: 'discardFromHand'; count: number; test?: DownloadTest[] }
+  // `stopSelf` (#2186): the source is stopped with the discard, Benjamin Sisko Corporeal Intercessor's "stop him and
+  // discard a Prophet card from hand".
+  | { kind: 'discardFromHand'; count: number; test?: DownloadTest[]; stopSelf?: true }
   | { kind: 'discardFromHandChoice'; options: { count: number; test?: DownloadTest[]; text: string }[] }
   | { kind: 'stopSelf' }
   // One of the player's unstopped personnel that passes `test`, aboard the ship of a `shipMoved` event (#2153): Donatu
@@ -345,7 +356,10 @@ export type TriggerUseCost =
   // "randomly select a personnel involved to be placed on the bottom of their owner's deck"): the `involved` of an
   // `aboutToFail` event that are still in the attempting row. The page rolls it before the dispatch
   // (`withShuffleOrders`) and the use carries it, as `discardRandomFromHand`'s. Not offered with none involved.
-  | { kind: 'randomInvolvedToDeckBottom' };
+  | { kind: 'randomInvolvedToDeckBottom' }
+  // Points lost (#2186, Jean-Luc Picard Bearer of Ill Tidings' "you may lose 5 points to …"), as a score of minus
+  // `points`, which the score's clamp stops at 0.
+  | { kind: 'losePoints'; points: number };
 
 /**
  * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face

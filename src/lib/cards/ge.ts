@@ -7,7 +7,7 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
-import { topOnThis } from '../effectSteps';
+import { preventAndOvercomeUnrevealed, topOnThis } from '../effectSteps';
 
 // The cards the player commands with the keyword `word`, by distinct title (#1683, `keywordCards`).
 const titlesWith = (view: TableView, keyword: string): number => distinctTitleCount(keywordCards(view, { keyword }));
@@ -26,6 +26,21 @@ export const Ge: CardDefinition[] = [
         [topOnThis(2)],
         { condition: playedThisTurn((p) => p.type === 'personnel' && p.icons.includes('[maq]'), 2, 'two or more [Maq] personnel') }
       )
+    ),
+  ]),
+  defineCard('James T. Kirk Original Thinker', [
+    // Step 3.b of a bot attempt (#2186): "if this personnel is attempting a mission" is the event's own subjects, the
+    // unstopped attempting personnel. The dilemma is overcome face down, never revealed, so no reveal snapshot is taken.
+    triggered(
+      { when: 'dilemma.aboutToReveal' },
+      triggerRow(
+        'When a dilemma is about to be revealed, if this personnel is attempting a mission, you may remove him from the game to prevent and overcome that dilemma.',
+        'self',
+        { kind: 'aboutToRevealDilemma', self: true },
+        [preventAndOvercomeUnrevealed()],
+        { may: true, useCost: { kind: 'removeSelf' } }
+      ),
+      'prevent'
     ),
   ]),
   defineCard("U.S.S. Enterprise Earth's Savior", [

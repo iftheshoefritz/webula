@@ -716,6 +716,17 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [s.cards.length ? `placed ${cardsText(s.cards)} on this event instead of beneath the dilemma pile` : 'placed no dilemma on this event'];
       case 'examineUnchosen':
         return [`examined ${s.count === 1 ? 'the unchosen dilemma' : `${s.count} unchosen dilemmas`}`];
+      case 'unrevealedDilemma':
+        // Before the reveal (#2186): "prevented and overcame Pinned Down before it was revealed; it goes under Bilana System".
+        return [
+          s.to === 'overcome'
+            ? `prevented and overcame ${s.card} before it was revealed; it goes under ${s.mission}`
+            : s.to === 'stackBottom'
+              ? 'placed the dilemma about to be revealed on the bottom of the dilemma stack'
+              : s.to === 'shuffleStack'
+                ? 'shuffled and replaced the dilemma stack'
+                : 'found no dilemma about to be revealed',
+        ];
       case 'searchDilemmas':
         return s.card ? [`chose ${s.card}`, 'shuffled the dilemma pile', `placed ${s.card} on top`] : ['found no dilemma', 'shuffled the dilemma pile'];
     }
@@ -845,6 +856,7 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(cost.removed === true ? ['removed it from the game'] : []),
     ...(cost.stopped === true ? ['stopped it'] : []),
     ...(isNames(cost.discarded) && cost.discarded.length ? [`discarded ${cardsText(cost.discarded)}`] : []),
+    ...(isIndex(cost.lostPoints) ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
     ...(isNames(cost.stoppedPersonnel) && cost.stoppedPersonnel.length ? [`stopped ${cardsText(cost.stoppedPersonnel)}`] : []),
     ...(typeof cost.revealed === 'string' && cost.revealed ? [`revealed ${cost.revealed} from the hand`] : []),
