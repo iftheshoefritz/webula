@@ -25,7 +25,8 @@
 // too, as one face-down pile with a count (`attempt-personnel-pile`), the whole card back as wide and as
 // tall as the mission card and level with it (#1493), with the ships in a column right of it. A space
 // mission has no pile (#1235): the player knows the crew is on the ship, whose crew badge shows the count.
-// The pile is not a drop target and previews nothing; the row of the
+// The pile (`AttemptPersonnelPile`, which the leaned attempt draws on the mission card, #2248) is not
+// a drop target here and previews nothing; the row of the
 // personnel, its buttons and its droppable are not mounted, nor is the away team badge.
 //
 // The cards placed on the attempted mission (#1180) show in a column right of the mission card, as
@@ -53,7 +54,7 @@ import { ReactNode, useCallback } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { highlightClassName } from './zoneAccepts';
 import type { AttemptMoveDestination } from './attempt';
-import CountBadge from './CountBadge';
+import AttemptPersonnelPile from './AttemptPersonnelPile';
 import type { Attempt, AttemptPhase, CardInstance, MissionPileName, MissionSlot, ShuffleLocation } from './tableReducer';
 import { drawSpendText } from './drawSpend';
 import {
@@ -68,7 +69,7 @@ import {
   missionPileDropId,
   placedOnGroupOf,
 } from './MissionRow';
-import { TABLE_CARD_WIDTH, TableCardImage, cardBorderStyle } from './TableCard';
+import { TABLE_CARD_WIDTH, TableCardImage } from './TableCard';
 import {
   ATTEMPT_GAP,
   ATTEMPT_PLACED_ON_BLOCK_GAP,
@@ -275,22 +276,7 @@ export default function AttemptLayout({
             mission card and level with it (#1493). A space mission has no pile (#1235): the ship's
             crew badge shows the count. */}
         {choice.hasPile && (
-          <div
-            data-testid="attempt-personnel-pile"
-            aria-label={`Attempting personnel, ${personnelCount} card${personnelCount === 1 ? '' : 's'}`}
-            className="relative shrink-0"
-            style={{ width: choice.pileCardWidth, height: choice.pileCardHeight }}
-          >
-            <img
-              src="/cardimages/cardback.jpg"
-              width={120}
-              height={167}
-              alt=""
-              className="pointer-events-none block w-full h-full rounded-md shadow-lg"
-              style={cardBorderStyle(choice.pileCardWidth)}
-            />
-            <CountBadge count={personnelCount} />
-          </div>
+          <AttemptPersonnelPile count={personnelCount} width={choice.pileCardWidth} height={choice.pileCardHeight} />
         )}
         <ShipRow
           missionIndex={missionIndex}

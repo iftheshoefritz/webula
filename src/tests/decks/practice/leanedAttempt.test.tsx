@@ -101,8 +101,15 @@ const mockAttemptDeck = () => {
       .filter((r) => r.pile === 'drawDeck'),
   );
 };
-import { LEAN_IN_KEY, leanFitWidth, leanStackSlot } from '../../../app/decks/practice/useLeanCamera';
-import { LEANED_PLACED_ON_STRIP_OVERLAP, PLACED_ON_STRIP_OVERHANG, placedOnStripLayout } from '../../../app/decks/practice/MissionRow';
+import { LEAN_IN_KEY, leanFitWidth, leanPlanetFitHeight, leanStackSlot } from '../../../app/decks/practice/useLeanCamera';
+import {
+  LEANED_PLACED_ON_STRIP_OVERLAP,
+  PLACED_ON_STRIP_OVERHANG,
+  leanedAwayTeamPileLayout,
+  missionCardHeight,
+  missionSpanLayout,
+  placedOnStripLayout,
+} from '../../../app/decks/practice/MissionRow';
 import { leanedStackSizes } from '../../../app/decks/practice/tableScale';
 import { BOARD_PERSPECTIVE, BOARD_TILT_DEG } from '../../../app/decks/practice/table3d';
 
@@ -132,6 +139,20 @@ const dealWithStack = async () => {
   localStorage.setItem(KEY, JSON.stringify(save));
   mockSearchParamsValue = new URLSearchParams('fixture=attempt-choose');
   await renderPage();
+};
+
+// Turns the choice fixture's attempt at Bilana System into an away team attempt at Moab IV, slot 0,
+// a planet mission with the fixture's away team, before a remount.
+const dealAwayTeamAttempt = async () => {
+  const first = await renderPage();
+  first.unmount();
+  const save = JSON.parse(localStorage.getItem(KEY)!);
+  save.table.attempt.missionIndex = 0;
+  delete save.table.attempt.shipId;
+  localStorage.setItem(KEY, JSON.stringify(save));
+  mockSearchParamsValue = new URLSearchParams('fixture=attempt-choose');
+  await renderPage();
+  return save.table.missions[0].awayTeam.length as number;
 };
 
 describe('the attempt on the leaned table (#2247)', () => {
@@ -230,7 +251,95 @@ describe('the attempt on the leaned table (#2247)', () => {
   });
 });
 
+describe('the away team on the mission card of a leaned attempt (#2248)', () => {
+  let offsetParent: jest.SpyInstance;
+  beforeEach(() => {
+    localStorage.clear();
+    jest.clearAllMocks();
+    (useDataFetching as jest.Mock).mockReturnValue({
+      data: [{ collectorsinfo: '1U001', originalName: 'X', type: 'equipment', name: 'x', imagefile: 'x', pile: 'drawDeck', count: 1 }],
+      loading: false,
+    });
+    (getSession as jest.Mock).mockResolvedValue(null);
+    mockAttemptDeck();
+    offsetParent = jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.parentElement;
+    });
+    mockSearchParamsValue = new URLSearchParams('fixture=attempt-choose&reset=1');
+  });
+  afterEach(() => offsetParent.mockRestore());
+
+  it('lays the away team face down on the mission card, in place of its badge', async () => {
+    localStorage.setItem(LEAN_IN_KEY, 'true');
+    const count = await dealAwayTeamAttempt();
+    expect(count).toBeGreaterThan(0);
+    const pile = screen.getByTestId('attempt-personnel-pile');
+    expect(screen.getByTestId('mission-column-0')).toContainElement(pile);
+    expect(pile).toHaveTextContent(String(count));
+    expect(pile.querySelector('img')!.getAttribute('src')).toMatch(/cardback/);
+    expect(screen.queryByTestId('mission-pile-awayTeam-0')).toBeNull();
+    // Drawn after the strips and the span, so above them.
+    const strips = screen.getByTestId('mission-strips-0');
+    expect(strips.compareDocumentPosition(pile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The bottom half reaches past the pile's bottom, half a card below the card, so a drop on the pile
+    // is a drop on the mission card.
+    const on = document.querySelector<HTMLElement>('[data-zone="mission-on-0"]')!;
+    expect(-parseFloat(on.style.bottom)).toBeGreaterThan(parseFloat(pile.style.top));
+  });
+
+  it('opens the away team on a tap on the pile', async () => {
+    localStorage.setItem(LEAN_IN_KEY, 'true');
+    await dealAwayTeamAttempt();
+    expect(screen.queryByTestId('card-list-panel-awayTeam')).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('attempt-personnel-pile'));
+    });
+    expect(screen.getByTestId('card-list-panel-awayTeam')).toBeInTheDocument();
+  });
+
+  it('draws no pile on the card at a space attempt, and keeps the badge', async () => {
+    localStorage.setItem(LEAN_IN_KEY, 'true');
+    await dealWithStack();
+    expect(screen.queryByTestId('attempt-personnel-pile')).toBeNull();
+  });
+
+  it('draws no pile on the card with the setting off, only the flat choice pile', async () => {
+    await dealAwayTeamAttempt();
+    expect(screen.getByTestId('attempt-layout')).toContainElement(screen.getByTestId('attempt-personnel-pile'));
+  });
+
+  it('shows the badge again on the full table', async () => {
+    localStorage.setItem(LEAN_IN_KEY, 'true');
+    await dealAwayTeamAttempt();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('attempt-view-full-table'));
+    });
+    expect(screen.queryByTestId('attempt-personnel-pile')).toBeNull();
+    expect(screen.getByTestId('mission-pile-awayTeam-0')).toBeInTheDocument();
+  });
+});
+
 describe('the leaned layout, pure (#2247)', () => {
+  it('makes the away team pile as tall as the card, its top half way down, over the quadrant icon (#2248)', () => {
+    for (const uncropped of [false, true]) {
+      const pile = leanedAwayTeamPileLayout(1.17, uncropped);
+      const cardHeight = missionCardHeight(1.17, uncropped);
+      expect(pile.height).toBe(cardHeight);
+      expect(pile.top).toBe(Math.round(cardHeight / 2));
+      expect(pile.top + pile.height - cardHeight).toBe(pile.below);
+    }
+    // On the crop the pile covers the quadrant icon's centre and leaves the point box clear.
+    const span = missionSpanLayout(1.17);
+    const pile = leanedAwayTeamPileLayout(1.17, false);
+    expect(pile.left).toBeLessThan(span.bandLeft);
+    expect(pile.left).toBeGreaterThan(0);
+    expect(pile.left + pile.width).toBeLessThan(span.width - span.bandLeft - span.chromeRadius);
+  });
+
+  it('fits the card and the pile below its middle at a planet (#2248)', () => {
+    expect(leanPlanetFitHeight(64)).toBe(96);
+  });
+
   it('lays the stack on the next slot, or on the left one for the last slot', () => {
     expect(leanStackSlot(0, 5)).toBe(1);
     expect(leanStackSlot(2, 5)).toBe(3);

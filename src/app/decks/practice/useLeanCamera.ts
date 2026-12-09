@@ -32,6 +32,11 @@ export function leanFitWidth(slot: { x: number; width: number }, stackSlot: { x:
   return 2 * reach;
 }
 
+// The height the lean fits at a planet or a headquarters mission (#2248): the card and the away team
+// pile on it (`leanedAwayTeamPileLayout`), whose top lies half way down the card and which is as tall
+// as the card, so it reaches half a card below the card's bottom edge.
+export const leanPlanetFitHeight = (cardHeight: number): number => 1.5 * cardHeight;
+
 // The camera of the lean on mission slot `slotIndex` (#2246), or the camera at rest when `slotIndex`
 // is null, the slot is out of range or empty, or the table is not laid out yet.
 //
@@ -39,7 +44,7 @@ export function leanFitWidth(slot: { x: number; width: number }, stackSlot: { x:
 // slot of the dilemma stack (#2247, `leanStackSlot`: the next slot to the right, or to the left for
 // the last slot) and, at a space mission, the ship row under the card, into the room between the attempt strip (reserved now, below the top padding)
 // and the top of the closed hand. A planet or headquarters mission leaves the ship row out, so it
-// leans in further. Every size is a layout size, read through the offset parents
+// leans in further, and fits the away team pile below the card's middle instead (`leanPlanetFitHeight`). Every size is a layout size, read through the offset parents
 // (`layoutOffsetWithin`): a projected box of the plane would move with the camera and feed back.
 // The fitted width is symmetric about the mission's centre (`leanFitWidth`), so the stack's slot
 // stays on screen whichever side it lies on. It measures again when the layout changes (`deps`) or the window resizes.
@@ -74,7 +79,7 @@ export function useLeanCamera({
       if (!at) return;
       const card = column.firstElementChild as HTMLElement | null;
       const cardHeight = card?.offsetHeight ?? column.offsetHeight;
-      const height = space ? column.offsetHeight : cardHeight;
+      const height = space ? column.offsetHeight : leanPlanetFitHeight(cardHeight);
       const nextAt = next ? layoutOffsetWithin(next, board) : null;
       // The slot and the stack's slot; with no such slot, room for one more slot to the right.
       const width = leanFitWidth(

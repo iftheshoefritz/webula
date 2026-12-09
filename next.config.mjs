@@ -1,17 +1,26 @@
 import { spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import withSerwistInit from '@serwist/next';
 
-// The revision of the practice page's HTML in the precache (#1051). A new build gets a new one, so
+// The revision of the HTML of the offline pages in the precache (#1051, #2254). A new build gets a new one, so
 // a deploy installs a new shell. Vercel gives the commit; elsewhere git does, or a random id.
 const buildRevision =
   process.env.VERCEL_GIT_COMMIT_SHA ||
   spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf-8' }).stdout?.trim() ||
   randomUUID();
 
-// The service worker of the practice table (#1051, part 2 of #1047). `src/app/sw.ts` is built into
-// `public/sw.js`. Only `src/app/decks/practice/useServiceWorker.ts` registers it, so the rest of
-// the app runs as before. `yarn dev` builds no worker.
+// The pages the worker serves offline (`SHELL_PATHS` of `offlineCache.ts`, #2254), and the one
+// card image in the precache, the fallback of a card image that fails offline.
+const shellPaths = ['/', '/decks', '/decks/practice'];
+const cardMissingUrl = '/cardimages/CardMissing.jpg';
+const precachedUrls = [...shellPaths, cardMissingUrl];
+// The image's revision is its content, so a deploy downloads it again only when it changed.
+const cardMissingRevision = createHash('sha256').update(readFileSync(`public${cardMissingUrl}`)).digest('hex');
+
+// The service worker of the app (#1051, part 2 of #1047). `src/app/sw.ts` is built into
+// `public/sw.js`. `src/hooks/useRegisterServiceWorker.ts` registers it, from `/`, `/decks` and
+// `/decks/practice` only. `yarn dev` builds no worker.
 const withSerwist = withSerwistInit({
   swSrc: 'src/app/sw.ts',
   swDest: 'public/sw.js',
@@ -20,15 +29,18 @@ const withSerwist = withSerwistInit({
   disable: process.env.NODE_ENV === 'development',
   // A list here replaces the default glob of `public/`, which would precache all of
   // `public/cardimages` (~206 MB) and the clips of the Controls panel in `public/controls` (#1089).
-  // The practice page is the only entry outside `_next/static`.
-  additionalPrecacheEntries: [{ url: '/decks/practice', revision: buildRevision }],
+  // The offline pages and `CardMissing.jpg` are the only entries outside `_next/static`.
+  additionalPrecacheEntries: [
+    ...shellPaths.map((url) => ({ url, revision: buildRevision })),
+    { url: cardMissingUrl, revision: cardMissingRevision },
+  ],
   exclude: [/cardimages\//, /controls\//, /cards_with_processed_columns\.txt$/],
   // This transform runs before Serwist's own, which turns the `/_next//static/media` of an imported
   // image (the event icon of `MissionRow.tsx`, #1069) into `/_next/static/media`, so keep both forms.
   manifestTransforms: [
     async (entries) => ({
       manifest: entries.filter(
-        (entry) => /^\/_next\/\/?static\//.test(entry.url) || entry.url === '/decks/practice',
+        (entry) => /^\/_next\/\/?static\//.test(entry.url) || precachedUrls.includes(entry.url),
       ),
       warnings: [],
     }),

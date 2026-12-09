@@ -81,6 +81,10 @@
 // under-the-mission pile has no drop target of its own (`UnderMissionStack` below), since the drop
 // happens on the mission card's own drop target; a tap on its slivers opens its panel, the same as
 // a tap on the top half (#1012).
+//
+// In a leaned away team attempt (#2248) the away team lies face down on the card in place of its
+// badge (`AttemptPersonnelPile`), and the bottom half reaches over the pile and the badge strip,
+// which moves below the pile.
 
 import { CSSProperties, JSX, ReactNode, useEffect, useRef, useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
@@ -118,6 +122,7 @@ import gammaQuadrantIcon from '../../../../public/icons/quadrant_gamma_hd.png';
 import { CANCEL_RADIUS } from './releaseCancel';
 import { CARD_BACK_URL } from './offlineCache';
 import { cropBottomBorderWidth } from './PersonnelOverlay';
+import AttemptPersonnelPile from './AttemptPersonnelPile';
 
 // Issue #717: every pixel size below is tuned against a scale of 1, the 568x320 viewport
 // `BADGE_STRIP_HEIGHT_BASE`'s comment describes. The smallest supported screen is now 667x375
@@ -524,6 +529,33 @@ export function missionSpanLayout(scale: number): {
     plateBottom,
   };
 }
+
+// The away team of a leaned attempt at a planet mission (#2248), face down on the mission card
+// (`AttemptPersonnelPile`): as tall as the card as drawn, with the card back's shape, its top half way
+// down the card, so the title and the art show above it. Its left edge lies on the middle of the
+// left half of the quadrant icon's chrome (`missionSpanLayout`), so it covers the icon and the span
+// and the point box shows to its right. Every offset is from the card's top left; `below` is how far
+// it reaches past the card's bottom edge.
+export function leanedAwayTeamPileLayout(scale: number, uncropped: boolean): {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+  below: number;
+} {
+  const cardHeight = missionCardHeight(scale, uncropped);
+  const span = missionSpanLayout(scale);
+  const top = Math.round(cardHeight / 2);
+  return {
+    top,
+    left: Math.round(span.bandLeft - span.chromeRadius / 2),
+    width: Math.round((cardHeight * CARD_BACK_WIDTH) / CARD_BACK_HEIGHT),
+    height: cardHeight,
+    below: top,
+  };
+}
+const CARD_BACK_WIDTH = 120;
+const CARD_BACK_HEIGHT = 167;
 
 // Whether a mission's scan has the AP layout, whose row of the quadrant icon, the span and the point
 // box sits below the crop (#1272). Rarity `AP` alone is not enough: AP personnel, dilemmas and
@@ -1073,9 +1105,9 @@ function MissionCountPills({ missionIndex, awayTeamCount, onOpenPile, placedOn, 
 // The badge strip below a cropped mission, the touch full table's (#602). The strip stays
 // centred, so the away team badge shifts left as the other badges appear. It keeps its height
 // when it holds no badge, so the ship row does not move (#1565).
-function BadgeStrip(props: MissionCountsProps) {
+function BadgeStrip({ marginTop, ...props }: MissionCountsProps & { marginTop?: number }) {
   return (
-    <div className="w-full flex items-center justify-center gap-0.5" style={{ height: props.height }}>
+    <div className="w-full flex items-center justify-center gap-0.5" style={{ height: props.height, marginTop }}>
       <MissionCountPills {...props} />
     </div>
   );
@@ -1539,6 +1571,7 @@ export function MissionCard({
   facing = false,
   halfSlivers = false,
   leanedStrips = false,
+  awayTeamPile = false,
 }: {
   missionIndex: number;
   slot: MissionSlot;
@@ -1566,6 +1599,9 @@ export function MissionCard({
   halfSlivers?: boolean;
   // The attempted mission on the leaned table (#2247): its strips move out (`placedOnStripLayout`).
   leanedStrips?: boolean;
+  // The leaned attempt at a planet mission (#2248): the away team lies face down on the card
+  // (`leanedAwayTeamPileLayout`) in place of its badge, and the counts move to a badge strip below it.
+  awayTeamPile?: boolean;
 }) {
   const halfLabels = MISSION_HALF_LABELS[facing ? 'facing' : 'table'];
   const { setNodeRef: setOnNodeRef, isOver: onIsOver } = useDroppable({ id: missionHalfDropId(missionIndex, 'on') });
@@ -1593,10 +1629,15 @@ export function MissionCard({
   const cardArtHeight = missionCardHeight(scale, uncropped);
   const badgeHeight = scaled(BADGE_STRIP_HEIGHT_BASE, scale);
   // Issue #1494: the whole card carries its counts itself, at its bottom right, and has no badge strip.
-  const countsOnCard = uncropped;
+  // The away team pile (#2248) covers them, so they move to a badge strip below the pile.
+  const countsOnCard = uncropped && !awayTeamPile;
+  const pile = awayTeamPile ? leanedAwayTeamPileLayout(scale, uncropped) : null;
+  const pileHold = useCardHold(mission?.id ?? '');
   // The bottom half reaches over the gap and the badge strip below the card (#924), so a drop on
   // the away team badge routes as a drop on the mission card does. Counts on the card lie inside it.
-  const onReach = countsOnCard ? 0 : COLUMN_GAP + badgeHeight;
+  // The away team pile (#2248) reaches below the card, and the badge strip lies below the pile, so a
+  // drop anywhere on the pile joins the away team.
+  const onReach = countsOnCard ? 0 : (pile?.below ?? 0) + COLUMN_GAP + badgeHeight;
   // The top half reaches up over the slivers of the dilemmas under the mission (#990).
   const underReach = underMissionStackHeight(cardArtHeight, underMission.length, halfSlivers);
   // A completed mission (#991) darkens. A double-tap on the card toggles it (#1059).
@@ -1663,7 +1704,7 @@ export function MissionCard({
           onOpen: (group: PlacedOnGroup) => onOpenPlacedOn(mission.id, group),
         }
       : null,
-    showAwayTeam,
+    showAwayTeam: showAwayTeam && !awayTeamPile,
   };
 
   return (
@@ -1768,6 +1809,29 @@ export function MissionCard({
                   />
                 )}
               </div>
+              {/* The away team of a leaned planet attempt (#2248), above the strips and the span so
+                  nothing covers its count, below the corner buttons. A tap opens the away team, and a
+                  hold or a hover previews the mission. */}
+              {pile && (
+                <AttemptPersonnelPile
+                  count={awayTeam.length}
+                  width={pile.width}
+                  height={pile.height}
+                  style={{
+                    position: 'absolute',
+                    top: pile.top,
+                    left: `calc(50% - ${cardWidth / 2 - pile.left}px)`,
+                    ...NO_CALLOUT_STYLE,
+                  }}
+                  interaction={{
+                    ...pileHold,
+                    onClick: (event) => {
+                      event.stopPropagation();
+                      onOpenPile(missionIndex, 'awayTeam');
+                    },
+                  }}
+                />
+              )}
               <div
                 data-testid={`mission-corners-${missionIndex}`}
                 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
@@ -1839,7 +1903,7 @@ export function MissionCard({
       {/* Badge strip: the away team badge (#602) and the counts of the events (#1069) and the
           dilemmas (#1081) placed on the mission, under the reach of the bottom half (#924). The
           whole card has its counts on it instead (#1494). */}
-      {!countsOnCard && <BadgeStrip {...counts} height={badgeHeight} />}
+      {!countsOnCard && <BadgeStrip {...counts} height={badgeHeight} marginTop={pile?.below} />}
     </>
   );
 }
@@ -1874,8 +1938,9 @@ function MissionColumn({
   desktop: boolean;
   slotWidth: number;
   // On the leaned table (#2247): the attempted mission, or a mission behind the veil. A veiled
-  // column's droppables take no drop (`data-lean-veiled`, `collisionDetection`).
-  leaned?: 'attempted' | 'veiled';
+  // column's droppables take no drop (`data-lean-veiled`, `collisionDetection`). An away team attempt
+  // lays the away team on the mission card (#2248).
+  leaned?: 'attempted' | 'attempted-away-team' | 'veiled';
 }) {
   return (
     // The test id finds the slot for the camera's lean (#2246); it is no drop target.
@@ -1896,7 +1961,8 @@ function MissionColumn({
         scale={scale}
         uncropped={desktop}
         slotWidth={slotWidth}
-        leanedStrips={leaned === 'attempted'}
+        leanedStrips={leaned !== undefined && leaned !== 'veiled'}
+        awayTeamPile={leaned === 'attempted-away-team'}
       />
       <ShipRow
         missionIndex={missionIndex}
@@ -1957,8 +2023,9 @@ export default function MissionRow({
   // `tableScale.ts`). Unbounded by default.
   slotBudget?: number;
   // The attempt on the leaned table (#2247), or undefined: the attempted slot, the slot the dilemma
-  // stack lies on (`leanStackSlot`) and the stack, sized by the caller.
-  leaned?: { missionIndex: number; stackSlot: number; stack: ReactNode };
+  // stack lies on (`leanStackSlot`), the stack, sized by the caller, and whether the attempt is an
+  // away team's, whose pile then lies on the mission card (#2248).
+  leaned?: { missionIndex: number; stackSlot: number; stack: ReactNode; awayTeam?: boolean };
 }) {
   const slotWidth = missionSlotWidth(scale, desktop, slotBudget);
   return (
@@ -1985,7 +2052,7 @@ export default function MissionRow({
           attemptOverlay={
             !leaned && attempt?.missionIndex === idx ? <BackToAttemptButton onBack={onBackToAttempt} /> : undefined
           }
-          leaned={leaned ? (veiled ? 'veiled' : 'attempted') : undefined}
+          leaned={leaned ? (veiled ? 'veiled' : leaned.awayTeam ? 'attempted-away-team' : 'attempted') : undefined}
         />
         {veiled && (
           // The veil over every other mission (#2247): about 85% of the felt's colour. It takes the

@@ -59,7 +59,8 @@ focus point of the plane on a point of the screen at a magnification, in closed 
 The preset of `useLeanCamera.ts` centres the slot horizontally on the screen and fits the slot's
 mission, the slot of the dilemma stack (`leanStackSlot`: the next slot, or the one to the left for
 the last slot) and, at a space mission, the ship row under it, between the reserved height of the attempt strip and the top of the closed hand. A planet or a
-headquarters mission leaves the ship row out, so it leans in further. The fitted width is symmetric
+headquarters mission leaves the ship row out, so it leans in further, and fits the card and the away
+team pile on it, 1.5 times the card's height (`leanPlanetFitHeight`, #2248). The fitted width is symmetric
 about the mission's centre (`leanFitWidth`), so the stack's slot shows on either side. It reads layout sizes only,
 never a projected box. The move lasts 1 s, at once under `prefers-reduced-motion`, and dnd-kit
 measures the droppables again when it ends. The draw deck, the discard and the dilemma pile may
@@ -459,6 +460,16 @@ attempt strip (`AttemptStrip`) shows flat over the top, out of flow, and the tur
 hides, while the row keeps its left padding. The attempted mission's strips move out, each overlapping
 the card by 10% of its width (`placedOnStripLayout`). The flat layout's row of the attempting
 personnel, its parking and the View full table hold do not apply.
+
+At an away team attempt (#2248) the away team lies face down on the mission card, the flat choice's
+pile (`AttemptPersonnelPile`) with its count: as tall as the card as drawn, its top half way down the
+card and its left edge over the quadrant icon, so the title, the art and the point box show
+(`leanedAwayTeamPileLayout`). It lies above the strips and the span. The away team badge hides, and
+the event and dilemma counts move to a badge strip below the pile, on a desktop too. A tap on the
+pile opens the away team (`onOpenPile`, the carousel with that setting on), and a hold or a hover
+previews the mission. The mission's `mission-on-<i>` half reaches over the whole pile and the badge
+strip, so a drop on the pile joins the away team; the ship row lies below it. View full table
+shows the badge again.
 
 ## The dilemma bot
 
