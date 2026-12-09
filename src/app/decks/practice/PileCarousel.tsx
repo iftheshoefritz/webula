@@ -10,6 +10,11 @@
 // selected card, and the actions act on the selection in pile order. The carousel covers the
 // bottom row too: it hides during a drag, so every zone of the table is open to the drop.
 //
+// A ship's crew and a mission's away team show in it too (#2249), with the actions of their panels
+// less Shuffle and Download: Attempt, Stop, Stop all, Select all, Discard, and Flip for the away
+// team. The crew carousel leaves out the ship and the cards placed on it, which the crew panel shows.
+// A stopped card is greyed, as on the table.
+//
 // The grid keeps `data-testid="card-list-panel-<location>"`, so the scripts and the tests find it
 // as they find the panel. Like the panel's grid it is no drop target.
 
@@ -28,21 +33,26 @@ import { safeAreaMargins } from './useSafeAreaInsets';
 import PanelCloseButton from './PanelCloseButton';
 import { useFinePointer } from './useFinePointer';
 import { CarouselSlot, carouselLayout } from './pileCarouselLayout';
+import { selectAllButton, stopButtons } from './stopRules';
 
 // The piles a search shows as a carousel: the draw deck (#1899), the dilemma pile (#1900) and the
-// discard pile (#1901).
-export type CarouselPile = 'drawDeck' | 'dilemmaPile' | 'discard';
+// discard pile (#1901); and a ship's crew and a mission's away team (#2249).
+export type CarouselPile = 'drawDeck' | 'dilemmaPile' | 'discard' | 'crew' | 'awayTeam';
 
 const PILE_TITLE: Record<CarouselPile, string> = {
   drawDeck: 'Search draw deck',
   dilemmaPile: 'Search dilemma pile',
   discard: 'Search discard pile',
+  crew: 'Crew',
+  awayTeam: 'Away team',
 };
 
 const PILE_NAME: Record<CarouselPile, string> = {
   drawDeck: 'draw deck',
   dilemmaPile: 'dilemma pile',
   discard: 'discard pile',
+  crew: 'crew',
+  awayTeam: 'away team',
 };
 
 // The size of a pile, which its panel's title shows: the table draws no count on the pile (#1937).
@@ -129,7 +139,7 @@ function CarouselCard({
   const holdListeners = useCardHold(instance.id, middle ? listeners : undefined);
   const name = cardDisplayName(instance.card);
   const label = middle ? `${selected ? 'Deselect' : 'Select'} ${name}` : `Show ${name}`;
-  const greyed = instance.removedFromGame;
+  const greyed = instance.stopped || instance.removedFromGame;
   return (
     <div
       data-testid="pile-carousel-card"
@@ -198,6 +208,9 @@ export default function PileCarousel({
   onDiscard,
   onSendToDeck,
   onSetRemovedFromGame,
+  onSetStopped,
+  onFlip,
+  onAttempt,
   hidden = false,
 }: {
   pile: CarouselPile;
@@ -214,6 +227,11 @@ export default function PileCarousel({
   // The discard pile's Remove from game (#1564): sets `removedFromGame` on the selection, false when
   // every selected card is already removed, so the button reads "Return to game" then.
   onSetRemovedFromGame?: (ids: string[], removedFromGame: boolean) => void;
+  // The crew's and the away team's actions (#2249), each shown only when passed. `onSetStopped`
+  // brings Stop or Unstop for the selected personnel, Stop all or Unstop all, and Select all.
+  onSetStopped?: (ids: string[], stopped: boolean) => void;
+  onFlip?: (ids: string[]) => void;
+  onAttempt?: () => void;
   hidden?: boolean;
 }) {
   const finePointer = useFinePointer();
@@ -237,6 +255,9 @@ export default function PileCarousel({
   const selected = selectedInPileOrder(cards, selectedIds);
   const count = selected.length;
   const name = PILE_NAME[pile];
+  const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } =
+    stopButtons(cards, selectedIds);
+  const { allSelected, nextSelection } = selectAllButton(cards, selectedIds);
   const allSelectedRemoved =
     count > 0 && cards.every((instance) => !selected.includes(instance.id) || instance.removedFromGame);
 
@@ -254,7 +275,7 @@ export default function PileCarousel({
 
   const help =
     `${finePointer ? 'Click' : 'Tap'} the middle card to select it, and again to deselect it. ` +
-    `${finePointer ? 'Click' : 'Tap'} a side card or the slider to move through the pile; ` +
+    `${finePointer ? 'Click' : 'Tap'} a side card or the slider to move through the ${name}; ` +
     'the marks on the slider show where the selected cards are. ' +
     `${finePointer ? 'Hover over' : 'Hold'} a card to preview it, and drag the middle card onto the table to put it anywhere.`;
 
@@ -371,6 +392,54 @@ export default function PileCarousel({
           >
             Clear
           </button>
+          {onAttempt && (
+            <button type="button" data-testid="attempt-button" onClick={onAttempt} className={actionClassName}>
+              Attempt
+            </button>
+          )}
+          {onSetStopped && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  onSetStopped(
+                    selectedPersonnel.map((instance) => instance.id),
+                    !allSelectedStopped
+                  )
+                }
+                disabled={selectedPersonnel.length === 0}
+                className={actionClassName}
+              >
+                {allSelectedStopped ? 'Unstop' : 'Stop'}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  allPersonnelStopped
+                    ? onSetStopped(stoppedPersonnel.map((instance) => instance.id), false)
+                    : onSetStopped(unstoppedPersonnel.map((instance) => instance.id), true)
+                }
+                disabled={!allPersonnelStopped && unstoppedPersonnel.length === 0}
+                className={actionClassName}
+              >
+                {allPersonnelStopped ? 'Unstop all' : 'Stop all'}
+              </button>
+              <button
+                type="button"
+                data-testid="panel-select-all"
+                onClick={() => onSelectIds(nextSelection)}
+                disabled={cards.length === 0}
+                className={actionClassName}
+              >
+                {allSelected ? 'Select none' : 'Select all'}
+              </button>
+            </>
+          )}
+          {onFlip && (
+            <button type="button" onClick={act(onFlip)} disabled={count === 0} className={actionClassName}>
+              Flip
+            </button>
+          )}
           {onDownload && (
             <button type="button" onClick={act(onDownload)} disabled={count === 0} className={actionClassName}>
               Download
