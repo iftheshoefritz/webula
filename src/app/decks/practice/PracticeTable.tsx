@@ -699,6 +699,7 @@ function PracticeDrawContent() {
     handleLoadDeckClick,
     handleEditDeckClick,
     editOfflineDeck,
+    editDeckWorksOffline,
     dealtDriveFileId,
     loadDriveDilemmas,
     playDriveBot,
@@ -1219,7 +1220,7 @@ function PracticeDrawContent() {
           onReset={handleResetClick}
           onLoadDeck={handleLoadDeckClick}
           onEditDeck={handleEditDeckClick}
-          editDeckDisabled={!online}
+          editDeckDisabled={!online && !editDeckWorksOffline}
           onDecklist={handleDecklistClick}
           onGameLog={handleGameLogClick}
           onControls={handleControlsClick}
@@ -1231,7 +1232,7 @@ function PracticeDrawContent() {
           deck={dealtDeck}
           deckName={dealtDeckName()}
           deckDriveFileId={dealtDriveFileId()}
-          onEditOfflineDeck={online ? editOfflineDeck : undefined}
+          onEditOfflineDeck={editOfflineDeck}
           offline={offlineDecks}
           update={serviceWorkerUpdate}
           undoLabel={lastLogEntry ? `Undo: ${logEntryText(lastLogEntry)}` : null}

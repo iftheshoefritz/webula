@@ -41,6 +41,7 @@ jest.mock('../../../app/decks/practice/offlineDecks', () => {
   const { useState } = jest.requireActual('react');
   const { fingerprint } = jest.requireActual('../../../app/decks/practice/savedGame');
   return {
+    PENDING_EDIT_LABEL: jest.requireActual('../../../app/decks/practice/offlineDecks').PENDING_EDIT_LABEL,
     useOfflineDecks: () => {
       const [decks, setDecks] = useState(() => mockRecord);
       const [progress, setProgress] = useState(null);
@@ -397,6 +398,27 @@ describe('the Edit action of an offline deck (#2276)', () => {
       driveFileId: 'drive-1',
       offlineFingerprint: fingerprint(deck as any),
     });
+  });
+
+  it('opens the pending edit of a record offline, and says the edit waits (#2277)', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    const edited = { ...deck, '1P002': { count: 1, row: row('1P002', 'Other Personnel', 'personnel') } };
+    mockRecord = [{ ...recordOf('Borg Rush', 10), pendingEdit: { name: 'Borg Rush II', deck: edited, savedAt: 'x' } }];
+    try {
+      await renderOffline();
+      expect(screen.getByTestId('offline-pending-edit')).toHaveTextContent('Edited — downloads when online');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit Borg Rush' }));
+
+      expect(navigateTo).toHaveBeenCalledWith('/decks?editDeck=1');
+      expect(JSON.parse(sessionStorage.getItem(EDIT_DECK_HANDOFF_KEY) ?? 'null')).toEqual({
+        name: 'Borg Rush II',
+        contents: lackeyText(edited as any),
+        offlineFingerprint: fingerprint(deck as any),
+      });
+    } finally {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    }
   });
 
   it('offers no Edit for a bot-only record', async () => {

@@ -177,12 +177,6 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
 
   const createLackeyTSV = (): string => lackeyText(currentDeck);
   const online = useOnline();
-  // An offline Save keeps the deck in the browser until Drive can take it (#2255).
-  const savedOfflineNotice = (
-    <span className="text-sm text-green-400 font-medium" data-testid="saved-offline-notice">
-      Saved in this browser. It goes to Google Drive when you are online.
-    </span>
-  );
 
   const {
     session,
@@ -254,6 +248,16 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
     dataComplete,
     setDeckTitle,
   });
+
+  // An offline Save keeps the deck in the browser until Drive can take it (#2255). An offline deck
+  // with no Drive file keeps its edit on the offline record only (#2277).
+  const savedOfflineNotice = (
+    <span className="text-sm text-green-400 font-medium" data-testid="saved-offline-notice">
+      {!deckFile?.id && deckFile?.offlineFingerprint
+        ? 'Saved in this browser. The offline deck downloads the edit when you are online.'
+        : 'Saved in this browser. It goes to Google Drive when you are online.'}
+    </span>
+  );
 
   // A `?share=` deck waits for the card data, a playtester's playtest cards too (#1616). Then it loads in render when the deck is empty, and
   // asks first otherwise. The decision is made once for each shared deck and `data`.

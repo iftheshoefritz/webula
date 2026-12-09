@@ -22,8 +22,14 @@ import type { ChampionshipDeck } from '../lib/championshipDecks';
 import { fetchBeginnerDecks, visibleBeginnerDecks } from '../lib/beginnerDecks';
 import type { BeginnerDeck } from '../lib/beginnerDecks';
 import { fetchPublicDeckText, findPublicDeck, isPublicDeckId } from '../lib/publicDecks';
-import { readOfflineDecks, replaceOfflineDeck } from '../app/decks/practice/offlineDecks';
-import type { OfflineDeck } from '../app/decks/practice/offlineDecks';
+import {
+  moveOfflineDeckDriveFile,
+  readOfflineDecks,
+  replaceOfflineDeck,
+  setPendingOfflineEdit,
+  useOfflineDecks,
+} from '../app/decks/practice/offlineDecks';
+import type { CompletedOfflineEdit, OfflineDeck } from '../app/decks/practice/offlineDecks';
 import {
   championshipFilterEmail,
   rememberSessionEmail,
@@ -73,7 +79,9 @@ export const DRIVE_SCOPE_AUTH_PARAMS = {
 // The practice table's Edit current deck (#1407) opens a deck that no file stands for with
 // `?editDeck=1`, and leaves its `{ name, contents }` in sessionStorage under this key for one read.
 // An offline record's Edit (#2276) adds the record's fingerprint and its Drive file id: the deck
-// loads linked to both, so a Save writes the Drive file and replaces the record.
+// loads linked to both, so a Save writes the Drive file and replaces the record. Offline (#2277) the
+// Save keeps the edit pending on the record, beside the pending Drive save, and the builder's
+// `useOfflineDecks` completes it online, then links the builder to the new record.
 export const EDIT_DECK_PARAM = 'editDeck';
 export const EDIT_DECK_HANDOFF_KEY = 'editDeckHandoff';
 
@@ -181,6 +189,8 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   const [driveConflict, setDriveConflict] = useState(false);
   // The Drive file whose conflicting pending save a save under another title replaces.
   const conflictSourceId = useRef<string | null>(null);
+  // The offline record of that deck (#2277): its Drive id moves to the new file.
+  const conflictOfflineFingerprint = useRef<string | null>(null);
   const syncing = useRef(false);
   const [driveFiles, setDriveFiles] = useState<DriveFile[]>([]);
   const [showDrivePicker, setShowDrivePicker] = useState(false);
@@ -253,6 +263,12 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
       // The folder stays hidden, and the Drive files still list.
     });
   }, [showDrivePicker, allBeginnerDecks.length]);
+
+  // A pending edit of the linked offline record completed (#2277): the next Save replaces the new one.
+  const relinkOfflineDeck = ({ from, record }: CompletedOfflineEdit) => {
+    setDeckFile((prev) => (prev?.offlineFingerprint === from ? { ...prev, offlineFingerprint: record.fingerprint } : prev));
+  };
+  useOfflineDecks(data, relinkOfflineDeck);
 
   // Writes each pending save that has a Drive id, when the browser is online with a session (#2255).
   // A save whose Drive file changed is kept and marked a conflict; a save with no id waits for the
@@ -701,10 +717,15 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
       } else {
         const modifiedTime = json?.file?.modifiedTime ?? json?.modifiedTime;
         const version = typeof modifiedTime === 'string' ? { modifiedTime } : {};
-        // A new file is a Save As: a plain deck, not linked to an offline record (#2276).
-        const offlineFingerprint = !json?.file?.id ? deckFile?.offlineFingerprint : undefined;
-        if (json?.file?.id) {
-          setDeckFile({ id: json.file.id, name: deckTitle, ...version });
+        // A new file is a Save As: a plain deck, not linked to an offline record (#2276). The Save As
+        // of a Drive conflict keeps the record, which moves to the new file (#2277).
+        const newFileId: string | undefined = json?.file?.id;
+        const movedFingerprint = newFileId && conflictSourceId.current ? conflictOfflineFingerprint.current : null;
+        conflictOfflineFingerprint.current = null;
+        const offlineFingerprint = newFileId ? movedFingerprint ?? undefined : deckFile?.offlineFingerprint;
+        if (newFileId) {
+          if (movedFingerprint) moveOfflineDeckDriveFile(movedFingerprint, newFileId);
+          setDeckFile({ id: newFileId, name: deckTitle, ...version, ...(movedFingerprint ? { offlineFingerprint: movedFingerprint } : {}) });
         } else if (deckFile?.id) {
           setDeckFile({ id: deckFile.id, name: deckTitle, ...version, ...(offlineFingerprint ? { offlineFingerprint } : {}) });
         }
@@ -725,21 +746,35 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
 
   // Replaces the offline record the builder edits with the deck as saved (#2276), then links the
   // builder to the new record. A failed download keeps the old record and the old link, and says
-  // which cards it missed; a record that was removed meanwhile drops the link.
+  // which cards it missed; the edit stays pending on the record, for the next online load (#2277).
+  // A record that was removed meanwhile drops the link.
   const replaceLinkedOfflineDeck = async (oldFingerprint: string) => {
-    const result = await replaceOfflineDeck(oldFingerprint, deckTitle, deckFromTsv(createLackeyTSV(), data), data);
+    const deck = deckFromTsv(createLackeyTSV(), data);
+    const result = await replaceOfflineDeck(oldFingerprint, deckTitle, deck, data);
     if (result.replaced) {
-      setDeckFile((prev) => (prev?.offlineFingerprint === oldFingerprint ? { ...prev, offlineFingerprint: result.record.fingerprint } : prev));
+      relinkOfflineDeck({ from: oldFingerprint, record: result.record });
     } else if ('failed' in result) {
+      setPendingOfflineEdit(oldFingerprint, deckTitle, deck);
       const names = result.failed.map((f) => f.name).join(', ');
       setSaveError(`The offline copy was not updated: ${names} did not download.`);
     } else {
-      setDeckFile((prev) => {
-        if (prev?.offlineFingerprint !== oldFingerprint) return prev;
-        const { offlineFingerprint: _dropped, ...rest } = prev;
-        return rest;
-      });
+      unlinkOfflineDeck(oldFingerprint);
     }
+  };
+
+  const unlinkOfflineDeck = (oldFingerprint: string) => {
+    setDeckFile((prev) => {
+      if (prev?.offlineFingerprint !== oldFingerprint) return prev;
+      const { offlineFingerprint: _dropped, ...rest } = prev;
+      return rest;
+    });
+  };
+
+  // The offline Save of an edited offline record (#2277): the record stays as it was, so it stays
+  // playable, and keeps the edit until its images download online.
+  const saveOfflineEdit = (offlineFingerprint: string) => {
+    const record = setPendingOfflineEdit(offlineFingerprint, deckTitle, deckFromTsv(createLackeyTSV(), data));
+    if (!record) unlinkOfflineDeck(offlineFingerprint);
   };
 
   // The Save of an offline record with no Drive file (#2276): it replaces the record only.
@@ -793,12 +828,20 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     // Offline there is no Drive and no sign-in (#2256): the Save waits in this browser as a pending
     // Drive save (#2255). A public deck keeps its null id, so the next online Save opens Save As and
     // never replaces a Drive file.
+    // An offline record keeps the edit too (#2277); one with no Drive file needs no Drive save.
     if (!isBrowserOnline()) {
       if (deckTitle.length === 0) {
         window.alert('please enter a deck name!');
         return;
       }
-      saveOffline();
+      const offlineFingerprint = deckFile?.offlineFingerprint;
+      if (deckFile?.id || !offlineFingerprint) saveOffline();
+      if (offlineFingerprint) {
+        saveOfflineEdit(offlineFingerprint);
+        setSaveError(null);
+        setSavedOffline(true);
+        clearDirty();
+      }
       return;
     }
     setSavedOffline(false);
@@ -841,6 +884,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   const cancelSaveAs = () => {
     setShowSaveAsDialog(false);
     conflictSourceId.current = null;
+    conflictOfflineFingerprint.current = null;
   };
 
   // The answers to a Drive conflict (#2255): write over the Drive copy, or save the deck as a new
@@ -853,6 +897,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   const saveConflictUnderTitle = async (title: string) => {
     setDriveConflict(false);
     conflictSourceId.current = deckFile?.id ?? null;
+    conflictOfflineFingerprint.current = deckFile?.offlineFingerprint ?? null;
     setDeckTitle?.(title);
     setDeckFile({ id: null, name: title });
     await openSaveAs();
@@ -875,11 +920,13 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
 
   // Opens an offline record for edit from the load picker (#2276), linked to the record and to its
   // Drive file when it has one.
+  // A record with a pending edit opens the edit (#2277).
   const loadOfflineDeck = (record: OfflineDeck) => {
-    handleFileLoad(record.name, lackeyText(record.deck));
+    const { name, deck } = record.pendingEdit ?? record;
+    handleFileLoad(name, lackeyText(deck));
     setDeckFile({
       id: record.driveFileId ?? null,
-      name: record.name,
+      name,
       offlineFingerprint: record.fingerprint,
     });
     setShowDrivePicker(false);

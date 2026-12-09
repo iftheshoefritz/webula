@@ -322,9 +322,6 @@ export function useDeckLoad({
     setGameMenuOpen(false);
     if (!window.confirm('Edit this deck? This will throw away the current game.')) return;
     const isBotGame = table.opponent === 'bot';
-    // The plain offline record of the deal (#2276): a bot game edits the record of its plain deck.
-    const recordDeck = isBotGame ? plainDeck : dealtDeck;
-    const recordKey = recordDeck ? fingerprint(recordDeck) : null;
     const destination = editDeckDestination({
       isFixture,
       loaded: loadedDeck !== null,
@@ -334,7 +331,7 @@ export function useDeckLoad({
       botGame: isBotGame,
       dealtDeck,
       deckName: dealtDeckName(),
-      offlineRecord: offlineDecks.decks.find((d) => d.fingerprint === recordKey && !d.botOnly),
+      offlineRecord: dealtOfflineRecord,
     });
     saveReadyRef.current = false;
     try {
@@ -361,6 +358,14 @@ export function useDeckLoad({
     if (destination.kind === 'link' && destination.needsDrive) drive.openWithDrive(destination.href);
     else navigateTo(destination.href);
   };
+
+  // The plain offline record of the deal (#2276): a bot game edits the record of its plain deck. Edit
+  // current deck opens it, offline too (#2277).
+  const recordDeck = table.opponent === 'bot' ? plainDeck : dealtDeck;
+  const recordKey = recordDeck && offlineDecks.decks.length > 0 ? fingerprint(recordDeck) : null;
+  const dealtOfflineRecord = offlineDecks.decks.find((d) => d.fingerprint === recordKey && !d.botOnly);
+  // Edit current deck needs the network unless it opens an offline record.
+  const editDeckWorksOffline = !isFixture && loadedDeck !== null && dealtOfflineRecord !== undefined;
 
   // The Edit action of a row of the Offline view (#2276): opens the record in the builder. The
   // saved game stays, since the record may not be the deck dealt now.
@@ -536,6 +541,7 @@ export function useDeckLoad({
     initDeck,
     handleLoadDeckClick,
     handleEditDeckClick,
+    editDeckWorksOffline,
     editOfflineDeck,
     dealtDriveFileId,
     loadDriveDilemmas,

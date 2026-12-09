@@ -4,6 +4,8 @@
 // A deal of an offline record (#2276) opens the record itself: a handoff with the record's name,
 // its Lackey text, its Drive file id and its fingerprint, so the builder's Save writes that Drive
 // file and replaces the record (`replaceOfflineDeck`). A bot game of a record edits its plain deck.
+// It works offline (#2277): the builder loads offline, and its Save keeps the edit pending on the
+// record. A record with a pending edit opens that edit, under its name.
 
 import { DeckList } from '../../../types';
 import { cardPileFor, lackeyText } from '../deckBuilderUtils';
@@ -46,11 +48,12 @@ export type EditDeckDestination =
 // record made before #2276 that has none.
 export function offlineEditDestination(record: OfflineDeck, driveFileId?: string): EditDeckDestination {
   const fileId = record.driveFileId ?? (driveFileId && !isPublicDeckId(driveFileId) ? driveFileId : undefined);
+  const { name, deck } = record.pendingEdit ?? record;
   return {
     kind: 'offline',
     href: `/decks?${EDIT_DECK_PARAM}=1`,
-    name: record.name,
-    contents: lackeyText(record.deck),
+    name,
+    contents: lackeyText(deck),
     ...(fileId ? { driveFileId: fileId } : {}),
     offlineFingerprint: record.fingerprint,
   };

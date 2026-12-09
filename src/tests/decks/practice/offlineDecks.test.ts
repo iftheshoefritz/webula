@@ -3,7 +3,7 @@ jest.mock('posthog-js', () => ({
   default: { capture: jest.fn(), init: jest.fn() },
 }));
 
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import {
   CARD_BACK_URL,
   CARD_DATA_URL,
@@ -12,6 +12,7 @@ import {
   OfflineDeck,
   PLAYTEST_CARDS_URL,
   addOfflineDeck,
+  completePendingEdits,
   deckUrls,
   downloadUrls,
   findOfflineDeck,
@@ -23,6 +24,7 @@ import {
   refreshOfflineDecks,
   removeOfflineDeck,
   replaceOfflineDeck,
+  setPendingOfflineEdit,
   useOfflineDecks,
 } from '../../../app/decks/practice/offlineDecks';
 import { fingerprint } from '../../../app/decks/practice/savedGame';
@@ -708,5 +710,181 @@ describe('replaceOfflineDeck (#2276)', () => {
     mockCaches();
     expect(await replaceOfflineDeck(fingerprint(oldDeck), 'Edited', newDeck, [])).toEqual({ replaced: false, missing: true });
     expect(readOfflineDecks()).toEqual([]);
+  });
+});
+
+describe('the pending edit of an offline deck (#2277)', () => {
+  const oldDeck = deckOf(row('1'), row('2'));
+  const newDeck = deckOf(row('1'), row('3'));
+  const url = (key: string) => `/cardimages/img-${key}.jpg`;
+  const oldUrls = [url('1'), url('2'), CARD_BACK_URL, CARD_DATA_URL];
+  const offlineFetch = () => {
+    global.fetch = jest.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    }) as any;
+  };
+
+  const setUp = () => {
+    const { store } = mockCaches();
+    oldUrls.forEach((u) => store.set(u, response(10)));
+    const old = { ...record(oldDeck, oldUrls, 'Old'), driveFileId: 'drive-1' };
+    addOfflineDeck(old);
+    return { store, old };
+  };
+
+  it('keeps the old record as it was and stores the edit with it', () => {
+    const { old } = setUp();
+    const written = setPendingOfflineEdit(old.fingerprint, 'Edited', newDeck);
+    const [stored] = readOfflineDecks();
+    expect(written).toEqual(stored);
+    const { pendingEdit, ...rest } = stored;
+    expect(rest).toEqual(old);
+    expect(pendingEdit).toEqual({ name: 'Edited', deck: newDeck, savedAt: expect.any(String) });
+  });
+
+  it('replaces an earlier pending edit with a second one', () => {
+    const { old } = setUp();
+    setPendingOfflineEdit(old.fingerprint, 'First', newDeck);
+    setPendingOfflineEdit(old.fingerprint, 'Second', deckOf(row('4')));
+    expect(readOfflineDecks()[0].pendingEdit).toMatchObject({ name: 'Second', deck: deckOf(row('4')) });
+  });
+
+  it('renames the record at once for an edit of the name alone', () => {
+    const { old } = setUp();
+    setPendingOfflineEdit(old.fingerprint, 'First', newDeck);
+    setPendingOfflineEdit(old.fingerprint, 'Renamed', oldDeck);
+    expect(readOfflineDecks()).toEqual([{ ...old, name: 'Renamed' }]);
+  });
+
+  it('stores nothing for a record that is gone', () => {
+    mockCaches();
+    expect(setPendingOfflineEdit(fingerprint(oldDeck), 'Edited', newDeck)).toBeNull();
+    expect(readOfflineDecks()).toEqual([]);
+  });
+
+  it('drops a pending edit that is not one', () => {
+    const { old } = setUp();
+    localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([{ ...old, pendingEdit: { name: 3 } }]));
+    expect(readOfflineDecks()).toEqual([old]);
+  });
+
+  it('removes the pending edit with the record', async () => {
+    const { old } = setUp();
+    setPendingOfflineEdit(old.fingerprint, 'Edited', newDeck);
+    await removeOfflineDeck(oldDeck);
+    expect(readOfflineDecks()).toEqual([]);
+  });
+
+  it('leaves the edit pending while an image fails, and completes it online', async () => {
+    const { store, old } = setUp();
+    setPendingOfflineEdit(old.fingerprint, 'Edited', newDeck);
+    offlineFetch();
+    expect(await completePendingEdits([])).toEqual([]);
+    expect(readOfflineDecks()[0]).toMatchObject({ fingerprint: old.fingerprint, deck: oldDeck, pendingEdit: { name: 'Edited' } });
+
+    global.fetch = jest.fn(async () => response(10)) as any;
+    const completed = await completePendingEdits([]);
+
+    expect(completed).toEqual([{ from: old.fingerprint, record: expect.objectContaining({ fingerprint: fingerprint(newDeck) }) }]);
+    const decks = readOfflineDecks();
+    expect(decks).toEqual([expect.objectContaining({ fingerprint: fingerprint(newDeck), name: 'Edited', deck: newDeck, driveFileId: 'drive-1' })]);
+    expect(decks[0].pendingEdit).toBeUndefined();
+    // The image no record needs any more is gone from the cache.
+    expect(store.has(url('2'))).toBe(false);
+    expect(store.has(url('3'))).toBe(true);
+  });
+
+  it('keeps a pending edit saved while the replace downloaded', async () => {
+    const { old } = setUp();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    global.fetch = jest.fn(async () => {
+      await gate;
+      return response(10);
+    }) as any;
+    const replacing = replaceOfflineDeck(old.fingerprint, 'Edited', newDeck, []);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    setPendingOfflineEdit(old.fingerprint, 'Later', deckOf(row('4')));
+    release();
+    await replacing;
+    expect(readOfflineDecks()).toEqual([
+      expect.objectContaining({ fingerprint: fingerprint(newDeck), pendingEdit: expect.objectContaining({ name: 'Later' }) }),
+    ]);
+  });
+
+  it('does not bring back a record removed while the replace downloaded', async () => {
+    const { store, old } = setUp();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    global.fetch = jest.fn(async () => {
+      await gate;
+      return response(10);
+    }) as any;
+    const replacing = replaceOfflineDeck(old.fingerprint, 'Edited', newDeck, []);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // Another page removes the record.
+    localStorage.setItem(OFFLINE_DECKS_KEY, '[]');
+    release();
+    expect(await replacing).toEqual({ replaced: false, missing: true });
+    expect(readOfflineDecks()).toEqual([]);
+    expect(store.has(url('3'))).toBe(false);
+  });
+
+  it('runs a refresh and a replace that overlap one after the other, and loses neither', async () => {
+    const caches = mockCacheStorage();
+    const deckB = deckOf(row('5'));
+    const urlsB = [url('5'), CARD_BACK_URL, CARD_DATA_URL];
+    [...oldUrls, url('5')].forEach((u) => caches.offline.set(u, response(1, { ETag: '"v1"' })));
+    addOfflineDeck({ ...record(oldDeck, oldUrls, 'Old'), dataVersion: '"v1"' });
+    addOfflineDeck({ ...record(deckB, urlsB, 'B'), dataVersion: '"v1"' });
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    global.fetch = jest.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'HEAD') {
+        await gate;
+        return response(0, { ETag: '"v2"' });
+      }
+      return response(10, { ETag: '"v2"' });
+    }) as any;
+
+    const refreshing = refreshOfflineDecks();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const replacing = replaceOfflineDeck(fingerprint(oldDeck), 'Edited', newDeck, []);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // The replace waits for the refresh: no image of it has been fetched yet.
+    expect(fetchedUrls()).toEqual([]);
+    release();
+    const [refreshed, replaced] = await Promise.all([refreshing, replacing]);
+
+    expect(refreshed.refreshed).toBe(true);
+    expect(replaced.replaced).toBe(true);
+    const decks = readOfflineDecks();
+    expect(decks.map((d) => d.name).sort()).toEqual(['B', 'Edited']);
+    expect(decks.find((d) => d.name === 'B')).toMatchObject({ dataVersion: '"v2"' });
+    expect(decks.find((d) => d.name === 'Edited')).toMatchObject({ fingerprint: fingerprint(newDeck), dataVersion: '"v2"' });
+    // The image only the old deck used is gone, and the refresh did not put it back.
+    expect(caches.offline.has(url('2'))).toBe(false);
+    expect(caches.offline.has(url('3'))).toBe(true);
+  });
+
+  it('completes a pending edit on load once the card data is in, and says so', async () => {
+    const { old } = setUp();
+    setPendingOfflineEdit(old.fingerprint, 'Edited', newDeck);
+    global.fetch = jest.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === 'HEAD' ? response(0) : response(10)) as any;
+    const onEditCompleted = jest.fn();
+    const { result, rerender } = renderHook(({ data }) => useOfflineDecks(data, onEditCompleted), {
+      initialProps: { data: [] as any[] },
+    });
+    await act(async () => {});
+    expect(readOfflineDecks()[0].pendingEdit).toBeDefined();
+
+    rerender({ data: [{ imagefile: 'unrelated' }] });
+
+    await waitFor(() => expect(onEditCompleted).toHaveBeenCalledWith({
+      from: old.fingerprint,
+      record: expect.objectContaining({ fingerprint: fingerprint(newDeck) }),
+    }));
+    expect(result.current.decks).toEqual([expect.objectContaining({ fingerprint: fingerprint(newDeck), name: 'Edited' })]);
   });
 });
