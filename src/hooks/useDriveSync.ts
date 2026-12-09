@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import posthog from 'posthog-js';
 import { getSession, signIn } from 'next-auth/react';
 import useLocalStorage from './useLocalStorage';
@@ -7,7 +7,17 @@ import { buildBulkImportPayloads, deckFromTsv } from '../app/decks/deckBuilderUt
 import type { DeckPile } from '../app/decks/deckBuilderUtils';
 import { CardDef } from '../types';
 import type { CardData } from '../lib/loadCards';
-import { FOLDER_MIME_TYPE } from '../app/api/drive/mimeTypes';
+import { DRIVE_MODIFIED_TIME_HEADER, FOLDER_MIME_TYPE } from '../app/api/drive/mimeTypes';
+import { isBrowserOnline } from '../app/decks/practice/useOnline';
+import {
+  PENDING_DRIVE_SAVES_KEY,
+  pendingSaveKey,
+  readPendingSaves,
+  withPendingConflict,
+  withPendingSave,
+  withoutPendingSaves,
+} from '../lib/pendingDriveSaves';
+import type { PendingDriveSave } from '../lib/pendingDriveSaves';
 import { fetchChampionshipDecks, groupChampionshipDecks, visibleChampionshipDecks } from '../lib/championshipDecks';
 import type { ChampionshipDeck } from '../lib/championshipDecks';
 import { fetchBeginnerDecks, visibleBeginnerDecks } from '../lib/beginnerDecks';
@@ -42,6 +52,8 @@ interface UseDriveSyncParams {
   deckIsEmpty: boolean;
   /** False while the playtest cards of a playtester are on their way (#1615): `data` changes again then. */
   dataComplete?: boolean;
+  /** Sets the deck builder's title: a save under another title after a Drive conflict (#2255). */
+  setDeckTitle?: (title: string) => void;
 }
 
 export const DRIVE_SCOPE_AUTH_PARAMS = {
@@ -71,6 +83,8 @@ export interface DeckFileRecord {
   id: string | null;
   name: string;
   source?: string;
+  /** The Drive file's `modifiedTime` when the deck was loaded or last saved (#2255). */
+  modifiedTime?: string;
 }
 
 // Takes the handoff of Edit current deck out of sessionStorage, so it is used once; null when there
@@ -87,15 +101,58 @@ function takeEditDeckHandoff(): { name: string; contents: string } | null {
   }
 }
 
-// A deck's text: a public deck from its folder under `public/`, any other id from Drive.
-async function fetchDeckText(id: string): Promise<string> {
-  if (isPublicDeckId(id)) return fetchPublicDeckText(id);
-  const response = await fetch(`/api/drive/${id}`, { method: 'GET', credentials: 'include' });
-  return response.json();
+// The `modifiedTime` header of a Drive deck's answer, when the route sent one (#2255).
+function modifiedTimeOf(response: Response): string | undefined {
+  return response.headers?.get?.(DRIVE_MODIFIED_TIME_HEADER) ?? undefined;
 }
 
-export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad, loadDeckInRender, clearDirty, deckIsEmpty, dataComplete = true }: UseDriveSyncParams) {
+// A deck's text: a public deck from its folder under `public/`, any other id from Drive, with the
+// Drive file's `modifiedTime`.
+async function fetchDeckText(id: string): Promise<{ contents: string; modifiedTime?: string }> {
+  if (isPublicDeckId(id)) return { contents: await fetchPublicDeckText(id) };
+  const response = await fetch(`/api/drive/${id}`, { method: 'GET', credentials: 'include' });
+  return { contents: await response.json(), modifiedTime: modifiedTimeOf(response) };
+}
+
+// Whether the Drive file of a pending save changed since the deck was loaded (#2255): 'unknown'
+// when the save has no `modifiedTime` to compare or the request fails.
+async function driveCopyChanged(save: PendingDriveSave): Promise<'changed' | 'same' | 'unknown'> {
+  if (!save.driveId || !save.driveModifiedTime) return 'unknown';
+  try {
+    const response = await fetch(`/api/drive/${encodeURIComponent(save.driveId)}?fields=modifiedTime`, {
+      method: 'GET',
+      credentials: 'include',
+    });
+    if (!response.ok) return 'unknown';
+    const json = await response.json();
+    if (typeof json?.modifiedTime !== 'string') return 'unknown';
+    return json.modifiedTime === save.driveModifiedTime ? 'same' : 'changed';
+  } catch {
+    return 'unknown';
+  }
+}
+
+// The NextAuth session, or null when there is none, it expired, or the browser is offline.
+async function readSession(): Promise<Session | null> {
+  try {
+    const session = (await getSession()) as Session | null;
+    return session && new Date() > new Date(session.expires) ? null : session;
+  } catch {
+    return null;
+  }
+}
+
+export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad, loadDeckInRender, clearDirty, deckIsEmpty, dataComplete = true, setDeckTitle }: UseDriveSyncParams) {
   const [deckFile, setDeckFile] = useLocalStorage<DeckFileRecord>('deckFile', { id: null, name: 'My deck' });
+  // The saves made offline that wait for Drive (#2255); `src/lib/pendingDriveSaves.ts` holds the rules.
+  const [pendingSaves, setPendingSaves] = useLocalStorage<PendingDriveSave[]>(PENDING_DRIVE_SAVES_KEY, []);
+  // The last Save was offline: the deck is in the browser and goes to Drive when online.
+  const [savedOffline, setSavedOffline] = useState(false);
+  // The Drive copy of the deck changed since it was loaded: the next Save asks first (#2255).
+  const [driveConflict, setDriveConflict] = useState(false);
+  // The Drive file whose conflicting pending save a save under another title replaces.
+  const conflictSourceId = useRef<string | null>(null);
+  const syncing = useRef(false);
   const [driveFiles, setDriveFiles] = useState<DriveFile[]>([]);
   const [showDrivePicker, setShowDrivePicker] = useState(false);
   const [showSaveAsDialog, setShowSaveAsDialog] = useState(false);
@@ -120,7 +177,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   // because handleFileLoad parses it against `data`. A public deck or the copy of Edit current deck
   // (#1407) has a null id: it loads linked to no Drive file, so a Save opens Save As.
   const [pendingDriveFile, setPendingDriveFile] =
-    useState<{ id: string | null; name: string; contents: string; source?: string } | null>(null);
+    useState<{ id: string | null; name: string; contents: string; source?: string; modifiedTime?: string } | null>(null);
   const [pendingDriveWarning, setPendingDriveWarning] = useState(false);
   // The index rows the API route gave, and the email they were fetched for (#1327).
   const [fetchedChampionshipDecks, setFetchedChampionshipDecks] =
@@ -161,12 +218,64 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     });
   }, [showDrivePicker, allBeginnerDecks.length]);
 
+  // Writes each pending save that has a Drive id, when the browser is online with a session (#2255).
+  // A save whose Drive file changed is kept and marked a conflict; a save with no id waits for the
+  // player's next Save, which opens Save As. An entry is removed only on an OK answer.
+  const syncPendingSaves = async (activeSession: Session | null) => {
+    if (!activeSession || !isBrowserOnline() || syncing.current) return;
+    syncing.current = true;
+    try {
+      for (const save of readPendingSaves()) {
+        if (!save.driveId || save.conflict) continue;
+        const key = pendingSaveKey(save);
+        if (await driveCopyChanged(save) === 'changed') {
+          setPendingSaves((prev) => withPendingConflict(prev, key));
+          continue;
+        }
+        try {
+          const response = await fetch(`/api/drive/${save.driveId}`, {
+            method: 'PUT',
+            credentials: 'include',
+            body: JSON.stringify({ fileName: save.title, content: save.contents }),
+          });
+          const json = await response.json().catch(() => null);
+          if (!response.ok) {
+            setSaveError('Save failed');
+            continue;
+          }
+          setPendingSaves((prev) => withoutPendingSaves(prev, [key]));
+          const modifiedTime = typeof json?.modifiedTime === 'string' ? json.modifiedTime : undefined;
+          setDeckFile((prev) => (prev?.id === save.driveId && modifiedTime ? { ...prev, modifiedTime } : prev));
+          setSavedOffline(false);
+        } catch {
+          setSaveError('Save failed');
+        }
+      }
+    } finally {
+      syncing.current = false;
+    }
+  };
+
+  // Back online: the session is read again, since an offline `getSession()` gave none, and the
+  // pending saves go to Drive.
+  useEffect(() => {
+    const handleOnline = () => {
+      void readSession().then((resolvedSession) => {
+        setSession(resolvedSession);
+        return syncPendingSaves(resolvedSession);
+      });
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+    // Once, on mount, as the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     (async () => {
-      const sessionFromNextAuth = (await getSession()) as Session;
-      const isSessionExpired = sessionFromNextAuth && new Date() > new Date(sessionFromNextAuth.expires);
-      const resolvedSession = isSessionExpired ? null : sessionFromNextAuth;
+      const resolvedSession = await readSession();
       setSession(resolvedSession);
+      void syncPendingSaves(resolvedSession);
 
       const params = new URLSearchParams(window.location.search);
       const driveFileId = params.get('driveFile');
@@ -193,7 +302,9 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
             const response = await fetch(`/api/drive/${encodeURIComponent(driveFileId)}`, { method: 'GET', credentials: 'include' });
             if (response.ok) {
               const contents = await response.json();
-              if (typeof contents === 'string') setPendingDriveFile({ id: driveFileId, name, contents });
+              if (typeof contents === 'string') {
+                setPendingDriveFile({ id: driveFileId, name, contents, modifiedTime: modifiedTimeOf(response) });
+              }
             }
           } catch {
             // A deck that does not load leaves the deck builder as it was.
@@ -222,11 +333,17 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
         }
       }
     })();
+    // Once, on mount: `syncPendingSaves` reads the latest saves from localStorage itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The deck file of a pending deck. A public deck keeps its trekcc.org page.
-  const pendingDeckFile = (file: NonNullable<typeof pendingDriveFile>): DeckFileRecord =>
-    ({ id: file.id, name: file.name, ...(file.source ? { source: file.source } : {}) });
+  const pendingDeckFile = (file: NonNullable<typeof pendingDriveFile>): DeckFileRecord => ({
+    id: file.id,
+    name: file.name,
+    ...(file.source ? { source: file.source } : {}),
+    ...(file.modifiedTime ? { modifiedTime: file.modifiedTime } : {}),
+  });
 
   // handleFileLoad clears the source of the old deck file, so the new deck file is set after it.
   const loadPendingDriveFile = (file: NonNullable<typeof pendingDriveFile>) => {
@@ -389,7 +506,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   const fetchDriveFile = async (driveFile: { id: string; name: string }, piles?: DeckPile[]) => {
     posthog.capture('deckBuilder.driveFileLoad.start');
     setLoadingFromGDrive(true);
-    const contents = await fetchDeckText(driveFile.id);
+    const { contents, modifiedTime } = await fetchDeckText(driveFile.id);
 
     if (isPublicDeckId(driveFile.id)) {
       // A public deck has no Drive file, so Save opens Save As (#1310, #1323).
@@ -399,7 +516,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
       if (!piles) setDeckFile({ id: null, name, source: deck?.source });
     } else {
       handleFileLoad(driveFile.name, contents, piles);
-      if (!piles) setDeckFile(driveFile);
+      if (!piles) setDeckFile({ id: driveFile.id, name: driveFile.name, ...(modifiedTime ? { modifiedTime } : {}) });
     }
     setLoadingFromGDrive(false);
     setShowDrivePicker(false);
@@ -409,7 +526,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   const fetchCompareDriveFile = async (driveFile: { id: string; name: string }) => {
     posthog.capture('deckBuilder.compareDeckLoad.start');
     setLoadingFromGDrive(true);
-    const contents = await fetchDeckText(driveFile.id);
+    const { contents } = await fetchDeckText(driveFile.id);
     const incoming = deckFromTsv(contents, data);
     const rows = Object.keys(incoming)
       .map((collectorsinfo) => incoming[collectorsinfo].row)
@@ -514,11 +631,18 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
         }
         setSaveError('Save failed');
       } else {
+        const modifiedTime = json?.file?.modifiedTime ?? json?.modifiedTime;
+        const version = typeof modifiedTime === 'string' ? { modifiedTime } : {};
         if (json?.file?.id) {
-          setDeckFile({ id: json.file.id, name: deckTitle });
+          setDeckFile({ id: json.file.id, name: deckTitle, ...version });
         } else if (deckFile?.id) {
-          setDeckFile({ id: deckFile.id, name: deckTitle });
+          setDeckFile({ id: deckFile.id, name: deckTitle, ...version });
         }
+        // The deck is in Drive now: its pending save, and the conflicting one it replaced, go (#2255).
+        const written = [pendingSaveKey({ driveId: deckFile?.id ?? null, title: deckTitle })];
+        if (conflictSourceId.current) written.push(pendingSaveKey({ driveId: conflictSourceId.current, title: '' }));
+        conflictSourceId.current = null;
+        setPendingSaves((prev) => withoutPendingSaves(prev, written));
         showSavedFeedback();
       }
     } catch {
@@ -531,23 +655,65 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   // Saving a deck that has never been written to Drive (no deckFile.id) opens the Save As
   // dialog to choose a destination folder first, the same pattern desktop apps use for an
   // unsaved document. Saving an already-saved deck updates it in place with no prompt.
+  const openSaveAs = async () => {
+    setShowSaveAsDialog(true);
+    setLoadingFromGDrive(true);
+    const response = await fetch('/api/drive?includeFolders=true', { method: 'GET', credentials: 'include' });
+    const json = await response.json();
+    setDriveFiles(json.files);
+    setLoadingFromGDrive(false);
+  };
+
+  // Offline, Save keeps the deck as a pending Drive save, one per deck (#2255): no sign-in and no
+  // Save As, which both need the network.
+  const saveOffline = () => {
+    const driveId = deckFile?.id ?? null;
+    const existing = pendingSaves.find((s) => pendingSaveKey(s) === pendingSaveKey({ driveId, title: deckTitle }));
+    const modifiedTime = existing?.driveModifiedTime ?? (driveId ? deckFile?.modifiedTime : undefined);
+    setPendingSaves((prev) => withPendingSave(prev, {
+      driveId,
+      title: deckTitle,
+      contents: createLackeyTSV(),
+      savedAt: Date.now(),
+      ...(modifiedTime ? { driveModifiedTime: modifiedTime } : {}),
+      ...(existing?.conflict ? { conflict: true } : {}),
+    }));
+    setSaveError(null);
+    setSavedOffline(true);
+    clearDirty();
+  };
+
+  // Saving a deck that has never been written to Drive (no deckFile.id) opens the Save As
+  // dialog to choose a destination folder first, the same pattern desktop apps use for an
+  // unsaved document. Saving an already-saved deck updates it in place with no prompt.
   const writeToDrive = async () => {
+    if (savingToGDrive) return;
+    if (!isBrowserOnline()) {
+      if (deckTitle.length === 0) {
+        window.alert('please enter a deck name!');
+        return;
+      }
+      saveOffline();
+      return;
+    }
+    setSavedOffline(false);
     if (!session) {
       signIn('google', { callbackUrl: '/decks' }, DRIVE_SCOPE_AUTH_PARAMS);
       return;
     }
-    if (savingToGDrive) return;
     if (deckTitle.length === 0) {
       window.alert('please enter a deck name!');
       return;
     }
     if (!deckFile?.id) {
-      setShowSaveAsDialog(true);
-      setLoadingFromGDrive(true);
-      const response = await fetch('/api/drive?includeFolders=true', { method: 'GET', credentials: 'include' });
-      const json = await response.json();
-      setDriveFiles(json.files);
-      setLoadingFromGDrive(false);
+      await openSaveAs();
+      return;
+    }
+    // A pending save of this deck whose Drive file changed asks first (#2255).
+    const pending = pendingSaves.find((s) => s.driveId === deckFile.id);
+    if (pending && (pending.conflict || await driveCopyChanged(pending) === 'changed')) {
+      if (!pending.conflict) setPendingSaves((prev) => withPendingConflict(prev, pendingSaveKey(pending)));
+      setDriveConflict(true);
       return;
     }
     await performDriveSave();
@@ -560,13 +726,45 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
 
   const cancelSaveAs = () => {
     setShowSaveAsDialog(false);
+    conflictSourceId.current = null;
+  };
+
+  // The answers to a Drive conflict (#2255): write over the Drive copy, or save the deck as a new
+  // Drive file under another title, which leaves the Drive copy as it is.
+  const overwriteDriveCopy = async () => {
+    setDriveConflict(false);
+    await performDriveSave();
+  };
+
+  const saveConflictUnderTitle = async (title: string) => {
+    setDriveConflict(false);
+    conflictSourceId.current = deckFile?.id ?? null;
+    setDeckTitle?.(title);
+    setDeckFile({ id: null, name: title });
+    await openSaveAs();
+  };
+
+  const cancelDriveConflict = () => {
+    setDriveConflict(false);
+  };
+
+  // Reopens a deck saved offline (#2255), linked to its Drive file when it has one.
+  const loadPendingSave = (save: PendingDriveSave) => {
+    handleFileLoad(save.title, save.contents);
+    setDeckFile({
+      id: save.driveId,
+      name: save.title,
+      ...(save.driveModifiedTime ? { modifiedTime: save.driveModifiedTime } : {}),
+    });
+    setShowDrivePicker(false);
   };
 
   const openDrivePicker = async (mode: 'load' | 'compare') => {
     setDrivePickerMode(mode);
     setShowDrivePicker(true);
     setBrowsedFolder(null);
-    if (session) {
+    // Offline the picker lists no Drive files: it says Drive is not available (#2255).
+    if (session && isBrowserOnline()) {
       setLoadingFromGDrive(true);
       const response = await fetch('/api/drive?includeFolders=true', { method: 'GET', credentials: 'include' });
       const json = await response.json();
@@ -602,8 +800,15 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     compareDeckName,
     savingToGDrive,
     savedRecently,
+    savedOffline,
     saveError,
     showSaveAsDialog,
+    pendingSaves,
+    loadPendingSave,
+    driveConflict,
+    overwriteDriveCopy,
+    saveConflictUnderTitle,
+    cancelDriveConflict,
     fetchDriveFile,
     fetchCompareDriveFile,
     clearCompareDeck,
