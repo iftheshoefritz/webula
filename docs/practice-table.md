@@ -363,6 +363,11 @@ pile model sets `oneSkillEach` (#2263, Urgency) limits each personnel to one ski
 then match one skill level to each personnel (`coverOf` with `oneSkillEach`), and the completion asks with no row that
 reads the cover. Hostile Takeover's row on `missionCompleted`, from the mission card, stops each user (`stopUsers`).
 
+A row that tests who the users are reads them in its `where` with `coverUsersOf` or `coverUserPasses`
+(`triggers/titles/completion.ts`, #2283): each user's view card and the ship it is aboard. A step that counts them reads
+the users the use recorded (`eventUsers`): a draw `perUser` that passes a test (Building a Bridge), and `fromBotBrig`,
+one personnel from the bot's brig aboard the ship here for each user (Akritirian Detention Facility, bot game only).
+
 **The ship.** A ship's art is its one drop target: a personnel or an equipment boards the crew, a
 ship goes to its ship row, and any other card is placed on it and counted. A tap opens the crew
 panel, where the cards on the ship show below it and drag off it. With the carousel on, the tap

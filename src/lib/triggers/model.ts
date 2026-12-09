@@ -396,7 +396,10 @@ export type TriggerUseCost =
   | { kind: 'randomInvolvedToDeckBottom' }
   // Points lost (#2186, Jean-Luc Picard Bearer of Ill Tidings' "you may lose 5 points to …"), as a score of minus
   // `points`, which the score's clamp stops at 0.
-  | { kind: 'losePoints'; points: number };
+  | { kind: 'losePoints'; points: number }
+  // `count` cards of the hand placed on the source, an event of the core (#2283, Straight and Steady's "you may place a
+  // card from hand on this event"), as the attempt ability cost of that name (Security Drills). Not offered with fewer.
+  | { kind: 'placeFromHandOnThis'; count: number };
 
 /**
  * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face

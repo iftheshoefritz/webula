@@ -24,6 +24,8 @@ import { times } from '../costModels/titles/standingRule';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
+import { coverUserPasses } from '../triggers/titles/completion';
+import { score } from '../effectSteps';
 
 export const NE: CardDefinition[] = [
   defineCard('Relam', [
@@ -300,6 +302,24 @@ export const NE: CardDefinition[] = [
         { kind: 'dilemmasChosen', where: (event) => event.bot !== true && event.unchosen.length > 0 },
         [unchosenOnThis(1, 'unused planet dilemma or space dilemma', ['planet', 'space'])],
         { may: true }
+      )
+    ),
+  ]),
+  // (#2283) Involved in the completion, and one of the cover's users (`cover: 'any'`) is a Kai, a Vedek or a Prylar other
+  // than Solbor himself.
+  defineCard('Solbor Faithful Attendant', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When you complete a mission involving this personnel, if your Kai, other Prylar, or Vedek used a skill to complete it, score 5 points.',
+        'table',
+        {
+          kind: 'missionCompleted',
+          cover: 'any',
+          where: (event, context) =>
+            !!context.source && event.involved.includes(context.source.id) && coverUserPasses([{ keywords: ['kai', 'prylar', 'vedek'] }], { others: true })(event, context),
+        },
+        [score(5)]
       )
     ),
   ]),

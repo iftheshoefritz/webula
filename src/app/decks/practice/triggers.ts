@@ -330,6 +330,7 @@ export function triggerCostPayable(cost: TriggerUseCost | undefined, table: Tabl
   if (cost?.kind === 'discardFromHand') return discardableFromHand(cost, table.hand).length >= cost.count;
   if (cost?.kind === 'discardFromHandChoice') return cost.options.some((o) => discardableFromHand(o, table.hand).length >= o.count);
   if (cost?.kind === 'discardSelf' && cost.topOfDeck) return table.drawDeck.length >= cost.topOfDeck;
+  if (cost?.kind === 'placeFromHandOnThis') return table.hand.length >= cost.count;
   return true;
 }
 

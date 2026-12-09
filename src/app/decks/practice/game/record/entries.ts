@@ -72,7 +72,7 @@ export interface RecordMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile' | 'unchosenOnThis' | 'examineUnchosen' | 'revealHand' | 'exchangeDilemma' | 'flipMission' | 'killRandom' | 'topOnThis' | 'beneath' | 'unrevealedDilemma' | 'examineStack' | 'exchangeFacedDilemma' | 'stopUsers';
+export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile' | 'unchosenOnThis' | 'examineUnchosen' | 'revealHand' | 'exchangeDilemma' | 'flipMission' | 'killRandom' | 'topOnThis' | 'beneath' | 'unrevealedDilemma' | 'examineStack' | 'exchangeFacedDilemma' | 'stopUsers' | 'fromBotBrig';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -118,6 +118,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'flipMission'; mission: string; flipped: boolean }
     // The users of a completion's cover a `stopUsers` step stopped (#2263, Hostile Takeover); none left to stop: empty.
     | { step: 'stopUsers'; cards: string[] }
+    // The personnel a `fromBotBrig` step took from the bot's brig and the ship they boarded (#2283); none: empty.
+    | { step: 'fromBotBrig'; cards: string[]; ship?: string }
     // An exchange (#1765): the hand's personnel and the table's; `replaced` when the table's went to the discard pile.
     | { step: 'exchange'; fromHand: string; fromTable: string; replaced?: true }
     // A recorded choice (#1837, Renewal Scroll): the skill chosen, kept on the order's card.
@@ -604,6 +606,8 @@ export interface TriggerCostRecord {
   removed?: true;
   // The points a `losePoints` cost took off the score (#2186), after the clamp at 0.
   lostPoints?: number;
+  // The cards of the hand a `placeFromHandOnThis` cost placed on the source (#2283, Straight and Steady).
+  placedOnThis?: string[];
 }
 
 // What the cost of an order did (#1866): the names of the cards it discarded, stopped, or placed on the bottom
@@ -782,7 +786,7 @@ export function entryRuleWarnings(entry: RecordEntry | undefined): RuleWarning[]
 export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'missionSpend' }>): EffectStepRecord[] =>
   Array.isArray(entry.steps) ? entry.steps.filter(isEffectStepRecord) : [];
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile', 'unchosenOnThis', 'examineUnchosen', 'revealHand', 'exchangeDilemma', 'flipMission', 'killRandom', 'topOnThis', 'beneath', 'unrevealedDilemma', 'examineStack', 'exchangeFacedDilemma', 'stopUsers']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile', 'unchosenOnThis', 'examineUnchosen', 'revealHand', 'exchangeDilemma', 'flipMission', 'killRandom', 'topOnThis', 'beneath', 'unrevealedDilemma', 'examineStack', 'exchangeFacedDilemma', 'stopUsers', 'fromBotBrig']);
 
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -810,6 +814,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'revealHand') return isNames(s.cards);
   if (s.step === 'score') return Number.isInteger(s.points);
   if (s.step === 'stopUsers') return isNames(s.cards);
+  if (s.step === 'fromBotBrig') return isNames(s.cards) && (s.ship === undefined || typeof s.ship === 'string');
   if (s.step === 'flipMission') return typeof s.mission === 'string' && s.mission !== '' && typeof s.flipped === 'boolean';
   if (s.step === 'shuffle') return s.hand === undefined || isIndex(s.hand);
   if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));

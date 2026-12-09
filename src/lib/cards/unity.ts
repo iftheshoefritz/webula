@@ -20,7 +20,8 @@ import { attributes, rowAt } from '../modifiers/builders';
 import { commanded, hasAffiliation, isPersonnel } from '../modifiers/words';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
-import { beneathMission } from '../effectSteps';
+import { beneathMission, download, shuffle } from '../effectSteps';
+import { atThatMission, coverUserPasses } from '../triggers/titles/completion';
 
 export const Unity: CardDefinition[] = [
   // (#2190) The end of the turn's clause is mandatory: the event goes beneath the player's mission titled Ferenginar, and
@@ -175,6 +176,19 @@ export const Unity: CardDefinition[] = [
     selfGain(
       'While this personnel is facing a dilemma at a [DQ] mission, he gains Law, Leadership, Officer and Security.',
       { span: 'facingDilemma', skills: ['Law', 'Leadership', 'Officer', 'Security'], mission: { quadrant: 'd' }, nextAbility: true }
+    ),
+  ]),
+  // (#2283) A Hologram among the cover's users (`cover: 'any'`), at this mission.
+  defineCard("Nuu'Bari Space Liberate Photonic Servants", [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When your Hologram uses a skill to complete this mission, you may download a Hologram or a Holoprogram.',
+        'mission',
+        { kind: 'missionCompleted', cover: 'any', where: (event, context) => atThatMission(event, context) && coverUserPasses([{ species: ['hologram'] }])(event, context) },
+        [download(1, 'a Hologram or a Holoprogram', [{ species: ['hologram'] }, { keywords: ['holoprogram'] }]), shuffle()],
+        { may: true }
+      )
     ),
   ]),
 ];

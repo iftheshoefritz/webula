@@ -11,7 +11,7 @@ import { modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE } from './modifie
 import { downloadSteps } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { download, draw, scorePerUserSpecies, shuffle } from '../effectSteps';
-import { atThatMission } from '../triggers/titles/completion';
+import { atThatMission, coverUsersOf } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { commandsEvents } from '../tableView';
 import { completedMissionModel } from '../costModels/titles/completedMission';
@@ -84,7 +84,26 @@ export const WYLB: CardDefinition[] = [
       rowAt('self', 'self', { range: (c) => qelPohRange(c) + qelPohCaptive(c), ...weaponsAndShields(qelPohCaptive) })
     ),
   ]),
-  defineCard('Straight and Steady', [mustCommand('event', 3, '[SF]')]),
+  // (#2283) A user of the cover (`cover: 'any'`) aboard a [SF] ship, at a mission worth 40 or more. The placement is the
+  // use's cost (`placeFromHandOnThis`), which the player may skip. The order is not modelled.
+  defineCard('Straight and Steady', [
+    mustCommand('event', 3, '[SF]'),
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When your personnel aboard a [SF] ship uses a skill to complete a mission worth 40 or more points, you may place a card from hand on this event.',
+        'core',
+        {
+          kind: 'missionCompleted',
+          cover: 'any',
+          where: (event, { view }) =>
+            (view.missions[event.missionIndex]?.points ?? 0) >= 40 && coverUsersOf(event, view).some(({ ship }) => !!ship?.icons.includes('[sf]')),
+        },
+        [],
+        { may: true, useCost: { kind: 'placeFromHandOnThis', count: 1 } }
+      )
+    ),
+  ]),
   defineCard('Near Marva IV Elude Federation Forces', [
     scoreOnComplete('Near Marva IV', 'When you complete this mission, if you command four [Maq] personnel here, score 10 points.', { kind: 'hereAtLeast', icon: '[maq]', count: 4 }, 10),
   ]),

@@ -67,6 +67,7 @@ import { CM } from './cm';
 import { Ctkr } from './ctkr';
 import { RtG } from './rtg';
 import { Unity } from './unity';
+import { Leg } from './leg';
 import { SM } from './sm';
 import { CC } from './cc';
 import { HT } from './ht';
@@ -149,6 +150,8 @@ export const DEFINITIONS_BY_SET: Readonly<Record<string, readonly CardDefinition
   AR,
   // The "about to move" span rows of #2154.
   SC,
+  // The ship that reads a completion's cover (#2283).
+  Leg,
 };
 
 const keyOf = (name: string): string => cardTitleOf(name).toLowerCase();
