@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { DeckList } from '../../../types';
 import { isDeckEmpty } from '../deckBuilderUtils';
-import { OfflineBotGame, OfflineDeck, useOfflineDecks } from './offlineDecks';
+import { OfflineBotGame, OfflineDeck, PENDING_EDIT_LABEL, useOfflineDecks } from './offlineDecks';
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -138,6 +138,9 @@ export function OfflineMenuView({
               <li key={d.fingerprint} className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate">
                   {d.name} <span className="text-text-muted">· {formatBytes(d.bytes)}</span>
+                  {d.pendingEdit && (
+                    <span data-testid="offline-pending-edit" className="text-text-muted"> · {PENDING_EDIT_LABEL}</span>
+                  )}
                 </span>
                 {onEdit && !d.botOnly && (
                   <button

@@ -14,7 +14,7 @@ import type { BeginnerDeck } from '../lib/beginnerDecks';
 import { findPublicDeck, isPublicDeckId } from '../lib/publicDecks';
 import { pendingSaveKey } from '../lib/pendingDriveSaves';
 import type { PendingDriveSave } from '../lib/pendingDriveSaves';
-import type { OfflineDeck } from '../app/decks/practice/offlineDecks';
+import { PENDING_EDIT_LABEL, type OfflineDeck } from '../app/decks/practice/offlineDecks';
 
 const MAX_COMPARE_SELECTION = 5;
 const MIN_COMPARE_SELECTION = 0;
@@ -320,7 +320,7 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
                   <li key={record.fingerprint} className={DRIVE_LIST_ROW_CLASS} data-testid="offline-deck-row">
                     <span className="flex-1 min-w-0 px-3 truncate" title={record.name}>
                       {record.name}
-                      <span className="ml-2 text-xs text-text-secondary">Offline deck</span>
+                      <span className="ml-2 text-xs text-text-secondary">{record.pendingEdit ? PENDING_EDIT_LABEL : 'Offline deck'}</span>
                     </span>
                     <button
                       type="button"

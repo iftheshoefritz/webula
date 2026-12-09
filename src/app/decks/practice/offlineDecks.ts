@@ -9,7 +9,14 @@
 // first, then `replaceOfflineDeck` replaces the record: a new fingerprint downloads the new cards
 // and drops the URLs only the old deck used; the same fingerprint only renames the record. A
 // failed download leaves the old record as it was. A Save As makes a plain deck and leaves the
-// record alone. Offline editing is #2277.
+// record alone.
+//
+// Offline (#2277), a Save of an edited record leaves the old record as it was, so it stays
+// playable, and keeps the edit on it as `pendingEdit`; a second edit replaces the first, and
+// removing the record removes it. Online, on load and on the `online` event of both pages,
+// `useOfflineDecks` completes each pending edit with `replaceOfflineDeck` once every image is in.
+// The refresh and the replace run one at a time within a page (`serialised`), and each re-reads the
+// records before it writes, for a run of the other page.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DeckList } from '../../../types';
@@ -62,7 +69,19 @@ export interface OfflineDeck {
   botOnly?: true;
   // The Drive file that stands for `deck` (#2276), absent for a deck with no file of its own.
   driveFileId?: string;
+  // An edit saved offline, or whose images did not download (#2277): it replaces the record once
+  // every image of it is in. Until then the table deals `deck`.
+  pendingEdit?: PendingOfflineEdit;
 }
+
+export interface PendingOfflineEdit {
+  name: string;
+  deck: DeckList;
+  savedAt: string;
+}
+
+// The row of a record with a pending edit, in the Offline view and the builder's load picker.
+export const PENDING_EDIT_LABEL = 'Edited — downloads when online';
 
 // The table's bot game at the time of the download: its `botPile`, and `plainDeck`, the dealt
 // deck's missions and draw deck with the deck's own dilemmas, when the page knows them.
@@ -147,12 +166,15 @@ const validBotPile = (entry: unknown): OfflineBotPile | null => {
   return botPileEntry(undefined, dilemmas);
 };
 
+const isPendingEdit = (value: unknown): value is PendingOfflineEdit =>
+  isObject(value) && typeof value.name === 'string' && isObject(value.deck) && typeof value.savedAt === 'string';
+
 // A record is untrusted JSON. A record of #2119 made during a bot game (`opponent: 'bot'` and an
 // optional `botPile`) holds the bot's dilemmas in place of the deck's own, so it reads as a bot-only
 // record with that pile. A record of #2119 made during a plain game is already in this shape.
 const withValidBotPiles = (record: OfflineDeck): OfflineDeck => {
   if (!isObject(record)) return record;
-  const { opponent, botPile, botPiles, botOnly, driveFileId, ...rest } =
+  const { opponent, botPile, botPiles, botOnly, driveFileId, pendingEdit, ...rest } =
     record as OfflineDeck & { opponent?: unknown; botPile?: unknown };
   if (opponent === 'bot') {
     const legacyPile = isValidBotPile(botPile) ? migratedBotPile(botPile as BotPileInfo) : undefined;
@@ -162,6 +184,7 @@ const withValidBotPiles = (record: OfflineDeck): OfflineDeck => {
   return {
     ...rest,
     ...(typeof driveFileId === 'string' && driveFileId ? { driveFileId } : {}),
+    ...(isPendingEdit(pendingEdit) && botOnly !== true ? { pendingEdit } : {}),
     ...(piles.length > 0 ? { botPiles: piles } : {}),
     ...(botOnly === true && piles.length > 0 ? { botOnly: true as const } : {}),
   };
@@ -350,6 +373,16 @@ export async function fetchLiveDataVersion(): Promise<string> {
   }
 }
 
+// The refresh and the replace of one page run one at a time (#2277): a refresh rewrites every
+// record's `dataVersion` and `bytes`, and a replace during it could be lost or doubled. A failed run
+// does not stop the next.
+let offlineQueue: Promise<unknown> = Promise.resolve();
+function serialised<T>(run: () => Promise<T>): Promise<T> {
+  const result = offlineQueue.then(run, run);
+  offlineQueue = result.catch(() => undefined);
+  return result;
+}
+
 // The download of a refresh goes into this cache first, so the offline cache keeps the old copy
 // until every new one is in (#1054).
 export const OFFLINE_REFRESH_CACHE_NAME = `${OFFLINE_CACHE_NAME}-refresh`;
@@ -367,9 +400,11 @@ export type RefreshResult =
 // ones and the record takes the new version. A refresh that fails, or a player who goes offline in
 // the middle of it, leaves the old copies and the old version in place, so the next online load
 // tries again.
-export async function refreshOfflineDecks(
-  onProgress?: (progress: DownloadProgress) => void,
-): Promise<RefreshResult> {
+export function refreshOfflineDecks(onProgress?: (progress: DownloadProgress) => void): Promise<RefreshResult> {
+  return serialised(() => refreshUnlocked(onProgress));
+}
+
+async function refreshUnlocked(onProgress?: (progress: DownloadProgress) => void): Promise<RefreshResult> {
   const decks = readOfflineDecks();
   if (decks.length === 0) return { refreshed: false, reason: 'no-decks' };
   const live = await fetchLiveDataVersion();
@@ -500,19 +535,32 @@ export type ReplaceOfflineResult =
 // and the record's bot piles, and only when every URL is in writes the new record, with the old
 // Drive id and bot piles, drops the old one, and deletes the URLs no remaining record lists. A
 // failed URL leaves the old record as it was. A record of the new deck that was there already is
-// replaced too.
-export async function replaceOfflineDeck(
+// replaced too. The record's pending edit goes, unless another one was saved while this ran.
+export function replaceOfflineDeck(
   oldFingerprint: string,
   name: string,
   deck: DeckList,
   data: any[],
   onProgress?: (progress: DownloadProgress) => void,
 ): Promise<ReplaceOfflineResult> {
-  const old = readOfflineDecks().find((d) => d.fingerprint === oldFingerprint && !d.botOnly);
+  return serialised(() => replaceUnlocked(oldFingerprint, name, deck, data, onProgress));
+}
+
+const findPlainRecord = (decks: OfflineDeck[], key: string) => decks.find((d) => d.fingerprint === key && !d.botOnly);
+
+async function replaceUnlocked(
+  oldFingerprint: string,
+  name: string,
+  deck: DeckList,
+  data: any[],
+  onProgress?: (progress: DownloadProgress) => void,
+): Promise<ReplaceOfflineResult> {
+  const old = findPlainRecord(readOfflineDecks(), oldFingerprint);
   if (!old) return { replaced: false, missing: true };
   const key = fingerprint(deck);
   if (key === oldFingerprint) {
-    const record = { ...old, name };
+    const { pendingEdit: _done, ...rest } = old;
+    const record = { ...rest, name };
     writeOfflineDecks(readOfflineDecks().map((d) => (d.fingerprint === oldFingerprint ? record : d)));
     return { replaced: true, record };
   }
@@ -524,19 +572,31 @@ export async function replaceOfflineDeck(
     const names = new Map(decks.flatMap((d) => Array.from(urlNames(d, data))));
     return { replaced: false, failed: failed.map((url) => ({ url, name: names.get(url) ?? url })) };
   }
+  const dataVersion = await cachedDataVersion();
+  // Read again: a refresh, a download, a removal or an edit on another page may have written
+  // meanwhile. A record removed meanwhile stays removed, and the images only it fetched go.
+  const all = readOfflineDecks();
+  const current = findPlainRecord(all, oldFingerprint);
+  if (!current) {
+    await deleteUnusedUrls(urls.filter((u) => !old.urls.includes(u)), all);
+    return { replaced: false, missing: true };
+  }
+  // A pending edit saved while the download ran is newer than `deck`, so the new record keeps it.
+  const newerEdit = current.pendingEdit && JSON.stringify(current.pendingEdit) !== JSON.stringify(old.pendingEdit)
+    ? current.pendingEdit
+    : undefined;
   const record: OfflineDeck = {
     fingerprint: key,
     name,
     deck,
     urls,
     bytes,
-    dataVersion: await cachedDataVersion(),
+    dataVersion,
     savedAt: new Date().toISOString(),
     ...(botPiles.length > 0 ? { botPiles } : {}),
-    ...(old.driveFileId ? { driveFileId: old.driveFileId } : {}),
+    ...(current.driveFileId ? { driveFileId: current.driveFileId } : {}),
+    ...(newerEdit ? { pendingEdit: newerEdit } : {}),
   };
-  // Read again: a refresh or a download on another page may have written meanwhile.
-  const all = readOfflineDecks();
   const dropped = all.filter((d) => d.fingerprint === oldFingerprint || d.fingerprint === key);
   const kept = [...all.filter((d) => d.fingerprint !== oldFingerprint && d.fingerprint !== key), record];
   writeOfflineDecks(kept);
@@ -544,27 +604,95 @@ export async function replaceOfflineDeck(
   return { replaced: true, record };
 }
 
+// The offline Save of an edited record (#2277): the old record stays as it was and keeps the edit,
+// in place of any earlier one. An edit of the name alone needs no download, so it renames the
+// record at once. Returns the record as written, or null when no plain record has the fingerprint.
+export function setPendingOfflineEdit(oldFingerprint: string, name: string, deck: DeckList): OfflineDeck | null {
+  const all = readOfflineDecks();
+  const old = findPlainRecord(all, oldFingerprint);
+  if (!old) return null;
+  const { pendingEdit: _replaced, ...rest } = old;
+  const record: OfflineDeck = fingerprint(deck) === oldFingerprint
+    ? { ...rest, name }
+    : { ...rest, pendingEdit: { name, deck, savedAt: new Date().toISOString() } };
+  writeOfflineDecks(all.map((d) => (d === old ? record : d)));
+  return record;
+}
+
+// The Save As of a Drive conflict (#2277, the owner's rule of #2211): the record follows the copy
+// the player edited, so its Drive id moves to the new file.
+export function moveOfflineDeckDriveFile(oldFingerprint: string, driveFileId: string): void {
+  const all = readOfflineDecks();
+  const old = findPlainRecord(all, oldFingerprint);
+  if (old) writeOfflineDecks(all.map((d) => (d === old ? { ...old, driveFileId } : d)));
+}
+
+export interface CompletedOfflineEdit {
+  from: string;
+  record: OfflineDeck;
+}
+
+// Completes each pending edit whose images all download (#2277), and returns the records it
+// replaced. An edit whose images fail stays pending for the next online load.
+export function completePendingEdits(
+  data: any[],
+  onProgress?: (progress: DownloadProgress) => void,
+): Promise<CompletedOfflineEdit[]> {
+  return serialised(async () => {
+    const completed: CompletedOfflineEdit[] = [];
+    for (const d of readOfflineDecks()) {
+      if (!d.pendingEdit || d.botOnly) continue;
+      const result = await replaceUnlocked(d.fingerprint, d.pendingEdit.name, d.pendingEdit.deck, data, onProgress);
+      if (result.replaced) completed.push({ from: d.fingerprint, record: result.record });
+    }
+    return completed;
+  });
+}
+
 // The page's view of the offline decks: the record, the progress of a running download, and the
 // cards that failed in the last one. Online, on load and when the network comes back, it refreshes
-// the offline decks whose card data is out of date (#1054); `refreshing` is true while it does.
-export function useOfflineDecks(data: any[]) {
+// the offline decks whose card data is out of date (#1054), then completes the pending edits once
+// the card data is in (#2277); `refreshing` is true while it does. `onEditCompleted` hears of each
+// completed edit, so the deck builder can link to the new record.
+export function useOfflineDecks(data: any[], onEditCompleted?: (completed: CompletedOfflineEdit) => void) {
   const [decks, setDecks] = useState<OfflineDeck[]>(() => readOfflineDecks());
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [failed, setFailed] = useState<FailedUrl[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   // One download at a time: a refresh and a Make available offline share `progress`.
   const busyRef = useRef(false);
+  // A refresh asked for while one ran, such as the one when the card data arrives: it runs after.
+  const rerunRef = useRef(false);
+  const dataRef = useRef(data);
+  const onEditCompletedRef = useRef(onEditCompleted);
+  useEffect(() => {
+    dataRef.current = data;
+    onEditCompletedRef.current = onEditCompleted;
+  });
 
   const refresh = useCallback(async () => {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      rerunRef.current = true;
+      return;
+    }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     busyRef.current = true;
+    const onProgress = (p: DownloadProgress) => {
+      setRefreshing(true);
+      setProgress(p);
+    };
     try {
-      const result = await refreshOfflineDecks((p) => {
-        setRefreshing(true);
-        setProgress(p);
-      });
-      if (result.refreshed) setDecks(result.decks);
+      do {
+        rerunRef.current = false;
+        const result = await refreshOfflineDecks(onProgress);
+        if (result.refreshed) setDecks(result.decks);
+        // The URLs of a deck need the card data, for the backs of old missions.
+        if (dataRef.current.length > 0 && readOfflineDecks().some((d) => d.pendingEdit)) {
+          const completed = await completePendingEdits(dataRef.current, onProgress);
+          setDecks(readOfflineDecks());
+          completed.forEach((c) => onEditCompletedRef.current?.(c));
+        }
+      } while (rerunRef.current);
     } finally {
       busyRef.current = false;
       setRefreshing(false);
@@ -572,12 +700,14 @@ export function useOfflineDecks(data: any[]) {
     }
   }, []);
 
+  // Again when the card data arrives, for the pending edits.
+  const hasData = data.length > 0;
   useEffect(() => {
     void refresh();
     const onOnline = () => void refresh();
     window.addEventListener('online', onOnline);
     return () => window.removeEventListener('online', onOnline);
-  }, [refresh]);
+  }, [refresh, hasData]);
 
   const makeOffline = useCallback(
     async (name: string, deck: DeckList, botGame?: OfflineBotGame, driveFileId?: string): Promise<MakeOfflineResult> => {
@@ -592,9 +722,10 @@ export function useOfflineDecks(data: any[]) {
       } finally {
         busyRef.current = false;
         setProgress(null);
+        if (rerunRef.current) void refresh();
       }
     },
-    [data],
+    [data, refresh],
   );
 
   const remove = useCallback(async (deck: DeckList) => {

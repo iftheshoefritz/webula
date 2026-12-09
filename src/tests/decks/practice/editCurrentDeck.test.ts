@@ -85,6 +85,21 @@ describe('editDeckDestination (#1407)', () => {
     });
   });
 
+  it('opens the pending edit of a dealt offline record, linked to the record (#2277)', () => {
+    const edited = { ...deck };
+    delete edited[Object.keys(edited)[0]];
+    const offlineRecord = {
+      fingerprint: 'fp', name: 'Offline Borg', deck, urls: [], bytes: 0, dataVersion: '', savedAt: '',
+      pendingEdit: { name: 'Offline Borg II', deck: edited, savedAt: '' },
+    };
+    expect(editDeckDestination(state({ offlineRecord }))).toMatchObject({
+      kind: 'offline',
+      name: 'Offline Borg II',
+      contents: lackeyText(edited),
+      offlineFingerprint: 'fp',
+    });
+  });
+
   it("links an offline record of #2119 to the dealt Drive file, but not to a public deck (#2276)", () => {
     const offlineRecord = { fingerprint: 'fp', name: 'Borg', deck, urls: [], bytes: 0, dataVersion: '', savedAt: '' };
     const drive = editDeckDestination(state({ driveFileId: 'abc', driveFileName: 'Borg', offlineRecord }));
