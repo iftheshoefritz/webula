@@ -1590,6 +1590,7 @@ function PracticeDrawContent() {
                           missionIndex: table.attempt.missionIndex,
                           stackSlot: leanStackSlot(table.attempt.missionIndex, missions.length),
                           stack: attemptDilemmaStack(leanedStack.face, leanedStack.choice),
+                          awayTeam: table.attempt.shipId === undefined,
                         }
                       : undefined
                   }
