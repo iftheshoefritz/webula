@@ -4,6 +4,7 @@
 import { CardInstance, findInstanceAnywhere, MoveTarget, TableAction, TableState, tableReducer } from '../tableReducer';
 import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
+import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
 import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examineCount, examineTakeMax, examineTakeMin, examineTakes, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits } from '../../../../lib/effectSteps';
 import { faceKillCandidatesOf } from '../triggers';
@@ -31,8 +32,10 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'name'
         : step.kind === 'fromDiscardToDeck'
           ? 'fromDiscard'
-        : step.kind === 'destroyEvent'
+        : step.kind === 'destroyEvent' || step.kind === 'destroyThis'
           ? 'destroy'
+        : step.kind === 'beneathMission'
+          ? 'beneath'
         : step.kind === 'removeDilemma'
           ? 'remove'
         : step.kind === 'placeShip'
@@ -381,8 +384,12 @@ export function runStage(
       const allowed = new Set(candidates.map((c) => c.id));
       if (ids.length !== input.ids.length || ids.length > step.upTo || !ids.every((id) => allowed.has(id))) return null;
       if (step.to === 'hand' && !ids.length && candidates.length) return null;
-      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: step.to === 'hand' ? 'hand' : 'drawDeck' }), table);
-      record = { step: 'fromDiscard', cards: ids.map((id) => cardName(start, id)), ...(step.to === 'hand' ? { to: 'hand' as const } : {}) };
+      // Duranja (#2190): on top of the draw deck, with no shuffle after it.
+      table = ids.reduce<TableState>(
+        (t, id) => tableReducer(t, step.to === 'hand' ? { type: 'move', id, to: 'hand' } : step.to === 'deckTop' ? { type: 'move', id, to: 'drawDeck', position: 'top' } : { type: 'move', id, to: 'drawDeck' }),
+        table
+      );
+      record = { step: 'fromDiscard', cards: ids.map((id) => cardName(start, id)), ...(step.to ? { to: step.to } : {}) };
       continue;
     }
     if (step.kind === 'chooseSkill') {
@@ -497,6 +504,42 @@ export function runStage(
       if (next === table) return null;
       table = next;
       record = { step: 'destroy', cards: [cardName(start, id)] };
+      continue;
+    }
+    if (step.kind === 'destroyThis') {
+      // Sickbay (#2190): the trigger's own card, out of the core, to the discard pile with the cards on it.
+      if (subject.kind !== 'trigger') return null;
+      const id = subject.pending.target.source;
+      const here = table.core.some((c) => c.id === id);
+      if (here) table = tableReducer(table, { type: 'move', id, to: 'discard' });
+      record = { step: 'destroy', cards: here ? [cardName(start, id)] : [] };
+      continue;
+    }
+    if (step.kind === 'topOnThis') {
+      // Rule of Acquisition #102, Learning Curve (#2190): the top of the draw deck, one card at a time, onto the
+      // trigger's card in the core. A card no longer in the core takes none.
+      if (subject.kind !== 'trigger') return null;
+      const id = subject.pending.target.source;
+      const placed: string[] = [];
+      while (placed.length < step.count && table.drawDeck.length && table.core.some((c) => c.id === id)) {
+        const top = table.drawDeck[0];
+        const next = tableReducer(table, { type: 'move', id: top.id, to: { zone: 'on', targetId: id } });
+        if (next === table) break;
+        table = next;
+        placed.push(cardName(start, top.id));
+      }
+      record = { step: 'topOnThis', cards: placed };
+      continue;
+    }
+    if (step.kind === 'beneathMission') {
+      // Oo-mox (#2190): the trigger's card beneath the player's mission of that card title, the first such slot.
+      if (subject.kind !== 'trigger') return null;
+      const id = subject.pending.target.source;
+      const title = step.title.toLowerCase();
+      const slot = table.missions.findIndex((m) => !!m.mission?.card && rowCardTitleOf(m.mission.card) === title);
+      const moved = slot >= 0 && table.core.some((c) => c.id === id) ? tableReducer(table, { type: 'move', id, to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' } }) : table;
+      record = { step: 'beneath', card: cardName(start, id), ...(moved !== table ? { mission: missionName(start, slot) } : {}) };
+      table = moved;
       continue;
     }
     if (step.kind === 'exchangeTop') {

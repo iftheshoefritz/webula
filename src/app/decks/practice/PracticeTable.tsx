@@ -260,6 +260,8 @@ function PracticeDrawContent() {
         ? { what: 'a dilemma or an event', titles: nameableCardTitles(table, data) }
         : of.kind === 'personnel'
           ? { what: 'a personnel', titles: nameableCardTitles(table, data, 'personnel') }
+          : of.kind === 'any'
+            ? { what: 'a card', titles: nameableCardTitles(table, data, 'any') }
           : { what: of.text, titles: nameCardTitles(table, of) };
   // The picker of a mission spend's choice (#1754, #2098), open with the slot it spends at.
   const [spendPickerSlot, setSpendPickerSlot] = useState<number | null>(null);

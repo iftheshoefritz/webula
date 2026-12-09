@@ -2,14 +2,32 @@
 
 import { attributes, rowAt, shipAttributes, movesBetween, subtractWhen } from '../modifiers/builders';
 import { hasAffiliation, hasWord, isPersonnel, rowIsNamed } from '../modifiers/words';
-import { distinctTitleCount, keywordCards, type TableView } from '../tableView';
+import { distinctTitleCount, keywordCards, playedThisTurn, type TableView } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
+import { topOnThis } from '../effectSteps';
 
 // The cards the player commands with the keyword `word`, by distinct title (#1683, `keywordCards`).
 const titlesWith = (view: TableView, keyword: string): number => distinctTitleCount(keywordCards(view, { keyword }));
 
 export const Ge: CardDefinition[] = [
+  // "At the end of your turn" (#2190), mandatory: with two [Maq] personnel played this turn (the log's plays), the top two
+  // cards of the draw deck onto the event. Not modelled: "You may play cards from this event as though there were in
+  // your hand."
+  defineCard('Learning Curve', [
+    triggered(
+      { turn: 'end' },
+      triggerRow(
+        'At the end of your turn, if you played two or more [Maq] personnel this turn, place the top two cards of your deck on this event.',
+        'core',
+        { kind: 'turnEnding' },
+        [topOnThis(2)],
+        { condition: playedThisTurn((p) => p.type === 'personnel' && p.icons.includes('[maq]'), 2, 'two or more [Maq] personnel') }
+      )
+    ),
+  ]),
   defineCard("U.S.S. Enterprise Earth's Savior", [
     // The play place is not modelled.
     modifier(

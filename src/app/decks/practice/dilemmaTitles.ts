@@ -34,7 +34,7 @@ export function nameableDilemmaTitles(table: TableState, allDilemmas: ReadonlyAr
  * once, by card title in its printed case: "When you name a card, you do so by card title only, not subtitle."
  * (Glossary › naming cards, p. 18).
  */
-export function nameableCardTitles(table: TableState, allCards: ReadonlyArray<CardInstance['card']>, kind: 'dilemmaOrEvent' | 'personnel' = 'dilemmaOrEvent'): string[] {
+export function nameableCardTitles(table: TableState, allCards: ReadonlyArray<CardInstance['card']>, kind: 'dilemmaOrEvent' | 'personnel' | 'any' = 'dilemmaOrEvent'): string[] {
   const of = (type: string) =>
     Array.from(new Set(allCards.filter((c) => c?.type === type).map((c) => (c ? rowPrintedCardTitleOf(c) : '')).filter(Boolean))).sort((a, b) =>
       a.localeCompare(b)
@@ -42,5 +42,10 @@ export function nameableCardTitles(table: TableState, allCards: ReadonlyArray<Ca
   // "Name a personnel" (#2150): every personnel title of the card data, whatever the bot holds.
   if (kind === 'personnel') return of('personnel');
   const first = table.opponent === 'bot' ? nameableDilemmaTitles(table, allCards) : [];
+  // "Name a card" (#2190, Sensing a Trap): the bot's dilemmas first, then every title of the card data.
+  if (kind === 'any') {
+    const every = Array.from(new Set(allCards.map((c) => (c ? rowPrintedCardTitleOf(c) : '')).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+    return Array.from(new Set([...first, ...every]));
+  }
   return Array.from(new Set([...first, ...of('dilemma'), ...of('event')]));
 }

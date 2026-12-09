@@ -8,7 +8,7 @@ import { modifier, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered } from './actionAbilities';
-import { download, draw, shuffle } from '../effectSteps';
+import { destroyThis, download, draw, shuffle } from '../effectSteps';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
@@ -21,6 +21,12 @@ import { printedHeadquartersRule } from './placeAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 
 export const En: CardDefinition[] = [
+  // "At the end of your turn" (#2190), mandatory: the event destroys itself. Not modelled: its play requirement, and
+  // the prevent "When your personnel is about to be killed by a dilemma, if you command a ship at the same mission,
+  // place that personnel on top of his or her owner's deck instead."
+  defineCard('Sickbay', [
+    triggered({ turn: 'end' }, triggerRow('At the end of your turn, destroy this event.', 'core', { kind: 'turnEnding' }, [destroyThis()])),
+  ]),
   defineCard('Akorem Laan Revered Poet', [
     selfGain(
       'While two [Baj] personnel are in your discard pile, this personnel is attributes +2.',

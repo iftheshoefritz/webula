@@ -2,7 +2,7 @@
 
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
-import { discardFromHand, draw, maySpendIfCommands, overcomeDilemmaToPile, removeDamage, score, shuffleDilemmaPile } from '../effectSteps';
+import { discardFromHand, draw, maySpendIfCommands, overcomeDilemmaToPile, removeDamage, score, shuffleDilemmaPile, topOnThis } from '../effectSteps';
 import { thisMissionComplete } from '../tableView';
 import { damagedShipHere } from '../triggers/titles/turnEnd';
 import { crowded, ganges, isHeadquartersCard, movesBetween, rowAt, shipAttributes, shipsAt, subtractWhen, weaponsAndShields } from '../modifiers/builders';
@@ -18,6 +18,14 @@ import { printedHeadquartersRule } from './placeAbilities';
 const SHUTTLEPOD = 'While you command more than five personnel aboard this ship, it is Range -2.';
 
 export const BG: CardDefinition[] = [
+  // "At the end of each of your turns" (#2190), mandatory: the top card of the draw deck onto the event. Not modelled:
+  // the play requirement and "Order - Discard a card placed on this event to draw a card."
+  defineCard('Rule of Acquisition #102', [
+    triggered(
+      { turn: 'end' },
+      triggerRow('At the end of each of your turns, place the top card of your deck on this event.', 'core', { kind: 'turnEnding' }, [topOnThis(1)])
+    ),
+  ]),
   defineCard('Tellarite Cargo Lane Automated Repair Station', [
     // A mission row at the end of the turn (#2188): its slot is "this mission" and "here"; the pick is any Damage card
     // on a ship on its ship row, which goes where the Damage rule sends it (Other Important Rules › Damage, p. 14).
