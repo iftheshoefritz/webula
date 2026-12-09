@@ -130,6 +130,8 @@ export interface EffectStepInput {
   shipId?: string;
   handId?: string;
   tableId?: string;
+  /** The cards of the draw deck an exchanging `fromDiscardToDeck` step puts in the discard pile (#2282). */
+  deckIds?: string[];
   order?: string[];
   ruleWarnings?: RuleWarning[];
   /** The skill a `chooseSkill` step records (#1837). */

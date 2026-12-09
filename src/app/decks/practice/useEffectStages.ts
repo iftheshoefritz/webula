@@ -143,9 +143,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                           ? 'and place it on this card'
                         : to.kind === 'coreAndDiscard'
                           ? 'then place the first you pick in your core and discard the other'
+                        : to.kind === 'coreOrPresent'
+                          ? 'and place it in your core (if it is an event) or present with this personnel'
                         : `and place it aboard ${to.text}`,
               }),
-          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || !played
+          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || to.kind === 'coreOrPresent' || !played
             ? {}
             : { ships: downloadPlaceShipsOf(table, played, to) }),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
@@ -221,6 +223,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
       case 'fromDiscardToDeck': {
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
+        // Elder T'Pol (#2282): each card removed from the game of the test, with no pick.
+        if (step.removed) {
+          const cards = fromDiscardCandidates(table, step);
+          return {
+            step: 'orderCost',
+            task: `Shuffle each ${step.testText ?? 'card'} removed from the game into your deck`,
+            action: 'Shuffle',
+            count: 0,
+            upTo: true,
+            cards,
+            onPay: () => send({ ids: cards.map((c) => c.id) }),
+          };
+        }
+        // Observation Drone (#2282): the discard pile's pick, and as many cards of the draw deck.
+        if (step.exchange) {
+          return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), deck: table.drawDeck, onTake: (ids, deckIds) => send({ ids, deckIds: deckIds ?? [] }) };
+        }
         if (step.to === undefined) return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
         // Duranja (#2190): "you may take a card from your discard pile and place it on top of your deck", or none.
         if (step.to === 'deckTop') {
@@ -238,7 +257,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const cards = fromDiscardCandidates(table, step);
         return {
           step: 'orderCost',
-          task: `Take ${step.upTo === 1 ? 'a' : `up to ${step.upTo}`} ${step.testText ?? 'card'} from your discard pile into hand`,
+          task: `Take ${step.upTo === 1 ? 'a' : `up to ${step.upTo}`} ${step.testText ?? 'card'} from your discard pile${step.orBotBrig ? " or the opponent's brig" : ''} into hand`,
           action: 'Take',
           count: step.upTo,
           ...(cards.length ? {} : { upTo: true as const }),
@@ -247,6 +266,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         };
       }
       case 'destroyEvent':
+        // Azetbur Visionary Chancellor (#2282): exactly `count` events of the test.
+        if (step.of) {
+          return {
+            step: 'orderCost',
+            task: `Destroy ${step.of.count} of your ${step.of.testText}`,
+            action: 'Destroy',
+            count: step.of.count,
+            cards: destroyEventCandidates(table, step.of.test),
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
       case 'exchangeTop':

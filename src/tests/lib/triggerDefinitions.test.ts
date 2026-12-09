@@ -397,7 +397,30 @@ function COVER_COUNT_SINCE(): string[] {
     "Nuu'Bari Space Liberate Photonic Servants",
   ];
 }
-const COVER_SINCE = ["Ixtana'Rax Honored Elder", 'Risa Shore Leave', 'Weyoun Loyal Subject of the Dominion', 'Hostile Takeover', ...COVER_COUNT_SINCE()];
+const COVER_SINCE = [
+  "Ixtana'Rax Honored Elder",
+  'Risa Shore Leave',
+  'Weyoun Loyal Subject of the Dominion',
+  'Hostile Takeover',
+  // #2282
+  "Erika Benteen Leyton's Adjunct",
+  'Krem Unidentified Pirate',
+  'Jonathan Archer Covetous Commander',
+  'Azetbur Visionary Chancellor',
+  "Telek R'Mor Anachronistic Visitor",
+  'Observation Drone',
+  "Elder T'Pol Displaced Survivor",
+  // "When this personnel uses a skill to complete a mission", the first half (#2264).
+  'Kira Nerys Impassioned Major',
+  'Kassem Stern Operative',
+  "Duran'Adar Attentive Sixth",
+  'Bejal Otner Wormhole Theorist',
+  'Paul Mayweather Burdened with Command',
+  'Neelix Culinary Usurper',
+  'Arctus Baran Treasure Seeker',
+  "T'Pol Non-believer",
+  ...COVER_COUNT_SINCE(),
+];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 
@@ -452,14 +475,22 @@ describe('the order of the trigger chips (#1999)', () => {
       // The mandatory rows before the optional ones (#2097); the window offers them so, so no chip moved.
       [
         'Distant Exploration',
+        // A user of the cover (#2264), mandatory: ALPU.
+        'Paul Mayweather Burdened with Command',
         // His stop when the attempt he used his ability in completes the mission (#2197).
         'Cavit Apprehensive First Officer',
+        // His mandatory score when he is in the cover (#2282): IMD.
+        'Jonathan Archer Covetous Commander',
         'Mission Accomplished',
         // The rows that count or read the cover (#2283), mandatory, take their places by set file: NE, Ctkr, RtG, Leg.
         'Solbor Faithful Attendant',
         // The rows that read the cover of the completion (#2262), mandatory, in set order: R2, WYLB.
         "Ixtana'Rax Honored Elder",
         'U.S.S. Enterprise-E Federation Envoy',
+        // The users of the cover who score (#2264), mandatory: SW, TV.
+        'Kassem Stern Operative',
+        "Duran'Adar Attentive Sixth",
+        'Bejal Otner Wormhole Theorist',
         'Risa Shore Leave',
         'U.S.S. Enterprise-D Explorer',
         'Akritirian Detention Facility Prison Break',
@@ -470,9 +501,20 @@ describe('the order of the trigger chips (#1999)', () => {
         'Hurried Departure',
         // The optional rows that read the cover (#2269, #2283), in set order: CA, WYLB, Unity.
         'Weyoun Loyal Subject of the Dominion',
+        // The optional rows that read the cover (#2264, #2282, #2283), in set order with Debate Over Dinner.
         'Building a Bridge',
+        "T'Pol Non-believer",
+        'Kira Nerys Impassioned Major',
+        "Erika Benteen Leyton's Adjunct",
+        "Telek R'Mor Anachronistic Visitor",
+        'Neelix Culinary Usurper',
+        'Observation Drone',
         'Debate Over Dinner',
+        'Azetbur Visionary Chancellor',
         'Straight and Steady',
+        'Arctus Baran Treasure Seeker',
+        'Krem Unidentified Pirate',
+        "Elder T'Pol Displaced Survivor",
         "Nuu'Bari Space Liberate Photonic Servants",
       ],
     ],

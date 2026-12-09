@@ -6,8 +6,25 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE } from './modifierAbilities';
 import { requiresSkill } from '../tableView';
 import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
+import { downloadToCoreOrPresent } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
 
 export const X: CardDefinition[] = [
+  // (#2264) A user of the completion's cover (`cover: 'user'`). The Artifact goes into the core when it is an event,
+  // and into his away team or crew otherwise (`coreOrPresent`).
+  defineCard('Arctus Baran Treasure Seeker', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When this personnel uses a skill to complete a mission, you may download an Artifact card and place it in your core (if it is an event) or present with this personnel (if it is an equipment).',
+        'table',
+        { kind: 'missionCompleted', cover: 'user' },
+        [downloadToCoreOrPresent('Artifact', [{ keywords: ['artifact'] }])],
+        { may: true }
+      )
+    ),
+  ]),
   defineCard('Benjamin Sisko Shipwright', [
     modifier(
       'While this personnel is aboard a [Baj] ship, it is Range +1.',

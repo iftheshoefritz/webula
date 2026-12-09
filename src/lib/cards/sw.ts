@@ -1,6 +1,6 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { destroyEvent, draw } from '../effectSteps';
+import { destroyEvent, draw, exchangeDiscardWithDeck, shuffle } from '../effectSteps';
 import { attributes, rowAt } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/words';
@@ -14,12 +14,36 @@ import { costAction, costRule } from './costAbilities';
 import { keywordEventRule } from '../costModels/titles/missionRule';
 import { withAbility } from '../costModels/titles/counterLimit';
 import { printedHeadquartersRule } from './placeAbilities';
+import { triggered } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
+import { scoreOnCompletion } from '../triggers/titles/completion';
+import { ONCE_EACH_TURN } from '../useLimit';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
 const BRUNT_ORDER = "If an opponent commands more events in his or her core than you, return this personnel to his owner's hand to destroy an event.";
 
 export const SW: CardDefinition[] = [
+  // (#2264) "Uses a skill to complete a mission": he is a user of the completion's cover (`cover: 'user'`), which the
+  // completion then asks the player for. The score is mandatory.
+  defineCard('Kassem Stern Operative', [
+    scoreOnCompletion(
+      'When this personnel uses a skill to complete a non-[Rom] mission, score 5 points. You may do this only once each turn.',
+      'table',
+      { cover: 'user', mission: { where: (m) => !m.icons.includes('[rom]') } },
+      5,
+      { limit: ONCE_EACH_TURN }
+    ),
+  ]),
+  defineCard("Duran'Adar Attentive Sixth", [
+    scoreOnCompletion(
+      'When this personnel uses a skill to complete an [AQ] mission, score 5 points. You may do this only once each turn.',
+      'table',
+      { cover: 'user', mission: { quadrant: 'a' } },
+      5,
+      { limit: ONCE_EACH_TURN }
+    ),
+  ]),
   defineCard('Bruce Maddox Chair of Robotics', [
     selfGain(
       'While this personnel is present with an Android, he is attributes +1 and gains Exobiology and Science.',
@@ -137,6 +161,20 @@ export const SW: CardDefinition[] = [
     selfGain(
       'While this personnel is attempting a space mission, she is attributes +1 and gains Engineer.',
       { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Engineer'], mission: { missiontype: 's' } }
+    ),
+  ]),
+  // (#2282) A user of the cover at an [AQ] mission: up to three cards of the discard pile into the draw deck, as many of
+  // the draw deck to the discard pile, then the shuffle.
+  defineCard('Observation Drone', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When this personnel uses a skill to complete an [AQ] mission, you may exchange up to three cards in your discard pile with the same number of cards from your deck. Then shuffle your deck.',
+        'table',
+        { kind: 'missionCompleted', cover: 'user', mission: { quadrant: 'a' } },
+        [exchangeDiscardWithDeck(3), shuffle()],
+        { may: true }
+      )
     ),
   ]),
 ];

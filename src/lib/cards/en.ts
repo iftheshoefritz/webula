@@ -8,7 +8,7 @@ import { modifier, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered } from './actionAbilities';
-import { destroyThis, download, draw, shuffle } from '../effectSteps';
+import { destroyThis, download, draw, fromDiscardOrBotBrigToHand, shuffle } from '../effectSteps';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
 import { whenPlayed } from './effectAbilities';
@@ -21,6 +21,20 @@ import { printedHeadquartersRule } from './placeAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 
 export const En: CardDefinition[] = [
+  // (#2264) A user of the completion's cover (`cover: 'user'`). "An opponent's brig" is the bot's, in a bot game; a
+  // game by hand has none, so only the discard pile.
+  defineCard('Kira Nerys Impassioned Major', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        "When this personnel uses a skill to complete a mission, you may take one of your personnel from an opponent's brig or from your discard pile into hand.",
+        'table',
+        { kind: 'missionCompleted', cover: 'user' },
+        [fromDiscardOrBotBrigToHand(1, 'personnel', [{ types: ['personnel'] }])],
+        { may: true }
+      )
+    ),
+  ]),
   // "At the end of your turn" (#2190), mandatory: the event destroys itself. Not modelled: its play requirement, and
   // the prevent "When your personnel is about to be killed by a dilemma, if you command a ship at the same mission,
   // place that personnel on top of his or her owner's deck instead."

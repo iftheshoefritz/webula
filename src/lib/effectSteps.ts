@@ -148,6 +148,8 @@ export interface DownloadTest {
   skills?: string[];
   /** Keywords the card must not have (#1811): "a non-Drone personnel". */
   notKeywords?: string[];
+  /** Species the card must not have (#2282): "each non-Human [SF] personnel", a species of `species` read whole. */
+  notSpecies?: string[];
   /** The least printed cost (#1811): "who has a cost of 4 or more". */
   costAtLeast?: number;
   /** A unique card (#1866): "two unique [Bor] personnel". */
@@ -220,7 +222,10 @@ export type DownloadTo =
   | { kind: 'onThis' }
   // Kreetassa (#2175): "download up to two Rituals. Place one in your core and discard the other." The first card
   // picked goes into the core, the second to the discard pile.
-  | { kind: 'coreAndDiscard' };
+  | { kind: 'coreAndDiscard' }
+  // Arctus Baran Treasure Seeker (#2264): "place it in your core (if it is an event) or present with this personnel (if
+  // it is an equipment)": an event into the core, any other card into the trigger's card's away team or crew.
+  | { kind: 'coreOrPresent' };
 
 export interface DrawStep {
   kind: 'draw';
@@ -453,6 +458,11 @@ export interface FromBotBrigStep {
 /** "Destroy an event." (#2014): the player picks one event in play, which goes to the discard pile. */
 export interface DestroyEventStep {
   kind: 'destroyEvent';
+  /**
+   * Exactly `count` events of `test` (#2282, Azetbur Visionary Chancellor's "destroy three of your Assault and/or
+   * Maneuver events to score 10 points"), picked in one stage; the row offers only while that many are in play.
+   */
+  of?: { count: number; test: DownloadTest[]; testText: string };
 }
 
 /**
@@ -516,6 +526,22 @@ export interface FromDiscardToDeckStep {
   test?: DownloadTest[];
   /** The words of the test, for the panel: "[TNG] card". */
   testText?: string;
+  /**
+   * Each card removed from the game that passes `test`, with no pick (#2282, Elder T'Pol Displaced Survivor's "shuffle
+   * each non-Human [SF] personnel that you own that has been removed from the game into his or her owner's deck"), not
+   * the discard pile's. `upTo` is not read.
+   */
+  removed?: true;
+  /**
+   * "exchange up to three cards in your discard pile with the same number of cards from your deck" (#2282, Observation
+   * Drone): as many cards of the draw deck as the pick of the discard pile go to the discard pile, the input's `deckIds`.
+   */
+  exchange?: true;
+  /**
+   * The player's cards in the bot's brig are candidates too (#2264, Kira Nerys Impassioned Major's "take one of your
+   * personnel from an opponent's brig or from your discard pile into hand"); a game by hand has none.
+   */
+  orBotBrig?: true;
 }
 
 /**
@@ -868,9 +894,17 @@ export const fromDiscardToHand = (upTo: number, testText: string, test: Download
   testText,
 });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
+export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyEventStep => ({ kind: 'destroyEvent', of: { count, test, testText } });
 export const destroyThis = (): DestroyThisStep => ({ kind: 'destroyThis' });
 export const topOnThis = (count: number): TopOnThisStep => ({ kind: 'topOnThis', count });
 export const beneathMission = (title: string): BeneathMissionStep => ({ kind: 'beneathMission', title });
+export const exchangeDiscardWithDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo, exchange: true });
+export const removedToDeck = (testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 0, removed: true, test, testText });
+export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({
+  ...fromDiscardToHand(upTo, testText, test),
+  orBotBrig: true,
+});
+export const downloadToCoreOrPresent = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'coreOrPresent' } });
 export const fromDiscardToDeckTop = (): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 1, to: 'deckTop' });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 export const exchangeWithTop = (): ExchangeTopStep => ({ kind: 'exchangeTop' });
@@ -1065,6 +1099,7 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     (!t.species || t.species.some((sp) => species.includes(sp))) &&
     (!t.skills || t.skills.some((sk) => skills.includes(sk))) &&
     (!t.notKeywords || !t.notKeywords.some((k) => keywords.includes(k))) &&
+    (!t.notSpecies || !t.notSpecies.some((sp) => species.includes(sp))) &&
     (t.costAtLeast === undefined || (Number(card.cost) || 0) >= t.costAtLeast) &&
     (!t.unique || String(card.unique ?? '').toLowerCase() === 'y') &&
     (!t.damage || isDamageCard(card));
