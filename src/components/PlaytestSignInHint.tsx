@@ -21,6 +21,14 @@ export default function PlaytestSignInHint({ className = '' }: { className?: str
 function SignedOutHint({ className }: { className: string }) {
   const { status } = useSession();
   const online = useSyncExternalStore(noSubscribe, browserOnline, () => true);
+  // Offline the sign-in cannot run, so a playtester's device says so instead (#2256).
+  if (!online && status === 'unauthenticated') {
+    return (
+      <div data-testid="playtest-sign-in-offline" className={className}>
+        Playtest cards: sign-in is not available offline
+      </div>
+    );
+  }
   if (!showPlaytestSignIn(true, status, online)) return null;
   return (
     <div data-testid="playtest-sign-in" className={`flex flex-wrap items-center gap-2 ${className}`}>

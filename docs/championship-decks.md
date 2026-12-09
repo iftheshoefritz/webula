@@ -30,3 +30,21 @@ routes' function bundle. The dilemma lab reads the folder at build time and list
 order of the article, with the trekcc deck ID, the complexity level (1 to 5), the deck style and the
 strategy article of each deck. The author gave Webula permission to show these decks to every user,
 so every row has an `authorizedUse` of `true`.
+
+## Offline (#2256)
+
+- The service worker (`src/app/sw.ts`) answers `/beginner-decks/*`, `/api/championship-decks` and
+  `/api/championship-decks/<file>` from the network first, and from `webula-public-decks-v1`, a cache
+  of their last OK answers, when the network fails.
+- An online visit to `/decks` fills that cache: once a worker controls the page, `useDriveSync` calls
+  `warmPublicDecks`, which fetches both indexes and every file they list. The Championship index the
+  route gives is the caller's, so only the decks that user may see are stored.
+- A new Championship index drops the cached files it no longer lists (`staleChampionshipFiles`), so a
+  user who signs out or loses early access keeps no file the index now hides.
+- `lastSessionEmail` in localStorage holds the email of the last online session (`''` when signed
+  out). Offline there is no session, and the picker's `visibleChampionshipDecks` filter uses that
+  email (`championshipFilterEmail`), so a deck with `authorizedUse: false` shows offline only to a
+  user who had early access on that visit.
+- A public deck loads with a null id. Offline, Save keeps the deck and its new title in the browser
+  and says that Google Drive is not available offline. Share, a `?share=` link, the playtest sign-in
+  and an import of more than one deck each say "not available offline".

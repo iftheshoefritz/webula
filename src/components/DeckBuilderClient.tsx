@@ -195,6 +195,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
     savingToGDrive,
     savedRecently,
     saveError,
+    offlineNotice,
     showSaveAsDialog,
     fetchDriveFile,
     fetchCompareDriveFile,
@@ -679,6 +680,9 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             {saveError && (
               <span className="text-sm text-red-400 font-medium">{saveError}</span>
             )}
+            {offlineNotice && (
+              <span data-testid="offline-notice" className="text-sm text-text-secondary font-medium">{offlineNotice}</span>
+            )}
             <div className="relative">
               <button
                 className="btn-icon"
@@ -901,6 +905,9 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             {saveError && (
               <span className="text-sm text-red-400 font-medium">{saveError}</span>
             )}
+            {offlineNotice && (
+              <span data-testid="offline-notice" className="text-sm text-text-secondary font-medium">{offlineNotice}</span>
+            )}
           </div>
           {shareFailure && shareFailurePanel('share-error-desktop')}
         </div>
@@ -1064,11 +1071,12 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 </button>
               </div>
             )}
-            {(savedRecently || saveError || shareState === 'copied' || (shareState === 'error' && !shareFailure && shareError)) && (
+            {(savedRecently || saveError || offlineNotice || shareState === 'copied' || (shareState === 'error' && !shareFailure && shareError)) && (
               <div className="flex items-center gap-2 pt-1">
                 {savedRecently && <span className="text-sm text-green-400 font-medium">Saved!</span>}
                 {shareState === 'copied' && <span className="text-sm text-green-400 font-medium">Copied!</span>}
                 {saveError && <span className="text-sm text-red-400 font-medium">{saveError}</span>}
+                {offlineNotice && <span className="text-sm text-text-secondary font-medium">{offlineNotice}</span>}
                 {shareState === 'error' && !shareFailure && shareError && <span className="text-sm text-red-400 font-medium">{shareError}</span>}
               </div>
             )}

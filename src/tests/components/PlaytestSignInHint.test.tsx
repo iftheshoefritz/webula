@@ -48,3 +48,18 @@ describe('PlaytestSignInHint (#1660)', () => {
     expect(mockSignIn).toHaveBeenCalledWith('google', { callbackUrl: window.location.href });
   });
 });
+
+describe('PlaytestSignInHint offline (#2256)', () => {
+  afterEach(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+  });
+
+  it('says the sign-in is not available offline, with no sign-in button', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    localStorage.setItem('playtest-device', '1');
+    mockUseSession.mockReturnValue({ status: 'unauthenticated', data: null });
+    render(<PlaytestSignInHint />);
+    expect(screen.getByTestId('playtest-sign-in-offline')).toHaveTextContent('not available offline');
+    expect(screen.queryByRole('button', { name: /sign in with google/i })).toBeNull();
+  });
+});

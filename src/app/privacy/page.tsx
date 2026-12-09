@@ -81,7 +81,8 @@ export default function PrivacyPage() {
             undo and redo history under <code>practiceGame:history</code>. The
             practice game of a demo deck is stored under a key that starts with{' '}
             <code>practiceGame:fixture=</code>, and its history under the same key followed by{' '}
-            <code>:history</code>. This data
+            <code>:history</code>. The email address of your last online sign-in is stored under{' '}
+            <code>lastSessionEmail</code>, so the deck picker lists the same decks offline. This data
             never leaves your device and is not transmitted to any server.
           </p>
           <p className="mt-2">

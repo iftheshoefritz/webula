@@ -5,7 +5,7 @@ jest.mock('next-auth/react', () => ({
 }));
 
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { getSession } from 'next-auth/react';
+import { getSession, signIn } from 'next-auth/react';
 import { useDeckState } from '../../hooks/useDeckState';
 import { useDriveSync } from '../../hooks/useDriveSync';
 import { resetChampionshipDecksCache } from '../../lib/championshipDecks';
@@ -191,5 +191,73 @@ describe('useDriveSync – comparing a Championship deck (#1311)', () => {
     expect(result.current.drive.compareDeckRows.map((row) => row.collectorsinfo).sort()).toEqual(['1E1', '1M1']);
     expect(result.current.deck.deckTitle).not.toBe(ledosTitle);
     expect(result.current.drive.showDrivePicker).toBe(false);
+  });
+});
+
+describe('useDriveSync – offline (#2256)', () => {
+  const savedEnv = process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS;
+  const setOnline = (value: boolean) =>
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value });
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetChampionshipDecksCache();
+    process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = 'early@example.com';
+    global.fetch = jest.fn((url: string) => {
+      if (url === '/api/championship-decks') {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve([ledos]) });
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }) as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = savedEnv;
+    setOnline(true);
+  });
+
+  it('remembers the email of an online session', async () => {
+    (getSession as jest.Mock).mockResolvedValue({
+      user: { name: 'E', email: 'early@example.com' },
+      expires: '2999-01-01T00:00:00Z',
+    });
+    const { result } = renderHook(() => useBuilder());
+    await waitFor(() => expect(result.current.drive.session).not.toBeNull());
+    expect(localStorage.getItem('lastSessionEmail')).toBe('early@example.com');
+  });
+
+  it('the Championship filter uses the remembered email when there is no session offline', async () => {
+    localStorage.setItem('lastSessionEmail', 'early@example.com');
+    setOnline(false);
+    (getSession as jest.Mock).mockResolvedValue(null);
+    const { result } = renderHook(() => useBuilder());
+    await act(async () => { await result.current.drive.openDeckPicker(); });
+    await waitFor(() => expect(result.current.drive.showChampionshipDecks).toBe(true));
+    expect(result.current.drive.championshipEvents).toEqual([{ event: ledos.event, decks: [ledos] }]);
+    // Offline the remembered email is kept, not overwritten by the missing session.
+    expect(localStorage.getItem('lastSessionEmail')).toBe('early@example.com');
+  });
+
+  it('a signed-out remembered session sees no authorizedUse: false deck offline', async () => {
+    localStorage.setItem('lastSessionEmail', '');
+    setOnline(false);
+    (getSession as jest.Mock).mockResolvedValue(null);
+    const { result } = renderHook(() => useBuilder());
+    await act(async () => { await result.current.drive.openDeckPicker(); });
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/championship-decks'));
+    expect(result.current.drive.showChampionshipDecks).toBe(false);
+  });
+
+  it('Save offline keeps the deck in the browser under its title, with no sign-in and no Drive call', async () => {
+    setOnline(false);
+    (getSession as jest.Mock).mockResolvedValue(null);
+    const { result } = renderHook(() => useBuilder());
+    await waitFor(() => expect(getSession).toHaveBeenCalled());
+    act(() => { result.current.deck.setDeckTitle('My new title'); });
+    await act(async () => { await result.current.drive.writeToDrive(); });
+    expect(signIn).not.toHaveBeenCalled();
+    expect((global.fetch as jest.Mock).mock.calls.some(([url]) => String(url).startsWith('/api/drive'))).toBe(false);
+    expect(result.current.drive.deckFile).toEqual({ id: null, name: 'My new title' });
+    expect(result.current.drive.offlineNotice).toMatch(/not available offline/);
   });
 });
