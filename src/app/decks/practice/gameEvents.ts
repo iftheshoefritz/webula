@@ -301,6 +301,34 @@ export function facingDilemmaEventOf(table: TableState): GameEvent | null {
 }
 
 /**
+ * Step 3.b of a bot attempt (#2186), or null: "b. "When . . . dilemma . . . about to (be) reveal(ed)" triggers process.
+ * c. Opponent reveals the top card of the dilemma stack to Active Player. d. "When . . . reveal" triggers process."
+ * (Rulebook v4, Glossary › attempting missions, p. 16). It holds while the top card of the stack is face down and not
+ * yet revealed (`Attempt.botRevealed`), the attempt is not failing, and some attempting personnel is unstopped: with
+ * none, the rest of the stack is overcome and nothing is revealed. The dilemma has its id and no name, as the player
+ * has not seen it. A game by hand has no 3.b: the owner chose bot attempts only. Derived, never stored, so an undo and
+ * a reload restore the moment; the `flip` of Reveal ends it.
+ */
+export function aboutToRevealEventOf(table: TableState): GameEventOf<'aboutToRevealDilemma'> | null {
+  const attempt = table.attempt;
+  const top = table.dilemmaStack[0];
+  if (!attempt || attempt.botSpend === undefined || attempt.phase !== 'face' || attempt.failing || !top || top.face !== 'down') return null;
+  if (attempt.botRevealed?.includes(top.id)) return null;
+  const row = attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [];
+  const personnel = row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ id: c.id, name: nameOf(c) }));
+  if (!personnel.length) return null;
+  return {
+    kind: 'aboutToRevealDilemma',
+    dilemma: { id: top.id, name: 'a face-down dilemma' },
+    missionIndex: attempt.missionIndex,
+    ...(attempt.shipId !== undefined ? { shipId: attempt.shipId } : {}),
+    personnel,
+    bot: true,
+    step: STEP_OF_EVENT.aboutToRevealDilemma,
+  };
+}
+
+/**
  * Step 3.g of the revealed dilemma of a bot attempt (#2185), or null: "f. Check dilemma for duplication, type, and cost.
  * If it fails any of these, it is overcome. Otherwise, the dilemma's cost is deducted from the total allowed. g. "When .
  * . . about to face . . . dilemma" triggers process." (Rulebook v4, Glossary › attempting missions, p. 16). It holds
@@ -454,6 +482,20 @@ function exchangedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, 
     if (missionIndex < 0) return [];
     const [dilemma] = underMissionRun(table, missionIndex, [took]);
     return [overcomeEvent(dilemma, missionIndex, 'exchanged')];
+  });
+}
+
+// The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the
+// attempted mission, prevented by the trigger's card, as a 3.d prevent's Resolve gives it.
+function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
+  const steps = Array.isArray(entry.effect?.steps) ? entry.effect.steps : [];
+  return steps.flatMap((s) => {
+    if (s?.step !== 'unrevealedDilemma' || 'skipped' in s || s.to !== 'overcome' || typeof s.card !== 'string' || typeof s.mission !== 'string') return [];
+    const { card, mission } = s;
+    const missionIndex = table.missions.findIndex((m) => m.mission && nameOf(m.mission) === mission);
+    if (missionIndex < 0) return [];
+    const [dilemma] = underMissionRun(table, missionIndex, [card]);
+    return [{ ...overcomeEvent(dilemma, missionIndex, 'faced'), prevented: String(entry.card ?? '') }];
   });
 }
 
@@ -681,7 +723,12 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
     case 'orderUsed':
       return stoppedByPlayer(table, costRecordStopped(entry.cost));
     case 'triggerUsed':
-      return [...stoppedByPlayer(table, insteadStopped(entry.prevented)), ...exchangedOvercomeEvents(table, entry), ...placedDilemmaKills(table, entry)];
+      return [
+        ...stoppedByPlayer(table, insteadStopped(entry.prevented)),
+        ...exchangedOvercomeEvents(table, entry),
+        ...unrevealedOvercomeEvents(table, entry),
+        ...placedDilemmaKills(table, entry),
+      ];
     default:
       return [];
   }

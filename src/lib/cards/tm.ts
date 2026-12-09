@@ -1,6 +1,8 @@
 // The card definitions of TM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { download, nameCard, revealRemoveDilemmas, shuffle, unstop } from '../effectSteps';
+import { download, nameCard, revealRemoveDilemmas, shuffle, unrevealedToStackBottom, unstop } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
 import { rowAt, toPlay } from '../modifiers/builders';
 import { commandsCardTitled, missionAt } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
@@ -22,6 +24,21 @@ const ORDER = 'Lose 5 points to unstop up to four of your Genetically Enhanced p
 const POPULATION_9_BILLION = 'Population 9 Billion - All Borg';
 
 export const TM: CardDefinition[] = [
+  defineCard('Benjamin Sisko Corporeal Intercessor', [
+    // Step 3.b of a bot attempt (#2186). A Prophet card is a card with the keyword Prophet. The dilemma moved to the
+    // bottom of the stack is about to be revealed again once it is on top, and the per-dilemma limit stops a second
+    // move of it, also with one card in the stack (the owner's answer on #2186).
+    triggered(
+      { when: 'dilemma.aboutToReveal' },
+      triggerRow(
+        'When a dilemma is about to be revealed, if this personnel is attempting a mission, you may stop him and discard a Prophet card from hand to place that dilemma on the bottom of the dilemma stack.',
+        'self',
+        { kind: 'aboutToRevealDilemma', self: true },
+        [unrevealedToStackBottom()],
+        { may: true, useCost: { kind: 'discardFromHand', count: 1, test: [{ keywords: ['prophet'] }], stopSelf: true } }
+      )
+    ),
+  ]),
   defineCard("They're Still Coming Through!", [
     modifier(
       'To play this event, you must command {To Rule in Hell}.',
