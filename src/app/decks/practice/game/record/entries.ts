@@ -137,8 +137,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'killRandom'; cards: string[] }
     // The cards of the discard pile a `fromDiscardToDeck` step put into the draw deck (#2015), none for a pick of 0.
     // `to: 'deckTop'` (#2190, Duranja): on top of the draw deck, unshuffled.
-    // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with.
-    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' | 'deckTop'; fromDeck?: string[] }
+    // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
+    // (#2264, Kira Nerys): those of `cards` taken from the bot's brig instead.
+    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' | 'deckTop'; fromDeck?: string[]; fromBotBrig?: string[] }
     // The cards a `topOnThis` step placed from the top of the draw deck on the trigger's card (#2190), top first.
     | { step: 'topOnThis'; cards: string[] }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.

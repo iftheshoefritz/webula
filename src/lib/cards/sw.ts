@@ -16,12 +16,34 @@ import { withAbility } from '../costModels/titles/counterLimit';
 import { printedHeadquartersRule } from './placeAbilities';
 import { triggered } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
+import { scoreOnCompletion } from '../triggers/titles/completion';
+import { ONCE_EACH_TURN } from '../useLimit';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
 const BRUNT_ORDER = "If an opponent commands more events in his or her core than you, return this personnel to his owner's hand to destroy an event.";
 
 export const SW: CardDefinition[] = [
+  // (#2264) "Uses a skill to complete a mission": he is a user of the completion's cover (`cover: 'user'`), which the
+  // completion then asks the player for. The score is mandatory.
+  defineCard('Kassem Stern Operative', [
+    scoreOnCompletion(
+      'When this personnel uses a skill to complete a non-[Rom] mission, score 5 points. You may do this only once each turn.',
+      'table',
+      { cover: 'user', mission: { where: (m) => !m.icons.includes('[rom]') } },
+      5,
+      { limit: ONCE_EACH_TURN }
+    ),
+  ]),
+  defineCard("Duran'Adar Attentive Sixth", [
+    scoreOnCompletion(
+      'When this personnel uses a skill to complete an [AQ] mission, score 5 points. You may do this only once each turn.',
+      'table',
+      { cover: 'user', mission: { quadrant: 'a' } },
+      5,
+      { limit: ONCE_EACH_TURN }
+    ),
+  ]),
   defineCard('Bruce Maddox Chair of Robotics', [
     selfGain(
       'While this personnel is present with an Android, he is attributes +1 and gains Exobiology and Science.',

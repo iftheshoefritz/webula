@@ -1,6 +1,6 @@
 // The card definitions of SL, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { download, shuffle } from '../effectSteps';
+import { download, draw, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -11,6 +11,19 @@ import { mayCostModel } from '../costModels/titles/mayCost';
 import { selfGain } from './modifierAbilities';
 
 export const SL: CardDefinition[] = [
+  // (#2264) A user of the completion's cover (`cover: 'user'`), which the completion then asks the player for.
+  defineCard('Neelix Culinary Usurper', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When this personnel uses a skill to complete a space mission, you may discard a card from hand to draw two cards.',
+        'table',
+        { kind: 'missionCompleted', cover: 'user', mission: { type: 's' } },
+        [draw(2)],
+        { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+      )
+    ),
+  ]),
   defineCard('Sonak Recommended Science Officer', [
     // (#1904)
     triggered(

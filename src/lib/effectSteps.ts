@@ -216,7 +216,10 @@ export type DownloadTo =
   | { kind: 'onThis' }
   // Kreetassa (#2175): "download up to two Rituals. Place one in your core and discard the other." The first card
   // picked goes into the core, the second to the discard pile.
-  | { kind: 'coreAndDiscard' };
+  | { kind: 'coreAndDiscard' }
+  // Arctus Baran Treasure Seeker (#2264): "place it in your core (if it is an event) or present with this personnel (if
+  // it is an equipment)": an event into the core, any other card into the trigger's card's away team or crew.
+  | { kind: 'coreOrPresent' };
 
 export interface DrawStep {
   kind: 'draw';
@@ -516,6 +519,11 @@ export interface FromDiscardToDeckStep {
    * Drone): as many cards of the draw deck as the pick of the discard pile go to the discard pile, the input's `deckIds`.
    */
   exchange?: true;
+  /**
+   * The player's cards in the bot's brig are candidates too (#2264, Kira Nerys Impassioned Major's "take one of your
+   * personnel from an opponent's brig or from your discard pile into hand"); a game by hand has none.
+   */
+  orBotBrig?: true;
 }
 
 /**
@@ -870,6 +878,11 @@ export const topOnThis = (count: number): TopOnThisStep => ({ kind: 'topOnThis',
 export const beneathMission = (title: string): BeneathMissionStep => ({ kind: 'beneathMission', title });
 export const exchangeDiscardWithDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo, exchange: true });
 export const removedToDeck = (testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 0, removed: true, test, testText });
+export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({
+  ...fromDiscardToHand(upTo, testText, test),
+  orBotBrig: true,
+});
+export const downloadToCoreOrPresent = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'coreOrPresent' } });
 export const fromDiscardToDeckTop = (): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 1, to: 'deckTop' });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 export const exchangeWithTop = (): ExchangeTopStep => ({ kind: 'exchangeTop' });
