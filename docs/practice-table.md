@@ -338,6 +338,15 @@ the last 3 of each show in a strip along its edge. The missions whose completion
 player's cards (`completionEffects.ts`) open a panel with the effect, its candidates, Confirm and
 Skip; the completion and its effect are one action and one undo.
 
+Every completion records its cover (#2262): the personnel who used skills to meet the requirements and the skills each
+provided, and the met branch of an "or" requirement (`usedSkills` and `branch` of the `missionCompleted` entry and
+event). The attribute requirement adds no user ("You meet an attribute requirement by totaling all your personnel
+remaining in the attempt", Checking Mission Requirements, p. 12). The record takes the default cover, `defaultCoverOf`
+in `attempt.ts`: the greedy cover of `coverOf` (`src/lib/dilemmaBot/cover.ts`), the one the bot's
+`PlayState.skillUsers` takes, over the skills the bot reads, gains included. A trigger row with `cover` on its event
+reads it (`'user'`: the source used a skill; `'any'`: the steps read the users), and `completionReadsCover` says
+whether such a row is on the table. An entry from before records no users, and those rows do not fire for it.
+
 **The ship.** A ship's art is its one drop target: a personnel or an equipment boards the crew, a
 ship goes to its ship row, and any other card is placed on it and counted. A tap opens the crew
 panel, where the cards on the ship show below it and drag off it. With the carousel on, the tap

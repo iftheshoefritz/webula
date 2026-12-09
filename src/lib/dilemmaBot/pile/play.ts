@@ -1,5 +1,6 @@
 import { BOT_SKILLS, RequirementBranch, RequirementPersonnel } from '../requirements';
 import { LivePartnerProfile, Rand, requirementProfileOf } from '../simulator';
+import { coverOf, metBranch } from '../cover';
 import { modelOf } from './define';
 import { DilemmaModel, DilemmaPlacement, PersonnelOp, PileAttempt, PilePersonnel, PileResult, PlayContext, PlayEffect, PlayModifiers, lastingDamage, revealCostOf } from './model';
 
@@ -297,24 +298,9 @@ export class PlayState {
     this.placed = placed;
   }
 
-  /** The fewest personnel of `pool`, chosen greedily, whose skills cover the skills of `branch`. */
+  /** The fewest personnel of `pool`, chosen greedily, whose skills cover the skills of `branch`: the cover of #2262. */
   skillUsers(branch: RequirementBranch, pool: number[] = this.unstopped()): number[] {
-    const need = branch.skills.slice();
-    const users: number[] = [];
-    while (need.some((n) => n > 0)) {
-      let best = -1;
-      let bestCover = 0;
-      for (const k of pool) {
-        if (users.includes(k)) continue;
-        let cover = 0;
-        for (let i = 0; i < need.length; i++) cover += Math.min(need[i], this.skill(k, i));
-        if (cover > bestCover) [best, bestCover] = [k, cover];
-      }
-      if (best < 0) break;
-      users.push(best);
-      for (let i = 0; i < need.length; i++) need[i] = Math.max(0, need[i] - this.skill(best, i));
-    }
-    return users;
+    return coverOf(branch, pool, (k, i) => this.skill(k, i)).map((u) => u.k);
   }
 
   /**
@@ -864,16 +850,6 @@ export class PlayState {
     const ks = this.unstopped();
     return among.filter((i) => !ks.some((k) => this.skill(k, i) > 0));
   }
-}
-
-/** The first branch the summed skills and attributes meet, or undefined. */
-function metBranch(branches: RequirementBranch[], skills: number[], attrs: number[]): RequirementBranch | undefined {
-  outer: for (const b of branches) {
-    for (let i = 0; i < skills.length; i++) if (skills[i] < b.skills[i]) continue outer;
-    for (let a = 0; a < 3; a++) if (b.attrs[a] >= 0 && !(attrs[a] > b.attrs[a])) continue outer;
-    return b;
-  }
-  return undefined;
 }
 
 /** Do the summed skills and attributes meet one branch? */

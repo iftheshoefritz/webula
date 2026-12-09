@@ -155,11 +155,30 @@ function eventPasses(row: TriggerRow, event: GameEvent, context: TriggerContext,
   const filter = row.event;
   if (filter.self && !eventSubjects(event).some((c) => c.id !== undefined && c.id === sourceId)) return false;
   if (filter.byDilemma !== undefined && 'byDilemma' in event && event.byDilemma !== filter.byDilemma) return false;
+  // The cover of a completion (#2262): an event from an entry from before records no users, so the row does not fire.
+  if (filter.cover) {
+    const users = event.kind === 'missionCompleted' ? event.usedSkills ?? [] : [];
+    if (filter.cover === 'user' ? !users.some((u) => u.id === sourceId) : !users.length) return false;
+  }
   if (filter.mission) {
     const index = eventMissionIndex(event);
     if (index === undefined || !missions(context.view, { ...filter.mission, index }).length) return false;
   }
   return !filter.where || filter.where(event as never, context);
+}
+
+/**
+ * Whether a row that reads the cover of a completion (#2262, `TriggerEvent.cover`) has a card in its source place on
+ * `table`, for a completion at `missionIndex`: then the completion asks the player for its cover (#2269). Read from the
+ * rows alone, so a new card with such a row makes the completion ask with no edit here.
+ */
+export function completionReadsCover(
+  table: TableState,
+  missionIndex: number,
+  rows: readonly TriggerRow[] = triggerRowsAtStep('mission.completed', 'missionCompleted')
+): boolean {
+  const event: GameEvent = { kind: 'missionCompleted', missionIndex, quadrant: '', type: '', requirements: '', involved: [] };
+  return rows.some((row) => row.event.kind === 'missionCompleted' && !!row.event.cover && sourcesOf(row, event, table).length > 0);
 }
 
 // Whether the card `id` used its attempt ability `ability` with a kill at the end of the turn (#1835) in the turn

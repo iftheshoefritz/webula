@@ -705,7 +705,14 @@ export function runStage(
       continue;
     }
     if (step.kind === 'score') {
-      const next = tableReducer(table, { type: 'adjustScore', delta: step.points });
+      // Risa Shore Leave (#2262): the points for each different species of the cover's users, as the use recorded them.
+      const used = step.perUserSpecies && subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
+      const users = used?.kind === 'triggerUsed' && Array.isArray(used.eventUsers) ? used.eventUsers : [];
+      const species = new Set(
+        users.map((id) => String(findInstanceAnywhere(start, id)?.instance.card?.species ?? '').trim().toLowerCase()).filter(Boolean)
+      );
+      const delta = step.perUserSpecies ? step.points * species.size : step.points;
+      const next = tableReducer(table, { type: 'adjustScore', delta });
       record = { step: 'score', points: next.score - table.score };
       table = next;
       continue;

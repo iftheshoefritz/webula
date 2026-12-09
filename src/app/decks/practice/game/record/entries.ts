@@ -17,6 +17,7 @@ import { PlayConditionStatus } from '../../../../../lib/playModels';
 import type { AmountQuantity } from '../../../../../lib/modifiers/model';
 import type { CostSource, CostTurnPlay, CostUse, CostUseEffect, LimitGrant } from '../../../../../lib/costModels/model';
 import type { PlacedTurnEndRecord } from '../../placedTurnEnd';
+import type { SkillUse } from '../../../../../lib/triggers';
 
 // A place a card can be, with the names the text needs captured at the time of the action, so a
 // later move of a ship or a mission card does not change an old entry.
@@ -240,7 +241,9 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
   | { kind: 'removedFromGame'; cards: string[]; removedFromGame: boolean }
   // A completion with its effect on the player's cards (#1757) names what the effect did: its moves, the
   // shuffle after them, and the flip of the mission. Absent for a plain completion.
-  | { kind: 'missionCompleted'; mission: string; completed: boolean; effect?: CompletionRecord }
+  // `usedSkills` and `branch` (#2262): the cover of a completion, the personnel by instance id, which the
+  // `missionCompleted` event carries. Absent when no one used a skill, and in an entry from before.
+  | { kind: 'missionCompleted'; mission: string; completed: boolean; effect?: CompletionRecord; usedSkills?: SkillUse[]; branch?: number }
   | { kind: 'nextTurn' }
   // "Draw 7" drew the opening hand (#1736), `count` cards, at no cost.
   // `grants`: the grants of the cost models to the first turn's limit (#1755, Ledos), decided at the tap
@@ -448,6 +451,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
   // untouched, and `instead` the action the prevent did to them in its place (#2083, Escape's stop). A use between the actions of a dilemma in progress nests in its entry (`uses`), as an attempt ability's does.
   // `eventDilemma` (#2166): the instance id of the dilemma the offer's event named, which `overcomeDilemmaToPile` moves,
   // and `exchangeOvercomeDilemma` exchanges (#2170).
+  // `eventUsers` (#2262): the instance ids of the personnel of the cover of a `missionCompleted` event, which a score
+  // per species of them (`perUserSpecies`) reads.
   // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
   // `unchosenOnThis` and `examineUnchosen` read. Ids, not names, as the `botAttempt` entry records them.
   // `unstopScope` (#2197): the ids of the personnel a trigger's `unstop` stage may pick from, read when the use was
@@ -463,6 +468,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' };
       eventDilemma?: string;
       eventUnchosen?: string[];
+      eventUsers?: string[];
       unstopScope?: string[];
       placedDilemma?: PlacedTurnEndRecord;
     }
