@@ -82,8 +82,8 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
   const isAttributesFixture = fixture === 'attributes';
   // `?fixture=completion` (#1757) deals the piles table with the five missions whose completion acts on the
   // player's cards, and Population 9 Billion - All Borg in the draw deck (`PRACTICE_COMPLETION_TSV`). It has
-  // no headquarters. Weyoun Loyal Subject of the Dominion ends the crew at Bassen Rift (#2269,
-  // `PRACTICE_COMPLETION_CREW_TSV`), with the last id: a completion there asks for its cover first.
+  // no headquarters. Weyoun Loyal Subject of the Dominion and Heyath Yar end the crew at Bassen Rift (#2269,
+  // `PRACTICE_COMPLETION_CREW_TSV`): a completion there after an attempt asks for its cover first.
   const isCompletionFixture = fixture === 'completion';
   // `?fixture=set67` (#1828) deals the piles table with Cheron, Caldos IV and Crescent Nebula, the missions of set 67.
   const isSet67Fixture = fixture === 'set67';
@@ -381,7 +381,7 @@ export function practiceFixtureOf(fixture: string | null): PracticeFixture | nul
       ships: named([PRACTICE_TRIGGERS_SHIP]).map((row) => ({ slot: PRACTICE_TRIGGERS_SHIP_SLOT, row })),
     };
   };
-  // The personnel `?fixture=completion` adds to the crew at Bassen Rift (#2269): Weyoun.
+  // The personnel `?fixture=completion` adds to the crew at Bassen Rift (#2269): Weyoun and Heyath Yar.
   const completionFixtureExtras = () => ({
     hand: [] as any[],
     crew: extractDrawDeck(deckFromTsv(PRACTICE_COMPLETION_CREW_TSV, data)),
