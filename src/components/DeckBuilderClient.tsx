@@ -10,6 +10,7 @@ import DeckUploader from './DeckUploader';
 import DeckListPile from './DeckListPile';
 import { DrivePickerModal } from './DrivePickerModal';
 import { SaveAsDialog } from './SaveAsDialog';
+import { DriveConflictDialog } from './DriveConflictDialog';
 import PileAggregate from './PileAggregate';
 import IconPill from './IconPill';
 import CollapsibleSection from './CollapsibleSection';
@@ -57,6 +58,7 @@ import useDeckState from '../hooks/useDeckState';
 import { usePlaytestCards, useWithPlaytestCards } from '../hooks/usePlaytestCards';
 import { cardDataNotice, NO_CARDS, NO_COLUMNS, useCardData } from '../hooks/useCardData';
 import { useRegisterServiceWorker } from '../hooks/useRegisterServiceWorker';
+import { useOnline } from '../app/decks/practice/useOnline';
 import { cardImageUrl, showCardMissing } from '../lib/cardImageUrl';
 
 interface DeckBuilderClientProps {
@@ -174,6 +176,13 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
   }, []);
 
   const createLackeyTSV = (): string => lackeyText(currentDeck);
+  const online = useOnline();
+  // An offline Save keeps the deck in the browser until Drive can take it (#2255).
+  const savedOfflineNotice = (
+    <span className="text-sm text-green-400 font-medium" data-testid="saved-offline-notice">
+      Saved in this browser. It goes to Google Drive when you are online.
+    </span>
+  );
 
   const {
     session,
@@ -194,8 +203,15 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
     compareDeckName,
     savingToGDrive,
     savedRecently,
+    savedOffline,
     saveError,
     showSaveAsDialog,
+    pendingSaves,
+    loadPendingSave,
+    driveConflict,
+    overwriteDriveCopy,
+    saveConflictUnderTitle,
+    cancelDriveConflict,
     fetchDriveFile,
     fetchCompareDriveFile,
     clearCompareDeck,
@@ -233,6 +249,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
     clearDirty,
     deckIsEmpty: Object.keys(currentDeck).length === 0,
     dataComplete,
+    setDeckTitle,
   });
 
   // A `?share=` deck waits for the card data, a playtester's playtest cards too (#1616). Then it loads in render when the deck is empty, and
@@ -676,6 +693,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             {savedRecently && (
               <span className="text-sm text-green-400 font-medium">Saved!</span>
             )}
+            {savedOffline && savedOfflineNotice}
             {saveError && (
               <span className="text-sm text-red-400 font-medium">{saveError}</span>
             )}
@@ -898,6 +916,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             {savedRecently && (
               <span className="text-sm text-green-400 font-medium">Saved!</span>
             )}
+            {savedOffline && savedOfflineNotice}
             {saveError && (
               <span className="text-sm text-red-400 font-medium">{saveError}</span>
             )}
@@ -1064,9 +1083,10 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 </button>
               </div>
             )}
-            {(savedRecently || saveError || shareState === 'copied' || (shareState === 'error' && !shareFailure && shareError)) && (
+            {(savedRecently || savedOffline || saveError || shareState === 'copied' || (shareState === 'error' && !shareFailure && shareError)) && (
               <div className="flex items-center gap-2 pt-1">
                 {savedRecently && <span className="text-sm text-green-400 font-medium">Saved!</span>}
+                {savedOffline && savedOfflineNotice}
                 {shareState === 'copied' && <span className="text-sm text-green-400 font-medium">Copied!</span>}
                 {saveError && <span className="text-sm text-red-400 font-medium">{saveError}</span>}
                 {shareState === 'error' && !shareFailure && shareError && <span className="text-sm text-red-400 font-medium">{shareError}</span>}
@@ -1606,6 +1626,15 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
         </div>
       )}
 
+      {driveConflict && (
+        <DriveConflictDialog
+          deckTitle={deckTitle}
+          onOverwrite={overwriteDriveCopy}
+          onSaveUnderTitle={saveConflictUnderTitle}
+          onCancel={cancelDriveConflict}
+        />
+      )}
+
       {showDrivePicker && (
         <DrivePickerModal
           driveFiles={driveFiles}
@@ -1625,6 +1654,9 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
           isSignedIn={!!session}
           hasDriveScope={session?.hasDriveScope ?? false}
           driveAccessExpired={session?.driveAccessExpired ?? false}
+          offline={!online}
+          pendingSaves={pendingSaves}
+          onLoadPendingSave={drivePickerMode === 'load' ? loadPendingSave : undefined}
           mode={drivePickerMode}
           onSignIn={() => signIn('google',
             { callbackUrl: `/decks?openPicker=true&pickerMode=${drivePickerMode}` },

@@ -12,6 +12,8 @@ import { currentChampionshipDeckId } from '../lib/championshipDecks';
 import type { ChampionshipEvent } from '../lib/championshipDecks';
 import type { BeginnerDeck } from '../lib/beginnerDecks';
 import { findPublicDeck, isPublicDeckId } from '../lib/publicDecks';
+import { pendingSaveKey } from '../lib/pendingDriveSaves';
+import type { PendingDriveSave } from '../lib/pendingDriveSaves';
 
 const MAX_COMPARE_SELECTION = 5;
 const MIN_COMPARE_SELECTION = 0;
@@ -63,6 +65,12 @@ type PickerProps = {
   showBeginnerDecks?: boolean
   /** The Beginner Decks the user sees. They are read-only and stay out of `driveFiles`. */
   beginnerDecks?: BeginnerDeck[]
+  /** The browser is offline: the Drive files do not list, and the picker says so (#2255). */
+  offline?: boolean
+  /** The saves made offline that wait for Drive (#2255), listed in 'load' mode. */
+  pendingSaves?: PendingDriveSave[]
+  /** Called with a pending save to reopen its deck. */
+  onLoadPendingSave?: (save: PendingDriveSave) => void
 }
 
 type LoadMode = 'full' | DeckPile;
@@ -101,6 +109,9 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
   championshipEvents = [],
   showBeginnerDecks = false,
   beginnerDecks = [],
+  offline = false,
+  pendingSaves = [],
+  onLoadPendingSave,
 }) => {
   const [driveLoadModes, setDriveLoadModes] = useState<Record<string, LoadMode>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
@@ -262,6 +273,9 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
     renderDeckControls: renderPublicDeckControls,
   });
 
+  // The saves made offline show at the top of the root listing of 'load' (#2255).
+  const showPendingSaves = mode === 'load' && !isBrowsingFolder && !isBrowsingPublicFolder && !!onLoadPendingSave;
+
   const title = mode === 'compare-multi' ? 'Compare decks'
     : mode === 'compare' ? 'Compare deck'
     : mode === 'reports' ? 'Your Reports'
@@ -273,10 +287,34 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
           <div>
             <div className="max-h-64 overflow-y-auto overflow-x-hidden">
               <ul className="w-full divide-y divide-white/[0.06]">
-                {!isSignedIn || !hasDriveScope ? (
+                {showPendingSaves && pendingSaves.map((save) => (
+                  <li key={pendingSaveKey(save)} className={DRIVE_LIST_ROW_CLASS} data-testid="pending-save-row">
+                    <span className="flex-1 min-w-0 px-3 truncate" title={save.title}>
+                      {save.title}
+                      <span className="ml-2 text-xs text-text-secondary">
+                        {save.conflict ? 'Saved in this browser; the Drive copy changed' : 'Saved in this browser, waiting for Drive'}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Open ${save.title}`}
+                      className="btn-icon btn-icon-sm shrink-0"
+                      onClick={() => onLoadPendingSave?.(save)}
+                    >
+                      <FaFolderOpen/>
+                    </button>
+                  </li>
+                ))}
+                {offline || !isSignedIn || !hasDriveScope ? (
                   isBrowsingPublicFolder ? publicBrowseRows : (
                     <>
-                      <DriveSignInRows isSignedIn={isSignedIn} hasDriveScope={hasDriveScope} driveAccessExpired={driveAccessExpired} onSignIn={onSignIn} />
+                      {offline ? (
+                        <li className="text-text-primary py-2 px-3" data-testid="drive-offline-row">
+                          Google Drive is not available offline.
+                        </li>
+                      ) : (
+                        <DriveSignInRows isSignedIn={isSignedIn} hasDriveScope={hasDriveScope} driveAccessExpired={driveAccessExpired} onSignIn={onSignIn} />
+                      )}
                       {publicFolderRows}
                     </>
                   )

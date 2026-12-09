@@ -1,6 +1,7 @@
 import * as google from '@googleapis/drive';
 import { getToken } from "next-auth/jwt"
 import { refreshAccessToken } from '../../auth/refreshToken';
+import { DRIVE_MODIFIED_TIME_HEADER } from '../mimeTypes';
 
 async function tokenDecode(req): Promise<{ accessToken: string; accessTokenExpires: number; refreshToken: string | undefined } | undefined> {
   try {
@@ -51,15 +52,31 @@ export async function GET(
   })
 
   try {
-    const fetchedFile = await drive.files.get({
-      fileId: id,
-      alt: 'media'
-    })
+    // `?fields=modifiedTime` asks for the file's `modifiedTime` only (#2255): the deck builder
+    // checks it before it writes a save made offline, and does not write over a changed file.
+    if (new URL(request.url).searchParams.get('fields') === 'modifiedTime') {
+      const metadata = await drive.files.get({ fileId: id, fields: 'modifiedTime' })
+      return new Response(JSON.stringify({ modifiedTime: metadata.data.modifiedTime }), {
+        status: 200,
+        headers: {'Content-Type': 'application/json'}
+      })
+    }
+
+    // The content, with the file's `modifiedTime` in a header, which the deck builder keeps with
+    // the loaded deck (#2255). A failed metadata read leaves the header out.
+    const [fetchedFile, metadata] = await Promise.all([
+      drive.files.get({ fileId: id, alt: 'media' }),
+      drive.files.get({ fileId: id, fields: 'modifiedTime' }).catch(() => null),
+    ])
     console.log('fetchedFile.data', fetchedFile.data)
 
+    const modifiedTime = metadata?.data?.modifiedTime
     return new Response(JSON.stringify(fetchedFile.data), {
       status: 200,
-      headers: {'Content-Type': 'application/json'}
+      headers: {
+        'Content-Type': 'application/json',
+        ...(modifiedTime ? { [DRIVE_MODIFIED_TIME_HEADER]: modifiedTime } : {}),
+      }
     })
   } catch (error: any) {
     console.error('Google API returned an error:', error);
@@ -178,6 +195,8 @@ export async function PUT(
         })
       : await drive.files.update({
           fileId: id,
+          // `modifiedTime` too, so the deck builder knows the version it wrote (#2255).
+          fields: 'id, name, mimeType, modifiedTime',
           requestBody: fileName ? { name: fileName } : undefined,
           // Renaming a file (e.g. a saved Report) doesn't need to touch its content — only
           // include media when content is actually being written, so a rename-only PUT
