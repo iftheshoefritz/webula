@@ -297,10 +297,10 @@ export const totalCost = (cards: CardInstance[]): number => cards.reduce((sum, c
 
 const complete = (missionIndex: number): TableAction => ({ type: 'setMissionCompleted', missionIndex, completed: true });
 
-/** The batch of a completion and its effect's `actions`. */
-export const completionBatch = (missionIndex: number, actions: TableAction[]): GameAction => ({
+/** The batch of a completion and its effect's `actions`; `completion`, the completion with its cover (#2269). */
+export const completionBatch = (missionIndex: number, actions: TableAction[], completion: TableAction = complete(missionIndex)): GameAction => ({
   type: 'batch',
-  actions: [complete(missionIndex), ...actions],
+  actions: [completion, ...actions],
 });
 
 /** Saturn: download `id` from the draw deck into the hand, then shuffle the draw deck. */

@@ -41,7 +41,7 @@ import {
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { coverOf, metBranch } from '../../../lib/dilemmaBot/cover';
-import { BOT_SKILLS } from '../../../lib/dilemmaBot/requirements';
+import { BOT_SKILLS, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
 import { skillName } from '../../../lib/dilemmaBot/pile/play';
 import { involvedPersonnel } from './completionEffects';
 import { pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
@@ -701,8 +701,21 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
  * completion by hand. No requirement the bot can read, or no one involved: no users.
  */
 export function defaultCoverOf(table: TableState, missionIndex: number): { usedSkills: SkillUse[]; branch?: number } {
+  return coverChoiceOf(table, missionIndex)?.cover ?? { usedSkills: [] };
+}
+
+/** What the cover step of a completion reads (#2269): the requirement's branches, the involved personnel's skills, the default cover. */
+export interface CoverChoice {
+  branches: RequirementBranch[];
+  /** Each involved personnel the bot's attempt reads, with its skill levels by `BOT_SKILLS` index, gains included. */
+  personnel: { id: string; skills: number[] }[];
+  cover: { usedSkills: SkillUse[]; branch?: number };
+}
+
+/** The `CoverChoice` of the completion at `missionIndex`, or null with no requirement the bot can read or no one involved. */
+export function coverChoiceOf(table: TableState, missionIndex: number): CoverChoice | null {
   const involved = involvedPersonnel(table, missionIndex);
-  if (!involved.length) return { usedSkills: [] };
+  if (!involved.length) return null;
   const view = tableViewOf(table);
   const shipId = table.attempt?.missionIndex === missionIndex ? table.attempt.shipId : undefined;
   const live = pileTableInputOf(table, missionIndex, shipId);
@@ -713,7 +726,7 @@ export function defaultCoverOf(table: TableState, missionIndex: number): { usedS
   };
   const { attempt, random, personnelIds } = pileAttemptOf(input);
   const branches = attempt.requirements;
-  if (random || !branches.length) return { usedSkills: [] };
+  if (random || !branches.length) return null;
   const profiles = attempt.personnel.map((p) => requirementProfileOf(p));
   const skills = BOT_SKILLS.map((_, i) => profiles.reduce((t, p) => t + p.skills[i], 0));
   const attrs = [0, 1, 2].map((a) => profiles.reduce((t, p) => t + p.attrs[a], 0));
@@ -723,7 +736,14 @@ export function defaultCoverOf(table: TableState, missionIndex: number): { usedS
     const id = personnelIds[u.k];
     return id === undefined ? [] : [{ id, skills: u.skills.map(skillName) }];
   });
-  return { usedSkills, ...(branches.length > 1 ? { branch: branches.indexOf(met) } : {}) };
+  return {
+    branches,
+    personnel: profiles.flatMap((p, k) => {
+      const id = personnelIds[k];
+      return id === undefined ? [] : [{ id, skills: [...p.skills] }];
+    }),
+    cover: { usedSkills, ...(branches.length > 1 ? { branch: branches.indexOf(met) } : {}) },
+  };
 }
 
 // What the dilemma bot's table conditions read of the table as a bot attempt starts (#1352): `tableFactsOf`, the

@@ -324,6 +324,14 @@ export const PRACTICE_COMPLETION_TSV = `${PRACTICE_DECK_TSV.split('\n')
 1\tSaturn Continue Invasion
 1\tGateway Flee in Terror`;
 
+// The personnel `?fixture=completion` adds to the end of the crew at Bassen Rift (#2269): Weyoun Loyal Subject of the
+// Dominion, whose "uses a skill to complete a mission" row reads the cover, so a completion there after an attempt opens
+// the cover step before Bassen Rift's panel. He provides Security, which the default cover may leave to another
+// personnel. Heyath Yar is the crew's second Honor: with Beverly Crusher's alone the crew cannot meet "2 Honor" or
+// "2 Intelligence", and a completion it cannot meet asks nothing (`coverPossible`).
+export const PRACTICE_COMPLETION_CREW_TSV = `1\tWeyoun Loyal Subject of the Dominion
+1\tHeyath Yar`;
+
 // The deck of `?fixture=set67` (#1828): the practice deck with the three missions of set 67 (60S), Cheron Aid
 // Planetary Recovery in slot 0 (the planet of the away team of 20, of more than four species), Caldos IV
 // Upgrade Colony in slot 1 and Crescent Nebula Take Out the Trash in slot 2 (the space mission of the crewed

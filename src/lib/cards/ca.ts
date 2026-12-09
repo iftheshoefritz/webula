@@ -1,6 +1,6 @@
 // The card definitions of CA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { changeDraw, drawToSpend, exchangeOvercomeDilemma, nameCard } from '../effectSteps';
+import { changeDraw, draw, drawToSpend, exchangeOvercomeDilemma, nameCard } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { attributes, completedCount, others, rowAt, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
@@ -192,6 +192,16 @@ export const CA: CardDefinition[] = [
     selfGain(
       'While this personnel is present with a Founder, he is attributes +2 and gains Security.',
       { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, skills: ['Security'], partner: { anyOf: [{ traits: ['founder'] }], count: 1 } }
+    ),
+  ]),
+  // (#2269) "Uses a skill to complete a mission": he is a user of the completion's cover (`cover: 'user'`), which the
+  // completion then asks the player for.
+  defineCard('Weyoun Loyal Subject of the Dominion', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow('When this personnel uses a skill to complete a mission, you may draw a card.', 'table', { kind: 'missionCompleted', cover: 'user' }, [draw(1)], {
+        may: true,
+      })
     ),
   ]),
   defineCard('Damar Useful Adjutant', [

@@ -34,6 +34,8 @@ import { PersonnelChoicePanel } from './PersonnelChoicePanel';
 import { isDownloadChoice } from '../../../lib/costModels/model';
 import { DownloadChoicePanel } from './DownloadChoicePanel';
 import { CompletionEffectPanel } from './CompletionEffectPanel';
+import { CompletionCoverPanel } from './CompletionCoverPanel';
+import { asksForCover } from './completionCover';
 import { completionBatch, completionEffectOf, flipActions } from './completionEffects';
 import { personnelCandidateGroups } from './personnelChoice';
 import { nameableCardTitles, nameableDilemmaTitles } from './dilemmaTitles';
@@ -46,7 +48,7 @@ import { AttemptDialog } from './AttemptPanel';
 import { useBotAttemptStart } from './useBotAttemptStart';
 import AttemptLayout, { AttemptStrip, type AttemptStripProps } from './AttemptLayout';
 import { type BotRowMarks } from './AttemptPersonnelRow';
-import { AttemptMoveDestination, AttemptPanel, attemptDefaults, attemptMissionRulesOf, attemptMoveDestinations, canAttempt, attemptModifiersText, attemptDonePromptText, attemptDoneFailsWithStop, ATTEMPT_FAIL_CONFIRM, botLabelOf, botResolveOf } from './attempt';
+import { AttemptMoveDestination, AttemptPanel, attemptDefaults, attemptMissionRulesOf, attemptMoveDestinations, canAttempt, attemptModifiersText, attemptDonePromptText, attemptDoneFailsWithStop, ATTEMPT_FAIL_CONFIRM, botLabelOf, botResolveOf, coverChoiceOf } from './attempt';
 import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
 import { practiceFixtureOf } from './practiceFixtures';
@@ -300,22 +302,35 @@ function PracticeDrawContent() {
     dispatchGame(chosen);
   };
   // The panel of a completion effect (#1757): the mission slot whose completion waits on the player's
-  // choice. Page state: the mission stays not complete until Confirm or Skip.
-  const [completionPanel, setCompletionPanel] = useState<number | null>(null);
+  // choice. Page state: the mission stays not complete until Confirm or Skip. `completion`: the completion action with
+  // the cover the cover step confirmed (#2269), which the panel's batch carries.
+  const [completionPanel, setCompletionPanel] = useState<{ missionIndex: number; completion?: TableAction } | null>(null);
+  // The cover step of a completion (#2269): the mission slot whose completion waits on its cover. It opens before
+  // anything is dispatched, only when a row on the table reads the cover (`completionReadsCover`).
+  const [coverStep, setCoverStep] = useState<number | null>(null);
   // A completion of a mission with an effect on the player's cards (#1757): Gateway flips at once, every
   // other effect opens its panel. Marking a mission not complete, or one with no effect, is as before.
-  const setMissionCompleted = (missionIndex: number, completed: boolean) => {
+  // `completion` replaces the plain completion action: the one the cover step confirmed.
+  const completeWith = (missionIndex: number, completed: boolean, completion?: TableAction) => {
+    const plain: TableAction = completion ?? { type: 'setMissionCompleted', missionIndex, completed };
     const effect = completed && !table.missions[missionIndex]?.completed ? completionEffectOf(table, missionIndex) : undefined;
     if (!effect) {
-      dispatch({ type: 'setMissionCompleted', missionIndex, completed });
+      dispatch(plain);
       return;
     }
     if (effect.kind === 'flip') {
       const flip = flipActions(table, missionIndex);
-      dispatch(flip.length ? completionBatch(missionIndex, flip) : { type: 'setMissionCompleted', missionIndex, completed });
+      dispatch(flip.length ? completionBatch(missionIndex, flip, plain) : plain);
       return;
     }
-    setCompletionPanel(missionIndex);
+    setCompletionPanel({ missionIndex, completion });
+  };
+  const setMissionCompleted = (missionIndex: number, completed: boolean) => {
+    if (completed && !table.missions[missionIndex]?.completed && asksForCover(table, missionIndex)) {
+      setCoverStep(missionIndex);
+      return;
+    }
+    completeWith(missionIndex, completed);
   };
   const { drawDeck, hand, discard, core, brig, dilemmaPile, dilemmaHand, dilemmaStack, missions, turn, score } = table;
   const [deckEmpty, setDeckEmpty] = useState(true);
@@ -1295,17 +1310,26 @@ function PracticeDrawContent() {
             onClose={() => setCountersListOpen(false)}
           />
         )}
-        {completionPanel !== null && completionEffectOf(table, completionPanel) && (
+        {coverStep !== null && coverChoiceOf(table, coverStep) && (
+          <CompletionCoverPanel
+            table={table}
+            missionIndex={coverStep}
+            choice={coverChoiceOf(table, coverStep)!}
+            onConfirm={(completion) => {
+              setCoverStep(null);
+              completeWith(coverStep, true, completion);
+            }}
+            onClose={() => setCoverStep(null)}
+          />
+        )}
+        {completionPanel !== null && completionEffectOf(table, completionPanel.missionIndex) && (
           <CompletionEffectPanel
             table={table}
-            missionIndex={completionPanel}
-            effect={completionEffectOf(table, completionPanel)!}
+            missionIndex={completionPanel.missionIndex}
+            effect={completionEffectOf(table, completionPanel.missionIndex)!}
             onComplete={(actions) => {
-              dispatch(
-                actions.length
-                  ? completionBatch(completionPanel, actions)
-                  : { type: 'setMissionCompleted', missionIndex: completionPanel, completed: true }
-              );
+              const completion = completionPanel.completion ?? { type: 'setMissionCompleted', missionIndex: completionPanel.missionIndex, completed: true };
+              dispatch(actions.length ? completionBatch(completionPanel.missionIndex, actions, completion) : completion);
               setCompletionPanel(null);
             }}
             onClose={() => setCompletionPanel(null)}
