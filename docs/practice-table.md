@@ -47,6 +47,27 @@ layout are those of a flat table and the sizes do not change. dnd-kit measures e
 projected box and the browser hit-tests the tilted cards as drawn, so a drop or a tap lands where
 the card shows. The attempt layout does not tilt.
 
+### The camera
+
+A camera over the table (#2246) leans in on one mission slot, as a player leans on their elbows over
+it (#2243). It is a pan and a dolly, `translate3d(x, y, z)` between the perspective and the tilt, so
+it moves the plane in screen space, plus a lower tilt, 10° leaned in against 18° at rest. Both
+tilted parts take the same camera, on the `TablePlane` elements inside the measured boxes, so the
+layout measures a flat table and the table stays one plane. `solveCamera` in `table3d.ts` puts a
+focus point of the plane on a point of the screen at a magnification, in closed form.
+
+The preset of `useLeanCamera.ts` centres the slot horizontally on the screen and fits the slot's
+mission, the next slot (the place of the dilemma stack) and, at a space mission, the ship row under
+it, between the reserved height of the attempt strip and the top of the closed hand. A planet or a
+headquarters mission leaves the ship row out, so it leans in further. It reads layout sizes only,
+never a projected box. The move lasts 1 s, at once under `prefers-reduced-motion`, and dnd-kit
+measures the droppables again when it ends. The draw deck, the discard and the dilemma pile may
+leave the screen while leaned in.
+
+The setting "Lean in on a mission" (`practice-lean-in`) of the game menu turns the camera on; off,
+the table is unchanged. In this slice only a dev hook aims it: outside production,
+`?lean=<mission index>` with the setting on leans in on that slot.
+
 The draw deck, the dilemma pile and the discard pile draw layers of cards under the top card
 (`pileDepth.ts`). A pile stands on the bottom row's baseline and its contents rise by its height,
 while its box keeps its place, so the layers change no size, drop half or drag.
@@ -299,7 +320,8 @@ that end without moving it, one end at a time, and a reorder there changes the p
 piles in a carousel" on, the search of the draw deck, the dilemma pile and the discard pile opens
 `PileCarousel` (`pileCarouselLayout.ts`) in place of the grid: one card large in the middle, which
 alone drags out, a tap on a side card brings it to the middle, and a tap on the middle card selects
-it. The pile's actions act on the selection in pile order.
+it. The pile's actions act on the selection in pile order. Under the cards is a thin slider alone,
+with a mark for each selected card: no arrows, end labels or position text (#2245).
 
 **The mission card.** Its art has two drop halves, under (top, over the slivers of the dilemmas
 under it) and on (bottom). They differ only for a dilemma: under the mission or placed on its card.

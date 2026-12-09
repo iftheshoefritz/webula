@@ -82,7 +82,8 @@ const middleCard = () => {
 
 const middleName = () => middleCard().getAttribute('aria-label')?.replace(/^(Select|Deselect) /, '');
 
-const position = () => screen.getByTestId('pile-carousel-position').textContent;
+// The slider names the middle card's place for a screen reader; no text on the bar shows it (#2245).
+const position = () => screen.getByTestId('pile-carousel-slider').getAttribute('aria-valuetext');
 
 const openSearch = async () => {
   await act(async () => {
@@ -192,6 +193,16 @@ describe('Practice table: search the draw deck in a carousel (#1899)', () => {
     expect(bottom).toContainElement(screen.getByTestId('pile-carousel-slider'));
   });
 
+  it('shows the slider alone in the bottom bar: no arrows, end labels or position text (#2245)', async () => {
+    await renderWithDeck(true);
+    await openSearch();
+    const bottom = screen.getByTestId('pile-carousel-bottom');
+    expect(within(bottom).queryAllByRole('button')).toHaveLength(0);
+    expect(bottom).toHaveTextContent('');
+    expect(screen.queryByTestId('pile-carousel-position')).not.toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Position in the draw deck' })).toBeInTheDocument();
+  });
+
   it('hides to show the table and comes back to the same search, selection and place kept', async () => {
     await renderWithDeck(true);
     await openSearch();
@@ -222,15 +233,14 @@ describe('Practice table: search the draw deck in a carousel (#1899)', () => {
     expect(screen.queryByTestId('pile-carousel')).not.toBeInTheDocument();
   });
 
-  it('moves with a tap on a side card, the arrows and the slider', async () => {
+  it('moves with a tap on a side card and the slider', async () => {
     await renderWithDeck(true);
     await openSearch();
-    const side = screen.getByRole('button', { name: 'Show Personnel 9' });
-    await tap(side);
+    await tap(screen.getByRole('button', { name: 'Show Personnel 9' }));
     expect(middleName()).toBe('Personnel 9');
-    await tap(screen.getByRole('button', { name: 'Next card' }));
+    await tap(screen.getByRole('button', { name: 'Show Personnel 10' }));
     expect(middleName()).toBe('Personnel 10');
-    await tap(screen.getByRole('button', { name: 'Previous card' }));
+    await tap(screen.getByRole('button', { name: 'Show Personnel 9' }));
     expect(middleName()).toBe('Personnel 9');
     await slideTo(7);
     expect(middleName()).toBe('Personnel 15');
@@ -365,8 +375,6 @@ describe('Practice table: search the draw deck in a carousel (#1899)', () => {
     expect(screen.getByTestId('card-list-panel-discard')).toBeInTheDocument();
     expect(position()).toBe('1 of 3');
     expect(middleName()).toBe('Personnel 10');
-    expect(screen.getByText('Newest')).toBeInTheDocument();
-    expect(screen.getByText('Oldest')).toBeInTheDocument();
     const carousel = within(screen.getByTestId('pile-carousel'));
     for (const name of ['Shuffle', 'Download', 'Discard']) {
       expect(carousel.queryByRole('button', { name })).not.toBeInTheDocument();

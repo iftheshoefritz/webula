@@ -93,6 +93,8 @@ export function GameMenu({
   onToggleCheckRules,
   pileCarousel,
   onTogglePileCarousel,
+  leanIn,
+  onToggleLeanIn,
   botGame,
   botPile,
   plainDeck,
@@ -146,6 +148,9 @@ export function GameMenu({
   // The setting "Search piles in a carousel" (#1899).
   pileCarousel: boolean;
   onTogglePileCarousel: () => void;
+  // The setting "Lean in on a mission" (#2246), the camera over the table.
+  leanIn?: boolean;
+  onToggleLeanIn?: () => void;
   // A game against the dilemma bot (#1289), and the name of the bot's pile (#1520).
   botGame: boolean;
   // The bot game's pile, absent for the Chula pile: Make available offline keeps it (#2119).
@@ -262,6 +267,15 @@ export function GameMenu({
                 className={SPLASH_ITEM_CLASS}
               >
                 Search piles in a carousel: {pileCarousel ? 'On' : 'Off'}
+              </button>
+              <button
+                type="button"
+                onClick={onToggleLeanIn}
+                aria-pressed={!!leanIn}
+                data-testid="game-menu-lean-in"
+                className={SPLASH_ITEM_CLASS}
+              >
+                Lean in on a mission: {leanIn ? 'On' : 'Off'}
               </button>
               <button type="button" onClick={() => setView('offline')} className={SPLASH_ITEM_CLASS}>
                 {offlineItemLabel(offline.progress)}
