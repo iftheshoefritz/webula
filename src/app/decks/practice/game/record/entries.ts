@@ -147,6 +147,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'destroy'; cards: string[] }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
+    // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally), by name; none in a bot game or
+    // from an empty pile.
+    | { step: 'remove'; cards: string[] }
     // Krim's take (#2026): the dilemma named, the copies taken from the bot's dilemma pile, and the completed mission
     // they went beneath; no `mission` when there was no completed mission or no copy.
     | { step: 'takeDilemmas'; named: string; cards: string[]; mission?: string }
@@ -455,7 +458,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
   // `eventDilemma` (#2166): the instance id of the dilemma the offer's event named, which `overcomeDilemmaToPile` moves,
   // and `exchangeOvercomeDilemma` exchanges (#2170).
   // `eventUsers` (#2262): the instance ids of the personnel of the cover of a `missionCompleted` event, which a score
-  // per species of them (`perUserSpecies`) reads.
+  // per species of them (`perUserSpecies`) reads. `eventSkills` (#2284): the skills the trigger's card used in that
+  // cover, which a download "with that skill" (`usedSkill`) reads.
   // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
   // `unchosenOnThis` and `examineUnchosen` read. Ids, not names, as the `botAttempt` entry records them.
   // `unstopScope` (#2197): the ids of the personnel a trigger's `unstop` stage may pick from, read when the use was
@@ -472,6 +476,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       eventDilemma?: string;
       eventUnchosen?: string[];
       eventUsers?: string[];
+      eventSkills?: string[];
       unstopScope?: string[];
       placedDilemma?: PlacedTurnEndRecord;
     }
@@ -817,7 +822,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   }
   if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
   if (s.step === 'beneath') return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
-  if (s.step === 'remove') return typeof s.removed === 'string' && s.removed !== '';
+  if (s.step === 'remove') return 'cards' in s ? isNames(s.cards) : typeof s.removed === 'string' && s.removed !== '';
   if (s.step === 'takeDilemmas')
     return typeof s.named === 'string' && s.named !== '' && isNames(s.cards) && (s.mission === undefined ? s.cards.length === 0 : typeof s.mission === 'string' && s.mission !== '');
   if (s.step === 'revealDilemmas') return isNames(s.cards) && isNames(s.removed) && s.removed.every((r) => (s.cards as string[]).includes(r));

@@ -1,6 +1,8 @@
 // The card definitions of BoT, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { placeShip } from '../effectSteps';
+import { placeShip, removeTopDilemmasFromGame } from '../effectSteps';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { mustCommand } from './modifierAbilities';
 import { playDownload, titled } from '../playModels/rows';
@@ -11,6 +13,20 @@ const HARRY_ORDER =
 
 export const BoT: CardDefinition[] = [
   defineCard('Strength in Numbers', [mustCommand('event', 3, '[Bor]')]),
+  // (#2284) A user of the completion's cover (`cover: 'user'`); mandatory. "Each player": the top two of the player's own
+  // dilemma pile; the bot's pile is left, as no bot step removes from it. "Only once each mission attempt" needs no
+  // limit: an attempt completes its mission at most once.
+  defineCard('Rayva Bureaucratic Ally', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When this personnel uses a skill to complete a mission, each player removes the top two cards of his or her dilemma pile from the game. You may do this only once each mission attempt.',
+        'table',
+        { kind: 'missionCompleted', cover: 'user' },
+        [removeTopDilemmasFromGame(2)]
+      )
+    ),
+  ]),
   // "Order - If you command four [DQ] space missions and this personnel is aboard your [Voy] ship, return him to his
   // owner's hand to place that ship at one of those missions." (#2021) "Those missions" are the player's [DQ] space
   // missions, but the one the ship is at. The condition is shown, not checked.

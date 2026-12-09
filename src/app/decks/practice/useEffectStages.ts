@@ -1,4 +1,4 @@
-import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf } from './game/pending';
+import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
 import { useState } from 'react';
 import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
@@ -118,7 +118,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         // The download of #1810: the cards of the draw deck that pass the step's test, in deck order. A download to
         // a place (#1811) takes one card, and the ship it goes aboard, the played card's mission first.
-        const of = step.of;
+        // A download "with that skill" (#2284) reads the skills the trigger's use recorded.
+        const of = usedSkillDownloadOf(game.log, pendingTrigger, step.of);
         const to = step.to;
         const max =
           to.kind === 'hand' || to.kind === 'coreAndDiscard' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
@@ -145,9 +146,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                           ? 'then place the first you pick in your core and discard the other'
                         : to.kind === 'coreOrPresent'
                           ? 'and place it in your core (if it is an event) or present with this personnel'
+                        : to.kind === 'discard'
+                          ? 'and place it in your discard pile'
                         : `and place it aboard ${to.text}`,
               }),
-          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || to.kind === 'coreOrPresent' || !played
+          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || to.kind === 'coreOrPresent' || to.kind === 'discard' || !played
             ? {}
             : { ships: downloadPlaceShipsOf(table, played, to) }),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
