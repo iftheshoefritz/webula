@@ -221,6 +221,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
       case 'fromDiscardToDeck': {
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
+        // Elder T'Pol (#2282): each card removed from the game of the test, with no pick.
+        if (step.removed) {
+          const cards = fromDiscardCandidates(table, step);
+          return {
+            step: 'orderCost',
+            task: `Shuffle each ${step.testText ?? 'card'} removed from the game into your deck`,
+            action: 'Shuffle',
+            count: 0,
+            upTo: true,
+            cards,
+            onPay: () => send({ ids: cards.map((c) => c.id) }),
+          };
+        }
+        // Observation Drone (#2282): the discard pile's pick, and as many cards of the draw deck.
+        if (step.exchange) {
+          return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), deck: table.drawDeck, onTake: (ids, deckIds) => send({ ids, deckIds: deckIds ?? [] }) };
+        }
         if (step.to === undefined) return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
         // Duranja (#2190): "you may take a card from your discard pile and place it on top of your deck", or none.
         if (step.to === 'deckTop') {
@@ -247,6 +264,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         };
       }
       case 'destroyEvent':
+        // Azetbur Visionary Chancellor (#2282): exactly `count` events of the test.
+        if (step.of) {
+          return {
+            step: 'orderCost',
+            task: `Destroy ${step.of.count} of your ${step.of.testText}`,
+            action: 'Destroy',
+            count: step.of.count,
+            cards: destroyEventCandidates(table, step.of.test),
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
       case 'exchangeTop':

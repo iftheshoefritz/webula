@@ -5,7 +5,7 @@ import { each } from '../modifiers/model';
 import { crewPersonnel, hasIcon, hasKeyword, hasSkill, isPersonnel, printedOf } from '../modifiers/words';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, WHILE } from './modifierAbilities';
-import { bottomFromHand, discardFromHand, download, drawPersonnelCost, nameCard, shuffle } from '../effectSteps';
+import { bottomFromHand, discardFromHand, download, drawPersonnelCost, nameCard, score, shuffle, unstop } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { COST_4_OR_MORE, firstTurn } from '../triggers/titles/turnStart';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
@@ -19,6 +19,7 @@ import { costAction, costRule } from './costAbilities';
 import { firstNonTngPersonnel, isNonTngPersonnel } from '../costModels/titles/standingRule';
 import { forEachChosen } from '../costModels/titles/opponentCost';
 import { inCore, onLimit, own, ownWhen, withRows } from '../costModels/rows';
+import { ONCE_EACH_TURN } from '../useLimit';
 
 export const IMD: CardDefinition[] = [
   defineCard('Mardel Overseer', [
@@ -333,6 +334,33 @@ export const IMD: CardDefinition[] = [
               }
             : null;
         })
+      )
+    ),
+  ]),
+  // (#2282) "Uses a skill to complete a mission": she is a user of the completion's cover (`cover: 'user'`). The discard
+  // is the use's cost; the unstop takes every stopped [Fed] personnel at the completed mission.
+  defineCard("Erika Benteen Leyton's Adjunct", [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When this personnel uses a skill to complete a mission, you may discard a personnel who has a cost of 4 or more from hand to unstop all your stopped [Fed] personnel at this mission.',
+        'table',
+        { kind: 'missionCompleted', cover: 'user' },
+        [unstop(0, 'stopped [Fed] personnel at this mission', [{ types: ['personnel'], affiliations: ['federation'] }], { at: 'eventMission', each: true })],
+        { may: true, useCost: { kind: 'discardFromHand', count: 1, test: [{ types: ['personnel'], costAtLeast: 4 }] } }
+      )
+    ),
+  ]),
+  // (#2282) A user of the cover, with an empty hand when the completion's offer is taken.
+  defineCard('Jonathan Archer Covetous Commander', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When this personnel uses a skill to complete a mission, if you have no cards in hand, score 5 points. You may do this only once each turn.',
+        'table',
+        { kind: 'missionCompleted', cover: 'user', where: (_, { view }) => view.hand.length === 0 },
+        [score(5)],
+        { limit: ONCE_EACH_TURN }
       )
     ),
   ]),

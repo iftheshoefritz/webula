@@ -75,7 +75,8 @@ export type ResolveStep =
   // The score of a played card (#1812): `points` to the score.
   | { step: 'score'; points: number; onScore: () => void }
   // "take up to four cards from your discard pile and shuffle them into your deck" (#2015): 0 to `max` of `cards`.
-  | { step: 'fromDiscard'; max: number; cards: CardInstance[]; onTake: (ids: string[]) => void }
+  // With `deck` (#2282, Observation Drone), as many cards of the draw deck go to the discard pile: an exchange.
+  | { step: 'fromDiscard'; max: number; cards: CardInstance[]; deck?: CardInstance[]; onTake: (ids: string[], deckIds?: string[]) => void }
   // A recorded choice (#1837, Renewal Scroll): one of the `skills` of the `card` the order placed on its card.
   | { step: 'chooseSkill'; card?: CardInstance; skills: string[]; onChoose: (skill: string) => void }
   // A kept change of affiliation (#2025): the affiliations offered, lowercased, and the one the card is now, if any.
@@ -820,12 +821,44 @@ function RemoveDamageStep({ step }: { step: Extract<ResolveStep, { step: 'remove
 
 // The take from the discard pile of #2015: the discard pile as a row, a tap picks a card up to `max`, and the button
 // shuffles the picked cards into the draw deck, none picked too. An empty discard pile says so.
+// With a `deck`, the draw deck is a second row, and the button waits for as many cards of it as of the discard pile.
 function FromDiscardStep({ step }: { step: Extract<ResolveStep, { step: 'fromDiscard' }> }) {
   const [order, setOrder] = useState<string[]>([]);
+  const [deckOrder, setDeckOrder] = useState<string[]>([]);
   const shown = new Set(step.cards.map((c) => c.id));
   const picked = order.filter((id) => shown.has(id));
+  const deckShown = new Set((step.deck ?? []).map((c) => c.id));
+  const deckPicked = deckOrder.filter((id) => deckShown.has(id));
   const toggle = (id: string) =>
     setOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => shown.has(i)).length < step.max ? [...ids, id] : ids));
+  const toggleDeck = (id: string) =>
+    setDeckOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => deckShown.has(i)).length < step.max ? [...ids, id] : ids));
+  if (step.deck) {
+    const ready = picked.length === deckPicked.length;
+    return (
+      <div data-testid="resolve-step-from-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
+        <p className="text-sm text-text-primary">
+          {`Exchange up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} of your discard pile with as many cards of your deck, then shuffle your deck`}
+        </p>
+        <p data-testid="resolve-from-discard-summary" className="text-xs text-text-muted">
+          {picked.length} of the discard pile, {deckPicked.length} of the deck
+        </p>
+        <div data-testid="resolve-from-discard-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+          {step.cards.map((c) => (
+            <HandOption key={c.id} instance={c} order={picked.includes(c.id) ? picked.indexOf(c.id) : null} badge={false} pickedLabel="to the deck" testId="resolve-from-discard-card" onToggle={() => toggle(c.id)} />
+          ))}
+        </div>
+        <div data-testid="resolve-from-deck-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
+          {step.deck.map((c) => (
+            <HandOption key={c.id} instance={c} order={deckPicked.includes(c.id) ? deckPicked.indexOf(c.id) : null} badge={false} pickedLabel="to the discard pile" testId="resolve-from-deck-card" onToggle={() => toggleDeck(c.id)} />
+          ))}
+        </div>
+        <button type="button" data-testid="resolve-from-discard" disabled={!ready} className="btn-primary w-full whitespace-nowrap text-sm" onClick={() => step.onTake(picked, deckPicked)}>
+          {picked.length ? `Exchange ${picked.length} and shuffle` : 'Shuffle the deck'}
+        </button>
+      </div>
+    );
+  }
   return (
     <div data-testid="resolve-step-from-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
       <p className="text-sm text-text-primary">

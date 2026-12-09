@@ -1,6 +1,6 @@
 // The card definitions of SW, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { destroyEvent, draw } from '../effectSteps';
+import { destroyEvent, draw, exchangeDiscardWithDeck, shuffle } from '../effectSteps';
 import { attributes, rowAt } from '../modifiers/builders';
 import { each } from '../modifiers/model';
 import { hasKeyword, hasSkill, isPersonnel, rowQuadrant } from '../modifiers/words';
@@ -14,6 +14,8 @@ import { costAction, costRule } from './costAbilities';
 import { keywordEventRule } from '../costModels/titles/missionRule';
 import { withAbility } from '../costModels/titles/counterLimit';
 import { printedHeadquartersRule } from './placeAbilities';
+import { triggered } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
@@ -137,6 +139,20 @@ export const SW: CardDefinition[] = [
     selfGain(
       'While this personnel is attempting a space mission, she is attributes +1 and gains Engineer.',
       { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Engineer'], mission: { missiontype: 's' } }
+    ),
+  ]),
+  // (#2282) A user of the cover at an [AQ] mission: up to three cards of the discard pile into the draw deck, as many of
+  // the draw deck to the discard pile, then the shuffle.
+  defineCard('Observation Drone', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When this personnel uses a skill to complete an [AQ] mission, you may exchange up to three cards in your discard pile with the same number of cards from your deck. Then shuffle your deck.',
+        'table',
+        { kind: 'missionCompleted', cover: 'user', mission: { quadrant: 'a' } },
+        [exchangeDiscardWithDeck(3), shuffle()],
+        { may: true }
+      )
     ),
   ]),
 ];

@@ -415,14 +415,24 @@ export function runStage(
       const ids = [...new Set(input.ids)];
       const candidates = fromDiscardCandidates(table, step);
       const allowed = new Set(candidates.map((c) => c.id));
-      if (ids.length !== input.ids.length || ids.length > step.upTo || !ids.every((id) => allowed.has(id))) return null;
+      // Elder T'Pol (#2282): each card removed from the game of the test, every one of them.
+      if (step.removed ? ids.length !== candidates.length : ids.length > step.upTo) return null;
+      if (ids.length !== input.ids.length || !ids.every((id) => allowed.has(id))) return null;
       if (step.to === 'hand' && !ids.length && candidates.length) return null;
+      // Observation Drone (#2282): as many cards of the draw deck to the discard pile, after the pick left it.
+      const deckIds = step.exchange ? [...new Set(input.deckIds ?? [])] : [];
+      if (step.exchange && (deckIds.length !== ids.length || deckIds.length !== (input.deckIds?.length ?? 0) || !deckIds.every((id) => table.drawDeck.some((c) => c.id === id)))) return null;
       // Duranja (#2190): on top of the draw deck, with no shuffle after it.
       table = ids.reduce<TableState>(
         (t, id) => tableReducer(t, step.to === 'hand' ? { type: 'move', id, to: 'hand' } : step.to === 'deckTop' ? { type: 'move', id, to: 'drawDeck', position: 'top' } : { type: 'move', id, to: 'drawDeck' }),
-        table
+        deckIds.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table)
       );
-      record = { step: 'fromDiscard', cards: ids.map((id) => cardName(start, id)), ...(step.to ? { to: step.to } : {}) };
+      record = {
+        step: 'fromDiscard',
+        cards: ids.map((id) => cardName(start, id)),
+        ...(step.to ? { to: step.to } : {}),
+        ...(step.exchange ? { fromDeck: deckIds.map((id) => cardName(start, id)) } : {}),
+      };
       continue;
     }
     if (step.kind === 'chooseSkill') {
@@ -553,7 +563,15 @@ export function runStage(
       // "Destroy an event." (#2014): one event in play to the discard pile, the cards placed on it with it. With no
       // event in play the stage takes no pick and destroys nothing.
       if (!Array.isArray(input.ids)) return null;
-      const candidates = destroyEventCandidates(table);
+      const candidates = destroyEventCandidates(table, step.of?.test);
+      if (step.of) {
+        // Azetbur Visionary Chancellor (#2282): exactly `count` events of the test, or the stage waits.
+        const ids = [...new Set(input.ids)];
+        if (ids.length !== step.of.count || ids.length !== input.ids.length || !ids.every((id) => candidates.some((c) => c.id === id))) return null;
+        table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
+        record = { step: 'destroy', cards: ids.map((id) => cardName(start, id)) };
+        continue;
+      }
       if (!candidates.length) {
         if (input.ids.length) return null;
         record = { step: 'destroy', cards: [] };

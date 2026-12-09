@@ -137,7 +137,8 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'killRandom'; cards: string[] }
     // The cards of the discard pile a `fromDiscardToDeck` step put into the draw deck (#2015), none for a pick of 0.
     // `to: 'deckTop'` (#2190, Duranja): on top of the draw deck, unshuffled.
-    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' | 'deckTop' }
+    // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with.
+    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' | 'deckTop'; fromDeck?: string[] }
     // The cards a `topOnThis` step placed from the top of the draw deck on the trigger's card (#2190), top first.
     | { step: 'topOnThis'; cards: string[] }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
@@ -823,6 +824,7 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'place') return s.ship === undefined ? s.mission === undefined : typeof s.ship === 'string' && typeof s.mission === 'string';
   if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
+  if (s.step === 'fromDiscard') return isNames(s.cards) && (s.fromDeck === undefined || isNames(s.fromDeck));
   return isNames(s.cards);
 };
 
