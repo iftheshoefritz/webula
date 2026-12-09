@@ -10,7 +10,7 @@ import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStages
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
 import { inPlayRowOf } from '../keptAffiliation';
 import { costPayable, orderCardsOf, OrderCard, scopedUnstopCandidates } from '../orders';
-import { downloadPlaceShips, DownloadTo, EffectStage, EffectStep, stagesOf, unchosenTypeTakes, type UnstopStep } from '../../../../lib/effectSteps';
+import { downloadPlaceShips, DownloadTo, EffectStage, EffectStep, stagesOf, unchosenTypeTakes, withUsedSkills, type DownloadOf, type UnstopStep } from '../../../../lib/effectSteps';
 import { botDeckRowsOf, botTriggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../../lib/triggers';
 import { botPileTriggerTitles } from '../../../../lib/dilemmaBot/botPiles';
 import { sameTriggerTarget } from '../triggers';
@@ -284,6 +284,16 @@ export function triggerUnstopCandidatesOf(state: { table: TableState; log: Recor
   const used = state.log[pending.entry];
   const scope = used?.kind === 'triggerUsed' && isNames(used.unstopScope) ? used.unstopScope : step.at || step.present ? [] : undefined;
   return scopedUnstopCandidates(state.table, step, scope);
+}
+
+/**
+ * What a download of a trigger in progress takes (#2284): a `usedSkill` download only a card with one of the skills its
+ * `triggerUsed` entry recorded (`eventSkills`), Kes Experienced Ocampa's "a personnel with that skill"; any other as it is.
+ */
+export function usedSkillDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>(log: RecordEntry[], pending: Pick<PendingTrigger, 'entry'> | null, of: O): O {
+  if (!of.usedSkill) return of;
+  const used = pending ? log[pending.entry] : undefined;
+  return withUsedSkills(of, used?.kind === 'triggerUsed' && isNames(used.eventSkills) ? used.eventSkills : undefined);
 }
 
 /**
