@@ -687,6 +687,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'destroy':
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'remove':
+        if ('cards' in s) return [s.cards.length ? `removed ${cardsText(s.cards)}, the top of the dilemma pile, from the game` : 'removed no dilemma from the game'];
         return [`removed ${s.removed} from the game`];
       case 'place':
         return [s.ship ? `placed ${s.ship} at ${s.mission}` : 'placed no ship'];

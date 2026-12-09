@@ -63,6 +63,8 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'exchangeOvercomeDilemma' ||
   stage.lead.kind === 'flipMission' ||
   stage.lead.kind === 'stopUsers' ||
+  // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
+  (stage.lead.kind === 'removeDilemma' && stage.lead.top !== undefined) ||
   stage.lead.kind === 'fromBotBrig' ||
   // The steps of the trigger's own card (#2190): Sickbay's destroy, the top of the deck onto it, Oo-mox beneath a mission.
   stage.lead.kind === 'destroyThis' ||
@@ -285,6 +287,8 @@ export function triggerUseState(
   const eventUnchosen = e.kind === 'dilemmasChosen' ? e.unchosen.map((c) => c.id).filter((id): id is string => typeof id === 'string') : undefined;
   // The users of a completion's cover (#2262), for a step that reads them.
   const eventUsers = e.kind === 'missionCompleted' && e.usedSkills?.length ? e.usedSkills.map((u) => u.id) : undefined;
+  // The skills the trigger's card used in that cover (#2284), for a download "with that skill".
+  const eventSkills = e.kind === 'missionCompleted' && offer.source ? e.usedSkills?.find((u) => u.id === offer.source!.id)?.skills : undefined;
   const entry: Extract<RecordEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
@@ -297,6 +301,7 @@ export function triggerUseState(
     ...(eventDilemma ? { eventDilemma } : {}),
     ...(eventUnchosen ? { eventUnchosen } : {}),
     ...(eventUsers ? { eventUsers } : {}),
+    ...(eventSkills?.length ? { eventSkills } : {}),
     ...(unstopScope ? { unstopScope } : {}),
     ...(placedDilemma ? { placedDilemma } : {}),
     turn: table.turn,

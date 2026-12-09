@@ -419,6 +419,10 @@ const COVER_SINCE = [
   'Neelix Culinary Usurper',
   'Arctus Baran Treasure Seeker',
   "T'Pol Non-believer",
+  // The cover cards of the decide list whose own part is modelled (#2284).
+  'Rayva Bureaucratic Ally',
+  'Kes Experienced Ocampa',
+  'Paxton Reese Stellar Cartographer',
   ...COVER_COUNT_SINCE(),
 ];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
@@ -477,6 +481,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Distant Exploration',
         // A user of the cover (#2264), mandatory: ALPU.
         'Paul Mayweather Burdened with Command',
+        // A user of the cover (#2284), mandatory: BoT.
+        'Rayva Bureaucratic Ally',
         // His stop when the attempt he used his ability in completes the mission (#2197).
         'Cavit Apprehensive First Officer',
         // His mandatory score when he is in the cover (#2282): IMD.
@@ -510,11 +516,15 @@ describe('the order of the trigger chips (#1999)', () => {
         'Neelix Culinary Usurper',
         'Observation Drone',
         'Debate Over Dinner',
+        // An optional row of a user of the cover (#2284): TUC.
+        'Kes Experienced Ocampa',
         'Azetbur Visionary Chancellor',
         'Straight and Steady',
         'Arctus Baran Treasure Seeker',
         'Krem Unidentified Pirate',
         "Elder T'Pol Displaced Survivor",
+        // An optional row of a user of the cover (#2284): RtG.
+        'Paxton Reese Stellar Cartographer',
         "Nuu'Bari Space Liberate Photonic Servants",
       ],
     ],

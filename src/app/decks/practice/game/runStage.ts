@@ -13,7 +13,7 @@ import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import type { EffectStepInput, GameState } from './state';
-import { type EffectSubject, downloadPlaceShipsOf, faceExchangeCandidatesOf, unchosenCandidatesOf, triggerUnstopCandidatesOf } from './pending';
+import { type EffectSubject, downloadPlaceShipsOf, faceExchangeCandidatesOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
 
 // What `runStage` runs: an effect's stage, or a stage of a mission's spend of counters (#2098) at the mission `slot`.
 type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage };
@@ -361,7 +361,7 @@ export function runStage(
       const most = step.to.kind === 'hand' || step.to.kind === 'coreAndDiscard' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
-      const of = step.of;
+      const of = usedSkillDownloadOf(state.log, subject.kind === 'trigger' ? subject.pending : null, step.of);
       if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card))) return null;
       const names = ids.map((id) => cardName(start, id));
       downloaded = ids.map((id) => byId.get(id)!);
@@ -378,6 +378,12 @@ export function runStage(
         table = tableReducer(table, { type: 'move', id: kept, to: 'core' });
         if (other) table = tableReducer(table, { type: 'move', id: other, to: 'discard' });
         record = { step: 'download', cards: names, placed: 'in the core', ...(other ? { discarded: names[1] } : {}), ...unshuffled };
+        continue;
+      }
+      if (step.to.kind === 'discard') {
+        // Paxton Reese (#2284): "place him or her in his or her owner's discard pile".
+        table = tableReducer(table, { type: 'move', id: ids[0], to: 'discard' });
+        record = { step: 'download', cards: names, placed: 'in the discard pile', ...unshuffled };
         continue;
       }
       if (step.to.kind === 'thisAwayTeam') {
@@ -664,6 +670,16 @@ export function runStage(
       if (took === table || put === took) return null;
       table = put;
       record = { step: 'exchangeTop', card: cardName(start, fromHand.id) };
+      continue;
+    }
+    if (step.kind === 'removeDilemma' && step.top !== undefined) {
+      // Rayva Bureaucratic Ally (#2284): the top of the player's own dilemma pile, removed as below, with no input. In a
+      // bot game the table's dilemma pile is the bot's, and nothing is removed.
+      const top = table.opponent === 'bot' ? [] : table.dilemmaPile.slice(0, step.top);
+      for (const c of top) {
+        table = tableReducer(tableReducer(table, { type: 'move', id: c.id, to: 'discard' }), { type: 'setRemovedFromGame', ids: [c.id], removedFromGame: true });
+      }
+      record = { step: 'remove', cards: top.map((c) => cardName(start, c.id)) };
       continue;
     }
     if (step.kind === 'removeDilemma') {

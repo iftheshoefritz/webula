@@ -46,7 +46,8 @@
 //   the costs for taking an action, you may take that action even if it will have no effect." (Glossary ›
 //   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 // - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
-//   removed from the game (#2013, Borg Nanoprobes).
+//   removed from the game (#2013, Borg Nanoprobes); with `top`, the top cards of the player's own dilemma pile, no pick
+//   (#2284, Rayva Bureaucratic Ally).
 // - `nameCard`: a recorded name (#2024): a dilemma title, a dilemma or an event title, or the card title of a personnel
 //   the player commands that passes a test, kept on the order's or the played card as its `named` until the card
 //   moves or the order is executed again (Data From the City of Rateg, Roger Korby, the play of an event placed on a
@@ -203,8 +204,20 @@ export const missionsCounted = (reader: TableReader, test: PerMissionTest): numb
  */
 export type DownloadCount = number | { kind: 'perCompletedMission'; each: number };
 
-/** What a download takes: the cards of the draw deck that pass a test, or a copy of a personnel the player commands (#1746). */
-export type DownloadOf = { kind: 'test'; test: DownloadTest[]; testText: string } | { kind: 'copyOfCommanded' };
+/**
+ * What a download takes: the cards of the draw deck that pass a test, or a copy of a personnel the player commands (#1746).
+ * With `usedSkill` (#2284, Kes Experienced Ocampa's "download a personnel with that skill"), a card passes only with one
+ * of the skills the trigger's card used to complete the mission, as the use recorded them (`eventSkills`,
+ * `usedSkillDownloadOf`); none recorded, none passes.
+ */
+export type DownloadOf = { kind: 'test'; test: DownloadTest[]; testText: string; usedSkill?: true } | { kind: 'copyOfCommanded' };
+
+/** The test of a `usedSkill` download (#2284) with the skills the use recorded, lowercased; any other download as it is. */
+export function withUsedSkills<O extends { test: DownloadTest[]; usedSkill?: true }>(of: O, skills: string[] | undefined): O {
+  if (!of.usedSkill) return of;
+  const words = (skills ?? []).map((sk) => sk.toLowerCase());
+  return { ...of, test: words.length ? of.test.map((t) => ({ ...t, skills: words })) : [] };
+}
 
 /**
  * Where a downloaded card goes (#1811): the hand; aboard one of the player's ships of an affiliation, which the
@@ -225,7 +238,10 @@ export type DownloadTo =
   | { kind: 'coreAndDiscard' }
   // Arctus Baran Treasure Seeker (#2264): "place it in your core (if it is an event) or present with this personnel (if
   // it is an equipment)": an event into the core, any other card into the trigger's card's away team or crew.
-  | { kind: 'coreOrPresent' };
+  | { kind: 'coreOrPresent' }
+  // Paxton Reese Stellar Cartographer (#2284): "download a personnel and place him or her in his or her owner's discard
+  // pile". One card, to the discard pile.
+  | { kind: 'discard' };
 
 export interface DrawStep {
   kind: 'draw';
@@ -553,6 +569,12 @@ export interface FromDiscardToDeckStep {
  */
 export interface RemoveDilemmaStep {
   kind: 'removeDilemma';
+  /**
+   * The top `top` cards of the player's own dilemma pile instead, removed from the game with no pick (#2284, Rayva
+   * Bureaucratic Ally's "each player removes the top two cards of his or her dilemma pile from the game"). In a bot game
+   * the dilemma pile of the table is the bot's, and no bot step removes from it, so the step removes nothing there.
+   */
+  top?: number;
 }
 
 /** One option of a `chooseOne` step (#2018): its words, for the panel and the log, and its steps. */
@@ -909,6 +931,12 @@ export const fromDiscardToDeckTop = (): FromDiscardToDeckStep => ({ kind: 'fromD
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 export const exchangeWithTop = (): ExchangeTopStep => ({ kind: 'exchangeTop' });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
+export const removeTopDilemmasFromGame = (top: number): RemoveDilemmaStep => ({ kind: 'removeDilemma', top });
+export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): DownloadStep => ({
+  ...download(1, testText, test),
+  of: { kind: 'test', test, testText, usedSkill: true },
+});
+export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'discard' } });
 export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeNamedDilemmas' });
 export const revealRemoveDilemmas = (): RevealRemoveDilemmasStep => ({ kind: 'revealRemoveDilemmas' });
 export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
@@ -969,6 +997,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'exchangeOvercomeDilemma' ||
   step.kind === 'flipMission' ||
   step.kind === 'stopUsers' ||
+  (step.kind === 'removeDilemma' && step.top !== undefined) ||
   step.kind === 'fromBotBrig' ||
   step.kind === 'destroyThis' ||
   step.kind === 'topOnThis' ||

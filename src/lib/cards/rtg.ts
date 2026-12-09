@@ -10,7 +10,7 @@ import { mayCostModel } from '../costModels/titles/mayCost';
 import { printedHeadquartersRule } from './placeAbilities';
 import { whenPlayed } from './effectAbilities';
 import { triggered } from './actionAbilities';
-import { downloadToCoreAndDiscard, nameCard, shuffle } from '../effectSteps';
+import { downloadToCoreAndDiscard, downloadToDiscard, nameCard, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { namedHere } from '../triggers/titles/reveal';
 import { firstTurn } from '../triggers/titles/turnStart';
@@ -95,6 +95,20 @@ export const RtG: CardDefinition[] = [
         'missionCard',
         { kind: 'dilemmaRevealed', where: namedHere },
         [{ kind: 'returnRevealedDilemma' }]
+      )
+    ),
+  ]),
+  // (#2284) A user of the completion's cover (`cover: 'user'`) at a [GQ] mission. "Each player": the player's own
+  // download only, to the discard pile.
+  defineCard('Paxton Reese Stellar Cartographer', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        "When this personnel uses a skill to complete a [GQ] mission, each player may download a personnel and place him or her in his or her owner's discard pile.",
+        'table',
+        { kind: 'missionCompleted', cover: 'user', mission: { quadrant: 'g' } },
+        [downloadToDiscard('personnel', [{ types: ['personnel'] }])],
+        { may: true }
       )
     ),
   ]),
