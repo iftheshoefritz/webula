@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { DeckList } from '../../../types';
 import { isDeckEmpty } from '../deckBuilderUtils';
-import { OfflineBotGame, useOfflineDecks } from './offlineDecks';
+import { OfflineBotGame, OfflineDeck, useOfflineDecks } from './offlineDecks';
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -61,6 +61,8 @@ export function settingsItemLabel(progress: ReturnType<typeof useOfflineDecks>['
 export function OfflineMenuView({
   deck,
   deckName,
+  driveFileId,
+  onEdit,
   botGame,
   offline,
   itemClassName,
@@ -68,6 +70,10 @@ export function OfflineMenuView({
 }: {
   deck: DeckList;
   deckName: string;
+  // The Drive file that stands for `deck`, which the record keeps (#2276).
+  driveFileId?: string;
+  // Opens a record in the deck builder (#2276). A bot-only record has no plain deck and no Edit.
+  onEdit?: (record: OfflineDeck) => void;
   // The table's bot game, absent in a plain game: the record keeps it (#2119).
   botGame?: OfflineBotGame;
   offline: ReturnType<typeof useOfflineDecks>;
@@ -91,7 +97,7 @@ export function OfflineMenuView({
 
   const handleMakeOffline = async () => {
     if (decks.length === 0) void requestPersistentStorage();
-    await makeOffline(deckName, deck, botGame);
+    await makeOffline(deckName, deck, botGame, driveFileId);
   };
 
   return (
@@ -133,6 +139,16 @@ export function OfflineMenuView({
                 <span className="min-w-0 truncate">
                   {d.name} <span className="text-text-muted">· {formatBytes(d.bytes)}</span>
                 </span>
+                {onEdit && !d.botOnly && (
+                  <button
+                    type="button"
+                    onClick={() => onEdit(d)}
+                    aria-label={`Edit ${d.name}`}
+                    className="ml-auto shrink-0 rounded border border-white/10 px-2 py-0.5 text-xs hover:bg-white/[0.1] hover:text-text-primary"
+                  >
+                    Edit
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => remove(d.deck)}

@@ -22,6 +22,7 @@ import {
   readOfflineDecks,
   refreshOfflineDecks,
   removeOfflineDeck,
+  replaceOfflineDeck,
   useOfflineDecks,
 } from '../../../app/decks/practice/offlineDecks';
 import { fingerprint } from '../../../app/decks/practice/savedGame';
@@ -596,5 +597,116 @@ describe('the bot piles of an offline deck (#2120)', () => {
     const pile = deckOf(row('b1', { type: 'dilemma' }), row('b2', { type: 'dilemma' }));
     const urls = deckUrls(mergeDeckPiles(playerDeck, pile, ['dilemmaPile']), []);
     expect(urls).toEqual(expect.arrayContaining([cardImageUrl(row('b1')), cardImageUrl(row('b2'))]));
+  });
+});
+
+describe('the Drive file of an offline deck (#2276)', () => {
+  const deck = deckOf(row('1'), row('2'));
+
+  it('keeps a string Drive id and drops anything else', () => {
+    localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([
+      { ...record(deck, []), driveFileId: 'drive-1' },
+      { ...record(deckOf(row('3')), []), driveFileId: 42 },
+      record(deckOf(row('4')), []),
+    ]));
+    const [withId, withNumber, old] = readOfflineDecks();
+    expect(withId.driveFileId).toBe('drive-1');
+    expect(withNumber).not.toHaveProperty('driveFileId');
+    expect(old).not.toHaveProperty('driveFileId');
+  });
+
+  it('stores the Drive id given to Make available offline', async () => {
+    mockCaches();
+    global.fetch = jest.fn(async () => response(10)) as any;
+    await makeDeckOffline('My deck', deck, [], undefined, undefined, 'drive-1');
+    expect(findOfflineDeck(deck)?.driveFileId).toBe('drive-1');
+  });
+
+  it('carries the Drive id of the record over when the deck is made available again', async () => {
+    mockCaches();
+    global.fetch = jest.fn(async () => response(10)) as any;
+    addOfflineDeck({ ...record(deck, []), driveFileId: 'drive-1' });
+    await makeDeckOffline('My deck', deck, []);
+    expect(findOfflineDeck(deck)?.driveFileId).toBe('drive-1');
+  });
+});
+
+describe('replaceOfflineDeck (#2276)', () => {
+  const oldDeck = deckOf(row('1'), row('2'));
+  const newDeck = deckOf(row('1'), row('3'));
+  const otherDeck = deckOf(row('2'));
+  const url = (key: string) => `/cardimages/img-${key}.jpg`;
+
+  const setUp = () => {
+    const { store } = mockCaches();
+    [url('1'), url('2'), CARD_BACK_URL, CARD_DATA_URL].forEach((u) => store.set(u, response(10)));
+    const old = { ...record(oldDeck, [url('1'), url('2'), CARD_BACK_URL, CARD_DATA_URL], 'Old'), driveFileId: 'drive-1' };
+    addOfflineDeck(old);
+    return { store, old };
+  };
+
+  it('only renames the record when the cards did not change', async () => {
+    setUp();
+    global.fetch = jest.fn() as any;
+    const result = await replaceOfflineDeck(fingerprint(oldDeck), 'New name', oldDeck, []);
+    expect(result.replaced).toBe(true);
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(readOfflineDecks()).toEqual([expect.objectContaining({ fingerprint: fingerprint(oldDeck), name: 'New name', driveFileId: 'drive-1' })]);
+  });
+
+  it('writes the new record, drops the old one and deletes only the URLs no other record lists', async () => {
+    const { store } = setUp();
+    addOfflineDeck(record(otherDeck, [url('2'), CARD_BACK_URL, CARD_DATA_URL], 'Other'));
+    global.fetch = jest.fn(async () => response(10)) as any;
+
+    const result = await replaceOfflineDeck(fingerprint(oldDeck), 'Edited', newDeck, []);
+
+    expect(result.replaced).toBe(true);
+    expect(global.fetch).toHaveBeenCalledWith(url('3'));
+    const decks = readOfflineDecks();
+    expect(decks.map((d) => d.name)).toEqual(['Other', 'Edited']);
+    expect(decks[1]).toMatchObject({ fingerprint: fingerprint(newDeck), driveFileId: 'drive-1', deck: newDeck });
+    expect(store.has(url('3'))).toBe(true);
+    // Card 2 left the edited deck, but the other record lists it.
+    expect(store.has(url('2'))).toBe(true);
+  });
+
+  it('deletes a URL that only the old deck used', async () => {
+    const { store } = setUp();
+    global.fetch = jest.fn(async () => response(10)) as any;
+    await replaceOfflineDeck(fingerprint(oldDeck), 'Edited', newDeck, []);
+    expect(store.has(url('2'))).toBe(false);
+    expect(store.has(url('1'))).toBe(true);
+    expect(store.has(CARD_DATA_URL)).toBe(true);
+  });
+
+  it('keeps the bot piles of the record', async () => {
+    setUp();
+    const piles = [{ id: 'chula', name: 'Chula', dilemmas: deckOf(row('c1', { type: 'dilemma' })) }];
+    addOfflineDeck({ ...readOfflineDecks()[0], botPiles: piles });
+    global.fetch = jest.fn(async () => response(10)) as any;
+    await replaceOfflineDeck(fingerprint(oldDeck), 'Edited', newDeck, []);
+    const [replaced] = readOfflineDecks();
+    expect(replaced.botPiles?.map((p) => p.id)).toEqual(['chula']);
+    expect(replaced.urls).toContain(url('c1'));
+  });
+
+  it('leaves the old record as it was when a URL fails', async () => {
+    const { store, old } = setUp();
+    global.fetch = jest.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    }) as any;
+
+    const result = await replaceOfflineDeck(fingerprint(oldDeck), 'Edited', newDeck, []);
+
+    expect(result).toEqual({ replaced: false, failed: [{ url: url('3'), name: 'Card 3' }] });
+    expect(readOfflineDecks()).toEqual([old]);
+    expect(store.has(url('2'))).toBe(true);
+  });
+
+  it('replaces nothing when the record is gone', async () => {
+    mockCaches();
+    expect(await replaceOfflineDeck(fingerprint(oldDeck), 'Edited', newDeck, [])).toEqual({ replaced: false, missing: true });
+    expect(readOfflineDecks()).toEqual([]);
   });
 });

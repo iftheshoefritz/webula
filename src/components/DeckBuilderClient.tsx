@@ -208,6 +208,8 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
     offlineNotice,
     showSaveAsDialog,
     pendingSaves,
+    loadOfflineDeck,
+    offlineDecks,
     loadPendingSave,
     driveConflict,
     overwriteDriveCopy,
@@ -1665,6 +1667,8 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
           offline={!online}
           pendingSaves={pendingSaves}
           onLoadPendingSave={drivePickerMode === 'load' ? loadPendingSave : undefined}
+          offlineDecks={offlineDecks}
+          onLoadOfflineDeck={drivePickerMode === 'load' ? loadOfflineDeck : undefined}
           mode={drivePickerMode}
           onSignIn={() => signIn('google',
             { callbackUrl: `/decks?openPicker=true&pickerMode=${drivePickerMode}` },
