@@ -225,6 +225,11 @@ export function withShuffleOrders(
     // A 3.g response (#2185) rolls its random kill, and the kept roll again over the group it leaves.
     const facing = offer?.event.kind === 'aboutToFaceDilemma' ? offer : undefined;
     if (facing) return withFaceRolls(table, log, rolled, facing);
+    // A use that shuffles the dilemma stack before its top card is revealed (#2186, Jean-Luc Picard Bearer of Ill
+    // Tidings) carries the order.
+    if (!rolled.order && offer?.row.steps.some((s) => s.kind === 'unrevealedDilemma' && s.to === 'shuffleStack')) {
+      return { ...rolled, order: shuffledIds(table.dilemmaStack) };
+    }
     // A use that shuffles the dilemma pile at once (#2152, Temporal Delineation) carries the order.
     if (!rolled.order && offerInWindow({ table, log }, rolled.target)?.row.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile')) {
       return { ...rolled, order: shuffledIds(table.dilemmaPile) };

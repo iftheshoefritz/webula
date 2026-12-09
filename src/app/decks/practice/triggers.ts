@@ -26,6 +26,7 @@ import {
   aboutToFailEventOf,
   aboutToFaceEventOf,
   aboutToOvercomeEventOf,
+  aboutToRevealEventOf,
   continuedEventsOf,
   dilemmaRevealedEventOf,
   facingDilemmaEventOf,
@@ -219,8 +220,8 @@ export const triggerViewOf = (table: TableState, log: RecordEntry[]): TableView 
 
 // The offers of the event `event`, the `k`th of the entry `at`, less those `records` took or skipped: each row it opens
 // whose source card stands in its place, whose limit allows another use, and whose filter and condition hold. A
-// "When … facing a dilemma" row (#2075), and a "When … about to face" row of 3.g (#2185), is also limited to one use on
-// the faced dilemma, by the rule and not by its text: "Response actions triggered "when" personnel are "facing a
+// "When … facing a dilemma" row (#2075), a "When … about to face" row of 3.g (#2185) and a "When … about to be revealed"
+// row of 3.b (#2186), is also limited to one use on the dilemma, by the rule and not by its text: "Response actions triggered "when" personnel are "facing a
 // dilemma" can only be used once per dilemma" (Rulebook v4, Glossary › actions › Response actions, p. 15).
 function eventOffers(
   table: TableState,
@@ -233,7 +234,7 @@ function eventOffers(
   action?: number,
 ): TriggerOffer[] {
   const offers: TriggerOffer[] = [];
-  const faced = event.kind === 'facingDilemma' || event.kind === 'aboutToFaceDilemma' ? event.dilemma.id : undefined;
+  const faced = event.kind === 'facingDilemma' || event.kind === 'aboutToFaceDilemma' || event.kind === 'aboutToRevealDilemma' ? event.dilemma.id : undefined;
   for (const row of rowsAt(event)) {
     // Select again and Dessert Disaster (#1905) are taken on the revealed dilemma's own buttons, never as chips.
     if (onRevealedCard(row)) continue;
@@ -427,6 +428,9 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
   // "1.b … triggers process" before 2.a: the 2.a offers stand once no 1.b offer of the attempt's start is left (#2151).
   const aboutToDraw = aboutToDrawTriggersOf(state);
   if (aboutToDraw.length && !offers.some((o) => o.event.kind === 'attemptStarted' && o.target.entry === aboutToDraw[0].target.entry)) offers.push(...aboutToDraw);
+  // Step 3.b (#2186), while the top card of the stack is face down: once no other offer of the entry it stands at is left.
+  const aboutToReveal = aboutToRevealTriggersOf(state);
+  if (aboutToReveal.length && !offers.some((o) => o.target.entry === aboutToReveal[0].target.entry)) offers.push(...aboutToReveal);
   // "d. "When . . . reveal" triggers process" before 3.g (#2185): the 3.g offers stand once no other offer of the flip
   // is left, and the "about to" offers of the dilemma's first action (3.i) and its overcome once no 3.g offer is.
   const aboutToFace = aboutToFaceTriggersOf(state);
@@ -465,6 +469,35 @@ export function aboutToFaceTriggersOf(state: { table: TableState; log: RecordEnt
   if (!offers.length || revealedPreventionOf(state) || revealedDilemmaReturnOf(table)) return [];
   const resolve = botResolveOf(table);
   return resolve.resolvable && resolve.overcome ? [] : offers;
+}
+
+/**
+ * The "When a dilemma is about to be revealed" offers of step 3.b (#2186), `aboutToRevealEventOf`, while the top card of
+ * a bot attempt's stack is face down: "b. "When . . . dilemma . . . about to (be) reveal(ed)" triggers process. c.
+ * Opponent reveals the top card of the dilemma stack to Active Player." (Rulebook v4, Glossary › attempting missions,
+ * p. 16). The step has no log entry of its own, so its offers stand at the last action entry, the one that left the
+ * card on top (the bot's Start, or the Resolve of the dilemma before it), as an event after that entry's own; the
+ * uses, skips and effect steps follow that entry. Each use made there begins a new round of the event (its index
+ * goes up by one), as the card on top may be another one after it: Sisko's moves it to the bottom of the stack and
+ * Picard's shuffles the stack. Each row is usable once per dilemma (`ONCE_PER_DILEMMA`, by the face-down card's id).
+ * The `flip` of Reveal ends them, so a press of Reveal declines them. Empty with no 3.b row, which reads nothing.
+ */
+export function aboutToRevealTriggersOf(state: { table: TableState; log: RecordEntry[] }): TriggerOffer[] {
+  if (!triggerRowsAtStep('dilemma.aboutToReveal', 'aboutToRevealDilemma').length) return [];
+  const { table } = state;
+  const event = aboutToRevealEventOf(table);
+  if (!event) return [];
+  const log = effectiveRecord(state.log);
+  // A table dealt with no action entry (a fixture) stands at the entry its first use or skip addressed, else at the end
+  // of the log, with the whole log after it.
+  const last = log.findLastIndex((e) => followsEntry(e) === null);
+  const addressed = last < 0 ? log.map((e) => followsEntry(e)?.entry).find((i) => i !== undefined) : undefined;
+  const at = last >= 0 ? last : (addressed ?? log.length);
+  const own = last >= 0 ? gameEventsOf(log[at], table, log[at - 1]).length : 0;
+  const after = last >= 0 ? log.slice(at + 1) : log;
+  const rounds = after.filter((e) => e.kind === 'triggerUsed' && e.target.entry === at && e.target.event >= own && e.dilemmaId !== undefined).length;
+  let view: TableView | null = null;
+  return eventOffers(table, log, at, event, own + rounds, recordsIn(after), () => (view ??= triggerViewOf(table, log)));
 }
 
 /**
