@@ -358,6 +358,11 @@ whose `setMissionCompleted` carries the cover. The completion and its cover are 
 is its own. When the personnel involved cannot meet the skills at all, or the bot cannot read the requirement, the
 step does not open and the default cover is recorded, since the player marks a completion by hand.
 
+A row on a mission card or a mission reads only the completion of its own mission. A dilemma on the mission whose
+pile model sets `oneSkillEach` (#2263, Urgency) limits each personnel to one skill: the default cover and `checkCover`
+then match one skill level to each personnel (`coverOf` with `oneSkillEach`), and the completion asks with no row that
+reads the cover. Hostile Takeover's row on `missionCompleted`, from the mission card, stops each user (`stopUsers`).
+
 **The ship.** A ship's art is its one drop target: a personnel or an equipment boards the crew, a
 ship goes to its ship row, and any other card is placed on it and counted. A tap opens the crew
 panel, where the cards on the ship show below it and drag off it. With the carousel on, the tap

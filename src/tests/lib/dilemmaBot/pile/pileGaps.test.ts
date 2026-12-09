@@ -263,6 +263,7 @@ describe('the dilemmas a play places elsewhere', () => {
       'Crossroads',
       'Face Your Fate',
       'Hard Time',
+      'Hostile Takeover',
       'Inferiority',
       'Ingenious Jury-rig',
       'Insurrection',
@@ -283,6 +284,7 @@ describe('the dilemmas a play places elsewhere', () => {
       'Timescape',
       'Tragic Turn',
       'Unwinnable Duel',
+      'Urgency',
       'Zero Hour',
     ]);
   });

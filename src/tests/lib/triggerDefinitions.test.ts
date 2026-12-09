@@ -385,7 +385,7 @@ const TURN_END_FLIP_SINCE = ['Meridian Explore Extradimensional World', 'Neutral
 const TURN_END_EVENTS_SINCE = ['Rule of Acquisition #102', 'Sensing a Trap', 'A Sight for Sore Eyes', 'Sickbay', 'Learning Curve', 'Oo-mox', 'Duranja'];
 const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station', ...TURN_END_FLIP_SINCE, ...TURN_END_EVENTS_SINCE];
 // The rows that read the cover of a completion (#2262).
-const COVER_SINCE = ["Ixtana'Rax Honored Elder", 'Risa Shore Leave', 'Weyoun Loyal Subject of the Dominion'];
+const COVER_SINCE = ["Ixtana'Rax Honored Elder", 'Risa Shore Leave', 'Weyoun Loyal Subject of the Dominion', 'Hostile Takeover'];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 
@@ -448,6 +448,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'U.S.S. Enterprise-E Federation Envoy',
         'Risa Shore Leave',
         'U.S.S. Enterprise-D Explorer',
+        // The bot's dilemma placed on the mission (#2263), mandatory: QP.
+        'Hostile Takeover',
         'Hurried Departure',
         // The optional row that reads the cover (#2269), in set order: CA.
         'Weyoun Loyal Subject of the Dominion',

@@ -423,6 +423,15 @@ export interface FlipMissionStep {
   kind: 'flipMission';
 }
 
+/**
+ * "Stop each personnel that used a skill to complete that mission." (#2263, Hostile Takeover): each user of the cover of
+ * the `missionCompleted` event, as the use recorded them (`eventUsers`), that is still on the table and unstopped. It
+ * needs no input, so a take runs it at once.
+ */
+export interface StopUsersStep {
+  kind: 'stopUsers';
+}
+
 /** "Destroy an event." (#2014): the player picks one event in play, which goes to the discard pile. */
 export interface DestroyEventStep {
   kind: 'destroyEvent';
@@ -729,6 +738,7 @@ export type EffectStep =
   | TopOnThisStep
   | BeneathMissionStep
   | FlipMissionStep
+  | StopUsersStep
   | RemoveDilemmaStep
   | DrawStep
   | RevealHandStep
@@ -818,6 +828,7 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
 export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
+export const stopEachUser = (): StopUsersStep => ({ kind: 'stopUsers' });
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 /** "score 5 points for each different species of personnel who uses his or her skills to complete this mission" (#2262). */
@@ -901,6 +912,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'overcomeDilemmaToPile' ||
   step.kind === 'exchangeOvercomeDilemma' ||
   step.kind === 'flipMission' ||
+  step.kind === 'stopUsers' ||
   step.kind === 'destroyThis' ||
   step.kind === 'topOnThis' ||
   step.kind === 'beneathMission' ||

@@ -62,6 +62,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'overcomeDilemmaToPile' ||
   stage.lead.kind === 'exchangeOvercomeDilemma' ||
   stage.lead.kind === 'flipMission' ||
+  stage.lead.kind === 'stopUsers' ||
   // The steps of the trigger's own card (#2190): Sickbay's destroy, the top of the deck onto it, Oo-mox beneath a mission.
   stage.lead.kind === 'destroyThis' ||
   stage.lead.kind === 'topOnThis' ||

@@ -178,7 +178,12 @@ export function completionReadsCover(
   rows: readonly TriggerRow[] = triggerRowsAtStep('mission.completed', 'missionCompleted')
 ): boolean {
   const event: GameEvent = { kind: 'missionCompleted', missionIndex, quadrant: '', type: '', requirements: '', involved: [] };
-  return rows.some((row) => row.event.kind === 'missionCompleted' && !!row.event.cover && sourcesOf(row, event, table).length > 0);
+  // A source on a mission card or a mission is the card there: one on another mission does not read this completion
+  // (#2263, Hostile Takeover on another mission).
+  const here = (row: TriggerRow, slot: number | undefined) => (row.source !== 'missionCard' && row.source !== 'mission') || slot === missionIndex;
+  return rows.some(
+    (row) => row.event.kind === 'missionCompleted' && !!row.event.cover && sourcesOf(row, event, table).some(({ slot }) => here(row, slot))
+  );
 }
 
 // Whether the card `id` used its attempt ability `ability` with a kill at the end of the turn (#1835) in the turn
