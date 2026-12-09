@@ -3,8 +3,9 @@
 // URL always carries the version of its set's current upload (#1644): a playtest row kept in a
 // saved deck outlives an upload, so the version is never read from the row.
 import type { SyntheticEvent } from 'react';
+import { CARD_MISSING_URL } from '../app/decks/practice/offlineCache';
 
-export const CARD_MISSING_URL = '/cardimages/CardMissing.jpg';
+export { CARD_MISSING_URL };
 
 // The `CollectorsInfo` prefix of every playtest card, lowercased by the parse (`PLAYTEST_PREFIX`).
 const PLAYTEST_COLLECTORS_PREFIX = 'pt-';

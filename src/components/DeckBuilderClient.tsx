@@ -56,6 +56,7 @@ import useDriveSync from '../hooks/useDriveSync';
 import useDeckState from '../hooks/useDeckState';
 import { usePlaytestCards, useWithPlaytestCards } from '../hooks/usePlaytestCards';
 import { cardDataNotice, NO_CARDS, NO_COLUMNS, useCardData } from '../hooks/useCardData';
+import { useRegisterServiceWorker } from '../hooks/useRegisterServiceWorker';
 import { cardImageUrl, showCardMissing } from '../lib/cardImageUrl';
 
 interface DeckBuilderClientProps {
@@ -65,6 +66,8 @@ interface DeckBuilderClientProps {
 }
 
 export default function DeckBuilderClient({ data: givenData, columns: givenColumns }: DeckBuilderClientProps) {
+  // The worker that serves this page offline (#2254).
+  useRegisterServiceWorker();
   const cardData = useCardData(givenData && { data: givenData, columns: givenColumns ?? NO_COLUMNS });
   const publicData = cardData.status === 'loaded' ? cardData.data : NO_CARDS;
   const columns = cardData.status === 'loaded' ? cardData.columns : NO_COLUMNS;

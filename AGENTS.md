@@ -615,7 +615,7 @@ fine pointer: `npx agent-browser close --all`, then
 
 `yarn dev` builds and registers no service worker. For a check of the worker or offline play, run
 `yarn build && NEXT_PUBLIC_AGENT_BROWSER=1 yarn start`, never beside `yarn dev` (both use port
-3000). Only `/decks/practice` registers it. Open the page online first and check
+3000). Pages in `SHELL_PATHS` register it. Open the page online first and check
 `navigator.serviceWorker.controller`, then:
 
 ```bash
