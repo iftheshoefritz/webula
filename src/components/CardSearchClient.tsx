@@ -17,6 +17,7 @@ import HomeSplash from './HomeSplash';
 import { HOME_SPLASH_HREF } from '../lib/startPage';
 import { useWithPlaytestCards } from '../hooks/usePlaytestCards';
 import { cardDataNotice, NO_CARDS, NO_COLUMNS, useCardData } from '../hooks/useCardData';
+import { useRegisterServiceWorker } from '../hooks/useRegisterServiceWorker';
 
 interface CardSearchClientProps {
   // The page passes none, and the client fetches the card data (#2253); a test may hand it over.
@@ -26,6 +27,8 @@ interface CardSearchClientProps {
 }
 
 export default function CardSearchClient({ data: givenData, columns: givenColumns, isPreview = false }: CardSearchClientProps) {
+  // The worker that serves this page offline (#2254).
+  useRegisterServiceWorker();
   const cardData = useCardData(givenData && { data: givenData, columns: givenColumns ?? NO_COLUMNS });
   const publicData = cardData.status === 'loaded' ? cardData.data : NO_CARDS;
   const columns = cardData.status === 'loaded' ? cardData.columns : NO_COLUMNS;
