@@ -348,6 +348,15 @@ in `attempt.ts`: the greedy cover of `coverOf` (`src/lib/dilemmaBot/cover.ts`), 
 reads it (`'user'`: the source used a skill; `'any'`: the steps read the users), and `completionReadsCover` says
 whether such a row is on the table. An entry from before records no users, and those rows do not fire for it.
 
+When such a row is on the table, completing the mission opens the cover step first (#2269, `CompletionCoverPanel`,
+`asksForCover` in `completionCover.ts`): the personnel involved with the default cover picked, each one's skills of
+the requirement, and each branch's skills met or unmet. Confirm is enabled only when the picked personnel meet every
+skill of one branch and each of them provides one of its skills (`checkCover`, pure). Cancel leaves the mission not
+complete. With a completion effect too, the effect's panel follows, and its Confirm or Skip dispatches the one batch
+whose `setMissionCompleted` carries the cover. The completion and its cover are one undo; each response taken after it
+is its own. When the personnel involved cannot meet the skills at all, or the bot cannot read the requirement, the
+step does not open and the default cover is recorded, since the player marks a completion by hand.
+
 **The ship.** A ship's art is its one drop target: a personnel or an equipment boards the crew, a
 ship goes to its ship row, and any other card is placed on it and counted. A tap opens the crew
 panel, where the cards on the ship show below it and drag off it. With the carousel on, the tap
