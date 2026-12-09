@@ -143,9 +143,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
                           ? 'and place it on this card'
                         : to.kind === 'coreAndDiscard'
                           ? 'then place the first you pick in your core and discard the other'
+                        : to.kind === 'coreOrPresent'
+                          ? 'and place it in your core (if it is an event) or present with this personnel'
                         : `and place it aboard ${to.text}`,
               }),
-          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || !played
+          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || to.kind === 'coreOrPresent' || !played
             ? {}
             : { ships: downloadPlaceShipsOf(table, played, to) }),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
@@ -238,7 +240,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const cards = fromDiscardCandidates(table, step);
         return {
           step: 'orderCost',
-          task: `Take ${step.upTo === 1 ? 'a' : `up to ${step.upTo}`} ${step.testText ?? 'card'} from your discard pile into hand`,
+          task: `Take ${step.upTo === 1 ? 'a' : `up to ${step.upTo}`} ${step.testText ?? 'card'} from your discard pile${step.orBotBrig ? " or the opponent's brig" : ''} into hand`,
           action: 'Take',
           count: step.upTo,
           ...(cards.length ? {} : { upTo: true as const }),
