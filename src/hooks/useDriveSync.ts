@@ -8,7 +8,6 @@ import type { DeckPile } from '../app/decks/deckBuilderUtils';
 import { CardDef } from '../types';
 import type { CardData } from '../lib/loadCards';
 import { DRIVE_MODIFIED_TIME_HEADER, FOLDER_MIME_TYPE } from '../app/api/drive/mimeTypes';
-import { isBrowserOnline } from '../app/decks/practice/useOnline';
 import {
   PENDING_DRIVE_SAVES_KEY,
   pendingSaveKey,
@@ -25,6 +24,14 @@ import type { BeginnerDeck } from '../lib/beginnerDecks';
 import { fetchPublicDeckText, findPublicDeck, isPublicDeckId } from '../lib/publicDecks';
 import { readOfflineDecks, replaceOfflineDeck } from '../app/decks/practice/offlineDecks';
 import type { OfflineDeck } from '../app/decks/practice/offlineDecks';
+import {
+  championshipFilterEmail,
+  rememberSessionEmail,
+  rememberedSessionEmail,
+  warmPublicDecks,
+  whenControlled,
+} from '../lib/publicDecksOffline';
+import { isBrowserOnline, useOnline } from '../app/decks/practice/useOnline';
 
 export interface Session {
   accessToken: string;
@@ -188,6 +195,8 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   const [savingToGDrive, setSavingToGDrive] = useState(false);
   const [savedRecently, setSavedRecently] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // A short note for an action that needs the network, shown where the save feedback shows (#2256).
+  const [offlineNotice, setOfflineNotice] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [bulkImportPending, setBulkImportPending] = useState<UploadedFile[] | null>(null);
   const [showBulkSaveAsDialog, setShowBulkSaveAsDialog] = useState(false);
@@ -206,7 +215,10 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   // The index rows the API route gave, and the email they were fetched for (#1327).
   const [fetchedChampionshipDecks, setFetchedChampionshipDecks] =
     useState<{ email: string; decks: ChampionshipDeck[] } | null>(null);
-  const championshipEmail = session?.user?.email ?? '';
+  const online = useOnline();
+  // The email of the last online session, read once the session is known (#2256).
+  const [rememberedEmail, setRememberedEmail] = useState('');
+  const championshipEmail = championshipFilterEmail(session?.user?.email ?? '', online, rememberedEmail);
 
   // The "Championship decks" folder shows to every user, a signed-out user too, when it holds a deck
   // that `visibleChampionshipDecks` lets the user see (#1327). The route filters the index already;
@@ -299,6 +311,18 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     (async () => {
       const resolvedSession = await readSession();
       setSession(resolvedSession);
+      // Online, the session is the truth, a signed-out one too; offline, `getSession()` fails, so the
+      // email of the last online session stands in for the Championship filter (#2256).
+      if (isBrowserOnline()) {
+        rememberSessionEmail(resolvedSession?.user?.email ?? '');
+        // An online visit fetches every public deck the user may see through the worker, so each
+        // opens offline later without having been opened before. It runs after the session is
+        // known, so the Championship index the worker stores is the signed-in user's.
+        void whenControlled().then(() => {
+          if (isBrowserOnline()) void warmPublicDecks();
+        });
+      }
+      setRememberedEmail(rememberedSessionEmail());
       void syncPendingSaves(resolvedSession);
 
       const params = new URLSearchParams(window.location.search);
@@ -432,6 +456,10 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
       return;
     }
     posthog.capture('deckBuilder.bulkImportFromDisk.start', { fileCount: files.length });
+    if (!isBrowserOnline()) {
+      showOfflineNotice('Not available offline: an import of more than one deck saves to Google Drive.');
+      return;
+    }
     if (!session) {
       signIn('google', { callbackUrl: '/decks' }, DRIVE_SCOPE_AUTH_PARAMS);
       return;
@@ -631,6 +659,11 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     posthog.capture('deckBuilder.driveFileRename.end');
   };
 
+  const showOfflineNotice = (notice: string) => {
+    setOfflineNotice(notice);
+    setTimeout(() => setOfflineNotice((current) => (current === notice ? null : current)), 5000);
+  };
+
   const showSavedFeedback = () => {
     setSavedRecently(true);
     setSaveError(null);
@@ -757,6 +790,9 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   // unsaved document. Saving an already-saved deck updates it in place with no prompt.
   const writeToDrive = async () => {
     if (savingToGDrive) return;
+    // Offline there is no Drive and no sign-in (#2256): the Save waits in this browser as a pending
+    // Drive save (#2255). A public deck keeps its null id, so the next online Save opens Save As and
+    // never replaces a Drive file.
     if (!isBrowserOnline()) {
       if (deckTitle.length === 0) {
         window.alert('please enter a deck name!');
@@ -893,6 +929,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     savedRecently,
     savedOffline,
     saveError,
+    offlineNotice,
     showSaveAsDialog,
     pendingSaves,
     loadPendingSave,

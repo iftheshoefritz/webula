@@ -37,3 +37,27 @@ export const cardDataChanged = (fresh: Headers, stored: Headers | undefined): bo
   const version = versionOf(fresh);
   return version === '' || version !== versionOf(stored);
 };
+
+// The public decks (#2256): the Beginner Decks and the Championship decks, their indexes and their
+// files. The worker answers them from the network first, and from this cache of their last answers
+// when the network fails. An online visit to `/decks` fetches every deck of both indexes
+// (`warmPublicDecks`), so each opens offline without having been opened before.
+export const PUBLIC_DECKS_CACHE_NAME = 'webula-public-decks-v1';
+export const BEGINNER_DECKS_PATH = '/beginner-decks/';
+export const CHAMPIONSHIP_DECKS_INDEX_URL = '/api/championship-decks';
+
+// Whether a same-origin path is one of the public decks the worker caches.
+export const isPublicDeckPath = (pathname: string): boolean =>
+  pathname.startsWith(BEGINNER_DECKS_PATH) ||
+  pathname === CHAMPIONSHIP_DECKS_INDEX_URL ||
+  pathname.startsWith(`${CHAMPIONSHIP_DECKS_INDEX_URL}/`);
+
+// The cached Championship deck files a new index no longer lists (#2256): the route answers each user
+// with the decks that user may see, so a user who signs out or loses early access keeps no file the
+// new index hides. `cachedPaths` are the paths of the cached requests, `files` the index's file names.
+export const staleChampionshipFiles = (cachedPaths: readonly string[], files: readonly string[]): string[] => {
+  const listed = new Set(files.map((file) => `${CHAMPIONSHIP_DECKS_INDEX_URL}/${encodeURIComponent(file)}`));
+  return cachedPaths.filter(
+    (path) => path.startsWith(`${CHAMPIONSHIP_DECKS_INDEX_URL}/`) && !listed.has(path),
+  );
+};

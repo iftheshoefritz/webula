@@ -24,6 +24,10 @@
 //   holds it, as `/cardimages/*` does, since its URL names the version of its upload. The cards go
 //   to the network first, so an online playtester sees every new upload, and come from the offline
 //   deck cache only when the fetch fails. A 404 (signed out, no longer a playtester) is an answer.
+// - The public decks (#2256), `/beginner-decks/*` and `/api/championship-decks` with its files, go to
+//   the network first and fall back to a cache of their last answers (`PUBLIC_DECKS_CACHE_NAME`).
+//   The deck builder fetches them all on an online visit to `/decks`. A new Championship index drops
+//   the cached files it no longer lists (`staleChampionshipFiles`).
 // - Google Fonts are stale-while-revalidate into a small cache.
 import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist';
 import { ExpirationPlugin, NetworkFirst, Serwist, StaleWhileRevalidate } from 'serwist';
@@ -31,12 +35,16 @@ import {
   CARD_DATA_URL,
   CARD_IMAGES_PATH,
   CARD_MISSING_URL,
+  CHAMPIONSHIP_DECKS_INDEX_URL,
   OFFLINE_CACHE_NAME,
   PLAYTEST_API_PATH,
   PLAYTEST_CARDS_URL,
+  PUBLIC_DECKS_CACHE_NAME,
   SHELL_PATHS,
   cardDataChanged,
+  isPublicDeckPath,
   shellPathOf,
+  staleChampionshipFiles,
 } from './decks/practice/offlineCache';
 
 declare global {
@@ -91,6 +99,38 @@ async function cardDataResponse(request: Request): Promise<Response> {
   const cached = await cache.match(CARD_DATA_URL, { ignoreVary: true });
   if (cached) return cached;
   return first ?? network;
+}
+
+// Drops the cached Championship deck files that a new index does not list.
+async function dropStaleChampionshipFiles(cache: Cache, index: Response): Promise<void> {
+  const rows: unknown = await index.json();
+  if (!Array.isArray(rows)) return;
+  const files = rows.map((row) => (row as { file?: unknown })?.file).filter((file): file is string => typeof file === 'string');
+  const requests = await cache.keys();
+  const stale = new Set(staleChampionshipFiles(requests.map((request) => new URL(request.url).pathname), files));
+  await Promise.all(
+    requests.filter((request) => stale.has(new URL(request.url).pathname)).map((request) => cache.delete(request)),
+  );
+}
+
+// A public deck or index from the network, stored when it answers OK; the stored answer when the
+// network fails. An error answer, such as the 404 of a deck the user may not see, is not stored.
+async function publicDeckResponse(request: Request): Promise<Response> {
+  const cache = await caches.open(PUBLIC_DECKS_CACHE_NAME);
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      await cache.put(request, response.clone()).catch(() => undefined);
+      if (new URL(request.url).pathname === CHAMPIONSHIP_DECKS_INDEX_URL) {
+        await dropStaleChampionshipFiles(cache, response.clone()).catch(() => undefined);
+      }
+    }
+    return response;
+  } catch (error) {
+    const cached = await cache.match(request, { ignoreVary: true, ignoreSearch: true });
+    if (cached) return cached;
+    throw error;
+  }
 }
 
 const serwist = new Serwist({
@@ -155,6 +195,11 @@ const serwist = new Serwist({
       handler: async ({ request }) =>
         (await caches.match(request, { cacheName: OFFLINE_CACHE_NAME, ignoreVary: true })) ??
         fetch(request),
+    },
+    {
+      matcher: ({ request, url, sameOrigin }) =>
+        sameOrigin && request.method === 'GET' && isPublicDeckPath(url.pathname),
+      handler: async ({ request }) => publicDeckResponse(request),
     },
     {
       matcher: ({ url }) => FONT_ORIGINS.includes(url.origin),

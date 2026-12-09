@@ -205,14 +205,14 @@ describe('DeckBuilderClient – share link', () => {
 
     it('names an offline client when the fetch rejects', async () => {
       await shareWith(jest.fn().mockRejectedValue(new TypeError('Failed to fetch')));
-      expect(screen.getAllByText('You are offline. Connect and try again.').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Not available offline. Connect and try again.').length).toBeGreaterThan(0);
     });
 
     it('names an offline client without calling /api/share when navigator.onLine is false', async () => {
       Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
       const mockFetch = jest.fn();
       await shareWith(mockFetch);
-      expect(screen.getAllByText('You are offline. Connect and try again.').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Not available offline. Connect and try again.').length).toBeGreaterThan(0);
       expect(mockFetch.mock.calls.filter(([url]: [string]) => url === '/api/share')).toHaveLength(0);
     });
 

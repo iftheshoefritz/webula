@@ -61,7 +61,7 @@ export function isOffline(): boolean {
 export function shareCreateMessage(failure: ShareFailure): string {
   switch (failure.code) {
     case 'offline':
-      return 'You are offline. Connect and try again.';
+      return 'Not available offline. Connect and try again.';
     case 'upstream_unreachable':
       return 'The share service cannot be reached. Try again later, or copy the deck as text.';
     case 'upstream_busy':
@@ -75,7 +75,7 @@ export function shareCreateMessage(failure: ShareFailure): string {
 export function shareLoadMessage(failure: ShareFailure): string {
   switch (failure.code) {
     case 'offline':
-      return 'You are offline, so the shared deck cannot be loaded. Connect and reload the page.';
+      return 'Not available offline: the shared deck loads once you connect and reload the page.';
     case 'not_found':
       return 'This shared deck has expired or does not exist.';
     case 'upstream_unreachable':
