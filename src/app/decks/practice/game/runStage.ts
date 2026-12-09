@@ -377,6 +377,18 @@ export function runStage(
         record = { step: 'download', cards: names, placed: 'into its away team', ...unshuffled };
         continue;
       }
+      if (step.to.kind === 'coreOrPresent') {
+        // Arctus Baran (#2264): an event into the core, any other card into the away team or crew of the trigger's card.
+        const holder = subject.kind === 'trigger' && subject.pending.instance ? findInstanceAnywhere(table, subject.pending.instance.id) : null;
+        const event = String(byId.get(ids[0])!.card?.type ?? '').toLowerCase() === 'event';
+        const group = holder && typeof holder.zone === 'object' && (holder.zone.zone === 'crew' || holder.zone.zone === 'missionPile') ? holder.zone : null;
+        if (!event && !group) return null;
+        const moved = tableReducer(table, { type: 'move', id: ids[0], to: event ? 'core' : group! });
+        if (moved === table) return null;
+        table = moved;
+        record = { step: 'download', cards: names, placed: event ? 'in the core' : `present with ${cardName(start, holder!.instance.id)}`, ...unshuffled };
+        continue;
+      }
       if (step.to.kind === 'onThis') {
         // NX-Prototype (#2153): placed on the trigger's own card, "download a Damage card and place it on this ship".
         const holder = subject.kind === 'trigger' ? subject.pending.instance : null;
@@ -418,11 +430,18 @@ export function runStage(
       if (ids.length !== input.ids.length || ids.length > step.upTo || !ids.every((id) => allowed.has(id))) return null;
       if (step.to === 'hand' && !ids.length && candidates.length) return null;
       // Duranja (#2190): on top of the draw deck, with no shuffle after it.
+      const fromBrig = ids.filter((id) => table.botBrig.some((c) => c.id === id));
       table = ids.reduce<TableState>(
         (t, id) => tableReducer(t, step.to === 'hand' ? { type: 'move', id, to: 'hand' } : step.to === 'deckTop' ? { type: 'move', id, to: 'drawDeck', position: 'top' } : { type: 'move', id, to: 'drawDeck' }),
         table
       );
-      record = { step: 'fromDiscard', cards: ids.map((id) => cardName(start, id)), ...(step.to ? { to: step.to } : {}) };
+      record = {
+        step: 'fromDiscard',
+        cards: ids.map((id) => cardName(start, id)),
+        ...(step.to ? { to: step.to } : {}),
+        // Kira Nerys (#2264): the cards taken from the bot's brig, not the discard pile.
+        ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(start, id)) } : {}),
+      };
       continue;
     }
     if (step.kind === 'chooseSkill') {

@@ -20,6 +20,17 @@ import { withRows } from '../costModels/rows';
 import { printedHeadquartersRule } from './placeAbilities';
 
 export const TV: CardDefinition[] = [
+  // (#2264) A user of the completion's cover (`cover: 'user'`); the score is mandatory. The play at {Mouth of the
+  // Wormhole} is not modelled here.
+  defineCard('Bejal Otner Wormhole Theorist', [
+    scoreOnCompletion(
+      'When this personnel uses a skill to complete a [GQ] mission, score 5 points. You may do this only once each turn.',
+      'table',
+      { cover: 'user', mission: { quadrant: 'g' } },
+      5,
+      { limit: ONCE_EACH_TURN }
+    ),
+  ]),
   defineCard('Jadzia Dax Communications Staffer', [
     // A stopped [Pa] personnel counts, as a partner of every gain the table counts (`selfGainsOn`).
     selfGain(

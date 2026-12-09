@@ -66,9 +66,12 @@ export const orderCostCandidates = (table: TableState, order: OrderCard, part?: 
 /** The cards of the discard pile, never one removed from the game, which the practice table keeps there too. */
 export const discardPileCards = (table: TableState): CardInstance[] => table.discard.filter((c) => !c.removedFromGame);
 
-/** The cards a `fromDiscardToDeck` step may take: the discard pile, only those of its test when it has one (#2197). */
-export const fromDiscardCandidates = (table: TableState, step: Pick<FromDiscardToDeckStep, 'test'>): CardInstance[] =>
-  discardPileCards(table).filter((c) => !step.test || downloadTakes({ test: step.test }, c.card));
+/**
+ * The cards a `fromDiscardToDeck` step may take: the discard pile, only those of its test when it has one (#2197), and
+ * with `orBotBrig` the player's cards in the bot's brig after them (#2264).
+ */
+export const fromDiscardCandidates = (table: TableState, step: Pick<FromDiscardToDeckStep, 'test' | 'orBotBrig'>): CardInstance[] =>
+  [...discardPileCards(table), ...(step.orBotBrig ? table.botBrig : [])].filter((c) => !step.test || downloadTakes({ test: step.test }, c.card));
 
 /**
  * The cards the cost part `cost` of the ability of the card `sourceId` may take, for an order or an attempt ability
