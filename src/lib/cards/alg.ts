@@ -4,7 +4,7 @@ import { hasIcon, isPersonnel } from '../playPlaces/words';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
 import { whenPlayed } from './effectAbilities';
-import { shuffle } from '../effectSteps';
+import { removedToDeck, shuffle, unstop } from '../effectSteps';
 import { MINUS } from '../costModels/titles/common';
 import { costAction } from './costAbilities';
 import { ifChosen } from '../costModels/titles/opponentCost';
@@ -12,9 +12,11 @@ import { mayChoice } from '../costModels/titles/handAndDiscard';
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { nextPlay, withRows } from '../costModels/rows';
 import { personnelWith } from '../costModels/titles/nextOfKind';
-import { preventAboutTo } from '../triggers/titles/aboutTo';
+import { presentWithSource, preventAboutTo } from '../triggers/titles/aboutTo';
 import { hasAffiliation, hasSkill } from '../modifiers/words';
 import { personnel } from '../tableView';
+import { triggered } from './actionAbilities';
+import { triggerRow } from '../triggers/model';
 
 export const Alg: CardDefinition[] = [
   defineCard('Spock Experienced Officer', [
@@ -160,6 +162,40 @@ export const Alg: CardDefinition[] = [
         }),
       { kind: 'discardTop', count: 3 },
       { preventsUpTo: 3, removeFromGame: true }
+    ),
+  ]),
+  // (#2282) A user of the cover, present with two [Pa][Fer] personnel (`presentWithSource`: unstopped, in his away team
+  // or crew); the unstop takes every stopped [Fer] personnel at the completed mission.
+  defineCard('Krem Unidentified Pirate', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When this personnel uses a skill to complete a mission, if he is present with two [Pa][Fer] personnel, you may unstop all your stopped [Fer] personnel at this mission.',
+        'table',
+        {
+          kind: 'missionCompleted',
+          cover: 'user',
+          where: (_, { view, source }) =>
+            personnel(view, { unstopped: true, icon: '[pa]', affiliation: 'ferengi' }).filter((p) => p.id !== source?.id && presentWithSource(view, source, p.id)).length >= 2,
+        },
+        [unstop(0, 'stopped [Fer] personnel at this mission', [{ types: ['personnel'], affiliations: ['ferengi'] }], { at: 'eventMission', each: true })],
+        { may: true }
+      )
+    ),
+  ]),
+  // (#2282) A user of the cover. The cards removed from the game lie set apart in the discard pile (`removedFromGame`);
+  // each one of the test goes back into the draw deck, which the step after shuffles. A game by hand holds only the
+  // player's own cards, so "that you own" and "his or her owner's deck" are the player's.
+  defineCard("Elder T'Pol Displaced Survivor", [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        "When this personnel uses a skill to complete a mission, you may shuffle each non-Human [SF] personnel that you own that has been removed from the game into his or her owner's deck.",
+        'table',
+        { kind: 'missionCompleted', cover: 'user' },
+        [removedToDeck('non-Human [SF] personnel', [{ types: ['personnel'], affiliations: ['starfleet'], notSpecies: ['human'] }]), shuffle()],
+        { may: true }
+      )
     ),
   ]),
 ];

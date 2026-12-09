@@ -272,7 +272,9 @@ export function withShuffleOrders(
       // A shuffle of the hand into the draw deck (#2175, Briori Sector) takes the hand in too.
       if (steps.some((s) => s.kind === 'shuffle' && s.withHand)) joining.push(...table.hand);
       const leaving =
-        download?.of.kind === 'copyOfCommanded' ? [downloadCopyOf(table, action.personnelId ?? '')?.id] : Array.isArray(action.ids) && !joining.length ? action.ids : [];
+        download?.of.kind === 'copyOfCommanded'
+          ? [downloadCopyOf(table, action.personnelId ?? '')?.id]
+          : [...(Array.isArray(action.ids) && !joining.length ? action.ids : []), ...(Array.isArray(action.deckIds) ? action.deckIds : [])];
       out = { ...out, order: shuffledIds([...table.drawDeck.filter((c) => !leaving.includes(c.id)), ...joining]) };
     }
     // A download played aboard a ship (#1811) is a play, so it checks uniqueness (#1821).

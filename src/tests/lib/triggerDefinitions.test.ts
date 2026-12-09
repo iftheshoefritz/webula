@@ -390,6 +390,14 @@ const COVER_SINCE = [
   'Risa Shore Leave',
   'Weyoun Loyal Subject of the Dominion',
   'Hostile Takeover',
+  // #2282
+  "Erika Benteen Leyton's Adjunct",
+  'Krem Unidentified Pirate',
+  'Jonathan Archer Covetous Commander',
+  'Azetbur Visionary Chancellor',
+  "Telek R'Mor Anachronistic Visitor",
+  'Observation Drone',
+  "Elder T'Pol Displaced Survivor",
   // "When this personnel uses a skill to complete a mission", the first half (#2264).
   'Kira Nerys Impassioned Major',
   'Kassem Stern Operative',
@@ -458,6 +466,8 @@ describe('the order of the trigger chips (#1999)', () => {
         'Paul Mayweather Burdened with Command',
         // His stop when the attempt he used his ability in completes the mission (#2197).
         'Cavit Apprehensive First Officer',
+        // His mandatory score when he is in the cover (#2282): IMD.
+        'Jonathan Archer Covetous Commander',
         'Mission Accomplished',
         // The rows that read the cover of the completion (#2262), mandatory, in set order: R2, WYLB.
         "Ixtana'Rax Honored Elder",
@@ -473,12 +483,18 @@ describe('the order of the trigger chips (#1999)', () => {
         'Hurried Departure',
         // The optional row that reads the cover (#2269), in set order: CA.
         'Weyoun Loyal Subject of the Dominion',
-        // The optional rows of the users of the cover (#2264), in set order: DM, En, SL, X.
+        // The optional rows that read the cover (#2264, #2282), in set order with Debate Over Dinner.
         "T'Pol Non-believer",
         'Kira Nerys Impassioned Major',
+        "Erika Benteen Leyton's Adjunct",
+        "Telek R'Mor Anachronistic Visitor",
         'Neelix Culinary Usurper',
+        'Observation Drone',
         'Debate Over Dinner',
+        'Azetbur Visionary Chancellor',
         'Arctus Baran Treasure Seeker',
+        'Krem Unidentified Pirate',
+        "Elder T'Pol Displaced Survivor",
       ],
     ],
     ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome']],
