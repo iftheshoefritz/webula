@@ -299,7 +299,8 @@ that end without moving it, one end at a time, and a reorder there changes the p
 piles in a carousel" on, the search of the draw deck, the dilemma pile and the discard pile opens
 `PileCarousel` (`pileCarouselLayout.ts`) in place of the grid: one card large in the middle, which
 alone drags out, a tap on a side card brings it to the middle, and a tap on the middle card selects
-it. The pile's actions act on the selection in pile order.
+it. The pile's actions act on the selection in pile order. Under the cards is a thin slider alone,
+with a mark for each selected card: no arrows, end labels or position text (#2245).
 
 **The mission card.** Its art has two drop halves, under (top, over the slivers of the dilemmas
 under it) and on (bottom). They differ only for a dilemma: under the mission or placed on its card.

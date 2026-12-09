@@ -50,14 +50,6 @@ export function pileSizeLabel(count: number): string {
   return `${count} ${count === 1 ? 'card' : 'cards'}`;
 }
 
-// The labels of the two ends of the slider. The discard pile's carousel shows the newest card first
-// (`PracticeTable` passes it reversed), so its first end is the newest.
-const PILE_ENDS: Record<CarouselPile, [string, string]> = {
-  drawDeck: ['Top', 'Bottom'],
-  dilemmaPile: ['Top', 'Bottom'],
-  discard: ['Newest', 'Oldest'],
-};
-
 // The middle card's index after a change of the pile: the same index, kept inside the pile.
 export function clampCarouselIndex(index: number, count: number): number {
   return Math.max(0, Math.min(Math.max(0, count - 1), index));
@@ -101,6 +93,18 @@ function useOffsetHeight(ref: React.RefObject<HTMLElement | null>): number {
 const CARD_RING_ROOM = 16;
 // The gap between the actions row, the cards and the slider bar (`gap-2`).
 const BODY_GAP = 8;
+// The slider's thumb, in px: large enough for a finger over a thin track. The ticks sit where the
+// thumb's centre stops, half a thumb in from each end.
+const SLIDER_THUMB = 20;
+// The range input with no track of its own: the span under it draws the thin track. Written out in
+// full, since Tailwind finds only the class names it reads in the source.
+const SLIDER_CLASSNAME =
+  'absolute inset-0 w-full h-full m-0 appearance-none bg-transparent cursor-pointer disabled:cursor-default disabled:opacity-50 ' +
+  '[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 ' +
+  '[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:border-2 ' +
+  '[&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow ' +
+  '[&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full ' +
+  '[&::-moz-range-thumb]:bg-accent [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow';
 
 function CarouselCard({
   instance,
@@ -233,7 +237,6 @@ export default function PileCarousel({
   const selected = selectedInPileOrder(cards, selectedIds);
   const count = selected.length;
   const name = PILE_NAME[pile];
-  const [firstEnd, lastEnd] = PILE_ENDS[pile];
   const allSelectedRemoved =
     count > 0 && cards.every((instance) => !selected.includes(instance.id) || instance.removedFromGame);
 
@@ -251,12 +254,11 @@ export default function PileCarousel({
 
   const help =
     `${finePointer ? 'Click' : 'Tap'} the middle card to select it, and again to deselect it. ` +
-    `${finePointer ? 'Click' : 'Tap'} a side card, the arrows or the slider to move through the pile; ` +
+    `${finePointer ? 'Click' : 'Tap'} a side card or the slider to move through the pile; ` +
     'the marks on the slider show where the selected cards are. ' +
     `${finePointer ? 'Hover over' : 'Hold'} a card to preview it, and drag the middle card onto the table to put it anywhere.`;
 
   const actionClassName = 'btn-primary shrink-0 disabled:opacity-50 disabled:cursor-not-allowed';
-  const roundClassName = `shrink-0 ${finePointer ? 'btn-icon' : 'btn-system w-11 h-11'}`;
 
   return (
     <div
@@ -440,57 +442,41 @@ export default function PileCarousel({
           })}
         </div>
 
+        {/* The slider alone (#2245): a thin track, a thumb large enough for a finger, and a mark
+            for each selected card. No arrows, end labels or position text: a tap on a side card
+            moves by one, and the title counts the pile. */}
         <div
           ref={bottomRef}
           data-testid="pile-carousel-bottom"
-          className="shrink-0 self-center flex flex-row items-center justify-center gap-2 pointer-events-auto"
+          className="shrink-0 self-center relative h-7 pointer-events-auto"
           style={{ width: 'max(50%, 18rem)' }}
         >
-          <button type="button" onClick={() => go(middle - 1)} disabled={middle === 0} aria-label="Previous card" className={roundClassName}>
-            <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M10 3L5 8l5 5" />
-            </svg>
-          </button>
-          <label className="grow min-w-0 flex flex-col gap-0.5">
-            <span className="relative block h-5">
-              {selected.map((id) => {
-                const at = cards.findIndex((instance) => instance.id === id);
-                const fraction = cards.length > 1 ? at / (cards.length - 1) : 0;
-                return (
-                  <span
-                    key={id}
-                    aria-hidden="true"
-                    data-testid="pile-carousel-tick"
-                    className="absolute -top-1 w-1 h-1.5 -ml-0.5 rounded-sm bg-accent pointer-events-none"
-                    style={{ left: `calc(8px + (100% - 16px) * ${fraction})` }}
-                  />
-                );
-              })}
-              <input
-                type="range"
-                data-testid="pile-carousel-slider"
-                min={0}
-                max={Math.max(0, cards.length - 1)}
-                value={middle}
-                onChange={(event) => go(Number(event.target.value))}
-                disabled={cards.length <= 1}
-                aria-label={`Position in the ${name}`}
-                className="absolute inset-0 w-full accent-accent"
+          <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1 -mt-0.5 rounded-full bg-white/30 pointer-events-none" />
+          {selected.map((id) => {
+            const at = cards.findIndex((instance) => instance.id === id);
+            const fraction = cards.length > 1 ? at / (cards.length - 1) : 0;
+            return (
+              <span
+                key={id}
+                aria-hidden="true"
+                data-testid="pile-carousel-tick"
+                className="absolute top-1/2 w-1 h-3 -mt-1.5 -ml-0.5 rounded-sm bg-accent pointer-events-none"
+                style={{ left: `calc(${SLIDER_THUMB / 2}px + (100% - ${SLIDER_THUMB}px) * ${fraction})` }}
               />
-            </span>
-            <span className="flex justify-between text-[10px] text-text-secondary">
-              <span>{firstEnd}</span>
-              <span data-testid="pile-carousel-position" className="font-semibold text-text-primary">
-                {cards.length === 0 ? '0 of 0' : `${middle + 1} of ${cards.length}`}
-              </span>
-              <span>{lastEnd}</span>
-            </span>
-          </label>
-          <button type="button" onClick={() => go(middle + 1)} disabled={middle >= cards.length - 1} aria-label="Next card" className={roundClassName}>
-            <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M6 3l5 5-5 5" />
-            </svg>
-          </button>
+            );
+          })}
+          <input
+            type="range"
+            data-testid="pile-carousel-slider"
+            min={0}
+            max={Math.max(0, cards.length - 1)}
+            value={middle}
+            onChange={(event) => go(Number(event.target.value))}
+            disabled={cards.length <= 1}
+            aria-label={`Position in the ${name}`}
+            aria-valuetext={cards.length === 0 ? undefined : `${middle + 1} of ${cards.length}`}
+            className={SLIDER_CLASSNAME}
+          />
         </div>
         </div>
       </div>
