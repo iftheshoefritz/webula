@@ -19,14 +19,14 @@ export type DownloadPile = keyof typeof DOWNLOAD_HAND;
 // decklist and the game log. Only one card list panel is open at a time. It holds page state, no game rule.
 export interface PracticePanelsArgs {
   pileCarouselOn: boolean;
-  attemptLayoutShows: boolean;
+  attemptViewShows: boolean;
   setGameMenuOpen: Dispatch<SetStateAction<boolean>>;
   table: TableState;
 }
 
 export type PracticePanels = ReturnType<typeof usePracticePanels>;
 
-export function usePracticePanels({ pileCarouselOn, attemptLayoutShows, setGameMenuOpen, table }: PracticePanelsArgs) {
+export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMenuOpen, table }: PracticePanelsArgs) {
   const { missions, core, brig, drawDeck, dilemmaPile, discard, dilemmaStack } = table;
   // `play` marks the panel a play opened on the cards it revealed (#1738).
   const [openReveal, setOpenReveal] = useState<{ pile: DownloadPile; end: 'top' | 'bottom'; ids: string[]; play?: true } | null>(
@@ -38,12 +38,12 @@ export function usePracticePanels({ pileCarouselOn, attemptLayoutShows, setGameM
   // own download panel (#690), is open, if any — only one at a time. Tracked the same way
   // `openPile` tracks a mission's open pile: a piece of UI state with no effect on the table.
   const [openFlatLocation, setOpenFlatLocation] = useState<FlatPanelLocation | null>(null);
-  // The dilemma stack mounts only in the attempt layout (#1170), so its panel closes with it,
-  // adjusted during render on the change of `attemptLayoutShows`.
-  const [prevAttemptLayoutShows, setPrevAttemptLayoutShows] = useState(attemptLayoutShows);
-  if (attemptLayoutShows !== prevAttemptLayoutShows) {
-    setPrevAttemptLayoutShows(attemptLayoutShows);
-    if (!attemptLayoutShows && openFlatLocation === 'dilemmaStack') setOpenFlatLocation(null);
+  // The dilemma stack mounts only in the attempt view, flat or leaned (#1170, #2247), so its panel closes with it,
+  // adjusted during render on the change of `attemptViewShows`.
+  const [prevAttemptViewShows, setPrevAttemptViewShows] = useState(attemptViewShows);
+  if (attemptViewShows !== prevAttemptViewShows) {
+    setPrevAttemptViewShows(attemptViewShows);
+    if (!attemptViewShows && openFlatLocation === 'dilemmaStack') setOpenFlatLocation(null);
   }
   // Which ship's crew panel (#664) is open, if any, named by the ship's own instance id (not a
   // mission index, since a ship stays reachable by its own id regardless of which mission's ship
