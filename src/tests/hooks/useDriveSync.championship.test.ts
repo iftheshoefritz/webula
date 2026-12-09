@@ -248,7 +248,7 @@ describe('useDriveSync – offline (#2256)', () => {
     expect(result.current.drive.showChampionshipDecks).toBe(false);
   });
 
-  it('Save offline keeps the deck in the browser under its title, with no sign-in and no Drive call', async () => {
+  it('Save offline keeps a public deck as a pending Drive save under its title, with no sign-in and no Drive call', async () => {
     setOnline(false);
     (getSession as jest.Mock).mockResolvedValue(null);
     const { result } = renderHook(() => useBuilder());
@@ -257,7 +257,10 @@ describe('useDriveSync – offline (#2256)', () => {
     await act(async () => { await result.current.drive.writeToDrive(); });
     expect(signIn).not.toHaveBeenCalled();
     expect((global.fetch as jest.Mock).mock.calls.some(([url]) => String(url).startsWith('/api/drive'))).toBe(false);
-    expect(result.current.drive.deckFile).toEqual({ id: null, name: 'My new title' });
-    expect(result.current.drive.offlineNotice).toMatch(/not available offline/);
+    // A public deck has no Drive id, so the pending save (#2255) opens Save As on the next online Save.
+    expect(result.current.drive.pendingSaves).toEqual([
+      expect.objectContaining({ driveId: null, title: 'My new title' }),
+    ]);
+    expect(result.current.drive.savedOffline).toBe(true);
   });
 });

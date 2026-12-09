@@ -100,9 +100,10 @@ export async function POST(
       body: JSON.stringify(content)
     }
 
-    const response = await drive.files.create({ requestBody: fileMetadata, media, fields: 'id' });
+    // `modifiedTime` too, so the deck builder knows the version it wrote (#2255).
+    const response = await drive.files.create({ requestBody: fileMetadata, media, fields: 'id, modifiedTime' });
 
-    return new Response(JSON.stringify({ file: { id: response.data.id } }), {
+    return new Response(JSON.stringify({ file: { id: response.data.id, modifiedTime: response.data.modifiedTime } }), {
       status: 200,
       headers: {
         'Content-Type': 'application/json',

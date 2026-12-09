@@ -3,6 +3,7 @@
  */
 
 const mockFilesUpdate = jest.fn();
+const mockFilesGet = jest.fn();
 const mockGetToken = jest.fn();
 
 jest.mock('next-auth/jwt', () => ({ getToken: (...args: unknown[]) => mockGetToken(...args) }));
@@ -14,11 +15,12 @@ jest.mock('@googleapis/drive', () => ({
   drive: jest.fn().mockImplementation(() => ({
     files: {
       update: (...args: unknown[]) => mockFilesUpdate(...args),
+      get: (...args: unknown[]) => mockFilesGet(...args),
     },
   })),
 }));
 
-import { PUT } from '../../../app/api/drive/[id]/route';
+import { GET, PUT } from '../../../app/api/drive/[id]/route';
 
 function validToken() {
   return { accessToken: 'tok', accessTokenExpires: Date.now() + 100000, refreshToken: 'r' };
@@ -92,5 +94,30 @@ describe('PUT /api/drive/[id]', () => {
     expect(mockFilesUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ fileId: 'some-id', addParents: 'appDataFolder', removeParents: 'folder-1' })
     );
+  });
+});
+
+describe('GET /api/drive/[id]: the modifiedTime (#2255)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetToken.mockResolvedValue(validToken());
+    mockFilesGet.mockImplementation(({ alt }: { alt?: string }) =>
+      Promise.resolve({ data: alt === 'media' ? 'Deck:\n1\tPicard' : { modifiedTime: '2026-12-01T10:00:00.000Z' } }));
+  });
+
+  it('sends the content with the modifiedTime in a header', async () => {
+    const response = await GET(new Request('http://localhost/api/drive/some-id'), { params: Promise.resolve({ id: 'some-id' }) });
+    expect(await response.json()).toBe('Deck:\n1\tPicard');
+    expect(response.headers.get('X-Drive-Modified-Time')).toBe('2026-12-01T10:00:00.000Z');
+  });
+
+  it('sends the modifiedTime alone for ?fields=modifiedTime', async () => {
+    const response = await GET(
+      new Request('http://localhost/api/drive/some-id?fields=modifiedTime'),
+      { params: Promise.resolve({ id: 'some-id' }) }
+    );
+    expect(await response.json()).toEqual({ modifiedTime: '2026-12-01T10:00:00.000Z' });
+    expect(mockFilesGet).toHaveBeenCalledTimes(1);
+    expect(mockFilesGet).toHaveBeenCalledWith({ fileId: 'some-id', fields: 'modifiedTime' });
   });
 });

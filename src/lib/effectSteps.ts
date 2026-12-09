@@ -300,6 +300,11 @@ export interface ScoreStep {
   points: number;
   /** `points` for each card the step before picked (#1909, Ba'ku Planet: "Score 5 points for each."). */
   perPick?: true;
+  /**
+   * `points` for each different species of the personnel who used a skill to complete the mission (#2262, Risa Shore
+   * Leave), the cover its `missionCompleted` event recorded: each personnel's whole `species` value, as Cheron counts.
+   */
+  perUserSpecies?: true;
   may?: boolean;
 }
 
@@ -815,6 +820,8 @@ export const losePoints = (points: number): ScoreStep => ({ kind: 'score', point
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
+/** "score 5 points for each different species of personnel who uses his or her skills to complete this mission" (#2262). */
+export const scorePerUserSpecies = (points: number): ScoreStep => ({ kind: 'score', points, perUserSpecies: true });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
 export const chooseAffiliation = (min: number): ChooseAffiliationStep => ({ kind: 'chooseAffiliation', min });
 export const removeDamage = (from?: RemoveDamageStep['from']): RemoveDamageStep => ({ kind: 'removeDamage', ...(from ? { from } : {}) });

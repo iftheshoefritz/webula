@@ -384,12 +384,14 @@ const TURN_END_FLIP_SINCE = ['Meridian Explore Extradimensional World', 'Neutral
 // The end-of-turn events of the core (#2190), and A Sight for Sore Eyes's start of the turn, in set order.
 const TURN_END_EVENTS_SINCE = ['Rule of Acquisition #102', 'Sensing a Trap', 'A Sight for Sore Eyes', 'Sickbay', 'Learning Curve', 'Oo-mox', 'Duranja'];
 const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station', ...TURN_END_FLIP_SINCE, ...TURN_END_EVENTS_SINCE];
+// The rows that read the cover of a completion (#2262).
+const COVER_SINCE = ["Ixtana'Rax Honored Elder", 'Risa Shore Leave'];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...MOVED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE, ...ABOUT_TO_DRAW_SINCE, ...OVERCOME_SINCE, ...CHOSEN_SINCE, ...ABOUT_TO_FACE_SINCE, ...ABOUT_TO_REVEAL_SINCE, ...FAILED_SINCE, ...TURN_END_SINCE].includes(r.title)), {
+    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...MOVED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE, ...ABOUT_TO_DRAW_SINCE, ...OVERCOME_SINCE, ...CHOSEN_SINCE, ...ABOUT_TO_FACE_SINCE, ...ABOUT_TO_REVEAL_SINCE, ...FAILED_SINCE, ...TURN_END_SINCE, ...COVER_SINCE].includes(r.title)), {
       args: ARGS,
       orderFree:
         'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',
@@ -441,7 +443,10 @@ describe('the order of the trigger chips (#1999)', () => {
         // His stop when the attempt he used his ability in completes the mission (#2197).
         'Cavit Apprehensive First Officer',
         'Mission Accomplished',
+        // The rows that read the cover of the completion (#2262), mandatory, in set order: R2, WYLB.
+        "Ixtana'Rax Honored Elder",
         'U.S.S. Enterprise-E Federation Envoy',
+        'Risa Shore Leave',
         'U.S.S. Enterprise-D Explorer',
         'Hurried Departure',
         'Debate Over Dinner',

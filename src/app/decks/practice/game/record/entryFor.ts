@@ -6,6 +6,7 @@ import { cardDisplayName } from '../../../../../lib/cardCount';
 import { applyResolveChange, cardsAt, drawReshuffles, findInstanceAnywhere, MoveTarget, moveRangeCost, ResolveOp, resolvableSnapshot, TableAction, TableState, TableZone, tableReducer } from '../../tableReducer';
 import { shipRangeOnTable } from '../../shipRange';
 import { completionEffectOf, involvedSpecies } from '../../completionEffects';
+import { defaultCoverOf } from '../../attempt';
 import { CostDestination } from '../../../../../lib/playCost';
 import { firstTurnGrantsOf } from '../../../../../lib/costModels/registry';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../../costFacts';
@@ -238,7 +239,15 @@ function singleEntry(before: TableState, action: TableAction, after: TableState)
     case 'setMissionCompleted': {
       const slot = before.missions[action.missionIndex];
       if (!slot?.mission || !!slot.completed === action.completed) return null;
-      const entry = { kind: 'missionCompleted' as const, mission: missionName(before, action.missionIndex), completed: action.completed };
+      // The cover of a completion (#2262): the player's, or the default one.
+      const cover = action.completed ? (action.usedSkills ? { usedSkills: action.usedSkills, branch: action.branch } : defaultCoverOf(before, action.missionIndex)) : undefined;
+      const entry = {
+        kind: 'missionCompleted' as const,
+        mission: missionName(before, action.missionIndex),
+        completed: action.completed,
+        ...(cover?.usedSkills.length ? { usedSkills: cover.usedSkills.map((u) => ({ id: u.id, skills: [...u.skills] })) } : {}),
+        ...(cover?.usedSkills.length && cover.branch !== undefined ? { branch: cover.branch } : {}),
+      };
       // A completion whose effect checks the species involved (#1828, Cheron) records the count, Skip too.
       const scoring = action.completed ? completionEffectOf(before, action.missionIndex) : undefined;
       return scoring?.kind === 'score' && scoring.condition?.kind === 'species'

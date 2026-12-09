@@ -45,6 +45,6 @@ so every row has an `authorizedUse` of `true`.
   out). Offline there is no session, and the picker's `visibleChampionshipDecks` filter uses that
   email (`championshipFilterEmail`), so a deck with `authorizedUse: false` shows offline only to a
   user who had early access on that visit.
-- A public deck loads with a null id. Offline, Save keeps the deck and its new title in the browser
-  and says that Google Drive is not available offline. Share, a `?share=` link, the playtest sign-in
+- A public deck loads with a null id. Offline, Save keeps the deck as a pending Drive save under its
+  title (#2255), and the next online Save opens Save As, so it never replaces a Drive file. Share, a `?share=` link, the playtest sign-in
   and an import of more than one deck each say "not available offline".

@@ -86,6 +86,12 @@ export default function PrivacyPage() {
             never leaves your device and is not transmitted to any server.
           </p>
           <p className="mt-2">
+            A deck you save in the deck builder while offline is stored under the key{' '}
+            <code>pendingDriveSaves</code> until your browser is online again. Then, if you are
+            signed in with Google, it is saved to your Google Drive as described in 2c, and removed
+            from this key.
+          </p>
+          <p className="mt-2">
             <strong>Legal basis:</strong> Strictly necessary for the functioning of the application.
             No consent is required.
           </p>

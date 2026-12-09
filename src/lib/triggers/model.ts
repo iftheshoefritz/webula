@@ -109,7 +109,18 @@ type GameEventBody =
   | { kind: 'drew'; count: number; opening?: true }
   | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
   | { kind: 'aboutToDrawDilemmas'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; draw: number; spend: number; bot?: true }
-  | { kind: 'missionCompleted'; missionIndex: number; quadrant: string; type: string; requirements: string; involved: string[] }
+  | {
+      kind: 'missionCompleted';
+      missionIndex: number;
+      quadrant: string;
+      type: string;
+      requirements: string;
+      involved: string[];
+      // The cover of the completion (#2262): who used which skills to meet the requirements, and the index of the met
+      // branch among `parseRequirementBranches(requirements)` when there is more than one. Absent: an entry from before.
+      usedSkills?: SkillUse[];
+      branch?: number;
+    }
   | { kind: 'attemptFailed'; missionIndex: number; involved: GameEventCard[] }
   | { kind: 'aboutToFail'; missionIndex: number; cards: GameEventCard[]; involved: GameEventCard[] }
   | { kind: 'dilemmasDrawn'; count: number; bot?: true }
@@ -156,6 +167,15 @@ type GameEventBody =
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
+
+/**
+ * A personnel who used skills to meet a requirement (#2262): its instance id and the skills it provided ("Science").
+ * A completion records its cover as a list of these; a dilemma's requirement may record one too, later.
+ */
+export interface SkillUse {
+  id: string;
+  skills: string[];
+}
 
 // One member for each kind, so `GameEventOf<'stopped'>` finds it (#2166).
 type PersonnelRemovedEvent<K extends 'stopped' | 'killed' | 'brigged'> = { kind: K; cards: GameEventCard[]; byDilemma: boolean; dilemma?: GameEventCard };
@@ -319,6 +339,10 @@ export interface TriggerContext {
  * - `self`: the source card is a subject of the event ("When this personnel is killed"); a `self` source always is;
  * - `byDilemma`: a stop, a kill or a brig of a dilemma's (true) or of the player's (false);
  * - `mission`: the event's mission slot passes the query ("When you complete a space mission");
+ * - `cover` (#2262), a `missionCompleted` row that reads the cover, `usedSkills`: `'user'`, the source is one of its
+ *   personnel ("When this personnel uses a skill to complete a mission"); `'any'`, the row's steps read the users (Risa
+ *   Shore Leave's species), and it waits for a cover with at least one user. A row with it reads the cover, so the
+ *   completion asks for one when the row is on the table (`coverReadersOnTable`), never because of a title;
  * - `where`: any other test, over the event and the source.
  */
 export interface TriggerEvent<K extends GameEventKind = GameEventKind> {
@@ -326,6 +350,7 @@ export interface TriggerEvent<K extends GameEventKind = GameEventKind> {
   self?: true;
   byDilemma?: boolean;
   mission?: MissionQuery;
+  cover?: 'user' | 'any';
   where?: (event: GameEventOf<K>, context: TriggerContext) => boolean;
 }
 

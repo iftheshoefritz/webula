@@ -274,6 +274,8 @@ export function triggerUseState(
     e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'brigged' ? e.dilemma?.id : e.kind === 'aboutToOvercome' ? e.dilemma.id : undefined;
   // The unchosen dilemmas of step 2.e (#2177), for a step that moves or examines them.
   const eventUnchosen = e.kind === 'dilemmasChosen' ? e.unchosen.map((c) => c.id).filter((id): id is string => typeof id === 'string') : undefined;
+  // The users of a completion's cover (#2262), for a step that reads them.
+  const eventUsers = e.kind === 'missionCompleted' && e.usedSkills?.length ? e.usedSkills.map((u) => u.id) : undefined;
   const entry: Extract<RecordEntry, { kind: 'triggerUsed' }> = {
     kind: 'triggerUsed',
     target: { ...action.target },
@@ -285,6 +287,7 @@ export function triggerUseState(
     ...(prevented ? { prevented } : {}),
     ...(eventDilemma ? { eventDilemma } : {}),
     ...(eventUnchosen ? { eventUnchosen } : {}),
+    ...(eventUsers ? { eventUsers } : {}),
     ...(unstopScope ? { unstopScope } : {}),
     ...(placedDilemma ? { placedDilemma } : {}),
     turn: table.turn,
