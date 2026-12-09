@@ -673,7 +673,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'killRandom':
         return [`killed ${s.cards.length ? cardsText(s.cards) : 'no one'} at random`];
       case 'fromDiscard':
-        return [`took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile into ${s.to === 'hand' ? 'hand' : 'the draw deck'}`];
+        return [`took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile ${s.to === 'hand' ? 'into hand' : s.to === 'deckTop' ? 'onto the top of the draw deck' : 'into the draw deck'}`];
+      case 'topOnThis':
+        return [s.cards.length ? `placed ${cardsText(s.cards)} from the top of the draw deck on this card` : 'placed no card from the draw deck'];
+      case 'beneath':
+        return [s.mission ? `placed ${s.card} beneath ${s.mission}` : `kept ${s.card} where it was, with no mission of that title to place it beneath`];
       case 'destroy':
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'remove':
