@@ -16,14 +16,20 @@ import { PreviewBanner } from './PreviewBanner';
 import HomeSplash from './HomeSplash';
 import { HOME_SPLASH_HREF } from '../lib/startPage';
 import { useWithPlaytestCards } from '../hooks/usePlaytestCards';
+import { cardDataNotice, NO_CARDS, NO_COLUMNS, useCardData } from '../hooks/useCardData';
 
 interface CardSearchClientProps {
-  data: CardData[];
-  columns: string[];
+  // The page passes none, and the client fetches the card data (#2253); a test may hand it over.
+  data?: CardData[];
+  columns?: string[];
   isPreview?: boolean;
 }
 
-export default function CardSearchClient({ data: publicData, columns, isPreview = false }: CardSearchClientProps) {
+export default function CardSearchClient({ data: givenData, columns: givenColumns, isPreview = false }: CardSearchClientProps) {
+  const cardData = useCardData(givenData && { data: givenData, columns: givenColumns ?? NO_COLUMNS });
+  const publicData = cardData.status === 'loaded' ? cardData.data : NO_CARDS;
+  const columns = cardData.status === 'loaded' ? cardData.columns : NO_COLUMNS;
+  const notice = cardDataNotice(cardData);
   // A playtester's playtest cards join after the public cards (#1614).
   const data = useWithPlaytestCards(publicData);
   const router = useRouter();
@@ -231,6 +237,11 @@ export default function CardSearchClient({ data: publicData, columns, isPreview 
       )}
 
       <div className="max-w-7xl mx-auto" style={{ paddingTop }}>
+        {notice && (
+          <p data-testid="card-data-notice" role="status" className="px-4 py-8 text-center text-text-muted">
+            {notice}
+          </p>
+        )}
         <SearchResults
           filteredData={filteredData}
           variant="styled"

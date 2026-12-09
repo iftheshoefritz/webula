@@ -44,6 +44,8 @@ import CardSearchClient from '../../components/CardSearchClient';
 import useFilterData from '../../hooks/useFilterData';
 import useScrollVisibility from '../../hooks/useScrollVisibility';
 import { makeCardData } from '../fixtures/makeCardData';
+import { resetCardDataForTests } from '../../hooks/useCardData';
+import { CARD_DATA_URL } from '../../app/decks/practice/offlineCache';
 
 const mockCardData = [
   makeCardData({ collectorsinfo: '1R000', originalName: 'Test Card', type: 'mission', name: 'test card' }),
@@ -350,6 +352,32 @@ describe('CardSearchClient', () => {
       expect(mobile).toHaveAttribute('href', '/?home=1');
       expect(mobile).toHaveTextContent('Decks · Practice');
       expect(screen.queryByText(/change start page/i)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('the card data from the client (#2253)', () => {
+    beforeEach(() => {
+      resetCardDataForTests();
+      (useFilterData as jest.Mock).mockReturnValue([]);
+    });
+
+    it('fetches the card data when the page passes none, and says it is loading', async () => {
+      global.fetch = jest.fn(() => new Promise(() => {})) as unknown as typeof fetch;
+      render(<CardSearchClient />);
+      expect(global.fetch).toHaveBeenCalledWith(CARD_DATA_URL);
+      expect(screen.getByTestId('card-data-notice')).toHaveTextContent('Loading the cards');
+    });
+
+    it('says the card data is not available when the fetch fails', async () => {
+      global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch')) as unknown as typeof fetch;
+      render(<CardSearchClient />);
+      await act(async () => { await Promise.resolve(); });
+      expect(screen.getByTestId('card-data-notice')).toHaveTextContent('not available');
+    });
+
+    it('shows no note when the rows are handed over', () => {
+      render(<CardSearchClient data={mockCardData} columns={mockColumns} />);
+      expect(screen.queryByTestId('card-data-notice')).not.toBeInTheDocument();
     });
   });
 });

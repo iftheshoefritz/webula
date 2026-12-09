@@ -7,8 +7,12 @@
 //   (`next.config.mjs` keeps every other file out of it, `public/cardimages` above all).
 // - A navigation to `/decks/practice` goes to the network first, and falls back to the HTML of the
 //   page when the network fails or takes longer than 3 s. Other routes have no offline fallback.
-// - `/cardimages/*` and the card data come from the offline deck cache of `offlineDecks.ts` when it
-//   holds them, and from the network otherwise. Nothing stores an image the player only looked at.
+// - `/cardimages/*` come from the offline deck cache of `offlineDecks.ts` when it holds them, and
+//   from the network otherwise. Nothing stores an image the player only looked at.
+// - The card data (#2253) goes to the network first, for 3 s, and falls back to its one copy in the
+//   offline deck cache. The worker stores the answer there under the plain URL, and only when its
+//   version (`cardDataChanged`) differs from the stored copy. A request with a query, the `?v=` of
+//   `refreshOfflineDecks`, goes to the network and is not stored.
 // - A playtester's `/api/playtest/` (#1615): an image comes from the offline deck cache when it
 //   holds it, as `/cardimages/*` does, since its URL names the version of its upload. The cards go
 //   to the network first, so an online playtester sees every new upload, and come from the offline
@@ -22,6 +26,7 @@ import {
   OFFLINE_CACHE_NAME,
   PLAYTEST_API_PATH,
   PLAYTEST_CARDS_URL,
+  cardDataChanged,
 } from './decks/practice/offlineCache';
 
 declare global {
@@ -36,6 +41,8 @@ const PRACTICE_PATH = '/decks/practice';
 const SHELL_CACHE_PREFIX = 'webula-practice-shell-';
 // How long a navigation to the practice page waits for the network before it takes the cache.
 const NAVIGATION_TIMEOUT_SECONDS = 3;
+// How long a request for the card data waits for the network before it takes the stored copy.
+const CARD_DATA_TIMEOUT_MS = 3000;
 const FONTS_CACHE_NAME = 'webula-fonts';
 const FONT_ORIGINS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 
@@ -47,6 +54,27 @@ const practiceEntry = manifest.find(
   (entry): entry is PrecacheEntry => typeof entry !== 'string' && entry.url === PRACTICE_PATH,
 );
 const shellCacheName = `${SHELL_CACHE_PREFIX}${practiceEntry?.revision ?? 'none'}`;
+
+// The card data from the network, stored when its version changed; the stored copy when the network
+// fails, answers an error or takes longer than the timeout. The store goes on after a timeout.
+async function cardDataResponse(request: Request): Promise<Response> {
+  const cache = await caches.open(OFFLINE_CACHE_NAME);
+  const network = fetch(request).then(async (response) => {
+    if (response.ok) {
+      const stored = await cache.match(CARD_DATA_URL, { ignoreVary: true });
+      if (cardDataChanged(response.headers, stored?.headers)) {
+        await cache.put(CARD_DATA_URL, response.clone()).catch(() => undefined);
+      }
+    }
+    return response;
+  });
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), CARD_DATA_TIMEOUT_MS));
+  const first = await Promise.race([network.catch(() => null), timeout]);
+  if (first?.ok) return first;
+  const cached = await cache.match(CARD_DATA_URL, { ignoreVary: true });
+  if (cached) return cached;
+  return first ?? network;
+}
 
 const serwist = new Serwist({
   precacheEntries: manifest,
@@ -78,8 +106,12 @@ const serwist = new Serwist({
       }),
     },
     {
-      matcher: ({ url, sameOrigin }) =>
-        sameOrigin && (url.pathname.startsWith(CARD_IMAGES_PATH) || url.pathname === CARD_DATA_URL),
+      matcher: ({ url, sameOrigin }) => sameOrigin && url.pathname === CARD_DATA_URL,
+      handler: async ({ request }) =>
+        new URL(request.url).search || request.method !== 'GET' ? fetch(request) : cardDataResponse(request),
+    },
+    {
+      matcher: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(CARD_IMAGES_PATH),
       handler: async ({ request }) =>
         (await caches.match(request, { cacheName: OFFLINE_CACHE_NAME, ignoreVary: true })) ??
         fetch(request),
