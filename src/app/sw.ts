@@ -17,7 +17,9 @@
 // - The card data (#2253) goes to the network first, for 3 s, and falls back to its one copy in the
 //   offline deck cache. The worker stores the answer there under the plain URL, and only when its
 //   version (`cardDataChanged`) differs from the stored copy. A request with a query, the `?v=` of
-//   `refreshOfflineDecks`, goes to the network and is not stored.
+//   `refreshOfflineDecks`, goes to the network and is not stored. A worker that finds no stored copy
+//   when it activates fetches one (#2254): the first visit's page asked for the data before the
+//   worker controlled it, and that visit alone must make the search work offline.
 // - A playtester's `/api/playtest/` (#1615): an image comes from the offline deck cache when it
 //   holds it, as `/cardimages/*` does, since its URL names the version of its upload. The cards go
 //   to the network first, so an online playtester sees every new upload, and come from the offline
@@ -164,8 +166,17 @@ const serwist = new Serwist({
   ],
 });
 
+// The first copy of the card data, when there is none.
+async function storeFirstCardData(): Promise<void> {
+  const cache = await caches.open(OFFLINE_CACHE_NAME);
+  if (await cache.match(CARD_DATA_URL, { ignoreVary: true })) return;
+  const response = await fetch(CARD_DATA_URL);
+  if (response.ok) await cache.put(CARD_DATA_URL, response);
+}
+
 // A new build drops the HTML the navigations of the old build cached.
 self.addEventListener('activate', (event) => {
+  event.waitUntil(storeFirstCardData().catch(() => undefined));
   event.waitUntil(
     caches
       .keys()
