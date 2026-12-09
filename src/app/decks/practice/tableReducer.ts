@@ -14,7 +14,7 @@ import { moveSpanTotal, printedRange, printedSpan } from './shipRange';
 import { drawSpend } from './drawSpend';
 import type { RuleWarning } from './playRules';
 import { cardTitleOf } from '../../../lib/cardTitle';
-import { triggerRowsFor, type GameEventOf, type TriggerContext } from '../../../lib/triggers';
+import { triggerRowsFor, type GameEventOf, type SkillUse, type TriggerContext } from '../../../lib/triggers';
 import { tableViewOf, viewCardOf } from './tableView';
 import type { ChargeTarget, EffectStepRecord, PlayEffectRecord, RecordPlace, TriggerTarget } from './game/record/entries';
 
@@ -525,7 +525,9 @@ export type TableAction =
   // Marks a mission complete or not complete (#991), by its slot index, to an explicit value like
   // `setStopped`. Does nothing to an index out of range or a slot with no mission card. It never
   // changes the score: the points a mission earns vary, so scoring stays manual (`adjustScore`).
-  | { type: 'setMissionCompleted'; missionIndex: number; completed: boolean }
+  // `usedSkills` and `branch` (#2262): the cover the player chose for a completion; absent, the record takes the
+  // default cover (`defaultCoverOf`). The table keeps no cover: only the record and its event do.
+  | { type: 'setMissionCompleted'; missionIndex: number; completed: boolean; usedSkills?: SkillUse[]; branch?: number }
   // Raises the turn counter by one and unstops every stopped personnel card, in every zone
   // (#718): the flat zones, every mission's piles, every ship row, and every ship's crew.
   | { type: 'nextTurn' }

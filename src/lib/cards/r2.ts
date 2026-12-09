@@ -254,4 +254,13 @@ export const R2: CardDefinition[] = [
       { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Intelligence', 'Leadership', 'Security'], partner: { anyOf: [{ affiliation: 'romulan', traits: ['dissident'] }], count: 1 } }
     ),
   ]),
+  // (#2262) Mandatory: the kill is the use's cost, offered when he is a user of the completion's cover (`cover: 'user'`).
+  defineCard("Ixtana'Rax Honored Elder", [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow('When this personnel uses one of his skills to complete a mission, he is killed.', 'table', { kind: 'missionCompleted', cover: 'user' }, [], {
+        useCost: { kind: 'killSelf' },
+      })
+    ),
+  ]),
 ];

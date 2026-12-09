@@ -17,6 +17,7 @@ import {
   type GameEventSegment,
   type PlayedPlace,
   type RevealedDilemmaFacts,
+  type SkillUse,
 } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import { costRecordStopped, entrySegment, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
@@ -197,7 +198,15 @@ function chosenEvent(table: TableState, mission: string, unchosen: unknown, bot:
   };
 }
 
-function completedEvent(table: TableState, mission: string): GameEvent | null {
+/** The cover an entry recorded (#2262): each use with an id and its skills; none from an entry from before. */
+function usedSkillsOf(entry: Extract<RecordEntry, { kind: 'missionCompleted' }>): SkillUse[] {
+  if (!Array.isArray(entry.usedSkills)) return [];
+  return entry.usedSkills.flatMap((u) => (u && typeof u.id === 'string' ? [{ id: u.id, skills: names(u.skills) }] : []));
+}
+
+function completedEvent(table: TableState, entry: Extract<RecordEntry, { kind: 'missionCompleted' }>): GameEvent | null {
+  const { mission } = entry;
+  const usedSkills = usedSkillsOf(entry);
   const missionIndex = table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
   if (missionIndex < 0) return null;
   const slot = missionAt(tableViewOf(table), missionIndex);
@@ -208,6 +217,8 @@ function completedEvent(table: TableState, mission: string): GameEvent | null {
     type: slot?.type ?? '',
     requirements: slot?.requirements ?? '',
     involved: involvedPersonnel(table, missionIndex).map((c) => c.id),
+    ...(usedSkills.length ? { usedSkills } : {}),
+    ...(usedSkills.length && typeof entry.branch === 'number' ? { branch: entry.branch } : {}),
   };
 }
 
@@ -710,7 +721,7 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
       // stack was chosen at its Start.
       return entry.phase === 'face' && table.attempt?.botSpend === undefined ? [chosenEvent(table, entry.mission, entry.unchosen, false)] : [];
     case 'missionCompleted': {
-      const event = entry.completed === true ? completedEvent(table, entry.mission) : null;
+      const event = entry.completed === true ? completedEvent(table, entry) : null;
       // Ba'ku Planet (#1909): the personnel its completion killed, after the completion.
       const killed = entry.completed === true ? names(entry.effect?.killed) : [];
       const kills: GameEvent[] = killed.length

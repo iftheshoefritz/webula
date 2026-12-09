@@ -10,7 +10,8 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, WHILE, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
 import { downloadSteps } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
-import { download, draw, shuffle } from '../effectSteps';
+import { download, draw, scorePerUserSpecies, shuffle } from '../effectSteps';
+import { atThatMission } from '../triggers/titles/completion';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { commandsEvents } from '../tableView';
 import { completedMissionModel } from '../costModels/titles/completedMission';
@@ -156,6 +157,19 @@ export const WYLB: CardDefinition[] = [
     selfGain(
       'While this personnel is attempting a mission worth 40 or more points, she is attributes +1 and gains Medical.',
       { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Medical'], mission: { minPoints: 40 } }
+    ),
+  ]),
+  // (#2262) The species of the cover the completion recorded (`cover: 'any'`), each personnel's whole species value, as
+  // Cheron counts. The cover is the default one until the completion asks for it (#2269).
+  defineCard('Risa Shore Leave', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When you complete this mission, score 5 points for each different species of personnel who uses his or her skills to complete this mission.',
+        'mission',
+        { kind: 'missionCompleted', cover: 'any', where: atThatMission },
+        [scorePerUserSpecies(5)]
+      )
     ),
   ]),
 ];

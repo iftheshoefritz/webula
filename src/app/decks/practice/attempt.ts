@@ -22,7 +22,7 @@ import {
 import { cardDisplayName } from '../../../lib/cardCount';
 import type { BotTableFacts } from '../../../lib/dilemmaBot/gains';
 import { commandedViewCards } from '../../../lib/dilemmaBot/tableFacts';
-import { Rand } from '../../../lib/dilemmaBot/simulator';
+import { Rand, requirementProfileOf } from '../../../lib/dilemmaBot/simulator';
 import { pileLabelOf } from '../../../lib/dilemmaBot/pile/label';
 import {
   PileAction,
@@ -40,6 +40,10 @@ import {
 } from '../../../lib/dilemmaBot/pile/resolve';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
+import { coverOf, metBranch } from '../../../lib/dilemmaBot/cover';
+import { BOT_SKILLS } from '../../../lib/dilemmaBot/requirements';
+import { skillName } from '../../../lib/dilemmaBot/pile/play';
+import { involvedPersonnel } from './completionEffects';
 import { pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import { missionCostOf } from '../../../lib/dilemmaBot/pile/missionCost';
 import { shipAttributesOnTable } from './attributeModels';
@@ -47,7 +51,7 @@ import { shipRangeOnTable } from './shipRange';
 import { AttemptMissionRules, attemptMissionRules } from './attemptMissions';
 import { addedRequirements, replacedRequirementsOf, requirementTextWith } from '../../../lib/requirementRules';
 import { revealedDilemmaReturnOf } from './triggers';
-import { returnedNamesAt } from '../../../lib/triggers';
+import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
@@ -687,6 +691,39 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
     ...(view.botPile?.missions ? { botMissions: view.botPile.missions } : {}),
     ...(view.botPile?.songCards ? { botSongCards: view.botPile.songCards } : {}),
   };
+}
+
+/**
+ * The default cover of the completion of the mission at `missionIndex` (#2262): the personnel involved
+ * (`involvedPersonnel`), each with its skills on the table, gains included, as the bot's pile attempt reads them, and
+ * the mission's requirements as the cards in play change them. The cover is `coverOf`'s, the one `PlayState.skillUsers`
+ * takes, over the first branch the involved personnel meet, or the first branch when none is met: the player marks a
+ * completion by hand. No requirement the bot can read, or no one involved: no users.
+ */
+export function defaultCoverOf(table: TableState, missionIndex: number): { usedSkills: SkillUse[]; branch?: number } {
+  const involved = involvedPersonnel(table, missionIndex);
+  if (!involved.length) return { usedSkills: [] };
+  const view = tableViewOf(table);
+  const shipId = table.attempt?.missionIndex === missionIndex ? table.attempt.shipId : undefined;
+  const live = pileTableInputOf(table, missionIndex, shipId);
+  const input: PileTableInput = {
+    ...live,
+    cards: involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, c, inPlayRowOf(c), true) })),
+    mission: missionRowOnTable(view, missionIndex, involved.map((c) => String(inPlayRowOf(c)?.affiliation ?? ''))),
+  };
+  const { attempt, random, personnelIds } = pileAttemptOf(input);
+  const branches = attempt.requirements;
+  if (random || !branches.length) return { usedSkills: [] };
+  const profiles = attempt.personnel.map((p) => requirementProfileOf(p));
+  const skills = BOT_SKILLS.map((_, i) => profiles.reduce((t, p) => t + p.skills[i], 0));
+  const attrs = [0, 1, 2].map((a) => profiles.reduce((t, p) => t + p.attrs[a], 0));
+  const met = metBranch(branches, skills, attrs) ?? branches[0];
+  const uses = coverOf(met, profiles.map((_, k) => k), (k, i) => profiles[k].skills[i]);
+  const usedSkills = uses.flatMap((u) => {
+    const id = personnelIds[u.k];
+    return id === undefined ? [] : [{ id, skills: u.skills.map(skillName) }];
+  });
+  return { usedSkills, ...(branches.length > 1 ? { branch: branches.indexOf(met) } : {}) };
 }
 
 // What the dilemma bot's table conditions read of the table as a bot attempt starts (#1352): `tableFactsOf`, the
