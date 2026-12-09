@@ -163,6 +163,16 @@ describe('Quantum Filament at the 3.g moment of the table (#2187)', () => {
     expect(logEntryText(last(game))).toContain(`${FILAMENT} stopped`);
   });
 
+  it('stops one personnel for one filament when the rest of the stack shares the top card\'s title', () => {
+    // The stack after Becalmed is three Chula: Echoes: the hooks before the two after the top are not the top's.
+    const table = beforeFlip(true);
+    const echoes = { ...table, dilemmaStack: [{ ...table.dilemmaStack[1], face: 'down' as const }, ...table.dilemmaStack.slice(2)] };
+    expect(echoes.dilemmaStack.map((c) => c.card?.originalName)).toEqual(['Chula: Echoes', 'Chula: Echoes', 'Chula: Echoes']);
+    const hooks = reveal(echoes).table.attempt!.revealSnapshot!.hooks!;
+    expect(hooks).toHaveLength(1);
+    expect(hooks[0].ids).toHaveLength(1);
+  });
+
   it('stops no one with no filament on the ship', () => {
     expect(reveal(beforeFlip(false)).table.attempt!.revealSnapshot!.hooks).toBeUndefined();
   });
