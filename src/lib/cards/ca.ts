@@ -1,6 +1,6 @@
 // The card definitions of CA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { changeDraw, draw, drawToSpend, exchangeOvercomeDilemma, nameCard } from '../effectSteps';
+import { changeDraw, draw, drawPerUser, drawToSpend, exchangeOvercomeDilemma, nameCard } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { attributes, completedCount, others, rowAt, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
@@ -17,6 +17,7 @@ import { costAction } from './costAbilities';
 import { minusPerEvent } from '../costModels/titles/commanded';
 import { withRows } from '../costModels/rows';
 import { printedHeadquartersRule } from './placeAbilities';
+import { coverUserPasses } from '../triggers/titles/completion';
 
 // The non-Bajorans present with Tahna Los.
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
@@ -252,6 +253,20 @@ export const CA: CardDefinition[] = [
         { kind: 'aboutToOvercome' },
         [exchangeOvercomeDilemma()],
         { may: true, useCost: { kind: 'destroySelf' } }
+      )
+    ),
+  ]),
+  // (#2283) Only "you may draw a card", one for each Vorta of the cover's users (`cover: 'any'`): the opponent's discard
+  // has no subject in a game by hand, and the bot keeps no hand.
+  defineCard('Building a Bridge', [
+    triggered(
+      { when: 'mission.completed' },
+      triggerRow(
+        'When you complete a mission, for each Vorta that used any of his or her skills to complete that mission, each opponent discards a card from hand and you may draw a card.',
+        'core',
+        { kind: 'missionCompleted', cover: 'any', where: coverUserPasses([{ species: ['vorta'] }]) },
+        [drawPerUser([{ species: ['vorta'] }])],
+        { may: true }
       )
     ),
   ]),

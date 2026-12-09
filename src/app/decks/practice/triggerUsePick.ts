@@ -36,6 +36,7 @@ export const triggerUseNeedsPick = (offer: TriggerOffer, table: TableState): boo
   offer.row.useCost?.kind === 'discardFromHand' ||
   offer.row.useCost?.kind === 'discardFromHandChoice' ||
   offer.row.useCost?.kind === 'stopPersonnelAboard' ||
+  offer.row.useCost?.kind === 'placeFromHandOnThis' ||
   subjectsToPick(offer, table).length > 0;
 
 /**
@@ -85,6 +86,18 @@ export function triggerUseStepOf(
       count: n,
       cards: discardableFromHand(cost, table.hand),
       onPay: (ids) => (subjects.length ? onPick({ ...pick, ids }) : finish(ids)),
+    };
+  }
+  // Straight and Steady (#2283): a card of the hand onto the source.
+  if (cost?.kind === 'placeFromHandOnThis' && pick.ids === undefined) {
+    const n = cost.count;
+    return {
+      step: 'orderCost',
+      task: `Place ${n === 1 ? 'a card' : `${n} cards`} from your hand on ${offer.name}`,
+      action: 'Place',
+      count: n,
+      cards: table.hand,
+      onPay: (ids) => finish(ids),
     };
   }
   // Donatu Corridor Cargo Haul (#2153): one personnel aboard the moved ship, as the order cost `stopPersonnel` picks it.
