@@ -43,6 +43,8 @@ export interface PileTableInput {
   ship?: Row;
   /** The rows placed on the attempted mission. */
   placedOn: ReadonlyArray<Row>;
+  /** The rows placed on the attempting ship, at a space mission (#2187). Absent: none. */
+  placedOnShip?: ReadonlyArray<Row>;
   /** The dilemma titles that return to the dilemma pile when revealed at the attempted mission (#1789, `returnedNamesAt` of the trigger rows). Absent: none. */
   returnedHere?: ReadonlyArray<string>;
   /** The rows beneath the attempted mission. */
@@ -165,6 +167,7 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
       commanded: (input.commanded ?? []).map(titleOf).filter((t): t is string => t !== null),
       ...(input.hand.length ? { handCostMax: Math.max(0, ...input.hand.map((row) => Number(row?.cost) || 0)) } : {}),
       onMission: input.placedOn.map(titleOf).filter((t): t is string => t !== null),
+      ...(ship && input.placedOnShip?.length ? { onShip: input.placedOnShip.map(titleOf).filter((t): t is string => t !== null) } : {}),
       ...(input.returnedHere?.length ? { returnedHere: [...input.returnedHere] } : {}),
       headquartersOtherQuadrant: slots.some((s) => s.mission.missiontype === 'h' && String(s.mission.quadrant ?? '') !== String(mission.quadrant ?? '')),
       ...(input.shipsAtMission

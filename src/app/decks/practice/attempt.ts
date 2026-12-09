@@ -568,7 +568,7 @@ export function revealPicksOf(table: TableState, rand: Rand): string[][] | undef
 
 /**
  * The stops of the placed dilemmas' `dilemma.aboutToFace` hooks before the revealed top card is faced (#2185, step
- * 3.g), rolled with `rand` (`pileFaceHooksOf`): Chula: The Game's stop before a Chula dilemma. `table` is the table
+ * 3.g), rolled with `rand` (`pileFaceHooksOf`): those on the mission and those on the attempting ship (#2187). `table` is the table
  * the reveal's `flip` leaves, with its snapshot and no roll yet. None when the snapshot is not for the top card, or
  * when `prevented` names the card that prevents the whole dilemma (3.d), which is then never faced. The page rolls it
  * before the `flip`, which applies the stops before it takes the snapshot; never at render.
@@ -576,7 +576,7 @@ export function revealPicksOf(table: TableState, rand: Rand): string[][] | undef
 export function faceHooksOf(table: TableState, rand: Rand, prevented: string | null = null): FaceHookStop[] {
   const snapshot = table.attempt?.revealSnapshot;
   const play = snapshot && revealedPlayOf(table, snapshot);
-  if (prevented || !snapshot || !play || play.top.id !== snapshot.dilemmaId || !play.attempt.table.onMission?.length) return [];
+  if (prevented || !snapshot || !play || play.top.id !== snapshot.dilemmaId || !(play.attempt.table.onMission?.length || play.attempt.table.onShip?.length)) return [];
   return pileFaceHooksOf(play.top.card, play.attempt, { personnelIds: play.personnelIds, revealed: play.revealed, rest: play.rest, rand }).filter((h) =>
     h.ids.every(Boolean)
   );
@@ -660,6 +660,8 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
     mission: missionRowOnTable(view, missionIndex, attempting.map((c) => String(c.row.affiliation ?? ''))),
     ship: ship && shipRowOnTable(table, shipInstance, ship.row, cardText),
     placedOn: (mission?.placedOn ?? []).map((c) => c.row),
+    // The cards on the attempting ship (#2187): the bot's dilemmas there act on the group aboard (Quantum Filament).
+    ...(ship?.placedOn.length ? { placedOnShip: ship.placedOn.map((c) => c.row) } : {}),
     returnedHere: returnedNamesAt(mission),
     underMission: (mission?.underMission ?? []).map((c) => c.row),
     missions: view.missions.map((m, i) => ({
