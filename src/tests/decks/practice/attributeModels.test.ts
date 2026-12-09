@@ -164,9 +164,10 @@ describe('the registry of attribute models (#1664)', () => {
     expect(attributeModelOf(c)?.title).toBe(title);
   });
 
-  // 81 rows of attributes, and six personnel whose own gain of attributes the table counts (#2110).
+  // 82 rows of attributes (Oo-mox's, #2190 among them), and six personnel whose own gain of
+  // attributes the table counts (#2110).
   it('holds one model per title', () => {
-    expect(ATTRIBUTE_REGISTRY.size).toBe(87);
+    expect(ATTRIBUTE_REGISTRY.size).toBe(88);
     expect(attributeModelOf(personnel('Nobody'))).toBeUndefined();
   });
 });

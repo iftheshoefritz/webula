@@ -38,11 +38,6 @@ export function usePracticePanels({ pileCarouselOn, attemptLayoutShows, setGameM
   // own download panel (#690), is open, if any — only one at a time. Tracked the same way
   // `openPile` tracks a mission's open pile: a piece of UI state with no effect on the table.
   const [openFlatLocation, setOpenFlatLocation] = useState<FlatPanelLocation | null>(null);
-  // The pile whose search shows as a carousel (#1899, #1900, #1901), or null for the grid panel.
-  const carouselPile: CarouselPile | null =
-    pileCarouselOn && (openFlatLocation === 'drawDeck' || openFlatLocation === 'dilemmaPile' || openFlatLocation === 'discard')
-      ? openFlatLocation
-      : null;
   // The dilemma stack mounts only in the attempt layout (#1170), so its panel closes with it,
   // adjusted during render on the change of `attemptLayoutShows`.
   const [prevAttemptLayoutShows, setPrevAttemptLayoutShows] = useState(attemptLayoutShows);
@@ -187,6 +182,18 @@ export function usePracticePanels({ pileCarouselOn, attemptLayoutShows, setGameM
   };
 
   const openCrewShip = openCrewShipId ? findInstanceAnywhere(table, openCrewShipId)?.instance : null;
+  // The pile that shows as a carousel, or null for the grid panel: the search of the draw deck,
+  // the dilemma pile or the discard pile (#1899, #1900, #1901), a ship's crew or a mission's away
+  // team (#2249). No open state of its own: it reads the panel that is open.
+  const carouselPile: CarouselPile | null = !pileCarouselOn
+    ? null
+    : openFlatLocation === 'drawDeck' || openFlatLocation === 'dilemmaPile' || openFlatLocation === 'discard'
+    ? openFlatLocation
+    : openPile?.pile === 'awayTeam'
+    ? 'awayTeam'
+    : openCrewShip
+    ? 'crew'
+    : null;
 
   const openPlacedOnTarget = openPlacedOnTargetId ? findInstanceAnywhere(table, openPlacedOnTargetId)?.instance : null;
   // The cards of whichever card list panel is currently open, if any — only one panel is ever open

@@ -818,6 +818,22 @@ export function firstThisTurn(test: (play: CostTurnPlay) => boolean, what: strin
 }
 
 /**
+ * "If you played two or more [Maq] personnel this turn" (#2190, Learning Curve): at least `min` plays of the turn so far
+ * pass `test`.
+ */
+export function playedThisTurn(test: (play: CostTurnPlay) => boolean, min: number, what: string, options: ConditionOptions = {}): Condition {
+  return condition((view) => playsThisTurn(view, test).length >= min, () => `you played ${what} this turn`, options);
+}
+
+/**
+ * "If you have at least 5 points" (#2190, A Sight for Sore Eyes): the player's score is `min` or more. It reads a table
+ * view; a `CostFacts` source knows no score, so it never holds there.
+ */
+export function scoreAtLeast(min: number, options: ConditionOptions = {}): Condition {
+  return condition((reader) => !isSource(reader) && reader.score >= min, () => `you have at least ${min} points`, options);
+}
+
+/**
  * "If you command a staffed ship at that mission with its Commander aboard" (#1903, Mission Accomplished): a ship
  * on the ship row of the slot `at.missionIndex` whose crew holds a personnel, as the bot reads "staffed"
  * (`shipsAtMission`), and its Commander (`isCommanderOf`). It reads a table view; a `CostFacts` source knows no

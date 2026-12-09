@@ -424,6 +424,35 @@ export interface DestroyEventStep {
 }
 
 /**
+ * "At the end of your turn, destroy this event." (#2190, Sickbay): the trigger's source card, an event of the core, to
+ * the discard pile, with the cards placed on it. No pick, so a take runs it at once; with the card gone already, the
+ * step has no effect. `destroyEvent` is the player's pick of any event.
+ */
+export interface DestroyThisStep {
+  kind: 'destroyThis';
+}
+
+/**
+ * "place the top card of your deck on this event" (#2190, Rule of Acquisition #102, Learning Curve): the top `count`
+ * cards of the draw deck, top first, placed on the trigger's source card while it is in the core (`placedOn`). No pick;
+ * a short draw deck places what it holds.
+ */
+export interface TopOnThisStep {
+  kind: 'topOnThis';
+  count: number;
+}
+
+/**
+ * "place this event beneath your Ferenginar" (#2190, Oo-mox): the trigger's source card goes beneath the first mission
+ * of the player's whose card title is `title` ("When you name a card, you do so by card title only", Glossary › naming
+ * cards, p. 18), as a card under a mission. With no such mission the step has no effect, and the event stays.
+ */
+export interface BeneathMissionStep {
+  kind: 'beneathMission';
+  title: string;
+}
+
+/**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
  * the subject's own card is aboard, or on the subject's card itself when it is a ship (#2188, the removal of damage at a
  * headquarters). With `from: 'yourShipsHere'` (#2188), on any of the player's ships on the ship row of the subject's
@@ -450,7 +479,8 @@ export interface FromDiscardToDeckStep {
    * Into the hand, not the draw deck (#2197, U.S.S. Phoenix Wayward Starship's "take a [TNG] card in your discard pile
    * into hand"): only the cards that pass `test`, and one must be taken while one is there.
    */
-  to?: 'hand';
+  // On top of the draw deck, with no shuffle (#2190, Duranja's "place it on top of your deck").
+  to?: 'hand' | 'deckTop';
   test?: DownloadTest[];
   /** The words of the test, for the panel: "[TNG] card". */
   testText?: string;
@@ -499,6 +529,8 @@ export type NameCardOf =
   | { kind: 'dilemmaOrEvent' }
   // Any personnel title of the card data, by card title (`nameableCardTitles`): "name a personnel" (#2150, Sendrii System).
   | { kind: 'personnel' }
+  // Any title of the card data, by card title (`nameableCardTitles`): "name a card" (#2190, Sensing a Trap).
+  | { kind: 'any' }
   // The card title of a personnel the player commands, stopped or not, never the brig, that passes `test` and has no
   // species of `notSpecies`, lowercased: "a unique personnel you command (except a Hologram)".
   | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string };
@@ -688,6 +720,9 @@ export type EffectStep =
   | NameCardStep
   | FromDiscardToDeckStep
   | DestroyEventStep
+  | DestroyThisStep
+  | TopOnThisStep
+  | BeneathMissionStep
   | FlipMissionStep
   | RemoveDilemmaStep
   | DrawStep
@@ -793,6 +828,10 @@ export const fromDiscardToHand = (upTo: number, testText: string, test: Download
   testText,
 });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
+export const destroyThis = (): DestroyThisStep => ({ kind: 'destroyThis' });
+export const topOnThis = (count: number): TopOnThisStep => ({ kind: 'topOnThis', count });
+export const beneathMission = (title: string): BeneathMissionStep => ({ kind: 'beneathMission', title });
+export const fromDiscardToDeckTop = (): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 1, to: 'deckTop' });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 export const exchangeWithTop = (): ExchangeTopStep => ({ kind: 'exchangeTop' });
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
@@ -855,6 +894,9 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'overcomeDilemmaToPile' ||
   step.kind === 'exchangeOvercomeDilemma' ||
   step.kind === 'flipMission' ||
+  step.kind === 'destroyThis' ||
+  step.kind === 'topOnThis' ||
+  step.kind === 'beneathMission' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon' || step.count.kind === 'perMission'));
 

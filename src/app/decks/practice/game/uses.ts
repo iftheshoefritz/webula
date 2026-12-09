@@ -62,6 +62,10 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'overcomeDilemmaToPile' ||
   stage.lead.kind === 'exchangeOvercomeDilemma' ||
   stage.lead.kind === 'flipMission' ||
+  // The steps of the trigger's own card (#2190): Sickbay's destroy, the top of the deck onto it, Oo-mox beneath a mission.
+  stage.lead.kind === 'destroyThis' ||
+  stage.lead.kind === 'topOnThis' ||
+  stage.lead.kind === 'beneathMission' ||
   stage.lead.kind === 'changeDraw' ||
   (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
   // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries.

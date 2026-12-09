@@ -264,6 +264,8 @@ function PracticeDrawContent() {
         ? { what: 'a dilemma or an event', titles: nameableCardTitles(table, data) }
         : of.kind === 'personnel'
           ? { what: 'a personnel', titles: nameableCardTitles(table, data, 'personnel') }
+          : of.kind === 'any'
+            ? { what: 'a card', titles: nameableCardTitles(table, data, 'any') }
           : { what: of.text, titles: nameCardTitles(table, of) };
   // The picker of a mission spend's choice (#1754, #2098), open with the slot it spends at.
   const [spendPickerSlot, setSpendPickerSlot] = useState<number | null>(null);
@@ -1800,7 +1802,7 @@ function PracticeDrawContent() {
               {/* A mission's personnel or event card list panel (#602), opened by tapping its badge.
                   `selectedIds`/`onToggleSelect` let the player select more than one card here and
                   drag them together (#677); closing the panel clears the selection. */}
-              {openPile && (
+              {openPile && carouselPile !== 'awayTeam' && (
                 <CardListPanel
                   location={openPile.pile}
                   cards={openPanelCards ?? []}
@@ -1841,7 +1843,7 @@ function PracticeDrawContent() {
                   deck, the dilemma pile and the discard pile is a carousel with each panel's own
                   actions, and Top and Bottom for the two decks. The discard pile shows its newest card
                   first. */}
-              {carouselPile && (
+              {(carouselPile === 'drawDeck' || carouselPile === 'dilemmaPile' || carouselPile === 'discard') && (
                 <PileCarousel
                   pile={carouselPile}
                   cards={carouselPile === 'discard' ? [...(openPanelCards ?? [])].reverse() : (openPanelCards ?? [])}
@@ -1872,6 +1874,44 @@ function PracticeDrawContent() {
                         }
                   }
                   onSetRemovedFromGame={carouselPile === 'discard' ? setRemovedFromGameForSelection : undefined}
+                  hidden={draggingInstance !== null}
+                />
+              )}
+              {/* #2249: with the setting on, a ship's crew and a mission's away team show in the carousel
+                  too, with their panels' actions less Shuffle and Download, and without the ship's
+                  own section. */}
+              {carouselPile === 'crew' && openCrewShip && (
+                <PileCarousel
+                  pile="crew"
+                  cards={openPanelCards ?? []}
+                  onClose={() => {
+                    setOpenCrewShipId(null);
+                    setSelectedCardIds([]);
+                  }}
+                  selectedIds={selectedCardIds}
+                  onToggleSelect={toggleCardSelection}
+                  onSelectIds={setSelectedCardIds}
+                  onSetStopped={setStoppedForSelection}
+                  onDiscard={discardSelection}
+                  onAttempt={attemptFrom({ kind: 'crew', shipId: openCrewShip.id })}
+                  hidden={draggingInstance !== null}
+                />
+              )}
+              {carouselPile === 'awayTeam' && openPile && (
+                <PileCarousel
+                  pile="awayTeam"
+                  cards={openPanelCards ?? []}
+                  onClose={() => {
+                    setOpenPile(null);
+                    setSelectedCardIds([]);
+                  }}
+                  selectedIds={selectedCardIds}
+                  onToggleSelect={toggleCardSelection}
+                  onSelectIds={setSelectedCardIds}
+                  onSetStopped={setStoppedForSelection}
+                  onFlip={flipSelection}
+                  onDiscard={discardSelection}
+                  onAttempt={attemptFrom({ kind: 'awayTeam', missionIndex: openPile.missionIndex })}
                   hidden={draggingInstance !== null}
                 />
               )}
@@ -1956,7 +1996,7 @@ function PracticeDrawContent() {
 
               {/* A ship's crew panel: opened by a tap on a ship (`handleShipClick`). It shows
                   the ship in its own section above the crew (#832). */}
-              {openCrewShip && (
+              {openCrewShip && carouselPile !== 'crew' && (
                 <CardListPanel
                   location="crew"
                   cards={openPanelCards ?? []}

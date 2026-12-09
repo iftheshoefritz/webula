@@ -1,6 +1,6 @@
 // The card definitions of CA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { changeDraw, drawToSpend, exchangeOvercomeDilemma } from '../effectSteps';
+import { changeDraw, drawToSpend, exchangeOvercomeDilemma, nameCard } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { attributes, completedCount, others, rowAt, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
@@ -22,6 +22,12 @@ import { printedHeadquartersRule } from './placeAbilities';
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
 
 export const CA: CardDefinition[] = [
+  // "At the end of each of your turns" (#2190), mandatory: the name is kept on the event (`named`), and a second end of
+  // the turn replaces it. "When an opponent plays that card, score 10 points." does nothing here: the solo table has no
+  // opponent who plays a card, and the bot plays none. The play requirement is not modelled.
+  defineCard('Sensing a Trap', [
+    triggered({ turn: 'end' }, triggerRow('At the end of each of your turns, name a card.', 'core', { kind: 'turnEnding' }, [nameCard({ kind: 'any' })])),
+  ]),
   defineCard('Borg Queen Guardian of the Hive', [
     // A "While … facing a dilemma" action (#2085). A Drone is a personnel with the keyword Drone (67 rows of the card
     // data, every one a personnel), never a name: Seven of Nine Reclaimed Drone has none. The replace carries the

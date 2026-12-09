@@ -326,6 +326,8 @@ const TURN_START_SINCE = [
 // The `turnStarted` rows in chip order: the mandatory Sendrii System first, then by rank (Quintessence's 10), then in
 // definition order.
 const TURN_STARTED = (invented: string[] = [], ranked = false) => [
+  // Mandatory (#2190), so ahead of every optional row whatever its rank.
+  'A Sight for Sore Eyes',
   'Sendrii System Seek Savior',
   ...(ranked ? invented : []),
   'Quintessence',
@@ -379,7 +381,9 @@ const FAILED_SINCE = [
 // The rows of the end of the turn (#2188).
 // The mandatory clauses and the flips of the end of the turn (#2189).
 const TURN_END_FLIP_SINCE = ['Meridian Explore Extradimensional World', 'Neutral Sector Support Gorkon Initiative', 'Tosk Noble Prey'];
-const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station', ...TURN_END_FLIP_SINCE];
+// The end-of-turn events of the core (#2190), and A Sight for Sore Eyes's start of the turn, in set order.
+const TURN_END_EVENTS_SINCE = ['Rule of Acquisition #102', 'Sensing a Trap', 'A Sight for Sore Eyes', 'Sickbay', 'Learning Curve', 'Oo-mox', 'Duranja'];
+const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station', ...TURN_END_FLIP_SINCE, ...TURN_END_EVENTS_SINCE];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 
@@ -453,12 +457,20 @@ describe('the order of the trigger chips (#1999)', () => {
     ['turnEnding', [
       STORIL,
       WORF,
+      // The end-of-turn events (#2190) take their places by set file, among the rows before them.
+      'Rule of Acquisition #102',
+      'Sensing a Trap',
       IKATIKA,
+      'A Sight for Sore Eyes',
+      'Sickbay',
+      'Learning Curve',
       'Neutral Sector Support Gorkon Initiative',
       'Meridian Explore Extradimensional World',
       'Meridian Explore Extradimensional World',
       'Tosk Noble Prey',
+      'Oo-mox',
       'Tellarite Cargo Lane Automated Repair Station',
+      'Duranja',
       'Damage',
       ...PLACED_DILEMMAS_SINCE,
     ]],

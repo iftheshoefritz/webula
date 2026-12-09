@@ -221,7 +221,19 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
       case 'fromDiscardToDeck': {
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
-        if (step.to !== 'hand') return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
+        if (step.to === undefined) return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
+        // Duranja (#2190): "you may take a card from your discard pile and place it on top of your deck", or none.
+        if (step.to === 'deckTop') {
+          return {
+            step: 'orderCost',
+            task: 'Take a card from your discard pile and place it on top of your deck',
+            action: 'Place',
+            count: step.upTo,
+            upTo: true,
+            cards: fromDiscardCandidates(table, step),
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // U.S.S. Phoenix (#2197): a card of the test into the hand, one while one is there.
         const cards = fromDiscardCandidates(table, step);
         return {
