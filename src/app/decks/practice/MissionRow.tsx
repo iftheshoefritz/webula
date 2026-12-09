@@ -1866,7 +1866,8 @@ function MissionColumn({
   slotWidth: number;
 }) {
   return (
-    <div className="flex flex-col items-center" style={{ width: slotWidth, gap: COLUMN_GAP }}>
+    // The test id finds the slot for the camera's lean (#2246); it is no drop target.
+    <div data-testid={`mission-column-${missionIndex}`} className="flex flex-col items-center" style={{ width: slotWidth, gap: COLUMN_GAP }}>
       <MissionCard
         missionIndex={missionIndex}
         slot={slot}

@@ -12,7 +12,7 @@ import { useDraggedCardType } from './DraggedCardTypeContext';
 import { LandedRing, useLandedNonce } from './LandedZoneContext';
 import { highlightClassName, highlightState, ZoneKind } from './zoneAccepts';
 import { PILE_CARD_EDGE, pileCastShadow, pileDepth, pileLayers } from './pileDepth';
-import { layoutPosition, planeTiltStyle, type Point } from './table3d';
+import { hingeOf, layoutPosition, planeTiltStyle, type Camera, type Point } from './table3d';
 import { cardImageUrl, showCardMissing } from '../../../lib/cardImageUrl';
 import { DILEMMA_PILE_BOTTOM_DROPPABLE_ID, DILEMMA_PILE_TOP_DROPPABLE_ID, DISCARD_DROPPABLE_ID, DRAW_PILE_BOTTOM_DROPPABLE_ID, DRAW_PILE_TOP_DROPPABLE_ID } from './pileDropIds';
 import { DownloadIcon } from './practiceIcons';
@@ -23,7 +23,8 @@ import { DownloadIcon } from './practiceIcons';
 // box, so the sizes of the table do not change. `mat` draws the playmat in the plane behind it, from
 // `matTop` px above it down past the bottom row, across the bottom row's width: the bottom row,
 // a later stacking context, paints over it. With `enabled` false, as in the attempt layout, the part
-// draws flat.
+// draws flat. A `camera` (#2246) moves the plane with it, the board and the bottom row alike; the move
+// lasts about 1 s, at once under reduced motion, and `onMoved` runs when the board's move ends.
 export function TablePlane({
   hingeBox,
   enabled = true,
@@ -31,6 +32,8 @@ export function TablePlane({
   matTop = 0,
   className,
   testId,
+  camera,
+  onMoved,
   children,
 }: {
   hingeBox: HTMLElement | null;
@@ -39,6 +42,8 @@ export function TablePlane({
   matTop?: number;
   className?: string;
   testId: string;
+  camera?: Camera;
+  onMoved?: () => void;
   children: React.ReactNode;
 }) {
   const on = enabled;
@@ -50,7 +55,7 @@ export function TablePlane({
       const row = hingeBox.getBoundingClientRect();
       const padLeft = parseFloat(getComputedStyle(hingeBox).paddingLeft) || 0;
       setGeometry({
-        hinge: { x: (row.left + padLeft + row.right) / 2, y: row.bottom },
+        hinge: hingeOf(hingeBox),
         pos: layoutPosition(el),
         width: el.offsetWidth,
         height: el.offsetHeight,
@@ -68,9 +73,23 @@ export function TablePlane({
     };
   }, [on, el, hingeBox]);
   if (!on) return <div className={className}>{children}</div>;
-  const style = geometry ? planeTiltStyle(geometry.hinge, geometry.pos.x, geometry.pos.y) : undefined;
+  const style = geometry ? planeTiltStyle(geometry.hinge, geometry.pos.x, geometry.pos.y, camera) : undefined;
+  // Both parts move with the same duration and easing, so they stay in one plane through the move.
+  const move = camera ? 'motion-safe:transition-transform motion-safe:duration-1000 motion-safe:ease-in-out' : '';
   return (
-    <div ref={setEl} data-testid={testId} className={`relative ${className ?? ''}`} style={style}>
+    <div
+      ref={setEl}
+      data-testid={testId}
+      className={`relative${move ? ` ${move}` : ''} ${className ?? ''}`}
+      style={style}
+      onTransitionEnd={
+        onMoved
+          ? (e) => {
+              if (e.target === e.currentTarget && e.propertyName === 'transform') onMoved();
+            }
+          : undefined
+      }
+    >
       {mat && geometry && (
         <div
           aria-hidden="true"

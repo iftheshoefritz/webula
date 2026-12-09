@@ -323,6 +323,19 @@ export interface KillRandomStep {
 }
 
 /**
+ * A step on the dilemma about to be revealed (#2186, step 3.b), the face-down top card of the dilemma stack, which the
+ * use records by its instance id and no log names: `overcome`, James T. Kirk Original Thinker's "to prevent and overcome
+ * that dilemma", beneath the attempted mission, face up, never revealed; `stackBottom`, Benjamin Sisko Corporeal
+ * Intercessor's "to place that dilemma on the bottom of the dilemma stack", face down; `shuffleStack`, Jean-Luc Picard
+ * Bearer of Ill Tidings' "to make that dilemma's owner shuffle and replace the dilemma stack", in the order the page
+ * rolled (`withShuffleOrders`), so an undo, a redo and a reload agree. Each needs no input.
+ */
+export interface UnrevealedDilemmaStep {
+  kind: 'unrevealedDilemma';
+  to: 'overcome' | 'stackBottom' | 'shuffleStack';
+}
+
+/**
  * "Unstop up to two stopped Bajoran Resistance personnel present." (#2020): the player picks from 0 to `upTo` of their
  * stopped personnel, never the brig, that pass a test of the download's fields; with `present`, only those of the
  * ability's own away team or crew, as the `stopPersonnel` cost reads it (#1960). Each picked one is unstopped. A pick
@@ -661,6 +674,7 @@ export type EffectStep =
   | ExchangeStep
   | KillStep
   | KillRandomStep
+  | UnrevealedDilemmaStep
   | UnstopStep;
 
 export type EffectStepKind = EffectStep['kind'];
@@ -757,6 +771,9 @@ export const revealRemoveDilemmas = (): RevealRemoveDilemmasStep => ({ kind: 're
 export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 export const killRandom = (): KillRandomStep => ({ kind: 'killRandom' });
+export const preventAndOvercomeUnrevealed = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'overcome' });
+export const unrevealedToStackBottom = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'stackBottom' });
+export const shuffleAndReplaceStack = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'shuffleStack' });
 export const unstop = (
   upTo: number,
   testText: string,
