@@ -174,6 +174,17 @@ describe('the practice table while offline (#1053)', () => {
     expect(drawPileCount()).toBe('20');
   });
 
+  it('matches a record with no Drive file by the name it was made under, not the builder title (#2285)', async () => {
+    // Make available offline names the record from `deckFile.name`; the builder's title has moved on.
+    localStorage.setItem('deckFile', JSON.stringify({ id: null, name: 'Local Klingons' }));
+    localStorage.setItem('deckTitle', JSON.stringify('Local Klingons v2'));
+    localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([recordOf(offlineDeck, 'Local Klingons')]));
+    localStorage.setItem('currentDeck', JSON.stringify(deckOf(makeCards(5, '2U'))));
+    await renderPage();
+
+    expect(screen.getByText('The current version of Local Klingons is not available offline.')).toBeInTheDocument();
+  });
+
   it('keeps the generic text when no record stands for the builder\'s deck (#2285)', async () => {
     localStorage.setItem('deckFile', JSON.stringify({ id: 'drive-k', name: 'My Klingons' }));
     localStorage.setItem('deckTitle', JSON.stringify('My Klingons'));

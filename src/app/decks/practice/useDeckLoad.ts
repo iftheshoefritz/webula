@@ -525,11 +525,14 @@ export function useDeckLoad({
         return undefined;
       }
     };
-    const id = (read('deckFile') as { id?: unknown } | undefined)?.id;
+    const file = read('deckFile') as { id?: unknown; name?: unknown } | undefined;
+    // The name Make available offline gave the record: `deckFile.name`, as `dealtDeckName` reads it.
+    // The builder's title can differ from it until a Save, so it is only the fallback.
     const title = read('deckTitle');
+    const name = typeof file?.name === 'string' && file.name.trim() ? file.name : typeof title === 'string' ? title : undefined;
     return sameDeckRecord(offlineDecks.decks, {
-      driveFileId: typeof id === 'string' ? id : undefined,
-      title: typeof title === 'string' ? title : undefined,
+      driveFileId: typeof file?.id === 'string' ? file.id : undefined,
+      title: name,
     });
   };
 
