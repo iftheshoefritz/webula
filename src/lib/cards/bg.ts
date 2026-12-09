@@ -2,10 +2,9 @@
 
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
-import { discardFromHand, draw, maySpendIfCommands, overcomeDilemmaToPile, removeDamage, score, shuffleAndReplaceStack, shuffleDilemmaPile } from '../effectSteps';
-import { personnel } from '../tableView';
+import { discardFromHand, draw, maySpendIfCommands, overcomeDilemmaToPile, removeDamage, score, shuffleAndReplaceStack, shuffleDilemmaPile, topOnThis } from '../effectSteps';
 import { presentWithSource } from '../triggers/titles/aboutTo';
-import { thisMissionComplete } from '../tableView';
+import { personnel, thisMissionComplete } from '../tableView';
 import { damagedShipHere } from '../triggers/titles/turnEnd';
 import { crowded, ganges, isHeadquartersCard, movesBetween, rowAt, shipAttributes, shipsAt, subtractWhen, weaponsAndShields } from '../modifiers/builders';
 import { crewPersonnel, hasAffiliation, hasKeyword, hasSkill, speciesOf } from '../modifiers/words';
@@ -20,6 +19,14 @@ import { printedHeadquartersRule } from './placeAbilities';
 const SHUTTLEPOD = 'While you command more than five personnel aboard this ship, it is Range -2.';
 
 export const BG: CardDefinition[] = [
+  // "At the end of each of your turns" (#2190), mandatory: the top card of the draw deck onto the event. Not modelled:
+  // the play requirement and "Order - Discard a card placed on this event to draw a card."
+  defineCard('Rule of Acquisition #102', [
+    triggered(
+      { turn: 'end' },
+      triggerRow('At the end of each of your turns, place the top card of your deck on this event.', 'core', { kind: 'turnEnding' }, [topOnThis(1)])
+    ),
+  ]),
   defineCard('Jean-Luc Picard Bearer of Ill Tidings', [
     // Step 3.b of a bot attempt (#2186): "your Dissident present" is another of the attempting personnel, with the
     // keyword Dissident, present with him; he is a Dissident himself. The page rolls the shuffle. The new top card is a

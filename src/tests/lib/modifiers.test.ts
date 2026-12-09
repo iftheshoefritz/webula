@@ -56,6 +56,7 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
       'hikaru sulu loyal captain',
       'kira nerys bit of a fighter',
       'kovalaan nebula navigate xindi corridor',
+      'oo-mox',
       'roganil nebula collect omicron particles',
       "u.s.s. enterprise earth's savior",
       'u.s.s. yangtzee kiang modified transport',

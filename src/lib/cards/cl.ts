@@ -2,10 +2,10 @@
 
 import { triggerRow } from '../triggers/model';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
-import { changeDraw, changeSpend, download, removeDamage, shuffle } from '../effectSteps';
+import { changeDraw, changeSpend, download, losePoints, removeDamage, shuffle } from '../effectSteps';
 import { attributes, rowAt, shipAttributes, toPlay, when, isHeadquartersCard, movesBetween, otherEnd, quadrantOf, subtractWhen } from '../modifiers/builders';
 import { rowIsNamed } from '../modifiers/words';
-import { commandsNone, missions as viewMissions } from '../tableView';
+import { commandsNone, missions as viewMissions, scoreAtLeast } from '../tableView';
 import { ONCE_EACH_TURN } from '../useLimit';
 import { defineCard, type CardDefinition } from './model';
 import { NO_HEADQUARTERS, reportsToRule } from './placeAbilities';
@@ -18,6 +18,17 @@ import { forEachHere } from '../costModels/titles/ownCostPlace';
 import { own, withRows } from '../costModels/rows';
 
 export const CL: CardDefinition[] = [
+  // Both clauses are mandatory (#2190). The end's "lose 5 points" is `score` with -5, offered only with a score of 5 or
+  // more. The play requirement is not modelled.
+  defineCard('A Sight for Sore Eyes', [
+    triggered({ turn: 'start' }, triggerRow('At the start of each of your turns, score 5 points.', 'core', { kind: 'turnStarted' }, [{ kind: 'score', points: 5 }])),
+    triggered(
+      { turn: 'end' },
+      triggerRow('At the end of each of your turns, if you have at least 5 points, lose 5 points.', 'core', { kind: 'turnEnding' }, [losePoints(5)], {
+        condition: scoreAtLeast(5),
+      })
+    ),
+  ]),
   defineCard('Cavit Apprehensive First Officer', [
     // (#2197) The change lasts the attempt, not "until the end of the turn": when the attempt ends he is killed or
     // stopped, and a stopped personnel's attributes are not used (Glossary › stopped, p. 20).

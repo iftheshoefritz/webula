@@ -15,9 +15,27 @@ import { forEachChosen } from '../costModels/titles/opponentCost';
 import { idsAtDestination } from '../costModels/titles/tableUse';
 import { keywordEventRule } from '../costModels/titles/missionRule';
 import { mayCostModel } from '../costModels/titles/mayCost';
-import { selfGain, borgSkillLoss, keywordChange } from './modifierAbilities';
+import { ALWAYS, modifier, selfGain, borgSkillLoss, keywordChange } from './modifierAbilities';
+import { attributes, rowAt } from '../modifiers/builders';
+import { commanded, hasAffiliation, isPersonnel } from '../modifiers/words';
+import { triggerRow } from '../triggers/model';
+import { triggered } from './actionAbilities';
+import { beneathMission } from '../effectSteps';
 
 export const Unity: CardDefinition[] = [
+  // (#2190) The end of the turn's clause is mandatory: the event goes beneath the player's mission titled Ferenginar, and
+  // with none it stays. The play requirement is not modelled.
+  defineCard('Oo-mox', [
+    modifier(
+      'Each of your [Fer] personnel is attributes +1.',
+      ALWAYS,
+      rowAt('core', 'any', attributes(({ view, target }) => (isPersonnel(target) && hasAffiliation(target, 'ferengi') && commanded(view, target) ? 1 : 0)))
+    ),
+    triggered(
+      { turn: 'end' },
+      triggerRow('At the end of your turn, place this event beneath your Ferenginar.', 'core', { kind: 'turnEnding' }, [beneathMission('Ferenginar')])
+    ),
+  ]),
   defineCard('Riese System Resolve Trade Dispute', [
     keywordEvent('Riese System', 'When you play a Commodity event, if this mission is complete, that event is cost -1.'),
     costAction(

@@ -1,7 +1,7 @@
 // The card definitions of RTS, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { firstTurn } from '../triggers/titles/turnStart';
-import { flipThisMission, nameCard, placeShip, score, shuffle } from '../effectSteps';
+import { flipThisMission, fromDiscardToDeckTop, nameCard, placeShip, score, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { movesToNonHeadquarters } from '../triggers/titles/move';
 import { triggered } from './actionAbilities';
@@ -31,6 +31,20 @@ const GEORDI_ORDER =
   "If this personnel is present with your personnel who has a cost of 4 or more and he is aboard your [TNG] ship, return him to his owner's hand to place that ship at your mission.";
 
 export const RTS: CardDefinition[] = [
+  // "At the end of each of your turns" (#2190), a "may": one card of the discard pile on top of the draw deck, no
+  // shuffle. The clause quotes the card data, typo and all. The play requirement is not modelled.
+  defineCard('Duranja', [
+    triggered(
+      { turn: 'end' },
+      triggerRow(
+        'At the end of each of your turns, you make take a card from your discard pile and place it on top of your deck.',
+        'core',
+        { kind: 'turnEnding' },
+        [fromDiscardToDeckTop()],
+        { may: true }
+      )
+    ),
+  ]),
   defineCard('Sendrii System Seek Savior', [
     // Mandatory, with no "may": the chip stands in the mandatory stage, with Skip, and Pass leaves it (#2149). The name
     // is kept on the mission card. Its completion clause reads an opponent's personnel, which the solo table has none of.
