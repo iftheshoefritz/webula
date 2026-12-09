@@ -205,7 +205,7 @@ describe('Oo-mox (#2190)', () => {
   it('stays in the core with no Ferenginar', () => {
     const done = use(toDiscard(gameOf(table({ core: [OOMOX] }))), OOMOX);
     expect(ids(done.table.core)).toEqual([OOMOX]);
-    expect(lastText(done)).toContain('beneath no mission');
+    expect(lastText(done)).toContain('kept Oo-mox where it was, with no mission of that title to place it beneath');
   });
 
   it('makes each [Fer] personnel attributes +1, and no other', () => {

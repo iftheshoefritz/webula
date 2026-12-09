@@ -677,7 +677,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'topOnThis':
         return [s.cards.length ? `placed ${cardsText(s.cards)} from the top of the draw deck on this card` : 'placed no card from the draw deck'];
       case 'beneath':
-        return [s.mission ? `placed ${s.card} beneath ${s.mission}` : `placed ${s.card} beneath no mission`];
+        return [s.mission ? `placed ${s.card} beneath ${s.mission}` : `kept ${s.card} where it was, with no mission of that title to place it beneath`];
       case 'destroy':
         return [`destroyed ${s.cards.length ? cardsText(s.cards) : 'no event'}`];
       case 'remove':
