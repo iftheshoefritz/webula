@@ -244,7 +244,9 @@ function PracticeDrawContent() {
   // joins each action in `withShuffleOrders`, so the reducer reads no storage; it blocks no move.
   const [checkRulesOn, setCheckRulesOn] = useLocalStorage<boolean>(CHECK_RULES_KEY, false);
   const [pileCarouselOn, setPileCarouselOn] = useLocalStorage<boolean>(PILE_CAROUSEL_KEY, false);
-  const [leanInOn, setLeanInOn] = useLocalStorage<boolean>(LEAN_IN_KEY, false);
+  const [leanInStored, setLeanInOn] = useLocalStorage<boolean>(LEAN_IN_KEY, false);
+  // #2250: the lean is in effect only with the carousel on, which opens its crews, away teams and choices.
+  const leanInOn = leanInStored && pileCarouselOn;
   // The end of each move of the camera, so dnd-kit measures the droppables where they stopped.
   const [leanMoves, setLeanMoves] = useState(0);
   const [countersListOpen, setCountersListOpen] = useState(false);
@@ -586,6 +588,9 @@ function PracticeDrawContent() {
     openOnlyShipRowPanel,
     openOnlyPlacedOnPanel,
     openOnlyRevealPanel,
+    openChoice,
+    setOpenChoice,
+    openOnlyChoice,
     revealFrom,
     openCrewShip,
     openPlacedOnTarget,
@@ -628,6 +633,19 @@ function PracticeDrawContent() {
       met: [...new Set(checks.filter((c) => !c.subject).flatMap((c) => c.met))],
     };
   }, [botLabelCardId, table.attempt?.revealSnapshot, botResolve, prevented]);
+  // Issue #2250: in the leaned attempt, where no personnel row shows, a tap on the preview of a Resolve that waits for
+  // the player's choice opens the eligible personnel in the carousel. The set is the bare Resolve's, with no
+  // selection, so the cards stay while the player selects. The carousel closes when the choice it serves is gone.
+  const bareChoiceCandidates = useMemo(() => {
+    if (!botLabelCardId || !attemptLeaned || !pileCarouselOn || botResolved) return null;
+    const bare = botResolveOf(table, undefined, [], prevented);
+    return bare.resolvable && bare.pending && bare.candidates?.length ? bare.candidates : null;
+  }, [botLabelCardId, attemptLeaned, pileCarouselOn, botResolved, table, prevented]);
+  const chooseFromPreview =
+    bareChoiceCandidates && botLabelCardId && botResolvePreview && botResolve?.resolvable && botResolve.pending
+      ? () => openOnlyChoice({ dilemmaId: botLabelCardId, title: botResolvePreview, ids: bareChoiceCandidates })
+      : undefined;
+  if (openChoice && (!bareChoiceCandidates || openChoice.dilemmaId !== botLabelCardId)) setOpenChoice(null);
   // Issue #1847: Let's Try That Again in the core rolls the kept selection again, and Dessert Disaster in
   // the hand swaps a selected personnel with no staffing icon for a [Stf] one, while the row marks show.
   const selectAgainEvent = botRowMarks ? selectAgainEventOf(table) : undefined;
@@ -1144,6 +1162,7 @@ function PracticeDrawContent() {
         resolved={botResolved}
         resolvePending={botResolvePending}
         onResolve={resolveRevealedDilemma}
+        onChoose={chooseFromPreview}
         selectAgain={selectAgainEvent ? cardDisplayName(selectAgainEvent.card) : null}
         onSelectAgain={() => selectAgainEvent && dispatch({ type: 'selectAgain', eventId: selectAgainEvent.id })}
         replacePicks={replacePicks}
@@ -1227,7 +1246,7 @@ function PracticeDrawContent() {
           onToggleCheckRules={() => setCheckRulesOn((on) => !on)}
           pileCarousel={pileCarouselOn}
           onTogglePileCarousel={() => setPileCarouselOn((on) => !on)}
-          leanIn={leanInOn}
+          leanIn={leanInStored}
           onToggleLeanIn={() => setLeanInOn((on) => !on)}
           botGame={table.opponent === 'bot'}
           botPile={table.botPile}
@@ -1964,6 +1983,20 @@ function PracticeDrawContent() {
                   onSetStopped={setStoppedForSelection}
                   onDiscard={discardSelection}
                   onAttempt={attemptFrom({ kind: 'crew', shipId: openCrewShip.id })}
+                  hidden={draggingInstance !== null}
+                />
+              )}
+              {/* #2250: the faced dilemma's choice: the eligible personnel, titled with the Resolve preview, with no
+                  action. A close keeps the selection, which the Resolve reads as the choice. */}
+              {carouselPile === 'dilemmaChoice' && openChoice && (
+                <PileCarousel
+                  pile="dilemmaChoice"
+                  title={openChoice.title}
+                  cards={openPanelCards ?? []}
+                  onClose={() => setOpenChoice(null)}
+                  selectedIds={selectedCardIds}
+                  onToggleSelect={toggleCardSelection}
+                  onSelectIds={setSelectedCardIds}
                   hidden={draggingInstance !== null}
                 />
               )}

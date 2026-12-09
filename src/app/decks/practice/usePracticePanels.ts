@@ -73,6 +73,10 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
   // whichever panel is open — only one panel is ever open at a time — and cleared whenever a
   // panel closes, the same as the panels themselves.
   const [selectedCardIds, setSelectedCardIds] = useState<string[]>([]);
+  // The faced dilemma's choice in the carousel (#2250): the revealed dilemma, the preview's text at the tap, its
+  // title, and the personnel it lets the player choose, in row order. The page closes it once the choice it
+  // serves is gone. Its close keeps the selection, the Resolve's choice.
+  const [openChoice, setOpenChoice] = useState<{ dilemmaId: string; title: string; ids: string[] } | null>(null);
 
   const [decklistOpen, setDecklistOpen] = useState(false);
   const [gameLogOpen, setGameLogOpen] = useState(false);
@@ -115,6 +119,7 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
     setOpenShipRowMissionIndex(null);
     setOpenPlacedOnTargetId(null);
     setOpenReveal(null);
+    setOpenChoice(null);
     setSelectedCardIds([]);
     setOpenPile({ missionIndex, pile });
   };
@@ -125,6 +130,7 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
     setOpenShipRowMissionIndex(null);
     setOpenPlacedOnTargetId(null);
     setOpenReveal(null);
+    setOpenChoice(null);
     setSelectedCardIds([]);
     setOpenFlatLocation(zone);
   };
@@ -135,6 +141,7 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
     setOpenShipRowMissionIndex(null);
     setOpenPlacedOnTargetId(null);
     setOpenReveal(null);
+    setOpenChoice(null);
     setSelectedCardIds([]);
     setOpenCrewShipId(shipId);
   };
@@ -145,6 +152,7 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
     setOpenCrewShipId(null);
     setOpenPlacedOnTargetId(null);
     setOpenReveal(null);
+    setOpenChoice(null);
     setSelectedCardIds([]);
     setOpenShipRowMissionIndex(missionIndex);
   };
@@ -155,6 +163,7 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
     setOpenCrewShipId(null);
     setOpenShipRowMissionIndex(null);
     setOpenReveal(null);
+    setOpenChoice(null);
     setSelectedCardIds([]);
     setOpenPlacedOnGroup(group ?? null);
     setOpenPlacedOnTargetId(targetId);
@@ -166,8 +175,21 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
     setOpenCrewShipId(null);
     setOpenShipRowMissionIndex(null);
     setOpenPlacedOnTargetId(null);
+    setOpenChoice(null);
     setSelectedCardIds([]);
     setOpenReveal({ pile, end: 'top', ids: [] });
+  };
+
+  // The choice opens alone, its selection trimmed to the eligible personnel (#2250).
+  const openOnlyChoice = (choice: { dilemmaId: string; title: string; ids: string[] }) => {
+    setOpenPile(null);
+    setOpenFlatLocation(null);
+    setOpenCrewShipId(null);
+    setOpenShipRowMissionIndex(null);
+    setOpenPlacedOnTargetId(null);
+    setOpenReveal(null);
+    setSelectedCardIds((ids) => ids.filter((id) => choice.ids.includes(id)));
+    setOpenChoice(choice);
   };
 
   // "Reveal top" and "Reveal bottom" (#1070, #1078): add the card nearest that end of the pile not
@@ -187,6 +209,8 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
   // team (#2249). No open state of its own: it reads the panel that is open.
   const carouselPile: CarouselPile | null = !pileCarouselOn
     ? null
+    : openChoice
+    ? 'dilemmaChoice'
     : openFlatLocation === 'drawDeck' || openFlatLocation === 'dilemmaPile' || openFlatLocation === 'discard'
     ? openFlatLocation
     : openPile?.pile === 'awayTeam'
@@ -201,7 +225,15 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
   // the right card list to whichever `<CardListPanel>` below is rendered.
   // The reveal panel's cards (#1070): the pile's revealed cards, in pile order.
   const revealedCards = openReveal ? table[openReveal.pile].filter((c) => openReveal.ids.includes(c.id)) : null;
-  const openPanelCards: CardInstance[] | null = revealedCards
+  const choiceCards = openChoice
+    ? openChoice.ids.flatMap((id) => {
+        const instance = findInstanceAnywhere(table, id)?.instance;
+        return instance ? [instance] : [];
+      })
+    : null;
+  const openPanelCards: CardInstance[] | null = choiceCards
+    ? choiceCards
+    : revealedCards
     ? revealedCards
     : openPile
     ? missions[openPile.missionIndex][openPile.pile]
@@ -273,6 +305,9 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
     openOnlyShipRowPanel,
     openOnlyPlacedOnPanel,
     openOnlyRevealPanel,
+    openChoice,
+    setOpenChoice,
+    openOnlyChoice,
     revealFrom,
     openCrewShip,
     openPlacedOnTarget,

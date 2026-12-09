@@ -268,14 +268,23 @@ export function GameMenu({
               >
                 Search piles in a carousel: {pileCarousel ? 'On' : 'Off'}
               </button>
+              {/* #2250: the leaned table opens the crews, the away teams and a dilemma's choice in the
+                  carousel, so the lean needs the carousel. Off while the carousel is off; the stored
+                  setting stays, so turning the carousel back on restores it. */}
               <button
                 type="button"
                 onClick={onToggleLeanIn}
-                aria-pressed={!!leanIn}
+                disabled={!pileCarousel}
+                aria-pressed={!!leanIn && pileCarousel}
                 data-testid="game-menu-lean-in"
-                className={SPLASH_ITEM_CLASS}
+                className={`${SPLASH_ITEM_CLASS} disabled:opacity-50 disabled:cursor-not-allowed`}
               >
-                Lean in on a mission: {leanIn ? 'On' : 'Off'}
+                Lean in on a mission: {leanIn && pileCarousel ? 'On' : 'Off'}
+                {!pileCarousel && (
+                  <span data-testid="game-menu-lean-in-note" className="block text-xs font-normal">
+                    Needs Search piles in a carousel
+                  </span>
+                )}
               </button>
               <button type="button" onClick={() => setView('offline')} className={SPLASH_ITEM_CLASS}>
                 {offlineItemLabel(offline.progress)}

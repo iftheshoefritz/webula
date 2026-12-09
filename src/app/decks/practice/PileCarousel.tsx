@@ -15,6 +15,11 @@
 // team. The crew carousel leaves out the ship and the cards placed on it, which the crew panel shows.
 // A stopped card is greyed, as on the table.
 //
+// The faced dilemma's choice (#2250): in the leaned attempt, a tap on a Resolve preview that waits for
+// the player's choice opens the personnel the dilemma lets the player choose (`BotResolve.candidates`),
+// titled with the preview's text (`title`), with no action. The selection is the Resolve's choice, so
+// the page's close keeps it.
+//
 // The grid keeps `data-testid="card-list-panel-<location>"`, so the scripts and the tests find it
 // as they find the panel. Like the panel's grid it is no drop target.
 
@@ -36,8 +41,9 @@ import { CarouselSlot, carouselLayout } from './pileCarouselLayout';
 import { selectAllButton, stopButtons } from './stopRules';
 
 // The piles a search shows as a carousel: the draw deck (#1899), the dilemma pile (#1900) and the
-// discard pile (#1901); and a ship's crew and a mission's away team (#2249).
-export type CarouselPile = 'drawDeck' | 'dilemmaPile' | 'discard' | 'crew' | 'awayTeam';
+// discard pile (#1901); a ship's crew and a mission's away team (#2249); and the personnel a faced
+// dilemma lets the player choose (#2250).
+export type CarouselPile = 'drawDeck' | 'dilemmaPile' | 'discard' | 'crew' | 'awayTeam' | 'dilemmaChoice';
 
 const PILE_TITLE: Record<CarouselPile, string> = {
   drawDeck: 'Search draw deck',
@@ -45,6 +51,7 @@ const PILE_TITLE: Record<CarouselPile, string> = {
   discard: 'Search discard pile',
   crew: 'Crew',
   awayTeam: 'Away team',
+  dilemmaChoice: 'Choose',
 };
 
 const PILE_NAME: Record<CarouselPile, string> = {
@@ -53,6 +60,7 @@ const PILE_NAME: Record<CarouselPile, string> = {
   discard: 'discard pile',
   crew: 'crew',
   awayTeam: 'away team',
+  dilemmaChoice: 'eligible personnel',
 };
 
 // The size of a pile, which its panel's title shows: the table draws no count on the pile (#1937).
@@ -211,6 +219,7 @@ export default function PileCarousel({
   onSetStopped,
   onFlip,
   onAttempt,
+  title: titleOverride,
   hidden = false,
 }: {
   pile: CarouselPile;
@@ -232,6 +241,8 @@ export default function PileCarousel({
   onSetStopped?: (ids: string[], stopped: boolean) => void;
   onFlip?: (ids: string[]) => void;
   onAttempt?: () => void;
+  // The title in place of the pile's (#2250): the dilemma's choice reads its Resolve preview.
+  title?: string;
   hidden?: boolean;
 }) {
   const finePointer = useFinePointer();
@@ -255,6 +266,7 @@ export default function PileCarousel({
   const selected = selectedInPileOrder(cards, selectedIds);
   const count = selected.length;
   const name = PILE_NAME[pile];
+  const title = titleOverride ?? PILE_TITLE[pile];
   const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } =
     stopButtons(cards, selectedIds);
   const { allSelected, nextSelection } = selectAllButton(cards, selectedIds);
@@ -302,7 +314,7 @@ export default function PileCarousel({
           style={{ top: VIEWER_TOP_INSET, visibility: 'visible', pointerEvents: 'auto', ...safeAreaMargins('top') }}
         >
           <EyeIcon className="w-5 h-5" />
-          Back to {PILE_TITLE[pile].toLowerCase()}
+          Back to {title.toLowerCase()}
           {count > 0 ? ` · ${count} selected` : ''}
         </button>
       )}
@@ -324,7 +336,7 @@ export default function PileCarousel({
       >
         <div data-testid="pile-carousel-top" className="relative shrink-0 flex flex-row items-center gap-2 pointer-events-auto">
           <h2 className="text-sm font-semibold text-text-primary whitespace-nowrap">
-            {PILE_TITLE[pile]} · <span data-testid="pile-size">{pileSizeLabel(cards.length)}</span>
+            {title} · <span data-testid="pile-size">{pileSizeLabel(cards.length)}</span>
           </h2>
           <div className="relative" onMouseLeave={() => finePointer && setHelpOpen(false)}>
             <button

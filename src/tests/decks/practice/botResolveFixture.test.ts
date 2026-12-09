@@ -88,6 +88,8 @@ describe('?fixture=bot-resolve-choice (#1593)', () => {
     });
     expect(allowed.length).toBeGreaterThan(0);
     expect(allowed.length).toBeLessThan(crew.filter((c) => c.card.type === 'personnel').length);
+    // #2250: the pending Resolve names the same personnel as its candidates, for the leaned attempt's carousel.
+    expect([...(pending.candidates ?? [])].sort()).toEqual([...allowed].sort());
     const notAllowed = crew.find((c) => c.card.type === 'personnel' && !allowed.includes(c.id))!.id;
     expect(press([notAllowed])).toMatchObject({ pending: true, changes: [] });
     // The task names nobody.
@@ -144,6 +146,8 @@ describe('?fixture=bot-resolve-pattern (#1594)', () => {
     expect(r.preview).toBe('Choose 1 of the selected to be stopped');
     for (const id of picks![0]) expect(r.preview).not.toContain(nameOf(table, id));
     expect(r).toMatchObject({ pending: true, changes: [] });
+    // #2250: the candidates are the kept roll, the picks the row marks.
+    expect([...(r.candidates ?? [])].sort()).toEqual([...new Set(picks!.flat())].sort());
   });
 
   it('a plain flip with no roll gives no Resolve, and the label is the same with or without the roll', () => {
