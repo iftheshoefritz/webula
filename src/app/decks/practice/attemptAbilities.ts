@@ -13,9 +13,13 @@
 // has on the table now, which the reducer checks the pick against. A `replace` row (#2085) is offered once per
 // unstopped personnel of the group with its keyword, while the discard pile holds one to replace it with
 // (`replaceOptionsOf`), the reducer's check of the player's pick.
+//
+// An `examineTopDilemma` row (#2194) is offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`): before it
+// the top card is not yet the one about to be revealed, and after the flip it is face up. A row with `presentWith`
+// needs that many other unstopped personnel of the group, each of that printed cost.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { attemptAbilitiesOfTitle, gainsSkill, replaceStepOf, sourceOf, windowOf, type AttemptAbility, type ModifyStep, type ReplaceStep } from '../../../lib/attemptAbilities';
+import { attemptAbilitiesOfTitle, examineTopDilemmaStepOf, gainsSkill, replaceStepOf, sourceOf, windowOf, type AttemptAbility, type ModifyStep, type ReplaceStep } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
 import { downloadTakes } from '../../../lib/effectSteps';
 import { groupOf, keywordsOf, skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
@@ -27,7 +31,8 @@ import { costCandidates, costPayable, discardPileCards } from './orders';
 import { costPartsOf, type OrderCost } from '../../../lib/orderModels';
 import { facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
 import { spanHolds, spansOf } from './timing';
-import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
+import { modifierCardOf, printedCostOf, tableReadOf, tableViewOf } from './tableView';
+import { aboutToRevealEventOf } from './gameEvents';
 
 /** One offer: the card, its ability, and the card the ability's change goes to. */
 export interface AttemptAbilityOffer {
@@ -137,12 +142,17 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
   const faced = facedDilemmaOf(table)?.id;
   let view: ReturnType<typeof tableViewOf> | null = null;
   const missionPasses = (a: AttemptAbility) => !a.mission || missions((view ??= tableViewOf(table)), { ...a.mission, index: missionIndex }).length > 0;
+  const personnel = group.cards.filter((c) => !c.stopped && !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
+  // "Present with three of your personnel who each have a cost of 2" (#2194): the others of the group, by printed cost.
+  const presentWithHolds = (source: CardInstance, a: AttemptAbility) =>
+    !a.presentWith || personnel.filter((c) => c.id !== source.id && printedCostOf(c) === a.presentWith!.cost).length >= a.presentWith.count;
   const open = (source: CardInstance, a: AttemptAbility) =>
     spanHolds(spans, spanOfAttemptAbility(a)) &&
     missionPasses(a) &&
+    presentWithHolds(source, a) &&
+    (!examineTopDilemmaStepOf(a) || !!aboutToRevealEventOf(table)) &&
     (!a.cost || (costPayable(table, a.cost, source.id) && handCanDiscard(table, a.cost, source.id))) &&
     abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit, faced);
-  const personnel = group.cards.filter((c) => !c.stopped && !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
   const offers: AttemptAbilityOffer[] = [];
   const offer = (card: CardInstance, ability: AttemptAbility, target: CardInstance) =>
     offers.push({ id: card.id, name: nameOf(card), ability, targetId: target.id, targetName: nameOf(target) });

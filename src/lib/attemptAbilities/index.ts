@@ -31,6 +31,16 @@
 //   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
 //   `src/lib/triggers/titles/delayed.ts`), offers the kill at the end of the turn, from that entry (`afterAbility`),
 //   once.
+// - `examineTopDilemma` (#2194): "you may examine the top card of the dilemma stack. If you do, cards you own cannot
+//   use their abilities when that dilemma is about to be revealed." Offered only at step 3.b of a bot attempt
+//   (`aboutToRevealEventOf`), while the top card is face down and unrevealed. The use changes nothing on the table: its
+//   log entry records the card's id (`dilemmaId`), never its name, and the page shows the card to the player alone
+//   (Glossary › examine, p. 17: "that card is shown only to that player"). With `banAboutToReveal`, the 3.b offers of
+//   the cards the player owns are not offered for that dilemma (`aboutToRevealTriggersOf`).
+//
+// A row may need its card to be present with others (#2194, `presentWith`): "if he is present with three of your
+// personnel who each have a cost of 2", the unstopped personnel of the attempting group other than the card itself,
+// by printed cost: a cost modifier changes the cost of a play, not a card in play.
 //
 // The source: by default (`self`) the card is an unstopped personnel of the attempting group (the away team at a
 // planet mission, the crew of the attempting ship at a space mission); a `core` row's card is in the core, and its
@@ -80,7 +90,19 @@ export interface KillAtEndOfTurnStep {
   kind: 'killAtEndOfTurn';
 }
 
-export type AttemptAbilityStep = ModifyStep | GainSkillStep | KillAtEndOfTurnStep | ReplaceStep;
+/** "Examine the top card of the dilemma stack" (#2194), at step 3.b; with `banAboutToReveal`, the 3.b ban for it. */
+export interface ExamineTopDilemmaStep {
+  kind: 'examineTopDilemma';
+  banAboutToReveal?: true;
+}
+
+export type AttemptAbilityStep = ModifyStep | GainSkillStep | KillAtEndOfTurnStep | ReplaceStep | ExamineTopDilemmaStep;
+
+/** "Present with three of your personnel who each have a cost of 2" (#2194): `count` others of printed cost `cost`. */
+export interface PresentWith {
+  count: number;
+  cost: number;
+}
 
 export interface AttemptAbility {
   /** The title of the card, `cardTitleOf` of its name, the key of the registry. */
@@ -93,6 +115,8 @@ export interface AttemptAbility {
   label: string;
   /** The attempted mission must pass this query ("a [GQ] mission"); absent: any mission. */
   mission?: MissionQuery;
+  /** The other unstopped personnel of the attempting group it must be present with (#2194); absent: none. */
+  presentWith?: PresentWith;
   /** When the ability may be used (#1956); absent: `attempting`. */
   window?: AttemptAbilityWindow;
   /** Where its card must be (#1956); absent: `self`, the card is an attempting personnel. */
@@ -142,6 +166,10 @@ export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.
 
 /** The `replace` step of an ability (#2085), if any. */
 export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined => a.steps.find((s): s is ReplaceStep => s.kind === 'replace');
+
+/** The `examineTopDilemma` step of an ability (#2194), if any. */
+export const examineTopDilemmaStepOf = (a: AttemptAbility): ExamineTopDilemmaStep | undefined =>
+  a.steps.find((s): s is ExamineTopDilemmaStep => s.kind === 'examineTopDilemma');
 
 /** Whether an ability sets up the kill at the end of the turn. */
 export const killsAtEndOfTurn = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'killAtEndOfTurn');

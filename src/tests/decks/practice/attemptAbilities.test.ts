@@ -56,6 +56,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Borg Queen Guardian of the Hive',
       'Cavit Apprehensive First Officer',
       "Ikat'ika Honorable Warrior",
+      'Julian Bashir Displaced Doctor',
       'Mardel Overseer',
       'Security Drills',
       'Storil Courageous Captain',

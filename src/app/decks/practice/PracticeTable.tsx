@@ -510,6 +510,11 @@ function PracticeDrawContent() {
     choosingAbilityInstance,
     abilityCostStep,
     facingAbilities,
+    takeStripAbility,
+    examineStep,
+    examineSource,
+    examineText,
+    closeExamine,
   } = useEffectOffers({ table, game, dispatch });
   // The step of the resolving event's resolve model (#1739), derived from the log, so an undo and a reload
   // agree: These Are The Voyages and Miracle Working draw free, then put cards of the hand on the bottom.
@@ -1071,7 +1076,7 @@ function PracticeDrawContent() {
       cardId: o.id,
       label: `${o.name.split(' ')[0]}: ${o.ability.label}`,
       title: `${o.name}: ${o.ability.text}`,
-      onUse: () => dispatch({ type: 'useAttemptAbility', id: o.id, index: o.ability.index, targetId: o.targetId }),
+      onUse: () => takeStripAbility(o),
     })),
     attempt,
     slot: missions[attempt.missionIndex],
@@ -2253,6 +2258,24 @@ function PracticeDrawContent() {
                   endable: false,
                   skippable: false,
                   onEnd: () => setAbilityChoice(null),
+                }}
+              />
+            )}
+            {/* The examine of the top card of the dilemma stack (#2194): the card, to the player alone, until Done. */}
+            {examineStep && examineSource && (
+              <ResolvingPanel
+                instance={examineSource}
+                hidden={draggingInstance !== null}
+                escapeActive={!gameMenuOpen}
+                onViewTable={closeExamine}
+                step={examineStep}
+                played={{
+                  text: examineText,
+                  condition: null,
+                  started: false,
+                  endable: false,
+                  skippable: false,
+                  onEnd: closeExamine,
                 }}
               />
             )}

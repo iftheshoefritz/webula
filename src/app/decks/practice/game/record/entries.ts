@@ -494,6 +494,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       cost?: OrderCostRecord;
       // A `replace` use (#2085): the card from the discard pile that took the target's place, by name.
       replacement?: string;
+      // An `examineTopDilemma` use (#2194): it examined the face-down top card of the stack, `dilemmaId`, by id alone.
+      examinedTop?: true;
     }
 );
 
