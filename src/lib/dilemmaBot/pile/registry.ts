@@ -5,6 +5,7 @@ import { CHAMPIONSHIP_BATCH_1_MODELS } from './titles/championshipBatch1';
 import { CHAMPIONSHIP_BATCH_2_MODELS } from './titles/championshipBatch2';
 import { CHAMPIONSHIP_BATCH_3_MODELS } from './titles/championshipBatch3';
 import { CHULA_MODELS } from './titles/chula';
+import { COMPLETION_COVER_MODELS } from './titles/completionCover';
 import { END_OF_TURN_MODELS } from './titles/endOfTurn';
 import { PLACED_ON_SHIP_MODELS } from './titles/placedOnShip';
 import { PREMIERE_MODELS } from './titles/premiere';
@@ -20,7 +21,7 @@ export { CORE_EVENTS, discardCap } from './define';
 // file of titles adds its list here. Each entry names its family, so `familyReport` can count how far the
 // families reach.
 
-const MODELS: DilemmaModel[] = [...THINK_TANK_MODELS, ...CARDASSIAN_GQ_MODELS, ...CHULA_MODELS, ...BEGINNER_DECK_MODELS, ...CHAMPIONSHIP_BATCH_1_MODELS, ...CHAMPIONSHIP_BATCH_2_MODELS, ...CHAMPIONSHIP_BATCH_3_MODELS, ...SET_60S_MODELS, ...PREMIERE_MODELS, ...END_OF_TURN_MODELS, ...PLACED_ON_SHIP_MODELS];
+const MODELS: DilemmaModel[] = [...THINK_TANK_MODELS, ...CARDASSIAN_GQ_MODELS, ...CHULA_MODELS, ...BEGINNER_DECK_MODELS, ...CHAMPIONSHIP_BATCH_1_MODELS, ...CHAMPIONSHIP_BATCH_2_MODELS, ...CHAMPIONSHIP_BATCH_3_MODELS, ...SET_60S_MODELS, ...PREMIERE_MODELS, ...END_OF_TURN_MODELS, ...PLACED_ON_SHIP_MODELS, ...COMPLETION_COVER_MODELS];
 
 /**
  * The title of the model that covers a deck line's card name, less its version suffix (`cardTitleOf`,

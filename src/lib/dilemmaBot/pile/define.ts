@@ -33,6 +33,8 @@ export interface Extras {
   noChoice?: string;
   /** What it does while placed on the attempted mission (#2102). */
   placed?: DilemmaModel['placed'];
+  /** Each personnel uses no more than one skill while it lies on the mission (#2263). */
+  oneSkillEach?: DilemmaModel['oneSkillEach'];
 }
 
 /** The `noChoice` of a title whose player's choice follows a roll the table does not check yet (#1593). */

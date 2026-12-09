@@ -220,13 +220,15 @@ describe('the trigger registry (#1903)', () => {
         continue;
       }
       // Every clause of a mission is of the concern `mission`, a trigger row's of a `mission` source too (#2140). A
-      // personnel's "… is prevented and overcome" reads as `ongoing`, a whole dilemma's prevent row too (#2141).
+      // personnel's "… is prevented and overcome" reads as `ongoing`, a whole dilemma's prevent row too (#2141). A
+      // dilemma's text is one clause, which a bot dilemma's completion row ends (#2263, Hostile Takeover).
       const triggers = clausesOf({ name: row.title, type: data!.type, gametext: data!.text }).filter(
         (c) =>
           TRIGGER_CONCERNS.has(c.concern) ||
           c.concern === 'interrupt' ||
           (row.source === 'mission' && c.concern === 'mission') ||
-          (preventsRevealedDilemma(row) && c.concern === 'ongoing')
+          (preventsRevealedDilemma(row) && c.concern === 'ongoing') ||
+          c.concern === 'dilemma'
       );
       // A mission's text is one clause, so its trigger may stand before its other sentences (Ceti Alpha V Find Lifeless
       // World, #2150).

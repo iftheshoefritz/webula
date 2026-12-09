@@ -47,6 +47,12 @@ export function CompletionCoverPanel({
       >
         <h2 className="text-sm font-semibold text-text-primary">Complete {mission}</h2>
         <p className="text-xs text-text-muted">Pick the personnel who use their skills to complete this mission.</p>
+        {/* A dilemma on the mission limits each personnel to one skill (#2263, Urgency): `checkCover` counts one each. */}
+        {choice.oneSkillEach && (
+          <p data-testid="completion-cover-limit" className="text-xs text-amber-400">
+            Each personnel may use no more than one skill.
+          </p>
+        )}
         <div className="flex flex-col gap-1">
           {check.branches.map((needs, b) => (
             <div key={b} data-testid={`completion-cover-branch-${b}`} data-met={check.branch === b ? 'true' : 'false'} className="flex flex-wrap items-center gap-1 text-xs">

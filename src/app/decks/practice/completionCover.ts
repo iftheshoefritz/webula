@@ -1,4 +1,5 @@
 import type { SkillUse } from '../../../lib/triggers';
+import { coverOf } from '../../../lib/dilemmaBot/cover';
 import { skillName } from '../../../lib/dilemmaBot/pile/play';
 import { coverChoiceOf, type CoverChoice } from './attempt';
 import { completionReadsCover } from './triggers';
@@ -30,8 +31,7 @@ export interface CoverCheck {
  * Whether the involved personnel together meet every skill of a branch of `choice`: else no pick can be confirmed, and
  * the completion, which the player marks by hand, records the default cover with no step, as it does with no reader.
  */
-export const coverPossible = (choice: CoverChoice): boolean =>
-  choice.branches.some((b) => b.skills.every((need, i) => choice.personnel.reduce((t, p) => t + p.skills[i], 0) >= need));
+export const coverPossible = (choice: CoverChoice): boolean => checkCover(choice, choice.personnel.map((p) => p.id), true).branch !== undefined;
 
 /** The ids of the default cover, the step's first pick. */
 export const defaultPickOf = (choice: CoverChoice): string[] => choice.cover.usedSkills.map((u) => u.id);
@@ -45,22 +45,37 @@ export function coverSkillsOf(choice: CoverChoice, id: string): string[] {
 /**
  * Checks the personnel `picked` against each branch of `choice`. A branch is met when the picked personnel's summed
  * skills reach each of its skills and each picked personnel has a skill it names: one who provides none uses no skill.
+ * Under a one-skill limit (#2263, `choice.oneSkillEach`: Urgency on the mission) each picked personnel provides one
+ * level of one skill, so `have` counts the levels a matching of the picked personnel gives (`coverOf`), and a pick
+ * that needs two skills of one personnel meets no branch. `anyProvider` (for `coverPossible`) drops the rule that each
+ * picked personnel provides a skill.
  */
-export function checkCover(choice: CoverChoice, picked: readonly string[]): CoverCheck {
+export function checkCover(choice: CoverChoice, picked: readonly string[], anyProvider = false): CoverCheck {
   const people = choice.personnel.filter((p) => picked.includes(p.id));
-  const branches = choice.branches.map((b) =>
-    b.skills.flatMap((need, i) => (need > 0 ? [{ skill: skillName(i), need, have: people.reduce((t, p) => t + p.skills[i], 0) }] : []))
+  const level = (k: number, i: number) => people[k].skills[i];
+  const covers = choice.oneSkillEach ? choice.branches.map((b) => coverOf(b, people.map((_, k) => k), level, { oneSkillEach: true })) : undefined;
+  const branches = choice.branches.map((b, n) =>
+    b.skills.flatMap((need, i) => {
+      if (need <= 0) return [];
+      const have = covers ? covers[n].filter((u) => u.skills.includes(i)).length : people.reduce((t, p) => t + p.skills[i], 0);
+      return [{ skill: skillName(i), need, have }];
+    })
   );
   const index = choice.branches.findIndex(
-    (b, n) => people.length > 0 && branches[n].every((s) => s.have >= s.need) && people.every((p) => b.skills.some((need, i) => need > 0 && p.skills[i] > 0))
+    (b, n) =>
+      people.length > 0 &&
+      branches[n].every((s) => s.have >= s.need) &&
+      (anyProvider || people.every((p) => b.skills.some((need, i) => need > 0 && p.skills[i] > 0)))
   );
   if (index < 0) return { branches, usedSkills: [] };
   const b = choice.branches[index];
-  return {
-    branches,
-    branch: index,
-    usedSkills: people.map((p) => ({ id: p.id, skills: b.skills.flatMap((need, i) => (need > 0 && p.skills[i] > 0 ? [skillName(i)] : [])) })),
-  };
+  const named = (p: CoverChoice['personnel'][number]) => b.skills.flatMap((need, i) => (need > 0 && p.skills[i] > 0 ? [skillName(i)] : []));
+  // Under the limit, each personnel uses the one skill the matching gave it, or one it has when the branch needed no more.
+  const usedSkills = people.map((p, k) => {
+    const use = covers?.[index].find((u) => u.k === k);
+    return { id: p.id, skills: covers ? (use ? use.skills.map(skillName) : named(p).slice(0, 1)) : named(p) };
+  });
+  return { branches, branch: index, usedSkills: anyProvider ? usedSkills.filter((u) => u.skills.length) : usedSkills };
 }
 
 /**
@@ -80,10 +95,10 @@ export function coverCompletionAction(choice: CoverChoice, check: CoverCheck, mi
 
 /**
  * Whether completing the mission at `missionIndex` opens the cover step: a row on the table reads the cover
- * (`completionReadsCover`), and the involved personnel can meet the requirement's skills (`coverPossible`).
+ * (`completionReadsCover`) or a dilemma on the mission limits it (#2263, Urgency's `oneSkillEach`), and the involved personnel can meet the requirement's skills (`coverPossible`).
  */
 export function asksForCover(table: TableState, missionIndex: number, rows?: Parameters<typeof completionReadsCover>[2]): boolean {
-  if (!completionReadsCover(table, missionIndex, rows)) return false;
   const choice = coverChoiceOf(table, missionIndex);
+  if (!choice?.oneSkillEach && !completionReadsCover(table, missionIndex, rows)) return false;
   return !!choice && coverPossible(choice);
 }

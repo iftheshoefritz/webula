@@ -40,11 +40,11 @@ import {
 } from '../../../lib/dilemmaBot/pile/resolve';
 import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
-import { coverOf, metBranch } from '../../../lib/dilemmaBot/cover';
+import { coverOf, metBranch, metBranchCovered, type CoverOptions } from '../../../lib/dilemmaBot/cover';
 import { BOT_SKILLS, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
 import { skillName } from '../../../lib/dilemmaBot/pile/play';
 import { involvedPersonnel } from './completionEffects';
-import { pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
+import { modelOf, pileTitleOf } from '../../../lib/dilemmaBot/pile/registry';
 import { missionCostOf } from '../../../lib/dilemmaBot/pile/missionCost';
 import { shipAttributesOnTable } from './attributeModels';
 import { shipRangeOnTable } from './shipRange';
@@ -714,6 +714,8 @@ export interface CoverChoice {
   /** Each involved personnel the bot's attempt reads, with its skill levels by `BOT_SKILLS` index, gains included. */
   personnel: { id: string; skills: number[] }[];
   cover: { usedSkills: SkillUse[]; branch?: number };
+  /** A dilemma on the mission limits each personnel to one skill (#2263, the model's `oneSkillEach`: Urgency). */
+  oneSkillEach?: true;
 }
 
 /** The `CoverChoice` of the completion at `missionIndex`, or null with no requirement the bot can read or no one involved. */
@@ -734,8 +736,13 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
   const profiles = attempt.personnel.map((p) => requirementProfileOf(p));
   const skills = BOT_SKILLS.map((_, i) => profiles.reduce((t, p) => t + p.skills[i], 0));
   const attrs = [0, 1, 2].map((a) => profiles.reduce((t, p) => t + p.attrs[a], 0));
-  const met = metBranch(branches, skills, attrs) ?? branches[0];
-  const uses = coverOf(met, profiles.map((_, k) => k), (k, i) => profiles[k].skills[i]);
+  // A dilemma placed on the mission that limits each personnel to one skill (#2263): the default cover respects it.
+  const oneSkillEach = (attempt.table.onMission ?? []).some((title) => modelOf(title)?.oneSkillEach);
+  const options: CoverOptions = oneSkillEach ? { oneSkillEach } : {};
+  const pool = profiles.map((_, k) => k);
+  const level = (k: number, i: number) => profiles[k].skills[i];
+  const met = (oneSkillEach ? metBranchCovered(branches, attrs, pool, level, options) : metBranch(branches, skills, attrs)) ?? branches[0];
+  const uses = coverOf(met, pool, level, options);
   const usedSkills = uses.flatMap((u) => {
     const id = personnelIds[u.k];
     return id === undefined ? [] : [{ id, skills: u.skills.map(skillName) }];
@@ -747,6 +754,7 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
       return id === undefined ? [] : [{ id, skills: [...p.skills] }];
     }),
     cover: { usedSkills, ...(branches.length > 1 ? { branch: branches.indexOf(met) } : {}) },
+    ...(oneSkillEach ? { oneSkillEach: true as const } : {}),
   };
 }
 

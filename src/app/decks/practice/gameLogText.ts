@@ -649,6 +649,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         const n = Math.abs(s.points);
         return [`${s.points < 0 ? 'lost' : 'scored'} ${n} ${n === 1 ? 'point' : 'points'}`];
       }
+      case 'stopUsers':
+        return [s.cards.length ? `stopped ${cardsText(s.cards)}` : 'stopped no one'];
       case 'flipMission':
         return [`flipped ${s.mission} to its ${s.flipped ? 'back' : 'front'}`];
       case 'exchange':

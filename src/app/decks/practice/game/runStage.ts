@@ -704,6 +704,19 @@ export function runStage(
       record = { step: 'flipMission', mission: missionName(table, slot), flipped: !!table.missions[slot].mission?.flipped };
       continue;
     }
+    if (step.kind === 'stopUsers') {
+      // Hostile Takeover (#2263): the users of the completion's cover, as the use recorded them, each one still on the
+      // table and unstopped. An entry from before the cover records none, and the step stops no one.
+      const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
+      const users = used?.kind === 'triggerUsed' && Array.isArray(used.eventUsers) ? used.eventUsers : [];
+      const ids = users.filter((id) => {
+        const found = findInstanceAnywhere(table, id)?.instance;
+        return !!found && found.card?.type === 'personnel' && !found.stopped;
+      });
+      if (ids.length) table = tableReducer(table, { type: 'setStopped', ids, stopped: true });
+      record = { step: 'stopUsers', cards: ids.map((id) => cardName(start, id)) };
+      continue;
+    }
     if (step.kind === 'score') {
       // Risa Shore Leave (#2262): the points for each different species of the cover's users, as the use recorded them.
       const used = step.perUserSpecies && subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;

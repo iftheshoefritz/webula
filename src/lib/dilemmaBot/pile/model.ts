@@ -466,6 +466,12 @@ export interface DilemmaModel {
    * faced. The engine calls them at the step; each decides for itself whether the dilemma at hand qualifies.
    */
   placed?: PlacedHooks;
+  /**
+   * While it lies on a mission, each personnel there uses no more than one skill to meet a requirement (#2263, Urgency):
+   * the pile engine's checks after it is placed, and the cover of the mission's completion at the table, which the
+   * completion then asks for (`asksForCover`). A field and not a hook: the completion runs where no `PlayState` exists.
+   */
+  oneSkillEach?: true;
   play: (state: import('./play').PlayState) => void;
 }
 

@@ -1,6 +1,6 @@
 import { BOT_SKILLS, RequirementBranch, RequirementPersonnel } from '../requirements';
 import { LivePartnerProfile, Rand, requirementProfileOf } from '../simulator';
-import { coverOf, metBranch } from '../cover';
+import { coverOf, metBranch, metBranchCovered } from '../cover';
 import { modelOf } from './define';
 import { DilemmaModel, DilemmaPlacement, PersonnelOp, PileAttempt, PilePersonnel, PileResult, PlayContext, PlayEffect, PlayModifiers, lastingDamage, revealCostOf } from './model';
 
@@ -40,6 +40,9 @@ function placedOf(attempt: PileAttempt): ReadonlyMap<DilemmaModel, number> {
   }
   return placed;
 }
+
+/** The cover option of Urgency's limit (#2263). */
+const ONE_SKILL_EACH = { oneSkillEach: true };
 
 /** The context of a fork: the copy takes every field from the state it copies. */
 const FORK_CONTEXT = {} as PlayContext;
@@ -281,7 +284,7 @@ export class PlayState {
       const change = model.placed?.['dilemma.revealed'];
       if (change) checked = change(checked, copies);
     }
-    const passed = metBranch(checked, skills, attrs);
+    const passed = this.oneSkillEach() ? metBranchCovered(checked, attrs, pool(), (k, i) => this.skill(k, i), ONE_SKILL_EACH) : metBranch(checked, skills, attrs);
     if (passed && this.stopsSkillUsers) this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
     return passed !== undefined;
   }
@@ -298,9 +301,19 @@ export class PlayState {
     this.placed = placed;
   }
 
+  /**
+   * Whether a dilemma placed on the attempted mission limits each personnel to one skill (#2263, `oneSkillEach`):
+   * Urgency's "Each personnel may use no more than one skill during each dilemma he or she faces. Each personnel may
+   * use no more than one skill to meet a mission's requirements." It holds from the dilemma after it is placed on.
+   */
+  private oneSkillEach(): boolean {
+    for (const model of this.placed.keys()) if (model.oneSkillEach) return true;
+    return false;
+  }
+
   /** The fewest personnel of `pool`, chosen greedily, whose skills cover the skills of `branch`: the cover of #2262. */
   skillUsers(branch: RequirementBranch, pool: number[] = this.unstopped()): number[] {
-    return coverOf(branch, pool, (k, i) => this.skill(k, i)).map((u) => u.k);
+    return coverOf(branch, pool, (k, i) => this.skill(k, i), this.oneSkillEach() ? ONE_SKILL_EACH : {}).map((u) => u.k);
   }
 
   /**
@@ -366,8 +379,11 @@ export class PlayState {
     const profiles = this.abilitiesOff ? this.printedProfiles : this.requirementProfiles;
     const skills = this.skillSums.fill(0);
     const attrs = this.attrSums.fill(0);
+    const limited = this.oneSkillEach();
+    const pool: number[] = [];
     for (let k = 0; k < profiles.length; k++) {
       if (!this.alive[k] || without.includes(k)) continue;
+      if (limited) pool.push(k);
       const p = profiles[k];
       for (let i = 0; i < skills.length; i++) skills[i] += p.skills[i];
       const first = this.group[k].firstSkill;
@@ -376,7 +392,14 @@ export class PlayState {
       const loss = this.attrLoss ? this.attrLoss[k] : 0;
       for (let a = 0; a < 3; a++) attrs[a] += p.attrs[a] + (this.abilitiesOff ? 0 : this.attrBonus) - loss;
     }
-    return meets(this.requirements, skills, attrs);
+    if (!limited) return meets(this.requirements, skills, attrs);
+    // Under Urgency's limit (#2263) the summed skills overstate the pool: each personnel provides one level of one skill.
+    const level = (k: number, i: number) => {
+      const p = profiles[k];
+      const first = this.group[k].firstSkill;
+      return this.firstSkillOff && first === i ? p.skills[i] - Math.min(p.skills[i], this.group[k].firstSkillLevel ?? p.skills[i]) : p.skills[i];
+    };
+    return metBranchCovered(this.requirements, attrs, pool, level, ONE_SKILL_EACH) !== undefined;
   }
 
   /**
