@@ -22,14 +22,15 @@ function profilesOf(attempt: PileAttempt) {
 
 /**
  * The dilemmas on the attempted mission before the play starts (#2102), each model with its copies, in the
- * order of `PileTable.onMission`: a title the registry lacks has no hook, and is left out. Built once per attempt.
+ * order of `PileTable.onMission`, then those on the attempting ship (#2187, `PileTable.onShip`), which the group
+ * aboard faces its dilemmas with: a title the registry lacks has no hook, and is left out. Built once per attempt.
  */
 const PLACED = new WeakMap<PileAttempt, ReadonlyMap<DilemmaModel, number>>();
 function placedOf(attempt: PileAttempt): ReadonlyMap<DilemmaModel, number> {
   let placed = PLACED.get(attempt);
   if (!placed) {
     const out = new Map<DilemmaModel, number>();
-    for (const title of attempt.table.onMission ?? []) {
+    for (const title of [...(attempt.table.onMission ?? []), ...(attempt.ship ? attempt.table.onShip ?? [] : [])]) {
       const model = modelOf(title);
       if (model) out.set(model, (out.get(model) ?? 0) + 1);
     }
@@ -586,6 +587,9 @@ export class PlayState {
     this.result.notUnder = (this.result.notUnder ?? 0) + 1;
     this.record({ op: 'notPlacedUnder', where, ...(to ? { to } : {}) });
     this.trace?.(`  ${this.current} goes ${where}, not beneath the mission`);
+    // On the attempting ship, the group aboard faces the next dilemmas with it (#2187): its hooks act from then on.
+    const model = to === 'placedOnShip' && this.attempt.ship ? modelOf(this.current) : undefined;
+    if (model?.placed) this.place(model);
   }
 
   /** The rest of the stack is not faced, and returns to the dilemma pile (Lack of Preparation). */

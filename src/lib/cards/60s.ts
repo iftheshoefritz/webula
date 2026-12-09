@@ -1,6 +1,7 @@
 // The card definitions of 60S, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { chooseSkill, download, score, shuffle } from '../effectSteps';
+import { chooseSkill, download, examineStack, score, shuffle } from '../effectSteps';
+import { personnel } from '../tableView';
 import { rowAt } from '../modifiers/builders';
 import { hasKeyword, printedOf } from '../modifiers/words';
 import { headquartersSlots } from '../playPlaces/headquarters';
@@ -19,6 +20,28 @@ import { costRule } from './costAbilities';
 import { onLimit, withRows } from '../costModels/rows';
 
 export const SET_60S: CardDefinition[] = [
+  defineCard('Math is Just Another Language', [
+    // Step 3.g of a bot attempt (#2187): "your [SF] personnel" is one of the unstopped attempting personnel the event
+    // names. An interrupt, so an optional offer from the hand, played to the discard pile by its use; the 5 points are
+    // its use cost. The examine shows the stack and moves nothing.
+    triggered(
+      { when: 'dilemma.aboutToFace' },
+      triggerRow(
+        'When your [SF] personnel who has Anthropology and Programming is about to face a dilemma, lose 5 points to examine the dilemma stack.',
+        'hand',
+        {
+          kind: 'aboutToFaceDilemma',
+          where: (event, { view }) => {
+            const programmers = new Set(personnel(view, { unstopped: true, skill: 'programming' }).map((c) => c.id));
+            const fit = personnel(view, { unstopped: true, icon: '[sf]', skill: 'anthropology' }).filter((c) => programmers.has(c.id));
+            return event.personnel.some((p) => fit.some((c) => c.id === p.id));
+          },
+        },
+        [examineStack()],
+        { may: true, useCost: { kind: 'losePoints', points: 5 } }
+      )
+    ),
+  ]),
   defineCard('Soliton Wave', [
     // Each copy adds +1. The clause on an opponent's ship waits for an opponent on the table (#1758).
     modifier('Each ship in play is Range +1.', ALWAYS, rowAt('core', 'shipsOnRows', { range: 1 })),

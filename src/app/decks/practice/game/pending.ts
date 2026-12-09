@@ -4,6 +4,7 @@
 
 import { cardDisplayName } from '../../../../lib/cardCount';
 import { CardInstance, findInstanceAnywhere, TableState } from '../tableReducer';
+import { underUnfacedOf } from '../gameEvents';
 import { resolveModelOf, resolveStagesOf } from '../../../../lib/resolveModels';
 import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
@@ -295,6 +296,21 @@ export function unchosenCandidatesOf(state: { table: TableState; log: RecordEntr
   const ids = used?.kind === 'triggerUsed' && Array.isArray(used.eventUnchosen) ? used.eventUnchosen : [];
   const lead = pending.stage.lead;
   return state.table.dilemmaPile.filter((c) => ids.includes(c.id) && (lead.kind !== 'unchosenOnThis' || unchosenTypeTakes(lead, c.card)));
+}
+
+/**
+ * The dilemmas an `exchangeFacedDilemma` stage may take (#2187): those beneath the attempted mission that no attempt
+ * faced this turn (`underUnfacedOf`), only the dual ones with `dual`.
+ */
+export function faceExchangeCandidatesOf(state: { table: TableState; log: RecordEntry[] }, pending: Pick<PendingTrigger, 'stage'>): CardInstance[] {
+  const lead = pending.stage.lead;
+  const ids = new Set(
+    underUnfacedOf(state.table, state.log)
+      .filter((c) => lead.kind !== 'exchangeFacedDilemma' || !lead.dual || c.dilemmaType === 'd')
+      .map((c) => c.id)
+  );
+  const attempt = state.table.attempt;
+  return attempt ? (state.table.missions[attempt.missionIndex]?.underMission ?? []).filter((c) => ids.has(c.id)) : [];
 }
 
 export const isTriggerUsed = (entry: RecordEntry): entry is Extract<RecordEntry, { kind: 'triggerUsed' }> =>

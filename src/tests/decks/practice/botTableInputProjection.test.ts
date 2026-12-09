@@ -68,6 +68,8 @@ function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: s
     mission: oldMissionRow(table, missionIndex),
     ship: ship && oldShipRow(table, ship, cardText),
     placedOn: (slot?.mission?.placedOn ?? []).map((c) => c.card),
+    // The cards on the attempting ship (#2187), read straight from the ship.
+    ...(ship?.placedOn?.length ? { placedOnShip: ship.placedOn.map((c) => c.card) } : {}),
     // The names of the Self-Replicating Roadblocks on the mission card (#1789), as the old title test read them.
     returnedHere: Array.from(
       new Set((slot?.mission?.placedOn ?? []).flatMap((c) => (rowCardTitleOf(c.card) === 'self-replicating roadblock' && c.named ? [c.named] : [])))
