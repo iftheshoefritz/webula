@@ -55,17 +55,26 @@ import { getCardCounts, formatCardCountLabel } from '../lib/cardCount';
 import useDriveSync from '../hooks/useDriveSync';
 import useDeckState from '../hooks/useDeckState';
 import { usePlaytestCards, useWithPlaytestCards } from '../hooks/usePlaytestCards';
+import { cardDataNotice, NO_CARDS, NO_COLUMNS, useCardData } from '../hooks/useCardData';
 import { cardImageUrl, showCardMissing } from '../lib/cardImageUrl';
 
 interface DeckBuilderClientProps {
-  data: CardData[];
-  columns: string[];
+  // The page passes none, and the client fetches the card data (#2253); a test may hand it over.
+  data?: CardData[];
+  columns?: string[];
 }
 
-export default function DeckBuilderClient({ data: publicData, columns }: DeckBuilderClientProps) {
+export default function DeckBuilderClient({ data: givenData, columns: givenColumns }: DeckBuilderClientProps) {
+  const cardData = useCardData(givenData && { data: givenData, columns: givenColumns ?? NO_COLUMNS });
+  const publicData = cardData.status === 'loaded' ? cardData.data : NO_CARDS;
+  const columns = cardData.status === 'loaded' ? cardData.columns : NO_COLUMNS;
+  const cardDataMessage = cardDataNotice(cardData);
   // A playtester's playtest cards join after the public cards (#1614).
   const data = useWithPlaytestCards(publicData);
   const playtestSettled = usePlaytestCards().settled;
+  // Every load of a deck by name waits for the public card data and the playtest cards (#1615,
+  // #2253): a load against a partial list would drop the cards it does not find.
+  const dataComplete = cardData.status === 'loaded' && playtestSettled;
   const searchParams = useSearchParams();
   const isFixture = searchParams.get('fixture') === '1';
 
@@ -112,6 +121,7 @@ export default function DeckBuilderClient({ data: publicData, columns }: DeckBui
     overLimitTitles,
   } = useDeckState({
     data,
+    dataComplete,
     isFixture,
     // A full load drops the trekcc.org link of a Championship deck (#1310). The callback runs only
     // on a load, after useDriveSync below has given clearDeckSource its value.
@@ -219,13 +229,13 @@ export default function DeckBuilderClient({ data: publicData, columns }: DeckBui
     loadDeckInRender,
     clearDirty,
     deckIsEmpty: Object.keys(currentDeck).length === 0,
-    dataComplete: playtestSettled,
+    dataComplete,
   });
 
   // A `?share=` deck waits for the card data, a playtester's playtest cards too (#1616). Then it loads in render when the deck is empty, and
   // asks first otherwise. The decision is made once for each shared deck and `data`.
   const [decidedShare, setDecidedShare] = useState<{ content: string; data: typeof data } | null>(null);
-  if (pendingShareContent && data.length > 0 && playtestSettled && (decidedShare?.content !== pendingShareContent || decidedShare.data !== data)) {
+  if (pendingShareContent && data.length > 0 && dataComplete && (decidedShare?.content !== pendingShareContent || decidedShare.data !== data)) {
     setDecidedShare({ content: pendingShareContent, data });
     if (Object.keys(currentDeck).length === 0) {
       loadDeckInRender(pendingShareTitle || 'shared-deck', pendingShareContent);
@@ -582,6 +592,11 @@ export default function DeckBuilderClient({ data: publicData, columns }: DeckBui
         <SearchPills searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto">
+        {cardDataMessage && (
+          <p data-testid="card-data-notice" role="status" className="px-4 py-8 text-center text-text-muted">
+            {cardDataMessage}
+          </p>
+        )}
         <SearchResults
           filteredData={filteredData}
           onCardSelected={incrementIncluded}

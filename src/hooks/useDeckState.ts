@@ -24,6 +24,8 @@ import { PRACTICE_DECK_TSV } from '../lib/practiceDeck';
 
 interface UseDeckStateParams {
   data: CardData[];
+  /** False while the card data is on its way (#2253): a deck resolved by name waits for it. */
+  dataComplete?: boolean;
   isFixture: boolean;
   /** Called on every load that replaces the whole deck: a Drive file, a file upload, a shared deck. */
   onFullLoad?: () => void;
@@ -31,6 +33,7 @@ interface UseDeckStateParams {
 
 export function useDeckState({
   data,
+  dataComplete = true,
   isFixture,
   onFullLoad,
 }: UseDeckStateParams) {
@@ -67,7 +70,7 @@ export function useDeckState({
   // The fixture deck is built in render from the card data, once for each `data`. It can still be
   // edited through setCurrentDeck, and an edit lasts until `data` changes.
   const [fixtureDeckData, setFixtureDeckData] = useState<CardData[] | null>(null);
-  if (isFixture && data.length > 0 && data !== fixtureDeckData) {
+  if (isFixture && dataComplete && data.length > 0 && data !== fixtureDeckData) {
     setFixtureDeckData(data);
     setFixtureCurrentDeck(deckFromTsv(PRACTICE_DECK_TSV, data));
   }
@@ -89,9 +92,18 @@ export function useDeckState({
     }
   };
 
+  // A load the user starts before the card data is in, an upload or a picker load (#2253), waits for
+  // it here and is parsed in render once it arrives. The old deck's source is cleared at once.
+  const [deferredLoad, setDeferredLoad] = useState<{ name: string; contents: string; piles?: DeckPile[] } | null>(null);
+  if (deferredLoad && dataComplete) {
+    setDeferredLoad(null);
+    setLoadedDeck(deferredLoad.name, deferredLoad.contents, deferredLoad.piles);
+  }
+
   const handleFileLoad = (name: string, contents: string, piles?: DeckPile[]) => {
     posthog.capture('deckBuilder.handleFileLoad.start');
-    setLoadedDeck(name, contents, piles);
+    if (dataComplete) setLoadedDeck(name, contents, piles);
+    else setDeferredLoad({ name, contents, piles });
     if (!piles) onFullLoad?.();
     posthog.capture('deckBuilder.handleFileLoad.finish', { lines: Object.keys(currentDeck).length });
   };

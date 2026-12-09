@@ -65,12 +65,12 @@ export async function generateMetadata(
   };
 }
 
+// The results render on the client, which fetches the card data (#2253): the HTML carries no copy
+// of it. The metadata above still reads it on the server, for the link previews.
 export default function Home() {
-  const { data, columns } = loadCards();
-
   return (
     <Suspense>
-      <CardSearchClient data={data} columns={columns} isPreview={process.env.VERCEL_ENV === 'preview'} />
+      <CardSearchClient isPreview={process.env.VERCEL_ENV === 'preview'} />
     </Suspense>
   );
 }

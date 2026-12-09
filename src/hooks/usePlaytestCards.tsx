@@ -1,6 +1,6 @@
 'use client';
 // The playtest cards of a playtester (#1614), merged after the public cards on `/`, `/decks` and
-// `/decks/reports`. The server pages hand over only the public cards, which show at once; the
+// `/decks/reports`. The public cards come first (the client fetches them on `/` and `/decks`, #2253); the
 // playtest cards come from `/api/playtest/cards` on the client, never through a server component,
 // and join when they arrive. A 404 (not a playtester), a failed request or any other answer leaves
 // the public cards alone, with no error and no log.

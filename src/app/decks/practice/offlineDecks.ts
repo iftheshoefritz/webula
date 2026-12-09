@@ -10,7 +10,14 @@ import { cardPileFor, mergeDeckPiles, withBackImageFiles } from '../deckBuilderU
 import { fingerprint, isValidBotPile } from './savedGame';
 import { CHULA_BOT_PILE, migratedBotPile } from '../../../lib/dilemmaBot/botPiles';
 import type { BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
-import { CARD_BACK_URL, CARD_DATA_URL, OFFLINE_CACHE_NAME, PLAYTEST_API_PATH, PLAYTEST_CARDS_URL } from './offlineCache';
+import {
+  CARD_BACK_URL,
+  CARD_DATA_URL,
+  OFFLINE_CACHE_NAME,
+  PLAYTEST_API_PATH,
+  PLAYTEST_CARDS_URL,
+  versionOf,
+} from './offlineCache';
 import { cardImageUrl, isPlaytestCard } from '../../../lib/cardImageUrl';
 
 export { CARD_BACK_URL, CARD_DATA_URL, OFFLINE_CACHE_NAME, PLAYTEST_CARDS_URL };
@@ -219,6 +226,7 @@ const openCache = async (): Promise<Cache | null> => {
 };
 
 // Drops the deck's record, then deletes from the cache only the URLs no other offline deck needs.
+// The card data stays (#2253): the search and the deck builder read the same copy offline.
 export async function removeOfflineDeck(deck: DeckList): Promise<OfflineDeck[]> {
   const key = fingerprint(deck);
   const all = readOfflineDecks();
@@ -226,7 +234,7 @@ export async function removeOfflineDeck(deck: DeckList): Promise<OfflineDeck[]> 
   const kept = all.filter((d) => d.fingerprint !== key);
   writeOfflineDecks(kept);
   if (!removed) return kept;
-  const stillNeeded = new Set(kept.flatMap((d) => d.urls));
+  const stillNeeded = new Set([CARD_DATA_URL, ...kept.flatMap((d) => d.urls)]);
   const cache = await openCache();
   if (cache) {
     await Promise.all(
@@ -310,10 +318,6 @@ export async function downloadUrls(
 }
 
 const isPlaytestUrl = (url: string): boolean => url.startsWith(PLAYTEST_API_PATH);
-
-// The version of the card data in a set of headers: the ETag, else the Last-Modified, else ''.
-const versionOf = (headers: Headers | undefined): string =>
-  headers?.get('ETag') ?? headers?.get('Last-Modified') ?? '';
 
 const cachedDataVersion = async (): Promise<string> => {
   const cache = await openCache();

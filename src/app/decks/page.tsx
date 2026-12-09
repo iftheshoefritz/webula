@@ -1,13 +1,11 @@
 import { Suspense } from 'react';
-import { loadCards } from '../../lib/loadCards';
 import DeckBuilderClient from '../../components/DeckBuilderClient';
 
+// The deck builder fetches the card data on the client (#2253): the HTML carries no copy of it.
 export default function Home() {
-  const { data, columns } = loadCards();
-
   return (
     <Suspense>
-      <DeckBuilderClient data={data} columns={columns} />
+      <DeckBuilderClient />
     </Suspense>
   );
 }

@@ -63,7 +63,7 @@ yarn test:watch # Run tests in watch mode
 
 ### Key Data Flow
 1. Card data loaded from `/public/cards_with_processed_columns.txt` (TSV format)
-2. `useDataFetching` hook parses TSV with d3 and normalizes data
+2. `useCardData` and `useDataFetching` fetch and parse it
 3. `useFilterData` hook applies search queries using `search-query-parser`
 4. Deck state managed with `useLocalStorage` hook for persistence
 

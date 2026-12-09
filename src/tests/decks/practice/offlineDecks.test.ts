@@ -187,6 +187,17 @@ describe('the record of offline decks', () => {
     expect(cache.delete).toHaveBeenCalledTimes(1);
     expect(Array.from(store.keys()).sort()).toEqual(['/only-b', '/shared']);
   });
+
+  it('leaves the card data in the cache when the last offline deck goes (#2253)', async () => {
+    const { store } = mockCaches();
+    [CARD_DATA_URL, '/only-a'].forEach((url) => store.set(url, response(1)));
+    const a = deckOf(row('a'));
+    addOfflineDeck(record(a, [CARD_DATA_URL, '/only-a']));
+
+    expect(await removeOfflineDeck(a)).toEqual([]);
+
+    expect(Array.from(store.keys())).toEqual([CARD_DATA_URL]);
+  });
 });
 
 describe('the download', () => {
