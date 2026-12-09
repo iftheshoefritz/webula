@@ -63,6 +63,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'exchangeOvercomeDilemma' ||
   stage.lead.kind === 'flipMission' ||
   stage.lead.kind === 'stopUsers' ||
+  stage.lead.kind === 'fromBotBrig' ||
   // The steps of the trigger's own card (#2190): Sickbay's destroy, the top of the deck onto it, Oo-mox beneath a mission.
   stage.lead.kind === 'destroyThis' ||
   stage.lead.kind === 'topOnThis' ||
@@ -81,7 +82,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'killRandom' ||
   // A step on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
   stage.lead.kind === 'unrevealedDilemma' ||
-  (stage.lead.kind === 'draw' && (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission'));
+  (stage.lead.kind === 'draw' && (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission' || stage.lead.count.kind === 'perUser'));
 
 // The take of a trigger offer (#1904): the offer must be one the table lists, and the pick must fit its use cost, or
 // nothing changes. The cost is paid, the `triggerUsed` entry is written, and each stage that needs no input runs at
@@ -135,6 +136,13 @@ export function triggerUseState(
         table = tableReducer(table, { type: 'setStopped', ids: [source.id], stopped: true });
         cost = { stopped: true, ...cost };
       }
+    } else if (useCost.kind === 'placeFromHandOnThis') {
+      // Straight and Steady (#2283): the cards of the hand the action names, onto the source in the core.
+      const ids = Array.isArray(action.ids) ? [...new Set(action.ids)] : [];
+      if (!source || !start.core.some((c) => c.id === source.id)) return state;
+      if (ids.length !== useCost.count || ids.length !== (action.ids?.length ?? 0) || !ids.every((id) => start.hand.some((c) => c.id === id))) return state;
+      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: { zone: 'on', targetId: source.id } }), table);
+      cost = { placedOnThis: ids.map((id) => cardName(start, id)) };
     } else if (useCost.kind === 'losePoints') {
       // "you may lose 5 points to …" (#2186, Jean-Luc Picard Bearer of Ill Tidings): the score's clamp stops it at 0.
       const lost = tableReducer(table, { type: 'adjustScore', delta: -useCost.points });

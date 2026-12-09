@@ -78,6 +78,8 @@
 //   top card of the dilemma pile, which goes beneath the attempted mission (The Trial Never Ended).
 // - `unchosenOnThis` (#2177): up to N of the unchosen dilemmas a trigger's `dilemmasChosen` event names, still on the
 //   dilemma pile, placed on the trigger's source card instead (Storage Compartment, Heightened Perception).
+// - `fromBotBrig` (#2283): in a bot game, one of the player's personnel from the bot's brig for each user of a
+//   completion's cover, each placed aboard the player's ship at the completed mission (Akritirian Detention Facility).
 // - `examineUnchosen` (#2177): the unchosen dilemmas a trigger's `dilemmasChosen` event names, shown to the player, none
 //   moved and none named in the save (Cold Calculations).
 // - `examineStack` (#2187): the cards of the dilemma stack of the attempt in progress, shown to the player, none moved
@@ -167,7 +169,11 @@ export type DrawCount =
   // One for each mission of the player that passes the test, read when the stage runs (#2148): Purification Drone's "a
   // card for each of your missions worth 50 or more points", Ortakin's "for each non-headquarters mission you command
   // that requires Treachery".
-  | ({ kind: 'perMission' } & PerMissionTest);
+  | ({ kind: 'perMission' } & PerMissionTest)
+  // One for each user of a completion's cover whose card passes the test (#2283), as the trigger's use recorded the users
+  // (`eventUsers`): Building a Bridge's "for each Vorta that used any of his or her skills to complete that mission, … you
+  // may draw a card".
+  | { kind: 'perUser'; test: DownloadTest[] };
 
 /** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
 export interface PerMissionTest {
@@ -430,6 +436,18 @@ export interface FlipMissionStep {
  */
 export interface StopUsersStep {
   kind: 'stopUsers';
+}
+
+/**
+ * "for each personnel that used a skill to complete this mission, take one of your personnel from your opponent's brig
+ * and place him or her aboard your ship here." (#2283, Akritirian Detention Facility): in a bot game, the bot's brig
+ * (`botBrig`), which holds only the player's own cards. One personnel for each user of the cover the use recorded
+ * (`eventUsers`), the longest held first, aboard the ship of the first user who is aboard one at the completed mission,
+ * else the player's first ship there. With no ship there, an empty brig or a game by hand, it has no effect. It needs no
+ * input, so a take runs it at once.
+ */
+export interface FromBotBrigStep {
+  kind: 'fromBotBrig';
 }
 
 /** "Destroy an event." (#2014): the player picks one event in play, which goes to the discard pile. */
@@ -739,6 +757,7 @@ export type EffectStep =
   | BeneathMissionStep
   | FlipMissionStep
   | StopUsersStep
+  | FromBotBrigStep
   | RemoveDilemmaStep
   | DrawStep
   | RevealHandStep
@@ -829,6 +848,9 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 export const stopEachUser = (): StopUsersStep => ({ kind: 'stopUsers' });
+export const fromBotBrigPerUser = (): FromBotBrigStep => ({ kind: 'fromBotBrig' });
+/** "for each Vorta that used any of his or her skills to complete that mission, … draw a card" (#2283). */
+export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', test } });
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 /** "score 5 points for each different species of personnel who uses his or her skills to complete this mission" (#2262). */
@@ -913,11 +935,12 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'exchangeOvercomeDilemma' ||
   step.kind === 'flipMission' ||
   step.kind === 'stopUsers' ||
+  step.kind === 'fromBotBrig' ||
   step.kind === 'destroyThis' ||
   step.kind === 'topOnThis' ||
   step.kind === 'beneathMission' ||
   (step.kind === 'score' && step.perPick === true) ||
-  (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon' || step.count.kind === 'perMission'));
+  (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number => (step.perPick ? step.points * picks : step.points);

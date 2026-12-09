@@ -385,7 +385,19 @@ const TURN_END_FLIP_SINCE = ['Meridian Explore Extradimensional World', 'Neutral
 const TURN_END_EVENTS_SINCE = ['Rule of Acquisition #102', 'Sensing a Trap', 'A Sight for Sore Eyes', 'Sickbay', 'Learning Curve', 'Oo-mox', 'Duranja'];
 const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station', ...TURN_END_FLIP_SINCE, ...TURN_END_EVENTS_SINCE];
 // The rows that read the cover of a completion (#2262).
-const COVER_SINCE = ["Ixtana'Rax Honored Elder", 'Risa Shore Leave', 'Weyoun Loyal Subject of the Dominion', 'Hostile Takeover'];
+// The cards that count or read the users of the cover (#2283).
+function COVER_COUNT_SINCE(): string[] {
+  return [
+    'Solbor Faithful Attendant',
+    'Akritirian Detention Facility Prison Break',
+    'Parada II Expose Security Threat',
+    "Tenak'talar Vanguard of the Occupation",
+    'Building a Bridge',
+    'Straight and Steady',
+    "Nuu'Bari Space Liberate Photonic Servants",
+  ];
+}
+const COVER_SINCE = ["Ixtana'Rax Honored Elder", 'Risa Shore Leave', 'Weyoun Loyal Subject of the Dominion', 'Hostile Takeover', ...COVER_COUNT_SINCE()];
 // The bot's dilemmas placed on the player's table, after the damage rule, in the order of their pile models (#2191).
 const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instigate Dissension'];
 
@@ -443,17 +455,25 @@ describe('the order of the trigger chips (#1999)', () => {
         // His stop when the attempt he used his ability in completes the mission (#2197).
         'Cavit Apprehensive First Officer',
         'Mission Accomplished',
+        // The rows that count or read the cover (#2283), mandatory, take their places by set file: NE, Ctkr, RtG, Leg.
+        'Solbor Faithful Attendant',
         // The rows that read the cover of the completion (#2262), mandatory, in set order: R2, WYLB.
         "Ixtana'Rax Honored Elder",
         'U.S.S. Enterprise-E Federation Envoy',
         'Risa Shore Leave',
         'U.S.S. Enterprise-D Explorer',
+        'Akritirian Detention Facility Prison Break',
+        'Parada II Expose Security Threat',
         // The bot's dilemma placed on the mission (#2263), mandatory: QP.
         'Hostile Takeover',
+        "Tenak'talar Vanguard of the Occupation",
         'Hurried Departure',
-        // The optional row that reads the cover (#2269), in set order: CA.
+        // The optional rows that read the cover (#2269, #2283), in set order: CA, WYLB, Unity.
         'Weyoun Loyal Subject of the Dominion',
+        'Building a Bridge',
         'Debate Over Dinner',
+        'Straight and Steady',
+        "Nuu'Bari Space Liberate Photonic Servants",
       ],
     ],
     ['played', ['Enrique Muniz Dependable Troubleshooter', 'VIP Welcome']],

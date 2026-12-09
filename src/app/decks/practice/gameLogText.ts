@@ -651,6 +651,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       }
       case 'stopUsers':
         return [s.cards.length ? `stopped ${cardsText(s.cards)}` : 'stopped no one'];
+      case 'fromBotBrig':
+        return [s.cards.length && s.ship ? `took ${cardsText(s.cards)} from the opponent's brig aboard ${s.ship}` : "took no one from the opponent's brig"];
       case 'flipMission':
         return [`flipped ${s.mission} to its ${s.flipped ? 'back' : 'front'}`];
       case 'exchange':
@@ -870,6 +872,7 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(isNames(cost.stoppedPersonnel) && cost.stoppedPersonnel.length ? [`stopped ${cardsText(cost.stoppedPersonnel)}`] : []),
     ...(typeof cost.revealed === 'string' && cost.revealed ? [`revealed ${cost.revealed} from the hand`] : []),
     ...(isNames(cost.bottomOfDeck) && cost.bottomOfDeck.length ? [`placed ${cardsText(cost.bottomOfDeck)} on the bottom of the draw deck`] : []),
+    ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".

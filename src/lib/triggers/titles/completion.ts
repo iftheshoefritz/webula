@@ -1,11 +1,11 @@
 // The helpers of the completion triggers (#1903): "When you complete a mission, … score N points." The rows are in
 // the card definitions (`src/lib/cards/`, #1999).
 
-import { score } from '../../effectSteps';
-import type { ViewMission } from '../../tableView';
+import { downloadTakes, score, type DownloadTest } from '../../effectSteps';
+import type { TableView, ViewMission, ViewShip, ViewTableCard } from '../../tableView';
 import { triggered } from '../../cards/actionAbilities';
 import type { AbilityInput } from '../../cards/model';
-import { triggerRow, type TriggerEvent, type TriggerExtra, type TriggerSource } from '../model';
+import { triggerRow, type GameEventOf, type TriggerEvent, type TriggerExtra, type TriggerSource } from '../model';
 
 // A mission whose keywords hold "Nebula." (#1904).
 export const isNebula = (m: ViewMission | undefined): boolean =>
@@ -25,4 +25,25 @@ export const scoreOnCompletion = (
 ): AbilityInput => triggered({ when: 'mission.completed' }, triggerRow(text, source, { kind: 'missionCompleted', ...event }, [score(points)], extra));
 
 /** "…, if this ship is at that mission": the completed mission is the source's. */
-export const atThatMission: TriggerEvent<'missionCompleted'>['where'] = (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex;
+export const atThatMission: NonNullable<TriggerEvent<'missionCompleted'>['where']> = (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex;
+
+/**
+ * The users of a completion's cover (#2283) as the view holds them: each personnel of an away team or a crew whose id the
+ * event's `usedSkills` names, with the ship it is aboard, if any. An event from before the cover names none.
+ */
+export function coverUsersOf(event: GameEventOf<'missionCompleted'>, view: TableView): { card: ViewTableCard; ship?: ViewShip }[] {
+  const ids = new Set((event.usedSkills ?? []).map((u) => u.id));
+  return view.missions.flatMap((m) => [
+    ...m.awayTeam.filter((c) => ids.has(c.id)).map((card) => ({ card })),
+    ...m.ships.flatMap((ship) => ship.crew.filter((c) => ids.has(c.id)).map((card) => ({ card, ship }))),
+  ]);
+}
+
+/**
+ * A user of the cover whose card passes one of the tests of a download's fields (#2283): "your Hologram", "Vorta". With
+ * `others`, a user other than the source card: Solbor's "your Kai, other Prylar, or Vedek".
+ */
+export const coverUserPasses =
+  (test: DownloadTest[], options: { others?: true } = {}): NonNullable<TriggerEvent<'missionCompleted'>['where']> =>
+  (event, { view, source }) =>
+    coverUsersOf(event, view).some(({ card }) => (!options.others || card.id !== source?.id) && downloadTakes({ test }, card.row));

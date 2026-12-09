@@ -61,6 +61,13 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
 export const commandsPersonnel = (table: TableState, test: DownloadTest[]): boolean =>
   personnelCandidateGroups(table).some((g) => g.cards.some((c) => downloadTakes({ test }, c.card.card)));
 
+// The users of the cover of a trigger's `missionCompleted` event (#2262), as its use recorded them (`eventUsers`): none
+// for another subject, and for an entry from before the cover.
+function eventUsersOf(state: GameState, subject: StageSubject): string[] {
+  const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
+  return used?.kind === 'triggerUsed' && Array.isArray(used.eventUsers) ? used.eventUsers : [];
+}
+
 // Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.
 function drawFree(table: TableState, wanted: number): { table: TableState; count: number } {
   let count = 0;
@@ -113,7 +120,11 @@ export function runStage(
       } else {
         // A count per mission (#2148) reads the missions as the stage starts.
         const reader = count.kind === 'perMission' ? tableViewOf(table) : undefined;
-        wanted = drawWanted(count, { anyCompleted, pickedIcons: (icon) => cardHasIcon(picked?.card, icon), reader }) ?? 0;
+        wanted =
+          count.kind === 'perUser'
+            ? // Building a Bridge (#2283): the users of the completion's cover that pass the test, as the use recorded them.
+              eventUsersOf(state, subject).filter((id) => downloadTakes(count, findInstanceAnywhere(start, id)?.instance.card)).length
+            : drawWanted(count, { anyCompleted, pickedIcons: (icon) => cardHasIcon(picked?.card, icon), reader }) ?? 0;
       }
       const drawn = drawFree(table, wanted);
       table = drawn.table;
@@ -707,8 +718,7 @@ export function runStage(
     if (step.kind === 'stopUsers') {
       // Hostile Takeover (#2263): the users of the completion's cover, as the use recorded them, each one still on the
       // table and unstopped. An entry from before the cover records none, and the step stops no one.
-      const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
-      const users = used?.kind === 'triggerUsed' && Array.isArray(used.eventUsers) ? used.eventUsers : [];
+      const users = eventUsersOf(state, subject);
       const ids = users.filter((id) => {
         const found = findInstanceAnywhere(table, id)?.instance;
         return !!found && found.card?.type === 'personnel' && !found.stopped;
@@ -717,10 +727,29 @@ export function runStage(
       record = { step: 'stopUsers', cards: ids.map((id) => cardName(start, id)) };
       continue;
     }
+    if (step.kind === 'fromBotBrig') {
+      // Akritirian Detention Facility (#2283): one of the bot's brig, the longest held first, for each user of the cover,
+      // aboard the ship of the first user aboard one at the completed mission, the trigger's own mission card, else the
+      // player's first ship there.
+      if (subject.kind !== 'trigger') return null;
+      const slot = table.missions.find((m) => m.mission?.id === subject.pending.target.source);
+      const users = eventUsersOf(state, subject);
+      const ship = slot?.ships.find((sh) => users.some((id) => sh.crew?.some((c) => c.id === id))) ?? slot?.ships[0];
+      const taken: string[] = [];
+      if (ship && table.opponent === 'bot') {
+        for (const prisoner of table.botBrig.slice(0, users.length)) {
+          const next = tableReducer(table, { type: 'move', id: prisoner.id, to: { zone: 'crew', shipId: ship.id } });
+          if (next === table) break;
+          table = next;
+          taken.push(cardName(start, prisoner.id));
+        }
+      }
+      record = { step: 'fromBotBrig', cards: taken, ...(ship && taken.length ? { ship: cardName(start, ship.id) } : {}) };
+      continue;
+    }
     if (step.kind === 'score') {
       // Risa Shore Leave (#2262): the points for each different species of the cover's users, as the use recorded them.
-      const used = step.perUserSpecies && subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
-      const users = used?.kind === 'triggerUsed' && Array.isArray(used.eventUsers) ? used.eventUsers : [];
+      const users = step.perUserSpecies ? eventUsersOf(state, subject) : [];
       const species = new Set(
         users.map((id) => String(findInstanceAnywhere(start, id)?.instance.card?.species ?? '').trim().toLowerCase()).filter(Boolean)
       );
