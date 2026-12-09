@@ -300,7 +300,9 @@ piles in a carousel" on, the search of the draw deck, the dilemma pile and the d
 `PileCarousel` (`pileCarouselLayout.ts`) in place of the grid: one card large in the middle, which
 alone drags out, a tap on a side card brings it to the middle, and a tap on the middle card selects
 it. The pile's actions act on the selection in pile order. Under the cards is a thin slider alone,
-with a mark for each selected card: no arrows, end labels or position text (#2245).
+with a mark for each selected card: no arrows, end labels or position text (#2245). A crew and an
+away team open in the carousel too (#2249), with Attempt, Stop, Stop all, Select all, Discard and,
+for the away team, Flip, but no Shuffle or Download; a stopped card is greyed there, as on the table.
 
 **The mission card.** Its art has two drop halves, under (top, over the slivers of the dilemmas
 under it) and on (bottom). They differ only for a dilemma: under the mission or placed on its card.
@@ -315,7 +317,8 @@ Skip; the completion and its effect are one action and one undo.
 
 **The ship.** A ship's art is its one drop target: a personnel or an equipment boards the crew, a
 ship goes to its ship row, and any other card is placed on it and counted. A tap opens the crew
-panel, where the cards on the ship show below it and drag off it. The bare ship row takes only a
+panel, where the cards on the ship show below it and drag off it. With the carousel on, the tap
+opens the crew in the carousel, which leaves out the ship and the cards on it. The bare ship row takes only a
 ship.
 
 **The Play target.** With "Resolve events in a panel" on, a drag from the hand of one event that
