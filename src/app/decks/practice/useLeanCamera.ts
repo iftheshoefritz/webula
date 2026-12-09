@@ -19,16 +19,30 @@ export const LEAN_IN_KEY = 'practice-lean-in';
 // The content column's `p-4`.
 const CONTENT_PADDING = 16; // px
 
+// The slot the dilemma stack lies on in a leaned attempt at slot `slotIndex` (#2247): the next slot to
+// the right, or the one to the left for the last slot.
+export const leanStackSlot = (slotIndex: number, slotCount: number): number =>
+  slotIndex + 1 < slotCount || slotIndex === 0 ? slotIndex + 1 : slotIndex - 1;
+
+// The width the lean fits (#2247): twice the distance from the centre of the leaned slot to the far
+// edge of either box, so with the slot centred on screen the stack's slot shows whole on either side.
+export function leanFitWidth(slot: { x: number; width: number }, stackSlot: { x: number; width: number }): number {
+  const centre = slot.x + slot.width / 2;
+  const reach = Math.max(slot.width / 2, centre - stackSlot.x, stackSlot.x + stackSlot.width - centre);
+  return 2 * reach;
+}
+
 // The camera of the lean on mission slot `slotIndex` (#2246), or the camera at rest when `slotIndex`
 // is null, the slot is out of range or empty, or the table is not laid out yet.
 //
 // The preset centres the slot horizontally on the game layer, and fits the slot's mission card, the
-// next slot to its right (the place of the dilemma stack in #2247) and, at a space mission, the ship
-// row under the card, into the room between the attempt strip (reserved now, below the top padding)
+// slot of the dilemma stack (#2247, `leanStackSlot`: the next slot to the right, or to the left for
+// the last slot) and, at a space mission, the ship row under the card, into the room between the attempt strip (reserved now, below the top padding)
 // and the top of the closed hand. A planet or headquarters mission leaves the ship row out, so it
 // leans in further. Every size is a layout size, read through the offset parents
 // (`layoutOffsetWithin`): a projected box of the plane would move with the camera and feed back.
-// It measures again when the layout changes (`deps`) or the window resizes.
+// The fitted width is symmetric about the mission's centre (`leanFitWidth`), so the stack's slot
+// stays on screen whichever side it lies on. It measures again when the layout changes (`deps`) or the window resizes.
 export function useLeanCamera({
   slotIndex,
   missions,
@@ -53,7 +67,8 @@ export function useLeanCamera({
       const board = gameLayer.querySelector<HTMLElement>('[data-testid="tilted-board"]');
       const column = gameLayer.querySelector<HTMLElement>(`[data-testid="mission-column-${slotIndex}"]`);
       if (!board || !column) return;
-      const next = gameLayer.querySelector<HTMLElement>(`[data-testid="mission-column-${slotIndex + 1}"]`);
+      const stackSlot = leanStackSlot(slotIndex, missions.length);
+      const next = gameLayer.querySelector<HTMLElement>(`[data-testid="mission-column-${stackSlot}"]`);
       const boardPos = layoutPosition(board);
       const at = layoutOffsetWithin(column, board);
       if (!at) return;
@@ -61,9 +76,11 @@ export function useLeanCamera({
       const cardHeight = card?.offsetHeight ?? column.offsetHeight;
       const height = space ? column.offsetHeight : cardHeight;
       const nextAt = next ? layoutOffsetWithin(next, board) : null;
-      // The slot and the next one; the last slot keeps room for one more slot.
-      const right = nextAt && next ? nextAt.x + next.offsetWidth : at.x + 2 * column.offsetWidth + 8;
-      const width = right - at.x;
+      // The slot and the stack's slot; with no such slot, room for one more slot to the right.
+      const width = leanFitWidth(
+        { x: at.x, width: column.offsetWidth },
+        nextAt && next ? { x: nextAt.x, width: next.offsetWidth } : { x: at.x + column.offsetWidth + 8, width: column.offsetWidth },
+      );
       const layer = gameLayer.getBoundingClientRect();
       const pad = parseFloat(getComputedStyle(gameLayer).paddingTop) || 0;
       const top = layer.top + pad + CONTENT_PADDING + ATTEMPT_STRIP_HEIGHT + ATTEMPT_GAP;
@@ -83,6 +100,6 @@ export function useLeanCamera({
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', measure);
     };
-  }, [slotIndex, has, space, gameLayer, hingeBox, key]);
+  }, [slotIndex, missions.length, has, space, gameLayer, hingeBox, key]);
   return slotIndex !== null && has ? (leaned ?? REST_CAMERA) : REST_CAMERA;
 }

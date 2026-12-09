@@ -45,7 +45,7 @@ re-anchor them.
 Each tilted element sits inside its part's measured box, never on it, so the measurements of the
 layout are those of a flat table and the sizes do not change. dnd-kit measures each droppable's
 projected box and the browser hit-tests the tilted cards as drawn, so a drop or a tap lands where
-the card shows. The attempt layout does not tilt.
+the card shows. The flat attempt layout does not tilt.
 
 ### The camera
 
@@ -57,16 +57,18 @@ layout measures a flat table and the table stays one plane. `solveCamera` in `ta
 focus point of the plane on a point of the screen at a magnification, in closed form.
 
 The preset of `useLeanCamera.ts` centres the slot horizontally on the screen and fits the slot's
-mission, the next slot (the place of the dilemma stack) and, at a space mission, the ship row under
-it, between the reserved height of the attempt strip and the top of the closed hand. A planet or a
-headquarters mission leaves the ship row out, so it leans in further. It reads layout sizes only,
+mission, the slot of the dilemma stack (`leanStackSlot`: the next slot, or the one to the left for
+the last slot) and, at a space mission, the ship row under it, between the reserved height of the attempt strip and the top of the closed hand. A planet or a
+headquarters mission leaves the ship row out, so it leans in further. The fitted width is symmetric
+about the mission's centre (`leanFitWidth`), so the stack's slot shows on either side. It reads layout sizes only,
 never a projected box. The move lasts 1 s, at once under `prefers-reduced-motion`, and dnd-kit
 measures the droppables again when it ends. The draw deck, the discard and the dilemma pile may
 leave the screen while leaned in.
 
 The setting "Lean in on a mission" (`practice-lean-in`) of the game menu turns the camera on; off,
-the table is unchanged. In this slice only a dev hook aims it: outside production,
-`?lean=<mission index>` with the setting on leans in on that slot.
+the table is unchanged. With it on, an attempt aims it at the attempted mission (#2247), and View
+full table or Attempt done takes it back to rest. With no attempt view, a dev hook aims it too:
+outside production, `?lean=<mission index>` with the setting on leans in on that slot.
 
 The draw deck, the dilemma pile and the discard pile draw layers of cards under the top card
 (`pileDepth.ts`). A pile stands on the bottom row's baseline and its contents rise by its height,
@@ -431,6 +433,16 @@ The attempt layout replaces the mission row: the attempted mission drawn whole, 
 attempting personnel, then the dilemma stack. The mission grows only while the personnel area keeps
 three cards at the crew panel's width. Which view shows, the attempt layout or the full table, is
 page state, keyed on the attempt's mission and ship, and not saved; the attempt itself is saved.
+
+With the setting "Lean in on a mission" on, the attempt happens on the leaned table instead (#2247):
+the table stays mounted and the camera leans in on the attempted mission. Every other mission column
+lies behind a veil of the felt's colour at 85%, which takes the pointer, and its droppables take no
+drop (`data-lean-veiled`, `collisionDetection.ts`). The dilemma stack, the same element as the flat
+layout's, lies centred on the stack's slot, as tall as the mission card (`leanedStackSizes`). The
+attempt strip (`AttemptStrip`) shows flat over the top, out of flow, and the turn and score column
+hides, while the row keeps its left padding. The attempted mission's strips move out, each overlapping
+the card by 10% of its width (`placedOnStripLayout`). The flat layout's row of the attempting
+personnel, its parking and the View full table hold do not apply.
 
 ## The dilemma bot
 

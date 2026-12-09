@@ -20,9 +20,9 @@ import { cardTitleOf } from '../../../lib/cardTitle';
 import { LAYER_LOAD_WARNING } from '../../../lib/layers';
 import { PracticeDeckPicker } from './PracticeDeckPicker';
 import { OfflineDeckList, OfflineDeckPicker } from './OfflineDeckPicker';
-import { AttemptPhase, nextSegmentOf, CardInstance, TableAction, TableZone, findInstanceAnywhere, replacePickOptionsOf, selectAgainEventOf, initialTableState, tableReducer } from './tableReducer';
+import { Attempt, AttemptPhase, nextSegmentOf, CardInstance, TableAction, TableZone, findInstanceAnywhere, replacePickOptionsOf, selectAgainEventOf, initialTableState, tableReducer } from './tableReducer';
 import CardHand from './CardHand';
-import MissionRow, { underMissionHeadroom } from './MissionRow';
+import MissionRow, { missionSlotWidth, underMissionHeadroom } from './MissionRow';
 import CardPreview from './CardPreview';
 import DecklistPanel from './DecklistPanel';
 import GameLogPanel from './GameLogPanel';
@@ -44,7 +44,7 @@ import { attemptWarningsOf } from './attemptRules';
 import { ruleWarningText } from './playRules';
 import { AttemptDialog } from './AttemptPanel';
 import { useBotAttemptStart } from './useBotAttemptStart';
-import AttemptLayout from './AttemptLayout';
+import AttemptLayout, { AttemptStrip, type AttemptStripProps } from './AttemptLayout';
 import { type BotRowMarks } from './AttemptPersonnelRow';
 import { AttemptMoveDestination, AttemptPanel, attemptDefaults, attemptMissionRulesOf, attemptMoveDestinations, canAttempt, attemptModifiersText, attemptDonePromptText, attemptDoneFailsWithStop, ATTEMPT_FAIL_CONFIRM, botLabelOf, botResolveOf } from './attempt';
 import ControlsPanel from './ControlsPanel';
@@ -84,7 +84,7 @@ import CardListPanel from './CardListPanel';
 import PileCarousel from './PileCarousel';
 import FlatCardRow from './FlatCardRow';
 import { PILE_CARD_BORDER_STYLE } from './TableCard';
-import { DESKTOP_FULL_TABLE_RESERVE, MENU_BUTTON_GUTTER, TOUCH_CONTROLS_COLUMN, desktopMissionSlotBudget, turnScoreColumnLayout } from './tableScale';
+import { DESKTOP_FULL_TABLE_RESERVE, MENU_BUTTON_GUTTER, TOUCH_CONTROLS_COLUMN, desktopMissionSlotBudget, leanedStackSizes, turnScoreColumnLayout } from './tableScale';
 import { type SafeAreaInsets, safeAreaMargins } from './useSafeAreaInsets';
 import { DraggedCardTypeProvider, PlayPlacesProvider } from './DraggedCardTypeContext';
 import { RangeUsedProvider } from './RangeUsedContext';
@@ -107,7 +107,7 @@ import { DilemmaPileButton, DiscardPile, DrawPileButton, PileControls, TablePlan
 import { DilemmaStackFaceUp, DilemmaStackPile } from './DilemmaStack';
 import { RotateDeviceOverlay } from './RotateDeviceOverlay';
 import { RemeasureDroppables } from './RemeasureDroppables';
-import { LEAN_IN_KEY, useLeanCamera } from './useLeanCamera';
+import { LEAN_IN_KEY, leanStackSlot, useLeanCamera } from './useLeanCamera';
 
 // Issue #1337: the turn and score controls of the full table, in the column left of the mission row
 // (`TOUCH_CONTROLS_COLUMN`), below the corner buttons: the turn over the next-turn button, then the
@@ -437,7 +437,9 @@ function PracticeDrawContent() {
     shipRows,
     attemptKey,
     setFullTableFor,
+    attemptViewShows,
     attemptLayoutShows,
+    attemptLeaned,
     setParkedFor,
     attemptLayoutParked,
     viewFullTableTimerRef,
@@ -446,7 +448,7 @@ function PracticeDrawContent() {
     setAttemptLayoutEl,
     setAttemptStrip,
     attemptSizes,
-  } = usePracticeLayout({ table, openHand, setOpenHand, setDismissedBotLabels });
+  } = usePracticeLayout({ table, openHand, setOpenHand, setDismissedBotLabels, leanInOn });
   // Issue #1519: in a bot game's facing phase, the revealed top card of the dilemma stack shows the
   // bot's choice for it. Worked out once per revealed top card, from the table as it stands when the
   // card is revealed, so a stop made while resolving it leaves the label alone.
@@ -521,11 +523,13 @@ function PracticeDrawContent() {
     const choice = charge?.source?.choice;
     return charge && !charge.choiceTaken && charge.source?.title === downloadChoice.source && isDownloadChoice(choice) ? choice : null;
   })();
-  // The camera over the table (#2246). This slice aims it only by `?lean=<mission index>`, a dev
-  // hook, with the setting on; #2247 drives it from the attempt.
+  // The camera over the table (#2246). With the setting on, an attempt leans it in on the attempted
+  // mission (#2247), and View full table or the attempt's end takes it back to rest. With no attempt
+  // view, `?lean=<mission index>` aims it too, a dev hook.
   const leanParam = searchParams.get('lean');
-  const leanSlot =
+  const leanDevSlot =
     leanInOn && process.env.NODE_ENV !== 'production' && leanParam !== null && /^\d+$/.test(leanParam) ? Number(leanParam) : null;
+  const leanSlot = attemptLeaned && table.attempt ? table.attempt.missionIndex : attemptViewShows ? null : leanDevSlot;
   const leanCamera = useLeanCamera({
     slotIndex: leanSlot,
     missions,
@@ -534,7 +538,7 @@ function PracticeDrawContent() {
     deps: [scale, missionScale, shipRows, flatWidths, bottomRowScale, gameLayerWidth, gameLayerHeight],
   });
   const camera = leanInOn ? leanCamera : undefined;
-  const panels = usePracticePanels({ pileCarouselOn, attemptLayoutShows, setGameMenuOpen, table });
+  const panels = usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMenuOpen, table });
   const {
     openReveal,
     setOpenReveal,
@@ -1057,6 +1061,77 @@ function PracticeDrawContent() {
     return <RotateDeviceOverlay />;
   }
 
+  // The strip of the attempt (#1164), the same in the flat attempt layout and on the leaned table (#2247).
+  const attemptStripProps = (attempt: Attempt): AttemptStripProps => ({
+    viewFullTableHoldEnabled,
+    modifiersText: attemptModifiersText(table),
+    donePrompt: attemptDonePromptText(table),
+    abilities: abilityOffers.filter((o) => windowOf(o.ability) !== 'facingDilemma').map((o) => ({
+      key: `${o.id}:${o.ability.index}:${o.targetId}`,
+      cardId: o.id,
+      label: `${o.name.split(' ')[0]}: ${o.ability.label}`,
+      title: `${o.name}: ${o.ability.text}`,
+      onUse: () => dispatch({ type: 'useAttemptAbility', id: o.id, index: o.ability.index, targetId: o.targetId }),
+    })),
+    attempt,
+    slot: missions[attempt.missionIndex],
+    onViewFullTable: () => setFullTableFor(attemptKey),
+    onEndAttempt: () => {
+      if (attemptDoneFailsWithStop(table) && !window.confirm(ATTEMPT_FAIL_CONFIRM)) return;
+      dispatch({ type: 'endAttempt' });
+    },
+    canDrawDilemma: dilemmaPile.length > 0,
+    onDrawDilemma: drawChoiceDilemma,
+    onBotDraw: botDrawReady ? () => botStart.draw() : undefined,
+    onSetPhase: setAttemptPhase,
+  });
+
+  const missionSlotBudget = desktopMissionSlotBudget(gameLayerWidth, safeAreaSides, DESKTOP_FULL_TABLE_RESERVE);
+  // The stack on the leaned table (#2247): as tall as the mission card, on a slot as wide as a mission's.
+  const leanedStack = leanedStackSizes(missionScale, finePointer, missionSlotWidth(missionScale, finePointer, missionSlotBudget));
+  // The dilemma stack of the attempt (#1170): face up in the choice, the pile in the facing. The flat
+  // attempt layout and the leaned table (#2247) draw the same element; only its sizes differ.
+  const attemptDilemmaStack = (
+    face: { stackWidth: number; stackHeight: number; stackCardWidth: number },
+    choice: { stackWidth: number; stackHeight: number; stackCardWidth: number; stackCardHeight: number; stackWholeCards: boolean },
+  ) =>
+    table.attempt?.phase === 'choose' ? (
+      <DilemmaStackFaceUp
+        stack={dilemmaStack}
+        onOpen={() => openOnlyFlatZone('dilemmaStack')}
+        width={choice.stackWidth}
+        height={choice.stackHeight}
+        cardWidth={choice.stackCardWidth}
+        cardHeight={choice.stackCardHeight}
+        wholeCards={choice.stackWholeCards}
+      />
+    ) : (
+      <DilemmaStackPile
+        stack={dilemmaStack}
+        onOpen={() => openOnlyFlatZone('dilemmaStack')}
+        onReveal={() => dispatch({ type: 'flip', id: dilemmaStack[0].id })}
+        // #1536: in a bot game the empty stack of `'face'` shows its outline.
+        visible={dilemmaStackVisible || table.opponent === 'bot'}
+        choseNone={!!table.attempt?.botChoseNone}
+        width={face.stackWidth}
+        height={face.stackHeight}
+        cardWidth={face.stackCardWidth}
+        botLabel={prevented || (botResolve?.resolvable && botResolve.returned) ? null : botLabelText}
+        onDismissBotLabel={() => {
+          if (botLabel) setDismissedBotLabels((ids) => new Set(ids).add(botLabel.id));
+        }}
+        resolvePreview={botResolvePreview}
+        resolved={botResolved}
+        resolvePending={botResolvePending}
+        onResolve={resolveRevealedDilemma}
+        selectAgain={selectAgainEvent ? cardDisplayName(selectAgainEvent.card) : null}
+        onSelectAgain={() => selectAgainEvent && dispatch({ type: 'selectAgain', eventId: selectAgainEvent.id })}
+        replacePicks={replacePicks}
+        onReplacePick={(from, to) => replaceOptions && dispatch({ type: 'replacePick', cardId: replaceOptions.cardId, from, to })}
+        abilities={facingAbilities}
+      />
+    );
+
   return (
     <>
       {/* Scroll room only. Mobile Safari hides its toolbar when the document scrolls, and keeps it
@@ -1120,8 +1195,8 @@ function PracticeDrawContent() {
           onUndo={handleUndo}
           redoLabel={nextRedo ? `Redo: ${logEntryText(nextRedo.entry)}` : null}
           onRedo={handleRedo}
-          undoRedoRow={!finePointer && !attemptLayoutShows}
-          turnScoreColumn={!attemptLayoutShows}
+          undoRedoRow={!finePointer && !attemptViewShows}
+          turnScoreColumn={!attemptViewShows}
           turnCounters={turnCountersOn}
           onToggleTurnCounters={() => setTurnCountersOn((on) => !on)}
           cardText={cardTextOn}
@@ -1429,28 +1504,12 @@ function PracticeDrawContent() {
               {(attemptLayoutShows || attemptLayoutParked) && table.attempt ? (
                 <AttemptLayout
                   parked={!attemptLayoutShows}
-                  viewFullTableHoldEnabled={viewFullTableHoldEnabled}
-                  modifiersText={attemptModifiersText(table)}
-                  donePrompt={attemptDonePromptText(table)}
-                  abilities={abilityOffers.filter((o) => windowOf(o.ability) !== 'facingDilemma').map((o) => ({
-                    key: `${o.id}:${o.ability.index}:${o.targetId}`,
-                    cardId: o.id,
-                    label: `${o.name.split(' ')[0]}: ${o.ability.label}`,
-                    title: `${o.name}: ${o.ability.text}`,
-                    onUse: () => dispatch({ type: 'useAttemptAbility', id: o.id, index: o.ability.index, targetId: o.targetId }),
-                  }))}
-                  attempt={table.attempt}
-                  slot={missions[table.attempt.missionIndex]}
+                  {...attemptStripProps(table.attempt)}
                   sizes={attemptSizes}
                   personnelCount={attemptPersonnelCards?.length ?? 0}
                   desktop={finePointer}
                   layoutRef={setAttemptLayoutEl}
                   stripRef={setAttemptStrip}
-                  onViewFullTable={() => setFullTableFor(attemptKey)}
-                  onEndAttempt={() => {
-                    if (attemptDoneFailsWithStop(table) && !window.confirm(ATTEMPT_FAIL_CONFIRM)) return;
-                    dispatch({ type: 'endAttempt' });
-                  }}
                   onOpenPile={(missionIndex, pile) => openOnlyMissionPile(missionIndex, pile)}
                   onShipClick={handleShipClick}
                   onOpenShipRow={(missionIndex) => openOnlyShipRowPanel(missionIndex)}
@@ -1465,54 +1524,22 @@ function PracticeDrawContent() {
                   onShuffle={(location) => dispatch({ type: 'shuffle', location })}
                   moveDestinations={attemptMoveDestinations(table)}
                   onMoveSelection={moveAttemptSelection}
-                  canDrawDilemma={dilemmaPile.length > 0}
-                  onDrawDilemma={drawChoiceDilemma}
-                  onBotDraw={botDrawReady ? () => botStart.draw() : undefined}
-                  onSetPhase={setAttemptPhase}
-                  dilemmaStack={
-                    table.attempt.phase === 'choose' ? (
-                      <DilemmaStackFaceUp
-                        stack={dilemmaStack}
-                        onOpen={() => openOnlyFlatZone('dilemmaStack')}
-                        width={attemptSizes.choice.stackWidth}
-                        height={attemptSizes.choice.stackHeight}
-                        cardWidth={attemptSizes.choice.stackCardWidth}
-                        cardHeight={attemptSizes.choice.stackCardHeight}
-                        wholeCards={attemptSizes.choice.stackWholeCards}
-                      />
-                    ) : (
-                    <DilemmaStackPile
-                      stack={dilemmaStack}
-                      onOpen={() => openOnlyFlatZone('dilemmaStack')}
-                      onReveal={() => dispatch({ type: 'flip', id: dilemmaStack[0].id })}
-                      // #1536: in a bot game the empty stack of `'face'` shows its outline.
-                      visible={dilemmaStackVisible || table.opponent === 'bot'}
-                      choseNone={!!table.attempt.botChoseNone}
-                      width={attemptSizes.stackWidth}
-                      height={attemptSizes.stackHeight}
-                      cardWidth={attemptSizes.stackCardWidth}
-                      botLabel={prevented || (botResolve?.resolvable && botResolve.returned) ? null : botLabelText}
-                      onDismissBotLabel={() => {
-                        if (botLabel) setDismissedBotLabels((ids) => new Set(ids).add(botLabel.id));
-                      }}
-                      resolvePreview={botResolvePreview}
-                      resolved={botResolved}
-                      resolvePending={botResolvePending}
-                      onResolve={resolveRevealedDilemma}
-                      selectAgain={selectAgainEvent ? cardDisplayName(selectAgainEvent.card) : null}
-                      onSelectAgain={() => selectAgainEvent && dispatch({ type: 'selectAgain', eventId: selectAgainEvent.id })}
-                      replacePicks={replacePicks}
-                      onReplacePick={(from, to) => replaceOptions && dispatch({ type: 'replacePick', cardId: replaceOptions.cardId, from, to })}
-                      abilities={facingAbilities}
-                    />
-                    )
-                  }
+                  dilemmaStack={attemptDilemmaStack(attemptSizes, attemptSizes.choice)}
                 />
               ) : null}
               {attemptLayoutParked && (
                 <RemeasureDroppables sizes={[scale, missionScale, shipRows, flatWidths, panelBottom, bottomRowScale]} />
               )}
               {camera && <RemeasureDroppables sizes={[camera, leanMoves]} />}
+              {/* The strip of the leaned attempt (#2247): flat, over the top of the table, out of flow in
+                  the band `useLeanCamera` keeps for it, so the mission row keeps its layout. */}
+              {attemptLeaned && table.attempt && (
+                <div className="relative z-40 h-0">
+                  <div className="absolute inset-x-0 top-0">
+                    <AttemptStrip {...attemptStripProps(table.attempt)} />
+                  </div>
+                </div>
+              )}
               {!attemptLayoutShows && (
                 <>
               {/* Mission row: 5 positional slots dealt face up on a new game and on reset (#597),
@@ -1551,10 +1578,22 @@ function PracticeDrawContent() {
                   scale={missionScale}
                   shipRows={shipRows}
                   desktop={finePointer}
-                  slotBudget={desktopMissionSlotBudget(gameLayerWidth, safeAreaSides, DESKTOP_FULL_TABLE_RESERVE)}
+                  slotBudget={missionSlotBudget}
+                  leaned={
+                    attemptLeaned && table.attempt
+                      ? {
+                          missionIndex: table.attempt.missionIndex,
+                          stackSlot: leanStackSlot(table.attempt.missionIndex, missions.length),
+                          stack: attemptDilemmaStack(leanedStack.face, leanedStack.choice),
+                        }
+                      : undefined
+                  }
                 />
                 </TablePlane>
               </div>
+              {/* The whole leaned attempt is one order of the orders segment, so the turn column hides
+                  (#2247); the row keeps its left padding, so the table does not reflow under the camera. */}
+              {!attemptLeaned && (
               <TurnScoreColumn
                 turn={turn}
                 segment={table.segment}
@@ -1580,6 +1619,7 @@ function PracticeDrawContent() {
                     : null
                 }
               />
+              )}
                 </>
               )}
 

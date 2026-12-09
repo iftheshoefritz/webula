@@ -394,8 +394,11 @@ export const PLACED_ON_STRIP_MAX_VISIBLE = 3;
 const PLACED_ON_STRIP_CARD_WIDTH_BASE = 16; // px
 const PLACED_ON_STRIP_CARD_HEIGHT_BASE = 14; // px, about the art crop's own shape
 export const PLACED_ON_STRIP_OVERHANG = 3; // px past the mission card's edge, at every scale
+// On the leaned table (#2247) the attempted mission's strips move out: each overlaps the card by this
+// share of its own width, and the rest lies over the veiled neighbour slot.
+export const LEANED_PLACED_ON_STRIP_OVERLAP = 0.1;
 
-export function placedOnStripLayout(scale: number): {
+export function placedOnStripLayout(scale: number, leaned = false): {
   top: number;
   bottom: number;
   overhang: number;
@@ -411,7 +414,9 @@ export function placedOnStripLayout(scale: number): {
   return {
     top,
     bottom,
-    overhang: PLACED_ON_STRIP_OVERHANG,
+    overhang: leaned
+      ? Math.round(scaled(PLACED_ON_STRIP_CARD_WIDTH_BASE, scale) * (1 - LEANED_PLACED_ON_STRIP_OVERLAP))
+      : PLACED_ON_STRIP_OVERHANG,
     cardWidth: scaled(PLACED_ON_STRIP_CARD_WIDTH_BASE, scale),
     cardHeight,
     step,
@@ -1533,6 +1538,7 @@ export function MissionCard({
   placedOnColumn,
   facing = false,
   halfSlivers = false,
+  leanedStrips = false,
 }: {
   missionIndex: number;
   slot: MissionSlot;
@@ -1558,6 +1564,8 @@ export function MissionCard({
   // The attempted mission in the attempt layout on a desktop (#1504): the slivers of the dilemmas
   // under it are half as tall. `uncropped` cannot tell, since the desktop full table is uncropped too.
   halfSlivers?: boolean;
+  // The attempted mission on the leaned table (#2247): its strips move out (`placedOnStripLayout`).
+  leanedStrips?: boolean;
 }) {
   const halfLabels = MISSION_HALF_LABELS[facing ? 'facing' : 'table'];
   const { setNodeRef: setOnNodeRef, isOver: onIsOver } = useDroppable({ id: missionHalfDropId(missionIndex, 'on') });
@@ -1640,7 +1648,7 @@ export function MissionCard({
     const missionId = mission.id;
     deferTap(event, () => onOpenPlacedOn(missionId, group));
   };
-  const stripLayout = placedOnStripLayout(scale);
+  const stripLayout = placedOnStripLayout(scale, leanedStrips);
   const counts = {
     missionIndex,
     awayTeamCount: awayTeam.length,
@@ -1850,6 +1858,7 @@ function MissionColumn({
   shipRows,
   desktop,
   slotWidth,
+  leaned,
 }: {
   missionIndex: number;
   slot: MissionSlot;
@@ -1864,10 +1873,18 @@ function MissionColumn({
   shipRows: number;
   desktop: boolean;
   slotWidth: number;
+  // On the leaned table (#2247): the attempted mission, or a mission behind the veil. A veiled
+  // column's droppables take no drop (`data-lean-veiled`, `collisionDetection`).
+  leaned?: 'attempted' | 'veiled';
 }) {
   return (
     // The test id finds the slot for the camera's lean (#2246); it is no drop target.
-    <div data-testid={`mission-column-${missionIndex}`} className="flex flex-col items-center" style={{ width: slotWidth, gap: COLUMN_GAP }}>
+    <div
+      data-testid={`mission-column-${missionIndex}`}
+      data-lean-veiled={leaned === 'veiled' || undefined}
+      className="flex flex-col items-center"
+      style={{ width: slotWidth, gap: COLUMN_GAP }}
+    >
       <MissionCard
         missionIndex={missionIndex}
         slot={slot}
@@ -1879,6 +1896,7 @@ function MissionColumn({
         scale={scale}
         uncropped={desktop}
         slotWidth={slotWidth}
+        leanedStrips={leaned === 'attempted'}
       />
       <ShipRow
         missionIndex={missionIndex}
@@ -1908,6 +1926,7 @@ export default function MissionRow({
   shipRows = 1,
   desktop = false,
   slotBudget = Infinity,
+  leaned,
 }: {
   missions: MissionSlot[];
   onOpenPile: (missionIndex: number, pile: MissionPileName) => void;
@@ -1937,13 +1956,20 @@ export default function MissionRow({
   // Issue #1060: the width the row can give one desktop slot (`desktopMissionSlotBudget`,
   // `tableScale.ts`). Unbounded by default.
   slotBudget?: number;
+  // The attempt on the leaned table (#2247), or undefined: the attempted slot, the slot the dilemma
+  // stack lies on (`leanStackSlot`) and the stack, sized by the caller.
+  leaned?: { missionIndex: number; stackSlot: number; stack: ReactNode };
 }) {
   const slotWidth = missionSlotWidth(scale, desktop, slotBudget);
   return (
     <div className="flex flex-row gap-2 justify-center">
-      {missions.map((slot, idx) => (
+      {missions.map((slot, idx) => {
+        const veiled = leaned !== undefined && idx !== leaned.missionIndex;
+        return (
+        // Each column sits in a box of its own, with or without a lean, so a lean mounts nothing again.
+        // The attempted column rises above the veils, so its strips lie over the neighbours (#2247).
+        <div key={idx} className={`relative ${leaned && !veiled ? 'z-30' : ''}`}>
         <MissionColumn
-          key={idx}
           missionIndex={idx}
           scale={scale}
           shipRows={shipRows}
@@ -1957,10 +1983,43 @@ export default function MissionRow({
           onFlipMission={onFlipMission}
           onSetMissionCompleted={onSetMissionCompleted}
           attemptOverlay={
-            attempt?.missionIndex === idx ? <BackToAttemptButton onBack={onBackToAttempt} /> : undefined
+            !leaned && attempt?.missionIndex === idx ? <BackToAttemptButton onBack={onBackToAttempt} /> : undefined
           }
+          leaned={leaned ? (veiled ? 'veiled' : 'attempted') : undefined}
         />
-      ))}
+        {veiled && (
+          // The veil over every other mission (#2247): about 85% of the felt's colour. It takes the
+          // pointer, so nothing behind it reacts to a tap; View full table reaches the rest.
+          <div
+            data-testid={`lean-veil-${idx}`}
+            aria-hidden
+            className="absolute z-20 rounded-lg"
+            style={{
+              top: -underMissionHeadroom(scale, desktop),
+              bottom: 0,
+              left: -LEAN_VEIL_BLEED,
+              right: -LEAN_VEIL_BLEED,
+              backgroundColor: LEAN_VEIL_COLOR,
+            }}
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => event.stopPropagation()}
+          />
+        )}
+        {leaned && leaned.stackSlot === idx && (
+          // The dilemma stack lies on the next slot, centred, as tall as the mission card, above the veil.
+          <div data-testid="lean-stack" className="absolute left-1/2 top-0 z-30 -translate-x-1/2">
+            {leaned.stack}
+          </div>
+        )}
+        </div>
+        );
+      })}
     </div>
   );
 }
+
+// The veil of the leaned table (#2247): the felt's colour (`.table-3d`, `globals.css`) at 85%, and how
+// far it reaches past the column on each side, half the `gap-2` between two columns, so it covers the
+// strips of a veiled mission.
+const LEAN_VEIL_COLOR = 'rgba(17, 21, 17, 0.85)';
+const LEAN_VEIL_BLEED = 4; // px

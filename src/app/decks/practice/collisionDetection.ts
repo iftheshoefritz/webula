@@ -66,4 +66,11 @@ const rankedCollisions: CollisionDetection = (args) => {
   return [...intersections].sort((a, b) => areaOf(a.id) - areaOf(b.id) || overlapRatio(b) - overlapRatio(a));
 };
 
-export const collisionDetection: CollisionDetection = (args) => playFirst(rankedCollisions(args));
+// On the leaned table (#2247) the missions behind the veil take no drop: their droppables stay mounted,
+// so the collision skips every one inside a column marked `data-lean-veiled` (`MissionRow`).
+const unveiled = (args: Parameters<CollisionDetection>[0]): Parameters<CollisionDetection>[0] => {
+  const containers = args.droppableContainers.filter((container) => !container.node?.current?.closest('[data-lean-veiled]'));
+  return containers.length === args.droppableContainers.length ? args : { ...args, droppableContainers: containers };
+};
+
+export const collisionDetection: CollisionDetection = (args) => playFirst(rankedCollisions(unveiled(args)));
