@@ -13,7 +13,7 @@ import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import type { EffectStepInput, GameState } from './state';
-import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf } from './pending';
+import { type EffectSubject, downloadPlaceShipsOf, faceExchangeCandidatesOf, unchosenCandidatesOf, triggerUnstopCandidatesOf } from './pending';
 
 // What `runStage` runs: an effect's stage, or a stage of a mission's spend of counters (#2098) at the mission `slot`.
 type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage };
@@ -193,6 +193,39 @@ export function runStage(
         went = { card: cardName(start, id), took: cardName(start, top.id), mission: missionName(start, attempt.missionIndex) };
       }
       if (lead) record = { step: 'exchangeDilemma', ...went };
+      continue;
+    }
+    if (step.kind === 'exchangeFacedDilemma') {
+      // Telle Macet's Aide (#2187): the dilemma about to be faced, the one the trigger's entry names, while it is still
+      // on top of the stack, goes beneath the attempted mission, and the picked one onto the top of the stack face
+      // down. The faced one leaves the attempt's revealed dilemmas, so its cost no longer counts and the picked one is
+      // revealed afresh; its snapshot goes with it.
+      if (!lead || subject.kind !== 'trigger') return null;
+      const ids = Array.isArray(input.ids) ? input.ids : [];
+      const candidates = faceExchangeCandidatesOf({ ...state, table }, subject.pending);
+      if (ids.length > 1 || !ids.every((id) => candidates.some((c) => c.id === id))) return null;
+      const used = state.log[subject.pending.entry];
+      const faced = used?.kind === 'triggerUsed' ? used.dilemmaId : undefined;
+      const attempt = table.attempt;
+      let went = {};
+      if (attempt && ids.length && faced !== undefined && table.dilemmaStack[0]?.id === faced) {
+        const under: MoveTarget = { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' };
+        const took = tableReducer(table, { type: 'move', id: ids[0], to: 'dilemmaStack', position: 'top' });
+        const put = tableReducer(took, { type: 'move', id: faced, to: under });
+        if (took === table || put === took) return null;
+        const top = put.dilemmaStack[0];
+        const down = top?.face === 'up' ? tableReducer(put, { type: 'flip', id: top.id }) : put;
+        const { revealSnapshot: _dropped, ...rest } = down.attempt!;
+        table = { ...down, attempt: { ...rest, botRevealed: (rest.botRevealed ?? []).filter((id) => id !== faced) } };
+        went = { card: cardName(start, faced), took: cardName(start, ids[0]), mission: missionName(start, attempt.missionIndex) };
+      }
+      record = { step: 'exchangeFacedDilemma', ...went };
+      continue;
+    }
+    if (step.kind === 'examineStack') {
+      // Math is Just Another Language (#2187): the dilemma stack, shown; nothing moves, and the record counts it.
+      if (!lead) return null;
+      record = { step: 'examineStack', count: table.dilemmaStack.length };
       continue;
     }
     if (step.kind === 'unchosenOnThis' || step.kind === 'examineUnchosen') {

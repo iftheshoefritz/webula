@@ -65,7 +65,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   check of 3.f and before the first action of the revealed dilemma: the dilemma, the slot, the ship at a space
  *   mission, the unstopped attempting personnel about to face it, and `faced`, its place among the dilemmas the attempt
  *   faces (1 for the first; a dilemma prevented, returned or overcome unfaced does not count). No entry gives it: the
- *   window is derived from the table (`aboutToFaceEventOf`), and its offers stand at the flip that revealed the dilemma;
+ *   window is derived from the table (`aboutToFaceEventOf`), and its offers stand at the flip that revealed the dilemma.
+ *   `dilemmaType` is the dilemma's `dilemmatype`, lowercased ("d" for a dual dilemma), and `underUnfaced` the dilemmas
+ *   beneath the attempted mission that no attempt faced this turn, each with its type (#2187, Telle Macet's Aide);
  * - `dilemmaResolved`: the bot's Resolve of a revealed dilemma;
  * - `facingDilemma`: a moment of the facing of a revealed dilemma, between two of its actions in a bot's stepped
  *   Resolve (#2075): the dilemma, the mission slot and the unstopped personnel facing it, the "When … facing a
@@ -123,7 +125,17 @@ type GameEventBody =
       facing?: GameEventCard[];
     }
   | { kind: 'aboutToRevealDilemma'; dilemma: GameEventCard; missionIndex: number; shipId?: string; personnel: GameEventCard[]; bot: true }
-  | { kind: 'aboutToFaceDilemma'; dilemma: GameEventCard; missionIndex: number; shipId?: string; personnel: GameEventCard[]; faced: number; bot: true }
+  | {
+      kind: 'aboutToFaceDilemma';
+      dilemma: GameEventCard;
+      missionIndex: number;
+      shipId?: string;
+      personnel: GameEventCard[];
+      faced: number;
+      bot: true;
+      dilemmaType?: string;
+      underUnfaced?: (GameEventCard & { dilemmaType: string })[];
+    }
   | { kind: 'dilemmaResolved'; dilemma: GameEventCard }
   | { kind: 'facingDilemma'; dilemma: GameEventCard; missionIndex: number; personnel: GameEventCard[] }
   | {

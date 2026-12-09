@@ -716,6 +716,11 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         return [s.cards.length ? `placed ${cardsText(s.cards)} on this event instead of beneath the dilemma pile` : 'placed no dilemma on this event'];
       case 'examineUnchosen':
         return [`examined ${s.count === 1 ? 'the unchosen dilemma' : `${s.count} unchosen dilemmas`}`];
+      case 'exchangeFacedDilemma':
+        // "exchanged Pinned Down with Wavefront from beneath Bilana System; Pinned Down goes beneath it"
+        return [s.card ? `exchanged ${s.card} with ${s.took} from beneath ${s.mission}; ${s.card} goes beneath it` : 'exchanged no dilemma'];
+      case 'examineStack':
+        return [`examined the dilemma stack (${s.count === 1 ? '1 dilemma' : `${s.count} dilemmas`})`];
       case 'unrevealedDilemma':
         // Before the reveal (#2186): "prevented and overcame Pinned Down before it was revealed; it goes under Bilana System".
         return [
@@ -841,7 +846,9 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const what = [changes, gain].filter(Boolean).join(' and ');
   const until = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'this mission attempt';
   const replaced = typeof entry.replacement === 'string' && entry.replacement ? `replaced ${target} with ${entry.replacement}` : '';
-  const made = what ? `made ${target === card ? 'itself' : target} ${what} until the end of ${until}` : replaced || 'used';
+  // "Julian Bashir Displaced Doctor: examined the top card of the dilemma stack" (#2194), never naming it.
+  const examined = entry.examinedTop === true ? 'examined the top card of the dilemma stack' : '';
+  const made = what ? `made ${target === card ? 'itself' : target} ${what} until the end of ${until}` : replaced || examined || 'used';
   const paid = costRecordParts(entry.cost).join(', ');
   return `${card}: ${paid ? `${paid}, ` : ''}${made}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }

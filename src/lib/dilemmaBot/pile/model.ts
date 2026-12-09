@@ -96,6 +96,11 @@ export interface PileTable {
   handCostMax?: number;
   /** The titles of the dilemmas placed on the attempted mission (Organ Theft, Pattern Loss). Absent: none. */
   onMission?: string[];
+  /**
+   * The titles of the dilemmas placed on the attempting ship (#2187, Quantum Filament), at a space attempt. Their
+   * `dilemma.aboutToFace` hooks act as those of `onMission` do. Absent: none.
+   */
+  onShip?: string[];
   /** The dilemma titles that return to the dilemma pile with no effect when revealed at the attempted mission (#1789, a named card's `returnRevealedDilemma` row). Absent: none. */
   returnedHere?: string[];
   /** Whether the player commands a headquarters mission in another quadrant (Local Trouble). Absent: false. */

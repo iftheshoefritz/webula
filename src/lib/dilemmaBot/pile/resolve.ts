@@ -761,7 +761,9 @@ export function pileFaceHooksOf(
   const model = row?.originalName ? modelOf(row.originalName) : undefined;
   if (!model) return [];
   const all: PlayEffect[] = [];
-  playPileStack(withRevealedCost(attempt, model, input.revealed ?? []), [model, ...modelsOf(input.rest ?? [])], input.rand, undefined, 0, { effects: (e) => all.push(e) });
+  // The top card alone: the hooks run again before each dilemma of `rest`, and an effect's `title` does not tell those
+  // of a later copy of the same title from the top's (#2187, three Chula: Echoes stopped three for one Quantum Filament).
+  playPileStack(withRevealedCost(attempt, model, input.revealed ?? []), [model], input.rand, undefined, 0, { effects: (e) => all.push(e) });
   return all.flatMap((e) =>
     e.title === model.title && e.hook && e.op === 'stop' && e.why && e.ks.length ? [{ by: e.why, ids: e.ks.map((k) => input.personnelIds[k] ?? '') }] : []
   );

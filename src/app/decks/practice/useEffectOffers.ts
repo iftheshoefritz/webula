@@ -8,7 +8,8 @@ import { pickPartsOf, costPickCount, costNeedsPick, OrderCostPart } from '../../
 import { payableCostOptions, orderCostCandidates, costCandidates } from './orders';
 import { attemptAbilitiesOf, type AttemptAbilityOffer, gainSkillOptionsOf, attemptingGroupOf, facingDilemmaOffersOf, replaceOptionsOf } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
-import { replaceStepOf, gainsSkill } from '../../../lib/attemptAbilities';
+import { examineTopDilemmaStepOf, replaceStepOf, gainsSkill } from '../../../lib/attemptAbilities';
+import { effectiveRecord } from './game/record/facts';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { GameAction } from './game/state';
 import type { TableState } from './tableReducer';
@@ -135,6 +136,22 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
           },
         }
       : undefined;
+  // The examine of the top card of the dilemma stack (#2194): page state, the card shown to the player once, read from
+  // the live table by the id its use recorded, until the player closes it. An undo of the use closes it too.
+  const [examining, setExamining] = useState<{ sourceId: string; dilemmaId: string; text: string } | null>(null);
+  const examinedUsed =
+    !!examining &&
+    effectiveRecord(game.log).some((e) => e.kind === 'attemptAbilityUsed' && e.examinedTop === true && e.id === examining.sourceId && e.dilemmaId === examining.dilemmaId);
+  const examinedCard = examining && examinedUsed ? findInstanceAnywhere(table, examining.dilemmaId)?.instance : undefined;
+  const examineSource = examining && examinedCard ? findInstanceAnywhere(table, examining.sourceId)?.instance : undefined;
+  const examineStep: ResolveStep | undefined =
+    examinedCard && examineSource ? { step: 'examineDilemmas', cards: [examinedCard], top: true, onContinue: () => setExamining(null) } : undefined;
+  /** A use of an ability of the attempt strip: an examine of the top dilemma opens its panel on the card it examines. */
+  const takeStripAbility = (o: AttemptAbilityOffer) => {
+    dispatch({ type: 'useAttemptAbility', id: o.id, index: o.ability.index, targetId: o.targetId });
+    const top = table.dilemmaStack[0];
+    if (examineTopDilemmaStepOf(o.ability) && top) setExamining({ sourceId: o.id, dilemmaId: top.id, text: o.ability.text });
+  };
   const facingAbilities = (() => {
     const byCard = new Map<string, { key: string; name: string; title: string; picks: { key: string; text: string; onPick: () => void }[] }>();
     for (const o of facingDilemmaOffersOf(game)) {
@@ -175,6 +192,11 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
     choosingAbilityInstance,
     abilityCostStep,
     facingAbilities,
+    takeStripAbility,
+    examineStep,
+    examineSource,
+    examineText: examining?.text ?? '',
+    closeExamine: () => setExamining(null),
   };
 }
 
