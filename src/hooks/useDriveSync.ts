@@ -3,7 +3,7 @@ import posthog from 'posthog-js';
 import { getSession, signIn } from 'next-auth/react';
 import useLocalStorage from './useLocalStorage';
 import { UploadedFile } from '../components/DeckUploader';
-import { buildBulkImportPayloads, deckFromTsv } from '../app/decks/deckBuilderUtils';
+import { buildBulkImportPayloads, deckFromTsv, lackeyText } from '../app/decks/deckBuilderUtils';
 import type { DeckPile } from '../app/decks/deckBuilderUtils';
 import { CardDef } from '../types';
 import type { CardData } from '../lib/loadCards';
@@ -23,6 +23,8 @@ import type { ChampionshipDeck } from '../lib/championshipDecks';
 import { fetchBeginnerDecks, visibleBeginnerDecks } from '../lib/beginnerDecks';
 import type { BeginnerDeck } from '../lib/beginnerDecks';
 import { fetchPublicDeckText, findPublicDeck, isPublicDeckId } from '../lib/publicDecks';
+import { readOfflineDecks, replaceOfflineDeck } from '../app/decks/practice/offlineDecks';
+import type { OfflineDeck } from '../app/decks/practice/offlineDecks';
 
 export interface Session {
   accessToken: string;
@@ -63,8 +65,17 @@ export const DRIVE_SCOPE_AUTH_PARAMS = {
 
 // The practice table's Edit current deck (#1407) opens a deck that no file stands for with
 // `?editDeck=1`, and leaves its `{ name, contents }` in sessionStorage under this key for one read.
+// An offline record's Edit (#2276) adds the record's fingerprint and its Drive file id: the deck
+// loads linked to both, so a Save writes the Drive file and replaces the record.
 export const EDIT_DECK_PARAM = 'editDeck';
 export const EDIT_DECK_HANDOFF_KEY = 'editDeckHandoff';
+
+export interface EditDeckHandoff {
+  name: string;
+  contents: string;
+  driveFileId?: string;
+  offlineFingerprint?: string;
+}
 
 // The `?driveFile=<id>&name=<name>` parameters (#1111) open one Drive deck, the Edit button of the
 // practice table's Load deck picker, and `?editDeck=1` the deck of the handoff (#1407). They are
@@ -85,17 +96,28 @@ export interface DeckFileRecord {
   source?: string;
   /** The Drive file's `modifiedTime` when the deck was loaded or last saved (#2255). */
   modifiedTime?: string;
+  /**
+   * The fingerprint of the offline record the builder edits (#2276): a Save replaces that record.
+   * Only the Edit of an offline record sets it; every other load, a new deck and a Save As clear it.
+   */
+  offlineFingerprint?: string;
 }
 
 // Takes the handoff of Edit current deck out of sessionStorage, so it is used once; null when there
-// is none or it is not a `{ name, contents }` of strings.
-function takeEditDeckHandoff(): { name: string; contents: string } | null {
+// is none or it is not a `{ name, contents }` of strings. A Drive id or a fingerprint that is not a
+// string is dropped.
+function takeEditDeckHandoff(): EditDeckHandoff | null {
   try {
     const raw = window.sessionStorage.getItem(EDIT_DECK_HANDOFF_KEY);
     window.sessionStorage.removeItem(EDIT_DECK_HANDOFF_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     if (typeof parsed?.name !== 'string' || typeof parsed?.contents !== 'string') return null;
-    return { name: parsed.name, contents: parsed.contents };
+    return {
+      name: parsed.name,
+      contents: parsed.contents,
+      ...(typeof parsed.driveFileId === 'string' && parsed.driveFileId ? { driveFileId: parsed.driveFileId } : {}),
+      ...(typeof parsed.offlineFingerprint === 'string' ? { offlineFingerprint: parsed.offlineFingerprint } : {}),
+    };
   } catch {
     return null;
   }
@@ -157,6 +179,8 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   const [showDrivePicker, setShowDrivePicker] = useState(false);
   const [showSaveAsDialog, setShowSaveAsDialog] = useState(false);
   const [drivePickerMode, setDrivePickerMode] = useState<'load' | 'compare'>('load');
+  // The offline decks the load picker lists (#2276), read when it opens.
+  const [offlineDecks, setOfflineDecks] = useState<OfflineDeck[]>([]);
   const [browsedFolder, setBrowsedFolder] = useState<DriveFile | null>(null);
   const [loadingFromGDrive, setLoadingFromGDrive] = useState(false);
   const [compareDeckRows, setCompareDeckRows] = useState<CardDef[]>([]);
@@ -177,7 +201,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   // because handleFileLoad parses it against `data`. A public deck or the copy of Edit current deck
   // (#1407) has a null id: it loads linked to no Drive file, so a Save opens Save As.
   const [pendingDriveFile, setPendingDriveFile] =
-    useState<{ id: string | null; name: string; contents: string; source?: string; modifiedTime?: string } | null>(null);
+    useState<{ id: string | null; name: string; contents: string; source?: string; modifiedTime?: string; offlineFingerprint?: string } | null>(null);
   const [pendingDriveWarning, setPendingDriveWarning] = useState(false);
   // The index rows the API route gave, and the email they were fetched for (#1327).
   const [fetchedChampionshipDecks, setFetchedChampionshipDecks] =
@@ -315,7 +339,10 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
       if (params.has(EDIT_DECK_PARAM)) {
         window.history.replaceState({}, '', urlWithoutDriveFileParams(window.location));
         const handoff = takeEditDeckHandoff();
-        if (handoff) setPendingDriveFile({ id: null, ...handoff });
+        if (handoff) {
+          const { driveFileId: handoffDriveId, ...rest } = handoff;
+          setPendingDriveFile({ id: handoffDriveId ?? null, ...rest });
+        }
         return;
       }
       if (params.get('openPicker') === 'true') {
@@ -323,6 +350,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
         if (params.get('pickerMode') === 'compare') {
           setDrivePickerMode('compare');
         }
+        setOfflineDecks(readOfflineDecks());
         setShowDrivePicker(true);
         if (resolvedSession) {
           setLoadingFromGDrive(true);
@@ -343,6 +371,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     name: file.name,
     ...(file.source ? { source: file.source } : {}),
     ...(file.modifiedTime ? { modifiedTime: file.modifiedTime } : {}),
+    ...(file.offlineFingerprint !== undefined ? { offlineFingerprint: file.offlineFingerprint } : {}),
   });
 
   // handleFileLoad clears the source of the old deck file, so the new deck file is set after it.
@@ -383,9 +412,15 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     setDeckFile({ id: null, name: 'My deck' });
   };
 
-  // A deck that replaces the current one drops the trekcc.org link of a Championship deck.
+  // A deck that replaces the current one drops the trekcc.org link of a Championship deck, and the
+  // link to an offline record (#2276).
   const clearDeckSource = () => {
-    setDeckFile((prev) => (prev?.source ? { id: prev.id, name: prev.name } : prev));
+    setDeckFile((prev) => {
+      if (prev?.source) return { id: prev.id, name: prev.name };
+      if (prev?.offlineFingerprint === undefined) return prev;
+      const { offlineFingerprint: _dropped, ...rest } = prev;
+      return rest;
+    });
   };
 
   // A single selected file keeps today's behaviour (load into the builder). Selecting more
@@ -633,10 +668,12 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
       } else {
         const modifiedTime = json?.file?.modifiedTime ?? json?.modifiedTime;
         const version = typeof modifiedTime === 'string' ? { modifiedTime } : {};
+        // A new file is a Save As: a plain deck, not linked to an offline record (#2276).
+        const offlineFingerprint = !json?.file?.id ? deckFile?.offlineFingerprint : undefined;
         if (json?.file?.id) {
           setDeckFile({ id: json.file.id, name: deckTitle, ...version });
         } else if (deckFile?.id) {
-          setDeckFile({ id: deckFile.id, name: deckTitle, ...version });
+          setDeckFile({ id: deckFile.id, name: deckTitle, ...version, ...(offlineFingerprint ? { offlineFingerprint } : {}) });
         }
         // The deck is in Drive now: its pending save, and the conflicting one it replaced, go (#2255).
         const written = [pendingSaveKey({ driveId: deckFile?.id ?? null, title: deckTitle })];
@@ -644,9 +681,41 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
         conflictSourceId.current = null;
         setPendingSaves((prev) => withoutPendingSaves(prev, written));
         showSavedFeedback();
+        if (offlineFingerprint) await replaceLinkedOfflineDeck(offlineFingerprint);
       }
     } catch {
       setSaveError('Save failed');
+    } finally {
+      setSavingToGDrive(false);
+    }
+  };
+
+  // Replaces the offline record the builder edits with the deck as saved (#2276), then links the
+  // builder to the new record. A failed download keeps the old record and the old link, and says
+  // which cards it missed; a record that was removed meanwhile drops the link.
+  const replaceLinkedOfflineDeck = async (oldFingerprint: string) => {
+    const result = await replaceOfflineDeck(oldFingerprint, deckTitle, deckFromTsv(createLackeyTSV(), data), data);
+    if (result.replaced) {
+      setDeckFile((prev) => (prev?.offlineFingerprint === oldFingerprint ? { ...prev, offlineFingerprint: result.record.fingerprint } : prev));
+    } else if ('failed' in result) {
+      const names = result.failed.map((f) => f.name).join(', ');
+      setSaveError(`The offline copy was not updated: ${names} did not download.`);
+    } else {
+      setDeckFile((prev) => {
+        if (prev?.offlineFingerprint !== oldFingerprint) return prev;
+        const { offlineFingerprint: _dropped, ...rest } = prev;
+        return rest;
+      });
+    }
+  };
+
+  // The Save of an offline record with no Drive file (#2276): it replaces the record only.
+  const saveOfflineRecordOnly = async (offlineFingerprint: string) => {
+    setSavingToGDrive(true);
+    try {
+      setDeckFile((prev) => ({ ...prev, name: deckTitle }));
+      showSavedFeedback();
+      await replaceLinkedOfflineDeck(offlineFingerprint);
     } finally {
       setSavingToGDrive(false);
     }
@@ -697,6 +766,15 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
       return;
     }
     setSavedOffline(false);
+    // An offline record with no Drive file saves into the record, with no sign-in (#2276).
+    if (!deckFile?.id && deckFile?.offlineFingerprint) {
+      if (deckTitle.length === 0) {
+        window.alert('please enter a deck name!');
+        return;
+      }
+      await saveOfflineRecordOnly(deckFile.offlineFingerprint);
+      return;
+    }
     if (!session) {
       signIn('google', { callbackUrl: '/decks' }, DRIVE_SCOPE_AUTH_PARAMS);
       return;
@@ -759,8 +837,21 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     setShowDrivePicker(false);
   };
 
+  // Opens an offline record for edit from the load picker (#2276), linked to the record and to its
+  // Drive file when it has one.
+  const loadOfflineDeck = (record: OfflineDeck) => {
+    handleFileLoad(record.name, lackeyText(record.deck));
+    setDeckFile({
+      id: record.driveFileId ?? null,
+      name: record.name,
+      offlineFingerprint: record.fingerprint,
+    });
+    setShowDrivePicker(false);
+  };
+
   const openDrivePicker = async (mode: 'load' | 'compare') => {
     setDrivePickerMode(mode);
+    setOfflineDecks(readOfflineDecks());
     setShowDrivePicker(true);
     setBrowsedFolder(null);
     // Offline the picker lists no Drive files: it says Drive is not available (#2255).
@@ -805,6 +896,8 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     showSaveAsDialog,
     pendingSaves,
     loadPendingSave,
+    loadOfflineDeck,
+    offlineDecks,
     driveConflict,
     overwriteDriveCopy,
     saveConflictUnderTitle,

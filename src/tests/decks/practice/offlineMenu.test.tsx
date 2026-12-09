@@ -27,6 +27,11 @@ jest.mock('next/link', () => {
   };
 });
 
+jest.mock('../../../app/decks/practice/editCurrentDeck', () => ({
+  ...jest.requireActual('../../../app/decks/practice/editCurrentDeck'),
+  navigateTo: jest.fn(),
+}));
+
 // The store of #1050 is mocked: these tests cover the menu, not the cache. The mock hook keeps
 // the same state as `useOfflineDecks`, and calls the mocked download and remove.
 const mockMakeDeckOffline = jest.fn();
@@ -40,11 +45,11 @@ jest.mock('../../../app/decks/practice/offlineDecks', () => {
       const [decks, setDecks] = useState(() => mockRecord);
       const [progress, setProgress] = useState(null);
       const [failed, setFailed] = useState([]);
-      const makeOffline = async (name: string, deck: unknown, botGame?: unknown) => {
+      const makeOffline = async (name: string, deck: unknown, botGame?: unknown, driveFileId?: string) => {
         setFailed([]);
         setProgress({ done: 0, total: 0, bytes: 0 });
         try {
-          const result = await mockMakeDeckOffline(name, deck, [], setProgress, botGame);
+          const result = await mockMakeDeckOffline(name, deck, [], setProgress, botGame, driveFileId);
           if (!result.offline) setFailed(result.failed);
           setDecks(mockRecord);
           return result;
@@ -63,6 +68,9 @@ import React from 'react';
 import { render, screen, act, fireEvent, within, cleanup } from '@testing-library/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import { fingerprint } from '../../../app/decks/practice/savedGame';
+import { navigateTo } from '../../../app/decks/practice/editCurrentDeck';
+import { EDIT_DECK_HANDOFF_KEY } from '../../../hooks/useDriveSync';
+import { lackeyText } from '../../../app/decks/deckBuilderUtils';
 
 const row = (collectorsinfo: string, originalName: string, type: string) => ({
   collectorsinfo,
@@ -340,5 +348,70 @@ describe('the offline items of the game menu (#1052)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Make available offline' }));
     });
     expect(mockMakeDeckOffline.mock.calls[0][4]).toEqual({ opponent: 'bot', plainDeck: save.dealtDeck });
+  });
+});
+
+describe('the Edit action of an offline deck (#2276)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem('currentDeck', JSON.stringify(deck));
+    localStorage.setItem('deckFile', JSON.stringify({ id: 'drive-9', name: 'Borg Rush' }));
+    mockRecord = [];
+    mockMakeDeckOffline.mockReset();
+    (navigateTo as jest.Mock).mockClear();
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { estimate: jest.fn().mockResolvedValue(null) } });
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: jest.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+      })),
+    });
+  });
+
+  afterEach(cleanup);
+
+  const renderOffline = async () => {
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Settings & help/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^Offline/ }));
+    });
+  };
+
+  it('opens the record in the builder under its name, linked to its Drive file and fingerprint', async () => {
+    mockRecord = [{ ...recordOf('Borg Rush', 10), driveFileId: 'drive-1' }];
+    await renderOffline();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Borg Rush' }));
+
+    expect(navigateTo).toHaveBeenCalledWith('/decks?editDeck=1');
+    expect(JSON.parse(sessionStorage.getItem(EDIT_DECK_HANDOFF_KEY) ?? 'null')).toEqual({
+      name: 'Borg Rush',
+      contents: lackeyText(deck as any),
+      driveFileId: 'drive-1',
+      offlineFingerprint: fingerprint(deck as any),
+    });
+  });
+
+  it('offers no Edit for a bot-only record', async () => {
+    mockRecord = [{ ...recordOf('Bot deck', 10), botOnly: true }];
+    await renderOffline();
+    expect(screen.getByRole('button', { name: 'Remove Bot deck' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Bot deck' })).not.toBeInTheDocument();
+  });
+
+  it("keeps the builder's Drive file when the builder's deck is made available offline", async () => {
+    mockMakeDeckOffline.mockResolvedValue({ offline: true, record: recordOf('Borg Rush', 10) });
+    await renderOffline();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Make available offline' }));
+    });
+    expect(mockMakeDeckOffline).toHaveBeenCalledWith('Borg Rush', expect.anything(), [], expect.any(Function), undefined, 'drive-9');
   });
 });

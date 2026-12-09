@@ -237,7 +237,7 @@ describe('the two-step Load deck (#1114)', () => {
     await click('Settings & help');
     await click('Offline');
     await click('Make available offline');
-    expect(mockMakeOffline).toHaveBeenCalledWith('Deck A + Deck B dilemmas', expect.anything(), undefined);
+    expect(mockMakeOffline).toHaveBeenCalledWith('Deck A + Deck B dilemmas', expect.anything(), undefined, undefined);
   });
 
   it('names the current deck followed by the dilemma deck with "keep the current"', async () => {
@@ -252,7 +252,7 @@ describe('the two-step Load deck (#1114)', () => {
     await click('Settings & help');
     await click('Offline');
     await click('Make available offline');
-    expect(mockMakeOffline).toHaveBeenCalledWith('Deck A + Deck B dilemmas', expect.anything(), undefined);
+    expect(mockMakeOffline).toHaveBeenCalledWith('Deck A + Deck B dilemmas', expect.anything(), undefined, undefined);
   });
 
   it('restores a mixed game from the save, with both file ids', async () => {

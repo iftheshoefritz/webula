@@ -71,6 +71,29 @@ describe('editDeckDestination (#1407)', () => {
     expect(editDeckDestination(state({ loaded: false }))).toEqual({ kind: 'link', href: '/decks', needsDrive: false });
   });
 
+  it('opens a dealt offline record under its name, with its Drive file and fingerprint (#2276)', () => {
+    const offlineRecord = {
+      fingerprint: 'fp', name: 'Offline Borg', deck, urls: [], bytes: 0, dataVersion: '', savedAt: '', driveFileId: 'drive-1',
+    };
+    expect(editDeckDestination(state({ driveFileName: 'Offline Borg', offlineRecord }))).toEqual({
+      kind: 'offline',
+      href: '/decks?editDeck=1',
+      name: 'Offline Borg',
+      contents: lackeyText(deck),
+      driveFileId: 'drive-1',
+      offlineFingerprint: 'fp',
+    });
+  });
+
+  it("links an offline record of #2119 to the dealt Drive file, but not to a public deck (#2276)", () => {
+    const offlineRecord = { fingerprint: 'fp', name: 'Borg', deck, urls: [], bytes: 0, dataVersion: '', savedAt: '' };
+    const drive = editDeckDestination(state({ driveFileId: 'abc', driveFileName: 'Borg', offlineRecord }));
+    expect(drive).toMatchObject({ kind: 'offline', driveFileId: 'abc' });
+    const publicDeck = editDeckDestination(state({ driveFileId: 'beginner:a.txt', driveFileName: 'Borg', offlineRecord }));
+    expect(publicDeck).toMatchObject({ kind: 'offline' });
+    expect(publicDeck).not.toHaveProperty('driveFileId');
+  });
+
   it('opens the builder fixture for a fixture route', () => {
     expect(editDeckDestination(state({ isFixture: true, loaded: false }))).toEqual({
       kind: 'link',

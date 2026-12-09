@@ -14,6 +14,7 @@ import type { BeginnerDeck } from '../lib/beginnerDecks';
 import { findPublicDeck, isPublicDeckId } from '../lib/publicDecks';
 import { pendingSaveKey } from '../lib/pendingDriveSaves';
 import type { PendingDriveSave } from '../lib/pendingDriveSaves';
+import type { OfflineDeck } from '../app/decks/practice/offlineDecks';
 
 const MAX_COMPARE_SELECTION = 5;
 const MIN_COMPARE_SELECTION = 0;
@@ -71,6 +72,10 @@ type PickerProps = {
   pendingSaves?: PendingDriveSave[]
   /** Called with a pending save to reopen its deck. */
   onLoadPendingSave?: (save: PendingDriveSave) => void
+  /** The offline decks of the practice table (#2276), listed in 'load' mode with an Edit action. */
+  offlineDecks?: OfflineDeck[]
+  /** Called with an offline deck to open it for edit, linked to its record. */
+  onLoadOfflineDeck?: (record: OfflineDeck) => void
 }
 
 type LoadMode = 'full' | DeckPile;
@@ -112,6 +117,8 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
   offline = false,
   pendingSaves = [],
   onLoadPendingSave,
+  offlineDecks = [],
+  onLoadOfflineDeck,
 }) => {
   const [driveLoadModes, setDriveLoadModes] = useState<Record<string, LoadMode>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
@@ -275,6 +282,10 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
 
   // The saves made offline show at the top of the root listing of 'load' (#2255).
   const showPendingSaves = mode === 'load' && !isBrowsingFolder && !isBrowsingPublicFolder && !!onLoadPendingSave;
+  // The offline decks follow them (#2276). A bot-only record has no plain deck to edit.
+  const editableOfflineDecks = mode === 'load' && !isBrowsingFolder && !isBrowsingPublicFolder && onLoadOfflineDeck
+    ? offlineDecks.filter((d) => !d.botOnly)
+    : [];
 
   const title = mode === 'compare-multi' ? 'Compare decks'
     : mode === 'compare' ? 'Compare deck'
@@ -302,6 +313,22 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
                       onClick={() => onLoadPendingSave?.(save)}
                     >
                       <FaFolderOpen/>
+                    </button>
+                  </li>
+                ))}
+                {editableOfflineDecks.map((record) => (
+                  <li key={record.fingerprint} className={DRIVE_LIST_ROW_CLASS} data-testid="offline-deck-row">
+                    <span className="flex-1 min-w-0 px-3 truncate" title={record.name}>
+                      {record.name}
+                      <span className="ml-2 text-xs text-text-secondary">Offline deck</span>
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Edit ${record.name}`}
+                      className="btn-icon btn-icon-sm shrink-0"
+                      onClick={() => onLoadOfflineDeck?.(record)}
+                    >
+                      <FaEdit/>
                     </button>
                   </li>
                 ))}

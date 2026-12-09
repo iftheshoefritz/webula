@@ -4,7 +4,7 @@ import { DeckList } from '../../../types';
 import PlaytestSignInHint from '../../../components/PlaytestSignInHint';
 import type { BotPileInfo } from '../../../lib/dilemmaBot/botPiles';
 import { LAYER_MENU_BUTTON, LAYER_MENU_BUTTON_OPEN, LAYER_MENU_SPLASH } from '../../../lib/layers';
-import { useOfflineDecks } from './offlineDecks';
+import { useOfflineDecks, type OfflineDeck } from './offlineDecks';
 import { OfflineMenuView, offlineItemLabel, settingsItemLabel } from './OfflineMenuView';
 import { turnCounters } from './game/record/facts';
 import { SAFE_INSET_CSS, safeAreaMargins } from './useSafeAreaInsets';
@@ -75,6 +75,8 @@ export function GameMenu({
   fullscreen,
   deck,
   deckName,
+  deckDriveFileId,
+  onEditOfflineDeck,
   offline,
   update,
   undoLabel,
@@ -116,6 +118,11 @@ export function GameMenu({
   fullscreen: ReturnType<typeof useFullscreen>;
   deck: DeckList;
   deckName: string;
+  // The Drive file that stands for the dealt deck, kept by Make available offline (#2276).
+  deckDriveFileId?: string;
+  // The Edit action of an offline deck's row (#2276); absent offline, where the builder's Save of the
+  // record is not built yet (#2277).
+  onEditOfflineDeck?: (record: OfflineDeck) => void;
   offline: ReturnType<typeof useOfflineDecks>;
   update: ServiceWorkerUpdate;
   // "Undo: <the last entry>", or null while the log is empty.
@@ -209,6 +216,8 @@ export function GameMenu({
               <OfflineMenuView
                 deck={deck}
                 deckName={deckName}
+                driveFileId={deckDriveFileId}
+                onEdit={onEditOfflineDeck}
                 botGame={botGame ? { opponent: 'bot', botPile, plainDeck } : undefined}
                 offline={offline}
                 itemClassName={SPLASH_ITEM_CLASS}

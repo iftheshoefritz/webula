@@ -12,8 +12,10 @@ import { withShuffleOrders } from './game/withShuffleOrders';
 import { PRACTICE_ABOUT_TO_FAIL_CREW, RESOLVING_FIXTURE_EVENT } from '../../../lib/practiceDeck';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { cardDisplayName } from '../../../lib/cardCount';
-import { editDeckDestination, navigateTo } from './editCurrentDeck';
-import { EDIT_DECK_HANDOFF_KEY } from '../../../hooks/useDriveSync';
+import { editDeckDestination, navigateTo, offlineEditDestination, type EditDeckDestination } from './editCurrentDeck';
+import { EDIT_DECK_HANDOFF_KEY, type EditDeckHandoff } from '../../../hooks/useDriveSync';
+import { fingerprint } from './savedGame';
+import { isPublicDeckId } from '../../../lib/publicDecks';
 import { type MissionsAndDrawSource } from './PracticeDeckPicker';
 import { chulaPileDeck } from '../../../lib/dilemmaBot/chulaPile';
 import type { GameAction } from './game/state';
@@ -319,27 +321,71 @@ export function useDeckLoad({
   const handleEditDeckClick = () => {
     setGameMenuOpen(false);
     if (!window.confirm('Edit this deck? This will throw away the current game.')) return;
+    const isBotGame = table.opponent === 'bot';
+    // The plain offline record of the deal (#2276): a bot game edits the record of its plain deck.
+    const recordDeck = isBotGame ? plainDeck : dealtDeck;
+    const recordKey = recordDeck ? fingerprint(recordDeck) : null;
     const destination = editDeckDestination({
       isFixture,
       loaded: loadedDeck !== null,
       driveFileId,
       dilemmaDriveFileId,
       driveFileName,
-      botGame: table.opponent === 'bot',
+      botGame: isBotGame,
       dealtDeck,
       deckName: dealtDeckName(),
+      offlineRecord: offlineDecks.decks.find((d) => d.fingerprint === recordKey && !d.botOnly),
     });
     saveReadyRef.current = false;
     try {
       dropSavedGame(gameKey);
-      if (destination.kind === 'copy') {
-        sessionStorage.setItem(EDIT_DECK_HANDOFF_KEY, JSON.stringify({ name: destination.name, contents: destination.contents }));
+    } catch {
+      // the next visit restores the old game
+    }
+    openEditDestination(destination);
+  };
+
+  // Hands a copy or an offline record over to the builder in sessionStorage, and opens the builder.
+  const openEditDestination = (destination: EditDeckDestination) => {
+    try {
+      if (destination.kind !== 'link') {
+        const { name, contents } = destination;
+        const handoff: EditDeckHandoff = destination.kind === 'offline'
+          ? { name, contents, driveFileId: destination.driveFileId, offlineFingerprint: destination.offlineFingerprint }
+          : { name, contents };
+        sessionStorage.setItem(EDIT_DECK_HANDOFF_KEY, JSON.stringify(handoff));
       }
     } catch {
       // the builder opens without the copy
     }
     if (destination.kind === 'link' && destination.needsDrive) drive.openWithDrive(destination.href);
     else navigateTo(destination.href);
+  };
+
+  // The Edit action of a row of the Offline view (#2276): opens the record in the builder. The
+  // saved game stays, since the record may not be the deck dealt now.
+  const editOfflineDeck = (record: OfflineDeck) => {
+    setGameMenuOpen(false);
+    openEditDestination(offlineEditDestination(record));
+  };
+
+  // The Drive file that stands for the dealt deck, for Make available offline (#2276): the file of a
+  // Drive load with no separate dilemma file, or the builder's `deckFile.id` for the builder's deck.
+  // A public deck has no Drive file.
+  const dealtDriveFileId = (): string | undefined => {
+    if (isFixture) return undefined;
+    let id: unknown;
+    if (loadedDeck) {
+      id = dilemmaDriveFileId ? undefined : driveFileId;
+    } else {
+      try {
+        const raw = localStorage.getItem('deckFile');
+        id = raw ? JSON.parse(raw)?.id : undefined;
+      } catch {
+        id = undefined;
+      }
+    }
+    return typeof id === 'string' && id && !isPublicDeckId(id) ? id : undefined;
   };
 
   // The base deck of the picker's step 2 (#1114, #1290): the missions and draw deck of a Drive deck,
@@ -490,6 +536,8 @@ export function useDeckLoad({
     initDeck,
     handleLoadDeckClick,
     handleEditDeckClick,
+    editOfflineDeck,
+    dealtDriveFileId,
     loadDriveDilemmas,
     playDriveBot,
     canKeepCurrentMissionsAndDraw,

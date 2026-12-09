@@ -3,6 +3,13 @@
 // localStorage that holds the deck itself, so an offline player can pick it with no Drive.
 //
 // The helpers here need no React. `useOfflineDecks` at the bottom wraps them for the page.
+//
+// A record made from a Drive deck keeps its Drive file id (#2276), so the deck builder can open
+// the record for edit linked to that file. A Save of the edited deck online writes the Drive file
+// first, then `replaceOfflineDeck` replaces the record: a new fingerprint downloads the new cards
+// and drops the URLs only the old deck used; the same fingerprint only renames the record. A
+// failed download leaves the old record as it was. A Save As makes a plain deck and leaves the
+// record alone. Offline editing is #2277.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DeckList } from '../../../types';
@@ -53,6 +60,8 @@ export interface OfflineDeck {
   savedAt: string;
   botPiles?: OfflineBotPile[];
   botOnly?: true;
+  // The Drive file that stands for `deck` (#2276), absent for a deck with no file of its own.
+  driveFileId?: string;
 }
 
 // The table's bot game at the time of the download: its `botPile`, and `plainDeck`, the dealt
@@ -143,7 +152,8 @@ const validBotPile = (entry: unknown): OfflineBotPile | null => {
 // record with that pile. A record of #2119 made during a plain game is already in this shape.
 const withValidBotPiles = (record: OfflineDeck): OfflineDeck => {
   if (!isObject(record)) return record;
-  const { opponent, botPile, botPiles, botOnly, ...rest } = record as OfflineDeck & { opponent?: unknown; botPile?: unknown };
+  const { opponent, botPile, botPiles, botOnly, driveFileId, ...rest } =
+    record as OfflineDeck & { opponent?: unknown; botPile?: unknown };
   if (opponent === 'bot') {
     const legacyPile = isValidBotPile(botPile) ? migratedBotPile(botPile as BotPileInfo) : undefined;
     return { ...rest, botOnly: true, botPiles: [botPileEntry(legacyPile, isObject(rest.deck) ? dilemmasOf(rest.deck) : {})] };
@@ -151,6 +161,7 @@ const withValidBotPiles = (record: OfflineDeck): OfflineDeck => {
   const piles = Array.isArray(botPiles) ? botPiles.map(validBotPile).filter((p): p is OfflineBotPile => p !== null) : [];
   return {
     ...rest,
+    ...(typeof driveFileId === 'string' && driveFileId ? { driveFileId } : {}),
     ...(piles.length > 0 ? { botPiles: piles } : {}),
     ...(botOnly === true && piles.length > 0 ? { botOnly: true as const } : {}),
   };
@@ -233,15 +244,17 @@ export async function removeOfflineDeck(deck: DeckList): Promise<OfflineDeck[]> 
   const removed = all.find((d) => d.fingerprint === key);
   const kept = all.filter((d) => d.fingerprint !== key);
   writeOfflineDecks(kept);
-  if (!removed) return kept;
+  if (removed) await deleteUnusedUrls(removed.urls, kept);
+  return kept;
+}
+
+// Deletes from the cache each of `urls` that no record of `kept` lists. The card data stays.
+async function deleteUnusedUrls(urls: string[], kept: OfflineDeck[]): Promise<void> {
   const stillNeeded = new Set([CARD_DATA_URL, ...kept.flatMap((d) => d.urls)]);
   const cache = await openCache();
   if (cache) {
-    await Promise.all(
-      removed.urls.filter((url) => !stillNeeded.has(url)).map((url) => cache.delete(url).catch(() => false)),
-    );
+    await Promise.all(urls.filter((url) => !stillNeeded.has(url)).map((url) => cache.delete(url).catch(() => false)));
   }
-  return kept;
 }
 
 const responseBytes = async (response: Response): Promise<number> => {
@@ -426,12 +439,15 @@ export async function refreshOfflineDecks(
 // those. `deck` is the dealt deck. `botGame` is the table's bot game at the time of the download,
 // absent for a plain game: the record then keeps the plain deck and adds the bot's pile to the
 // piles the record already holds (#2120). With no plain deck the record is bot-only.
+// `driveFileId` is the Drive file that stands for the plain deck (#2276); a record of the same
+// fingerprint keeps its own when the table names none.
 export async function makeDeckOffline(
   name: string,
   deck: DeckList,
   data: any[],
   onProgress?: (progress: DownloadProgress) => void,
   botGame?: OfflineBotGame,
+  driveFileId?: string,
 ): Promise<MakeOfflineResult> {
   const plainDeck = botGame ? botGame.plainDeck ?? null : deck;
   const recordDeck = plainDeck ?? deck;
@@ -449,6 +465,7 @@ export async function makeDeckOffline(
     const names = new Map(decks.flatMap((d) => Array.from(urlNames(d, data))));
     return { offline: false, failed: failed.map((url) => ({ url, name: names.get(url) ?? url })) };
   }
+  const fileId = plainDeck ? driveFileId ?? existing?.driveFileId : undefined;
   const record: OfflineDeck = {
     fingerprint: key,
     name,
@@ -459,6 +476,7 @@ export async function makeDeckOffline(
     savedAt: new Date().toISOString(),
     ...(botPiles.length > 0 ? { botPiles } : {}),
     ...(plainDeck ? {} : { botOnly: true as const }),
+    ...(fileId ? { driveFileId: fileId } : {}),
   };
   const all = addOfflineDeck(record);
   // A bot-only record whose bot game the new record now deals, a record of #2119 for one, goes:
@@ -469,6 +487,61 @@ export async function makeDeckOffline(
     if (kept.length !== all.length) writeOfflineDecks(kept);
   }
   return { offline: true, record };
+}
+
+export type ReplaceOfflineResult =
+  | { replaced: true; record: OfflineDeck }
+  | { replaced: false; failed: FailedUrl[] }
+  // No plain record has the old fingerprint: it was removed, so there is nothing to replace.
+  | { replaced: false; missing: true };
+
+// The Save of an edited offline deck (#2276): replaces the record of `oldFingerprint` with `deck`
+// under `name`. The same fingerprint only renames the record. Otherwise it downloads the new deck
+// and the record's bot piles, and only when every URL is in writes the new record, with the old
+// Drive id and bot piles, drops the old one, and deletes the URLs no remaining record lists. A
+// failed URL leaves the old record as it was. A record of the new deck that was there already is
+// replaced too.
+export async function replaceOfflineDeck(
+  oldFingerprint: string,
+  name: string,
+  deck: DeckList,
+  data: any[],
+  onProgress?: (progress: DownloadProgress) => void,
+): Promise<ReplaceOfflineResult> {
+  const old = readOfflineDecks().find((d) => d.fingerprint === oldFingerprint && !d.botOnly);
+  if (!old) return { replaced: false, missing: true };
+  const key = fingerprint(deck);
+  if (key === oldFingerprint) {
+    const record = { ...old, name };
+    writeOfflineDecks(readOfflineDecks().map((d) => (d.fingerprint === oldFingerprint ? record : d)));
+    return { replaced: true, record };
+  }
+  const botPiles = old.botPiles ?? [];
+  const decks = [deck, ...botPiles.map((p) => p.dilemmas)];
+  const urls = Array.from(new Set(decks.flatMap((d) => deckUrls(d, data))));
+  const { bytes, failed } = await downloadUrls(urls, onProgress);
+  if (failed.length > 0) {
+    const names = new Map(decks.flatMap((d) => Array.from(urlNames(d, data))));
+    return { replaced: false, failed: failed.map((url) => ({ url, name: names.get(url) ?? url })) };
+  }
+  const record: OfflineDeck = {
+    fingerprint: key,
+    name,
+    deck,
+    urls,
+    bytes,
+    dataVersion: await cachedDataVersion(),
+    savedAt: new Date().toISOString(),
+    ...(botPiles.length > 0 ? { botPiles } : {}),
+    ...(old.driveFileId ? { driveFileId: old.driveFileId } : {}),
+  };
+  // Read again: a refresh or a download on another page may have written meanwhile.
+  const all = readOfflineDecks();
+  const dropped = all.filter((d) => d.fingerprint === oldFingerprint || d.fingerprint === key);
+  const kept = [...all.filter((d) => d.fingerprint !== oldFingerprint && d.fingerprint !== key), record];
+  writeOfflineDecks(kept);
+  await deleteUnusedUrls(dropped.flatMap((d) => d.urls), kept);
+  return { replaced: true, record };
 }
 
 // The page's view of the offline decks: the record, the progress of a running download, and the
@@ -507,12 +580,12 @@ export function useOfflineDecks(data: any[]) {
   }, [refresh]);
 
   const makeOffline = useCallback(
-    async (name: string, deck: DeckList, botGame?: OfflineBotGame): Promise<MakeOfflineResult> => {
+    async (name: string, deck: DeckList, botGame?: OfflineBotGame, driveFileId?: string): Promise<MakeOfflineResult> => {
       busyRef.current = true;
       setFailed([]);
       setProgress({ done: 0, total: 0, bytes: 0 });
       try {
-        const result = await makeDeckOffline(name, deck, data, setProgress, botGame);
+        const result = await makeDeckOffline(name, deck, data, setProgress, botGame, driveFileId);
         if (!result.offline) setFailed(result.failed);
         setDecks(readOfflineDecks());
         return result;
