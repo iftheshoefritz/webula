@@ -107,6 +107,7 @@ import { DilemmaPileButton, DiscardPile, DrawPileButton, PileControls, TablePlan
 import { DilemmaStackFaceUp, DilemmaStackPile } from './DilemmaStack';
 import { RotateDeviceOverlay } from './RotateDeviceOverlay';
 import { RemeasureDroppables } from './RemeasureDroppables';
+import { LEAN_IN_KEY, useLeanCamera } from './useLeanCamera';
 
 // Issue #1337: the turn and score controls of the full table, in the column left of the mission row
 // (`TOUCH_CONTROLS_COLUMN`), below the corner buttons: the turn over the next-turn button, then the
@@ -241,6 +242,9 @@ function PracticeDrawContent() {
   // joins each action in `withShuffleOrders`, so the reducer reads no storage; it blocks no move.
   const [checkRulesOn, setCheckRulesOn] = useLocalStorage<boolean>(CHECK_RULES_KEY, false);
   const [pileCarouselOn, setPileCarouselOn] = useLocalStorage<boolean>(PILE_CAROUSEL_KEY, false);
+  const [leanInOn, setLeanInOn] = useLocalStorage<boolean>(LEAN_IN_KEY, false);
+  // The end of each move of the camera, so dnd-kit measures the droppables where they stopped.
+  const [leanMoves, setLeanMoves] = useState(0);
   const [countersListOpen, setCountersListOpen] = useState(false);
   // The picker of a choice of personnel (#1712): the charge that offered it and the model's title. It
   // is page state, and the chip's timer does not close it: it stays open until Confirm or Cancel.
@@ -517,6 +521,19 @@ function PracticeDrawContent() {
     const choice = charge?.source?.choice;
     return charge && !charge.choiceTaken && charge.source?.title === downloadChoice.source && isDownloadChoice(choice) ? choice : null;
   })();
+  // The camera over the table (#2246). This slice aims it only by `?lean=<mission index>`, a dev
+  // hook, with the setting on; #2247 drives it from the attempt.
+  const leanParam = searchParams.get('lean');
+  const leanSlot =
+    leanInOn && process.env.NODE_ENV !== 'production' && leanParam !== null && /^\d+$/.test(leanParam) ? Number(leanParam) : null;
+  const leanCamera = useLeanCamera({
+    slotIndex: leanSlot,
+    missions,
+    gameLayer,
+    hingeBox: bottomRow,
+    deps: [scale, missionScale, shipRows, flatWidths, bottomRowScale, gameLayerWidth, gameLayerHeight],
+  });
+  const camera = leanInOn ? leanCamera : undefined;
   const panels = usePracticePanels({ pileCarouselOn, attemptLayoutShows, setGameMenuOpen, table });
   const {
     openReveal,
@@ -1115,6 +1132,8 @@ function PracticeDrawContent() {
           onToggleCheckRules={() => setCheckRulesOn((on) => !on)}
           pileCarousel={pileCarouselOn}
           onTogglePileCarousel={() => setPileCarouselOn((on) => !on)}
+          leanIn={leanInOn}
+          onToggleLeanIn={() => setLeanInOn((on) => !on)}
           botGame={table.opponent === 'bot'}
           botPile={table.botPile}
           plainDeck={plainDeck}
@@ -1493,6 +1512,7 @@ function PracticeDrawContent() {
               {attemptLayoutParked && (
                 <RemeasureDroppables sizes={[scale, missionScale, shipRows, flatWidths, panelBottom, bottomRowScale]} />
               )}
+              {camera && <RemeasureDroppables sizes={[camera, leanMoves]} />}
               {!attemptLayoutShows && (
                 <>
               {/* Mission row: 5 positional slots dealt face up on a new game and on reset (#597),
@@ -1510,7 +1530,14 @@ function PracticeDrawContent() {
                   paddingRight: MENU_BUTTON_GUTTER,
                 }}
               >
-                <TablePlane testId="tilted-board" hingeBox={bottomRow} mat matTop={underMissionHeadroom(missionScale, finePointer)}>
+                <TablePlane
+                  testId="tilted-board"
+                  hingeBox={bottomRow}
+                  mat
+                  matTop={underMissionHeadroom(missionScale, finePointer)}
+                  camera={camera}
+                  onMoved={() => setLeanMoves((n) => n + 1)}
+                >
                 <MissionRow
                   missions={missions}
                   onOpenPile={(missionIndex, pile) => openOnlyMissionPile(missionIndex, pile)}
@@ -1572,7 +1599,7 @@ function PracticeDrawContent() {
               >
                 {/* The bottom row lies on the tilted table with the board (`TablePlane`), but not in
                     the attempt layout, whose board stays flat. */}
-                <TablePlane testId="tilted-bottom-row" hingeBox={bottomRow} enabled={!attemptLayoutShows} className="flex-1 min-w-0 flex flex-row items-end gap-2">
+                <TablePlane testId="tilted-bottom-row" hingeBox={bottomRow} enabled={!attemptLayoutShows} camera={camera} className="flex-1 min-w-0 flex flex-row items-end gap-2">
                 <div className="flex flex-row items-end gap-2">
                   <div className="flex flex-col items-center gap-1">
                     <DiscardPile
