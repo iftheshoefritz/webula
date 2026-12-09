@@ -948,6 +948,30 @@ function attemptStackCardSize(desktop: boolean, missionScale: number, stackHeigh
   return desktop ? attemptStackWholeSize(missionScale) : attemptStackCropSize(stackHeight, stackWidth);
 }
 
+// The dilemma stack on the leaned table (#2247), on the slot beside the attempted mission: as tall as
+// the mission card there, the art crop on touch and the whole card with a fine pointer
+// (`missionCardHeight`). The facing pile takes its widths from that height as
+// `attemptFacingStackSize` does; the face-up stack of the choice is one slot wide, its cards
+// overlapped to fit, as `attemptStackCardSize` sizes them.
+export function leanedStackSizes(
+  missionScale: number,
+  desktop: boolean,
+  slotWidth: number,
+): {
+  face: { stackWidth: number; stackHeight: number; stackCardWidth: number };
+  choice: { stackWidth: number; stackHeight: number; stackCardWidth: number; stackCardHeight: number; stackWholeCards: boolean };
+} {
+  const stackHeight = missionCardHeight(missionScale, desktop);
+  const faceCardWidth = Math.max(1, Math.floor((stackHeight * 120) / 167));
+  const { stackCardWidth, stackCardHeight } = desktop
+    ? attemptStackWholeSize(missionScale)
+    : attemptStackCropSize(stackHeight, slotWidth);
+  return {
+    face: { stackWidth: faceCardWidth + attemptStackSliverRoom(faceCardWidth), stackHeight, stackCardWidth: faceCardWidth },
+    choice: { stackWidth: Math.max(stackCardWidth, slotWidth), stackHeight, stackCardWidth, stackCardHeight, stackWholeCards: desktop },
+  };
+}
+
 // Pure, like `computeAttemptLayout`, with the same inputs, and the facing sizes for them, whose
 // `missionScale` and `columnHeight` it keeps.
 export function computeAttemptChoiceLayout(

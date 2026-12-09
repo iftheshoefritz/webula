@@ -201,7 +201,6 @@ export default function AttemptLayout({
     placedOnWidth,
   } = sizes;
   const missionWidth = Math.round(TABLE_CARD_WIDTH * missionScale);
-  const missionName = slot.mission ? cardDisplayName(slot.mission.card) : 'Mission';
   const ship = attempt.shipId ? slot.ships.find((s) => s.id === attempt.shipId) : undefined;
   const placedOn = slot.mission?.placedOn ?? [];
   const placedOnColumn =
@@ -307,24 +306,6 @@ export default function AttemptLayout({
     </div>
   );
 
-  // Only a bot game's attempt has the bot's numbers (#1291). The bot draws and chooses at Start
-  // (#1299), or after the 2.a responses (#2151), so its strip has no Draw dilemma, no drawn count and no phase button.
-  const botGame = attempt.botDraw !== undefined;
-  // The View full table hold (#1342) covers the whole strip (#1368). During a drag that may take it,
-  // the strip shows the table's rings: `valid`, and `over` while the pointer is on it. Every other
-  // drag never sees its droppable.
-  const { setNodeRef: setHoldRef, isOver: holdOver } = useDroppable({
-    id: VIEW_FULL_TABLE_HOLD_ID,
-    disabled: !viewFullTableHoldEnabled,
-  });
-  const stripHighlight = viewFullTableHoldEnabled ? (holdOver ? 'over' : 'valid') : undefined;
-  const setStripRef = useCallback(
-    (element: HTMLDivElement | null) => {
-      setHoldRef(element);
-      stripRef(element);
-    },
-    [setHoldRef, stripRef],
-  );
   return (
     // `min-h-0` and the bodies' `overflow-y-clip` are a safety net (#1203): the sizes fit the height
     // above the bottom row (`attemptColumnHeight`), and should a column still be too tall, the body
@@ -337,88 +318,21 @@ export default function AttemptLayout({
       style={{ gap: ATTEMPT_GAP }}
     >
       {parked ? null : (
-      <div
-        ref={setStripRef}
-        data-testid="attempt-strip"
-        className={`flex flex-row items-center gap-1 rounded bg-black/40 px-2 text-text-primary ${highlightClassName(stripHighlight)}`}
-        style={{ height: ATTEMPT_STRIP_HEIGHT, marginLeft: ATTEMPT_STRIP_GUTTER }}
-      >
-        <span data-testid="attempt-status" className="min-w-0 truncate text-xs">
-          Attempting {missionName}
-          {ship && ` with ${cardDisplayName(ship.card)}`}
-        </span>
-        <span data-testid="attempt-draw-spend" className="whitespace-nowrap text-sm font-bold">
-          {drawSpendText(attempt.draw, attempt.spend)}
-        </span>
-        {modifiersText && (
-          <span data-testid="attempt-modifiers" title={modifiersText} className="max-w-[40%] shrink-0 truncate text-xs text-amber-300">
-            {modifiersText}
-          </span>
-        )}
-        {abilities.map((a) => (
-          <button
-            key={a.key}
-            type="button"
-            data-testid="attempt-ability"
-            data-source-id={a.cardId}
-            title={a.title}
-            onClick={a.onUse}
-            className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
-          >
-            {a.label}
-          </button>
-        ))}
-        {!botGame && attempt.phase === 'choose' && (
-          <AttemptDrawDilemma attempt={attempt} canDraw={canDrawDilemma} onDraw={onDrawDilemma} />
-        )}
-        {botGame && attempt.phase === 'choose' && onBotDraw && (
-          <button type="button" data-testid="attempt-bot-draw" onClick={onBotDraw} className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs">
-            Bot draws
-          </button>
-        )}
-        <div className="ml-auto flex shrink-0 flex-row gap-1">
-          {botGame ? null : attempt.phase === 'choose' ? (
-            <button
-              type="button"
-              data-testid="attempt-face-dilemmas"
-              onClick={() => onSetPhase('face')}
-              className="btn-primary whitespace-nowrap !px-2 !py-1 text-xs"
-            >
-              Face dilemmas
-            </button>
-          ) : (
-            <button
-              type="button"
-              data-testid="attempt-back-to-choosing"
-              onClick={() => onSetPhase('choose')}
-              className="btn-primary bg-none bg-white/[0.05] whitespace-nowrap !px-2 !py-1 text-xs"
-            >
-              Back to choosing
-            </button>
-          )}
-          <button
-            type="button"
-            data-testid="attempt-view-full-table"
-            onClick={onViewFullTable}
-            className="btn-primary bg-none bg-white/[0.05] whitespace-nowrap !px-2 !py-1 text-xs"
-          >
-            View full table
-          </button>
-          {donePrompt && (
-            <span data-testid="attempt-done-prompt" className="self-center whitespace-nowrap text-xs font-bold text-amber-300">
-              {donePrompt}
-            </span>
-          )}
-          <button
-            type="button"
-            data-testid="attempt-done"
-            onClick={onEndAttempt}
-            className={`btn-primary whitespace-nowrap !px-2 !py-1 text-xs ${donePrompt ? 'ring-2 ring-amber-300 motion-safe:animate-pulse' : ''}`}
-          >
-            Attempt done
-          </button>
-        </div>
-      </div>
+        <AttemptStrip
+          viewFullTableHoldEnabled={viewFullTableHoldEnabled}
+          modifiersText={modifiersText}
+          donePrompt={donePrompt}
+          abilities={abilities}
+          attempt={attempt}
+          slot={slot}
+          stripRef={stripRef}
+          onViewFullTable={onViewFullTable}
+          onEndAttempt={onEndAttempt}
+          canDrawDilemma={canDrawDilemma}
+          onDrawDilemma={onDrawDilemma}
+          onBotDraw={onBotDraw}
+          onSetPhase={onSetPhase}
+        />
       )}
 
       {attempt.phase === 'choose' ? choiceBody : (
@@ -498,6 +412,145 @@ export default function AttemptLayout({
         {parked ? null : dilemmaStack}
       </div>
       )}
+    </div>
+  );
+}
+
+export interface AttemptStripProps {
+  viewFullTableHoldEnabled?: boolean;
+  modifiersText?: string;
+  donePrompt?: string | null;
+  abilities?: AttemptAbilityButton[];
+  attempt: Attempt;
+  slot: MissionSlot;
+  stripRef?: (element: HTMLDivElement | null) => void;
+  onViewFullTable: () => void;
+  onEndAttempt: () => void;
+  canDrawDilemma: boolean;
+  onDrawDilemma: () => void;
+  onBotDraw?: () => void;
+  onSetPhase: (phase: AttemptPhase) => void;
+}
+
+// The strip across the top of an attempt (#1164): the flat attempt layout draws it above its body,
+// and the leaned table (#2247) draws the same strip, flat, over the top of the table.
+export function AttemptStrip({
+  viewFullTableHoldEnabled = false,
+  modifiersText = '',
+  donePrompt = null,
+  abilities = [],
+  attempt,
+  slot,
+  stripRef,
+  onViewFullTable,
+  onEndAttempt,
+  canDrawDilemma,
+  onDrawDilemma,
+  onBotDraw,
+  onSetPhase,
+}: AttemptStripProps) {
+  const missionName = slot.mission ? cardDisplayName(slot.mission.card) : 'Mission';
+  const ship = attempt.shipId ? slot.ships.find((s) => s.id === attempt.shipId) : undefined;
+  // Only a bot game's attempt has the bot's numbers (#1291). The bot draws and chooses at Start
+  // (#1299), or after the 2.a responses (#2151), so its strip has no Draw dilemma, no drawn count and no phase button.
+  const botGame = attempt.botDraw !== undefined;
+  // The View full table hold (#1342) covers the whole strip (#1368). During a drag that may take it,
+  // the strip shows the table's rings: `valid`, and `over` while the pointer is on it. Every other
+  // drag never sees its droppable.
+  const { setNodeRef: setHoldRef, isOver: holdOver } = useDroppable({
+    id: VIEW_FULL_TABLE_HOLD_ID,
+    disabled: !viewFullTableHoldEnabled,
+  });
+  const stripHighlight = viewFullTableHoldEnabled ? (holdOver ? 'over' : 'valid') : undefined;
+  const setStripRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      setHoldRef(element);
+      stripRef?.(element);
+    },
+    [setHoldRef, stripRef],
+  );
+  return (
+    <div
+      ref={setStripRef}
+      data-testid="attempt-strip"
+      className={`flex flex-row items-center gap-1 rounded bg-black/40 px-2 text-text-primary ${highlightClassName(stripHighlight)}`}
+      style={{ height: ATTEMPT_STRIP_HEIGHT, marginLeft: ATTEMPT_STRIP_GUTTER }}
+    >
+      <span data-testid="attempt-status" className="min-w-0 truncate text-xs">
+        Attempting {missionName}
+        {ship && ` with ${cardDisplayName(ship.card)}`}
+      </span>
+      <span data-testid="attempt-draw-spend" className="whitespace-nowrap text-sm font-bold">
+        {drawSpendText(attempt.draw, attempt.spend)}
+      </span>
+      {modifiersText && (
+        <span data-testid="attempt-modifiers" title={modifiersText} className="max-w-[40%] shrink-0 truncate text-xs text-amber-300">
+          {modifiersText}
+        </span>
+      )}
+      {abilities.map((a) => (
+        <button
+          key={a.key}
+          type="button"
+          data-testid="attempt-ability"
+          data-source-id={a.cardId}
+          title={a.title}
+          onClick={a.onUse}
+          className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
+        >
+          {a.label}
+        </button>
+      ))}
+      {!botGame && attempt.phase === 'choose' && (
+        <AttemptDrawDilemma attempt={attempt} canDraw={canDrawDilemma} onDraw={onDrawDilemma} />
+      )}
+      {botGame && attempt.phase === 'choose' && onBotDraw && (
+        <button type="button" data-testid="attempt-bot-draw" onClick={onBotDraw} className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs">
+          Bot draws
+        </button>
+      )}
+      <div className="ml-auto flex shrink-0 flex-row gap-1">
+        {botGame ? null : attempt.phase === 'choose' ? (
+          <button
+            type="button"
+            data-testid="attempt-face-dilemmas"
+            onClick={() => onSetPhase('face')}
+            className="btn-primary whitespace-nowrap !px-2 !py-1 text-xs"
+          >
+            Face dilemmas
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-testid="attempt-back-to-choosing"
+            onClick={() => onSetPhase('choose')}
+            className="btn-primary bg-none bg-white/[0.05] whitespace-nowrap !px-2 !py-1 text-xs"
+          >
+            Back to choosing
+          </button>
+        )}
+        <button
+          type="button"
+          data-testid="attempt-view-full-table"
+          onClick={onViewFullTable}
+          className="btn-primary bg-none bg-white/[0.05] whitespace-nowrap !px-2 !py-1 text-xs"
+        >
+          View full table
+        </button>
+        {donePrompt && (
+          <span data-testid="attempt-done-prompt" className="self-center whitespace-nowrap text-xs font-bold text-amber-300">
+            {donePrompt}
+          </span>
+        )}
+        <button
+          type="button"
+          data-testid="attempt-done"
+          onClick={onEndAttempt}
+          className={`btn-primary whitespace-nowrap !px-2 !py-1 text-xs ${donePrompt ? 'ring-2 ring-amber-300 motion-safe:animate-pulse' : ''}`}
+        >
+          Attempt done
+        </button>
+      </div>
     </div>
   );
 }

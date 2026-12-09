@@ -29,9 +29,12 @@ export interface PracticeLayoutArgs {
   openHand: 'hand' | 'dilemmaHand' | null;
   setOpenHand: Dispatch<SetStateAction<'hand' | 'dilemmaHand' | null>>;
   setDismissedBotLabels: Dispatch<SetStateAction<ReadonlySet<string>>>;
+  // The setting "Lean in on a mission" (#2246): with it on, the attempt shows on the leaned table (#2247)
+  // instead of the flat attempt layout.
+  leanInOn: boolean;
 }
 
-export function usePracticeLayout({ table, openHand, setOpenHand, setDismissedBotLabels }: PracticeLayoutArgs) {
+export function usePracticeLayout({ table, openHand, setOpenHand, setDismissedBotLabels, leanInOn }: PracticeLayoutArgs) {
   const { missions, core, brig } = table;
   const [gameLayer, setGameLayer] = useState<HTMLDivElement | null>(null);
   // Issue #717: grows the mission cards, the ship cards, and every card-list-panel card grid past
@@ -123,17 +126,23 @@ export function usePracticeLayout({ table, openHand, setOpenHand, setDismissedBo
     if (!attemptKey) setFullTableFor(null);
     setDismissedBotLabels(new Set());
   }
-  const attemptLayoutShows = attemptKey !== null && fullTableFor !== attemptKey;
+  // The attempt view shows in one of two modes (#2247): the flat attempt layout with the lean setting
+  // off (`attemptLayoutShows`), or the leaned table with it on (`attemptLeaned`), where the table stays
+  // mounted and the camera leans in on the attempted mission. The flat layout alone has the row of the
+  // attempting personnel, its sizes, the parked mode and the View full table hold.
+  const attemptViewShows = attemptKey !== null && fullTableFor !== attemptKey;
+  const attemptLayoutShows = attemptViewShows && !leanInOn;
+  const attemptLeaned = attemptViewShows && leanInOn;
   // Issue #1342: a drag from the row of the attempting personnel that holds over View full table
   // switches to the full table mid-drag. The attempt layout then stays mounted, parked, until that
   // drag ends: hidden, with only the row, so the node the press started on stays in the document
   // (WebKit sends a touch's events to it, as `CardHand` explains) and no droppable mounts twice.
   const [parkedFor, setParkedFor] = useState<string | null>(null);
-  const attemptLayoutParked = !attemptLayoutShows && parkedFor !== null && parkedFor === attemptKey;
+  const attemptLayoutParked = !attemptViewShows && parkedFor !== null && parkedFor === attemptKey;
   const viewFullTableTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // The dilemma hand shows only in the dilemma choice of the attempt layout (#1223): the full table
-  // has no dilemma hand and no tap to draw a dilemma.
-  const dilemmaHandShows = attemptLayoutShows && table.attempt?.phase === 'choose';
+  // The dilemma hand shows only in the dilemma choice of the attempt view, flat or leaned (#1223, #2247):
+  // the full table has no dilemma hand and no tap to draw a dilemma.
+  const dilemmaHandShows = attemptViewShows && table.attempt?.phase === 'choose';
   // The dilemma hand closes for good when it stops showing, adjusted during render on the change.
   const [prevDilemmaHandShows, setPrevDilemmaHandShows] = useState(dilemmaHandShows);
   if (dilemmaHandShows !== prevDilemmaHandShows) {
@@ -191,7 +200,9 @@ export function usePracticeLayout({ table, openHand, setOpenHand, setDismissedBo
     shipRows,
     attemptKey,
     setFullTableFor,
+    attemptViewShows,
     attemptLayoutShows,
+    attemptLeaned,
     setParkedFor,
     attemptLayoutParked,
     viewFullTableTimerRef,

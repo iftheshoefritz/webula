@@ -185,3 +185,23 @@ describe('collisionDetection with the closed hand over the core', () => {
     expect(result.map((collision) => collision.id)).toEqual(['resolving', 'crew-ship-1']);
   });
 });
+
+describe('collisionDetection on the leaned table (#2247)', () => {
+  it('skips the droppables of a mission behind the veil, and keeps the dilemma stack over it', () => {
+    const veiled = document.createElement('div');
+    veiled.setAttribute('data-lean-veiled', 'true');
+    const under = document.createElement('div');
+    veiled.appendChild(under);
+    const stack = document.createElement('div');
+    const container = (id: string, node: HTMLElement) => ({ id, node: { current: node } }) as unknown as DroppableContainer;
+    const rects = {
+      'mission-on-2': rect(0, 0, 100, 100),
+      dilemmaStack: rect(10, 0, 80, 100),
+    };
+    const args = {
+      ...argsFor(rect(40, 40, 20, 20), rects, { x: 50, y: 50 }),
+      droppableContainers: [container('mission-on-2', under), container('dilemmaStack', stack)],
+    };
+    expect(collisionDetection(args).map((c) => c.id)).toEqual(['dilemmaStack']);
+  });
+});
