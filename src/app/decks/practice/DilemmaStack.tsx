@@ -130,6 +130,7 @@ export function DilemmaStackPile({
   resolved = false,
   resolvePending = false,
   onResolve,
+  onChoose,
   selectAgain = null,
   onSelectAgain,
   replacePicks = [],
@@ -157,6 +158,10 @@ export function DilemmaStackPile({
   // The player's choice is not made yet (#1593): the preview reads the task, and the button is disabled.
   resolvePending?: boolean;
   onResolve?: () => void;
+  // A tap on the preview of a Resolve that waits for the choice (#2250): the page passes it in the leaned
+  // attempt, where no personnel row shows, to open the eligible personnel in the carousel. Left out, the
+  // preview is a label.
+  onChoose?: () => void;
   // Let's Try That Again in the core (#1847): its name, or null when it cannot select again.
   selectAgain?: string | null;
   onSelectAgain?: () => void;
@@ -263,6 +268,21 @@ export function DilemmaStackPile({
         >
           {resolvePreview && (
           <>
+          {onChoose ? (
+            <button
+              type="button"
+              data-testid="dilemma-resolve-preview"
+              onClick={onChoose}
+              onPointerDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              aria-label={`Choose: ${resolvePreview}`}
+              className="rounded-md bg-black/90 ring-1 ring-accent px-1 py-0.5 text-left text-[9px] leading-tight text-text-primary underline decoration-dotted focus:outline-hidden"
+              style={NO_CALLOUT_STYLE}
+            >
+              {resolvePreview}
+            </button>
+          ) : (
           <span
             data-testid="dilemma-resolve-preview"
             onPointerDown={(e) => e.stopPropagation()}
@@ -273,6 +293,7 @@ export function DilemmaStackPile({
           >
             {resolvePreview}
           </span>
+          )}
           <button
             type="button"
             data-testid="dilemma-resolve"

@@ -172,6 +172,10 @@ export type BotResolve =
       // The selection and the checks of a dilemma with a kept roll (#1628), as card ids.
       steps?: PileSteps;
       pending?: boolean;
+      // The personnel the player may choose from while pending (#2250), the pools of the short `playerChooses`
+      // calls: the kept roll of a random selection, or the personnel a requirement allows. The leaned attempt's
+      // choice carousel holds them. Absent when not pending.
+      candidates?: string[];
       // The attempt's whole modifiers after the dilemma (#1597), when it changed them.
       modifiers?: PileModifiers;
       // The clause that names what the dilemma adds to them (#1598), for the log.
@@ -296,7 +300,7 @@ function botResolveWithActionsOf(
     changes: resolve.changes,
     notes,
     ...(resolve.steps ? { steps: resolve.steps } : {}),
-    ...(resolve.pending ? { pending: true } : {}),
+    ...(resolve.pending ? { pending: true, candidates: resolve.pending.candidates } : {}),
     ...(resolve.modifiers ? { modifiers: resolve.modifiers } : {}),
     ...(resolve.modifiersClause ? { modifiersClause: resolve.modifiersClause } : {}),
     ...(() => {

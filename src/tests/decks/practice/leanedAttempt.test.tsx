@@ -69,7 +69,7 @@ jest.mock('@dnd-kit/core', () => {
 import React from 'react';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import { getSession } from 'next-auth/react';
-import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
+import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 
@@ -185,6 +185,7 @@ describe('the attempt on the leaned table (#2247)', () => {
 
   it('leans in on the attempted mission, veils the others and lays the stack on the next slot', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     await dealWithStack();
     expect(screen.queryByTestId('attempt-layout')).toBeNull();
     const board = screen.getByTestId('tilted-board');
@@ -207,6 +208,7 @@ describe('the attempt on the leaned table (#2247)', () => {
 
   it('draws the facing pile after Face dilemmas', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     await dealWithStack();
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-face-dilemmas'));
@@ -219,6 +221,7 @@ describe('the attempt on the leaned table (#2247)', () => {
 
   it('leans back with View full table, and in again with Back to attempt', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     await renderPage();
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-view-full-table'));
@@ -240,6 +243,7 @@ describe('the attempt on the leaned table (#2247)', () => {
 
   it('leans back when the attempt is done', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     jest.spyOn(window, 'confirm').mockReturnValue(true);
     await renderPage();
     await act(async () => {
@@ -271,6 +275,7 @@ describe('the away team on the mission card of a leaned attempt (#2248)', () => 
 
   it('lays the away team face down on the mission card, in place of its badge', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     const count = await dealAwayTeamAttempt();
     expect(count).toBeGreaterThan(0);
     const pile = screen.getByTestId('attempt-personnel-pile');
@@ -289,6 +294,7 @@ describe('the away team on the mission card of a leaned attempt (#2248)', () => 
 
   it('opens the away team on a tap on the pile', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     await dealAwayTeamAttempt();
     expect(screen.queryByTestId('card-list-panel-awayTeam')).toBeNull();
     await act(async () => {
@@ -299,6 +305,7 @@ describe('the away team on the mission card of a leaned attempt (#2248)', () => 
 
   it('draws no pile on the card at a space attempt, and keeps the badge', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     await dealWithStack();
     expect(screen.queryByTestId('attempt-personnel-pile')).toBeNull();
   });
@@ -310,6 +317,7 @@ describe('the away team on the mission card of a leaned attempt (#2248)', () => 
 
   it('shows the badge again on the full table', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     await dealAwayTeamAttempt();
     await act(async () => {
       fireEvent.click(screen.getByTestId('attempt-view-full-table'));

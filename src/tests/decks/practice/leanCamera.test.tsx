@@ -30,7 +30,7 @@ jest.mock('next/link', () => {
 
 import React from 'react';
 import { render, screen, act, fireEvent } from '@testing-library/react';
-import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
+import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 import {
   BOARD_PERSPECTIVE,
   BOARD_TILT_DEG,
@@ -136,6 +136,7 @@ describe('the setting "Lean in on a mission"', () => {
 
   it('gives the board and the bottom row one camera, leaned in on the slot', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     // jsdom lays nothing out and gives no offset parent; the parent stands in for it.
     const offsetParent = jest.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function (this: HTMLElement) {
       return this.parentElement;
@@ -155,6 +156,7 @@ describe('the setting "Lean in on a mission"', () => {
   });
 
   it('is toggled in the game menu and kept in localStorage', async () => {
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'true');
     await act(async () => {
       render(<PracticeDrawPage />);
     });
@@ -165,6 +167,36 @@ describe('the setting "Lean in on a mission"', () => {
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(toggle);
     expect(screen.getByTestId('game-menu-lean-in')).toHaveAttribute('aria-pressed', 'true');
+    expect(localStorage.getItem(LEAN_IN_KEY)).toBe('true');
+  });
+
+  // #2250: the leaned table opens its choices in the carousel, so the lean needs it.
+  it('disables the toggle while the carousel setting is off, and says why', async () => {
+    localStorage.setItem(LEAN_IN_KEY, 'true');
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+    const menuButton = screen.getByRole('button', { name: 'Game menu' });
+    if (menuButton.getAttribute('aria-expanded') !== 'true') fireEvent.click(menuButton);
+    fireEvent.click(screen.getByTestId('game-menu-settings-item'));
+    const toggle = screen.getByTestId('game-menu-lean-in');
+    expect(toggle).toBeDisabled();
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('game-menu-lean-in-note')).toHaveTextContent('Needs Search piles in a carousel');
+    // The carousel on again restores the stored lean.
+    fireEvent.click(screen.getByTestId('game-menu-pile-carousel'));
+    expect(screen.getByTestId('game-menu-lean-in')).toBeEnabled();
+    expect(screen.getByTestId('game-menu-lean-in')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByTestId('game-menu-lean-in-note')).toBeNull();
+  });
+
+  it('leaves the table unleaned with the lean stored on and the carousel off', async () => {
+    localStorage.setItem(LEAN_IN_KEY, 'true');
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+    const [board] = transforms();
+    expect(board).toBe(`perspective(${BOARD_PERSPECTIVE}px) rotateX(${BOARD_TILT_DEG}deg)`);
     expect(localStorage.getItem(LEAN_IN_KEY)).toBe('true');
   });
 });

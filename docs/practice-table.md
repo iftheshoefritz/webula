@@ -67,7 +67,8 @@ measures the droppables again when it ends. The draw deck, the discard and the d
 leave the screen while leaned in.
 
 The setting "Lean in on a mission" (`practice-lean-in`) of the game menu turns the camera on; off,
-the table is unchanged. With it on, an attempt aims it at the attempted mission (#2247), and View
+the table is unchanged. It needs "Search piles in a carousel" (#2250): with the carousel off the
+toggle is disabled and the lean is off, and the stored value comes back with the carousel. With it on, an attempt aims it at the attempted mission (#2247), and View
 full table or Attempt done takes it back to rest. With no attempt view, a dev hook aims it too:
 outside production, `?lean=<mission index>` with the setting on leans in on that slot.
 
@@ -470,6 +471,13 @@ pile opens the away team (`onOpenPile`, the carousel with that setting on), and 
 previews the mission. The mission's `mission-on-<i>` half reaches over the whole pile and the badge
 strip, so a drop on the pile joins the away team; the ship row lies below it. View full table
 shows the badge again.
+
+The leaned attempt has no personnel row, so a dilemma's choice (#2250) is made in the carousel. While
+the faced dilemma's Resolve waits for the player's choice, a tap on its preview opens the personnel
+the dilemma allows (`BotResolve.candidates`: the kept roll, or those that meet its requirement),
+titled with the preview and with no action. A tap on the middle card selects it, and a close keeps
+the selection, so the preview then reads what Resolve does and Resolve is live. An open trims the
+selection to the eligible personnel.
 
 ## The dilemma bot
 
