@@ -3,7 +3,7 @@ import { DeckList } from '../../../types';
 import { type BotPileInfo, type BotPileChoice, CHULA_BOT_PILE_ID, botPileDeckOf } from '../../../lib/dilemmaBot/botPiles';
 import { usePracticeDrive } from './usePracticeDrive';
 import { useBotPiles } from './useBotPiles';
-import { useOfflineDecks, type OfflineDeck, type OfflineBotPile, botGameDeck } from './offlineDecks';
+import { useOfflineDecks, type OfflineDeck, type OfflineBotPile, botGameDeck, sameDeckRecord } from './offlineDecks';
 import { useOnline, isBrowserOnline } from './useOnline';
 import { AttemptPhase, createCardInstances, TableAction, tableReducer, initialTableState, FIXTURE_SHIP_SLOT, CardInstance, TableState } from './tableReducer';
 import { extractDrawDeck, shuffleArray, withBackImageFiles, extractMissions, extractDilemmas, isDeckEmpty, missingCardsOf, deckFromTsv, missingInPiles, mergeDeckPiles, cardPileFor } from '../deckBuilderUtils';
@@ -513,6 +513,26 @@ export function useDeckLoad({
   const deckNotOffline =
     !online && dealtOffline && !isFixture && !isDeckEmpty(dealtDeck) && !offlineDecks.isOffline(dealtDeck);
 
+  // The record of the builder's deck from before its last edit (#2285), when the builder's deck is
+  // not available offline: the panel offers it first, as the offline version of the same deck.
+  const olderOfflineRecord = (): OfflineDeck | undefined => {
+    if (!deckNotOffline || loadedDeck) return undefined;
+    const read = (key: string): unknown => {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+    const id = (read('deckFile') as { id?: unknown } | undefined)?.id;
+    const title = read('deckTitle');
+    return sameDeckRecord(offlineDecks.decks, {
+      driveFileId: typeof id === 'string' ? id : undefined,
+      title: typeof title === 'string' ? title : undefined,
+    });
+  };
+
   // The name of the dealt deck, for Make available offline (#1052): the Drive file name for a Drive
   // load, and the deck builder's `deckFile.name` (written by `useDriveSync`) for the builder deck.
   const dealtDeckName = (): string => {
@@ -549,6 +569,7 @@ export function useDeckLoad({
     canKeepCurrentMissionsAndDraw,
     playOfflineDeck,
     deckNotOffline,
+    olderOfflineRecord,
     dealtDeckName,
     loadedDeck,
     setLoadedDeck,

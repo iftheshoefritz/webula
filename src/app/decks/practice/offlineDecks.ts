@@ -251,6 +251,21 @@ export function findOfflineDeck(deck: DeckList): OfflineDeck | undefined {
   return readOfflineDecks().find((d) => d.fingerprint === key);
 }
 
+// The record that stands for the builder's deck when its fingerprint matches none (#2285): the
+// builder edited the deck after Make available offline, and the record keeps the older version.
+// The record of the builder's Drive file (`deckFile.id`); with no Drive id on either side, the
+// record named as the builder's deck title. A bot-only record has no plain game, so it never counts.
+export function sameDeckRecord(
+  decks: OfflineDeck[],
+  builder: { driveFileId?: string | null; title?: string | null },
+): OfflineDeck | undefined {
+  const plain = decks.filter((d) => !d.botOnly);
+  if (builder.driveFileId) return plain.find((d) => d.driveFileId === builder.driveFileId);
+  const title = builder.title?.trim();
+  if (!title) return undefined;
+  return plain.find((d) => !d.driveFileId && d.name === title);
+}
+
 const openCache = async (): Promise<Cache | null> => {
   try {
     return typeof caches === 'undefined' ? null : await caches.open(OFFLINE_CACHE_NAME);

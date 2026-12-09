@@ -706,8 +706,10 @@ function PracticeDrawContent() {
     canKeepCurrentMissionsAndDraw,
     playOfflineDeck,
     deckNotOffline,
+    olderOfflineRecord,
     dealtDeckName,
   } = deckLoad;
+  const olderRecord = olderOfflineRecord();
   usePracticeSave({ practiceFixture, gameKey, isReset, loading, publicData, data, game, table, dispatch, setDeckEmpty, deckLoad });
   // The attempt popup (#1163): the panel whose Attempt button opened it, or null when closed.
   const [attemptPopup, setAttemptPopup] = useState<AttemptPanel | null>(null);
@@ -1492,11 +1494,21 @@ function PracticeDrawContent() {
             data-testid="deck-not-offline"
             className="flex flex-col items-center justify-center flex-1 gap-3 p-8 text-text-muted"
           >
-            <p className="text-lg text-text-primary">This deck is not available offline.</p>
-            <p className="text-sm">Choose a deck that is available offline to play instead.</p>
+            {olderRecord ? (
+              // The builder edited the deck after it was made available offline (#2285).
+              <>
+                <p className="text-lg text-text-primary">The current version of {olderRecord.name} is not available offline.</p>
+                <p className="text-sm">You can play the offline version, which may be older.</p>
+              </>
+            ) : (
+              <>
+                <p className="text-lg text-text-primary">This deck is not available offline.</p>
+                <p className="text-sm">Choose a deck that is available offline to play instead.</p>
+              </>
+            )}
             <div className="w-full max-w-sm">
               <OfflineDeckList
-                decks={offlineDecks.decks}
+                decks={olderRecord ? [olderRecord, ...offlineDecks.decks.filter((d) => d !== olderRecord)] : offlineDecks.decks}
                 botPiles={offlineDecks.botPiles}
                 onChoose={(record, pile) => playOfflineDeck(record, false, pile)}
               />
