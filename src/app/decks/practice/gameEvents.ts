@@ -339,6 +339,25 @@ export function aboutToRevealEventOf(table: TableState): GameEventOf<'aboutToRev
  * in this attempt, this one included, from `log`: a dilemma prevented, returned or overcome at its reveal was not
  * faced. Derived, never stored, so an undo and a reload restore the moment.
  */
+/**
+ * The dilemmas beneath the attempted mission that no attempt faced this turn (#2187), each with its `dilemmatype`
+ * lowercased: a `dilemmaResolved` entry of this turn faced its instance unless it prevented, returned or overcame it at
+ * the reveal. Telle Macet's Aide's "a dual dilemma beneath this mission that this personnel has not faced this turn"
+ * reads it: the table does not record who faced a dilemma, so a dilemma any attempt faced this turn is left out.
+ */
+export function underUnfacedOf(table: TableState, log: RecordEntry[]): (GameEventCard & { dilemmaType: string })[] {
+  const attempt = table.attempt;
+  if (!attempt) return [];
+  const faced = new Set(
+    log.flatMap((e) =>
+      e.kind === 'dilemmaResolved' && e.turn === table.turn && typeof e.dilemmaId === 'string' && !(e.prevented || e.returned || e.overcome) ? [e.dilemmaId] : []
+    )
+  );
+  return (table.missions[attempt.missionIndex]?.underMission ?? [])
+    .filter((c) => c.card?.type === 'dilemma' && !faced.has(c.id))
+    .map((c) => ({ id: c.id, name: nameOf(c), dilemmaType: String(c.card?.dilemmatype ?? '').toLowerCase() }));
+}
+
 export function aboutToFaceEventOf(table: TableState, log: RecordEntry[] = []): GameEventOf<'aboutToFaceDilemma'> | null {
   const attempt = table.attempt;
   const top = table.dilemmaStack[0];
@@ -361,6 +380,8 @@ export function aboutToFaceEventOf(table: TableState, log: RecordEntry[] = []): 
     personnel,
     faced: before.filter((id) => !unfaced.has(id)).length + 1,
     bot: true,
+    dilemmaType: String(top.card?.dilemmatype ?? '').toLowerCase(),
+    underUnfaced: underUnfacedOf(table, log),
     step: STEP_OF_EVENT.aboutToFaceDilemma,
   };
 }

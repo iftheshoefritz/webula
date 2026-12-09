@@ -1,4 +1,4 @@
-import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf } from './game/pending';
+import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf } from './game/pending';
 import { useState } from 'react';
 import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
@@ -205,6 +205,16 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const task = step.upTo === 'any' ? `Place any ${step.testText} on this event` : `Place up to ${step.upTo} ${step.testText} on this event`;
         return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
       }
+      case 'exchangeFacedDilemma': {
+        // Telle Macet's Aide (#2187): one dilemma beneath the attempted mission, or none.
+        if (!pendingTrigger) return undefined;
+        const cards = faceExchangeCandidatesOf(game, pendingTrigger);
+        const task = `Exchange that dilemma with a ${step.dual ? 'dual ' : ''}dilemma beneath this mission`;
+        return { step: 'orderCost', task, action: 'Exchange', count: 1, upTo: true, cards, onPay: (ids) => send({ ids }) };
+      }
+      case 'examineStack':
+        // Math is Just Another Language (#2187): the dilemma stack, shown and left as it is.
+        return { step: 'examineDilemmas', cards: table.dilemmaStack, stack: true, onContinue: () => send({}) };
       case 'examineUnchosen':
         // Cold Calculations (#2177): the event's unchosen dilemmas, shown and left where they are.
         if (!pendingTrigger) return undefined;

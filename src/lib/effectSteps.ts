@@ -80,6 +80,10 @@
 //   dilemma pile, placed on the trigger's source card instead (Storage Compartment, Heightened Perception).
 // - `examineUnchosen` (#2177): the unchosen dilemmas a trigger's `dilemmasChosen` event names, shown to the player, none
 //   moved and none named in the save (Cold Calculations).
+// - `examineStack` (#2187): the cards of the dilemma stack of the attempt in progress, shown to the player, none moved
+//   and none named in the save (Math is Just Another Language).
+// - `exchangeFacedDilemma` (#2187): the dilemma about to be faced, exchanged with a dilemma beneath the attempted
+//   mission that no attempt faced this turn, the player's pick (Telle Macet's Aide).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -640,8 +644,32 @@ export interface ExamineUnchosenStep {
   kind: 'examineUnchosen';
 }
 
+/**
+ * "… to examine the dilemma stack" (#2187, Math is Just Another Language): the cards of the dilemma stack of the
+ * attempt in progress, the face-up top card and the face-down ones after it, shown to the player. Nothing moves. The
+ * record counts them and names none, so neither the save nor the log holds the bot's face-down dilemmas (#1561).
+ */
+export interface ExamineStackStep {
+  kind: 'examineStack';
+}
+
+/**
+ * "… to exchange that dilemma with a dual dilemma beneath this mission that this personnel has not faced this turn"
+ * (#2187, Telle Macet's Aide), at step 3.g of a bot attempt: the player picks one of the dilemmas beneath the attempted
+ * mission that no attempt faced this turn (`underUnfacedOf`), only a dual one with `dual`. The dilemma about to be faced
+ * goes beneath the mission, not overcome, and the picked one onto the top of the dilemma stack, face down, in its place:
+ * the next Reveal reveals it, with its own cost check and its own 3.g. With no pick, or the dilemma no longer on top of
+ * the stack, the step has no effect (Glossary › actions › Effects, p. 15).
+ */
+export interface ExchangeFacedDilemmaStep {
+  kind: 'exchangeFacedDilemma';
+  dual?: true;
+}
+
 export type EffectStep =
   | OvercomeDilemmaToPileStep
+  | ExchangeFacedDilemmaStep
+  | ExamineStackStep
   | ExchangeOvercomeDilemmaStep
   | UnchosenOnThisStep
   | ExamineUnchosenStep
@@ -731,6 +759,8 @@ export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTy
   ...(dilemmaTypes ? { dilemmaTypes } : {}),
 });
 export const examineUnchosen = (): ExamineUnchosenStep => ({ kind: 'examineUnchosen' });
+export const examineStack = (): ExamineStackStep => ({ kind: 'examineStack' });
+export const exchangeWithDualUnder = (): ExchangeFacedDilemmaStep => ({ kind: 'exchangeFacedDilemma', dual: true });
 /** Whether a dilemma passes an `unchosenOnThis` step's types (#2177): its `dilemmatype`, P, S or D (both), lowercased. */
 export function unchosenTypeTakes(step: Pick<UnchosenOnThisStep, 'dilemmaTypes'>, card: { dilemmatype?: unknown } | undefined): boolean {
   if (!step.dilemmaTypes) return true;

@@ -362,7 +362,7 @@ const OVERCOME_SINCE = ["Shran In Archer's Debt", 'The Trial Never Ended'];
 // The rows of step 2.e, "when … chosen dilemmas" (#2177).
 const CHOSEN_SINCE = ['Storage Compartment', 'Heightened Perception', 'Cold Calculations'];
 // The rows of step 3.g, "about to face … dilemma" (#2185).
-const ABOUT_TO_FACE_SINCE = ["T'Pol Damaged Science Officer", 'Empok Nor Deadly Salvage'];
+const ABOUT_TO_FACE_SINCE = ["T'Pol Damaged Science Officer", 'Empok Nor Deadly Salvage', 'Math is Just Another Language', "Telle Macet's Aide"];
 // The rows of step 3.b, "about to be revealed" (#2186), in definition order: Ge, BG, TM.
 const ABOUT_TO_REVEAL_SINCE = ['James T. Kirk Original Thinker', 'Jean-Luc Picard Bearer of Ill Tidings', 'Benjamin Sisko Corporeal Intercessor'];
 // The rows of step 5.c, "when … fail a mission attempt" (#2195), and "about to fail" (#2196).
