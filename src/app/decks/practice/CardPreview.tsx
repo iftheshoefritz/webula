@@ -16,6 +16,7 @@
 import { CardInstance } from './tableReducer';
 import { LAYER_CARD_PREVIEW } from '../../../lib/layers';
 import { cardDisplayName } from '../../../lib/cardCount';
+import CardImage from '../../../components/CardImage';
 import { cardBorderStyle, faceUpImageSrc } from './TableCard';
 import type { PreviewSide } from './useCardHold';
 import { safeAreaMargins } from './useSafeAreaInsets';
@@ -68,7 +69,9 @@ export default function CardPreview({
     >
       {/* Issue #1535: the preview shows a stopped card plain, in colour and at full opacity, so it
           stays readable; the card on the table and in the panels keeps the stopped look. */}
-      <img
+      <CardImage
+        large
+        row={card}
         data-testid="card-preview-enlarged"
         src={faceUpImageSrc(instance)}
         alt={cardDisplayName(card)}

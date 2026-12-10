@@ -58,7 +58,8 @@ import {
   handArcLayout,
 } from './handArc';
 import { SAFE_INSET_CSS, safeAreaMargins } from './useSafeAreaInsets';
-import { cardImageUrl, showCardMissing } from '../../../lib/cardImageUrl';
+import { cardImageUrl } from '../../../lib/cardImageUrl';
+import CardImage from '../../../components/CardImage';
 
 // The highest the controls row above the open hand may sit: `VIEWER_TOP_INSET` below the top safe-area
 // inset (#1384).
@@ -197,10 +198,10 @@ function ClosedFanCard({ instance, width }: { instance: CardInstance; width: num
   const holdListeners = useCardHold(instance.id);
   return (
     <div {...holdListeners} style={NO_CALLOUT_STYLE}>
-      <img
+      <CardImage
+        row={instance.card}
         draggable={false}
         src={cardImageUrl(instance.card)}
-        onError={showCardMissing}
         width={120}
         height={167}
         alt=""
@@ -257,10 +258,10 @@ function DraggableFanCard({
         aria-label={pick != null ? `${cardDisplayName(card)}, ${pick + 1} of the cards to put on the bottom` : cardDisplayName(card)}
         aria-pressed={choosing ? pick !== null : undefined}
       >
-        <img
+        <CardImage
+          row={card}
           draggable={false}
           src={cardImageUrl(card)}
-          onError={showCardMissing}
           width={120}
           height={167}
           alt={cardDisplayName(card)}

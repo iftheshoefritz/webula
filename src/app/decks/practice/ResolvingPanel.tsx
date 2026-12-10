@@ -22,7 +22,8 @@ import { useDraggable } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
 import { LAYER_RESOLVE_PROMPT, LAYER_RESOLVING_MINI, LAYER_RESOLVING_PANEL } from '../../../lib/layers';
 import { cardDisplayName } from '../../../lib/cardCount';
-import { cardImageUrl, showCardMissing } from '../../../lib/cardImageUrl';
+import { cardImageUrl } from '../../../lib/cardImageUrl';
+import CardImage from '../../../components/CardImage';
 import { panelDraggableId } from './panelDragId';
 import { CardInstance } from './tableReducer';
 import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH } from './viewerCardSize';
@@ -213,10 +214,10 @@ function ResolvingCard({
         style={{ ...NO_CALLOUT_STYLE, opacity: isDragging ? 0.5 : 1 }}
         aria-label={onTap ? `Show ${name}` : name}
       >
-        <img
+        <CardImage
+          row={instance.card}
           draggable={false}
           src={cardImageUrl(instance.card)}
-          onError={showCardMissing}
           width={CARD_IMAGE_WIDTH}
           height={CARD_IMAGE_HEIGHT}
           alt={name}
@@ -245,10 +246,10 @@ function PlayedCard({ instance, onTap, imageStyle, testId }: { instance: CardIns
       style={NO_CALLOUT_STYLE}
       aria-label={onTap ? `Show ${name}` : name}
     >
-      <img
+      <CardImage
+        row={instance.card}
         draggable={false}
         src={cardImageUrl(instance.card)}
-        onError={showCardMissing}
         width={CARD_IMAGE_WIDTH}
         height={CARD_IMAGE_HEIGHT}
         alt={name}
@@ -335,10 +336,10 @@ function HandOption({
       style={NO_CALLOUT_STYLE}
       className={`relative shrink-0 rounded-md border-2 disabled:cursor-default disabled:opacity-40 ${order !== null ? 'border-blue-400' : 'border-transparent'}`}
     >
-      <img
+      <CardImage
+        row={instance.card}
         draggable={false}
         src={cardImageUrl(instance.card)}
-        onError={showCardMissing}
         alt=""
         className="rounded"
         style={{ ...NO_CALLOUT_STYLE, width: STEP_THUMB_WIDTH, height: Math.round((STEP_THUMB_WIDTH * CARD_IMAGE_HEIGHT) / CARD_IMAGE_WIDTH) }}

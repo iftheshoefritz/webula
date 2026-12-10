@@ -27,7 +27,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { LAYER_CARD_LIST_PANEL } from '../../../lib/layers';
 import { cardDisplayName } from '../../../lib/cardCount';
-import { cardImageUrl, showCardMissing } from '../../../lib/cardImageUrl';
+import { cardImageUrl } from '../../../lib/cardImageUrl';
+import CardImage from '../../../components/CardImage';
 import { useEscapeLayer } from './useEscapeLayer';
 import { panelDraggableId } from './panelDragId';
 import { CardInstance } from './tableReducer';
@@ -179,10 +180,10 @@ function CarouselCard({
         }`}
         style={NO_CALLOUT_STYLE}
       >
-        <img
+        <CardImage
+          row={instance.card}
           draggable={false}
           src={cardImageUrl(instance.card)}
-          onError={showCardMissing}
           width={CARD_IMAGE_WIDTH}
           height={CARD_IMAGE_HEIGHT}
           alt={name}
