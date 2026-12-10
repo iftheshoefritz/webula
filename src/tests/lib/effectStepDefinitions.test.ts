@@ -57,7 +57,7 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 const PLAYS_ADDED_SINCE: Record<string, string> = { 'Self-Replicating Roadblock': '#2114' };
 // The rows recomposed since the move, each with the issue that changed its shape and not its behaviour (its own tests
 // keep that): a recorded row of another title still fails on a change.
-const RESOLVES_RECOMPOSED_SINCE: Record<string, string> = { 'Vidiian Organ Bank': '#2302', 'The Crossing': '#2302' };
+const RESOLVES_RECOMPOSED_SINCE: Record<string, string> = { 'Vidiian Organ Bank': '#2302', 'The Crossing': '#2302', 'Second Edition': '#2294' };
 const ORDERS_RECOMPOSED_SINCE: Record<string, string> = { 'Seven of Nine Efficient Analyst 1': '#2302' };
 const PLAYS_RECOMPOSED_SINCE: Record<string, string> = {
   'Harry Kim Remorseful Survivor': '#2293',

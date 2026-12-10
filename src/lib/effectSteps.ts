@@ -168,8 +168,9 @@ export type DrawCount =
   | { kind: 'upTo'; count: number }
   // The printed cost of a personnel the player picks, stopped or not, never the brig (#1739).
   | { kind: 'personnelCost' }
-  // `count` when the personnel the step before picked has `icon`, lowercased ("[au]"), else none (#1746).
-  | { kind: 'ifPickedIcon'; icon: string; count: number }
+  // `count` when the card the step before picked passes the shared card test, else none (#1746, #2319): Second
+  // Edition's "If that personnel is an [AU] personnel, draw a card".
+  | { kind: 'ifPicked'; test: DownloadTest[]; count: number }
   // One for each mission of the player that passes the test, read when the stage runs (#2148): Purification Drone's "a
   // card for each of your missions worth 50 or more points", Ortakin's "for each non-headquarters mission you command
   // that requires Treachery".
@@ -876,7 +877,7 @@ export const draw = (count: number, opts: { withoutCompleted?: number; may?: boo
 });
 export const drawUpTo = (count: number, may = true): DrawStep => ({ kind: 'draw', count: { kind: 'upTo', count }, ...(may ? { may } : {}) });
 export const drawPersonnelCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'personnelCost' } });
-export const drawIfPickedIcon = (icon: string, count: number): DrawStep => ({ kind: 'draw', count: { kind: 'ifPickedIcon', icon, count } });
+export const drawIfPicked = (test: DownloadTest[], count: number): DrawStep => ({ kind: 'draw', count: { kind: 'ifPicked', test, count } });
 export const discardFromHand = (count: number, may = false, test?: DownloadTest[]): DiscardFromHandStep => ({
   kind: 'discardFromHand',
   count,
@@ -1104,7 +1105,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'destroyThis' ||
   step.kind === 'topOnThis' ||
   (step.kind === 'score' && step.perPick === true) ||
-  (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPickedIcon' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
+  (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
 
 /** The points of a score step after a step that picked `picks` cards: `points`, or `points` for each pick. */
 export const scorePoints = (step: Pick<ScoreStep, 'points' | 'perPick'>, picks: number): number => (step.perPick ? step.points * picks : step.points);
@@ -1151,10 +1152,10 @@ export function stepOf<K extends EffectStepKind>(steps: EffectStep[], kind: K): 
 }
 
 /** The cards a draw step draws, before the clamp to the draw deck, or null for a count the player picks. */
-export function drawWanted(count: DrawCount, facts: { anyCompleted: boolean; pickedIcons?: (icon: string) => boolean; reader?: TableReader }): number | null {
+export function drawWanted(count: DrawCount, facts: { anyCompleted: boolean; picked?: DownloadedCard | null; reader?: TableReader }): number | null {
   if (count.kind === 'perMission') return facts.reader ? missionsCounted(facts.reader, count) : 0;
   if (count.kind === 'fixed') return !facts.anyCompleted && count.withoutCompleted !== undefined ? count.withoutCompleted : count.count;
-  if (count.kind === 'ifPickedIcon') return facts.pickedIcons?.(count.icon) ? count.count : 0;
+  if (count.kind === 'ifPicked') return downloadTakes(count, facts.picked) ? count.count : 0;
   return null;
 }
 

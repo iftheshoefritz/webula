@@ -7,7 +7,7 @@ import { printedCost } from '../../../../lib/playCost';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
 import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits, coverUsers } from '../../../../lib/effectSteps';
 import { faceKillCandidatesOf } from '../triggers';
-import { cardHasIcon, downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
+import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
@@ -128,15 +128,15 @@ export function runStage(
           count.kind === 'perUser'
             ? // Building a Bridge (#2283): the cards of the selector that pass the test.
               selectedCardsOf(count.of, triggerEntry).filter((id) => downloadTakes(count, findInstanceAnywhere(start, id)?.instance.card)).length
-            : drawWanted(count, { anyCompleted, pickedIcons: (icon) => cardHasIcon(picked?.card, icon), reader }) ?? 0;
+            : drawWanted(count, { anyCompleted, picked: picked?.card, reader }) ?? 0;
       }
       const drawn = drawFree(table, wanted);
       table = drawn.table;
       // "Make each player draw a card" (#2175, U.S.S. Oberth): the bot has no hand or draw deck, so its draw has no effect.
       const botNoEffect = step.eachPlayer && table.opponent === 'bot' ? { botNoEffect: true as const } : {};
       if (lead) record = { step: 'draw', count: drawn.count, ...(personnel ?? {}), ...botNoEffect };
-      // A draw after a pick of an icon (#1746) names no draw when the pick had none.
-      else if (count.kind !== 'ifPickedIcon' || wanted > 0) tail.drew = drawn.count;
+      // A draw after a pick (#1746) names no draw when the pick failed its test.
+      else if (count.kind !== 'ifPicked' || wanted > 0) tail.drew = drawn.count;
       continue;
     }
     if (step.kind === 'reveal') {

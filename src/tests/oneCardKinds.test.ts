@@ -332,12 +332,13 @@ const ALLOWED = new Map<string, string>([
   // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.
   ['attemptAbilityStep cannotUseAbilities', '"your cards cannot use their abilities" for a scope'], // Julian Bashir Displaced Doctor; Isabella, Upstaged, Dereliction of Duty
   ['attemptAbilityField presentWith', 'an ability whose card is present with others that pass a card test'], // Julian Bashir Displaced Doctor; Surmak Ren Resistance Doctor, Talak'talan Keen Third
-  // #2294, the shared selectors and sources: stop, place, the bot's brig, and the selectors of draw, download and name.
+  // #2294, the shared selectors and sources: place, the bot's brig, the destinations of download and the selectors of name.
   ['effectStep fromBotBrig', "TODO(#2266) #2294: the bot's brig as a source"], // Akritirian Detention Facility
-  ['draw.count ifPickedIcon', 'TODO(#2266) #2294: a draw count selector'], // Second Edition
-  ['draw.count personnelCost', 'TODO(#2266) #2294: a draw count by the cost of a personnel'], // These Are The Voyages
-  ['download.of copyOfCommanded', 'TODO(#2266) #2294: a download source, a copy of a commanded card'], // Second Edition
-  ['download.upTo perCompletedMission', 'TODO(#2266) #2294: a download count per completed mission'], // Sulan Chief Surgeon
+  // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
+  ['draw.count ifPicked', 'a draw when the card the step before picked passes a card test'], // Second Edition; Vian Test
+  ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
+  ['download.of copyOfCommanded', 'a download of a copy of a personnel you command'], // Second Edition; Mariposa Aid Clone Colony
+  ['download.upTo perCompletedMission', 'a count for each completed mission you command'], // Sulan Chief Surgeon; After Action Report, Tam Elbrun Prodigal Telepath
   ['download.to aboardShip', 'TODO(#2266) #2294: a download destination'], // Gelnon Aloof Tactician
   ['download.to coreAndDiscard', 'TODO(#2266) #2294: a download destination'], // Kreetassa
   ['download.to coreOrPresent', 'TODO(#2266) #2294: a download destination'], // Arctus Baran Treasure Seeker

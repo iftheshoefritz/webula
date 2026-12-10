@@ -75,10 +75,6 @@ export function downloadCopyOf(table: TableState, personnelId: string): CardInst
   return table.drawDeck.find((c) => c.card && cardTitleOf(cardDisplayName(c.card)).toLowerCase() === title) ?? null;
 }
 
-// Whether a card has the icon `icon`, lowercased ("[au]"), in its icons.
-export const cardHasIcon = (card: CardInstance['card'] | undefined, icon: string): boolean =>
-  String(card?.icons ?? '').toLowerCase().includes(icon);
-
 // The chosen personnel that are still candidates, in `ids` order, so a stale or stopped id is dropped.
 export function chosenPersonnel(table: TableState, ids: string[]): PersonnelCandidate[] {
   const byId = new Map(personnelCandidateGroups(table).flatMap((g) => g.cards.map((c) => [c.id, c] as const)));
