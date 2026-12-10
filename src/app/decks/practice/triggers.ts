@@ -525,7 +525,7 @@ export function aboutToRevealTriggersOf(state: { table: TableState; log: RecordE
   let view: TableView | null = null;
   const offers = eventOffers(table, log, at, event, own + rounds, recordsIn(after), () => (view ??= triggerViewOf(table, log)));
   // "If you do, cards you own cannot use their abilities when that dilemma is about to be revealed" (#2194): after a
-  // use of a banning `examineTopDilemma` step on this dilemma in this attempt, only the bot's own rows stand.
+  // use of a banning `examine` step on this dilemma in this attempt, only the bot's own rows stand.
   return event.dilemma.id !== undefined && aboutToRevealBanned(log, event.dilemma.id) ? offers.filter((o) => !o.source) : offers;
 }
 
@@ -539,7 +539,7 @@ function aboutToRevealBanned(log: RecordEntry[], dilemmaId: string): boolean {
       (u) =>
         u.examinedTop === true &&
         u.dilemmaId === dilemmaId &&
-        !!attemptAbilitiesOfTitle(u.card).find((a) => a.index === u.ability)?.steps.some((s) => s.kind === 'examineTopDilemma' && s.banAboutToReveal),
+        !!attemptAbilitiesOfTitle(u.card).find((a) => a.index === u.ability)?.steps.some((s) => s.kind === 'examine' && s.banAboutToReveal),
     );
 }
 

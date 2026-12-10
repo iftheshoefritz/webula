@@ -14,12 +14,12 @@
 // unstopped personnel of the group with its keyword, while the discard pile holds one to replace it with
 // (`replaceOptionsOf`), the reducer's check of the player's pick.
 //
-// An `examineTopDilemma` row (#2194) is offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`): before it
+// An `examine` row (#2194, #2307), of the top dilemma, is offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`): before it
 // the top card is not yet the one about to be revealed, and after the flip it is face up. A row with `presentWith`
 // needs that many other unstopped personnel of the group, each of that printed cost.
 
 import { cardDisplayName } from '../../../lib/cardCount';
-import { attemptAbilitiesOfTitle, examineTopDilemmaStepOf, gainsSkill, replaceStepOf, sourceOf, windowOf, type AttemptAbility, type ModifyStep, type ReplaceStep } from '../../../lib/attemptAbilities';
+import { attemptAbilitiesOfTitle, examineStepOf, examinesTopDilemma, gainsSkill, replaceStepOf, sourceOf, windowOf, type AttemptAbility, type ModifyStep, type ReplaceStep } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
 import { downloadTakes } from '../../../lib/effectSteps';
 import { groupOf, keywordsOf, skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
@@ -150,7 +150,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     spanHolds(spans, spanOfAttemptAbility(a)) &&
     missionPasses(a) &&
     presentWithHolds(source, a) &&
-    (!examineTopDilemmaStepOf(a) || !!aboutToRevealEventOf(table)) &&
+    // An examine is offered on the top dilemma alone, at 3.b (#2194, #2307).
+    (!examineStepOf(a) || (examinesTopDilemma(a) && !!aboutToRevealEventOf(table))) &&
     (!a.cost || (costPayable(table, a.cost, source.id) && handCanDiscard(table, a.cost, source.id))) &&
     abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit, faced);
   const offers: AttemptAbilityOffer[] = [];

@@ -12,7 +12,7 @@ import { EffectStage, discardableFromHand, exchangeNeedsNoPick, stagesOf, type U
 import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
 import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, randomDiscardsOf, randomInvolvedOf, preventerOf, preventsRevealedDilemma, stopAboardCandidatesOf, triggerWindowOf } from '../triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from '../attemptAbilities';
-import { examineTopDilemmaStepOf, gainsSkill, killsAtEndOfTurn, replaceStepOf, windowOf } from '../../../../lib/attemptAbilities';
+import { examineStepOf, gainsSkill, killsAtEndOfTurn, replaceStepOf, windowOf } from '../../../../lib/attemptAbilities';
 import type { AmountQuantity } from '../../../../lib/modifiers/model';
 import { costFactsOf } from '../costFacts';
 import { type RecordEntry, type TriggerCostRecord, type TriggerTarget, isIndex, isNames } from './record/entries';
@@ -21,6 +21,7 @@ import type { GameState } from './state';
 import { availableOrdersOf, pendingTriggerOf, triggerPlayerSteps } from './pending';
 import { withDilemmaPart } from './resolve';
 import { runStage } from './runStage';
+import { examinedByAbility } from './examine';
 import { costPaid } from './costs';
 import { withTriggerSteps } from './effectSteps';
 import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
@@ -77,7 +78,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   // The hand into the draw deck (#2148, Obrist Temporal Tactician), unless the player may skip it (#2175, Briori Sector).
   (stage.lead.kind === 'shuffle' && stage.lead.withHand === true && !stage.lead.may) ||
   // The reveal of the hand (#2175, Briori Sector).
-  stage.lead.kind === 'revealHand' ||
+  stage.lead.kind === 'reveal' ||
   // "Unstop each of …" (#2197, Savar Alien Pawn): every candidate.
   (stage.lead.kind === 'unstop' && stage.lead.each === true) ||
   // A random kill (#2185, Empok Nor), with the personnel the `useTrigger` action carries.
@@ -388,7 +389,7 @@ export function triggersPassState(state: GameState): GameState {
 // `gainSkill` use (#1958) needs a skill among `gainSkillOptionsOf` of its target, and its change holds that skill.
 // A `modify` step `by: 'discardedCost'` (#2085) multiplies its numbers by the printed cost of the cards the cost moved
 // from the hand to the discard pile. A `replace` use (#2085) needs a `replacementId` among `replaceOptionsOf`, and
-// changes the table with `replacedTable`, after the cost. An `examineTopDilemma` use (#2194) changes nothing on the
+// changes the table with `replacedTable`, after the cost. An `examine` use (#2194, #2307) changes nothing on the
 // table: it records the id of the face-down top card, never its name, for the page's examine and the 3.b ban.
 export function attemptAbilityUseState(
   state: GameState,
@@ -414,7 +415,8 @@ export function attemptAbilityUseState(
   const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action);
   if (!paid || !paid.table.attempt) return state;
   const faced = windowOf(offer.ability) === 'facingDilemma' ? facedDilemmaOf(state.table) : undefined;
-  const examined = examineTopDilemmaStepOf(offer.ability) ? state.table.dilemmaStack[0] : undefined;
+  const examine = examineStepOf(offer.ability);
+  const examined = examine ? examinedByAbility(state.table, examine) : undefined;
   const step = modifyStepOf(offer.ability);
   const changes = step?.by === 'discardedCost' ? timesDiscardedCost(step.changes, state.table, paid.table) : (step?.changes ?? {});
   const skills = gains ? [action.skill!] : [];

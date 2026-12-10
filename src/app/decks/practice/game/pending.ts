@@ -5,6 +5,7 @@
 import { cardDisplayName } from '../../../../lib/cardCount';
 import { CardInstance, findInstanceAnywhere, TableState } from '../tableReducer';
 import { beneathMissionCandidatesOf } from './exchange';
+import { shownCardsOf } from './show';
 import { resolveModelOf, resolveStagesOf } from '../../../../lib/resolveModels';
 import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStagesOf } from '../../../../lib/playModels';
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
@@ -299,13 +300,13 @@ export function usedSkillDownloadOf<O extends Extract<DownloadOf, { kind: 'test'
 /**
  * The unchosen dilemmas of the `dilemmasChosen` event a trigger in progress was taken on (#2177), the ids its
  * `triggerUsed` entry recorded, each still on the dilemma pile, in the pile's order. An `unchosenOnThis` stage keeps
- * only those of its types. A card moved off the pile since is none of them.
+ * only those of its types. A card moved off the pile since is none of them. The selector `unchosenDilemmas` of the verb
+ * examine (#2307, `shownCardsOf`), for an examine and an `unchosenOnThis` alike.
  */
 export function unchosenCandidatesOf(state: { table: TableState; log: RecordEntry[] }, pending: Pick<PendingTrigger, 'entry' | 'stage'>): CardInstance[] {
-  const used = state.log[pending.entry];
-  const ids = used?.kind === 'triggerUsed' && Array.isArray(used.eventUnchosen) ? used.eventUnchosen : [];
   const lead = pending.stage.lead;
-  return state.table.dilemmaPile.filter((c) => ids.includes(c.id) && (lead.kind !== 'unchosenOnThis' || unchosenTypeTakes(lead, c.card)));
+  const cards = shownCardsOf(state.table, { kind: 'unchosenDilemmas' }, { used: state.log[pending.entry] });
+  return lead.kind === 'unchosenOnThis' ? cards.filter((c) => unchosenTypeTakes(lead, c.card)) : cards;
 }
 
 /**

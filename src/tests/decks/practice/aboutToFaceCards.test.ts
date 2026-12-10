@@ -66,7 +66,7 @@ describe('Math is Just Another Language at 3.g (#2187)', () => {
     const used = run(s, { type: 'useTrigger', target: offer.target });
     expect(used.table.score).toBe(5);
     expect(used.table.discard.some((c) => c.card?.originalName === MATH)).toBe(true);
-    expect(pendingTriggerOf(used)?.stage.lead).toMatchObject({ kind: 'examineStack' });
+    expect(pendingTriggerOf(used)?.stage.lead).toEqual({ kind: 'examine', of: { kind: 'dilemmaStack' } });
     const done = run(used, { type: 'effectStep' } as GameAction);
     expect(pendingTriggerOf(done)).toBeNull();
     expect(done.table.dilemmaStack.map((c) => c.id)).toEqual(s.table.dilemmaStack.map((c) => c.id));

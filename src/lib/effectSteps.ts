@@ -6,14 +6,22 @@
 //   step before that has an icon (Second Edition's [AU]), or one for each mission of the player that passes a test
 //   (#2148). With `eachPlayer` (#2175, U.S.S. Oberth's "make each player draw a card") the bot of a bot game draws too,
 //   which has no effect, as the bot has no hand or draw deck: the log says so.
-// - `revealHand` (#2175, Briori Sector): the cards of the hand, named in the log. The solo table has no opponent to
-//   see them.
+// - `reveal` (#2307): the verb of Glossary › reveal (p. 19), "that card is shown to all players. … If you are not told
+//   where to place the card afterward, return it to where it came from." The cards are its selector's (`ExamineOf`):
+//   Briori Sector's hand (#2175), named in the log. The solo table has no opponent to see them.
 // - `discardFromHand`: N cards of the hand, or the whole hand when it holds fewer; with a test (#1904, Six of Ten), only
 //   the cards of the hand that pass it.
 // - `bottomFromHand`: N cards of the hand to the bottom of the draw deck, in the player's order.
-// - `examine`: the top N of the draw deck, some taken into hand, the rest to the bottom in the player's order; or
-//   none taken and all put back on top in the player's order (#2017, Seven of Nine Efficient Analyst), or each on
-//   the top or the bottom, the player's choice (Foresight).
+// - `examine` (#2307): the verb of Glossary › examine (p. 17), "that card is shown only to that player. … If you are
+//   not told where to place the card afterward, return it to where it came from." Which cards is its selector
+//   (`ExamineOf`), shared with `reveal` and the attempt ability step `examine`. With no `of`, the top N of the draw
+//   deck, some taken into hand, the rest to the bottom in the player's order; or none taken and all put back on top
+//   in the player's order (#2017, Seven of Nine Efficient Analyst), or each on the top or the bottom, the player's
+//   choice (Foresight). With a dilemma selector it moves nothing and its record counts the cards, never naming one
+//   (#1561): the dilemma stack (#2187, Math is Just Another Language), and the unchosen dilemmas a trigger's
+//   `dilemmasChosen` event names, still on the dilemma pile (#2177, Cold Calculations).
+//   Both verbs are built on the interpreter's show primitive (`game/show.ts`): which cards, to whom, and where they go
+//   afterwards. No row names it. Each verb is a game event of its own, `cardsExamined` and `cardsRevealed`.
 // - `download`: up to N cards of the draw deck that pass a test, or a copy of a personnel the player commands,
 //   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck. N is a fixed number, or
 //   (#2022, Sulan Chief Surgeon) one for each completed mission the player commands, read when the stage runs. Or
@@ -82,13 +90,10 @@
 // - `overcomeDilemmaToPile` (#2166): the overcome dilemma a trigger's event names, from beneath the mission to the
 //   bottom of the dilemma pile, face up (Shran In Archer's Debt).
 // - `unchosenOnThis` (#2177): up to N of the unchosen dilemmas a trigger's `dilemmasChosen` event names, still on the
-//   dilemma pile, placed on the trigger's source card instead (Storage Compartment, Heightened Perception).
+//   dilemma pile (the `unchosenDilemmas` selector of `examine`), placed on the trigger's source card instead (Storage
+//   Compartment, Heightened Perception).
 // - `fromBotBrig` (#2283): in a bot game, one of the player's personnel from the bot's brig for each user of a
 //   completion's cover, each placed aboard the player's ship at the completed mission (Akritirian Detention Facility).
-// - `examineUnchosen` (#2177): the unchosen dilemmas a trigger's `dilemmasChosen` event names, shown to the player, none
-//   moved and none named in the save (Cold Calculations).
-// - `examineStack` (#2187): the cards of the dilemma stack of the attempt in progress, shown to the player, none moved
-//   and none named in the save (Math is Just Another Language).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -253,9 +258,22 @@ export interface DrawStep {
   eachPlayer?: true;
 }
 
-/** "Reveal your hand" (#2175, Briori Sector): the cards of the hand, named in the log. */
-export interface RevealHandStep {
-  kind: 'revealHand';
+/**
+ * Which cards an examine or a reveal shows (#2307), the selector of both verbs, of the effect step and of the attempt
+ * ability step alike:
+ * - `drawDeckTop`: the top N of the draw deck, N the step's `count`; an `examine` step with no `of` reads it;
+ * - `dilemmaStack`: the dilemma stack of the attempt in progress, the face-up top card and the face-down ones after it
+ *   (#2187, Math is Just Another Language), or with `top` its top card alone (#2194, Julian Bashir Displaced Doctor);
+ * - `unchosenDilemmas`: the unchosen dilemmas of the trigger's `dilemmasChosen` event, read by id from the live dilemma
+ *   pile (#2177, Cold Calculations); `unchosenOnThis` reads its candidates through it too;
+ * - `hand`: the cards of the hand (#2175, Briori Sector).
+ */
+export type ExamineOf = { kind: 'drawDeckTop' } | { kind: 'dilemmaStack'; top?: true } | { kind: 'unchosenDilemmas' } | { kind: 'hand' };
+
+/** "Reveal your hand" (#2175, Briori Sector, #2307): the cards of the selector, shown to all players, named in the log. */
+export interface RevealStep {
+  kind: 'reveal';
+  of: ExamineOf;
 }
 
 export interface DiscardFromHandStep {
@@ -276,8 +294,10 @@ export interface BottomFromHandStep {
 
 export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom';
 
-export interface ExamineStep {
+/** An examine of the top of the draw deck, the default selector: the player takes some and places the rest. */
+export interface ExamineDrawDeckStep {
   kind: 'examine';
+  of?: { kind: 'drawDeckTop' };
   /** The cards of the top of the draw deck it examines. */
   count: number;
   take: ExamineTakeCount;
@@ -294,6 +314,25 @@ export interface ExamineStep {
   rest: ExamineRest;
   may?: boolean;
 }
+
+/**
+ * An examine of another selector (#2307): the cards are shown to the player and stay where they are, "return it to where
+ * it came from" (Glossary › examine, p. 17). The record counts them and names none, so neither the save nor the log
+ * holds the bot's dilemmas (#1561).
+ */
+export interface ExamineInPlaceStep {
+  kind: 'examine';
+  of: Exclude<ExamineOf, { kind: 'drawDeckTop' }>;
+  may?: boolean;
+}
+
+export type ExamineStep = ExamineDrawDeckStep | ExamineInPlaceStep;
+
+/** The selector of an examine: its `of`, or the top of the draw deck. */
+export const examineOf = (step: ExamineStep): ExamineOf => step.of ?? { kind: 'drawDeckTop' };
+
+/** Whether an examine is of the top of the draw deck, the one that takes cards into hand. */
+export const examinesDrawDeck = (step: ExamineStep): step is ExamineDrawDeckStep => examineOf(step).kind === 'drawDeckTop';
 
 export interface DownloadStep {
   kind: 'download';
@@ -762,29 +801,9 @@ export interface UnchosenOnThisStep {
   testText: string;
 }
 
-/**
- * "you may examine each of the unchosen dilemmas" (#2177, Cold Calculations): the unchosen dilemmas of the trigger's
- * `dilemmasChosen` event, read by id from the live table, shown to the player. Nothing moves. The record counts them and
- * names none, so neither the save nor the log holds the bot's unchosen dilemmas (#1561).
- */
-export interface ExamineUnchosenStep {
-  kind: 'examineUnchosen';
-}
-
-/**
- * "… to examine the dilemma stack" (#2187, Math is Just Another Language): the cards of the dilemma stack of the
- * attempt in progress, the face-up top card and the face-down ones after it, shown to the player. Nothing moves. The
- * record counts them and names none, so neither the save nor the log holds the bot's face-down dilemmas (#1561).
- */
-export interface ExamineStackStep {
-  kind: 'examineStack';
-}
-
 export type EffectStep =
   | OvercomeDilemmaToPileStep
-  | ExamineStackStep
   | UnchosenOnThisStep
-  | ExamineUnchosenStep
   | ChangeDrawStep
   | ChangeSpendStep
   | DrawToSpendStep
@@ -807,7 +826,7 @@ export type EffectStep =
   | FromBotBrigStep
   | RemoveDilemmaStep
   | DrawStep
-  | RevealHandStep
+  | RevealStep
   | DiscardFromHandStep
   | BottomFromHandStep
   | ExamineStep
@@ -847,7 +866,7 @@ export const download = (upTo: DownloadCount, testText: string, test: DownloadTe
   may: true,
 });
 /** An examine that takes no card and puts the `count` examined cards back, on top or to either end (#2017). */
-export const examineReplace = (count: number, rest: Exclude<ExamineRest, 'bottomOrdered'>): ExamineStep => ({
+export const examineReplace = (count: number, rest: Exclude<ExamineRest, 'bottomOrdered'>): ExamineDrawDeckStep => ({
   kind: 'examine',
   count,
   take: { kind: 'fixed', count: 0 },
@@ -859,7 +878,10 @@ export const changeDraw = (n: number): ChangeDrawStep => ({ kind: 'changeDraw', 
 export const changeSpend = (n: number): ChangeSpendStep => ({ kind: 'changeSpend', n });
 export const shuffleHandIntoDeck = (): ShuffleStep => ({ kind: 'shuffle', withHand: true });
 export const eachPlayerDraws = (count: number): DrawStep => ({ kind: 'draw', count: { kind: 'fixed', count }, eachPlayer: true });
-export const revealHand = (): RevealHandStep => ({ kind: 'revealHand' });
+/** An examine of a selector other than the draw deck (#2307): the cards shown to the player, none moved. */
+export const examineCards = (of: ExamineInPlaceStep['of']): ExamineInPlaceStep => ({ kind: 'examine', of });
+/** A reveal of the cards of a selector (#2307): shown to all players, none moved. */
+export const revealCards = (of: ExamineOf): RevealStep => ({ kind: 'reveal', of });
 export const mayShuffleHandIntoDeckUnless = (type: string, text: string): ShuffleStep => ({ kind: 'shuffle', withHand: true, may: true, unlessHandHolds: type, text });
 export const downloadToCoreAndDiscard = (upTo: number, testText: string, test: DownloadTest[]): DownloadStep => ({
   ...download(upTo, testText, test),
@@ -879,8 +901,6 @@ export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTy
   testText,
   ...(dilemmaTypes ? { dilemmaTypes } : {}),
 });
-export const examineUnchosen = (): ExamineUnchosenStep => ({ kind: 'examineUnchosen' });
-export const examineStack = (): ExamineStackStep => ({ kind: 'examineStack' });
 /** "exchange that dilemma with a dual dilemma beneath this mission that this personnel has not faced this turn" (#2187, #2302). */
 export const exchangeWithDualUnder = (): ExchangeStep => ({
   kind: 'exchange',
@@ -1113,7 +1133,7 @@ export const discardableFromHand = <C extends { card?: DownloadedCard | null }>(
   step.test ? hand.filter((c) => downloadTakes({ test: step.test! }, c.card)) : hand;
 
 /** The cards an examine looks at: the step's number, or the whole draw deck when it holds fewer. */
-export const examineCount = (step: Pick<ExamineStep, 'count'>, deck: number): number => Math.max(0, Math.min(step.count, deck));
+export const examineCount = (step: Pick<ExamineDrawDeckStep, 'count'>, deck: number): number => Math.max(0, Math.min(step.count, deck));
 
 const words = (value: unknown): string[] =>
   String(value ?? '')
@@ -1123,7 +1143,7 @@ const words = (value: unknown): string[] =>
     .filter(Boolean);
 
 /** Whether the examine may take `card`: every card for a step with no test. */
-export function examineTakes(step: Pick<ExamineStep, 'test'>, card: ExaminedCard | null | undefined): boolean {
+export function examineTakes(step: Pick<ExamineDrawDeckStep, 'test'>, card: ExaminedCard | null | undefined): boolean {
   const test = step.test;
   if (!test) return true;
   if (!card) return false;
@@ -1134,14 +1154,14 @@ export function examineTakes(step: Pick<ExamineStep, 'test'>, card: ExaminedCard
 }
 
 /** The most cards the examine may take: the fixed number, or one for each different title of the core with the keyword. */
-export function examineTakeMax(step: Pick<ExamineStep, 'take'>, facts: { coreCards?: CostCoreCard[] }): number {
+export function examineTakeMax(step: Pick<ExamineDrawDeckStep, 'take'>, facts: { coreCards?: CostCoreCard[] }): number {
   if (step.take.kind === 'fixed') return step.take.count;
   const keyword = step.take.keyword;
   return new Set((facts.coreCards ?? []).filter((c) => c.keywords.includes(keyword)).map((c) => c.title.toLowerCase())).size;
 }
 
 /** The fewest cards the examine takes of `examined`: one for a "take one" when a card may be taken, else none. */
-export const examineTakeMin = (step: Pick<ExamineStep, 'mustTake' | 'test'>, examined: (ExaminedCard | null | undefined)[], max: number): number =>
+export const examineTakeMin = (step: Pick<ExamineDrawDeckStep, 'mustTake' | 'test'>, examined: (ExaminedCard | null | undefined)[], max: number): number =>
   step.mustTake && max > 0 && examined.some((c) => examineTakes(step, c)) ? 1 : 0;
 
 /** Whether a download may take `card`: it passes one of the tests. */

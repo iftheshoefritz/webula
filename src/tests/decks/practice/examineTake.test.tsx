@@ -19,7 +19,7 @@ import {
   playStagesOf,
 } from '../../../lib/playModels';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
-import { stepOf } from '../../../lib/effectSteps';
+import { examinesDrawDeck, stepOf, type ExamineDrawDeckStep } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
 const stageSummary = (m: PlayModel) => playStagesOf(m).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
@@ -68,7 +68,12 @@ const dispatch = (game: GameState, action: Parameters<typeof withShuffleOrders>[
 const played = (id = 'drone', t: TableState = table()): GameState => dispatch(initialGameState(t), { type: 'move', id, to: AWAY_TEAM });
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
-const model = (name: string) => stepOf(playModelOf(name)!.steps, 'examine')!;
+// The examine of the top of the draw deck (#2307: the default selector of the verb).
+const model = (name: string): ExamineDrawDeckStep => {
+  const step = stepOf(playModelOf(name)!.steps, 'examine')!;
+  if (!examinesDrawDeck(step)) throw new Error(`${name} examines no draw deck`);
+  return step;
+};
 
 describe('the examine models (#1809)', () => {
   it('Requisitions Drone, its *VP too, examines four and must take one of any card', () => {

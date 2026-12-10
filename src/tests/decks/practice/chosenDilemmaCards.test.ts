@@ -171,7 +171,7 @@ describe('Cold Calculations (#2177)', () => {
     const taken = use(game, 'Cold Calculations');
     expect(taken.table.discard.map((c) => c.id)).toEqual(['cc']);
     const pending = pendingTriggerOf(taken);
-    expect(pending?.stage.lead).toMatchObject({ kind: 'examineUnchosen' });
+    expect(pending?.stage.lead).toEqual({ kind: 'examine', of: { kind: 'unchosenDilemmas' } });
     const done = send(taken, { type: 'effectStep' } as GameAction);
     expect(pendingTriggerOf(done)).toBeNull();
     // Nothing moved.

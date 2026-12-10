@@ -1,6 +1,7 @@
+import { shownCardsOf } from './game/show';
 import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
 import { useState } from 'react';
-import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, exchangeAffiliationOf, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
+import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, exchangeAffiliationOf, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
@@ -91,6 +92,13 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'bottomFromHand':
         return { step: 'bottom', count: handCount(step, table.hand.length), hand: table.hand, onPlace: (ids) => send({ ids }) };
       case 'examine': {
+        // The verb examine on a dilemma selector (#2307): the cards shown and left where they are. Math is Just Another
+        // Language's dilemma stack (#2187), Cold Calculations' unchosen dilemmas (#2177).
+        if (!examinesDrawDeck(step)) {
+          if (step.of.kind === 'dilemmaStack') return { step: 'examineDilemmas', cards: shownCardsOf(table, step.of), stack: true, onContinue: () => send({}) };
+          if (step.of.kind !== 'unchosenDilemmas' || !pendingTrigger) return undefined;
+          return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
+        }
         // The examine of #1809: the top of the draw deck, which stays there until the button.
         const examined = table.drawDeck.slice(0, examineCount(step, table.drawDeck.length));
         const max = examineTakeMax(step, costFactsOf(table, []));
@@ -210,13 +218,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const task = step.upTo === 'any' ? `Place any ${step.testText} on this event` : `Place up to ${step.upTo} ${step.testText} on this event`;
         return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
       }
-      case 'examineStack':
-        // Math is Just Another Language (#2187): the dilemma stack, shown and left as it is.
-        return { step: 'examineDilemmas', cards: table.dilemmaStack, stack: true, onContinue: () => send({}) };
-      case 'examineUnchosen':
-        // Cold Calculations (#2177): the event's unchosen dilemmas, shown and left where they are.
-        if (!pendingTrigger) return undefined;
-        return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
       case 'fromDiscardToDeck': {
         // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
         // Elder T'Pol (#2282): each card removed from the game of the test, with no pick.
@@ -379,7 +380,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onApply: () => send({}),
         };
       }
-      case 'revealHand':
+      case 'reveal':
       case 'discardTop':
       case 'changeDraw':
         return undefined;

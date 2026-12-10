@@ -27,7 +27,7 @@ export const VP: CardDefinition[] = [
       label: 'Examine top dilemma',
       presentWith: { count: 3, cost: 2 },
       limit: ONCE_EACH_TURN,
-      steps: [{ kind: 'examineTopDilemma', banAboutToReveal: true }],
+      steps: [{ kind: 'examine', of: { kind: 'dilemmaStack', top: true }, banAboutToReveal: true }],
     }),
   ]),
   defineCard('Elim Garak Federation Agent', [
