@@ -182,8 +182,9 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'examineUnchosen'; count: number }
     // How many cards of the dilemma stack an `examineStack` step showed (#2187): a count, never a name.
     | { step: 'examineStack'; count: number }
-    // The dilemma an `exchangeFacedDilemma` step took off the top of the stack, now beneath `mission`, and the one it
-    // `took` from beneath it, now face down on top of the stack (#2187), by name. None of the three with no exchange.
+    // The dilemma the exchange of the dilemma about to be faced (`exchangeWithDualUnder`, #2302) took off the top of
+    // the stack, now beneath `mission`, and the one it `took` from beneath it, now face down on top of the stack
+    // (#2187), by name. None of the three with no exchange.
     | { step: 'exchangeFacedDilemma'; card?: string; took?: string; mission?: string }
     // A step on the dilemma about to be revealed (#2186, `UnrevealedDilemmaStep`): what it did, and, for an overcome, the
     // dilemma's name, face up beneath `mission` once overcome. No name otherwise: the player has not seen it. With no
@@ -459,7 +460,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
   // `prevented` (#2076): the pending action of a dilemma a prevent response prevented, its op and the names it left
   // untouched, and `instead` the action the prevent did to them in its place (#2083, Escape's stop). A use between the actions of a dilemma in progress nests in its entry (`uses`), as an attempt ability's does.
   // `eventDilemma` (#2166): the instance id of the dilemma the offer's event named, which `overcomeDilemmaToPile` moves,
-  // and `exchangeOvercomeDilemma` exchanges (#2170).
+  // and the exchange of the dilemma about to be overcome exchanges (#2170, #2302).
   // `eventUsers` (#2262): the instance ids of the personnel of the cover of a `missionCompleted` event, which a score
   // per species of them (`perUserSpecies`) reads. `eventSkills` (#2284): the skills the trigger's card used in that
   // cover, which a download "with that skill" (`usedSkill`) reads.

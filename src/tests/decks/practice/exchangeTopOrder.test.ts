@@ -46,7 +46,7 @@ describe('the order (#2023): Seven of Nine Efficient Analyst, the second', () =>
     const models = orderModelsOf('Seven of Nine Efficient Analyst *A');
     expect(models.map((m) => m.index)).toEqual([0, 1]);
     expect(models[1].text).toBe('Exchange a card in hand with the top card of your deck.');
-    expect(models[1].steps).toEqual([{ kind: 'exchangeTop' }]);
+    expect(models[1].steps).toEqual([{ kind: 'exchange', original: { place: { kind: 'hand' }, pick: 'player' }, replacement: { place: { kind: 'drawDeckTop' } } }]);
   });
 });
 
@@ -56,7 +56,7 @@ describe('the step "exchange a hand card with the top of the deck" (#2023)', () 
 
   it('is offered and waits for the pick', () => {
     expect(availableOrdersOf(start).filter((o) => o.instance.id === 'seven').map((o) => o.model.index)).toEqual([0, 1]);
-    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('exchangeTop');
+    expect(pendingOrderOf(used)?.stage.lead).toMatchObject({ kind: 'exchange', replacement: { place: { kind: 'drawDeckTop' } } });
   });
 
   it('puts the picked card on top and the old top card in hand, in one entry and one undo', () => {

@@ -1,6 +1,6 @@
 // The card definitions of 60S, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { chooseSkill, download, examineStack, score, shuffle } from '../effectSteps';
+import { chooseSkill, download, exchangePersonnelFromHand, examineStack, score, shuffle } from '../effectSteps';
 import { personnel } from '../tableView';
 import { rowAt } from '../modifiers/builders';
 import { hasKeyword, printedOf } from '../modifiers/words';
@@ -200,7 +200,7 @@ export const SET_60S: CardDefinition[] = [
     // "To play this event, you must command three [SF] personnel or three [Xin] personnel. Replace one of your
     // personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in
     // your discard pile. Destroy this event." (#1826) The condition of play is not checked.
-    resolvedAs('To play this event, you must command three [SF] personnel or three [Xin] personnel. Replace one of your personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in your discard pile. Destroy this event.', [{ kind: 'exchange', replacedTo: 'discard' }]),
+    resolvedAs('To play this event, you must command three [SF] personnel or three [Xin] personnel. Replace one of your personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in your discard pile. Destroy this event.', [exchangePersonnelFromHand({ toDiscard: true })]),
   ]),
   defineCard('Blue Skies', [
     // Blue Skies (#1826): "To play this event, you must command three [Rom] Dissidents or three [TNG] Dissidents.

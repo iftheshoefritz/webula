@@ -8,7 +8,7 @@ import { moveCharge } from '../../../../lib/playCost';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf, triggerUnstopScopeOf } from '../orders';
-import { EffectStage, discardableFromHand, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
+import { EffectStage, discardableFromHand, exchangeNeedsNoPick, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
 import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
 import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, randomDiscardsOf, randomInvolvedOf, preventerOf, preventsRevealedDilemma, stopAboardCandidatesOf, triggerWindowOf } from '../triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from '../attemptAbilities';
@@ -60,7 +60,7 @@ export function orderUseState(state: GameState, action: { id: string; order: num
 const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'score' ||
   stage.lead.kind === 'overcomeDilemmaToPile' ||
-  stage.lead.kind === 'exchangeOvercomeDilemma' ||
+  (stage.lead.kind === 'exchange' && exchangeNeedsNoPick(stage.lead)) ||
   stage.lead.kind === 'flipMission' ||
   stage.lead.kind === 'stopUsers' ||
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
