@@ -232,10 +232,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPay: () => send({ ids: cards.map((c) => c.id) }),
           };
         }
-        // Observation Drone (#2282): the discard pile's pick, and as many cards of the draw deck.
-        if (step.exchange) {
-          return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), deck: table.drawDeck, onTake: (ids, deckIds) => send({ ids, deckIds: deckIds ?? [] }) };
-        }
         if (step.to === undefined) return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
         // Duranja (#2190): "you may take a card from your discard pile and place it on top of your deck", or none.
         if (step.to === 'deckTop') {
@@ -304,6 +300,16 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.replacement.place.kind === 'drawDeckTop') {
           // Seven of Nine Efficient Analyst (#2023): a hand card for the top card of the draw deck, or none.
           return { step: 'exchangeTop', hand: table.hand, deck: table.drawDeck.length, onExchange: (id) => send(id ? { handId: id } : {}) };
+        }
+        if (step.original.place.kind === 'discardPile') {
+          // Observation Drone (#2282): the discard pile's pick, and as many cards of the draw deck.
+          return {
+            step: 'fromDiscard',
+            max: step.original.upTo ?? 1,
+            cards: discardPileCards(table),
+            deck: table.drawDeck,
+            onTake: (ids, deckIds) => send({ ids, deckIds: deckIds ?? [] }),
+          };
         }
         if (step.original.place.kind !== 'commandedPersonnel') return undefined;
         return {

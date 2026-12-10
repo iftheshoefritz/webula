@@ -20,7 +20,8 @@ import {
   type SkillUse,
 } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
-import { costRecordStopped, entrySegment, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
+import type { ExchangePlace } from '../../../lib/effectSteps';
+import { costRecordStopped, entrySegment, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
@@ -517,6 +518,71 @@ function exchangedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, 
   });
 }
 
+// The card `name` among `cards`, the last such card, with its instance id; by name alone where they no longer hold it.
+function heldCard(cards: CardInstance[], name: string): GameEventCard {
+  const found = cards.filter((c) => nameOf(c) === name);
+  const last = found[found.length - 1];
+  return last ? { id: last.id, name } : { name };
+}
+
+const exchangedEvent = (
+  original: GameEventCard[],
+  replacement: GameEventCard[],
+  originalPlace: ExchangePlace['kind'],
+  replacementPlace: ExchangePlace['kind']
+): GameEventOf<'exchanged'> => ({ kind: 'exchanged', original, replacement, originalPlace, replacementPlace });
+
+/**
+ * The exchanges of an effect's records (#2303): one `exchanged` for each record of the verb `exchange`, read back from
+ * the shape its pair of places writes (`game/exchange.ts`), with each card found at the place it went to. A record of
+ * no exchange (no card on a side, or skipped) gives none.
+ */
+export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  const under = table.missions.flatMap((m) => m.underMission ?? []);
+  const onTableCards = locatedCards(table).filter(onTable).map((f) => f.instance);
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s) return [];
+    switch (s.step) {
+      case 'exchangeDilemma':
+        // The Trial Never Ended: the faced dilemma to the top of the dilemma pile, its top card beneath the mission.
+        return typeof s.card === 'string' && typeof s.took === 'string'
+          ? [exchangedEvent([heldCard(table.dilemmaPile, s.card)], [heldCard(under, s.took)], 'eventDilemma', 'dilemmaPileTop')]
+          : [];
+      case 'exchangeFacedDilemma':
+        // Telle Macet's Aide: the dilemma about to be faced beneath the mission, the dual one on top of the stack.
+        return typeof s.card === 'string' && typeof s.took === 'string'
+          ? [exchangedEvent([heldCard(under, s.card)], [heldCard(table.dilemmaStack, s.took)], 'eventDilemma', 'beneathMission')]
+          : [];
+      case 'exchangeTop':
+        // Seven of Nine Efficient Analyst: the hand card on top of the draw deck; the card taken is not named.
+        return typeof s.card === 'string' ? [exchangedEvent([heldCard(table.drawDeck, s.card)], [], 'hand', 'drawDeckTop')] : [];
+      case 'exchange':
+        // Vidiian Organ Bank, The Crossing: the commanded personnel to the hand, or the discard pile, and the hand's in.
+        return typeof s.fromTable === 'string' && typeof s.fromHand === 'string'
+          ? [
+              exchangedEvent(
+                [heldCard(s.replaced ? table.discard : table.hand, s.fromTable)],
+                [heldCard(onTableCards, s.fromHand)],
+                'commandedPersonnel',
+                'hand'
+              ),
+            ]
+          : [];
+      case 'fromDiscard': {
+        // Observation Drone: the discard pile's cards into the draw deck, as many of the draw deck to the discard pile.
+        const cards = names(s.cards);
+        const fromDeck = names(s.fromDeck);
+        return s.fromDeck !== undefined && cards.length && fromDeck.length
+          ? [exchangedEvent(cards.map((n) => heldCard(table.drawDeck, n)), fromDeck.map((n) => heldCard(table.discard, n)), 'discardPile', 'drawDeck')]
+          : [];
+      }
+      default:
+        return [];
+    }
+  });
+}
+
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the
 // attempted mission, prevented by the trigger's card, as a 3.d prevent's Resolve gives it.
 function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
@@ -693,11 +759,17 @@ const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
 function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
   switch (entry.kind) {
     case 'move':
-      return (Array.isArray(entry.moves) ? entry.moves : []).flatMap((m) => [
-        ...playedEvents(table, m),
-        ...shipMovedEvents(table, m, entrySegment(entry)),
-        ...movedOvercomeEvents(table, m),
-      ]);
+      return [
+        ...(Array.isArray(entry.moves) ? entry.moves : []).flatMap((m) => [
+          ...playedEvents(table, m),
+          ...shipMovedEvents(table, m, entrySegment(entry)),
+          ...movedOvercomeEvents(table, m),
+          // A "when you play" effect's exchange (#2303).
+          ...(Array.isArray(m?.cards) ? moveEffects(m) : []).flatMap((e) => exchangedEventsOf(table, e)),
+        ]),
+        // A resolve's step that is one entry with the play after it (#2303).
+        ...exchangedEventsOf(table, entry.effectOf?.effect),
+      ];
     case 'draw':
       if (entry.from === 'dilemmaPile') return [{ kind: 'dilemmasDrawn', count: 1 }];
       return entry.to === 'hand' ? [{ kind: 'drew', count: 1 }] : [];
@@ -753,10 +825,16 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         ? [{ kind: 'stopped', cards: [{ id: entry.used.id, name: entry.used.name }], byDilemma: false }]
         : [];
     case 'orderUsed':
-      return stoppedByPlayer(table, costRecordStopped(entry.cost));
+      return [...stoppedByPlayer(table, costRecordStopped(entry.cost)), ...exchangedEventsOf(table, entry.effect)];
+    case 'playEffect':
+    case 'orderEffect':
+    case 'triggerEffect':
+      return exchangedEventsOf(table, entry.effect);
     case 'triggerUsed':
       return [
         ...stoppedByPlayer(table, insteadStopped(entry.prevented)),
+        // The exchange, then the overcome it transferred (#2303).
+        ...exchangedEventsOf(table, entry.effect),
         ...exchangedOvercomeEvents(table, entry),
         ...unrevealedOvercomeEvents(table, entry),
         ...placedDilemmaKills(table, entry),

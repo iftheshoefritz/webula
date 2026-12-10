@@ -53,6 +53,7 @@ export const TIMING_EVENTS = [
   'ship.moved', // the ship is at its destination: "This order allows you to move your ship from one mission to another." (p. 10)
   'dilemma.resolved', // 3.i done: the dilemma's gametext processed, before it is overcome (4.a): the bot's Resolve
   'cards.drawn', // Play and Draw Cards (p. 8): a card drawn into the hand
+  'cards.exchanged', // Glossary › exchange (p. 17): one card exchanged for another, not played (Glossary › play and place, p. 18)
   'stopped',
   'killed',
   'brigged',

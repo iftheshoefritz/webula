@@ -27,12 +27,13 @@
 // - `exchange` (#2302): the verb of Glossary › exchange (p. 17), "any effects that were about to happen to the original
 //   card are transferred to the replacement." Two places, one per side (`ExchangePlace`): the dilemma the trigger's
 //   event names, a dilemma beneath the attempted mission, the top of the dilemma pile, the hand, the top of the draw
-//   deck, a personnel the player commands; who picks on each side, a filter (`ExchangeFilter`) and `may`. The original
+//   deck, a personnel the player commands, the discard pile, the draw deck; who picks on each side, a filter (`ExchangeFilter`) and `may`. The original
 //   goes to the replacement's place (or `originalTo`), the replacement to the original's, through the interpreter's
 //   move primitive (`game/move.ts`), which no row names. Telle Macet's Aide (the dilemma about to be faced with a dual
 //   one beneath the mission), The Trial Never Ended (the dilemma about to be overcome with the top of the dilemma pile,
 //   which is overcome), Seven of Nine Efficient Analyst (a hand card with the top of the draw deck), Vidiian Organ Bank
-//   and The Crossing (a personnel the player commands with one of the hand).
+//   and The Crossing (a personnel the player commands with one of the hand), Observation Drone (up to three cards of the
+//   discard pile with as many of the draw deck, #2303). Each exchange is a game event of its own, `exchanged` (#2303).
 // - `kill`: up to N of the player's personnel at a mission that pass a test, each to the discard pile, logged as
 //   a kill (#1909).
 // - `unstop`: up to N of the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only
@@ -407,7 +408,8 @@ export interface UnstopStep {
  * be faced (the entry's `dilemmaId`, while on top of the stack) or about to be overcome (its `eventDilemma`, while in the
  * stack). `beneathMission`: a dilemma beneath the attempted mission. `dilemmaPileTop`, `drawDeckTop`: the top card, no
  * pick. `hand`: a card of the hand. `commandedPersonnel`: a personnel the player commands, unstopped, never the brig
- * (`exchangeCandidatesOf`); the replacement joins its away team or crew.
+ * (`exchangeCandidatesOf`); the replacement joins its away team or crew. `discardPile`: cards of the discard pile, never
+ * one removed from the game (`discardPileCards`). `drawDeck`: cards of the draw deck, anywhere in it (#2303).
  */
 export type ExchangePlace =
   | { kind: 'eventDilemma' }
@@ -415,7 +417,9 @@ export type ExchangePlace =
   | { kind: 'dilemmaPileTop' }
   | { kind: 'hand' }
   | { kind: 'drawDeckTop' }
-  | { kind: 'commandedPersonnel' };
+  | { kind: 'commandedPersonnel' }
+  | { kind: 'discardPile' }
+  | { kind: 'drawDeck' };
 
 /**
  * What the picked cards of an exchange must be (#2302). `dual`: a dual dilemma. `notFacedThisTurn`: a dilemma no
@@ -428,10 +432,14 @@ export type ExchangeFilter =
   | { kind: 'affiliation'; affiliation: string }
   | { kind: 'sameAffiliation' };
 
-/** One side of an exchange: its place, and whether the player picks the card there (`pick`) or the place gives it. */
+/**
+ * One side of an exchange: its place, and whether the player picks the card there (`pick`) or the place gives it. With
+ * `upTo`, the player picks 0 to `upTo` cards there, and as many of the other side (#2303, Observation Drone).
+ */
 export interface ExchangeSide {
   place: ExchangePlace;
   pick?: 'player';
+  upTo?: number;
 }
 
 /**
@@ -582,11 +590,6 @@ export interface FromDiscardToDeckStep {
    * the discard pile's. `upTo` is not read.
    */
   removed?: true;
-  /**
-   * "exchange up to three cards in your discard pile with the same number of cards from your deck" (#2282, Observation
-   * Drone): as many cards of the draw deck as the pick of the discard pile go to the discard pile, the input's `deckIds`.
-   */
-  exchange?: true;
   /**
    * The player's cards in the bot's brig are candidates too (#2264, Kira Nerys Impassioned Major's "take one of your
    * personnel from an opponent's brig or from your discard pile into hand"); a game by hand has none.
@@ -927,7 +930,16 @@ export const destroyEvents = (count: number, testText: string, test: DownloadTes
 export const destroyThis = (): DestroyThisStep => ({ kind: 'destroyThis' });
 export const topOnThis = (count: number): TopOnThisStep => ({ kind: 'topOnThis', count });
 export const beneathMission = (title: string): BeneathMissionStep => ({ kind: 'beneathMission', title });
-export const exchangeDiscardWithDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo, exchange: true });
+/**
+ * "exchange up to three cards in your discard pile with the same number of cards from your deck" (#2282, #2303,
+ * Observation Drone): 0 to `upTo` picked cards of the discard pile into the draw deck, and as many picked cards of the
+ * draw deck to the discard pile. The row's `shuffle` after it shuffles them in.
+ */
+export const exchangeDiscardWithDeck = (upTo: number): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'discardPile' }, pick: 'player', upTo },
+  replacement: { place: { kind: 'drawDeck' }, pick: 'player' },
+});
 export const removedToDeck = (testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 0, removed: true, test, testText });
 export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({
   ...fromDiscardToHand(upTo, testText, test),

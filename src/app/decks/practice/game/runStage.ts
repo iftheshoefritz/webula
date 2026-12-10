@@ -409,20 +409,16 @@ export function runStage(
       if (step.removed ? ids.length !== candidates.length : ids.length > step.upTo) return null;
       if (ids.length !== input.ids.length || !ids.every((id) => allowed.has(id))) return null;
       if (step.to === 'hand' && !ids.length && candidates.length) return null;
-      // Observation Drone (#2282): as many cards of the draw deck to the discard pile, after the pick left it.
-      const deckIds = step.exchange ? [...new Set(input.deckIds ?? [])] : [];
-      if (step.exchange && (deckIds.length !== ids.length || deckIds.length !== (input.deckIds?.length ?? 0) || !deckIds.every((id) => table.drawDeck.some((c) => c.id === id)))) return null;
       const fromBrig = ids.filter((id) => table.botBrig.some((c) => c.id === id));
       // Duranja (#2190): on top of the draw deck, with no shuffle after it.
       table = ids.reduce<TableState>(
         (t, id) => tableReducer(t, step.to === 'hand' ? { type: 'move', id, to: 'hand' } : step.to === 'deckTop' ? { type: 'move', id, to: 'drawDeck', position: 'top' } : { type: 'move', id, to: 'drawDeck' }),
-        deckIds.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table)
+        table
       );
       record = {
         step: 'fromDiscard',
         cards: ids.map((id) => cardName(start, id)),
         ...(step.to ? { to: step.to } : {}),
-        ...(step.exchange ? { fromDeck: deckIds.map((id) => cardName(start, id)) } : {}),
         // Kira Nerys (#2264): the cards taken from the bot's brig, not the discard pile.
         ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(start, id)) } : {}),
       };
