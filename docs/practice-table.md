@@ -252,6 +252,16 @@ selector `coverUsers` (`game/select.ts`) gives the users of a completion's cover
 a Bridge's `perUser` draw counts those that pass a test, each a reader of the one selector. The record
 keeps the name of the kind it replaced, `stopUsers`, so a saved game reads as before.
 
+`place` is the second verb on the move primitive (#2316, `game/place.ts`). Glossary › play and place
+(p. 18): "When you "place" a card somewhere in play … you have not "played" that card." A place row names
+its cards (`PlaceOf`) and a destination (`PlaceTo`): Oo-mox places `thisCard`, the trigger's own card while
+it is in the core, `beneathMission` of a card title, the row's; Shran In Archer's Debt places the
+`overcomeDilemma`, the dilemma the trigger's event names while it is beneath a mission, on the
+`dilemmaPileBottom`, face up. Whether a place needs a pick follows from its selector (`placeNeedsNoPick`),
+and neither of these does. With no card or no destination it has no effect. Its event is `placed`, the
+cards and their destination, never `played`. The records keep the names of the kinds they replaced,
+`beneath` and `overcomeToPile`, so a saved game reads as before.
+
 A card whose text needs something no verb does composes it from verbs, a selector and control flow in
 its definition, or adds a verb that is a rulebook term other cards' texts also use.
 
@@ -260,7 +270,7 @@ and of the rules of the table (`RULE_TRIGGER_ROWS`, one user per rule row), not 
 counts the users of each kind, one per card title, in one vocabulary per union: the effect and trigger
 steps, the trigger use costs, the order costs (with the attempt abilities' costs), the attempt ability
 steps, the optional fields of `AttemptAbility` and `TriggerRow`, the trigger event filter fields, and
-the selectors of `draw`, `download`, `nameCard` and `examine`, and the card selector. It reads the kinds from the types with
+the selectors of `draw`, `download`, `nameCard` and `examine`, the card selector, and the cards and destinations of `place`. It reads the kinds from the types with
 the TypeScript compiler, so a new member is seen with no edit of the test. A kind with fewer than two
 users fails unless its `ALLOWED` entry gives the reason, and an entry whose kind is gone or now has two
 users fails too, so the list only shrinks. It does not cover the `Condition`s of `tableView.ts` (no kind
@@ -303,10 +313,10 @@ pile with no effect: its row is no offer chip (`onRevealedCard`), and the bot's 
 `namedHere` (`titles/reveal.ts`) is its condition, "the named dilemma is revealed here": the source, placed on the
 attempted mission's card, named the dilemma's card title. A play's `nameCard` step of the `dilemmaOrEvent` kind
 sets that name when the card is played on a mission card, and the card's badge in the panel renames it.
-An `overcomeDilemmaToPile` step (#2166, Shran In Archer's Debt) moves the dilemma that the row's `stopped`,
-`killed` or `brigged` event names (a bot Resolve's entry records it) from beneath the attempted mission to the
-bottom of the table's dilemma pile, face up. It needs no input, and a dilemma no longer beneath the mission is not
-overcome, so the step then has no effect. The offer waits while the dilemma still has actions left.
+Shran In Archer's Debt's place (#2166, #2316) reads the dilemma that the row's `stopped`, `killed` or
+`brigged` event names (a bot Resolve's entry records it): the verb place takes it from beneath a mission to the
+bottom of the table's dilemma pile, face up. A dilemma no longer beneath a mission is not overcome, so the place
+then has no effect. The offer waits while the dilemma still has actions left.
 
 The "when you play" rows, the events' resolve rows and the orders are all in the definitions too (#1998):
 `PLAY_MODELS`, `RESOLVE_MODELS` and `ORDER_MODELS` are their indexes. `whenPlayed(clause, row)`,

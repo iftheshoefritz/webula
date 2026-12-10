@@ -54,6 +54,7 @@ export const TIMING_EVENTS = [
   'dilemma.resolved', // 3.i done: the dilemma's gametext processed, before it is overcome (4.a): the bot's Resolve
   'cards.drawn', // Play and Draw Cards (p. 8): a card drawn into the hand
   'cards.exchanged', // Glossary › exchange (p. 17): one card exchanged for another, not played (Glossary › play and place, p. 18)
+  'cards.placed', // Glossary › play and place (p. 18): a card placed somewhere in play, "you have not "played" that card"
   'cards.examined', // Glossary › examine (p. 17): "that card is shown only to that player"
   'cards.revealed', // Glossary › reveal (p. 19): "that card is shown to all players"
   'stopped',

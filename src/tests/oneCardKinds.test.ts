@@ -114,6 +114,17 @@ const VOCABULARIES = {
     type: 'CardSelector',
     read: 'kinds',
   },
+  // The selector and the destination of the verb place (#2316).
+  'place.of': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'PlaceOf',
+    read: 'kinds',
+  },
+  'place.to': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'PlaceTo',
+    read: 'kinds',
+  },
   'exchange.filter': {
     file: 'src/lib/effectSteps.ts',
     type: 'ExchangeFilter',
@@ -205,6 +216,10 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
         add('exchange.place', step.original.place.kind, user);
         add('exchange.place', step.replacement.place.kind, user);
         for (const filter of step.filter ?? []) add('exchange.filter', filter.kind, user);
+      }
+      if (step.kind === 'place') {
+        add('place.of', step.of.kind, user);
+        add('place.to', step.to.kind, user);
       }
       if (step.kind === 'chooseOne') for (const option of step.options) steps(option.steps, user);
     }
@@ -306,6 +321,12 @@ const ALLOWED = new Map<string, string>([
   // with one user today and a card of the data whose text needs it too.
   ['effectStep stop', 'stop, a verb of the Glossary (p. 19), of the cards of a selector'], // Hostile Takeover; Resistance Tactics, Parallels
   ['draw.count perUser', 'a draw of one card for each card of a selector that passes a test'], // Building a Bridge; Darok Martok's Aide, Callaghan
+  // The selectors and destinations of the verb place on the move primitive (#2316, Glossary › play and place, p. 18),
+  // each with one user today and a card of the data whose text needs it too.
+  ['place.of thisCard', 'the card of the ability itself, placed'], // Oo-mox; Rule of Acquisition #34, Ferengi Computer
+  ['place.of overcomeDilemma', 'an overcome dilemma, a dilemma beneath a mission (Glossary › dilemma)'], // Shran In Archer's Debt; U.S.S. Defiant Commandeered Warship
+  ['place.to beneathMission', 'beneath the mission of a card title'], // Oo-mox; Ferengi Whip, Rule of Acquisition #34
+  ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   // #2297, the remaining verbs on the primitives.
   ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
   // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.
@@ -313,8 +334,6 @@ const ALLOWED = new Map<string, string>([
   ['attemptAbilityField presentWith', 'an ability whose card is present with others that pass a card test'], // Julian Bashir Displaced Doctor; Surmak Ren Resistance Doctor, Talak'talan Keen Third
   // #2294, the shared selectors and sources: stop, place, the bot's brig, and the selectors of draw, download and name.
   ['effectStep fromBotBrig', "TODO(#2266) #2294: the bot's brig as a source"], // Akritirian Detention Facility
-  ['effectStep beneathMission', 'TODO(#2266) #2294: place beneath a mission'], // Oo-mox
-  ['effectStep overcomeDilemmaToPile', 'TODO(#2266) #2294: place an overcome dilemma in the dilemma pile'], // Shran In Archer's Debt
   ['draw.count ifPickedIcon', 'TODO(#2266) #2294: a draw count selector'], // Second Edition
   ['draw.count personnelCost', 'TODO(#2266) #2294: a draw count by the cost of a personnel'], // These Are The Voyages
   ['download.of copyOfCommanded', 'TODO(#2266) #2294: a download source, a copy of a commanded card'], // Second Edition
