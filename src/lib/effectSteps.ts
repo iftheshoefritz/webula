@@ -8,7 +8,9 @@
 //   which has no effect, as the bot has no hand or draw deck: the log says so.
 // - `reveal` (#2307): the verb of Glossary › reveal (p. 19), "that card is shown to all players. … If you are not told
 //   where to place the card afterward, return it to where it came from." The cards are its selector's (`ExamineOf`):
-//   Briori Sector's hand (#2175), named in the log. The solo table has no opponent to see them.
+//   Briori Sector's hand (#2175), named in the log. The solo table has no opponent to see them. Or (#2308, Joachim
+//   Sensible Challenger) the top of the dilemma pile, one card for each completed planet mission of the player, which
+//   the `removeDilemma` and the dilemma pile's `shuffle` after it act on.
 // - `discardFromHand`: N cards of the hand, or the whole hand when it holds fewer; with a test (#1904, Six of Ten), only
 //   the cards of the hand that pass it.
 // - `bottomFromHand`: N cards of the hand to the bottom of the draw deck, in the player's order.
@@ -64,7 +66,8 @@
 //   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 // - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
 //   removed from the game (#2013, Borg Nanoprobes); with `top`, the top cards of the player's own dilemma pile, no pick
-//   (#2284, Rayva Bureaucratic Ally).
+//   (#2284, Rayva Bureaucratic Ally); with `revealed`, the cards the stage's reveal revealed "this way" that have a copy
+//   beneath one of the player's planet missions, no pick (#2308, Joachim Sensible Challenger).
 // - `nameCard`: a recorded name (#2024): a dilemma title, a dilemma or an event title, or the card title of a personnel
 //   the player commands that passes a test, kept on the order's or the played card as its `named` until the card
 //   moves or the order is executed again (Data From the City of Rateg, Roger Korby, the play of an event placed on a
@@ -74,15 +77,15 @@
 //   mission" (#2021, Geordi La Forge Battleship Engineer).
 // - `takeNamedDilemmas`: Krim Thoughtful Tactician (#2026), in a bot game only: a dilemma named, each copy of it in the
 //   bot's dilemma pile beneath the player's completed mission, then the pile shuffled face down.
-// - `revealRemoveDilemmas`: Joachim Sensible Challenger (#2026), in a bot game only: the top cards of the bot's
-//   dilemma pile, one for each completed planet mission of the player, revealed; each with a copy beneath one of the
-//   player's planet missions removed from the game, then the pile shuffled face down.
 // - `chooseOne`: "choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards."
 //   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
 //   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
 //   `chooseOne` of its own.
 // - `drawToSpend` (#2152): up to N subtracted from the attempt's draw and added to its spend, the player's pick.
-// - `searchDilemmaPile` (#2152): one dilemma of the dilemma pile chosen, the rest shuffled, the chosen one on top.
+// - `searchDilemmaPile` (#2152): one dilemma of the dilemma pile chosen, the rest shuffled, the chosen one on top. It
+//   stays one step (#2308): "place it aside" is no verb of the rulebook, and the chosen card's place on top is the place
+//   verb of #2294. Bre'el IV Restore Errant Moon's "search their dilemma pile and set aside a Consume dilemma, shuffle
+//   and replace their dilemma pile, and then place that dilemma on top" is the same search.
 // - `changeDraw`, `changeSpend` (#2099): the opponent's dilemma draw or spend of the attempt in progress, by a signed
 //   number, never below 0: "Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus
 //   or minus any modifiers, minimum 0)." (Glossary › attempting missions, 2.b, p. 16). With no attempt in progress
@@ -266,9 +269,23 @@ export interface DrawStep {
  *   (#2187, Math is Just Another Language), or with `top` its top card alone (#2194, Julian Bashir Displaced Doctor);
  * - `unchosenDilemmas`: the unchosen dilemmas of the trigger's `dilemmasChosen` event, read by id from the live dilemma
  *   pile (#2177, Cold Calculations); `unchosenOnThis` reads its candidates through it too;
- * - `hand`: the cards of the hand (#2175, Briori Sector).
+ * - `hand`: the cards of the hand (#2175, Briori Sector);
+ * - `dilemmaPileTop`: the top N of the dilemma pile (#2308, Joachim Sensible Challenger), N a number or one for each
+ *   completed mission of the player of a mission type (`ShownCount`), read when the stage runs.
  */
-export type ExamineOf = { kind: 'drawDeckTop' } | { kind: 'dilemmaStack'; top?: true } | { kind: 'unchosenDilemmas' } | { kind: 'hand' };
+export type ExamineOf =
+  | { kind: 'drawDeckTop' }
+  | { kind: 'dilemmaStack'; top?: true }
+  | { kind: 'unchosenDilemmas' }
+  | { kind: 'hand' }
+  | { kind: 'dilemmaPileTop'; count: ShownCount };
+
+/**
+ * How many cards of the top of a pile a selector shows: a number (Nog Eager Cadet's "the top four cards"), or one for
+ * each completed mission of the player of `missionType` (#2308, Joachim's "equal to the number of your completed planet
+ * missions").
+ */
+export type ShownCount = number | { kind: 'completedMissions'; missionType: 'planet' };
 
 /** "Reveal your hand" (#2175, Briori Sector, #2307): the cards of the selector, shown to all players, named in the log. */
 export interface RevealStep {
@@ -651,6 +668,13 @@ export interface RemoveDilemmaStep {
    * the dilemma pile of the table is the bot's, and no bot step removes from it, so the step removes nothing there.
    */
   top?: number;
+  /**
+   * The cards the reveal of the stage's lead revealed (#2308, "the cards revealed this way", a selector of control flow),
+   * each with a copy beneath one of the player's missions of `withCopyBeneath`, by dilemma title, completed or not,
+   * removed from the game with no pick: Joachim Sensible Challenger's "Remove each revealed dilemma that has a copy
+   * beneath your planet mission from the game."
+   */
+  revealed?: { withCopyBeneath: 'planet' };
 }
 
 /** One option of a `chooseOne` step (#2018): its words, for the panel and the log, and its steps. */
@@ -718,17 +742,6 @@ export interface PlaceShipStep {
  */
 export interface TakeNamedDilemmasStep {
   kind: 'takeNamedDilemmas';
-}
-
-/**
- * Joachim Sensible Challenger (#2026): "reveal cards from the top of an opponent's dilemma pile equal to the number of
- * your completed planet missions. Remove each revealed dilemma that has a copy beneath your planet mission from the
- * game. That opponent shuffles their dilemma pile." A copy beneath any of the player's planet missions counts,
- * completed or not. A removed card goes to the discard pile flagged `removedFromGame`, "separate it from all other
- * cards in the game" (Glossary › remove from the game, p. 19); the others stay in the pile, which is shuffled face down.
- */
-export interface RevealRemoveDilemmasStep {
-  kind: 'revealRemoveDilemmas';
 }
 
 /** A change of the dilemma draw of the attempt in progress (#2099), `n` signed. */
@@ -810,7 +823,6 @@ export type EffectStep =
   | SearchDilemmaPileStep
   | ChooseOneStep
   | TakeNamedDilemmasStep
-  | RevealRemoveDilemmasStep
   | ChooseSkillStep
   | ChooseAffiliationStep
   | PlaceShipStep
@@ -993,13 +1005,14 @@ export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>
 export const exchangeNeedsNoPick = (step: ExchangeStep): boolean => !step.original.pick && !step.replacement.pick;
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
 export const removeTopDilemmasFromGame = (top: number): RemoveDilemmaStep => ({ kind: 'removeDilemma', top });
+/** "Remove each revealed dilemma that has a copy beneath your planet mission from the game." (#2308) */
+export const removeRevealedDilemmasFromGame = (withCopyBeneath: 'planet'): RemoveDilemmaStep => ({ kind: 'removeDilemma', revealed: { withCopyBeneath } });
 export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): DownloadStep => ({
   ...download(1, testText, test),
   of: { kind: 'test', test, testText, usedSkill: true },
 });
 export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'discard' } });
 export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeNamedDilemmas' });
-export const revealRemoveDilemmas = (): RevealRemoveDilemmasStep => ({ kind: 'revealRemoveDilemmas' });
 export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
 export const killRandom = (): KillRandomStep => ({ kind: 'killRandom' });
@@ -1058,7 +1071,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
   step.kind === 'flipMission' ||
   step.kind === 'stopUsers' ||
-  (step.kind === 'removeDilemma' && step.top !== undefined) ||
+  (step.kind === 'removeDilemma' && (step.top !== undefined || step.revealed !== undefined)) ||
   step.kind === 'fromBotBrig' ||
   step.kind === 'destroyThis' ||
   step.kind === 'topOnThis' ||

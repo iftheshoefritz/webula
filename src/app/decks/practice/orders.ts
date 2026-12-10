@@ -299,16 +299,27 @@ const isPlanetSlot = (slot: TableState['missions'][number]): boolean => {
   return !!card && lower(card.missiontype ?? card.mission) === 'p';
 };
 
+/** The player's completed planet missions (#2308): the count of Joachim's "equal to the number of your completed planet missions". */
+export const completedPlanetMissionCount = (table: TableState): number =>
+  table.missions.filter((slot) => slot.completed === true && isPlanetSlot(slot)).length;
+
+/**
+ * The cards of `cards` whose dilemma title is the title of a dilemma beneath any of the player's planet missions,
+ * completed or not (#2026, #2308): Joachim's "each revealed dilemma that has a copy beneath your planet mission".
+ */
+export function withCopyBeneathPlanetMission(table: TableState, cards: CardInstance[]): CardInstance[] {
+  const beneath = new Set(
+    table.missions.filter(isPlanetSlot).flatMap((slot) => slot.underMission.filter((c) => typeOf(c) === 'dilemma').map((c) => dilemmaTitleOf(c.card))),
+  );
+  return cards.filter((c) => beneath.has(dilemmaTitleOf(c.card)));
+}
+
 /**
  * What Joachim's order reveals and removes (#2026): the top cards of the dilemma pile, one for each of the player's
  * completed planet missions, and those of them whose dilemma title is the title of a dilemma beneath any of the
  * player's planet missions, completed or not.
  */
 export function revealedDilemmasOf(table: TableState): { revealed: CardInstance[]; removed: CardInstance[] } {
-  const count = table.missions.filter((slot) => slot.completed === true && isPlanetSlot(slot)).length;
-  const revealed = table.dilemmaPile.slice(0, count);
-  const beneath = new Set(
-    table.missions.filter(isPlanetSlot).flatMap((slot) => slot.underMission.filter((c) => typeOf(c) === 'dilemma').map((c) => dilemmaTitleOf(c.card))),
-  );
-  return { revealed, removed: revealed.filter((c) => beneath.has(dilemmaTitleOf(c.card))) };
+  const revealed = table.dilemmaPile.slice(0, completedPlanetMissionCount(table));
+  return { revealed, removed: withCopyBeneathPlanetMission(table, revealed) };
 }

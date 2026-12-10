@@ -5,6 +5,8 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
+import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
+import type { DeckList } from '../../../types';
 import { drawFromDilemmaPile, initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { botDrawWaiting, botStartSplits, pendingTriggersOf } from '../../../app/decks/practice/triggers';
 
@@ -180,6 +182,21 @@ describe('Not Easily Avoided (#2152)', () => {
     expect(searched.table.dilemmaPile[0].id).toBe('d4');
     expect(searched.table.dilemmaPile.map((c) => c.id).sort()).toEqual(['d1', 'd2', 'd3', 'd4', 'd5']);
     expect(logEntryText(searched.log.at(-1)!)).toContain('placed Snare d4 on top');
+  });
+
+  it('gives the same pile after undo and redo, and after a reload of the save (#2308)', () => {
+    const started = start(initialGameState(table(team(), { hand: [filler('h1'), filler('h2')], core: [avoided()] })), 2);
+    const searched = send(use(started, 'Not Easily Avoided', { ids: ['h1', 'h2'], option: 0 }), { type: 'effectStep', ids: ['d4'] } as GameAction);
+    const pile = (game: { table: TableState }) => game.table.dilemmaPile.map((c) => c.id);
+    const redone = gameReducer(gameReducer(searched, { type: 'undo' }), { type: 'redo' });
+    expect(pile(redone)).toEqual(pile(searched));
+    const cards = [FAR, avoided(), filler('h1'), filler('h2'), ...team(), ...PILE, ...DECK];
+    const deck: DeckList = Object.fromEntries(cards.map((c) => [c.id, { count: 1, row: c.card }]));
+    const restored = fromSavedGame(JSON.stringify(toSavedGame(searched.table, deck, 'builder', undefined, undefined, searched.log)), deck, toSavedHistory(searched, deck))!;
+    expect(pile(restored)).toEqual(pile(searched));
+    expect(logEntryText(restored.log.at(-1)!)).toBe(logEntryText(searched.log.at(-1)!));
+    const undone = gameReducer({ table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo }, { type: 'undo' });
+    expect(pile(gameReducer(undone, { type: 'redo' }))).toEqual(pile(searched));
   });
 
   it('or an equipment; with neither in hand it is not offered', () => {

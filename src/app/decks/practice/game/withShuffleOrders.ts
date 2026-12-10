@@ -6,7 +6,8 @@ import { attemptWarningsOf } from '../attemptRules';
 import { drawWarningsOf, ruleWarningsOf } from '../playRules';
 import { branchPicksOf, faceHooksOf, revealPicksOf } from '../attempt';
 import { CostPlace, drawCharge, moveCharge } from '../../../../lib/playCost';
-import { completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf } from '../orders';
+import { completedMissionSlots, namedDilemmaCopies } from '../orders';
+import { revealedThisWayOf } from './examine';
 import { stepOf } from '../../../../lib/effectSteps';
 import { dilemmaPreventionOf, faceKillCandidatesOf, offerInWindow, randomDiscardsOf, randomInvolvedOf, revealedPreventionOf, type TriggerOffer } from '../triggers';
 import { downloadCopyOf } from '../personnelChoice';
@@ -252,17 +253,14 @@ export function withShuffleOrders(
       const chosen = Array.isArray(action.ids) ? action.ids : [];
       return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !chosen.includes(c.id))) };
     }
-    // Krim's and Joachim's stage (#2026) shuffles the bot's dilemma pile, less the cards that leave it.
-    const pileStep = steps.find((s) => s.kind === 'takeNamedDilemmas' || s.kind === 'revealRemoveDilemmas');
-    if (!action.order && pileStep) {
+    // A stage that shuffles the dilemma pile (#2026) gets the order of the cards that stay in it: Krim's take of the named
+    // copies, and a shuffle after a reveal of the pile's top (#2308, Joachim), less the cards revealed this way that the
+    // stage removes from the game. Undo, redo and a reload replay the order the action carries.
+    const takesNamed = stepOf(steps, 'takeNamedDilemmas');
+    if (!action.order && (takesNamed || steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile'))) {
       const name = typeof action.name === 'string' ? action.name.trim() : '';
       const leaving = new Set(
-        (pileStep.kind === 'revealRemoveDilemmas'
-          ? revealedDilemmasOf(table).removed
-          : completedMissionSlots(table).length
-            ? namedDilemmaCopies(table, name)
-            : []
-        ).map((c) => c.id),
+        (takesNamed ? (completedMissionSlots(table).length ? namedDilemmaCopies(table, name) : []) : revealedThisWayOf(table, steps).removed).map((c) => c.id),
       );
       return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
     }

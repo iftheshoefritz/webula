@@ -612,6 +612,10 @@ export function shownEventsOf(table: TableState, effect: PlayEffectRecord | null
         });
         return [{ kind: 'cardsRevealed', from: 'hand', cards }];
       }
+      case 'revealDilemmas':
+        // The top of the dilemma pile (#2308, Joachim), by name: the cards removed this way have left it, the rest are
+        // shuffled in.
+        return [{ kind: 'cardsRevealed', from: 'dilemmaPileTop', cards: names(s.cards).map((name) => ({ name })) }];
       default:
         return [];
     }
