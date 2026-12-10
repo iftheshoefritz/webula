@@ -98,11 +98,6 @@ const VOCABULARIES = {
     type: 'ExamineOf',
     read: 'kinds',
   },
-  'examine.test': {
-    file: 'src/lib/effectSteps.ts',
-    type: 'ExamineTest',
-    read: 'kinds',
-  },
   'examine.take': {
     file: 'src/lib/effectSteps.ts',
     type: 'ExamineTakeCount',
@@ -191,10 +186,8 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'nameCard') add('nameCard.of', step.of.kind, user);
       if (step.kind === 'examine') {
         add('examine.of', examineOf(step).kind, user);
-        if (examinesDrawDeck(step)) {
-          if (step.test) add('examine.test', step.test.kind, user);
-          add('examine.take', step.take.kind, user);
-        }
+        // Its test is the shared card test of a download (#2309), `DownloadTest[]`, which has no kinds.
+        if (examinesDrawDeck(step)) add('examine.take', step.take.kind, user);
       }
       if (step.kind === 'reveal') add('examine.of', step.of.kind, user);
       // Its candidates are the selector's unchosen dilemmas (`unchosenCandidatesOf`); the place it puts them is #2294's.
@@ -299,12 +292,11 @@ const ALLOWED = new Map<string, string>([
   // A search of the dilemma pile (#2308): "place it aside" is no verb of the Glossary, and the place on top is #2294's.
   ['effectStep searchDilemmaPile', 'a search of a dilemma pile, one card set aside and then placed on top'], // Not Easily Avoided; Bre'el IV Restore Errant Moon
   ['attemptAbilityStep examine', 'examine, a verb of the Glossary (p. 17), while attempting or facing a dilemma'], // Julian Bashir Displaced Doctor; Triquadric Algorithms
+  ['examine.take differentCoreKeyword', 'a count of each different card you command with a keyword'], // Sobi Felicium Dealer; Historical Monitor, Tessa Omond Temporal Conspirator
   // #2297, the remaining verbs on the primitives.
   ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
   // #2293, examine and reveal on the show primitive (Glossary › examine, p. 17).
   ['attemptAbilityField presentWith', 'TODO(#2266) #2293: a "present with" test of the ability'], // Julian Bashir Displaced Doctor
-  ['examine.test costAtLeast', 'TODO(#2266) #2293: an examine filter by cost'], // Keiko O'Brien Botanist
-  ['examine.take differentCoreKeyword', 'TODO(#2266) #2293: a take count of an examine'], // Sobi Felicium Dealer
   // #2294, the shared selectors and sources: stop, place, the bot's brig, and the selectors of draw, download and name.
   ['effectStep stopUsers', 'TODO(#2266) #2294: stop, with the users of the cover as a selector'], // Hostile Takeover
   ['effectStep fromBotBrig', "TODO(#2266) #2294: the bot's brig as a source"], // Akritirian Detention Facility

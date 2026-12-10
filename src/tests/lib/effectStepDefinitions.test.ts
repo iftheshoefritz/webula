@@ -59,13 +59,22 @@ const PLAYS_ADDED_SINCE: Record<string, string> = { 'Self-Replicating Roadblock'
 // keep that): a recorded row of another title still fails on a change.
 const RESOLVES_RECOMPOSED_SINCE: Record<string, string> = { 'Vidiian Organ Bank': '#2302', 'The Crossing': '#2302' };
 const ORDERS_RECOMPOSED_SINCE: Record<string, string> = { 'Seven of Nine Efficient Analyst 1': '#2302' };
+const PLAYS_RECOMPOSED_SINCE: Record<string, string> = {
+  'Harry Kim Remorseful Survivor': '#2293',
+  'Lenara Kahn Wormhole Theorist': '#2293',
+  "Keiko O'Brien Botanist": '#2293',
+};
 
 describe('the registries hold the same rows after their move into the card definitions (#1998)', () => {
   const now = shapes() as typeof old;
 
   it('the play models: the rows recorded before the move, each condition by what it reads', () => {
     expect(now.play.filter((p) => p.title in PLAYS_ADDED_SINCE).map((p) => p.title)).toEqual(Object.keys(PLAYS_ADDED_SINCE));
-    expectSameRegistry(old.play, now.play.filter((p) => !(p.title in PLAYS_ADDED_SINCE)), { orderFree: '`playModelOf` reads by title, one model per title' });
+    const recomposed = (p: Shape) => p.title in PLAYS_RECOMPOSED_SINCE;
+    expect(now.play.filter(recomposed).map((p) => p.title).sort()).toEqual(Object.keys(PLAYS_RECOMPOSED_SINCE).sort());
+    expectSameRegistry(old.play.filter((p) => !recomposed(p)), now.play.filter((p) => !(p.title in PLAYS_ADDED_SINCE) && !recomposed(p)), {
+      orderFree: '`playModelOf` reads by title, one model per title',
+    });
   });
 
   it('the resolve models', () => {
