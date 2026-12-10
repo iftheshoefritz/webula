@@ -463,9 +463,11 @@ definition opens `during` holds (`spanOfAttemptAbility`).
 An attempt ability's `examine` of the top of the dilemma stack (#2194, #2307, Julian Bashir Displaced
 Doctor: the selector `dilemmaStack` with `top`) is offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`), while the top card of the stack is face down. Its use
 moves nothing: its `attemptAbilityUsed` entry records the card's id with `examinedTop`, never its name,
-and the page shows the card to the player in a panel until Done. With `banAboutToReveal`,
+and the page shows the card to the player in a panel until Done. Its ban is a step of its own the row
+composes after the examine (#2312), `cannotUseAbilities` of scope `examinedAboutToBeRevealed`:
 `aboutToRevealTriggersOf` then offers no 3.b row of a card the player owns for that dilemma id; the next
-dilemma has its offers again.
+dilemma has its offers again. Its `presentWith` counts the others of the group that pass a card test
+(`DownloadTest`, by printed card).
 
 Every attempt keeps its own draw and spend, set at the start, from the popup's numbers, the bot's,
 or a mission that changes them. A mission's change is its `changeDraw` and `changeSpend` effect steps

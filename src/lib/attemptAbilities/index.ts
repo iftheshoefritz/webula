@@ -37,12 +37,16 @@
 //   attempt ability offers today. Offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`), while the top
 //   card is face down and unrevealed. The use changes nothing on the table: its log entry records the card's id
 //   (`dilemmaId`, with `examinedTop`), never its name, and the page shows the card to the player alone (Glossary ›
-//   examine, p. 17: "that card is shown only to that player"). With `banAboutToReveal`, the 3.b offers of the cards the
-//   player owns are not offered for that dilemma (`aboutToRevealTriggersOf`).
+//   examine, p. 17: "that card is shown only to that player").
+// - `cannotUseAbilities` (#2312): "cards you own cannot use their abilities" for a scope, a step of its own the
+//   definition composes after the examine. Its scope `examinedAboutToBeRevealed`: when the dilemma the use examined is
+//   about to be revealed, the 3.b offers of the cards the player owns are not offered for that dilemma
+//   (`aboutToRevealTriggersOf`), read from the use's log entry and the row's steps.
 //
-// A row may need its card to be present with others (#2194, `presentWith`): "if he is present with three of your
-// personnel who each have a cost of 2", the unstopped personnel of the attempting group other than the card itself,
-// by printed cost: a cost modifier changes the cost of a play, not a card in play.
+// A row may need its card to be present with others (#2194, #2312, `presentWith`): "if he is present with three of your
+// personnel who each have a cost of 2", `count` unstopped personnel of the attempting group other than the card itself
+// that pass a card test (`DownloadTest`, OR-ed across the list by `downloadTakes`). Its costs are printed costs: a cost
+// modifier changes the cost of a play, not a card in play.
 //
 // The source: by default (`self`) the card is an unstopped personnel of the attempting group (the away team at a
 // planet mission, the crew of the attempting ship at a space mission); a `core` row's card is in the core, and its
@@ -61,7 +65,7 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import type { ExamineOf } from '../effectSteps';
+import type { DownloadTest, ExamineOf } from '../effectSteps';
 import type { AmountQuantity } from '../modifiers/model';
 import type { OrderCost } from '../orderModels';
 import type { MissionQuery } from '../tableView';
@@ -93,22 +97,30 @@ export interface KillAtEndOfTurnStep {
   kind: 'killAtEndOfTurn';
 }
 
-/**
- * "Examine the top card of the dilemma stack" (#2194, #2307): the verb examine on its selector; with `banAboutToReveal`,
- * the 3.b ban for the examined dilemma.
- */
+/** "Examine the top card of the dilemma stack" (#2194, #2307): the verb examine on its selector. */
 export interface AttemptExamineStep {
   kind: 'examine';
   of: ExamineOf;
-  banAboutToReveal?: true;
 }
 
-export type AttemptAbilityStep = ModifyStep | GainSkillStep | KillAtEndOfTurnStep | ReplaceStep | AttemptExamineStep;
+/**
+ * "Cards you own cannot use their abilities" (#2312) for a scope: `examinedAboutToBeRevealed`, when the dilemma the
+ * use's examine examined is about to be revealed.
+ */
+export interface CannotUseAbilitiesStep {
+  kind: 'cannotUseAbilities';
+  scope: 'examinedAboutToBeRevealed';
+}
 
-/** "Present with three of your personnel who each have a cost of 2" (#2194): `count` others of printed cost `cost`. */
+export type AttemptAbilityStep = ModifyStep | GainSkillStep | KillAtEndOfTurnStep | ReplaceStep | AttemptExamineStep | CannotUseAbilitiesStep;
+
+/**
+ * "Present with three of your personnel who each have a cost of 2" (#2194, #2312): `count` others of the attempting
+ * group that pass `test`, by their printed cards.
+ */
 export interface PresentWith {
   count: number;
-  cost: number;
+  test: DownloadTest[];
 }
 
 export interface AttemptAbility {
@@ -182,6 +194,10 @@ export const examinesTopDilemma = (a: AttemptAbility): boolean => {
   const of = examineStepOf(a)?.of;
   return of?.kind === 'dilemmaStack' && of.top === true;
 };
+
+/** Whether an ability bans the abilities of the player's cards while its examined dilemma is about to be revealed (#2312). */
+export const bansAboutToReveal = (a: AttemptAbility): boolean =>
+  a.steps.some((s) => s.kind === 'cannotUseAbilities' && s.scope === 'examinedAboutToBeRevealed');
 
 /** Whether an ability sets up the kill at the end of the turn. */
 export const killsAtEndOfTurn = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'killAtEndOfTurn');

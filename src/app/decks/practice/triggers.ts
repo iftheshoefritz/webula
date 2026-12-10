@@ -38,7 +38,7 @@ import { effectSubjectOf } from './game/pending';
 import type { GameState } from './game/state';
 import { entrySegment, type RecordEntry, type TriggerTarget } from './game/record/entries';
 import { abilityUsable, attemptAbilityUsesOf, effectiveRecord, turnMissionFactsOf, turnPlaysOf } from './game/record/facts';
-import { attemptAbilitiesOfTitle } from '../../../lib/attemptAbilities';
+import { attemptAbilitiesOfTitle, bansAboutToReveal } from '../../../lib/attemptAbilities';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
 import { costCandidates } from './orders';
@@ -525,12 +525,12 @@ export function aboutToRevealTriggersOf(state: { table: TableState; log: RecordE
   let view: TableView | null = null;
   const offers = eventOffers(table, log, at, event, own + rounds, recordsIn(after), () => (view ??= triggerViewOf(table, log)));
   // "If you do, cards you own cannot use their abilities when that dilemma is about to be revealed" (#2194): after a
-  // use of a banning `examine` step on this dilemma in this attempt, only the bot's own rows stand.
+  // use on this dilemma in this attempt of a row with the `cannotUseAbilities` step, only the bot's own rows stand.
   return event.dilemma.id !== undefined && aboutToRevealBanned(log, event.dilemma.id) ? offers.filter((o) => !o.source) : offers;
 }
 
-// Whether an attempt ability of the attempt in progress examined the dilemma `dilemmaId` with the 3.b ban (#2194),
-// read from the log, so an undo and a reload agree.
+// Whether an attempt ability of the attempt in progress examined the dilemma `dilemmaId` with the 3.b ban (#2194), its
+// `cannotUseAbilities` step (#2312), read from the log, so an undo and a reload agree.
 function aboutToRevealBanned(log: RecordEntry[], dilemmaId: string): boolean {
   return log
     .slice(Math.max(0, attemptStartEntryOf(log)))
@@ -539,7 +539,7 @@ function aboutToRevealBanned(log: RecordEntry[], dilemmaId: string): boolean {
       (u) =>
         u.examinedTop === true &&
         u.dilemmaId === dilemmaId &&
-        !!attemptAbilitiesOfTitle(u.card).find((a) => a.index === u.ability)?.steps.some((s) => s.kind === 'examine' && s.banAboutToReveal),
+        attemptAbilitiesOfTitle(u.card).some((a) => a.index === u.ability && bansAboutToReveal(a)),
     );
 }
 

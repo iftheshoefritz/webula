@@ -25,9 +25,9 @@ export const VP: CardDefinition[] = [
     usedInAttempt({
       text: 'While this personnel is attempting a mission, if he is present with three of your personnel who each have a cost of 2, you may examine the top card of the dilemma stack. If you do, cards you own cannot use their abilities when that dilemma is about to be revealed. You may do this only once each turn.',
       label: 'Examine top dilemma',
-      presentWith: { count: 3, cost: 2 },
+      presentWith: { count: 3, test: [{ types: ['personnel'], cost: 2 }] },
       limit: ONCE_EACH_TURN,
-      steps: [{ kind: 'examine', of: { kind: 'dilemmaStack', top: true }, banAboutToReveal: true }],
+      steps: [{ kind: 'examine', of: { kind: 'dilemmaStack', top: true } }, { kind: 'cannotUseAbilities', scope: 'examinedAboutToBeRevealed' }],
     }),
   ]),
   defineCard('Elim Garak Federation Agent', [
