@@ -295,8 +295,9 @@ const ALLOWED = new Map<string, string>([
   ['examine.take differentCoreKeyword', 'a count of each different card you command with a keyword'], // Sobi Felicium Dealer; Historical Monitor, Tessa Omond Temporal Conspirator
   // #2297, the remaining verbs on the primitives.
   ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
-  // #2293, examine and reveal on the show primitive (Glossary › examine, p. 17).
-  ['attemptAbilityField presentWith', 'TODO(#2266) #2293: a "present with" test of the ability'], // Julian Bashir Displaced Doctor
+  // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.
+  ['attemptAbilityStep cannotUseAbilities', '"your cards cannot use their abilities" for a scope'], // Julian Bashir Displaced Doctor; Isabella, Upstaged, Dereliction of Duty
+  ['attemptAbilityField presentWith', 'an ability whose card is present with others that pass a card test'], // Julian Bashir Displaced Doctor; Surmak Ren Resistance Doctor, Talak'talan Keen Third
   // #2294, the shared selectors and sources: stop, place, the bot's brig, and the selectors of draw, download and name.
   ['effectStep stopUsers', 'TODO(#2266) #2294: stop, with the users of the cover as a selector'], // Hostile Takeover
   ['effectStep fromBotBrig', "TODO(#2266) #2294: the bot's brig as a source"], // Akritirian Detention Facility

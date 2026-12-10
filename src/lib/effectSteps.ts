@@ -148,6 +148,8 @@ export interface DownloadTest {
   notSpecies?: string[];
   /** The least printed cost (#1811): "who has a cost of 4 or more". */
   costAtLeast?: number;
+  /** The printed cost exactly (#2312): "who each have a cost of 2". */
+  cost?: number;
   /** A unique card (#1866): "two unique [Bor] personnel". */
   unique?: true;
   /** A Damage card (#2153, `isDamageCard`): "download a Damage card". */
@@ -1187,6 +1189,7 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     (!t.notKeywords || !t.notKeywords.some((k) => keywords.includes(k))) &&
     (!t.notSpecies || !t.notSpecies.some((sp) => species.includes(sp))) &&
     (t.costAtLeast === undefined || (Number(card.cost) || 0) >= t.costAtLeast) &&
+    (t.cost === undefined || (Number(card.cost) || 0) === t.cost) &&
     (!t.unique || String(card.unique ?? '').toLowerCase() === 'y') &&
     (!t.damage || isDamageCard(card));
   return of.test.some(passes);

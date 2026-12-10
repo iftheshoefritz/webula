@@ -16,6 +16,8 @@ import { botResolveStepOf } from '../../../app/decks/practice/resolvePress';
 import { tableReducer, type TableState } from '../../../app/decks/practice/tableReducer';
 import { aboutToRevealTriggersOf, pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
+import { attemptAbilitiesOfTitle, bansAboutToReveal } from '../../../lib/attemptAbilities';
+import { downloadTakes } from '../../../lib/effectSteps';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
@@ -115,5 +117,35 @@ describe('Julian Bashir Displaced Doctor (#2194)', () => {
     expect(aboutToRevealEventOf(g.table)?.dilemma.id).toBe(next.id);
     expect(kirkOffers(g)).toHaveLength(1);
     expect(bashirOffers(g)).toEqual([]);
+  });
+});
+
+// #2312: the ban is a step of its own, `cannotUseAbilities`, beside the examine; `presentWith` is a card test.
+describe('Julian Bashir Displaced Doctor: the ban step and the "present with" card test (#2312)', () => {
+  const [row] = attemptAbilitiesOfTitle(BASHIR);
+
+  it('composes the examine and the ban as two steps, and the ban step is what bans', () => {
+    expect(row.steps.map((st) => st.kind)).toEqual(['examine', 'cannotUseAbilities']);
+    expect(bansAboutToReveal(row)).toBe(true);
+    expect(bansAboutToReveal({ ...row, steps: row.steps.filter((st) => st.kind !== 'cannotUseAbilities') })).toBe(false);
+  });
+
+  it('bans the same 3.b offers for the same dilemma after an undo and a redo, and after a reload of the save', () => {
+    const s = beforeReveal(3);
+    const used = useBashir(s);
+    expect(kirkOffers(used)).toEqual([]);
+    const redone = run(used, { type: 'undo' }, { type: 'redo' });
+    expect(kirkOffers(redone)).toEqual([]);
+    const reloaded = JSON.parse(JSON.stringify(used)) as GameState;
+    expect(kirkOffers(reloaded)).toEqual([]);
+    expect(kirkOffers(run(reloaded, { type: 'undo' }))).toHaveLength(1);
+  });
+
+  it('holds "present with" by the card test as the printed cost did: cost 2 personnel pass, Kirk (cost 5) does not', () => {
+    expect(row.presentWith?.count).toBe(3);
+    expect(downloadTakes(row.presentWith!, rowOf('Simmons'))).toBe(true);
+    expect(downloadTakes(row.presentWith!, rowOf(KIRK))).toBe(false);
+    expect(bashirOffers(beforeReveal(3))).toHaveLength(1);
+    expect(bashirOffers(beforeReveal(2))).toEqual([]);
   });
 });
