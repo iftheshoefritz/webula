@@ -108,6 +108,12 @@ const VOCABULARIES = {
     type: 'ExchangePlace',
     read: 'kinds',
   },
+  // The card selector a row names (#2315): of the verb stop, of a draw count per card and of a score per species.
+  'card.selector': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'CardSelector',
+    read: 'kinds',
+  },
   'exchange.filter': {
     file: 'src/lib/effectSteps.ts',
     type: 'ExchangeFilter',
@@ -178,6 +184,9 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     for (const step of list) {
       add('effectStep', step.kind, user);
       if (step.kind === 'draw') add('draw.count', step.count.kind, user);
+      if (step.kind === 'draw' && step.count.kind === 'perUser') add('card.selector', step.count.of.kind, user);
+      if (step.kind === 'stop') add('card.selector', step.of.kind, user);
+      if (step.kind === 'score' && step.perSpeciesOf) add('card.selector', step.perSpeciesOf.kind, user);
       if (step.kind === 'download') {
         add('download.of', step.of.kind, user);
         if (typeof step.upTo === 'object') add('download.upTo', step.upTo.kind, user);
@@ -293,18 +302,20 @@ const ALLOWED = new Map<string, string>([
   ['effectStep searchDilemmaPile', 'a search of a dilemma pile, one card set aside and then placed on top'], // Not Easily Avoided; Bre'el IV Restore Errant Moon
   ['attemptAbilityStep examine', 'examine, a verb of the Glossary (p. 17), while attempting or facing a dilemma'], // Julian Bashir Displaced Doctor; Triquadric Algorithms
   ['examine.take differentCoreKeyword', 'a count of each different card you command with a keyword'], // Sobi Felicium Dealer; Historical Monitor, Tessa Omond Temporal Conspirator
+  // The verb stop on the set primitive (#2315, Glossary › stopped, p. 19), and a draw count over a card selector, each
+  // with one user today and a card of the data whose text needs it too.
+  ['effectStep stop', 'stop, a verb of the Glossary (p. 19), of the cards of a selector'], // Hostile Takeover; Resistance Tactics, Parallels
+  ['draw.count perUser', 'a draw of one card for each card of a selector that passes a test'], // Building a Bridge; Darok Martok's Aide, Callaghan
   // #2297, the remaining verbs on the primitives.
   ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
   // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.
   ['attemptAbilityStep cannotUseAbilities', '"your cards cannot use their abilities" for a scope'], // Julian Bashir Displaced Doctor; Isabella, Upstaged, Dereliction of Duty
   ['attemptAbilityField presentWith', 'an ability whose card is present with others that pass a card test'], // Julian Bashir Displaced Doctor; Surmak Ren Resistance Doctor, Talak'talan Keen Third
   // #2294, the shared selectors and sources: stop, place, the bot's brig, and the selectors of draw, download and name.
-  ['effectStep stopUsers', 'TODO(#2266) #2294: stop, with the users of the cover as a selector'], // Hostile Takeover
   ['effectStep fromBotBrig', "TODO(#2266) #2294: the bot's brig as a source"], // Akritirian Detention Facility
   ['effectStep beneathMission', 'TODO(#2266) #2294: place beneath a mission'], // Oo-mox
   ['effectStep overcomeDilemmaToPile', 'TODO(#2266) #2294: place an overcome dilemma in the dilemma pile'], // Shran In Archer's Debt
   ['draw.count ifPickedIcon', 'TODO(#2266) #2294: a draw count selector'], // Second Edition
-  ['draw.count perUser', 'TODO(#2266) #2294: a draw count per user of the cover'], // Building a Bridge
   ['draw.count personnelCost', 'TODO(#2266) #2294: a draw count by the cost of a personnel'], // These Are The Voyages
   ['download.of copyOfCommanded', 'TODO(#2266) #2294: a download source, a copy of a commanded card'], // Second Edition
   ['download.upTo perCompletedMission', 'TODO(#2266) #2294: a download count per completed mission'], // Sulan Chief Surgeon
