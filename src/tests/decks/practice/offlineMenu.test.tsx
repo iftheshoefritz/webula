@@ -42,6 +42,8 @@ jest.mock('../../../app/decks/practice/offlineDecks', () => {
   const { fingerprint } = jest.requireActual('../../../app/decks/practice/savedGame');
   return {
     PENDING_EDIT_LABEL: jest.requireActual('../../../app/decks/practice/offlineDecks').PENDING_EDIT_LABEL,
+    // The count of the images a pending edit misses (#2299): 2 for any deck.
+    useMissingImageCount: (deck: unknown) => (deck ? 2 : null),
     useOfflineDecks: () => {
       const [decks, setDecks] = useState(() => mockRecord);
       const [progress, setProgress] = useState(null);
@@ -60,7 +62,7 @@ jest.mock('../../../app/decks/practice/offlineDecks', () => {
       };
       const remove = async (deck: unknown) => setDecks(await mockRemoveOfflineDeck(deck));
       const isOffline = (deck: any) => decks.some((d: any) => d.fingerprint === fingerprint(deck));
-      return { decks, progress, refreshing: false, failed, makeOffline, remove, isOffline };
+      return { decks, progress, refreshing: false, failed, makeOffline, remove, isOffline, data: [] };
     },
   };
 });
@@ -407,6 +409,7 @@ describe('the Edit action of an offline deck (#2276)', () => {
     try {
       await renderOffline();
       expect(screen.getByTestId('offline-pending-edit')).toHaveTextContent('Edited — downloads when online');
+      expect(screen.getByTestId('offline-pending-images')).toHaveTextContent('2 images to download');
 
       fireEvent.click(screen.getByRole('button', { name: 'Edit Borg Rush' }));
 
