@@ -70,7 +70,7 @@ describe('the Second Edition model (#1746)', () => {
     expect(resolveModelOf('Second Edition')?.steps).toEqual([
       { kind: 'download', of: { kind: 'copyOfCommanded' }, upTo: 1, to: { kind: 'hand' } },
       { kind: 'shuffle' },
-      { kind: 'draw', count: { kind: 'ifPickedIcon', icon: '[au]', count: 1 } },
+      { kind: 'draw', count: { kind: 'ifPicked', test: [{ icons: ['[au]'] }], count: 1 } },
     ]);
     expect(resolveStageOf(resolvingGame(table()))?.lead.kind).toBe('download');
   });
