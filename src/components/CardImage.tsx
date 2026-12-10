@@ -110,40 +110,38 @@ function CardPlaceholder({
       data-testid="card-placeholder"
       role="img"
       aria-label={alt || text(row.originalName) || text(row.name)}
-      className={`${className ?? ''} overflow-hidden bg-neutral-900 text-white flex flex-col text-left`}
-      style={{
-        aspectRatio,
-        ...style,
-        ...(large ? { padding: '1.25rem', gap: '0.5rem', fontSize: '0.875rem', lineHeight: 1.3 } : SMALL_TEXT_STYLE),
-      }}
+      className={`${className ?? ''} block overflow-hidden bg-neutral-900 text-white text-left`}
+      style={{ aspectRatio, ...style, ...(large ? {} : { containerType: 'inline-size' }) }}
     >
-      <span className="block font-bold">
-        <CardName
-          title={row.originalTitle}
-          subtitle={row.originalSubtitle}
-          name={text(row.originalName) || text(row.name)}
-          unique={row.unique === 'y'}
-        />
+      <span className="flex flex-col h-full" style={large ? LARGE_TEXT_STYLE : SMALL_TEXT_STYLE}>
+        <span className="block font-bold">
+          <CardName
+            title={row.originalTitle}
+            subtitle={row.originalSubtitle}
+            name={text(row.originalName) || text(row.name)}
+            unique={row.unique === 'y'}
+          />
+        </span>
+        <span className="block capitalize text-white/80">
+          {text(row.type)}
+          {stat && <span data-testid="card-placeholder-stat">{` · ${stat}`}</span>}
+        </span>
+        {large && <PlaceholderDetails row={row} />}
       </span>
-      <span className="block capitalize text-white/80">
-        {text(row.type)}
-        {stat && <span data-testid="card-placeholder-stat">{` · ${stat}`}</span>}
-      </span>
-      {large && <PlaceholderDetails row={row} />}
     </span>
   );
 }
 
-// The text of a small placeholder scales with its width (a container query unit), from the 34 px
-// card of a ship row to a card list panel's card.
+// The text of a small placeholder scales with its width, from the 34 px card of a ship row to a
+// card list panel's card: the box is a size container, and its inner span reads `cqw` from it.
 const SMALL_TEXT_STYLE: CSSProperties = {
-  containerType: 'inline-size',
   padding: '8cqw',
   gap: '3cqw',
   fontSize: 'clamp(5px, 11cqw, 13px)',
   lineHeight: 1.15,
   overflowWrap: 'anywhere',
 };
+const LARGE_TEXT_STYLE: CSSProperties = { padding: '1.25rem', gap: '0.5rem', fontSize: '0.875rem', lineHeight: 1.3 };
 
 export default function CardImage({ src, row, large = false, alt, className, style, width, height, ...img }: CardImageProps) {
   // The `src` that failed, so a new `src` tries its image at once.
