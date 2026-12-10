@@ -6,6 +6,8 @@
 // Each deck offers the same choice as the online picker's last step (#2120): Play, a plain game
 // with the deck's own dilemmas, and Play against the bot, which lists the bot piles downloaded with
 // any offline deck. A bot-only record (`OfflineDeck.botOnly`) has no plain game, so no Play.
+// A record with a pending edit (#2277) also offers to play the edit with text cards (#2299), since
+// the edit's new cards have no image offline until it completes online.
 
 import { useState } from 'react';
 import { FaArrowLeft, FaPlay, FaRobot } from 'react-icons/fa';
@@ -25,10 +27,13 @@ export function OfflineDeckList({
   decks,
   botPiles = [],
   onChoose,
+  onPlayEdit,
 }: {
   decks: OfflineDeck[];
   botPiles?: OfflineBotPile[];
   onChoose: OfflineChoice;
+  // Plays a record's pending edit with text cards; absent, the row offers no edit.
+  onPlayEdit?: (deck: OfflineDeck) => void;
 }) {
   // The deck whose bot game the player is choosing a pile for; null shows the decks.
   const [botDeck, setBotDeck] = useState<OfflineDeck | null>(null);
@@ -83,6 +88,17 @@ export function OfflineDeckList({
                   <FaRobot/>
                 </button>
               )}
+              {onPlayEdit && d.pendingEdit && !d.botOnly && (
+                <button
+                  type="button"
+                  aria-label={`Play the edit of ${d.name} with text cards`}
+                  data-testid="offline-deck-play-edit"
+                  className={TEXT_BUTTON_CLASS}
+                  onClick={() => onPlayEdit(d)}
+                >
+                  Play edit
+                </button>
+              )}
               {!d.botOnly && (
                 <button
                   type="button"
@@ -106,18 +122,20 @@ export function OfflineDeckPicker({
   decks,
   botPiles,
   onChoose,
+  onPlayEdit,
   onClose,
 }: {
   decks: OfflineDeck[];
   botPiles?: OfflineBotPile[];
   onChoose: OfflineChoice;
+  onPlayEdit?: (deck: OfflineDeck) => void;
   onClose: () => void;
 }) {
   return (
     <DriveModalShell title="Load deck" onClose={onClose} dialogLabel="Load deck" testId="offline-deck-picker">
       <p className="px-1 text-text-primary">You are offline — Google Drive is not available.</p>
       <p className="px-1 mb-2 text-sm text-text-muted">Decks available offline:</p>
-      <OfflineDeckList decks={decks} botPiles={botPiles} onChoose={onChoose} />
+      <OfflineDeckList decks={decks} botPiles={botPiles} onChoose={onChoose} onPlayEdit={onPlayEdit} />
     </DriveModalShell>
   );
 }

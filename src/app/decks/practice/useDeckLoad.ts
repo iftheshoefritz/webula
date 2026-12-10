@@ -102,7 +102,14 @@ export function useDeckLoad({
   // Set by each deal or restore (#1053): whether the browser was offline then. Only a deck dealt
   // or restored offline can be gated, so a game in progress stays on the table when the connection
   // drops, since its images are already loaded.
-  const [dealtOffline, setDealtOffline] = useState(false);
+  const [dealtOffline, setDealtOfflineState] = useState(false);
+  // Whether the player chose Play with text cards for this deal (#2299). Per deal: every deal and
+  // restore clears it with `dealtOffline`.
+  const [textCards, setTextCards] = useState(false);
+  const setDealtOffline = (offline: boolean) => {
+    setDealtOfflineState(offline);
+    setTextCards(false);
+  };
 
   // Deals a new game from a deck. The fixture, currentDeck, and Drive loads all go through here.
   // The `?fixture=piles` deal (#802) keeps the deck order, so it places the same cards every time.
@@ -494,10 +501,7 @@ export function useDeckLoad({
   const playOfflineDeck = (record: OfflineDeck, confirmFirst: boolean, pile?: OfflineBotPile) => {
     if (confirmFirst && !window.confirm('Load this deck? This will throw away the current game.')) return;
     const deck = pile ? botGameDeck(record, pile) : record.deck;
-    setLoadedDeck(deck);
-    setDriveFileId(undefined);
-    setDilemmaDriveFileId(undefined);
-    setDriveFileName(record.name);
+    dealAsDriveGame(deck, record.name);
     if (pile) {
       dealDeck(deck, false, null, 'bot', null, pile.botPile);
       setPlainDeck(record.botOnly ? null : record.deck);
@@ -508,10 +512,40 @@ export function useDeckLoad({
     drive.closePicker();
   };
 
-  // Offline, a deck that is not in the offline record would show a table of broken images, so the
-  // page shows the offline decks instead (#1053). A fixture route is a test path and is exempt.
-  const deckNotOffline =
+  // The start of a Drive-game deal with no file, shared by an offline record and its pending edit.
+  const dealAsDriveGame = (deck: DeckList, name: string) => {
+    setLoadedDeck(deck);
+    setDriveFileId(undefined);
+    setDilemmaDriveFileId(undefined);
+    setDriveFileName(name);
+  };
+
+  // A record's pending edit played with text cards (#2299): dealt the way `playOfflineDeck` deals a
+  // record, from `pendingEdit.deck` and its name. The record and its pending edit stay as they are,
+  // and `useOfflineDecks` still completes the edit online.
+  const playPendingEdit = (record: OfflineDeck, confirmFirst: boolean) => {
+    const edit = record.pendingEdit;
+    if (!edit) return;
+    if (confirmFirst && !window.confirm('Load this deck? This will throw away the current game.')) return;
+    dealAsDriveGame(edit.deck, edit.name);
+    dealDeck(edit.deck);
+    setTextCards(true);
+    setMissingCards(0);
+    drive.closePicker();
+  };
+
+  // Offline, a deck that is not in the offline record would show a table of cards with no images, so
+  // the page shows the offline decks instead (#1053). A fixture route is a test path and is exempt.
+  // With the card data in hand (the offline deck cache keeps a copy after one online visit, #2253) the
+  // panel also offers Play with text cards for the dealt deck (#2299), which opens the table for this
+  // deal, and the cards with no cached image show as text. With no card data the page cannot deal the
+  // cards, so the block stays and only the offline decks are offered. Nothing downloads an image
+  // the player did not ask for: a builder deck is stored only by Make available offline.
+  const deckNotOfflineRecord =
     !online && dealtOffline && !isFixture && !isDeckEmpty(dealtDeck) && !offlineDecks.isOffline(dealtDeck);
+  const textCardsOffered = deckNotOfflineRecord && data.length > 0;
+  const deckNotOffline = deckNotOfflineRecord && !(textCardsOffered && textCards);
+  const playWithTextCards = () => setTextCards(true);
 
   // The record of the builder's deck from before its last edit (#2285), when the builder's deck is
   // not available offline: the panel offers it first, as the offline version of the same deck.
@@ -571,7 +605,10 @@ export function useDeckLoad({
     playDriveBot,
     canKeepCurrentMissionsAndDraw,
     playOfflineDeck,
+    playPendingEdit,
     deckNotOffline,
+    textCardsOffered,
+    playWithTextCards,
     olderOfflineRecord,
     dealtDeckName,
     loadedDeck,

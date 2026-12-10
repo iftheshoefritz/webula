@@ -57,6 +57,7 @@ import useDataFetching from '../../../hooks/useDataFetching';
 import { extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 import { OFFLINE_DECKS_KEY, OfflineDeck } from '../../../app/decks/practice/offlineDecks';
 import { fingerprint } from '../../../app/decks/practice/savedGame';
+import { cardImageUrl } from '../../../lib/cardImageUrl';
 
 const makeCards = (n: number, prefix: string) =>
   Array.from({ length: n }, (_, i) => ({
@@ -273,6 +274,76 @@ describe('the practice table while offline (#1053)', () => {
   });
 
   // Each record offers a plain game and a bot game with any downloaded bot pile (#2120).
+  describe('Play with text cards (#2299)', () => {
+    // The card data is cached, and the cache holds 3 of the builder deck's 10 images.
+    beforeEach(() => {
+      (useDataFetching as jest.Mock).mockReturnValue({ data: [...builderCards, ...offlineCards], loading: false });
+      const held = new Set(builderCards.slice(0, 3).map((c) => cardImageUrl(c)));
+      (global as any).caches = {
+        open: jest.fn(async () => ({ match: jest.fn(async (url: string) => (held.has(url) ? {} : undefined)) })),
+      };
+    });
+
+    afterEach(() => {
+      delete (global as any).caches;
+    });
+
+    it('offers the dealt deck with the count of its missing images, and opens the table for this deal', async () => {
+      localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([recordOf(offlineDeck, 'Offline deck')]));
+      await renderPage();
+
+      expect(screen.getByText('This deck is not available offline.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Play Offline deck' })).toBeInTheDocument();
+      expect(screen.getByTestId('text-card-count')).toHaveTextContent('7 cards will show as text');
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('play-with-text-cards'));
+      });
+      expect(screen.queryByTestId('deck-not-offline')).not.toBeInTheDocument();
+      expect(drawPileCount()).toBe('10');
+
+      // The choice holds for this deal only: Reset deals again and offers it again.
+      jest.spyOn(window, 'confirm').mockReturnValue(true);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      });
+      expect(screen.getByTestId('deck-not-offline')).toBeInTheDocument();
+      expect(screen.getByTestId('play-with-text-cards')).toBeInTheDocument();
+    });
+
+    it('keeps the block with no card data', async () => {
+      (useDataFetching as jest.Mock).mockReturnValue({ data: [], loading: false });
+      await renderPage();
+
+      expect(screen.getByTestId('deck-not-offline')).toBeInTheDocument();
+      expect(screen.queryByTestId('play-with-text-cards')).not.toBeInTheDocument();
+    });
+
+    it('offers nothing online', async () => {
+      setOnline(true);
+      await renderPage();
+
+      expect(screen.queryByTestId('play-with-text-cards')).not.toBeInTheDocument();
+      expect(drawPileCount()).toBe('10');
+    });
+
+    it("plays a record's pending edit with text cards and leaves the record unchanged", async () => {
+      const edited = deckOf(makeCards(5, '3U'));
+      const record = { ...recordOf(offlineDeck, 'Offline deck'), pendingEdit: { name: 'Offline deck II', deck: edited, savedAt: 'x' } };
+      localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([record]));
+      const stored = localStorage.getItem(OFFLINE_DECKS_KEY);
+      await renderPage();
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Play the edit of Offline deck with text cards' }));
+      });
+
+      expect(screen.queryByTestId('deck-not-offline')).not.toBeInTheDocument();
+      expect(drawPileCount()).toBe('5');
+      expect(localStorage.getItem(OFFLINE_DECKS_KEY)).toBe(stored);
+    });
+  });
+
   describe('the choice of a plain game or a bot game (#2120)', () => {
     const botPile = { id: 'beginner-pile', name: 'Beginner pile', affiliations: ['Federation'] };
     const dilemmas = (prefix: string) =>

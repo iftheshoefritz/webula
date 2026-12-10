@@ -274,6 +274,36 @@ const openCache = async (): Promise<Cache | null> => {
   }
 };
 
+// The card images of the deck that the offline deck cache does not hold (#2299): the cards that
+// show as text offline. The card data, the playtest cards and the precached card back are no card
+// image of the deck, so they do not count. Computed each time, never stored on a record: a stored
+// count goes stale after any download or `replaceOfflineDeck`, and a builder deck has no record.
+// With no Cache Storage every image counts as missing.
+export async function missingImageUrls(deck: DeckList, data: any[]): Promise<string[]> {
+  const notImages = new Set([CARD_DATA_URL, PLAYTEST_CARDS_URL, CARD_BACK_URL]);
+  const images = deckUrls(deck, data).filter((url) => !notImages.has(url));
+  const cache = await openCache();
+  if (!cache) return images;
+  const held = await Promise.all(images.map((url) => cache.match(url).then(Boolean, () => false)));
+  return images.filter((_, i) => !held[i]);
+}
+
+// The count of `missingImageUrls` for a deck, null until it is known or with no deck.
+export function useMissingImageCount(deck: DeckList | null, data: any[]): number | null {
+  const [count, setCount] = useState<{ deck: DeckList; data: any[]; count: number } | null>(null);
+  useEffect(() => {
+    if (!deck) return;
+    let cancelled = false;
+    void missingImageUrls(deck, data).then((urls) => {
+      if (!cancelled) setCount({ deck, data, count: urls.length });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [deck, data]);
+  return deck && count?.deck === deck && count.data === data ? count.count : null;
+}
+
 // Drops the deck's record, then deletes from the cache only the URLs no other offline deck needs.
 // The card data stays (#2253): the search and the deck builder read the same copy offline.
 export async function removeOfflineDeck(deck: DeckList): Promise<OfflineDeck[]> {
@@ -751,5 +781,6 @@ export function useOfflineDecks(data: any[], onEditCompleted?: (completed: Compl
   const isOffline = useCallback((deck: DeckList) => playable.has(fingerprint(deck)), [playable]);
   const botPiles = useMemo(() => offlineBotPiles(decks), [decks]);
 
-  return { decks, botPiles, progress, refreshing, failed, makeOffline, remove, isOffline };
+  // `data` too, for the count of a pending edit's missing images in the Offline view (#2299).
+  return { decks, botPiles, progress, refreshing, failed, makeOffline, remove, isOffline, data };
 }

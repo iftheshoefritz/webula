@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { DeckList } from '../../../types';
 import { isDeckEmpty } from '../deckBuilderUtils';
-import { OfflineBotGame, OfflineDeck, PENDING_EDIT_LABEL, useOfflineDecks } from './offlineDecks';
+import { OfflineBotGame, OfflineDeck, PENDING_EDIT_LABEL, useMissingImageCount, useOfflineDecks } from './offlineDecks';
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -56,6 +56,18 @@ export function offlineItemLabel(progress: ReturnType<typeof useOfflineDecks>['p
 // The Offline item sits inside Settings & help (#1437), so the top-level item shows the count too.
 export function settingsItemLabel(progress: ReturnType<typeof useOfflineDecks>['progress']): string {
   return withProgress('Settings & help', progress);
+}
+
+// The images a pending edit still needs (#2299), counted from the cache each time the view shows.
+function PendingEditImages({ deck, data }: { deck: DeckList; data: any[] }) {
+  const count = useMissingImageCount(deck, data);
+  if (count === null) return null;
+  return (
+    <span data-testid="offline-pending-images" className="text-text-muted">
+      {' · '}
+      {count === 1 ? '1 image to download' : `${count} images to download`}
+    </span>
+  );
 }
 
 export function OfflineMenuView({
@@ -141,6 +153,7 @@ export function OfflineMenuView({
                   {d.pendingEdit && (
                     <span data-testid="offline-pending-edit" className="text-text-muted"> · {PENDING_EDIT_LABEL}</span>
                   )}
+                  {d.pendingEdit && !d.botOnly && <PendingEditImages deck={d.pendingEdit.deck} data={offline.data} />}
                 </span>
                 {onEdit && !d.botOnly && (
                   <button
