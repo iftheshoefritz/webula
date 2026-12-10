@@ -108,21 +108,6 @@ import { rowCardTitleOf } from './cardTitle';
 import type { CostCoreCard } from './costModels/model';
 import { missions, requiresSkill, type TableReader } from './tableView';
 
-/** A card of the draw deck as the test of an examine reads it: its type, its keywords and its printed cost, as the card data has them. */
-export interface ExaminedCard {
-  type?: unknown;
-  keywords?: unknown;
-  cost?: unknown;
-}
-
-/**
- * The test of the card an examine takes (#1809): a type of `types` or a keyword of `keywords` ("an interrupt
- * or a Temporal card"), or a printed cost of `cost` or more.
- */
-export type ExamineTest =
-  | { kind: 'typeOrKeyword'; types: string[]; keywords?: string[] }
-  | { kind: 'costAtLeast'; cost: number };
-
 /** How many cards an examine may take: a fixed number, or one for each different card of the core with a keyword. */
 export type ExamineTakeCount = { kind: 'fixed'; count: number } | { kind: 'differentCoreKeyword'; keyword: string };
 
@@ -320,7 +305,11 @@ export interface ExamineDrawDeckStep {
   take: ExamineTakeCount;
   /** Whether a card must be taken once the cards are examined (Requisitions Drone), or "you may" take one. */
   mustTake: boolean;
-  test?: ExamineTest;
+  /**
+   * The shared card test of a download (#2309), OR-ed across the list by `downloadTakes`: "an interrupt or a Temporal
+   * card" is two tests, `{ types: ['interrupt'] }` and `{ keywords: ['temporal'] }`.
+   */
+  test?: DownloadTest[];
   /** The words of the test, for the panel: "an event". */
   testText?: string;
   /**
@@ -1155,15 +1144,9 @@ const words = (value: unknown): string[] =>
     .map((k) => k.trim())
     .filter(Boolean);
 
-/** Whether the examine may take `card`: every card for a step with no test. */
-export function examineTakes(step: Pick<ExamineDrawDeckStep, 'test'>, card: ExaminedCard | null | undefined): boolean {
-  const test = step.test;
-  if (!test) return true;
-  if (!card) return false;
-  if (test.kind === 'costAtLeast') return (Number(card.cost) || 0) >= test.cost;
-  const type = String(card.type ?? '').toLowerCase();
-  const keywords = words(card.keywords);
-  return test.types.includes(type) || (test.keywords ?? []).some((k) => keywords.includes(k));
+/** Whether the examine may take `card`: every card for a step with no test, else a card that passes one of its tests. */
+export function examineTakes(step: Pick<ExamineDrawDeckStep, 'test'>, card: DownloadedCard | null | undefined): boolean {
+  return !step.test || downloadTakes({ test: step.test }, card);
 }
 
 /** The most cards the examine may take: the fixed number, or one for each different title of the core with the keyword. */
@@ -1174,7 +1157,7 @@ export function examineTakeMax(step: Pick<ExamineDrawDeckStep, 'take'>, facts: {
 }
 
 /** The fewest cards the examine takes of `examined`: one for a "take one" when a card may be taken, else none. */
-export const examineTakeMin = (step: Pick<ExamineDrawDeckStep, 'mustTake' | 'test'>, examined: (ExaminedCard | null | undefined)[], max: number): number =>
+export const examineTakeMin = (step: Pick<ExamineDrawDeckStep, 'mustTake' | 'test'>, examined: (DownloadedCard | null | undefined)[], max: number): number =>
   step.mustTake && max > 0 && examined.some((c) => examineTakes(step, c)) ? 1 : 0;
 
 /** Whether a download may take `card`: it passes one of the tests. */
