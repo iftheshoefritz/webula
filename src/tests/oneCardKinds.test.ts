@@ -316,11 +316,10 @@ const ALLOWED = new Map<string, string>([
   ['download.to onThis', 'TODO(#2266) #2294: a download destination'], // NX-Prototype
   ['download.to playAboardThis', 'TODO(#2266) #2294: a download destination with a play'], // U.S.S. Enterprise Where She Belongs
   ['download.to thisAwayTeam', 'TODO(#2266) #2294: a download destination'], // Nimbus III
-  ['nameCard.of any', 'TODO(#2266) #2294: a selector of naming cards (Glossary, p. 18)'], // Sensing a Trap
-  ['nameCard.of commandedPersonnel', 'TODO(#2266) #2294: a selector of naming cards'], // Roger Korby
-  ['nameCard.of dilemma', 'TODO(#2266) #2294: a selector of naming cards'], // Data From the City of Rateg
-  ['nameCard.of dilemmaOrEvent', 'TODO(#2266) #2294: a selector of naming cards'], // Self-Replicating Roadblock
-  ['nameCard.of personnel', 'TODO(#2266) #2294: a selector of naming cards'], // Sendrii System
+  // The selectors of naming a card (#2321, Glossary › naming cards, p. 18), each with a card of the data whose text
+  // needs it too. "Name a card", "a personnel" and "a dilemma or an event" are the one `cardTitle` selector.
+  ['nameCard.of commandedPersonnel', 'the card title of a personnel the player commands that passes a test'], // Roger Korby; Personal Forcefield
+  ['nameCard.of dilemma', 'a dilemma title, the bot\'s in a bot game'], // Data From the City of Rateg; Tristan Adams Deranged Psychiatrist
   // #2295, the remaining effect and attempt kinds, the control flow and the trigger row fields.
   ['effectStep botRedrawDilemmas', "TODO(#2266) #2295: the bot's redraw"], // Unexpected Difficulties
   ['effectStep chooseAffiliation', 'TODO(#2266) #2295: control flow, a choice of an affiliation'], // Mitena Haro

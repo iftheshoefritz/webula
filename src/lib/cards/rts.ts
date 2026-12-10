@@ -50,7 +50,7 @@ export const RTS: CardDefinition[] = [
     // is kept on the mission card. Its completion clause reads an opponent's personnel, which the solo table has none of.
     triggered(
       { turn: 'start' },
-      triggerRow('At the start of your first turn, name a personnel.', 'mission', { kind: 'turnStarted', where: firstTurn }, [nameCard({ kind: 'personnel' })])
+      triggerRow('At the start of your first turn, name a personnel.', 'mission', { kind: 'turnStarted', where: firstTurn }, [nameCard({ kind: 'cardTitle', types: ['personnel'] })])
     ),
   ]),
   defineCard('Wormhole Terminus Protect Wormhole', [

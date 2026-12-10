@@ -110,7 +110,7 @@ describe('Sensing a Trap (#2190)', () => {
   });
 
   it('offers every title of the card data, not only dilemmas and events', () => {
-    const titles = nameableCardTitles(table(), cardData, 'any');
+    const titles = nameableCardTitles(table(), cardData);
     const of = (name: string) => rowPrintedCardTitleOf(row(name));
     expect(titles).toEqual(expect.arrayContaining([of('Tosk Noble Prey'), of(SICKBAY), of(EARTH), of('U.S.S. Enterprise-E Federation Envoy')]));
   });

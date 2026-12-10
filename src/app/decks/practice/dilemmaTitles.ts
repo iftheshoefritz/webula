@@ -3,6 +3,7 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
+import type { NameableCardType } from '../../../lib/effectSteps';
 import type { CardInstance, TableState } from './tableReducer';
 
 /** The title a dilemma is named by and compared on: its name less any version suffix. */
@@ -29,23 +30,19 @@ export function nameableDilemmaTitles(table: TableState, allDilemmas: ReadonlyAr
 }
 
 /**
- * The titles a `nameCard` step of the `dilemmaOrEvent` kind offers (#1789): in a bot game the dilemmas of the bot's
- * pile first (`nameableDilemmaTitles`), then every other dilemma title of `allCards`, then every event title, each
- * once, by card title in its printed case: "When you name a card, you do so by card title only, not subtitle."
- * (Glossary › naming cards, p. 18).
+ * The titles a `nameCard` step of the `cardTitle` kind offers (#1789, #2321): in a bot game, unless `types` leaves out
+ * dilemmas, the dilemmas of the bot's pile first (`nameableDilemmaTitles`); then the titles of `allCards` of each of
+ * `types` in turn, or of every type when `types` is absent, each once, by card title in its printed case: "When you
+ * name a card, you do so by card title only, not subtitle." (Glossary › naming cards, p. 18).
  */
-export function nameableCardTitles(table: TableState, allCards: ReadonlyArray<CardInstance['card']>, kind: 'dilemmaOrEvent' | 'personnel' | 'any' = 'dilemmaOrEvent'): string[] {
-  const of = (type: string) =>
-    Array.from(new Set(allCards.filter((c) => c?.type === type).map((c) => (c ? rowPrintedCardTitleOf(c) : '')).filter(Boolean))).sort((a, b) =>
-      a.localeCompare(b)
-    );
-  // "Name a personnel" (#2150): every personnel title of the card data, whatever the bot holds.
-  if (kind === 'personnel') return of('personnel');
-  const first = table.opponent === 'bot' ? nameableDilemmaTitles(table, allCards) : [];
-  // "Name a card" (#2190, Sensing a Trap): the bot's dilemmas first, then every title of the card data.
-  if (kind === 'any') {
-    const every = Array.from(new Set(allCards.map((c) => (c ? rowPrintedCardTitleOf(c) : '')).filter(Boolean))).sort((a, b) => a.localeCompare(b));
-    return Array.from(new Set([...first, ...every]));
-  }
-  return Array.from(new Set([...first, ...of('dilemma'), ...of('event')]));
+export function nameableCardTitles(table: TableState, allCards: ReadonlyArray<CardInstance['card']>, types?: readonly NameableCardType[]): string[] {
+  const titles = (cards: ReadonlyArray<CardInstance['card']>) =>
+    Array.from(new Set(cards.map((c) => (c ? rowPrintedCardTitleOf(c) : '')).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  const first = table.opponent === 'bot' && (!types || types.includes('dilemma')) ? nameableDilemmaTitles(table, allCards) : [];
+  const rest = types ? types.flatMap((type) => titles(allCards.filter((c) => c?.type === type))) : titles(allCards);
+  return Array.from(new Set([...first, ...rest]));
 }
+
+/** What a `cardTitle` picker asks for (#2321): "a card", "a personnel", "a dilemma or an event". */
+export const nameableCardWhat = (types?: readonly NameableCardType[]): string =>
+  types ? types.map((t) => `${/^[aeiou]/.test(t) ? 'an' : 'a'} ${t}`).join(' or ') : 'a card';
