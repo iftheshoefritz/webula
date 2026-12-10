@@ -50,7 +50,7 @@ describe('the examine rows (#2017)', () => {
     expect(orderModelOf('Seven of Nine Efficient Analyst', 0)?.steps).toEqual([
       { kind: 'examine', count: 2, take: { kind: 'fixed', count: 0 }, mustTake: false, rest: 'topOrdered' },
     ]);
-    expect(orderModelOf('Seven of Nine Efficient Analyst', 1)?.steps).toEqual([{ kind: 'exchangeTop' }]);
+    expect(orderModelOf('Seven of Nine Efficient Analyst', 1)?.steps).toEqual([{ kind: 'exchange', original: { place: { kind: 'hand' }, pick: 'player' }, replacement: { place: { kind: 'drawDeckTop' } } }]);
     expect(orderModelOf('Foresight', 0)?.steps[0]).toMatchObject({ kind: 'examine', count: 1, rest: 'topOrBottom' });
   });
 });

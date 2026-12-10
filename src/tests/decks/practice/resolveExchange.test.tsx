@@ -62,7 +62,7 @@ const exchange = (game: GameState, handId: string, tableId: string) => gameReduc
 
 describe('the Vidiian Organ Bank model (#1765)', () => {
   it('is an exchange of Vidiian personnel, with the one step', () => {
-    expect(resolveModelOf('Vidiian Organ Bank')).toEqual({ title: 'Vidiian Organ Bank', steps: [{ kind: 'exchange', affiliation: 'vidiian', replacedTo: 'hand' }] });
+    expect(resolveModelOf('Vidiian Organ Bank')).toEqual({ title: 'Vidiian Organ Bank', steps: [{ kind: 'exchange', original: { place: { kind: 'commandedPersonnel' }, pick: 'player' }, replacement: { place: { kind: 'hand' }, pick: 'player' }, filter: [{ kind: 'affiliation', affiliation: 'vidiian' }] }] });
     expect(resolveStageOf(resolvingGame(table()))?.lead.kind).toBe('exchange');
   });
 
@@ -177,7 +177,7 @@ describe('The Crossing (#1826)', () => {
   const crossing = (overrides: Partial<TableState> = {}) => table({ resolving: CROSSING, ...overrides });
 
   it('is an exchange of any matching affiliation, whose replaced personnel goes to the discard pile', () => {
-    expect(resolveModelOf('The Crossing')).toEqual({ title: 'The Crossing', steps: [{ kind: 'exchange', replacedTo: 'discard' }] });
+    expect(resolveModelOf('The Crossing')).toEqual({ title: 'The Crossing', steps: [{ kind: 'exchange', original: { place: { kind: 'commandedPersonnel' }, pick: 'player' }, replacement: { place: { kind: 'hand' }, pick: 'player' }, filter: [{ kind: 'sameAffiliation' }], originalTo: 'discard' }] });
     expect(resolveStageOf(resolvingGame(crossing()))?.lead.kind).toBe('exchange');
   });
 

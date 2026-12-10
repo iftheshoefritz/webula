@@ -24,7 +24,15 @@
 // - `discardTop`: the top of the draw deck to the discard pile, as many as the printed cost of the card the download
 //   before it took (#1904, Quintessence).
 // - `score`: N points.
-// - `exchange`: a personnel of the hand with one the player commands.
+// - `exchange` (#2302): the verb of Glossary › exchange (p. 17), "any effects that were about to happen to the original
+//   card are transferred to the replacement." Two places, one per side (`ExchangePlace`): the dilemma the trigger's
+//   event names, a dilemma beneath the attempted mission, the top of the dilemma pile, the hand, the top of the draw
+//   deck, a personnel the player commands; who picks on each side, a filter (`ExchangeFilter`) and `may`. The original
+//   goes to the replacement's place (or `originalTo`), the replacement to the original's, through the interpreter's
+//   move primitive (`game/move.ts`), which no row names. Telle Macet's Aide (the dilemma about to be faced with a dual
+//   one beneath the mission), The Trial Never Ended (the dilemma about to be overcome with the top of the dilemma pile,
+//   which is overcome), Seven of Nine Efficient Analyst (a hand card with the top of the draw deck), Vidiian Organ Bank
+//   and The Crossing (a personnel the player commands with one of the hand).
 // - `kill`: up to N of the player's personnel at a mission that pass a test, each to the discard pile, logged as
 //   a kill (#1909).
 // - `unstop`: up to N of the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only
@@ -64,9 +72,6 @@
 //   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
 //   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
 //   `chooseOne` of its own.
-// - `exchangeTop`: one card of the hand the player picks to the top of the draw deck, and the old top card into the
-//   hand (#2023, Seven of Nine Efficient Analyst). With an empty hand or draw deck the stage takes no pick and has no
-//   effect.
 // - `drawToSpend` (#2152): up to N subtracted from the attempt's draw and added to its spend, the player's pick.
 // - `searchDilemmaPile` (#2152): one dilemma of the dilemma pile chosen, the rest shuffled, the chosen one on top.
 // - `changeDraw`, `changeSpend` (#2099): the opponent's dilemma draw or spend of the attempt in progress, by a signed
@@ -75,8 +80,6 @@
 //   the step has no effect.
 // - `overcomeDilemmaToPile` (#2166): the overcome dilemma a trigger's event names, from beneath the mission to the
 //   bottom of the dilemma pile, face up (Shran In Archer's Debt).
-// - `exchangeOvercomeDilemma` (#2170): the dilemma a trigger's "about to be overcome" event names, exchanged with the
-//   top card of the dilemma pile, which goes beneath the attempted mission (The Trial Never Ended).
 // - `unchosenOnThis` (#2177): up to N of the unchosen dilemmas a trigger's `dilemmasChosen` event names, still on the
 //   dilemma pile, placed on the trigger's source card instead (Storage Compartment, Heightened Perception).
 // - `fromBotBrig` (#2283): in a bot game, one of the player's personnel from the bot's brig for each user of a
@@ -85,8 +88,6 @@
 //   moved and none named in the save (Cold Calculations).
 // - `examineStack` (#2187): the cards of the dilemma stack of the attempt in progress, shown to the player, none moved
 //   and none named in the save (Math is Just Another Language).
-// - `exchangeFacedDilemma` (#2187): the dilemma about to be faced, exchanged with a dilemma beneath the attempted
-//   mission that no attempt faced this turn, the player's pick (Telle Macet's Aide).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -402,18 +403,51 @@ export interface UnstopStep {
 }
 
 /**
- * "Exchange a [Vid] personnel in hand with a [Vid] personnel you command and own." (#1765), and The Crossing's
- * "Replace one of your personnel with a personnel of the same affiliation from your hand." (#1826).
+ * A place of an exchange (#2302), one side of it. `eventDilemma`: the dilemma the trigger's event names, the one about to
+ * be faced (the entry's `dilemmaId`, while on top of the stack) or about to be overcome (its `eventDilemma`, while in the
+ * stack). `beneathMission`: a dilemma beneath the attempted mission. `dilemmaPileTop`, `drawDeckTop`: the top card, no
+ * pick. `hand`: a card of the hand. `commandedPersonnel`: a personnel the player commands, unstopped, never the brig
+ * (`exchangeCandidatesOf`); the replacement joins its away team or crew.
+ */
+export type ExchangePlace =
+  | { kind: 'eventDilemma' }
+  | { kind: 'beneathMission' }
+  | { kind: 'dilemmaPileTop' }
+  | { kind: 'hand' }
+  | { kind: 'drawDeckTop' }
+  | { kind: 'commandedPersonnel' };
+
+/**
+ * What the picked cards of an exchange must be (#2302). `dual`: a dual dilemma. `notFacedThisTurn`: a dilemma no
+ * attempt faced this turn (`underUnfacedOf`). `affiliation`: a personnel of that affiliation, lowercased ("vidiian"), on
+ * both sides. `sameAffiliation`: two personnel that share an affiliation, whichever it is (The Crossing).
+ */
+export type ExchangeFilter =
+  | { kind: 'dual' }
+  | { kind: 'notFacedThisTurn' }
+  | { kind: 'affiliation'; affiliation: string }
+  | { kind: 'sameAffiliation' };
+
+/** One side of an exchange: its place, and whether the player picks the card there (`pick`) or the place gives it. */
+export interface ExchangeSide {
+  place: ExchangePlace;
+  pick?: 'player';
+}
+
+/**
+ * The verb exchange (#2302, Glossary › exchange, p. 17): the `original` card goes to the `replacement`'s place (or to
+ * `originalTo`), and the replacement takes the original's place and what was about to happen to it. A card a place
+ * gives (a top card) is read before either move. With no card on a side, or the event's dilemma no longer where its
+ * event put it, the step has no effect (Glossary › actions › Effects, p. 15). An exchanged card is not played
+ * (Glossary › play and place, p. 18). Automatic exactly when neither side has a pick.
  */
 export interface ExchangeStep {
   kind: 'exchange';
-  /**
-   * The affiliation, lowercased, both personnel of the exchange must have ("vidiian"). Absent, the two must
-   * share an affiliation, whichever it is (The Crossing).
-   */
-  affiliation?: string;
-  /** Where the personnel taken off the table goes. */
-  replacedTo: 'hand' | 'discard';
+  original: ExchangeSide;
+  replacement: ExchangeSide;
+  filter?: ExchangeFilter[];
+  /** Where the original goes when not to the replacement's place: The Crossing's replaced personnel to the discard pile. */
+  originalTo?: 'discard';
   may?: boolean;
 }
 
@@ -590,16 +624,6 @@ export interface ChooseOneStep {
   options: ChooseOneOption[];
 }
 
-/**
- * "Exchange a card in hand with the top card of your deck." (#2023, Seven of Nine Efficient Analyst): the player picks
- * a card of the hand; it goes on top of the draw deck, and the card that was on top goes to the hand. Not a "may".
- * With an empty hand or draw deck the step has no effect, and the order stays usable (Glossary › actions › Effects,
- * p. 15). Not `ExchangeStep`, the hand-personnel/table-personnel exchange of Vidiian Organ Bank.
- */
-export interface ExchangeTopStep {
-  kind: 'exchangeTop';
-}
-
 /** What a `nameCard` step names (#2024). */
 export type NameCardOf =
   // Any dilemma title: the bot's in a bot game, every dilemma title of the card data otherwise (`nameableDilemmaTitles`).
@@ -719,18 +743,6 @@ export interface OvercomeDilemmaToPileStep {
 }
 
 /**
- * "… exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)" (#2170, The
- * Trial Never Ended): the faced dilemma the trigger's `aboutToOvercome` event names goes on top of the dilemma pile, face
- * down, and the card that was on top goes beneath the attempted mission in its place, overcome. In a bot game the table's
- * dilemma pile is the bot's, the dilemma's owner's; in a solo game the player's, which the opponent's dilemmas come
- * from. With an empty dilemma pile, or the dilemma no longer in the stack, the step has no effect (Glossary › actions ›
- * Effects, p. 15). A sibling of `exchangeTop`, the hand and the draw deck.
- */
-export interface ExchangeOvercomeDilemmaStep {
-  kind: 'exchangeOvercomeDilemma';
-}
-
-/**
  * "you may place one unused planet dilemma or space dilemma on this event instead of beneath your dilemma pile" (#2177,
  * Storage Compartment), "you may place any unchosen dilemmas face down on this event" (Heightened Perception): the
  * player picks 0 to `upTo` (`'any'`: all) of the unchosen dilemmas of the trigger's `dilemmasChosen` event that are
@@ -765,24 +777,9 @@ export interface ExamineStackStep {
   kind: 'examineStack';
 }
 
-/**
- * "… to exchange that dilemma with a dual dilemma beneath this mission that this personnel has not faced this turn"
- * (#2187, Telle Macet's Aide), at step 3.g of a bot attempt: the player picks one of the dilemmas beneath the attempted
- * mission that no attempt faced this turn (`underUnfacedOf`), only a dual one with `dual`. The dilemma about to be faced
- * goes beneath the mission, not overcome, and the picked one onto the top of the dilemma stack, face down, in its place:
- * the next Reveal reveals it, with its own cost check and its own 3.g. With no pick, or the dilemma no longer on top of
- * the stack, the step has no effect (Glossary › actions › Effects, p. 15).
- */
-export interface ExchangeFacedDilemmaStep {
-  kind: 'exchangeFacedDilemma';
-  dual?: true;
-}
-
 export type EffectStep =
   | OvercomeDilemmaToPileStep
-  | ExchangeFacedDilemmaStep
   | ExamineStackStep
-  | ExchangeOvercomeDilemmaStep
   | UnchosenOnThisStep
   | ExamineUnchosenStep
   | ChangeDrawStep
@@ -792,7 +789,6 @@ export type EffectStep =
   | ChooseOneStep
   | TakeNamedDilemmasStep
   | RevealRemoveDilemmasStep
-  | ExchangeTopStep
   | ChooseSkillStep
   | ChooseAffiliationStep
   | PlaceShipStep
@@ -868,7 +864,12 @@ export const downloadToCoreAndDiscard = (upTo: number, testText: string, test: D
 });
 export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 export const overcomeDilemmaToPile = (): OvercomeDilemmaToPileStep => ({ kind: 'overcomeDilemmaToPile' });
-export const exchangeOvercomeDilemma = (): ExchangeOvercomeDilemmaStep => ({ kind: 'exchangeOvercomeDilemma' });
+/** "exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)" (#2170, #2302). */
+export const exchangeWithPileTop = (): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'eventDilemma' } },
+  replacement: { place: { kind: 'dilemmaPileTop' } },
+});
 export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTypes?: ('planet' | 'space')[]): UnchosenOnThisStep => ({
   kind: 'unchosenOnThis',
   upTo,
@@ -877,7 +878,13 @@ export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTy
 });
 export const examineUnchosen = (): ExamineUnchosenStep => ({ kind: 'examineUnchosen' });
 export const examineStack = (): ExamineStackStep => ({ kind: 'examineStack' });
-export const exchangeWithDualUnder = (): ExchangeFacedDilemmaStep => ({ kind: 'exchangeFacedDilemma', dual: true });
+/** "exchange that dilemma with a dual dilemma beneath this mission that this personnel has not faced this turn" (#2187, #2302). */
+export const exchangeWithDualUnder = (): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'eventDilemma' } },
+  replacement: { place: { kind: 'beneathMission' }, pick: 'player' },
+  filter: [{ kind: 'dual' }, { kind: 'notFacedThisTurn' }],
+});
 /** Whether a dilemma passes an `unchosenOnThis` step's types (#2177): its `dilemmatype`, P, S or D (both), lowercased. */
 export function unchosenTypeTakes(step: Pick<UnchosenOnThisStep, 'dilemmaTypes'>, card: { dilemmatype?: unknown } | undefined): boolean {
   if (!step.dilemmaTypes) return true;
@@ -929,7 +936,29 @@ export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test:
 export const downloadToCoreOrPresent = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'coreOrPresent' } });
 export const fromDiscardToDeckTop = (): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 1, to: 'deckTop' });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
-export const exchangeWithTop = (): ExchangeTopStep => ({ kind: 'exchangeTop' });
+/** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
+export const exchangeWithTop = (): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'hand' }, pick: 'player' },
+  replacement: { place: { kind: 'drawDeckTop' } },
+});
+/**
+ * A personnel the player commands exchanged with one of the hand (#1765, #1826, #2302): of `affiliation` on both sides
+ * (Vidiian Organ Bank), or of a shared affiliation without one (The Crossing), the replaced one to the discard pile with
+ * `toDiscard`.
+ */
+export const exchangePersonnelFromHand = (opts: { affiliation?: string; toDiscard?: true } = {}): ExchangeStep => ({
+  kind: 'exchange',
+  original: { place: { kind: 'commandedPersonnel' }, pick: 'player' },
+  replacement: { place: { kind: 'hand' }, pick: 'player' },
+  filter: [opts.affiliation === undefined ? { kind: 'sameAffiliation' } : { kind: 'affiliation', affiliation: opts.affiliation }],
+  ...(opts.toDiscard ? { originalTo: 'discard' as const } : {}),
+});
+/** The affiliation an exchange of personnel requires on both sides, if its filter names one (#2302). */
+export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>
+  step.filter?.flatMap((f) => (f.kind === 'affiliation' ? [f.affiliation] : []))[0];
+/** Whether an exchange has a pick on neither side, so it runs with no input (#2302, The Trial Never Ended). */
+export const exchangeNeedsNoPick = (step: ExchangeStep): boolean => !step.original.pick && !step.replacement.pick;
 export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
 export const removeTopDilemmasFromGame = (top: number): RemoveDilemmaStep => ({ kind: 'removeDilemma', top });
 export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): DownloadStep => ({
@@ -994,7 +1023,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'changeDraw' ||
   (step.kind === 'changeSpend' && !step.may) ||
   step.kind === 'overcomeDilemmaToPile' ||
-  step.kind === 'exchangeOvercomeDilemma' ||
+  (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
   step.kind === 'flipMission' ||
   step.kind === 'stopUsers' ||
   (step.kind === 'removeDilemma' && step.top !== undefined) ||

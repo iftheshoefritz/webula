@@ -55,6 +55,10 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.
 const PLAYS_ADDED_SINCE: Record<string, string> = { 'Self-Replicating Roadblock': '#2114' };
+// The rows recomposed since the move, each with the issue that changed its shape and not its behaviour (its own tests
+// keep that): a recorded row of another title still fails on a change.
+const RESOLVES_RECOMPOSED_SINCE: Record<string, string> = { 'Vidiian Organ Bank': '#2302', 'The Crossing': '#2302' };
+const ORDERS_RECOMPOSED_SINCE: Record<string, string> = { 'Seven of Nine Efficient Analyst 1': '#2302' };
 
 describe('the registries hold the same rows after their move into the card definitions (#1998)', () => {
   const now = shapes() as typeof old;
@@ -65,13 +69,19 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the resolve models', () => {
-    expectSameRegistry(old.resolve, now.resolve, { orderFree: '`resolveModelOf` reads by title, one model per title' });
+    const recomposed = (r: Shape) => r.title in RESOLVES_RECOMPOSED_SINCE;
+    expect(now.resolve.filter(recomposed).map((r) => r.title).sort()).toEqual(Object.keys(RESOLVES_RECOMPOSED_SINCE).sort());
+    expectSameRegistry(old.resolve.filter((r) => !recomposed(r)), now.resolve.filter((r) => !recomposed(r)), {
+      orderFree: '`resolveModelOf` reads by title, one model per title',
+    });
   });
 
   it('the orders, each with its index', () => {
     const added = now.order.filter((o) => orderKey(o) in ORDERS_ADDED_SINCE);
     expect(added.map(orderKey).sort()).toEqual(Object.keys(ORDERS_ADDED_SINCE).sort());
-    expectSameRegistry(old.order, now.order.filter((o) => !(orderKey(o) in ORDERS_ADDED_SINCE)), {
+    const recomposed = (o: Shape) => orderKey(o) in ORDERS_RECOMPOSED_SINCE;
+    expect(now.order.filter(recomposed).map(orderKey).sort()).toEqual(Object.keys(ORDERS_RECOMPOSED_SINCE).sort());
+    expectSameRegistry(old.order.filter((o) => !recomposed(o)), now.order.filter((o) => !(orderKey(o) in ORDERS_ADDED_SINCE) && !recomposed(o)), {
       titleOf: orderKey,
       orderFree: '`orderModelOf` reads by title and index',
     });

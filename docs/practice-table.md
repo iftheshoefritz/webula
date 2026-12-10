@@ -238,6 +238,10 @@ what is being discarded."
 A card's own wording lives in **selectors** (who chooses, at random or not, the filter, the source, such
 as the bot's brig) and in **control flow** (may, "if you do", "if you cannot", choose one, per-X counts),
 shared building blocks, not new verbs. **Costs are steps**: a list of verbs paid first, all or nothing.
+
+`exchange` is the first verb on the move primitive (#2302, `moveCards` of `game/move.ts`): a row names two
+places and a filter, and the verb (`game/exchange.ts`) moves both cards and applies the transfer by the
+original's place.
 A card whose text needs something no verb does composes it from verbs, a selector and control flow in
 its definition, or adds a verb that is a rulebook term other cards' texts also use.
 
@@ -635,7 +639,7 @@ the overcome while one stands: "Next: overcome; it goes under Bilana System". Pr
 solo game the player moves dilemmas by hand, so the offer stands on the face-up dilemma the attempt
 faces, at the flip that revealed it, until the player moves it.
 
-The Trial Never Ended's use is a replacement, not a prevent: its `exchangeOvercomeDilemma` step puts the
+The Trial Never Ended's use is a replacement, not a prevent: its `exchange` step (#2302) puts the
 faced dilemma on top of the dilemma pile, face down, and the top card of the pile beneath the attempted
 mission, where it is overcome (`how: 'exchanged'`, from the use's `triggerUsed` entry). The faced dilemma
 gives no `dilemmaOvercome`, and the new one gets no offer of its own. In a bot game the table's dilemma

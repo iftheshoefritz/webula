@@ -1,6 +1,6 @@
 import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
 import { useState } from 'react';
-import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
+import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, exchangeAffiliationOf, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
@@ -210,13 +210,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const task = step.upTo === 'any' ? `Place any ${step.testText} on this event` : `Place up to ${step.upTo} ${step.testText} on this event`;
         return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
       }
-      case 'exchangeFacedDilemma': {
-        // Telle Macet's Aide (#2187): one dilemma beneath the attempted mission, or none.
-        if (!pendingTrigger) return undefined;
-        const cards = faceExchangeCandidatesOf(game, pendingTrigger);
-        const task = `Exchange that dilemma with a ${step.dual ? 'dual ' : ''}dilemma beneath this mission`;
-        return { step: 'orderCost', task, action: 'Exchange', count: 1, upTo: true, cards, onPay: (ids) => send({ ids }) };
-      }
       case 'examineStack':
         // Math is Just Another Language (#2187): the dilemma stack, shown and left as it is.
         return { step: 'examineDilemmas', cards: table.dilemmaStack, stack: true, onContinue: () => send({}) };
@@ -282,9 +275,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         }
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
-      case 'exchangeTop':
-        // Seven of Nine Efficient Analyst (#2023): a hand card for the top card of the draw deck, or none.
-        return { step: 'exchangeTop', hand: table.hand, deck: table.drawDeck.length, onExchange: (id) => send(id ? { handId: id } : {}) };
       case 'removeDilemma':
         // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
         return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
@@ -301,14 +291,28 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
         };
       }
-      case 'exchange':
+      case 'exchange': {
+        // The verb exchange (#2302) owns its prompt, by its places.
+        const affiliation = exchangeAffiliationOf(step);
+        if (step.replacement.place.kind === 'beneathMission') {
+          // Telle Macet's Aide (#2187): one dilemma beneath the attempted mission, or none.
+          if (!pendingTrigger) return undefined;
+          const cards = faceExchangeCandidatesOf(game, pendingTrigger);
+          const task = `Exchange that dilemma with a ${step.filter?.some((f) => f.kind === 'dual') ? 'dual ' : ''}dilemma beneath this mission`;
+          return { step: 'orderCost', task, action: 'Exchange', count: 1, upTo: true, cards, onPay: (ids) => send({ ids }) };
+        }
+        if (step.replacement.place.kind === 'drawDeckTop') {
+          // Seven of Nine Efficient Analyst (#2023): a hand card for the top card of the draw deck, or none.
+          return { step: 'exchangeTop', hand: table.hand, deck: table.drawDeck.length, onExchange: (id) => send(id ? { handId: id } : {}) };
+        }
+        if (step.original.place.kind !== 'commandedPersonnel') return undefined;
         return {
           step: 'exchange',
           // Vidiian Organ Bank (#1765): a [Vid] personnel of the hand and an unstopped one on the table.
-          ...exchangeCandidatesOf(table, step.affiliation),
+          ...exchangeCandidatesOf(table, affiliation),
           onExchange: (handId, tableId) => send({ handId, tableId }),
           // The Crossing (#1826): two personnel of the same affiliation, the replaced one to the discard pile.
-          ...(step.affiliation === undefined
+          ...(affiliation === undefined
             ? {
                 replace: {
                   matches: (handId: string, tableId: string) => {
@@ -322,6 +326,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
               }
             : {}),
         };
+      }
       case 'unstop': {
         // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them. A
         // trigger's (#2197) reads the place its use recorded; Fel Hands-on's two groups must be of one size.

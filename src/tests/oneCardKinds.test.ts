@@ -102,6 +102,16 @@ const VOCABULARIES = {
     type: 'ExamineTakeCount',
     read: 'kinds',
   },
+  'exchange.place': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'ExchangePlace',
+    read: 'kinds',
+  },
+  'exchange.filter': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'ExchangeFilter',
+    read: 'kinds',
+  },
 } as const satisfies Record<string, { file: string; type: string; read: 'kinds' | 'optional' | 'fields' }>;
 
 type Vocabulary = keyof typeof VOCABULARIES;
@@ -177,6 +187,11 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
         if (step.test) add('examine.test', step.test.kind, user);
         add('examine.take', step.take.kind, user);
       }
+      if (step.kind === 'exchange') {
+        add('exchange.place', step.original.place.kind, user);
+        add('exchange.place', step.replacement.place.kind, user);
+        for (const filter of step.filter ?? []) add('exchange.filter', filter.kind, user);
+      }
       if (step.kind === 'chooseOne') for (const option of step.options) steps(option.steps, user);
     }
   };
@@ -246,16 +261,22 @@ function oneCardKindViolations(uses: Uses, kinds: KindLists, allowed: ReadonlyMa
 /**
  * The kinds with fewer than two users, each with its reason. A `TODO(#2266)` names the sub-issue that decides it: #2292
  * the exchange family, #2293 examine and reveal, #2294 the shared selectors and sources, #2295 the rest of the effect
- * and attempt kinds, #2296 the costs. The examples of a comment name the card that uses the kind today; no string here
+ * and attempt kinds, #2296 the costs, #2297 the remaining verbs. The examples of a comment name the card that uses the kind today; no string here
  * may be a card title (`noCardLogicOutsideDefinitions.test.ts`). Delete an entry when its sub-issue gives the kind a
  * second user or removes it; the test fails until you do.
  */
 const ALLOWED = new Map<string, string>([
-  // #2292, the move primitive and exchange as its first verb (Glossary › exchange, p. 17; › replace, p. 19).
-  ['effectStep exchangeFacedDilemma', 'TODO(#2266) #2292: an exchange of the faced dilemma'], // Telle Macet's Aide's
-  ['effectStep exchangeOvercomeDilemma', 'TODO(#2266) #2292: an exchange of the dilemma about to be overcome'], // The Trial Never Ended
-  ['effectStep exchangeTop', 'TODO(#2266) #2292: an exchange of a hand card with the top of the deck'], // Seven of Nine Efficient Analyst
-  ['attemptAbilityStep replace', 'TODO(#2266) #2292: "replace", a verb of the Glossary beside exchange'], // Borg Queen Guardian of the Hive
+  // The places and filters of the verb exchange (#2302, Glossary › exchange, p. 17), each with one user today and a card
+  // of the data whose text needs it too.
+  ['exchange.place beneathMission', 'a dilemma beneath a mission, exchanged with the top of a dilemma pile'], // Telle Macet's Aide; Worf Conn Officer
+  ['exchange.place dilemmaPileTop', 'the top of a dilemma pile, exchanged with a dilemma beneath a mission'], // The Trial Never Ended; Antarian Sector Host Trans-stellar Rally
+  ['exchange.place drawDeckTop', 'the top of the deck, exchanged with another card'], // Seven of Nine Efficient Analyst; Khazara, Ishka Moogie
+  ['exchange.filter affiliation', 'an affiliation of the personnel exchanged'], // Vidiian Organ Bank; Akorem Laan Misguided Mystic
+  ['exchange.filter sameAffiliation', 'two personnel of the same affiliation'], // The Crossing; Orb of Prophecy and Change
+  ['exchange.filter dual', 'a dual dilemma, the filter of an exchange of dilemmas'], // Telle Macet's Aide: no second card in the data yet
+  ['exchange.filter notFacedThisTurn', 'a dilemma not faced this turn'], // Telle Macet's Aide: no second card in the data yet
+  // #2297, the remaining verbs on the primitives.
+  ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
   // #2293, examine and reveal on the show primitive (Glossary › examine, p. 17).
   ['effectStep examineStack', 'TODO(#2266) #2293: examine the dilemma stack'], // Math is Just Another Language
   ['effectStep examineUnchosen', 'TODO(#2266) #2293: examine the unchosen dilemmas'], // Cold Calculations

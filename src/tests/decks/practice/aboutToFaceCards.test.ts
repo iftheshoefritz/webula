@@ -109,7 +109,7 @@ describe("Telle Macet's Aide at 3.g (#2187)", () => {
     expect(run(s, { type: 'useTrigger', target: offer.target, ids: hand.slice(0, 2) })).toBe(s);
     const used = run(s, { type: 'useTrigger', target: offer.target, ids: hand });
     expect(hand.every((id) => used.table.discard.some((c) => c.id === id))).toBe(true);
-    expect(pendingTriggerOf(used)?.stage.lead).toMatchObject({ kind: 'exchangeFacedDilemma', dual: true });
+    expect(pendingTriggerOf(used)?.stage.lead).toMatchObject({ kind: 'exchange', replacement: { place: { kind: 'beneathMission' } }, filter: [{ kind: 'dual' }, { kind: 'notFacedThisTurn' }] });
     const done = run(used, { type: 'effectStep', ids: [under.id] } as GameAction);
     expect(pendingTriggerOf(done)).toBeNull();
     const at = done.table.attempt!.missionIndex;

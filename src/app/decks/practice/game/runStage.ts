@@ -1,19 +1,20 @@
 // One stage of an effect (#1863, #2219): `runStage` applies a stage of a play, an order, a trigger, a resolve
 // or a mission spend to the table, with the player's input, and returns what the record keeps of it.
 
-import { CardInstance, findInstanceAnywhere, MoveTarget, TableAction, TableState, tableReducer } from '../tableReducer';
+import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
 import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examineCount, examineTakeMax, examineTakeMin, examineTakes, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits } from '../../../../lib/effectSteps';
 import { faceKillCandidatesOf } from '../triggers';
-import { cardHasIcon, downloadCopyOf, exchangeCandidatesOf, exchangeMatches, personnelCandidateGroups } from '../personnelChoice';
+import { cardHasIcon, downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
+import { exchangeRecordName, runExchange } from './exchange';
 import type { EffectStepInput, GameState } from './state';
-import { type EffectSubject, downloadPlaceShipsOf, faceExchangeCandidatesOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
+import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
 
 // What `runStage` runs: an effect's stage, or a stage of a mission's spend of counters (#2098) at the mission `slot`.
 type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage };
@@ -50,8 +51,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'attemptChange'
         : step.kind === 'overcomeDilemmaToPile'
           ? 'overcomeToPile'
-        : step.kind === 'exchangeOvercomeDilemma'
-          ? 'exchangeDilemma'
+        : step.kind === 'exchange'
+          ? exchangeRecordName(step)
         : step.kind === 'searchDilemmaPile'
           ? 'searchDilemmas'
           : step.kind;
@@ -182,55 +183,15 @@ export function runStage(
       if (lead) record = { step: 'overcomeToPile', ...went };
       continue;
     }
-    if (step.kind === 'exchangeOvercomeDilemma') {
-      // The Trial Never Ended (#2170): "exchange that dilemma with the top card of its owner's dilemma pile. (The new
-      // dilemma is overcome.)" The faced dilemma the trigger's event named goes on top of the dilemma pile, face down,
-      // and the card that was on top beneath the attempted mission, overcome in its place; the faced one is not. The
-      // top card is read before either move. In a bot game the Resolve of the faced dilemma ends there: its overcome,
-      // and any action after it, never happens, so its reveal snapshot is resolved. The new dilemma gets no "about to
-      // be overcome" offer of its own (the owner's answer 5 on #2087): it is beneath the mission at once.
+    if (step.kind === 'exchange') {
+      // The verb exchange (#2302, `game/exchange.ts`): a pick is always the stage's lead; The Trial Never Ended's
+      // exchange, with no pick, may follow another step.
+      if ((step.original.pick || step.replacement.pick) && !lead) return null;
       const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
-      const id = used?.kind === 'triggerUsed' ? used.eventDilemma : undefined;
-      const attempt = table.attempt;
-      const top = table.dilemmaPile[0];
-      let went = {};
-      if (attempt && id !== undefined && top && table.dilemmaStack.some((c) => c.id === id)) {
-        const under: MoveTarget = { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' };
-        const took = tableReducer(table, { type: 'move', id: top.id, to: under });
-        const put = tableReducer(took, { type: 'move', id, to: 'dilemmaPile', position: 'top' });
-        if (took === table || put === took) return null;
-        const snapshot = put.attempt?.revealSnapshot;
-        table = snapshot?.dilemmaId === id && !snapshot.resolved ? { ...put, attempt: { ...put.attempt!, revealSnapshot: { ...snapshot, resolved: true } } } : put;
-        went = { card: cardName(start, id), took: cardName(start, top.id), mission: missionName(start, attempt.missionIndex) };
-      }
-      if (lead) record = { step: 'exchangeDilemma', ...went };
-      continue;
-    }
-    if (step.kind === 'exchangeFacedDilemma') {
-      // Telle Macet's Aide (#2187): the dilemma about to be faced, the one the trigger's entry names, while it is still
-      // on top of the stack, goes beneath the attempted mission, and the picked one onto the top of the stack face
-      // down. The faced one leaves the attempt's revealed dilemmas, so its cost no longer counts and the picked one is
-      // revealed afresh; its snapshot goes with it.
-      if (!lead || subject.kind !== 'trigger') return null;
-      const ids = Array.isArray(input.ids) ? input.ids : [];
-      const candidates = faceExchangeCandidatesOf({ ...state, table }, subject.pending);
-      if (ids.length > 1 || !ids.every((id) => candidates.some((c) => c.id === id))) return null;
-      const used = state.log[subject.pending.entry];
-      const faced = used?.kind === 'triggerUsed' ? used.dilemmaId : undefined;
-      const attempt = table.attempt;
-      let went = {};
-      if (attempt && ids.length && faced !== undefined && table.dilemmaStack[0]?.id === faced) {
-        const under: MoveTarget = { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' };
-        const took = tableReducer(table, { type: 'move', id: ids[0], to: 'dilemmaStack', position: 'top' });
-        const put = tableReducer(took, { type: 'move', id: faced, to: under });
-        if (took === table || put === took) return null;
-        const top = put.dilemmaStack[0];
-        const down = top?.face === 'up' ? tableReducer(put, { type: 'flip', id: top.id }) : put;
-        const { revealSnapshot: _dropped, ...rest } = down.attempt!;
-        table = { ...down, attempt: { ...rest, botRevealed: (rest.botRevealed ?? []).filter((id) => id !== faced) } };
-        went = { card: cardName(start, faced), took: cardName(start, ids[0]), mission: missionName(start, attempt.missionIndex) };
-      }
-      record = { step: 'exchangeFacedDilemma', ...went };
+      const ran = runExchange(table, state.log, used, step, input);
+      if (!ran) return null;
+      table = ran.table;
+      if (lead) record = ran.record;
       continue;
     }
     if (step.kind === 'examineStack') {
@@ -653,25 +614,6 @@ export function runStage(
       table = moved;
       continue;
     }
-    if (step.kind === 'exchangeTop') {
-      // Seven of Nine Efficient Analyst (#2023): the picked hand card on top of the draw deck, the old top card into
-      // the hand. The top card is read before either move, so the picked card is not taken straight back. With an
-      // empty hand or draw deck the stage takes no pick and changes nothing (Glossary › actions › Effects, p. 15).
-      if (table.hand.length === 0 || table.drawDeck.length === 0) {
-        if (input.handId !== undefined) return null;
-        record = { step: 'exchangeTop' };
-        continue;
-      }
-      const fromHand = table.hand.find((c) => c.id === input.handId);
-      if (!fromHand) return null;
-      const top = table.drawDeck[0];
-      const took = tableReducer(table, { type: 'move', id: top.id, to: 'hand' });
-      const put = tableReducer(took, { type: 'move', id: fromHand.id, to: 'drawDeck', position: 'top' });
-      if (took === table || put === took) return null;
-      table = put;
-      record = { step: 'exchangeTop', card: cardName(start, fromHand.id) };
-      continue;
-    }
     if (step.kind === 'removeDilemma' && step.top !== undefined) {
       // Rayva Bureaucratic Ally (#2284): the top of the player's own dilemma pile, removed as below, with no input. In a
       // bot game the table's dilemma pile is the bot's, and nothing is removed.
@@ -806,26 +748,6 @@ export function runStage(
       const next = tableReducer(table, { type: 'adjustScore', delta });
       record = { step: 'score', points: next.score - table.score };
       table = next;
-      continue;
-    }
-    if (step.kind === 'exchange') {
-      // Vidiian Organ Bank (#1765): a personnel of the hand and one the player commands, unstopped, never the brig
-      // (`exchangeCandidatesOf`). The table's goes to the hand (The Crossing's, #1826, to the discard pile), the
-      // hand's to the end of the away team or crew the other left. No move is charged.
-      const { hand, groups } = exchangeCandidatesOf(table, step.affiliation);
-      const group = groups.find((g) => g.cards.some((c) => c.id === input.tableId));
-      const fromHand = hand.find((c) => c.id === input.handId);
-      const onTable = group?.cards.find((c) => c.id === input.tableId);
-      if (!group || !fromHand || !onTable || !exchangeMatches(fromHand, onTable.card, step.affiliation)) return null;
-      const replaced = step.replacedTo === 'discard';
-      const to: MoveTarget = group.key.startsWith('crew-')
-        ? { zone: 'crew', shipId: group.key.slice('crew-'.length) }
-        : { zone: 'missionPile', missionIndex: Number(group.key.slice('awayTeam-'.length)), pile: 'awayTeam' };
-      const left = tableReducer(table, { type: 'move', id: input.tableId!, to: replaced ? 'discard' : 'hand' });
-      const joined = tableReducer(left, { type: 'move', id: input.handId!, to });
-      if (left === table || joined === left) return null;
-      table = joined;
-      record = { step: 'exchange', fromHand: cardName(start, input.handId!), fromTable: cardName(start, input.tableId!), ...(replaced ? { replaced: true as const } : {}) };
       continue;
     }
   }

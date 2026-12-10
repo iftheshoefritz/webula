@@ -1,6 +1,6 @@
 // The card definitions of CA, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { changeDraw, draw, drawPerUser, drawToSpend, exchangeOvercomeDilemma, nameCard } from '../effectSteps';
+import { changeDraw, draw, drawPerUser, drawToSpend, exchangeWithPileTop, nameCard } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { attributes, completedCount, others, rowAt, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
@@ -251,7 +251,7 @@ export const CA: CardDefinition[] = [
         "When a dilemma is about to be overcome, you may destroy this event to exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)",
         'core',
         { kind: 'aboutToOvercome' },
-        [exchangeOvercomeDilemma()],
+        [exchangeWithPileTop()],
         { may: true, useCost: { kind: 'destroySelf' } }
       )
     ),
