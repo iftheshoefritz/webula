@@ -358,7 +358,7 @@ The terms of a card's game text, as the card definitions of `src/lib/cards/model
 | place | `beneathMission`, `topOnThis`, `placeShip`, the costs `placeFromHandOnThis`, `placeFromHandOnBottom` | Glossary › play and place, p. 18: a placed card is not "played" |
 | discard | `discardFromHand`, `discardTop`, the costs `discardSelf`, `discardRandomFromHand` | Glossary › discarding, p. 17 |
 | remove from the game (by a card's text) | the use cost `removeSelf`, `TriggerRow.removeFromGame`, `removeDilemma` | Glossary › remove from the game, p. 19: "do not place it in any discard pile" |
-| kill, stop | `kill`, `killRandom`, `stopUsers`, the costs `killSelf`, `stopSelf`, `stopThis`; the events `killed`, `stopped` | Glossary › stopped, p. 19 |
+| kill, stop | `kill`, `killRandom`, `stop` (the record `stopUsers`), the costs `killSelf`, `stopSelf`, `stopThis`; the events `killed`, `stopped` | Glossary › stopped, p. 19 |
 
 The rulebook win score is 100 points. `SCORE_MAX` is 140, so the counter can show a
 score above the win score. See [section 7](#7-names-kept-and-why).

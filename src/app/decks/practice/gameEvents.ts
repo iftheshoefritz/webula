@@ -622,10 +622,20 @@ export function shownEventsOf(table: TableState, effect: PlayEffectRecord | null
   });
 }
 
-/** The events of an effect's records: its exchanges (#2303), then its examines and reveals (#2307). */
+/**
+ * The stops of an effect's records (#2315): one `stopped` for each record of the verb stop (`game/stop.ts`), not by a
+ * dilemma, as a player's stop gives it (`stoppedByPlayer`). A record that stopped no one, or skipped, gives none.
+ */
+export function stoppedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  return steps.flatMap((s) => (s && !('skipped' in s) && s.step === 'stopUsers' ? stoppedByPlayer(table, names(s.cards)) : []));
+}
+
+/** The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), then its stops (#2315). */
 const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => [
   ...exchangedEventsOf(table, effect),
   ...shownEventsOf(table, effect),
+  ...stoppedEventsOf(table, effect),
 ];
 
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the

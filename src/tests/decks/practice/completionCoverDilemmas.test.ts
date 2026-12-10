@@ -18,7 +18,8 @@ import type { RecordEntry } from '../../../app/decks/practice/game/record/entrie
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { findInstanceAnywhere, initialTableState, MISSION_SLOTS, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
+import { findInstanceAnywhere, initialTableState, MISSION_SLOTS, tableReducer, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { coverOf } from '../../../lib/dilemmaBot/cover';
 import type { PlayContext } from '../../../lib/dilemmaBot/pile/model';
@@ -93,6 +94,36 @@ describe('Hostile Takeover (#2263)', () => {
     const used = dispatch(done, { type: 'useTrigger', target: offer.target });
     expect(['ann', 'bob', 'cat'].map((id) => stopped(used, id))).toEqual([true, true, false]);
     expect(logEntryText(used.log[used.log.length - 1] as RecordEntry)).toContain('stopped ann and bob');
+  });
+
+  // The verb stop (#2315): one `stopped` event for the users it stopped, not by a dilemma, as a player's stop gives it.
+  it('gives one stopped event, not by a dilemma, for the users it stopped', () => {
+    const done = confirmed(game(), ['ann', 'bob']);
+    const offer = pendingTriggersOf(done).find((o) => o.name === TAKEOVER)!;
+    const used = dispatch(done, { type: 'useTrigger', target: offer.target });
+    const entry = used.log[used.log.length - 1] as RecordEntry;
+    const stops = gameEventsOf(entry, used.table).filter((e) => e.kind === 'stopped');
+    expect(stops).toMatchObject([
+      {
+        kind: 'stopped',
+        cards: [
+          { id: 'ann', name: 'ann' },
+          { id: 'bob', name: 'bob' },
+        ],
+        byDilemma: false,
+      },
+    ]);
+  });
+
+  it('gives no stopped event when it stopped no one', () => {
+    const done = confirmed(game(), ['ann', 'bob']);
+    // Ann and Bob are stopped before the stop: none is left to stop.
+    const before = { ...done, table: tableReducer(done.table, { type: 'setStopped', ids: ['ann', 'bob'], stopped: true }) };
+    const offer = pendingTriggersOf(before).find((o) => o.name === TAKEOVER)!;
+    const used = dispatch(before, { type: 'useTrigger', target: offer.target });
+    const entry = used.log[used.log.length - 1] as RecordEntry;
+    expect(logEntryText(entry)).toContain('stopped no one');
+    expect(gameEventsOf(entry, used.table).filter((e) => e.kind === 'stopped')).toEqual([]);
   });
 
   it('is not offered for a completion from before the cover', () => {
