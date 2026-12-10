@@ -8,7 +8,7 @@
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
 import type { TimingEvent } from '../cards/model';
-import type { DownloadTest, EffectStep } from '../effectSteps';
+import type { DownloadTest, EffectStep, ExchangePlace } from '../effectSteps';
 import type { CostTurnPlay } from '../costModels/model';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission } from '../tableView';
 import type { UseLimit } from '../useLimit';
@@ -95,6 +95,12 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `shipMoved`: a ship of the player's moved by the Move a Ship order (#2153), after it is at its destination: the
  *   ship, and the mission it left and the one it reached, each with its quadrant and whether it is a headquarters.
  *   A ship moved as a fix of the table gives none (`shipMovedEvents` in `gameEvents.ts`);
+ * - `exchanged`: an exchange of the verb `exchange` (#2303, Glossary › exchange, p. 17), once both cards moved: the
+ *   original cards, from `originalPlace`, and their replacements, from `replacementPlace` (an `ExchangePlace` kind each),
+ *   each with its instance id where the table still holds it at its new place. A replacement the record does not name,
+ *   the top card of the draw deck taken into hand (as a draw names none), is absent. An exchanged card is not played
+ *   (Glossary › play and place, p. 18), so it gives no `played`. The Trial Never Ended's overcome of the replacement
+ *   (`dilemmaOvercome`, `how: 'exchanged'`) follows it;
  * - `turnStarted` (the first turn too, at Draw 7), `segmentStarted`, `segmentEnded`;
  * - `turnEnding`: the turn `turn` came to its discard segment, where "at the end of this turn" actions are done
  *   before the turn ends and stopped cards unstop (#1946; rulebook v4, "3. Discard Excess Cards", p. 13).
@@ -164,6 +170,7 @@ type GameEventBody =
   | PersonnelRemovedEvent<'brigged'>
   | { kind: 'aboutTo'; op: AboutToOp; cards: GameEventCard[]; byDilemma: boolean; dilemma: GameEventCard; missionIndex: number; action: number }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
+  | { kind: 'exchanged'; original: GameEventCard[]; replacement: GameEventCard[]; originalPlace: ExchangePlace['kind']; replacementPlace: ExchangePlace['kind'] }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
@@ -238,6 +245,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   aboutToFail: 'attempt.aboutToFail',
   attemptFailed: 'attempt.failed',
   shipMoved: 'ship.moved',
+  exchanged: 'cards.exchanged',
   stopped: 'stopped',
   killed: 'killed',
   brigged: 'brigged',
@@ -283,6 +291,8 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
       return event.involved;
     case 'shipMoved':
       return [event.ship];
+    case 'exchanged':
+      return [...event.original, ...event.replacement];
     default:
       return [];
   }

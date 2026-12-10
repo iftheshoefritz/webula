@@ -271,6 +271,8 @@ const ALLOWED = new Map<string, string>([
   ['exchange.place beneathMission', 'a dilemma beneath a mission, exchanged with the top of a dilemma pile'], // Telle Macet's Aide; Worf Conn Officer
   ['exchange.place dilemmaPileTop', 'the top of a dilemma pile, exchanged with a dilemma beneath a mission'], // The Trial Never Ended; Antarian Sector Host Trans-stellar Rally
   ['exchange.place drawDeckTop', 'the top of the deck, exchanged with another card'], // Seven of Nine Efficient Analyst; Khazara, Ishka Moogie
+  ['exchange.place discardPile', 'cards of the discard pile, exchanged with other cards'], // Observation Drone; Ke Hovath The Sirah, Borum Selfless Hero
+  ['exchange.place drawDeck', 'cards of the deck, exchanged with other cards'], // Observation Drone; Quark Cordial Host
   ['exchange.filter affiliation', 'an affiliation of the personnel exchanged'], // Vidiian Organ Bank; Akorem Laan Misguided Mystic
   ['exchange.filter sameAffiliation', 'two personnel of the same affiliation'], // The Crossing; Orb of Prophecy and Change
   ['exchange.filter dual', 'a dual dilemma, the filter of an exchange of dilemmas'], // Telle Macet's Aide: no second card in the data yet

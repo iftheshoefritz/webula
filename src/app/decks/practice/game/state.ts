@@ -130,7 +130,7 @@ export interface EffectStepInput {
   shipId?: string;
   handId?: string;
   tableId?: string;
-  /** The cards of the draw deck an exchanging `fromDiscardToDeck` step puts in the discard pile (#2282). */
+  /** The cards of the draw deck an exchange of the discard pile with the draw deck puts in the discard pile (#2282, #2303). */
   deckIds?: string[];
   order?: string[];
   ruleWarnings?: RuleWarning[];
