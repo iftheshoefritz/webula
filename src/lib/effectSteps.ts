@@ -46,6 +46,10 @@
 //   which is overcome), Seven of Nine Efficient Analyst (a hand card with the top of the draw deck), Vidiian Organ Bank
 //   and The Crossing (a personnel the player commands with one of the hand), Observation Drone (up to three cards of the
 //   discard pile with as many of the draw deck, #2303). Each exchange is a game event of its own, `exchanged` (#2303).
+// - `place` (#2316): the verb of Glossary › play and place (p. 18), "you have not "played" that card". The cards of a
+//   selector (`PlaceOf`) go to a destination (`PlaceTo`) through the move primitive: Oo-mox's own card beneath the
+//   player's mission of a card title, the row's; Shran In Archer's Debt's overcome dilemma, while it is beneath a
+//   mission, to the bottom of the dilemma pile, face up. Each place is a game event of its own, `placed`.
 // - `kill`: up to N of the player's personnel at a mission that pass a test, each to the discard pile, logged as
 //   a kill (#1909).
 // - `unstop`: up to N of the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only
@@ -92,8 +96,6 @@
 //   number, never below 0: "Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus
 //   or minus any modifiers, minimum 0)." (Glossary › attempting missions, 2.b, p. 16). With no attempt in progress
 //   the step has no effect.
-// - `overcomeDilemmaToPile` (#2166): the overcome dilemma a trigger's event names, from beneath the mission to the
-//   bottom of the dilemma pile, face up (Shran In Archer's Debt).
 // - `unchosenOnThis` (#2177): up to N of the unchosen dilemmas a trigger's `dilemmasChosen` event names, still on the
 //   dilemma pile (the `unchosenDilemmas` selector of `examine`), placed on the trigger's source card instead (Storage
 //   Compartment, Heightened Perception).
@@ -601,16 +603,6 @@ export interface TopOnThisStep {
 }
 
 /**
- * "place this event beneath your Ferenginar" (#2190, Oo-mox): the trigger's source card goes beneath the first mission
- * of the player's whose card title is `title` ("When you name a card, you do so by card title only", Glossary › naming
- * cards, p. 18), as a card under a mission. With no such mission the step has no effect, and the event stays.
- */
-export interface BeneathMissionStep {
-  kind: 'beneathMission';
-  title: string;
-}
-
-/**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
  * the subject's own card is aboard, or on the subject's card itself when it is a ship (#2188, the removal of damage at a
  * headquarters). With `from: 'yourShipsHere'` (#2188), on any of the player's ships on the ship row of the subject's
@@ -788,16 +780,37 @@ export interface SearchDilemmaPileStep {
 }
 
 /**
- * "take your overcome dilemma and place it on the bottom of your dilemma pile" (#2166, Shran In Archer's Debt): the
- * dilemma that the trigger's `stopped`, `killed` or `brigged` event names goes from beneath the mission to the bottom of
- * the table's dilemma pile, face up, as a `move` to the bottom lands. "Each dilemma beneath a mission is an overcome
- * dilemma" (Glossary › dilemma), so a dilemma anywhere else is not one and stays: the step has no effect (Glossary ›
- * actions › Effects, p. 15). The table holds one dilemma pile, the bot's in a bot game; no ruling of `docs/rulebook/`
- * says whose pile "your dilemma pile" is for an opponent's dilemma, and the rulebook sends other dilemmas "face up on
- * the bottom of [their owner's] dilemma pile". No other step moved a dilemma from beneath a mission.
+ * The cards a place takes (#2316, `PlaceStep`), read when the stage runs:
+ * - `thisCard`: the trigger's own card, while it is in the core (Oo-mox's "place this event");
+ * - `overcomeDilemma`: the dilemma the trigger's `stopped`, `killed` or `brigged` event names, while it is beneath a
+ *   mission: "Each dilemma beneath a mission is an overcome dilemma" (Glossary › dilemma). A dilemma anywhere else is not
+ *   one and stays (Shran In Archer's Debt's "take your overcome dilemma").
  */
-export interface OvercomeDilemmaToPileStep {
-  kind: 'overcomeDilemmaToPile';
+export type PlaceOf = { kind: 'thisCard' } | { kind: 'overcomeDilemma' };
+
+/**
+ * Where a place puts its cards (#2316, `PlaceStep`):
+ * - `beneathMission`: beneath the first mission of the player's whose card title is `title` ("When you name a card, you
+ *   do so by card title only", Glossary › naming cards, p. 18), as a card under a mission. The title is the row's;
+ * - `dilemmaPileBottom`: the bottom of the table's dilemma pile, face up, as a `move` to the bottom lands. The table
+ *   holds one dilemma pile, the bot's in a bot game; no ruling of `docs/rulebook/` says whose pile "your dilemma pile"
+ *   is for an opponent's dilemma, and the rulebook sends other dilemmas "face up on the bottom of [their owner's]
+ *   dilemma pile".
+ */
+export type PlaceTo = { kind: 'beneathMission'; title: string } | { kind: 'dilemmaPileBottom' };
+
+/**
+ * The verb place (#2316, Glossary › play and place, p. 18): the cards of `of` go to `to` through the interpreter's move
+ * primitive (`game/place.ts`). "When you "place" a card somewhere in play … you have not "played" that card", so a place
+ * is its own event, `placed`, and never `played`. With no card, or no destination, it has no effect (Glossary › actions
+ * › Effects, p. 15). "place this event beneath your Ferenginar" (#2190, Oo-mox); "take your overcome dilemma and place
+ * it on the bottom of your dilemma pile" (#2166, Shran In Archer's Debt). Neither selector is a player's pick, so it
+ * needs no input and a take runs it at once.
+ */
+export interface PlaceStep {
+  kind: 'place';
+  of: PlaceOf;
+  to: PlaceTo;
 }
 
 /**
@@ -818,7 +831,7 @@ export interface UnchosenOnThisStep {
 }
 
 export type EffectStep =
-  | OvercomeDilemmaToPileStep
+  | PlaceStep
   | UnchosenOnThisStep
   | ChangeDrawStep
   | ChangeSpendStep
@@ -835,7 +848,6 @@ export type EffectStep =
   | DestroyEventStep
   | DestroyThisStep
   | TopOnThisStep
-  | BeneathMissionStep
   | FlipMissionStep
   | StopStep
   | FromBotBrigStep
@@ -903,7 +915,8 @@ export const downloadToCoreAndDiscard = (upTo: number, testText: string, test: D
   to: { kind: 'coreAndDiscard' },
 });
 export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
-export const overcomeDilemmaToPile = (): OvercomeDilemmaToPileStep => ({ kind: 'overcomeDilemmaToPile' });
+/** "take your overcome dilemma and place it on the bottom of your dilemma pile" (#2166, #2316): the verb place. */
+export const overcomeDilemmaToPile = (): PlaceStep => ({ kind: 'place', of: { kind: 'overcomeDilemma' }, to: { kind: 'dilemmaPileBottom' } });
 /** "exchange that dilemma with the top card of its owner's dilemma pile. (The new dilemma is overcome.)" (#2170, #2302). */
 export const exchangeWithPileTop = (): ExchangeStep => ({
   kind: 'exchange',
@@ -967,7 +980,8 @@ export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyEventStep => ({ kind: 'destroyEvent', of: { count, test, testText } });
 export const destroyThis = (): DestroyThisStep => ({ kind: 'destroyThis' });
 export const topOnThis = (count: number): TopOnThisStep => ({ kind: 'topOnThis', count });
-export const beneathMission = (title: string): BeneathMissionStep => ({ kind: 'beneathMission', title });
+/** "place this event beneath your Ferenginar" (#2190, #2316): the verb place, the title the row's. */
+export const beneathMission = (title: string): PlaceStep => ({ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'beneathMission', title } });
 /**
  * "exchange up to three cards in your discard pile with the same number of cards from your deck" (#2282, #2303,
  * Observation Drone): 0 to `upTo` picked cards of the discard pile into the draw deck, and as many picked cards of the
@@ -1067,13 +1081,22 @@ export function pairedPickFits(step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedW
  */
 export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean => /\bDamage\s*-\s/i.test(String(card?.gametext ?? ''));
 
+/** Whether a place runs with no pick of the player (#2316): it follows from its selector, and none picks yet. */
+export const placeNeedsNoPick = (step: PlaceStep): boolean => {
+  switch (step.of.kind) {
+    case 'thisCard':
+    case 'overcomeDilemma':
+      return true;
+  }
+};
+
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'shuffle' && !step.may) ||
   step.kind === 'discardTop' ||
   step.kind === 'changeDraw' ||
   (step.kind === 'changeSpend' && !step.may) ||
-  step.kind === 'overcomeDilemmaToPile' ||
+  (step.kind === 'place' && placeNeedsNoPick(step)) ||
   (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
   step.kind === 'flipMission' ||
   step.kind === 'stop' ||
@@ -1081,7 +1104,6 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'fromBotBrig' ||
   step.kind === 'destroyThis' ||
   step.kind === 'topOnThis' ||
-  step.kind === 'beneathMission' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
 

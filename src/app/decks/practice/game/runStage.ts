@@ -4,7 +4,6 @@
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
-import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
 import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits, coverUsers } from '../../../../lib/effectSteps';
 import { faceKillCandidatesOf } from '../triggers';
@@ -16,6 +15,7 @@ import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf } from './select';
 import { runStop, stopRecordName } from './stop';
+import { placeRecordName, runPlace } from './place';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
@@ -39,8 +39,6 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'fromDiscard'
         : step.kind === 'destroyEvent' || step.kind === 'destroyThis'
           ? 'destroy'
-        : step.kind === 'beneathMission'
-          ? 'beneath'
         : step.kind === 'removeDilemma'
           ? 'remove'
         : step.kind === 'placeShip'
@@ -51,8 +49,8 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'option'
         : step.kind === 'changeDraw' || step.kind === 'changeSpend' || step.kind === 'drawToSpend'
           ? 'attemptChange'
-        : step.kind === 'overcomeDilemmaToPile'
-          ? 'overcomeToPile'
+        : step.kind === 'place'
+          ? placeRecordName(step)
         : step.kind === 'exchange'
           ? exchangeRecordName(step)
         : step.kind === 'examine'
@@ -184,16 +182,12 @@ export function runStage(
       if (lead) record = { step: 'attemptChange' };
       continue;
     }
-    if (step.kind === 'overcomeDilemmaToPile') {
-      // Shran In Archer's Debt (#2166): the dilemma the trigger's event named, while it is beneath a mission, "an
-      // overcome dilemma" (Glossary › dilemma), to the bottom of the dilemma pile, face up. Elsewhere it stays.
-      const used = subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined;
-      const id = used?.kind === 'triggerUsed' ? used.eventDilemma : undefined;
-      const slot = id === undefined ? -1 : table.missions.findIndex((m) => m.underMission.some((c) => c.id === id));
-      const moved = slot >= 0 ? tableReducer(table, { type: 'move', id: id!, to: 'dilemmaPile', position: 'bottom' }) : table;
-      const went = moved !== table ? { card: cardName(table, id!), mission: missionName(table, slot) } : {};
-      table = moved;
-      if (lead) record = { step: 'overcomeToPile', ...went };
+    if (step.kind === 'place') {
+      // The verb place (#2316, `game/place.ts`): Shran In Archer's Debt's overcome dilemma, Oo-mox's own card.
+      const ran = runPlace(table, triggerEntry, subject.kind === 'trigger' ? subject.pending.target.source : undefined, step);
+      if (!ran) return null;
+      table = ran.table;
+      if (lead) record = ran.record;
       continue;
     }
     if (step.kind === 'exchange') {
@@ -601,17 +595,6 @@ export function runStage(
         placed.push(cardName(start, top.id));
       }
       record = { step: 'topOnThis', cards: placed };
-      continue;
-    }
-    if (step.kind === 'beneathMission') {
-      // Oo-mox (#2190): the trigger's card beneath the player's mission of that card title, the first such slot.
-      if (subject.kind !== 'trigger') return null;
-      const id = subject.pending.target.source;
-      const title = step.title.toLowerCase();
-      const slot = table.missions.findIndex((m) => !!m.mission?.card && rowCardTitleOf(m.mission.card) === title);
-      const moved = slot >= 0 && table.core.some((c) => c.id === id) ? tableReducer(table, { type: 'move', id, to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' } }) : table;
-      record = { step: 'beneath', card: cardName(start, id), ...(moved !== table ? { mission: missionName(start, slot) } : {}) };
-      table = moved;
       continue;
     }
     if (step.kind === 'removeDilemma' && step.top !== undefined) {

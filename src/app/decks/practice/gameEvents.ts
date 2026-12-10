@@ -631,11 +631,41 @@ export function stoppedEventsOf(table: TableState, effect: PlayEffectRecord | nu
   return steps.flatMap((s) => (s && !('skipped' in s) && s.step === 'stopUsers' ? stoppedByPlayer(table, names(s.cards)) : []));
 }
 
-/** The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), then its stops (#2315). */
+/**
+ * The places of an effect's records (#2316): one `placed` for each record of the verb place (`game/place.ts`), read back
+ * from the shape its selector and destination write, with each card found at the place it went to. A record of no
+ * place (no card, no mission, or skipped) gives none.
+ */
+export function placedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s) return [];
+    switch (s.step) {
+      case 'beneath': {
+        // Oo-mox: the trigger's card beneath the mission the record names.
+        const slot = typeof s.mission === 'string' ? table.missions.findIndex((m) => m.mission && nameOf(m.mission) === s.mission) : -1;
+        return slot >= 0 && typeof s.card === 'string'
+          ? [{ kind: 'placed', cards: [heldCard(table.missions[slot].underMission, s.card)], to: 'beneathMission', missionIndex: slot }]
+          : [];
+      }
+      case 'overcomeToPile':
+        // Shran In Archer's Debt: the overcome dilemma on the bottom of the dilemma pile.
+        return typeof s.card === 'string' ? [{ kind: 'placed', cards: [heldCard(table.dilemmaPile, s.card)], to: 'dilemmaPileBottom' }] : [];
+      default:
+        return [];
+    }
+  });
+}
+
+/**
+ * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its stops (#2315), then
+ * its places (#2316).
+ */
 const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => [
   ...exchangedEventsOf(table, effect),
   ...shownEventsOf(table, effect),
   ...stoppedEventsOf(table, effect),
+  ...placedEventsOf(table, effect),
 ];
 
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the
