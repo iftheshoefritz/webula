@@ -17,6 +17,7 @@ import {
   downloadUrls,
   findOfflineDeck,
   makeDeckOffline,
+  missingImageUrls,
   offlineBotPiles,
   offlineFingerprints,
   OFFLINE_REFRESH_CACHE_NAME,
@@ -886,5 +887,33 @@ describe('the pending edit of an offline deck (#2277)', () => {
       record: expect.objectContaining({ fingerprint: fingerprint(newDeck) }),
     }));
     expect(result.current.decks).toEqual([expect.objectContaining({ fingerprint: fingerprint(newDeck), name: 'Edited' })]);
+  });
+});
+
+describe('missingImageUrls (#2299)', () => {
+  it('returns the card images of the deck the cache does not hold, images only', async () => {
+    const { store } = mockCaches();
+    const deck = deckOf(row('1', { backimagefile: 'back-1' }), row('2'), row('3'));
+    const front1 = cardImageUrl(deck['1'].row);
+    const back1 = cardImageUrl(deck['1'].row, 'back');
+    const front2 = cardImageUrl(deck['2'].row);
+    const front3 = cardImageUrl(deck['3'].row);
+    [front1, front3].forEach((url) => store.set(url, response(1)));
+
+    expect((await missingImageUrls(deck, [])).sort()).toEqual([back1, front2].sort());
+  });
+
+  it('does not count the card data or the card back, held or not', async () => {
+    mockCaches();
+    const deck = deckOf(row('1'));
+    const urls = await missingImageUrls(deck, []);
+    expect(urls).toEqual([cardImageUrl(deck['1'].row)]);
+    expect(urls).not.toContain(CARD_DATA_URL);
+    expect(urls).not.toContain(CARD_BACK_URL);
+  });
+
+  it('counts every image as missing with no Cache Storage', async () => {
+    const deck = deckOf(row('1'), row('2'));
+    expect(await missingImageUrls(deck, [])).toHaveLength(2);
   });
 });

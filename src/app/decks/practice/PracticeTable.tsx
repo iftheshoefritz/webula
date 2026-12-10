@@ -53,6 +53,7 @@ import ControlsPanel from './ControlsPanel';
 import HomeScreenHelp from './HomeScreenHelp';
 import { practiceFixtureOf } from './practiceFixtures';
 import { useDeckLoad } from './useDeckLoad';
+import { useMissingImageCount } from './offlineDecks';
 import { DOWNLOAD_HAND, usePracticePanels, type DownloadPile, type FlatPanelLocation } from './usePracticePanels';
 import { usePracticeDrag } from './usePracticeDrag';
 import { usePracticeLayout } from './usePracticeLayout';
@@ -706,11 +707,16 @@ function PracticeDrawContent() {
     playDriveBot,
     canKeepCurrentMissionsAndDraw,
     playOfflineDeck,
+    playPendingEdit,
     deckNotOffline,
+    textCardsOffered,
+    playWithTextCards,
     olderOfflineRecord,
     dealtDeckName,
   } = deckLoad;
   const olderRecord = olderOfflineRecord();
+  // The cards of the dealt deck that Play with text cards would show as text (#2299).
+  const textCardCount = useMissingImageCount(deckNotOffline && textCardsOffered ? dealtDeck : null, data);
   usePracticeSave({ practiceFixture, gameKey, isReset, loading, publicData, data, game, table, dispatch, setDeckEmpty, deckLoad });
   // The attempt popup (#1163): the panel whose Attempt button opened it, or null when closed.
   const [attemptPopup, setAttemptPopup] = useState<AttemptPanel | null>(null);
@@ -1464,6 +1470,7 @@ function PracticeDrawContent() {
             decks={offlineDecks.decks}
             botPiles={offlineDecks.botPiles}
             onChoose={(record, pile) => playOfflineDeck(record, true, pile)}
+            onPlayEdit={(record) => playPendingEdit(record, true)}
             onClose={drive.closePicker}
           />
         )}
@@ -1512,8 +1519,22 @@ function PracticeDrawContent() {
                 decks={olderRecord ? [olderRecord, ...offlineDecks.decks.filter((d) => d !== olderRecord)] : offlineDecks.decks}
                 botPiles={offlineDecks.botPiles}
                 onChoose={(record, pile) => playOfflineDeck(record, false, pile)}
+                onPlayEdit={(record) => playPendingEdit(record, false)}
               />
             </div>
+            {textCardsOffered && (
+              // After the offline decks (#2299): the dealt deck itself, its cards with no cached image as text.
+              <div className="flex flex-col items-center gap-1">
+                <button type="button" data-testid="play-with-text-cards" className="btn-icon" onClick={playWithTextCards}>
+                  Play with text cards
+                </button>
+                {textCardCount !== null && (
+                  <p data-testid="text-card-count" className="text-sm">
+                    {textCardCount === 1 ? '1 card will show as text' : `${textCardCount} cards will show as text`}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
         )}
 
