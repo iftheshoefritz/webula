@@ -242,6 +242,16 @@ shared building blocks, not new verbs. **Costs are steps**: a list of verbs paid
 `exchange` is the first verb on the move primitive (#2302, `moveCards` of `game/move.ts`): a row names two
 places and a filter, and the verb (`game/exchange.ts`) moves both cards and applies the transfer by the
 original's place.
+
+`stop` is the first verb on the set primitive (#2315, `setStatus` of `game/stop.ts`), which sets a status
+on cards by id through the table's `setStopped`. Glossary › stopped (p. 19). A stop row names a selector
+(`CardSelector`), and the verb stops those of its cards still on the table and unstopped. Its event is
+one `stopped`, `byDilemma: false`, as a player's stop gives it, and none when it stopped no one. The
+selector `coverUsers` (`game/select.ts`) gives the users of a completion's cover as the use recorded them
+(`eventUsers`): Hostile Takeover stops them, Risa Shore Leave's score counts their species, and Building
+a Bridge's `perUser` draw counts those that pass a test, each a reader of the one selector. The record
+keeps the name of the kind it replaced, `stopUsers`, so a saved game reads as before.
+
 A card whose text needs something no verb does composes it from verbs, a selector and control flow in
 its definition, or adds a verb that is a rulebook term other cards' texts also use.
 
@@ -250,7 +260,7 @@ and of the rules of the table (`RULE_TRIGGER_ROWS`, one user per rule row), not 
 counts the users of each kind, one per card title, in one vocabulary per union: the effect and trigger
 steps, the trigger use costs, the order costs (with the attempt abilities' costs), the attempt ability
 steps, the optional fields of `AttemptAbility` and `TriggerRow`, the trigger event filter fields, and
-the selectors of `draw`, `download`, `nameCard` and `examine`. It reads the kinds from the types with
+the selectors of `draw`, `download`, `nameCard` and `examine`, and the card selector. It reads the kinds from the types with
 the TypeScript compiler, so a new member is seen with no edit of the test. A kind with fewer than two
 users fails unless its `ALLOWED` entry gives the reason, and an entry whose kind is gone or now has two
 users fails too, so the list only shrinks. It does not cover the `Condition`s of `tableView.ts` (no kind
@@ -405,11 +415,12 @@ step does not open and the default cover is recorded, since the player marks a c
 A row on a mission card or a mission reads only the completion of its own mission. A dilemma on the mission whose
 pile model sets `oneSkillEach` (#2263, Urgency) limits each personnel to one skill: the default cover and `checkCover`
 then match one skill level to each personnel (`coverOf` with `oneSkillEach`), and the completion asks with no row that
-reads the cover. Hostile Takeover's row on `missionCompleted`, from the mission card, stops each user (`stopUsers`).
+reads the cover. Hostile Takeover's row on `missionCompleted`, from the mission card, stops each user (the verb `stop`
+with the selector `coverUsers`).
 
 A row that tests who the users are reads them in its `where` with `coverUsersOf` or `coverUserPasses`
 (`triggers/titles/completion.ts`, #2283): each user's view card and the ship it is aboard. A step that counts them reads
-the users the use recorded (`eventUsers`): a draw `perUser` that passes a test (Building a Bridge), and `fromBotBrig`,
+the users the use recorded (`eventUsers`, the selector `coverUsers`): a draw `perUser` that passes a test (Building a Bridge), and `fromBotBrig`,
 one personnel from the bot's brig aboard the ship here for each user (Akritirian Detention Facility, bot game only).
 
 **The ship.** A ship's art is its one drop target: a personnel or an equipment boards the crew, a

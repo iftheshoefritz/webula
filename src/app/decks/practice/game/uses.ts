@@ -63,7 +63,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'overcomeDilemmaToPile' ||
   (stage.lead.kind === 'exchange' && exchangeNeedsNoPick(stage.lead)) ||
   stage.lead.kind === 'flipMission' ||
-  stage.lead.kind === 'stopUsers' ||
+  stage.lead.kind === 'stop' ||
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
   (stage.lead.kind === 'removeDilemma' && stage.lead.top !== undefined) ||
   stage.lead.kind === 'fromBotBrig' ||

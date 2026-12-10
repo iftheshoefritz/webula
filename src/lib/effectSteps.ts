@@ -33,7 +33,9 @@
 //   of the type `unlessHandHolds` (#2175, Briori Sector's "If you do not reveal an interrupt").
 // - `discardTop`: the top of the draw deck to the discard pile, as many as the printed cost of the card the download
 //   before it took (#1904, Quintessence).
-// - `score`: N points.
+// - `score`: N points; or N for each different species of a selector's cards (#2262, Risa Shore Leave).
+// - `stop` (#2315): the verb of Glossary › stopped (p. 19), the cards of a selector (`CardSelector`) stopped through the
+//   interpreter's set primitive (`game/stop.ts`), which no row names. Each stop is a game event, `stopped`.
 // - `exchange` (#2302): the verb of Glossary › exchange (p. 17), "any effects that were about to happen to the original
 //   card are transferred to the replacement." Two places, one per side (`ExchangePlace`): the dilemma the trigger's
 //   event names, a dilemma beneath the attempted mission, the top of the dilemma pile, the hand, the top of the draw
@@ -170,10 +172,17 @@ export type DrawCount =
   // card for each of your missions worth 50 or more points", Ortakin's "for each non-headquarters mission you command
   // that requires Treachery".
   | ({ kind: 'perMission' } & PerMissionTest)
-  // One for each user of a completion's cover whose card passes the test (#2283), as the trigger's use recorded the users
-  // (`eventUsers`): Building a Bridge's "for each Vorta that used any of his or her skills to complete that mission, … you
-  // may draw a card".
-  | { kind: 'perUser'; test: DownloadTest[] };
+  // One for each card of the selector `of` that passes the test (#2283, #2315): Building a Bridge's "for each Vorta that
+  // used any of his or her skills to complete that mission, … you may draw a card", the users of the cover.
+  | { kind: 'perUser'; of: CardSelector; test: DownloadTest[] };
+
+/**
+ * A selector of cards that a row names (#2315), read by the interpreter when the stage runs (`selectedCardsOf`,
+ * `game/stop.ts`):
+ * - `coverUsers`: the users of a completion's cover, the personnel who used a skill to complete the mission, as the
+ *   trigger's use recorded them (`eventUsers`). None for another subject, and for an entry from before the cover (#2262).
+ */
+export type CardSelector = { kind: 'coverUsers' };
 
 /** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
 export interface PerMissionTest {
@@ -377,10 +386,10 @@ export interface ScoreStep {
   /** `points` for each card the step before picked (#1909, Ba'ku Planet: "Score 5 points for each."). */
   perPick?: true;
   /**
-   * `points` for each different species of the personnel who used a skill to complete the mission (#2262, Risa Shore
-   * Leave), the cover its `missionCompleted` event recorded: each personnel's whole `species` value, as Cheron counts.
+   * `points` for each different species of the cards of the selector (#2262, Risa Shore Leave: the users of the cover):
+   * each personnel's whole `species` value, as Cheron counts.
    */
-  perUserSpecies?: true;
+  perSpeciesOf?: CardSelector;
   may?: boolean;
 }
 
@@ -540,12 +549,13 @@ export interface FlipMissionStep {
 }
 
 /**
- * "Stop each personnel that used a skill to complete that mission." (#2263, Hostile Takeover): each user of the cover of
- * the `missionCompleted` event, as the use recorded them (`eventUsers`), that is still on the table and unstopped. It
- * needs no input, so a take runs it at once.
+ * The verb stop (#2315, Glossary › stopped, p. 19): the cards of the selector `of` that are still on the table and
+ * unstopped, stopped. "Stop each personnel that used a skill to complete that mission." (#2263, Hostile Takeover) names
+ * the users of the cover. It needs no input, so a take runs it at once.
  */
-export interface StopUsersStep {
-  kind: 'stopUsers';
+export interface StopStep {
+  kind: 'stop';
+  of: CardSelector;
 }
 
 /**
@@ -825,7 +835,7 @@ export type EffectStep =
   | TopOnThisStep
   | BeneathMissionStep
   | FlipMissionStep
-  | StopUsersStep
+  | StopStep
   | FromBotBrigStep
   | RemoveDilemmaStep
   | DrawStep
@@ -928,14 +938,17 @@ export const score = (points: number): ScoreStep => ({ kind: 'score', points, ma
 /** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
 export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
 export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
-export const stopEachUser = (): StopUsersStep => ({ kind: 'stopUsers' });
+/** The users of a completion's cover (#2315). */
+export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
+/** "stop each personnel that used a skill to complete that mission" (#2263). */
+export const stopEachUser = (): StopStep => ({ kind: 'stop', of: coverUsers() });
 export const fromBotBrigPerUser = (): FromBotBrigStep => ({ kind: 'fromBotBrig' });
 /** "for each Vorta that used any of his or her skills to complete that mission, … draw a card" (#2283). */
-export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', test } });
+export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', of: coverUsers(), test } });
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 /** "score 5 points for each different species of personnel who uses his or her skills to complete this mission" (#2262). */
-export const scorePerUserSpecies = (points: number): ScoreStep => ({ kind: 'score', points, perUserSpecies: true });
+export const scorePerUserSpecies = (points: number): ScoreStep => ({ kind: 'score', points, perSpeciesOf: coverUsers() });
 export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
 export const chooseAffiliation = (min: number): ChooseAffiliationStep => ({ kind: 'chooseAffiliation', min });
 export const removeDamage = (from?: RemoveDamageStep['from']): RemoveDamageStep => ({ kind: 'removeDamage', ...(from ? { from } : {}) });
@@ -1061,7 +1074,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'overcomeDilemmaToPile' ||
   (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
   step.kind === 'flipMission' ||
-  step.kind === 'stopUsers' ||
+  step.kind === 'stop' ||
   (step.kind === 'removeDilemma' && (step.top !== undefined || step.revealed !== undefined)) ||
   step.kind === 'fromBotBrig' ||
   step.kind === 'destroyThis' ||
