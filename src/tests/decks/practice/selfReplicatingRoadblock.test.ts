@@ -86,7 +86,7 @@ describe('naming a card with Self-Replicating Roadblock (#1789)', () => {
     const start = initialGameState(table());
     expect(toNameOf(start)).toBeNull();
     const placed = place(start);
-    expect(toNameOf(placed)).toEqual({ id: 'rb', of: { kind: 'dilemmaOrEvent' } });
+    expect(toNameOf(placed)).toEqual({ id: 'rb', of: { kind: 'cardTitle', types: ['dilemma', 'event'] } });
   });
 
   // #2114: a move with no charge is no play, so it asks for nothing; the badge names the card.
@@ -165,7 +165,7 @@ describe('naming a card with Self-Replicating Roadblock (#1789)', () => {
   it('lists the bot pile first, then every dilemma, then every event', () => {
     const all = [dilemma('a', 'Wavefront').card, dilemma('b', NAMED).card, roadblock().card];
     const bot = { ...table(), dilemmaPile: [dilemma('b', NAMED)] };
-    expect(nameableCardTitles(bot, all)).toEqual([NAMED, 'Wavefront', ROADBLOCK_TITLE]);
+    expect(nameableCardTitles(bot, all, ['dilemma', 'event'])).toEqual([NAMED, 'Wavefront', ROADBLOCK_TITLE]);
   });
 });
 
@@ -236,6 +236,6 @@ describe('the bot reads the named dilemma (#1789)', () => {
 
   it('offers card titles in their printed case', () => {
     const subtitled = card('x', { type: 'dilemma', name: 'test snag (promo)', originalName: 'Test Snag (Promo)', title: 'test snag', originalTitle: 'Test Snag' }).card;
-    expect(nameableCardTitles({ ...table(), opponent: undefined }, [subtitled, roadblock().card])).toEqual(['Test Snag', ROADBLOCK_TITLE]);
+    expect(nameableCardTitles({ ...table(), opponent: undefined }, [subtitled, roadblock().card], ['dilemma', 'event'])).toEqual(['Test Snag', ROADBLOCK_TITLE]);
   });
 });

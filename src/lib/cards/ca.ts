@@ -27,7 +27,7 @@ export const CA: CardDefinition[] = [
   // the turn replaces it. "When an opponent plays that card, score 10 points." does nothing here: the solo table has no
   // opponent who plays a card, and the bot plays none. The play requirement is not modelled.
   defineCard('Sensing a Trap', [
-    triggered({ turn: 'end' }, triggerRow('At the end of each of your turns, name a card.', 'core', { kind: 'turnEnding' }, [nameCard({ kind: 'any' })])),
+    triggered({ turn: 'end' }, triggerRow('At the end of each of your turns, name a card.', 'core', { kind: 'turnEnding' }, [nameCard({ kind: 'cardTitle' })])),
   ]),
   defineCard('Borg Queen Guardian of the Hive', [
     // A "While … facing a dilemma" action (#2085). A Drone is a personnel with the keyword Drone (67 rows of the card

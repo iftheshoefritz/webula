@@ -38,7 +38,7 @@ import { CompletionCoverPanel } from './CompletionCoverPanel';
 import { asksForCover } from './completionCover';
 import { completionBatch, completionEffectOf, flipActions } from './completionEffects';
 import { personnelCandidateGroups } from './personnelChoice';
-import { nameableCardTitles, nameableDilemmaTitles } from './dilemmaTitles';
+import { nameableCardTitles, nameableCardWhat, nameableDilemmaTitles } from './dilemmaTitles';
 import { DilemmaNamePicker } from './DilemmaNamePicker';
 import { NamedCardProvider, type NamedCards } from './NamedCardContext';
 import useLocalStorage from '../../../hooks/useLocalStorage';
@@ -266,13 +266,9 @@ function PracticeDrawContent() {
   const nameCardOptionsOf = (of: NameCardOf): { what: string; titles: string[] } =>
     of.kind === 'dilemma'
       ? { what: 'a dilemma', titles: nameableDilemmaTitles(table, data) }
-      : of.kind === 'dilemmaOrEvent'
-        ? { what: 'a dilemma or an event', titles: nameableCardTitles(table, data) }
-        : of.kind === 'personnel'
-          ? { what: 'a personnel', titles: nameableCardTitles(table, data, 'personnel') }
-          : of.kind === 'any'
-            ? { what: 'a card', titles: nameableCardTitles(table, data, 'any') }
-          : { what: of.text, titles: nameCardTitles(table, of) };
+      : of.kind === 'cardTitle'
+        ? { what: nameableCardWhat(of.types), titles: nameableCardTitles(table, data, of.types) }
+        : { what: of.text, titles: nameCardTitles(table, of) };
   // The picker of a mission spend's choice (#1754, #2098), open with the slot it spends at.
   const [spendPickerSlot, setSpendPickerSlot] = useState<number | null>(null);
   // Whether the use of `id` on the charge at `target` is a reveal of the top of the draw deck (#1763).

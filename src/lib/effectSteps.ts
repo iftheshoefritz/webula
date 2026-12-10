@@ -691,17 +691,18 @@ export interface ChooseOneStep {
   options: ChooseOneOption[];
 }
 
+/** A card type a `cardTitle` selector of `nameCard` filters on (#2321). */
+export type NameableCardType = 'dilemma' | 'event' | 'personnel';
+
 /** What a `nameCard` step names (#2024). */
 export type NameCardOf =
   // Any dilemma title: the bot's in a bot game, every dilemma title of the card data otherwise (`nameableDilemmaTitles`).
   | { kind: 'dilemma' }
-  // Any dilemma or event title, by card title (`nameableCardTitles`): the bot's dilemmas first in a bot game, then
-  // every other dilemma title of the card data, then every event title. "Name a dilemma or an event."
-  | { kind: 'dilemmaOrEvent' }
-  // Any personnel title of the card data, by card title (`nameableCardTitles`): "name a personnel" (#2150, Sendrii System).
-  | { kind: 'personnel' }
-  // Any title of the card data, by card title (`nameableCardTitles`): "name a card" (#2190, Sensing a Trap).
-  | { kind: 'any' }
+  // Any title of the card data of one of `types`, each type in turn, or of any type when absent, by card title
+  // (`nameableCardTitles`): "name a dilemma or an event" (#1789, Self-Replicating Roadblock), "name a personnel" (#2150,
+  // Sendrii System), "name a card" (#2190, Sensing a Trap). Unless `types` leaves out dilemmas, the bot's dilemmas
+  // come first in a bot game.
+  | { kind: 'cardTitle'; types?: NameableCardType[] }
   // The card title of a personnel the player commands, stopped or not, never the brig, that passes `test` and has no
   // species of `notSpecies`, lowercased: "a unique personnel you command (except a Hologram)".
   | { kind: 'commandedPersonnel'; test: DownloadTest[]; notSpecies?: string[]; text: string };
