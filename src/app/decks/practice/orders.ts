@@ -8,6 +8,7 @@ import { downloadTakes, isDamageCard, type DownloadTest, type ChooseAffiliationS
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
+import { sourceCardsOf } from './game/select';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
@@ -68,11 +69,11 @@ export const discardPileCards = (table: TableState): CardInstance[] => table.dis
 
 /**
  * The cards a `fromDiscardToDeck` step may take: the discard pile, only those of its test when it has one (#2197); with
- * `removed` (#2282), the cards removed from the game instead; and with `orBotBrig` the player's cards in the bot's brig
- * after them (#2264).
+ * `removed` (#2282), the cards removed from the game instead; and with `orFrom` the cards of that source after them
+ * (#2264, #2318, the player's cards in the bot's brig).
  */
-export const fromDiscardCandidates = (table: TableState, step: Pick<FromDiscardToDeckStep, 'test' | 'removed' | 'orBotBrig'>): CardInstance[] =>
-  (step.removed ? table.discard.filter((c) => c.removedFromGame) : [...discardPileCards(table), ...(step.orBotBrig ? table.botBrig : [])]).filter(
+export const fromDiscardCandidates = (table: TableState, step: Pick<FromDiscardToDeckStep, 'test' | 'removed' | 'orFrom'>): CardInstance[] =>
+  (step.removed ? table.discard.filter((c) => c.removedFromGame) : [...discardPileCards(table), ...(step.orFrom ? sourceCardsOf(table, step.orFrom) : [])]).filter(
     (c) => !step.test || downloadTakes({ test: step.test }, c.card)
   );
 

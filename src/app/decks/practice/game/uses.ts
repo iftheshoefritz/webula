@@ -66,7 +66,6 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'stop' ||
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
   (stage.lead.kind === 'removeDilemma' && stage.lead.top !== undefined) ||
-  stage.lead.kind === 'fromBotBrig' ||
   // The steps of the trigger's own card (#2190): Sickbay's destroy, the top of the deck onto it.
   stage.lead.kind === 'destroyThis' ||
   stage.lead.kind === 'topOnThis' ||
