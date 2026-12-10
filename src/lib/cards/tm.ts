@@ -1,6 +1,6 @@
 // The card definitions of TM, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { download, nameCard, revealRemoveDilemmas, shuffle, unrevealedToStackBottom, unstop } from '../effectSteps';
+import { download, nameCard, removeRevealedDilemmasFromGame, revealCards, shuffle, shuffleDilemmaPile, unrevealedToStackBottom, unstop } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { rowAt, toPlay } from '../modifiers/builders';
@@ -151,13 +151,20 @@ export const TM: CardDefinition[] = [
     ),
   ]),
   // Joachim (#2026): in a bot game only, on the bot's dilemma pile. The card data's text has no dash after "Order",
-  // as Korby's.
+  // as Korby's. Composed of the verbs (#2308): reveal the top of the dilemma pile, remove those revealed this way that
+  // have a copy beneath a planet mission, and shuffle the pile; one stage, one record and one undo. A copy beneath any of
+  // the player's planet missions counts, completed or not; a removed card goes to the discard pile flagged
+  // `removedFromGame` (Glossary › remove from the game, p. 19).
   defineCard('Joachim Sensible Challenger', [
     ordered(
       {
         text: "Lose 5 points to reveal cards from the top of an opponent's dilemma pile equal to the number of your completed planet missions. Remove each revealed dilemma that has a copy beneath your planet mission from the game. That opponent shuffles their dilemma pile.",
         cost: { kind: 'losePoints', count: 5 },
-        steps: [revealRemoveDilemmas()],
+        steps: [
+          revealCards({ kind: 'dilemmaPileTop', count: { kind: 'completedMissions', missionType: 'planet' } }),
+          removeRevealedDilemmasFromGame('planet'),
+          shuffleDilemmaPile(),
+        ],
         needsOpponentDilemmaPile: true,
       },
       "Order  Lose 5 points to reveal cards from the top of an opponent's dilemma pile equal to the number of your completed planet missions. Remove each revealed dilemma that has a copy beneath your planet mission from the game. That opponent shuffles their dilemma pile."

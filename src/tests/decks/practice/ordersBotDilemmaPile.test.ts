@@ -5,6 +5,9 @@ import { availableOrdersOf, pendingOrderOf } from '../../../app/decks/practice/g
 import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { isRecordEntry, isPlayEffectRecord } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
+import { shownEventsOf } from '../../../app/decks/practice/gameEvents';
+import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
+import type { DeckList } from '../../../types';
 import { costPayable, orderCardsOf, revealedDilemmasOf } from '../../../app/decks/practice/orders';
 import { orderModelOf, orderModelsOf } from '../../../lib/orderModels';
 import { draftOf } from '../../../lib/cardDrafts';
@@ -192,6 +195,47 @@ describe("Joachim's reveal: the top cards, one per completed planet mission, the
     const step = restored.effect.steps[0];
     // A removed card that was not revealed is malformed.
     expect(isPlayEffectRecord({ ...restored.effect, steps: [{ ...step, removed: ['Other'] }] })).toBe(false);
+  });
+});
+
+describe("Joachim recomposed of reveal, removeDilemma and shuffle (#2308): the same pile after undo, redo and a reload", () => {
+  const under = { 0: [dilemma('u1', 'Invented Echoes', 'up')] };
+  const begin = () => initialGameState(table({ completed: [0, 2], under, pile: PILE() }));
+  const done = () => dispatch(dispatch(begin(), { type: 'useOrder', id: 'joachim', order: 0 }), { type: 'effectStep' });
+
+  it('runs as one stage, whose shuffle order leaves out the card removed this way', () => {
+    const used = dispatch(begin(), { type: 'useOrder', id: 'joachim', order: 0 });
+    expect(pendingOrderOf(used)?.stage.steps.map((s) => s.kind)).toEqual(['reveal', 'removeDilemma', 'shuffle']);
+    const rolled = withShuffleOrders(used.table, { type: 'effectStep' }, used.log);
+    expect(sorted((rolled as { order?: string[] }).order ?? [])).toEqual(['e2', 'r1', 't1']);
+  });
+
+  it('its reveal is a cardsRevealed event of the top of the dilemma pile, by name', () => {
+    const game = done();
+    const entry = game.log[game.log.length - 1];
+    expect(shownEventsOf(game.table, entry.kind === 'orderUsed' ? entry.effect : undefined)).toEqual([
+      { kind: 'cardsRevealed', from: 'dilemmaPileTop', cards: [{ name: 'Invented Echoes' }, { name: 'Invented Trap' }] },
+    ]);
+  });
+
+  it('a redo after an undo gives the same pile order', () => {
+    const game = done();
+    const redone = gameReducer(gameReducer(game, { type: 'undo' }), { type: 'redo' });
+    expect(ids(redone.table.dilemmaPile)).toEqual(ids(game.table.dilemmaPile));
+    expect(redone.log).toEqual(game.log);
+  });
+
+  it('a reload gives the same pile, log line and histories, and its undo and redo the same piles', () => {
+    const game = done();
+    const cards = [KRIM, JOACHIM, ...PILE(), under[0][0], mission(0, 'p'), mission(1, 's'), mission(2, 'p')];
+    const deck: DeckList = Object.fromEntries(cards.map((c) => [c.id, { count: 1, row: c.card }]));
+    const restored = fromSavedGame(JSON.stringify(toSavedGame(game.table, deck, 'builder', undefined, undefined, game.log)), deck, toSavedHistory(game, deck))!;
+    expect(ids(restored.table.dilemmaPile)).toEqual(ids(game.table.dilemmaPile));
+    expect(logEntryText(restored.log[restored.log.length - 1])).toBe(lastText(game));
+    const reloaded: GameState = { table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo };
+    const undone = gameReducer(reloaded, { type: 'undo' });
+    expect(ids(undone.table.dilemmaPile)).toEqual(ids(PILE()));
+    expect(ids(gameReducer(undone, { type: 'redo' }).table.dilemmaPile)).toEqual(ids(game.table.dilemmaPile));
   });
 });
 

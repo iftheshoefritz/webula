@@ -294,14 +294,14 @@ const ALLOWED = new Map<string, string>([
   ['exchange.filter notFacedThisTurn', 'a dilemma not faced this turn'], // Telle Macet's Aide: no second card in the data yet
   // The verbs examine and reveal on the show primitive (#2307, Glossary › examine, p. 17, › reveal, p. 19), and their
   // selector, each with one user today and a card of the data whose text needs it too.
-  ['effectStep reveal', 'reveal, a verb of the Glossary (p. 19)'], // Briori Sector; Christening, Indelicate Repairs
   ['examine.of hand', 'the hand, revealed'], // Briori Sector; Christening, Indelicate Repairs
+  ['examine.of dilemmaPileTop', 'the top of a dilemma pile, revealed or examined'], // Joachim Sensible Challenger; Nog Eager Cadet, Worf Security Detail Leader
+  // A search of the dilemma pile (#2308): "place it aside" is no verb of the Glossary, and the place on top is #2294's.
+  ['effectStep searchDilemmaPile', 'a search of a dilemma pile, one card set aside and then placed on top'], // Not Easily Avoided; Bre'el IV Restore Errant Moon
   ['attemptAbilityStep examine', 'examine, a verb of the Glossary (p. 17), while attempting or facing a dilemma'], // Julian Bashir Displaced Doctor; Triquadric Algorithms
   // #2297, the remaining verbs on the primitives.
   ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
   // #2293, examine and reveal on the show primitive (Glossary › examine, p. 17).
-  ['effectStep revealRemoveDilemmas', 'TODO(#2266) #2293: reveal, then remove from the game'], // Joachim Sensible Challenger
-  ['effectStep searchDilemmaPile', 'TODO(#2266) #2293: a search, an examine of the dilemma pile'], // Not Easily Avoided
   ['attemptAbilityField presentWith', 'TODO(#2266) #2293: a "present with" test of the ability'], // Julian Bashir Displaced Doctor
   ['examine.test costAtLeast', 'TODO(#2266) #2293: an examine filter by cost'], // Keiko O'Brien Botanist
   ['examine.take differentCoreKeyword', 'TODO(#2266) #2293: a take count of an examine'], // Sobi Felicium Dealer

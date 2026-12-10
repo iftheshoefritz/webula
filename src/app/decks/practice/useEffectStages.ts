@@ -1,4 +1,5 @@
 import { shownCardsOf } from './game/show';
+import { revealedThisWayOf } from './game/examine';
 import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
 import { useState } from 'react';
 import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, exchangeAffiliationOf, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
@@ -7,7 +8,7 @@ import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, HAND_LIMIT } from './tableReducer';
-import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, revealedDilemmasOf, discardPileCards, destroyEventCandidates, removableDilemmasOf, placeShipMissionsOf, unstopCandidates, fromDiscardCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, discardPileCards, destroyEventCandidates, removableDilemmasOf, placeShipMissionsOf, unstopCandidates, fromDiscardCandidates } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
 import { resolveModelOf } from '../../../lib/resolveModels';
@@ -205,11 +206,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           missions: completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
           onTake: (name, missionIndex) => send({ name, ...(missionIndex === undefined ? {} : { missionIndex }) }),
         };
-      case 'revealRemoveDilemmas': {
-        // Joachim Sensible Challenger (#2026): the top of the bot's dilemma pile, and the ones removed from the game.
-        const { revealed, removed } = revealedDilemmasOf(table);
-        return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
-      }
       case 'unchosenOnThis': {
         // Storage Compartment, Heightened Perception (#2177): the event's unchosen dilemmas still on the pile.
         if (!pendingTrigger) return undefined;
@@ -380,7 +376,13 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onApply: () => send({}),
         };
       }
-      case 'reveal':
+      case 'reveal': {
+        // Joachim Sensible Challenger (#2026, #2308): the top of the bot's dilemma pile, and those of the cards revealed
+        // this way that the stage's `removeDilemma` removes from the game. Briori Sector's hand has no panel.
+        if (step.of.kind !== 'dilemmaPileTop') return undefined;
+        const { revealed, removed } = revealedThisWayOf(table, stage.steps);
+        return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
+      }
       case 'discardTop':
       case 'changeDraw':
         return undefined;

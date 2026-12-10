@@ -6,7 +6,8 @@
 // card is shown to all players. … If you are not told where to place the card afterward, return it to where it came
 // from." So by default nothing moves; an "afterwards" goes through the move primitive (`moveCards`).
 
-import type { ExamineOf } from '../../../../lib/effectSteps';
+import type { ExamineOf, ShownCount } from '../../../../lib/effectSteps';
+import { completedPlanetMissionCount } from '../orders';
 import type { CardInstance, TableState } from '../tableReducer';
 import type { RecordEntry } from './record/entries';
 import { moveCards, type MovePlace } from './move';
@@ -23,7 +24,8 @@ export interface Shown {
 /**
  * The cards a selector names on `table`, in order. `count` is the top N of a `drawDeckTop`; `used` is the trigger entry
  * of a trigger's stage, whose `eventUnchosen` names the unchosen dilemmas of its `dilemmasChosen` event (by id, as the
- * `botAttempt` entry records them); those still on the dilemma pile are the `unchosenDilemmas`.
+ * `botAttempt` entry records them); those still on the dilemma pile are the `unchosenDilemmas`. The top of the dilemma
+ * pile reads its own count (`shownCountOf`).
  */
 export function shownCardsOf(table: TableState, of: ExamineOf, context: { count?: number; used?: RecordEntry } = {}): CardInstance[] {
   switch (of.kind) {
@@ -38,8 +40,14 @@ export function shownCardsOf(table: TableState, of: ExamineOf, context: { count?
     }
     case 'hand':
       return table.hand;
+    case 'dilemmaPileTop':
+      return table.dilemmaPile.slice(0, shownCountOf(table, of.count));
   }
 }
+
+/** The cards a `ShownCount` shows on `table` (#2308): its number, or the player's completed missions of its type. */
+export const shownCountOf = (table: TableState, count: ShownCount): number =>
+  typeof count === 'number' ? Math.max(0, count) : completedPlanetMissionCount(table);
 
 /**
  * Shows the cards `ids` to `to`, then, with `afterwards`, moves them there (`moveCards`); with none they stay where they

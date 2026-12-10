@@ -5,7 +5,7 @@ import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReduc
 import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
-import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
+import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
 import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits } from '../../../../lib/effectSteps';
 import { faceKillCandidatesOf } from '../triggers';
 import { cardHasIcon, downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
@@ -13,7 +13,8 @@ import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { exchangeRecordName, runExchange } from './exchange';
-import { examineRecordName, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
+import { shownCardsOf } from './show';
+import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
 
@@ -44,8 +45,6 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'place'
         : step.kind === 'takeNamedDilemmas'
           ? 'takeDilemmas'
-        : step.kind === 'revealRemoveDilemmas'
-          ? 'revealDilemmas'
         : step.kind === 'chooseOne'
           ? 'option'
         : step.kind === 'changeDraw' || step.kind === 'changeSpend' || step.kind === 'drawToSpend'
@@ -103,6 +102,8 @@ export function runStage(
   let played: Extract<TableAction, { type: 'move' }> | undefined;
   // The cards the stage's download took, for a `discardTop` after it (#1904).
   let downloaded: CardInstance[] = [];
+  // The cards the stage's reveal revealed, "the cards revealed this way" of a `removeDilemma` after it (#2308).
+  let revealedThisWay: CardInstance[] = [];
   const tail: EffectStepTail = {};
   const completedMissions = start.missions.filter((s) => s.completed === true).length;
   const anyCompleted = completedMissions > 0;
@@ -142,7 +143,9 @@ export function runStage(
       continue;
     }
     if (step.kind === 'reveal') {
-      // The verb reveal (#2307, `game/examine.ts`): Briori Sector's hand (#2175), named in the log.
+      // The verb reveal (#2307, `game/examine.ts`): Briori Sector's hand (#2175), named in the log; Joachim's top of the
+      // dilemma pile (#2308).
+      revealedThisWay = shownCardsOf(table, step.of);
       const ran = runReveal(table, step);
       if (!ran) return null;
       table = ran.table;
@@ -157,7 +160,10 @@ export function runStage(
       const hand = step.withHand ? table.hand.length : undefined;
       if (step.withHand) table = { ...table, drawDeck: [...table.drawDeck, ...table.hand], hand: [] };
       table = tableReducer(table, { type: 'shuffle', location: step.pile ?? 'drawDeck', ...(input.order ? { order: input.order } : {}) });
-      if (step.pile) tail.dilemmaPileShuffled = true;
+      // A reveal of the dilemma pile's top (#2308, Joachim) names the shuffle of its pile in its own record.
+      if (step.pile) {
+        if (record?.step !== 'revealDilemmas') tail.dilemmaPileShuffled = true;
+      }
       // The record of a shuffle with the hand says it.
       else if (!step.withHand) tail.shuffled = true;
       if (lead) record = { step: 'shuffle', ...(hand !== undefined ? { hand } : {}) };
@@ -225,6 +231,16 @@ export function runStage(
       if (ids.length && (!source || !table.core.some((c) => c.id === source.id))) return null;
       table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: { zone: 'on', targetId: source!.id } }), table);
       record = { step: 'unchosenOnThis', cards: ids.map((id) => cardName(start, id)) };
+      continue;
+    }
+    if (step.kind === 'removeDilemma' && step.revealed) {
+      // Joachim Sensible Challenger (#2026, #2308): the cards revealed this way that pass the step's filter
+      // (`removedThisWay`), each to the discard pile and flagged, as below; the reveal's record names them.
+      const removed = removedThisWay(table, revealedThisWay, step);
+      for (const c of removed) {
+        table = tableReducer(tableReducer(table, { type: 'move', id: c.id, to: 'discard' }), { type: 'setRemovedFromGame', ids: [c.id], removedFromGame: true });
+      }
+      if (record?.step === 'revealDilemmas') record = { ...record, removed: removed.map((c) => cardName(start, c.id)) };
       continue;
     }
     if (step.kind === 'discardTop') {
@@ -667,18 +683,6 @@ export function runStage(
         cards: copies.map((c) => cardName(start, c.id)),
         ...(copies.length ? { mission: cardName(start, table.missions[missionIndex!].mission!.id) } : {}),
       };
-      continue;
-    }
-    if (step.kind === 'revealRemoveDilemmas') {
-      // Joachim Sensible Challenger (#2026): the reveal of `revealedDilemmasOf`, the matches removed from the game as
-      // `removeDilemma` removes one, and the pile shuffled face down in the order the action carries.
-      if (subject.kind !== 'order') return null;
-      const { revealed, removed } = revealedDilemmasOf(table);
-      for (const c of removed) {
-        table = tableReducer(tableReducer(table, { type: 'move', id: c.id, to: 'discard' }), { type: 'setRemovedFromGame', ids: [c.id], removedFromGame: true });
-      }
-      table = tableReducer(table, { type: 'shuffle', location: 'dilemmaPile', ...(input.order ? { order: input.order } : {}) });
-      record = { step: 'revealDilemmas', cards: revealed.map((c) => cardName(start, c.id)), removed: removed.map((c) => cardName(start, c.id)) };
       continue;
     }
     if (step.kind === 'flipMission') {

@@ -5,14 +5,16 @@
 // The record keeps the shape each selector wrote before the verbs, so a saved game's log, its events and its replays
 // read the same: `examine` (the top of the draw deck, the cards taken named, the rest counted), `examineStack` (the
 // dilemma stack) and `examineUnchosen` (the unchosen dilemmas), each a count that names no dilemma (#1561), and
-// `revealHand` (the hand, named: a reveal shows them to all). A selector with no record shape is not modelled yet, and
+// `revealHand` (the hand, named: a reveal shows them to all), and `revealDilemmas` (#2308, Joachim's top of the dilemma
+// pile, named, with the cards the `removeDilemma` after it removed "this way"). A selector with no record shape is not modelled yet, and
 // its stage is refused. An attempt ability's examine of the top dilemma records on its `attemptAbilityUsed` entry
 // (`examinedTop`, `game/uses.ts`). `shownEventsOf` (`gameEvents.ts`) reads these records back as the events
 // `cardsExamined` and `cardsRevealed`.
 
-import { examineCount, examineTakeMax, examineTakeMin, examineTakes, examineOf, type ExamineDrawDeckStep, type ExamineInPlaceStep, type ExamineStep, type RevealStep } from '../../../../lib/effectSteps';
+import { examineCount, examineTakeMax, examineTakeMin, examineTakes, examineOf, type EffectStep, type ExamineDrawDeckStep, type ExamineInPlaceStep, type ExamineStep, type RemoveDilemmaStep, type RevealStep } from '../../../../lib/effectSteps';
 import type { AttemptExamineStep } from '../../../../lib/attemptAbilities';
 import { costFactsOf } from '../costFacts';
+import { withCopyBeneathPlanetMission } from '../orders';
 import { tableReducer, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName } from './record/entryFor';
@@ -26,7 +28,7 @@ export const examineRecordName = (step: ExamineStep): EffectRecordStepName => {
 };
 
 /** The name a record gives a reveal stage. */
-export const revealRecordName = (_step: RevealStep): EffectRecordStepName => 'revealHand';
+export const revealRecordName = (step: RevealStep): EffectRecordStepName => (step.of.kind === 'dilemmaPileTop' ? 'revealDilemmas' : 'revealHand');
 
 /**
  * Runs an examine that moves nothing (`ExamineInPlaceStep`): the cards of its selector, shown to the player; the record
@@ -79,12 +81,31 @@ export function runDrawDeckExamine(table: TableState, step: ExamineDrawDeckStep,
 
 /**
  * Runs a reveal: the cards of its selector, shown to all players and named in the record. The solo table has no
- * opponent to see them, so the log names them (#2175, Briori Sector). Null for a selector with no record shape.
+ * opponent to see them, so the log names them (#2175, Briori Sector). The top of the dilemma pile (#2308, Joachim)
+ * records `revealDilemmas`, whose `removed` the `removeDilemma` of the cards revealed this way fills. Null for a selector
+ * with no record shape.
  */
 export function runReveal(table: TableState, step: RevealStep): { table: TableState; record: EffectStepRecord } | null {
-  if (step.of.kind !== 'hand') return null;
+  if (step.of.kind !== 'hand' && step.of.kind !== 'dilemmaPileTop') return null;
   const ran = showCards(table, shownCardsOf(table, step.of).map((c) => c.id), 'allPlayers');
-  return ran ? { table: ran.table, record: { step: 'revealHand', cards: ran.shown.ids.map((id) => cardName(table, id)) } } : null;
+  if (!ran) return null;
+  const cards = ran.shown.ids.map((id) => cardName(table, id));
+  return { table: ran.table, record: step.of.kind === 'hand' ? { step: 'revealHand', cards } : { step: 'revealDilemmas', cards, removed: [] } };
+}
+
+/** The cards a `removeDilemma` of the cards revealed this way removes (#2308): those of `revealed` its filter keeps. */
+export const removedThisWay = (table: TableState, revealed: CardInstance[], step: RemoveDilemmaStep): CardInstance[] =>
+  step.revealed ? withCopyBeneathPlanetMission(table, revealed) : [];
+
+/**
+ * What a stage's reveal shows and what its removal of the cards revealed this way takes, read before the stage runs
+ * (#2308, Joachim): for the panel, and for the order of the dilemma pile's shuffle after them (`withShuffleOrders`).
+ */
+export function revealedThisWayOf(table: TableState, steps: readonly EffectStep[]): { revealed: CardInstance[]; removed: CardInstance[] } {
+  const reveal = steps.find((s): s is RevealStep => s.kind === 'reveal');
+  const revealed = reveal ? shownCardsOf(table, reveal.of) : [];
+  const removal = steps.find((s): s is RemoveDilemmaStep => s.kind === 'removeDilemma' && s.revealed !== undefined);
+  return { revealed, removed: removal ? removedThisWay(table, revealed, removal) : [] };
 }
 
 /** The card an attempt ability's examine shows (#2194): the top card of the dilemma stack, the one selector it offers. */
