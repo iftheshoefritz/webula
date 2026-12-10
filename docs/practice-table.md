@@ -214,6 +214,44 @@ pile, lives beside the cards' models. A literal that only happens to equal a tit
 `'Escape'`, goes on the test's `WORDS`, with its reason; a set, a ship class or a species of
 `missionRequirements.ts` passes as it is.
 
+#### Verbs, not one card's wording
+
+A kind of the shared interpreter is a general game action, not the wording of one card (#2266). The
+interpreter has two layers:
+
+- **Primitives**, internal to the interpreter: **move** (which cards, from where, to where, face up or
+  down), **set** (a status or a characteristic, for a duration), **show** (examine or reveal, to whom,
+  and where the card goes afterwards) and **counter** (points, the draw, the spend). No row names one.
+- **Verbs**, the step kinds a row names. Each is a rulebook term (draw, play, download, place, discard,
+  kill, stop, exchange, examine, reveal, remove from the game, return), built from primitives, and each
+  emits its own game event, so a trigger, a prevent or a ban sees the verb and not the bare move. A kill
+  and a discard both end in the discard pile, but "about to be killed" hangs on the verb.
+
+The Glossary draws these lines. Glossary › play and place (p. 18): "When you "place" a card somewhere in
+play (or "exchange" or "replace" a card in play with another card), you have not "played" that card."
+Glossary › exchange (p. 17): "any effects that were about to happen to the original card are transferred
+to the replacement." Glossary › examine (p. 17): "If you are not told where to place the card afterward,
+return it to where it came from." Glossary › remove from the game (p. 19): "do not place it in any
+discard pile." Glossary › discarding (p. 17): "cards are discarded one at a time so all players can see
+what is being discarded."
+
+A card's own wording lives in **selectors** (who chooses, at random or not, the filter, the source, such
+as the bot's brig) and in **control flow** (may, "if you do", "if you cannot", choose one, per-X counts),
+shared building blocks, not new verbs. **Costs are steps**: a list of verbs paid first, all or nothing.
+A card whose text needs something no verb does composes it from verbs, a selector and control flow in
+its definition, or adds a verb that is a rulebook term other cards' texts also use.
+
+`src/tests/oneCardKinds.test.ts` holds the rule (#2291). It walks the built rows of `CARD_DEFINITIONS`
+and of the rules of the table (`RULE_TRIGGER_ROWS`, one user per rule row), not the source text, and
+counts the users of each kind, one per card title, in one vocabulary per union: the effect and trigger
+steps, the trigger use costs, the order costs (with the attempt abilities' costs), the attempt ability
+steps, the optional fields of `AttemptAbility` and `TriggerRow`, the trigger event filter fields, and
+the selectors of `draw`, `download`, `nameCard` and `examine`. It reads the kinds from the types with
+the TypeScript compiler, so a new member is seen with no edit of the test. A kind with fewer than two
+users fails unless its `ALLOWED` entry gives the reason, and an entry whose kind is gone or now has two
+users fails too, so the list only shrinks. It does not cover the `Condition`s of `tableView.ts` (no kind
+tag), the body of a `where`, or the pile models, whose behaviour is code in `play`.
+
 The modifier rows (attributes, Range, span, skills and permissions) are all in the definitions
 (#2000), and `MODIFIER_ROWS` is `indexOf('modifier')`. A modifier ability is one call of
 `modifier(clause, opens, rowAt(source, target, changes))` of `cards/modifierAbilities.ts`, and a play
@@ -305,8 +343,10 @@ the card's set file with a test.
    `opens` and, for a `when`, `response`, as "The card definitions" above describes. `CARD_DRAFTS`
    writes a first block for the templated clauses.
 3. Add a test of what the table does with the card.
-4. If a clause needs a primitive that does not exist, add the primitive once, in its concern (an effect
-   step, a cost family, a modifier change, a trigger event), and say so in the PR.
+4. If a clause needs something no step does, compose it from the verbs, a selector and control flow in
+   the card's definition, as "Verbs, not one card's wording" above says. Add a verb (an effect step, a
+   cost, a modifier change, a trigger event) only for a rulebook term other cards' texts also use, once,
+   in its concern, and say so in the PR. `oneCardKinds.test.ts` fails on a kind one card uses.
 
 ## The places of the table
 

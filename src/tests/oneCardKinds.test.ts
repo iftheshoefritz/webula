@@ -1,0 +1,475 @@
+// One-card step kinds (#2291, part 1 of #2266): a kind of the shared interpreter is a general game action, a verb of
+// the rulebook, and not the wording of one card (`docs/practice-table.md` › "The card definitions"). The test walks
+// the built rows of `CARD_DEFINITIONS` and of the rules of the table (`RULE_TRIGGER_ROWS`), not the source text, since
+// builders such as `drawUpTo` hide the literal, and counts the users of each kind: one user per card title, one per
+// rule row. It fails on a kind with fewer than two users that is not on `ALLOWED`, and on an entry of `ALLOWED` that
+// is stale: its kind is gone, or two users have it now. So the list only shrinks.
+//
+// The kinds come from the types, read with the TypeScript compiler (TS 6, the `typescript` package, as
+// `noCardLogicOutsideDefinitions.test.ts` does), so a new member of a union is seen with no edit of this test.
+//
+// Not covered: a `Condition` of `tableView.ts` is an opaque `{ holds, text }` with no kind tag; the body of a trigger
+// event's `where` is a function; and the pile models of the bot's dilemmas (`src/lib/dilemmaBot/pile/`) keep their
+// behaviour in code (`play`), not in step rows, so a count of their data fields would say nothing of the interpreter.
+
+import { join } from 'path';
+import ts from 'typescript';
+import { CARD_DEFINITIONS } from '../lib/cards';
+import { defineCard, type CardDefinition } from '../lib/cards/model';
+import type { AttemptAbility } from '../lib/attemptAbilities';
+import { changeDraw, drawUpTo, type EffectStep } from '../lib/effectSteps';
+import { costPartsOf, type OrderCost } from '../lib/orderModels';
+import type { MissionAbility } from '../lib/missionModels';
+import { RULE_TRIGGER_ROWS } from '../lib/triggers/rules';
+import type { TriggerRow, TriggerStep } from '../lib/triggers/model';
+
+const ROOT = join(__dirname, '..', '..');
+
+/**
+ * The vocabularies, one per union, since one name means different things in two of them (`discardTop` is an effect
+ * step, a trigger use cost and an order cost). Each reads a type of a module: `kinds`, the `kind` literals of its
+ * members; `optional`, its optional fields; `fields`, its fields less `kind`. A selector or source is counted under
+ * the step that holds it.
+ */
+const VOCABULARIES = {
+  effectStep: {
+    file: 'src/lib/triggers/model.ts',
+    type: 'TriggerStep',
+    read: 'kinds',
+  },
+  triggerUseCost: {
+    file: 'src/lib/triggers/model.ts',
+    type: 'TriggerUseCost',
+    read: 'kinds',
+  },
+  orderCost: {
+    file: 'src/lib/orderModels/index.ts',
+    type: 'OrderCostPart',
+    read: 'kinds',
+  },
+  attemptAbilityStep: {
+    file: 'src/lib/attemptAbilities/index.ts',
+    type: 'AttemptAbilityStep',
+    read: 'kinds',
+  },
+  attemptAbilityField: {
+    file: 'src/lib/attemptAbilities/index.ts',
+    type: 'AttemptAbility',
+    read: 'optional',
+  },
+  triggerRowField: {
+    file: 'src/lib/triggers/model.ts',
+    type: 'TriggerRow',
+    read: 'optional',
+  },
+  triggerEventField: {
+    file: 'src/lib/triggers/model.ts',
+    type: 'TriggerEvent',
+    read: 'fields',
+  },
+  'draw.count': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'DrawCount',
+    read: 'kinds',
+  },
+  'download.of': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'DownloadOf',
+    read: 'kinds',
+  },
+  'download.upTo': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'DownloadCount',
+    read: 'kinds',
+  },
+  'download.to': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'DownloadTo',
+    read: 'kinds',
+  },
+  'nameCard.of': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'NameCardOf',
+    read: 'kinds',
+  },
+  'examine.test': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'ExamineTest',
+    read: 'kinds',
+  },
+  'examine.take': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'ExamineTakeCount',
+    read: 'kinds',
+  },
+} as const satisfies Record<string, { file: string; type: string; read: 'kinds' | 'optional' | 'fields' }>;
+
+type Vocabulary = keyof typeof VOCABULARIES;
+
+/** A kind of a vocabulary, as the allow list and the report write it: `effectStep exchangeTop`. */
+type KindKey = `${Vocabulary} ${string}`;
+
+/** Every kind of each vocabulary. */
+type KindLists = Record<Vocabulary, readonly string[]>;
+
+/** The users of each kind: the card titles, and the rule rows of the table, `rule:<its title>`. */
+type Uses = Map<KindKey, Set<string>>;
+
+/** The kinds of each vocabulary, read from its type. */
+function kindsFromTypes(): KindLists {
+  const config = ts.getParsedCommandLineOfConfigFile(join(ROOT, 'tsconfig.json'), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
+  const files = [...new Set(Object.values(VOCABULARIES).map((v) => join(ROOT, v.file)))];
+  const program = ts.createProgram(files, {
+    ...config!.options,
+    noEmit: true,
+    incremental: false,
+  });
+  const checker = program.getTypeChecker();
+  const literals = (type: ts.Type): string[] => (type.isUnion() ? type.types : [type]).flatMap((t) => (t.isStringLiteral() ? [t.value] : []));
+  const typeOf = (file: string, name: string): ts.Type => {
+    const source = program.getSourceFile(join(ROOT, file));
+    const decl = source?.statements.find(
+      (s): s is ts.TypeAliasDeclaration | ts.InterfaceDeclaration => (ts.isTypeAliasDeclaration(s) || ts.isInterfaceDeclaration(s)) && s.name.text === name
+    );
+    if (!decl) throw new Error(`no type ${name} in ${file}`);
+    return checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation(decl.name)!);
+  };
+  const lists = {} as Record<Vocabulary, string[]>;
+  for (const [vocabulary, { file, type: name, read }] of Object.entries(VOCABULARIES) as [Vocabulary, (typeof VOCABULARIES)[Vocabulary]][]) {
+    const type = typeOf(file, name);
+    if (read === 'kinds') {
+      lists[vocabulary] = (type.isUnion() ? type.types : [type]).flatMap((member) => {
+        const kind = member.getProperty('kind');
+        return kind ? literals(checker.getTypeOfSymbol(kind)) : [];
+      });
+    } else {
+      lists[vocabulary] = checker
+        .getPropertiesOfType(type)
+        .filter((p) => (read === 'optional' ? (p.flags & ts.SymbolFlags.Optional) !== 0 : p.name !== 'kind'))
+        .map((p) => p.name);
+    }
+    lists[vocabulary] = [...new Set(lists[vocabulary])].sort();
+  }
+  return lists;
+}
+
+/** The fields of a row that hold a value; the guard reads only those its vocabulary lists, the optional ones. */
+const presentFields = (row: object): string[] => Object.entries(row).flatMap(([key, value]) => (value === undefined ? [] : [key]));
+
+/** The uses of the rows of the card definitions, each by its title, and of the rule rows of the table. */
+function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly TriggerRow[] = []): Uses {
+  const uses: Uses = new Map();
+  const add = (vocabulary: Vocabulary, kind: string, user: string) => {
+    const key: KindKey = `${vocabulary} ${kind}`;
+    uses.set(key, (uses.get(key) ?? new Set()).add(user));
+  };
+  const steps = (list: readonly (EffectStep | TriggerStep)[], user: string): void => {
+    for (const step of list) {
+      add('effectStep', step.kind, user);
+      if (step.kind === 'draw') add('draw.count', step.count.kind, user);
+      if (step.kind === 'download') {
+        add('download.of', step.of.kind, user);
+        if (typeof step.upTo === 'object') add('download.upTo', step.upTo.kind, user);
+        add('download.to', step.to.kind, user);
+      }
+      if (step.kind === 'nameCard') add('nameCard.of', step.of.kind, user);
+      if (step.kind === 'examine') {
+        if (step.test) add('examine.test', step.test.kind, user);
+        add('examine.take', step.take.kind, user);
+      }
+      if (step.kind === 'chooseOne') for (const option of step.options) steps(option.steps, user);
+    }
+  };
+  const orderCost = (cost: OrderCost | undefined, user: string) => {
+    for (const part of cost === undefined ? [] : costPartsOf(cost)) add('orderCost', part.kind, user);
+  };
+  const trigger = (row: TriggerRow, user: string) => {
+    steps(row.steps, user);
+    if (row.useCost) add('triggerUseCost', row.useCost.kind, user);
+    for (const field of presentFields(row)) add('triggerRowField', field, user);
+    for (const field of presentFields(row.event)) if (field !== 'kind') add('triggerEventField', field, user);
+  };
+  const attemptAbility = (row: AttemptAbility, user: string) => {
+    for (const step of row.steps) add('attemptAbilityStep', step.kind, user);
+    orderCost(row.cost, user);
+    for (const field of presentFields(row)) add('attemptAbilityField', field, user);
+  };
+  const mission = (row: MissionAbility, user: string) => {
+    if (row.trigger === 'onComplete' && 'steps' in row.completion) steps(row.completion.steps, user);
+    if (row.trigger === 'onAttemptStart') steps(row.change.steps, user);
+    if (row.trigger === 'spend') steps(row.spend.steps, user);
+  };
+  for (const definition of definitions) {
+    for (const { model } of definition.abilities) {
+      if (!model) continue;
+      const user = definition.title;
+      if (model.concern === 'play' || model.concern === 'resolve') steps(model.row.steps, user);
+      if (model.concern === 'order') {
+        steps(model.row.steps, user);
+        orderCost(model.row.cost, user);
+      }
+      if (model.concern === 'trigger') trigger(model.row, user);
+      if (model.concern === 'attemptAbility') attemptAbility(model.row, user);
+      if (model.concern === 'mission') mission(model.row, user);
+    }
+  }
+  for (const row of ruleRows) trigger(row, `rule:${row.title}`);
+  return uses;
+}
+
+interface Violation {
+  key: string;
+  problem: 'fewer than two users' | 'stale: no such kind' | 'stale: two users or more';
+  users: string[];
+}
+
+/**
+ * The kinds that break the rule: a kind with fewer than two users and not on `allowed`, and an entry of `allowed`
+ * whose kind no longer exists or has two users or more.
+ */
+function oneCardKindViolations(uses: Uses, kinds: KindLists, allowed: ReadonlyMap<string, string>): Violation[] {
+  const violations: Violation[] = [];
+  const known = new Set<string>();
+  for (const [vocabulary, list] of Object.entries(kinds)) {
+    for (const kind of list) {
+      const key = `${vocabulary} ${kind}`;
+      known.add(key);
+      const users = [...(uses.get(key as KindKey) ?? [])].sort();
+      if (users.length < 2 && !allowed.has(key)) violations.push({ key, problem: 'fewer than two users', users });
+      if (users.length >= 2 && allowed.has(key)) violations.push({ key, problem: 'stale: two users or more', users });
+    }
+  }
+  for (const key of allowed.keys()) if (!known.has(key)) violations.push({ key, problem: 'stale: no such kind', users: [] });
+  return violations;
+}
+
+/**
+ * The kinds with fewer than two users, each with its reason. A `TODO(#2266)` names the sub-issue that decides it: #2292
+ * the exchange family, #2293 examine and reveal, #2294 the shared selectors and sources, #2295 the rest of the effect
+ * and attempt kinds, #2296 the costs. The examples of a comment name the card that uses the kind today; no string here
+ * may be a card title (`noCardLogicOutsideDefinitions.test.ts`). Delete an entry when its sub-issue gives the kind a
+ * second user or removes it; the test fails until you do.
+ */
+const ALLOWED = new Map<string, string>([
+  // #2292, the move primitive and exchange as its first verb (Glossary › exchange, p. 17; › replace, p. 19).
+  ['effectStep exchangeFacedDilemma', 'TODO(#2266) #2292: an exchange of the faced dilemma'], // Telle Macet's Aide's
+  ['effectStep exchangeOvercomeDilemma', 'TODO(#2266) #2292: an exchange of the dilemma about to be overcome'], // The Trial Never Ended
+  ['effectStep exchangeTop', 'TODO(#2266) #2292: an exchange of a hand card with the top of the deck'], // Seven of Nine Efficient Analyst
+  ['attemptAbilityStep replace', 'TODO(#2266) #2292: "replace", a verb of the Glossary beside exchange'], // Borg Queen Guardian of the Hive
+  // #2293, examine and reveal on the show primitive (Glossary › examine, p. 17).
+  ['effectStep examineStack', 'TODO(#2266) #2293: examine the dilemma stack'], // Math is Just Another Language
+  ['effectStep examineUnchosen', 'TODO(#2266) #2293: examine the unchosen dilemmas'], // Cold Calculations
+  ['effectStep revealHand', 'TODO(#2266) #2293: reveal the hand'], // Briori Sector
+  ['effectStep revealRemoveDilemmas', 'TODO(#2266) #2293: reveal, then remove from the game'], // Joachim Sensible Challenger
+  ['effectStep searchDilemmaPile', 'TODO(#2266) #2293: a search, an examine of the dilemma pile'], // Not Easily Avoided
+  ['attemptAbilityStep examineTopDilemma', 'TODO(#2266) #2293: examine the top of the dilemma stack'], // Julian Bashir Displaced Doctor
+  ['attemptAbilityField presentWith', 'TODO(#2266) #2293: a "present with" test of the ability'], // Julian Bashir Displaced Doctor
+  ['examine.test costAtLeast', 'TODO(#2266) #2293: an examine filter by cost'], // Keiko O'Brien Botanist
+  ['examine.take differentCoreKeyword', 'TODO(#2266) #2293: a take count of an examine'], // Sobi Felicium Dealer
+  // #2294, the shared selectors and sources: stop, place, the bot's brig, and the selectors of draw, download and name.
+  ['effectStep stopUsers', 'TODO(#2266) #2294: stop, with the users of the cover as a selector'], // Hostile Takeover
+  ['effectStep fromBotBrig', "TODO(#2266) #2294: the bot's brig as a source"], // Akritirian Detention Facility
+  ['effectStep beneathMission', 'TODO(#2266) #2294: place beneath a mission'], // Oo-mox
+  ['effectStep overcomeDilemmaToPile', 'TODO(#2266) #2294: place an overcome dilemma in the dilemma pile'], // Shran In Archer's Debt
+  ['draw.count ifPickedIcon', 'TODO(#2266) #2294: a draw count selector'], // Second Edition
+  ['draw.count perUser', 'TODO(#2266) #2294: a draw count per user of the cover'], // Building a Bridge
+  ['draw.count personnelCost', 'TODO(#2266) #2294: a draw count by the cost of a personnel'], // These Are The Voyages
+  ['download.of copyOfCommanded', 'TODO(#2266) #2294: a download source, a copy of a commanded card'], // Second Edition
+  ['download.upTo perCompletedMission', 'TODO(#2266) #2294: a download count per completed mission'], // Sulan Chief Surgeon
+  ['download.to aboardShip', 'TODO(#2266) #2294: a download destination'], // Gelnon Aloof Tactician
+  ['download.to coreAndDiscard', 'TODO(#2266) #2294: a download destination'], // Kreetassa
+  ['download.to coreOrPresent', 'TODO(#2266) #2294: a download destination'], // Arctus Baran Treasure Seeker
+  ['download.to discard', 'TODO(#2266) #2294: a download destination'], // Paxton Reese Stellar Cartographer
+  ['download.to drawDeckTop', 'TODO(#2266) #2294: a download destination'], // Reconnaissance Drone
+  ['download.to onThis', 'TODO(#2266) #2294: a download destination'], // NX-Prototype
+  ['download.to playAboardThis', 'TODO(#2266) #2294: a download destination with a play'], // U.S.S. Enterprise Where She Belongs
+  ['download.to thisAwayTeam', 'TODO(#2266) #2294: a download destination'], // Nimbus III
+  ['nameCard.of any', 'TODO(#2266) #2294: a selector of naming cards (Glossary, p. 18)'], // Sensing a Trap
+  ['nameCard.of commandedPersonnel', 'TODO(#2266) #2294: a selector of naming cards'], // Roger Korby
+  ['nameCard.of dilemma', 'TODO(#2266) #2294: a selector of naming cards'], // Data From the City of Rateg
+  ['nameCard.of dilemmaOrEvent', 'TODO(#2266) #2294: a selector of naming cards'], // Self-Replicating Roadblock
+  ['nameCard.of personnel', 'TODO(#2266) #2294: a selector of naming cards'], // Sendrii System
+  // #2295, the remaining effect and attempt kinds, the control flow and the trigger row fields.
+  ['effectStep botRedrawDilemmas', "TODO(#2266) #2295: the bot's redraw"], // Unexpected Difficulties
+  ['effectStep chooseAffiliation', 'TODO(#2266) #2295: control flow, a choice of an affiliation'], // Mitena Haro
+  ['effectStep chooseOne', 'TODO(#2266) #2295: control flow, "choose one"'], // Two of Nine Transtator Drone
+  ['effectStep chooseSkill', 'TODO(#2266) #2295: control flow, a choice of a skill'], // Renewal Scroll
+  ['effectStep destroyThis', 'TODO(#2266) #2295: destroy, a verb'], // Sickbay
+  ['effectStep discardTop', 'TODO(#2266) #2295: discard from the top of the deck, a verb'], // Quintessence
+  ['effectStep drawToSpend', 'TODO(#2266) #2295: a draw counted into the spend'], // I Don't Like to Lose
+  ['effectStep kill', 'TODO(#2266) #2295: kill, a verb'], // Ba'ku Planet
+  ['effectStep killRandom', 'TODO(#2266) #2295: kill with a random selector'], // Empok Nor
+  ['effectStep replacePick', 'TODO(#2266) #2295: a change of the kept roll'], // Dessert Disaster
+  ['effectStep returnRevealedDilemma', 'TODO(#2266) #2295: return the revealed dilemma'], // Self-Replicating Roadblock
+  ['effectStep selectAgain', 'TODO(#2266) #2295: a new roll of the kept picks'], // Let's Try That Again, Shall We?
+  ['effectStep takeNamedDilemmas', 'TODO(#2266) #2295: take the named dilemmas from the pile'], // Krim Thoughtful Tactician
+  ['attemptAbilityStep gainSkill', 'TODO(#2266) #2295: gain a skill, a set of a characteristic'], // Security Drills
+  ['attemptAbilityField source', 'TODO(#2266) #2295: an ability used from the core'], // Security Drills
+  ['triggerRowField botPolicy', 'TODO(#2266) #2295: when the bot uses its row'], // Unexpected Difficulties
+  ['triggerRowField instead', 'TODO(#2266) #2295: "instead" (Glossary, p. 17)'], // Escape
+  ['triggerRowField preventsOne', 'TODO(#2266) #2295: a prevent for one personnel'], // Revised Chakotay
+  ['triggerRowField preventsUpTo', 'TODO(#2266) #2295: a prevent for up to N personnel'], // The Central Command
+  ['triggerRowField removeFromGame', 'TODO(#2266) #2295: an interrupt removed from the game after use'], // The Central Command
+  // #2296, costs as steps: one vocabulary with the effects.
+  ['triggerUseCost discardRandomFromHand', 'TODO(#2266) #2296: a cost, discard at random'], // Escape
+  ['triggerUseCost placeFromHandOnThis', 'TODO(#2266) #2296: a cost, also an order cost'], // Straight and Steady
+  ['triggerUseCost randomInvolvedToDeckBottom', 'TODO(#2266) #2296: a cost with a random selector'], // Archer IV
+  ['triggerUseCost revealSelf', 'TODO(#2266) #2296: a cost, reveal from hand'], // U.S.S. Oberth
+  ['triggerUseCost stopPersonnelAboard', 'TODO(#2266) #2296: a cost, also the order cost stopPersonnel'], // Donatu Corridor
+  ['orderCost destroyThis', 'TODO(#2266) #2296: a cost, also the trigger cost destroySelf'], // Borg Nanoprobes
+  ['orderCost discardFromHandChoice', 'TODO(#2266) #2296: a cost, also a trigger cost'], // Dukat Cardassian Representative
+  ['orderCost discardTop', 'TODO(#2266) #2296: a cost, also a trigger cost and an effect step'], // Three of Nine Tactician Drone
+  ['orderCost placeFromDiscardOnThis', 'TODO(#2266) #2296: a cost'], // Renewal Scroll
+  ['orderCost placeFromHandOnBottom', 'TODO(#2266) #2296: a cost'], // Sulan Chief Surgeon
+  ['orderCost placeFromHandOnThis', 'TODO(#2266) #2296: a cost, also a trigger cost'], // Security Drills
+  ['orderCost placePresentOnBottom', 'TODO(#2266) #2296: a cost'], // Charles Tucker III Horse Trader
+  ['orderCost stopThis', 'TODO(#2266) #2296: a cost, also the trigger cost stopSelf'], // Krim Thoughtful Tactician
+]);
+
+/** The sub-issues of #2266 that decide a `TODO(#2266)` entry. */
+const SUB_ISSUES = ['#2292', '#2293', '#2294', '#2295', '#2296', '#2297'];
+
+const formatted = (violations: Violation[]): string => violations.map((v) => `${v.key}: ${v.problem} [${v.users.join(', ')}]`).join('\n');
+
+describe('one-card step kinds (#2291)', () => {
+  const kinds = kindsFromTypes();
+
+  it('reads the kinds of each vocabulary from its type', () => {
+    expect(kinds.effectStep).toEqual(expect.arrayContaining(['draw', 'chooseOne', 'selectAgain', 'replacePick', 'botRedrawDilemmas']));
+    expect(kinds.triggerUseCost).toEqual(expect.arrayContaining(['discardTop', 'stopSelf']));
+    expect(kinds.orderCost).toEqual(expect.arrayContaining(['discardTop', 'none']));
+    expect(kinds.attemptAbilityField).toEqual(expect.arrayContaining(['presentWith', 'cost']));
+    expect(kinds.attemptAbilityField).not.toContain('steps');
+    expect(kinds.triggerEventField).toEqual(['byDilemma', 'cover', 'mission', 'self', 'where']);
+    expect(kinds['draw.count']).toEqual(expect.arrayContaining(['fixed', 'perMission']));
+  });
+
+  describe('the guard, on invented cards', () => {
+    const step = (kind: string) => ({ kind }) as unknown as EffectStep;
+    const card = (title: string, ...steps: EffectStep[]) =>
+      defineCard(title, [
+        {
+          clause: 'Order - Invented.',
+          is: 'action',
+          opens: { order: true },
+          model: {
+            concern: 'order',
+            row: { text: 'Invented.', cost: { kind: 'none' }, steps },
+          },
+        },
+      ]);
+    const withNew: KindLists = {
+      ...kinds,
+      effectStep: [...kinds.effectStep, 'inventedVerb'],
+    };
+    const newKind = (violations: Violation[]) => violations.filter((v) => v.key === 'effectStep inventedVerb');
+
+    it('reports a kind one card uses, and passes once a second card uses it or the allow list holds it', () => {
+      const one = usesOf([card('Invented One', step('inventedVerb'))]);
+      expect(newKind(oneCardKindViolations(one, withNew, new Map()))).toEqual([
+        {
+          key: 'effectStep inventedVerb',
+          problem: 'fewer than two users',
+          users: ['Invented One'],
+        },
+      ]);
+      const two = usesOf([card('Invented One', step('inventedVerb')), card('Invented Two', step('inventedVerb'))]);
+      expect(newKind(oneCardKindViolations(two, withNew, new Map()))).toEqual([]);
+      expect(newKind(oneCardKindViolations(one, withNew, new Map([['effectStep inventedVerb', 'TODO(#2266) #2295']])))).toEqual([]);
+    });
+
+    it('counts one card that uses a kind in two abilities as one user', () => {
+      const twice = defineCard('Invented Twice', [...card('x', step('inventedVerb')).abilities, ...card('x', step('inventedVerb')).abilities]);
+      expect(newKind(oneCardKindViolations(usesOf([twice]), withNew, new Map()))[0].users).toEqual(['Invented Twice']);
+    });
+
+    it('counts a kind nested in the options of a chooseOne', () => {
+      const chooser = card('Invented Chooser', {
+        kind: 'chooseOne',
+        options: [
+          {
+            text: 'invent',
+            steps: [step('inventedVerb') as Exclude<EffectStep, { kind: 'chooseOne' }>],
+          },
+        ],
+      });
+      expect(usesOf([chooser]).get('effectStep inventedVerb')).toEqual(new Set(['Invented Chooser']));
+    });
+
+    it('counts a selector under the step that holds it, through the builders', () => {
+      const uses = usesOf([card('Invented Drawer', drawUpTo(2), changeDraw(1))]);
+      expect(uses.get('draw.count upTo')).toEqual(new Set(['Invented Drawer']));
+      expect(uses.get('effectStep changeDraw')).toEqual(new Set(['Invented Drawer']));
+    });
+
+    it('counts a rule row of the table as a user of its own', () => {
+      const rule = {
+        title: 'Invented Rule',
+        text: '',
+        source: 'core',
+        event: { kind: 'turnEnding' },
+        may: true,
+        steps: [step('inventedVerb')],
+      } as TriggerRow;
+      const uses = usesOf([card('Invented One', step('inventedVerb'))], [rule]);
+      expect(newKind(oneCardKindViolations(uses, withNew, new Map()))).toEqual([]);
+      expect(uses.get('effectStep inventedVerb')).toEqual(new Set(['Invented One', 'rule:Invented Rule']));
+    });
+
+    it('fails on a stale entry: a kind with two users, or a kind that no longer exists', () => {
+      const two = usesOf([card('Invented One', step('inventedVerb')), card('Invented Two', step('inventedVerb'))]);
+      const allowed = new Map([
+        ['effectStep inventedVerb', 'TODO(#2266) #2295'],
+        ['effectStep goneVerb', 'TODO(#2266) #2295'],
+      ]);
+      expect(oneCardKindViolations(two, withNew, allowed).filter((v) => v.problem !== 'fewer than two users')).toEqual([
+        {
+          key: 'effectStep inventedVerb',
+          problem: 'stale: two users or more',
+          users: ['Invented One', 'Invented Two'],
+        },
+        {
+          key: 'effectStep goneVerb',
+          problem: 'stale: no such kind',
+          users: [],
+        },
+      ]);
+    });
+
+    it('counts the trigger cost and the order cost of one name apart', () => {
+      const discarder = defineCard('Invented Discarder', [
+        {
+          clause: 'Order - Invented.',
+          is: 'action',
+          opens: { order: true },
+          model: {
+            concern: 'order',
+            row: {
+              text: 'Invented.',
+              cost: { kind: 'discardTop', count: 1 },
+              steps: [],
+            },
+          },
+        },
+      ]);
+      const uses = usesOf([discarder]);
+      expect(uses.get('orderCost discardTop')).toEqual(new Set(['Invented Discarder']));
+      expect(uses.has('triggerUseCost discardTop')).toBe(false);
+    });
+  });
+
+  describe('the real registry', () => {
+    const uses = usesOf(CARD_DEFINITIONS, RULE_TRIGGER_ROWS);
+
+    it('has no kind with fewer than two users off the allow list, and no stale entry', () => {
+      expect(formatted(oneCardKindViolations(uses, kinds, ALLOWED))).toBe('');
+    });
+
+    it('gives each entry of the allow list a reason, and each TODO(#2266) its sub-issue', () => {
+      for (const [key, reason] of ALLOWED) {
+        expect(`${key}: ${reason.trim()}`).not.toBe(`${key}: `);
+        if (reason.includes('TODO(#2266)')) expect([key, SUB_ISSUES.some((issue) => reason.includes(issue))]).toEqual([key, true]);
+      }
+    });
+  });
+});
