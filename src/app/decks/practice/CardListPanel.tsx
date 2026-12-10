@@ -99,7 +99,8 @@ import { BoxSelectRect, useBoxSelect } from './useBoxSelect';
 import { selectAllButton, stopButtons } from './stopRules';
 import { safeAreaMargins } from './useSafeAreaInsets';
 import { ScrollIndicator } from './ScrollIndicator';
-import { cardImageUrl, showCardMissing } from '../../../lib/cardImageUrl';
+import { cardImageUrl } from '../../../lib/cardImageUrl';
+import CardImage from '../../../components/CardImage';
 import { TableCardUseBadge } from './TableCardUseContext';
 import { NamedCardBadge } from './NamedCardContext';
 import PanelCloseButton from './PanelCloseButton';
@@ -411,10 +412,10 @@ function CardListPanelCard({
             className="relative rounded-md shadow-md overflow-hidden"
             style={{ ...cardBorderStyle(cardWidth), width: cardWidth, height: cardHeight }}
           >
-            <img
+            <CardImage
+              row={card}
               draggable={false}
               src={cardImageUrl(card)}
-              onError={showCardMissing}
               width={CARD_IMAGE_WIDTH}
               height={CARD_IMAGE_HEIGHT}
               alt={cardDisplayName(card)}
@@ -451,10 +452,10 @@ function CardListPanelCard({
           // The whole card image, frame and text included (#806), not the cropped art the table
           // card shows: the panel is where the player reads the card. The height comes from the
           // image's own ratio (`fullCardHeight`), so the image is never squashed.
-          <img
+          <CardImage
+            row={card}
             draggable={false}
             src={cardImageUrl(card)}
-            onError={showCardMissing}
             width={CARD_IMAGE_WIDTH}
             height={CARD_IMAGE_HEIGHT}
             alt={cardDisplayName(card)}
@@ -591,10 +592,10 @@ function PanelHost({
         className="relative touch-pan-y flex justify-center"
         style={NO_CALLOUT_STYLE}
       >
-        <img
+        <CardImage
+          row={card}
           draggable={false}
           src={cardImageUrl(card)}
-          onError={showCardMissing}
           width={CARD_IMAGE_WIDTH}
           height={CARD_IMAGE_HEIGHT}
           alt={cardDisplayName(card)}

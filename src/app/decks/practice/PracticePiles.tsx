@@ -14,6 +14,7 @@ import { highlightClassName, highlightState, ZoneKind } from './zoneAccepts';
 import { PILE_CARD_EDGE, pileCastShadow, pileDepth, pileLayers } from './pileDepth';
 import { hingeOf, layoutPosition, planeTiltStyle, type Camera, type Point } from './table3d';
 import { cardImageUrl, showCardMissing } from '../../../lib/cardImageUrl';
+import CardImage from '../../../components/CardImage';
 import { DILEMMA_PILE_BOTTOM_DROPPABLE_ID, DILEMMA_PILE_TOP_DROPPABLE_ID, DISCARD_DROPPABLE_ID, DRAW_PILE_BOTTOM_DROPPABLE_ID, DRAW_PILE_TOP_DROPPABLE_ID } from './pileDropIds';
 import { DownloadIcon } from './practiceIcons';
 
@@ -113,7 +114,8 @@ export function TablePlane({
 // discard pile the faces of its own cards under the top one (`faces`, from the top down). They sit
 // behind the top card in the pile's own box. The card back has its own black border, so only a
 // face takes the table's border (`cardBorderStyle`). They sit with no pointer events, so they change no drop target,
-// no drag and no size. An empty pile draws nothing.
+// no drag and no size. An empty pile draws nothing. Only their edges show, so a face that does not
+// load keeps `CardMissing.jpg`, not the text placeholder of `CardImage` (#2298).
 function PileDepth({ count, rowScale, faces }: { count: number; rowScale: number; faces?: string[] }) {
   const layers = pileLayers(count, rowScale);
   if (layers.length === 0) return null;
@@ -192,9 +194,9 @@ function DiscardPileCard({
       {...attributes}
       {...listeners}
     >
-      <img
+      <CardImage
+        row={topCard.card}
         src={cardImageUrl(topCard.card)}
-        onError={showCardMissing}
         width={120}
         height={167}
         alt="Discard pile"

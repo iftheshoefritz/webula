@@ -33,6 +33,7 @@ import PersonnelOverlay, { ShipOverlay, ShipRangeLeftBox, WholeCardAttributeBoxe
 import { useRangeUsed } from './RangeUsedContext';
 import type { RangeLeft } from './shipRange';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
+import CardImage from '../../../components/CardImage';
 import { affiliationLabel, inPlayRowOf } from './keptAffiliation';
 
 export const TABLE_CARD_WIDTH = 72; // px
@@ -277,7 +278,8 @@ export function TableCardImage({
   return (
     <div className="relative w-full" style={{ height }}>
       <div className={`table-card-art relative w-full h-full overflow-hidden bg-black/20 ${className}`}>
-        <img
+        <CardImage
+          row={isFaceDown ? null : card}
           draggable={false}
           src={isFaceDown ? '/cardimages/cardback.jpg' : faceUpImageSrc(instance)}
           alt={isFaceDown ? 'Face-down card' : cardDisplayName(card)}

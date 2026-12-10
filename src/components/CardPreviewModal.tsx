@@ -1,17 +1,20 @@
 import React, { useEffect } from 'react';
 import ReactDOM from 'react-dom';
-import { showCardMissing } from '../lib/cardImageUrl';
+import CardImage, { type CardImageRow } from './CardImage';
 
 type CardPreviewModalProps = {
   // The image URL, from `cardImageUrl` (#1614).
   imageSrc: string;
   name: string;
+  // The card, so an image that does not load shows its text (#2298); a caller with no row keeps
+  // `CardMissing.jpg`.
+  row?: CardImageRow | null;
   // A z-index class; the default `z-50` sits below a modal of the practice table (#899).
   layer?: string;
   onClose: () => void;
 };
 
-const CardPreviewModal: React.FC<CardPreviewModalProps> = ({ imageSrc, name, layer = 'z-50', onClose }) => {
+const CardPreviewModal: React.FC<CardPreviewModalProps> = ({ imageSrc, name, row, layer = 'z-50', onClose }) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -28,14 +31,16 @@ const CardPreviewModal: React.FC<CardPreviewModalProps> = ({ imageSrc, name, lay
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative">
-          <img
+          <CardImage
+            large
+            row={row}
             src={imageSrc}
-            onError={showCardMissing}
             alt={name}
             width={288}
             height={400}
             loading="lazy"
             className="rounded-xl block"
+            style={{ width: 288 }}
           />
           <div className="absolute inset-0 rounded-xl shadow-[inset_0_0_0_6px_black] pointer-events-none" />
         </div>

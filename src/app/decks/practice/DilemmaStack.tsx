@@ -16,7 +16,8 @@ import { LandedRing, useLandedNonce } from './LandedZoneContext';
 import { highlightClassName, highlightState } from './zoneAccepts';
 import { cardIdOfDraggable } from './panelDragId';
 import { DILEMMA_STACK_CHOICE_END_LABELS, DILEMMA_STACK_ROW_END, dilemmaStackRowInsertPoint, dilemmaStackRowSlotId, dilemmaStackRowTarget } from './dilemmaStackInsert';
-import { cardImageUrl, showCardMissing } from '../../../lib/cardImageUrl';
+import { cardImageUrl } from '../../../lib/cardImageUrl';
+import CardImage from '../../../components/CardImage';
 
 // The dilemma stack's own top card, revealed one at a time (#751): once its own `flip` (the
 // existing per-card action, unchanged) turns it face up, it shows its own art in place of the
@@ -78,10 +79,10 @@ function DilemmaStackTopCard({
       className={`absolute ${cropHeight === undefined ? 'rounded-lg' : 'rounded-md'} focus:outline-hidden touch-none`}
     >
       {cropHeight === undefined ? (
-        <img
+        <CardImage
+          row={topCard.card}
           draggable={false}
           src={cardImageUrl(topCard.card)}
-          onError={showCardMissing}
           width={120}
           height={167}
           alt={cardDisplayName(topCard.card)}

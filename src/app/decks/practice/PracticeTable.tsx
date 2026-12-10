@@ -102,6 +102,7 @@ import { createCenterOnPointerModifier } from './centerOnPointer';
 import { TapDebugOverlay, useDebugTaps } from './TapDebugOverlay';
 import { useServiceWorker } from './useServiceWorker';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
+import CardImage from '../../../components/CardImage';
 import { DRAW_PILE_BOTTOM_DROPPABLE_ID, DRAW_PILE_TOP_DROPPABLE_ID } from './pileDropIds';
 import { TurnScoreColumn } from './TurnScoreColumn';
 import { GameMenu } from './GameMenu';
@@ -2446,7 +2447,8 @@ function PracticeDrawContent() {
                 // card image, so `centerOnPointer` centres the image, not the source card's width (#955).
                 // The `data-testid` lets `scripts/watch_landed.sh` see the overlay come and go (#1036).
                 <div data-testid="drag-overlay-card" className="relative w-fit">
-                  <img
+                  <CardImage
+                    row={draggingShowsBack ? null : draggingInstance.card}
                     src={draggingShowsBack ? '/cardimages/cardback.jpg' : cardImageUrl(draggingInstance.card)}
                     width={120}
                     height={167}
