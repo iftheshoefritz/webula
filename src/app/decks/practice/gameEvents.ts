@@ -583,6 +583,47 @@ export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | 
   });
 }
 
+/**
+ * The examines and reveals of an effect's records (#2307): one `cardsExamined` for each record of the verb `examine`, one
+ * `cardsRevealed` for each of `reveal`, read back from the shape its selector writes (`game/examine.ts`). An examine's
+ * event counts the cards shown and names none (#1561); a reveal's names them, each found in the hand where it still is.
+ * A skipped record gives none.
+ */
+export function shownEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s) return [];
+    switch (s.step) {
+      case 'examine': {
+        // The top of the draw deck: the cards taken, and those placed on the bottom or the top.
+        const count = names(s.taken).length + (typeof s.bottom === 'number' ? s.bottom : 0) + (typeof s.top === 'number' ? s.top : 0);
+        return [{ kind: 'cardsExamined', from: 'drawDeckTop', count }];
+      }
+      case 'examineStack':
+        return [{ kind: 'cardsExamined', from: 'dilemmaStack', count: typeof s.count === 'number' ? s.count : 0 }];
+      case 'examineUnchosen':
+        return [{ kind: 'cardsExamined', from: 'unchosenDilemmas', count: typeof s.count === 'number' ? s.count : 0 }];
+      case 'revealHand': {
+        // Each name takes the next card of the hand of that name, so two copies are two cards.
+        const left = [...table.hand];
+        const cards = names(s.cards).map((name): GameEventCard => {
+          const at = left.findIndex((c) => nameOf(c) === name);
+          return at < 0 ? { name } : { id: left.splice(at, 1)[0].id, name };
+        });
+        return [{ kind: 'cardsRevealed', from: 'hand', cards }];
+      }
+      default:
+        return [];
+    }
+  });
+}
+
+/** The events of an effect's records: its exchanges (#2303), then its examines and reveals (#2307). */
+const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => [
+  ...exchangedEventsOf(table, effect),
+  ...shownEventsOf(table, effect),
+];
+
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the
 // attempted mission, prevented by the trigger's card, as a 3.d prevent's Resolve gives it.
 function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
@@ -764,11 +805,11 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
           ...playedEvents(table, m),
           ...shipMovedEvents(table, m, entrySegment(entry)),
           ...movedOvercomeEvents(table, m),
-          // A "when you play" effect's exchange (#2303).
-          ...(Array.isArray(m?.cards) ? moveEffects(m) : []).flatMap((e) => exchangedEventsOf(table, e)),
+          // A "when you play" effect's exchange (#2303), examine or reveal (#2307).
+          ...(Array.isArray(m?.cards) ? moveEffects(m) : []).flatMap((e) => effectRecordEventsOf(table, e)),
         ]),
         // A resolve's step that is one entry with the play after it (#2303).
-        ...exchangedEventsOf(table, entry.effectOf?.effect),
+        ...effectRecordEventsOf(table, entry.effectOf?.effect),
       ];
     case 'draw':
       if (entry.from === 'dilemmaPile') return [{ kind: 'dilemmasDrawn', count: 1 }];
@@ -825,16 +866,21 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         ? [{ kind: 'stopped', cards: [{ id: entry.used.id, name: entry.used.name }], byDilemma: false }]
         : [];
     case 'orderUsed':
-      return [...stoppedByPlayer(table, costRecordStopped(entry.cost)), ...exchangedEventsOf(table, entry.effect)];
+      return [...stoppedByPlayer(table, costRecordStopped(entry.cost)), ...effectRecordEventsOf(table, entry.effect)];
     case 'playEffect':
     case 'orderEffect':
     case 'triggerEffect':
-      return exchangedEventsOf(table, entry.effect);
+      return effectRecordEventsOf(table, entry.effect);
+    case 'attemptAbilityUsed':
+      // An attempt ability's examine of the top dilemma (#2194, #2307): the card by its id alone.
+      return entry.examinedTop === true && typeof entry.dilemmaId === 'string'
+        ? [{ kind: 'cardsExamined', from: 'dilemmaStack', count: 1, ids: [entry.dilemmaId] }]
+        : [];
     case 'triggerUsed':
       return [
         ...stoppedByPlayer(table, insteadStopped(entry.prevented)),
-        // The exchange, then the overcome it transferred (#2303).
-        ...exchangedEventsOf(table, entry.effect),
+        // The exchange, then the overcome it transferred (#2303); an examine or a reveal (#2307).
+        ...effectRecordEventsOf(table, entry.effect),
         ...exchangedOvercomeEvents(table, entry),
         ...unrevealedOvercomeEvents(table, entry),
         ...placedDilemmaKills(table, entry),

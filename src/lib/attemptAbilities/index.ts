@@ -31,12 +31,14 @@
 //   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
 //   `src/lib/triggers/titles/delayed.ts`), offers the kill at the end of the turn, from that entry (`afterAbility`),
 //   once.
-// - `examineTopDilemma` (#2194): "you may examine the top card of the dilemma stack. If you do, cards you own cannot
-//   use their abilities when that dilemma is about to be revealed." Offered only at step 3.b of a bot attempt
-//   (`aboutToRevealEventOf`), while the top card is face down and unrevealed. The use changes nothing on the table: its
-//   log entry records the card's id (`dilemmaId`), never its name, and the page shows the card to the player alone
-//   (Glossary › examine, p. 17: "that card is shown only to that player"). With `banAboutToReveal`, the 3.b offers of
-//   the cards the player owns are not offered for that dilemma (`aboutToRevealTriggersOf`).
+// - `examine` (#2194, #2307): the verb examine of the effect steps, with their selector (`ExamineOf`). Julian Bashir
+//   Displaced Doctor's "you may examine the top card of the dilemma stack. If you do, cards you own cannot use their
+//   abilities when that dilemma is about to be revealed" is the `dilemmaStack` selector with `top`, the one selector an
+//   attempt ability offers today. Offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`), while the top
+//   card is face down and unrevealed. The use changes nothing on the table: its log entry records the card's id
+//   (`dilemmaId`, with `examinedTop`), never its name, and the page shows the card to the player alone (Glossary ›
+//   examine, p. 17: "that card is shown only to that player"). With `banAboutToReveal`, the 3.b offers of the cards the
+//   player owns are not offered for that dilemma (`aboutToRevealTriggersOf`).
 //
 // A row may need its card to be present with others (#2194, `presentWith`): "if he is present with three of your
 // personnel who each have a cost of 2", the unstopped personnel of the attempting group other than the card itself,
@@ -59,6 +61,7 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
+import type { ExamineOf } from '../effectSteps';
 import type { AmountQuantity } from '../modifiers/model';
 import type { OrderCost } from '../orderModels';
 import type { MissionQuery } from '../tableView';
@@ -90,13 +93,17 @@ export interface KillAtEndOfTurnStep {
   kind: 'killAtEndOfTurn';
 }
 
-/** "Examine the top card of the dilemma stack" (#2194), at step 3.b; with `banAboutToReveal`, the 3.b ban for it. */
-export interface ExamineTopDilemmaStep {
-  kind: 'examineTopDilemma';
+/**
+ * "Examine the top card of the dilemma stack" (#2194, #2307): the verb examine on its selector; with `banAboutToReveal`,
+ * the 3.b ban for the examined dilemma.
+ */
+export interface AttemptExamineStep {
+  kind: 'examine';
+  of: ExamineOf;
   banAboutToReveal?: true;
 }
 
-export type AttemptAbilityStep = ModifyStep | GainSkillStep | KillAtEndOfTurnStep | ReplaceStep | ExamineTopDilemmaStep;
+export type AttemptAbilityStep = ModifyStep | GainSkillStep | KillAtEndOfTurnStep | ReplaceStep | AttemptExamineStep;
 
 /** "Present with three of your personnel who each have a cost of 2" (#2194): `count` others of printed cost `cost`. */
 export interface PresentWith {
@@ -167,9 +174,14 @@ export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.
 /** The `replace` step of an ability (#2085), if any. */
 export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined => a.steps.find((s): s is ReplaceStep => s.kind === 'replace');
 
-/** The `examineTopDilemma` step of an ability (#2194), if any. */
-export const examineTopDilemmaStepOf = (a: AttemptAbility): ExamineTopDilemmaStep | undefined =>
-  a.steps.find((s): s is ExamineTopDilemmaStep => s.kind === 'examineTopDilemma');
+/** The `examine` step of an ability (#2194, #2307), if any. */
+export const examineStepOf = (a: AttemptAbility): AttemptExamineStep | undefined => a.steps.find((s): s is AttemptExamineStep => s.kind === 'examine');
+
+/** Whether an ability examines the top card of the dilemma stack (#2194), the one examine an attempt ability offers. */
+export const examinesTopDilemma = (a: AttemptAbility): boolean => {
+  const of = examineStepOf(a)?.of;
+  return of?.kind === 'dilemmaStack' && of.top === true;
+};
 
 /** Whether an ability sets up the kill at the end of the turn. */
 export const killsAtEndOfTurn = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'killAtEndOfTurn');

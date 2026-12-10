@@ -178,9 +178,10 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'exchangeDilemma'; card?: string; took?: string; mission?: string }
     // The unchosen dilemmas an `unchosenOnThis` step placed on the trigger's card (#2177), by name, none for a pick of 0.
     | { step: 'unchosenOnThis'; cards: string[] }
-    // How many unchosen dilemmas an `examineUnchosen` step showed (#2177): a count, never a name, as a bot's entry gives.
+    // How many unchosen dilemmas an examine of them showed (#2177, the verb examine of #2307): a count, never a name, as
+    // a bot's entry gives.
     | { step: 'examineUnchosen'; count: number }
-    // How many cards of the dilemma stack an `examineStack` step showed (#2187): a count, never a name.
+    // How many cards of the dilemma stack an examine of it showed (#2187, #2307): a count, never a name.
     | { step: 'examineStack'; count: number }
     // The dilemma the exchange of the dilemma about to be faced (`exchangeWithDualUnder`, #2302) took off the top of
     // the stack, now beneath `mission`, and the one it `took` from beneath it, now face down on top of the stack
@@ -465,7 +466,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
   // per species of them (`perUserSpecies`) reads. `eventSkills` (#2284): the skills the trigger's card used in that
   // cover, which a download "with that skill" (`usedSkill`) reads.
   // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
-  // `unchosenOnThis` and `examineUnchosen` read. Ids, not names, as the `botAttempt` entry records them.
+  // `unchosenOnThis` and an examine of the unchosen dilemmas (#2307) read. Ids, not names, as the `botAttempt` entry records them.
   // `unstopScope` (#2197): the ids of the personnel a trigger's `unstop` stage may pick from, read when the use was
   // taken, before its cost: the source's group (`present`) or every personnel at the event's mission (`at`).
   // `placedDilemma` (#2191): what the end-of-turn clause of a bot dilemma placed on the table did, by name.
@@ -512,7 +513,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       cost?: OrderCostRecord;
       // A `replace` use (#2085): the card from the discard pile that took the target's place, by name.
       replacement?: string;
-      // An `examineTopDilemma` use (#2194): it examined the face-down top card of the stack, `dilemmaId`, by id alone.
+      // An `examine` use of the top dilemma (#2194, #2307): it examined the face-down top card of the stack, `dilemmaId`,
+      // by id alone.
       examinedTop?: true;
     }
 );

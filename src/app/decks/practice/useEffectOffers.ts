@@ -8,7 +8,7 @@ import { pickPartsOf, costPickCount, costNeedsPick, OrderCostPart } from '../../
 import { payableCostOptions, orderCostCandidates, costCandidates } from './orders';
 import { attemptAbilitiesOf, type AttemptAbilityOffer, gainSkillOptionsOf, attemptingGroupOf, facingDilemmaOffersOf, replaceOptionsOf } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
-import { examineTopDilemmaStepOf, replaceStepOf, gainsSkill } from '../../../lib/attemptAbilities';
+import { examinesTopDilemma, replaceStepOf, gainsSkill } from '../../../lib/attemptAbilities';
 import { effectiveRecord } from './game/record/facts';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { GameAction } from './game/state';
@@ -150,7 +150,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   const takeStripAbility = (o: AttemptAbilityOffer) => {
     dispatch({ type: 'useAttemptAbility', id: o.id, index: o.ability.index, targetId: o.targetId });
     const top = table.dilemmaStack[0];
-    if (examineTopDilemmaStepOf(o.ability) && top) setExamining({ sourceId: o.id, dilemmaId: top.id, text: o.ability.text });
+    if (examinesTopDilemma(o.ability) && top) setExamining({ sourceId: o.id, dilemmaId: top.id, text: o.ability.text });
   };
   const facingAbilities = (() => {
     const byCard = new Map<string, { key: string; name: string; title: string; picks: { key: string; text: string; onPick: () => void }[] }>();

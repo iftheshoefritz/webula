@@ -94,8 +94,8 @@ export type ResolveStep =
   | { step: 'takeDilemmas'; titles: string[]; missions: { index: number; mission: CardInstance }[]; onTake: (name: string, missionIndex?: number) => void }
   // Joachim's reveal (#2026): the `revealed` top cards of the bot's dilemma pile and the `removed` ones among them.
   | { step: 'revealDilemmas'; revealed: CardInstance[]; removed: CardInstance[]; onContinue: () => void }
-  // The unchosen dilemmas an `examineUnchosen` step shows (#2177, Cold Calculations), and a button that ends it; with
-  // `stack`, the dilemma stack an `examineStack` step shows (#2187, Math is Just Another Language); with `top`, the
+  // The panel of the verb examine on a dilemma selector (#2307): the unchosen dilemmas (#2177, Cold Calculations), and a
+  // button that ends it; with `stack`, the dilemma stack (#2187, Math is Just Another Language); with `top`, the
   // face-down top card an attempt ability examined (#2194), shown to the player alone and left face down on the stack.
   | { step: 'examineDilemmas'; cards: CardInstance[]; stack?: true; top?: true; onContinue: () => void }
   // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.

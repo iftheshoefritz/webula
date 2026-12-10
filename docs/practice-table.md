@@ -449,18 +449,19 @@ the bottom of the pile (#2176). The entry records their instance ids, `unchosen`
 them by id after a response moves one; a bot's entry still names none of them. A move back gives no
 event, and a second move to facing gives a new one.
 
-Two generic steps act on that event's unchosen dilemmas (#2177). `unchosenOnThis` places the ones the
-player picks, still on the dilemma pile, on the trigger's card in the core, "instead of beneath your
-dilemma pile" (Storage Compartment, Heightened Perception). `examineUnchosen` shows them and moves none
-(Cold Calculations, in a bot game); its record counts them, so the save and the log name none.
+Two generic steps act on that event's unchosen dilemmas (#2177), the `unchosenDilemmas` selector of the
+verb examine (#2307): the ones still on the dilemma pile. `unchosenOnThis` places the ones the player
+picks on the trigger's card in the core, "instead of beneath your dilemma pile" (Storage Compartment,
+Heightened Perception). An `examine` of that selector shows them and moves none (Cold Calculations, in a
+bot game); its record, `examineUnchosen`, counts them, so the save and the log name none.
 
 Three spans of `spansOf` (`timing.ts`) hold during an attempt: `attemptingMission` for the whole
 attempt, `facingDilemma` while a dilemma is faced (`facedDilemmaOf`), and `checkingRequirements`
 once the stack of an attempt in facing is empty. An attempt ability is offered while the span its
 definition opens `during` holds (`spanOfAttemptAbility`).
 
-An `examineTopDilemma` attempt ability (#2194, Julian Bashir Displaced Doctor) is offered only at step
-3.b of a bot attempt (`aboutToRevealEventOf`), while the top card of the stack is face down. Its use
+An attempt ability's `examine` of the top of the dilemma stack (#2194, #2307, Julian Bashir Displaced
+Doctor: the selector `dilemmaStack` with `top`) is offered only at step 3.b of a bot attempt (`aboutToRevealEventOf`), while the top card of the stack is face down. Its use
 moves nothing: its `attemptAbilityUsed` entry records the card's id with `examinedTop`, never its name,
 and the page shows the card to the player in a panel until Done. With `banAboutToReveal`,
 `aboutToRevealTriggersOf` then offers no 3.b row of a card the player owns for that dilemma id; the next

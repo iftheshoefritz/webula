@@ -1,6 +1,6 @@
 // The card definitions of 60S, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { chooseSkill, download, exchangePersonnelFromHand, examineStack, score, shuffle } from '../effectSteps';
+import { chooseSkill, download, examineCards, exchangePersonnelFromHand, score, shuffle } from '../effectSteps';
 import { personnel } from '../tableView';
 import { rowAt } from '../modifiers/builders';
 import { hasKeyword, printedOf } from '../modifiers/words';
@@ -37,7 +37,7 @@ export const SET_60S: CardDefinition[] = [
             return event.personnel.some((p) => fit.some((c) => c.id === p.id));
           },
         },
-        [examineStack()],
+        [examineCards({ kind: 'dilemmaStack' })],
         { may: true, useCost: { kind: 'losePoints', points: 5 } }
       )
     ),

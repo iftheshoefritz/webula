@@ -6,13 +6,14 @@ import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, revealedDilemmasOf, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
-import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examineCount, examineTakeMax, examineTakeMin, examineTakes, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits } from '../../../../lib/effectSteps';
+import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits } from '../../../../lib/effectSteps';
 import { faceKillCandidatesOf } from '../triggers';
 import { cardHasIcon, downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { exchangeRecordName, runExchange } from './exchange';
+import { examineRecordName, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
 
@@ -53,6 +54,10 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'overcomeToPile'
         : step.kind === 'exchange'
           ? exchangeRecordName(step)
+        : step.kind === 'examine'
+          ? examineRecordName(step)
+        : step.kind === 'reveal'
+          ? revealRecordName(step)
         : step.kind === 'searchDilemmaPile'
           ? 'searchDilemmas'
           : step.kind;
@@ -136,9 +141,12 @@ export function runStage(
       else if (count.kind !== 'ifPickedIcon' || wanted > 0) tail.drew = drawn.count;
       continue;
     }
-    if (step.kind === 'revealHand') {
-      // Briori Sector (#2175): the solo table has no opponent to see the hand, so the log names it.
-      if (lead) record = { step: 'revealHand', cards: table.hand.map((c) => cardName(table, c.id)) };
+    if (step.kind === 'reveal') {
+      // The verb reveal (#2307, `game/examine.ts`): Briori Sector's hand (#2175), named in the log.
+      const ran = runReveal(table, step);
+      if (!ran) return null;
+      table = ran.table;
+      if (lead) record = ran.record;
       continue;
     }
     if (step.kind === 'shuffle') {
@@ -194,20 +202,19 @@ export function runStage(
       if (lead) record = ran.record;
       continue;
     }
-    if (step.kind === 'examineStack') {
-      // Math is Just Another Language (#2187): the dilemma stack, shown; nothing moves, and the record counts it.
+    if (step.kind === 'examine' && !examinesDrawDeck(step)) {
+      // The verb examine on a dilemma selector (#2307, `game/examine.ts`): Math is Just Another Language's dilemma stack
+      // (#2187), Cold Calculations' unchosen dilemmas (#2177). Nothing moves, and the record counts the cards shown.
       if (!lead) return null;
-      record = { step: 'examineStack', count: table.dilemmaStack.length };
+      const ran = runExamineInPlace(table, subject.kind === 'trigger' ? state.log[subject.pending.entry] : undefined, step);
+      if (!ran) return null;
+      table = ran.table;
+      record = ran.record;
       continue;
     }
-    if (step.kind === 'unchosenOnThis' || step.kind === 'examineUnchosen') {
+    if (step.kind === 'unchosenOnThis') {
       if (!lead || subject.kind !== 'trigger') return null;
       const candidates = unchosenCandidatesOf({ ...state, table }, subject.pending);
-      if (step.kind === 'examineUnchosen') {
-        // Cold Calculations (#2177): nothing moves, and the record counts the dilemmas the panel showed.
-        record = { step: 'examineUnchosen', count: candidates.length };
-        continue;
-      }
       // Storage Compartment, Heightened Perception (#2177): the picked unchosen dilemmas, from the dilemma pile onto the
       // trigger's card, which must still be in the core.
       if (!Array.isArray(input.ids)) return null;
@@ -278,29 +285,11 @@ export function runStage(
       continue;
     }
     if (step.kind === 'examine') {
-      // A `'bottomOrdered'` examine takes no `top`, a `'topOrdered'` one no `bottom` (#2017).
-      const toTop = input.top ?? [];
-      const toBottom = input.bottom ?? (step.rest === 'bottomOrdered' ? undefined : []);
-      if (!Array.isArray(input.take) || !Array.isArray(toBottom) || !Array.isArray(toTop)) return null;
-      if ((step.rest === 'bottomOrdered' && toTop.length) || (step.rest === 'topOrdered' && toBottom.length)) return null;
-      const top = table.drawDeck.slice(0, examineCount(step, table.drawDeck.length));
-      const ids = [...input.take, ...toTop, ...toBottom];
-      if (new Set(ids).size !== ids.length || ids.length !== top.length || !top.every((c) => ids.includes(c.id))) return null;
-      const max = examineTakeMax(step, costFactsOf(table, []));
-      const examined = top.map((c) => c.card);
-      if (input.take.length > max || input.take.length < examineTakeMin(step, examined, max)) return null;
-      const byId = new Map(top.map((c) => [c.id, c]));
-      if (!input.take.every((id) => examineTakes(step, byId.get(id)!.card))) return null;
-      const taken = input.take.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'hand' }), table);
-      // A move to the top within the draw deck reorders it, so the last of `top` goes first and its first ends on top.
-      const onTop = [...toTop].reverse().reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'top' }), taken);
-      table = toBottom.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), onTop);
-      record = {
-        step: 'examine',
-        taken: input.take.map((id) => cardName(start, id)),
-        bottom: toBottom.length,
-        ...(step.rest === 'bottomOrdered' ? {} : { top: toTop.length }),
-      };
+      // The verb examine on the top of the draw deck (#1809, `game/examine.ts`).
+      const ran = examinesDrawDeck(step) ? runDrawDeckExamine(table, step, input) : null;
+      if (!ran) return null;
+      table = ran.table;
+      record = ran.record;
       continue;
     }
     if (step.kind === 'download') {

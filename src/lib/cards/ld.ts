@@ -13,7 +13,7 @@ import { costFactsSource } from '../costModels/factsSource';
 import { firstDeltaPersonnel, isCompleted, isPersonnelPlay, landingQuadrant, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { isSpace, ownModel, perMission, plural, plusTwoPerPlanet } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
-import { draw, examineUnchosen, mayShuffleHandIntoDeckUnless, revealHand } from '../effectSteps';
+import { draw, examineCards, mayShuffleHandIntoDeckUnless, revealCards } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { firstTurn } from '../triggers/titles/turnStart';
@@ -29,7 +29,7 @@ export const LD: CardDefinition[] = [
         'At the start of your first turn, you may reveal your hand. If you do not reveal an interrupt, you may shuffle your hand into your deck, then draw seven cards.',
         'mission',
         { kind: 'turnStarted', where: firstTurn },
-        [revealHand(), mayShuffleHandIntoDeckUnless('interrupt', 'Shuffle your hand into your deck, then draw seven cards.'), draw(7)],
+        [revealCards({ kind: 'hand' }), mayShuffleHandIntoDeckUnless('interrupt', 'Shuffle your hand into your deck, then draw seven cards.'), draw(7)],
         { may: true }
       )
     ),
@@ -149,7 +149,7 @@ export const LD: CardDefinition[] = [
         'When an opponent has chosen dilemmas, you may examine each of the unchosen dilemmas.',
         'hand',
         { kind: 'dilemmasChosen', where: (event) => event.bot === true && event.unchosen.length > 0 },
-        [examineUnchosen()],
+        [examineCards({ kind: 'unchosenDilemmas' })],
         {
           may: true,
           condition: commands({ of: 'personnel', unstopped: true, icon: '[voy]', skill: 'treachery' }, '[Voy] Treachery personnel', {

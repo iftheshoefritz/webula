@@ -17,7 +17,7 @@ import ts from 'typescript';
 import { CARD_DEFINITIONS } from '../lib/cards';
 import { defineCard, type CardDefinition } from '../lib/cards/model';
 import type { AttemptAbility } from '../lib/attemptAbilities';
-import { changeDraw, drawUpTo, type EffectStep } from '../lib/effectSteps';
+import { changeDraw, drawUpTo, examineCards, examineOf, examinesDrawDeck, revealCards, type EffectStep } from '../lib/effectSteps';
 import { costPartsOf, type OrderCost } from '../lib/orderModels';
 import type { MissionAbility } from '../lib/missionModels';
 import { RULE_TRIGGER_ROWS } from '../lib/triggers/rules';
@@ -90,6 +90,12 @@ const VOCABULARIES = {
   'nameCard.of': {
     file: 'src/lib/effectSteps.ts',
     type: 'NameCardOf',
+    read: 'kinds',
+  },
+  // The selector of the verbs examine and reveal (#2307), of the effect steps and the attempt ability steps alike.
+  'examine.of': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'ExamineOf',
     read: 'kinds',
   },
   'examine.test': {
@@ -184,9 +190,15 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       }
       if (step.kind === 'nameCard') add('nameCard.of', step.of.kind, user);
       if (step.kind === 'examine') {
-        if (step.test) add('examine.test', step.test.kind, user);
-        add('examine.take', step.take.kind, user);
+        add('examine.of', examineOf(step).kind, user);
+        if (examinesDrawDeck(step)) {
+          if (step.test) add('examine.test', step.test.kind, user);
+          add('examine.take', step.take.kind, user);
+        }
       }
+      if (step.kind === 'reveal') add('examine.of', step.of.kind, user);
+      // Its candidates are the selector's unchosen dilemmas (`unchosenCandidatesOf`); the place it puts them is #2294's.
+      if (step.kind === 'unchosenOnThis') add('examine.of', 'unchosenDilemmas', user);
       if (step.kind === 'exchange') {
         add('exchange.place', step.original.place.kind, user);
         add('exchange.place', step.replacement.place.kind, user);
@@ -205,7 +217,10 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     for (const field of presentFields(row.event)) if (field !== 'kind') add('triggerEventField', field, user);
   };
   const attemptAbility = (row: AttemptAbility, user: string) => {
-    for (const step of row.steps) add('attemptAbilityStep', step.kind, user);
+    for (const step of row.steps) {
+      add('attemptAbilityStep', step.kind, user);
+      if (step.kind === 'examine') add('examine.of', step.of.kind, user);
+    }
     orderCost(row.cost, user);
     for (const field of presentFields(row)) add('attemptAbilityField', field, user);
   };
@@ -277,15 +292,16 @@ const ALLOWED = new Map<string, string>([
   ['exchange.filter sameAffiliation', 'two personnel of the same affiliation'], // The Crossing; Orb of Prophecy and Change
   ['exchange.filter dual', 'a dual dilemma, the filter of an exchange of dilemmas'], // Telle Macet's Aide: no second card in the data yet
   ['exchange.filter notFacedThisTurn', 'a dilemma not faced this turn'], // Telle Macet's Aide: no second card in the data yet
+  // The verbs examine and reveal on the show primitive (#2307, Glossary › examine, p. 17, › reveal, p. 19), and their
+  // selector, each with one user today and a card of the data whose text needs it too.
+  ['effectStep reveal', 'reveal, a verb of the Glossary (p. 19)'], // Briori Sector; Christening, Indelicate Repairs
+  ['examine.of hand', 'the hand, revealed'], // Briori Sector; Christening, Indelicate Repairs
+  ['attemptAbilityStep examine', 'examine, a verb of the Glossary (p. 17), while attempting or facing a dilemma'], // Julian Bashir Displaced Doctor; Triquadric Algorithms
   // #2297, the remaining verbs on the primitives.
   ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
   // #2293, examine and reveal on the show primitive (Glossary › examine, p. 17).
-  ['effectStep examineStack', 'TODO(#2266) #2293: examine the dilemma stack'], // Math is Just Another Language
-  ['effectStep examineUnchosen', 'TODO(#2266) #2293: examine the unchosen dilemmas'], // Cold Calculations
-  ['effectStep revealHand', 'TODO(#2266) #2293: reveal the hand'], // Briori Sector
   ['effectStep revealRemoveDilemmas', 'TODO(#2266) #2293: reveal, then remove from the game'], // Joachim Sensible Challenger
   ['effectStep searchDilemmaPile', 'TODO(#2266) #2293: a search, an examine of the dilemma pile'], // Not Easily Avoided
-  ['attemptAbilityStep examineTopDilemma', 'TODO(#2266) #2293: examine the top of the dilemma stack'], // Julian Bashir Displaced Doctor
   ['attemptAbilityField presentWith', 'TODO(#2266) #2293: a "present with" test of the ability'], // Julian Bashir Displaced Doctor
   ['examine.test costAtLeast', 'TODO(#2266) #2293: an examine filter by cost'], // Keiko O'Brien Botanist
   ['examine.take differentCoreKeyword', 'TODO(#2266) #2293: a take count of an examine'], // Sobi Felicium Dealer
@@ -423,6 +439,15 @@ describe('one-card step kinds (#2291)', () => {
       const uses = usesOf([card('Invented Drawer', drawUpTo(2), changeDraw(1))]);
       expect(uses.get('draw.count upTo')).toEqual(new Set(['Invented Drawer']));
       expect(uses.get('effectStep changeDraw')).toEqual(new Set(['Invented Drawer']));
+    });
+
+    it('counts the selector of examine and reveal (#2307), the draw deck when an examine names none', () => {
+      const drawDeck = { kind: 'examine', count: 3, take: { kind: 'fixed', count: 1 }, mustTake: false, rest: 'bottomOrdered' } as EffectStep;
+      const uses = usesOf([card('Invented Seer', examineCards({ kind: 'dilemmaStack' }), revealCards({ kind: 'hand' }), drawDeck)]);
+      expect(uses.get('examine.of dilemmaStack')).toEqual(new Set(['Invented Seer']));
+      expect(uses.get('examine.of hand')).toEqual(new Set(['Invented Seer']));
+      expect(uses.get('examine.of drawDeckTop')).toEqual(new Set(['Invented Seer']));
+      expect(uses.get('effectStep reveal')).toEqual(new Set(['Invented Seer']));
     });
 
     it('counts a rule row of the table as a user of its own', () => {
