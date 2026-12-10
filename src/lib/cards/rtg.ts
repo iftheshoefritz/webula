@@ -86,7 +86,7 @@ export const RtG: CardDefinition[] = [
   defineCard('Self-Replicating Roadblock', [
     whenPlayed('When you play this event, name a dilemma or an event. The named event cannot be played on this mission.', {
       text: 'Name a dilemma or an event.',
-      steps: [nameCard({ kind: 'dilemmaOrEvent' })],
+      steps: [nameCard({ kind: 'cardTitle', types: ['dilemma', 'event'] })],
     }),
     triggered(
       { when: 'dilemma.revealed' },

@@ -311,7 +311,7 @@ A `returnRevealedDilemma` step (#2114) returns the revealed dilemma of a bot att
 pile with no effect: its row is no offer chip (`onRevealedCard`), and the bot's Resolve reads it
 (`revealedDilemmaReturnOf` in `triggers.ts`) and the bot's search its names (`returnedNamesAt`).
 `namedHere` (`titles/reveal.ts`) is its condition, "the named dilemma is revealed here": the source, placed on the
-attempted mission's card, named the dilemma's card title. A play's `nameCard` step of the `dilemmaOrEvent` kind
+attempted mission's card, named the dilemma's card title. A play's `nameCard` step of the `cardTitle` kind, of dilemmas and events,
 sets that name when the card is played on a mission card, and the card's badge in the panel renames it.
 Shran In Archer's Debt's place (#2166, #2316) reads the dilemma that the row's `stopped`, `killed` or
 `brigged` event names (a bot Resolve's entry records it): the verb place takes it from beneath a mission to the
