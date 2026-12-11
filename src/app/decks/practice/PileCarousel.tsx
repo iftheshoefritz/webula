@@ -21,7 +21,8 @@
 // the page's close keeps it.
 //
 // The grid keeps `data-testid="card-list-panel-<location>"`, so the scripts and the tests find it
-// as they find the panel. Like the panel's grid it is no drop target.
+// as they find the panel. Like the panel's grid it is no drop target. It spans the width over the
+// backdrop, so it closes the carousel itself on a tap beyond its outer cards, never in a gap (#2364).
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
@@ -38,7 +39,7 @@ import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
 import { safeAreaMargins } from './useSafeAreaInsets';
 import PanelCloseButton from './PanelCloseButton';
 import { useFinePointer } from './useFinePointer';
-import { CarouselSlot, carouselLayout } from './pileCarouselLayout';
+import { CarouselSlot, carouselLayout, isBeyondOuterCards } from './pileCarouselLayout';
 import { selectAllButton, stopButtons } from './stopRules';
 
 // The piles a search shows as a carousel: the draw deck (#1899), the dilemma pile (#1900) and the
@@ -502,6 +503,17 @@ export default function PileCarousel({
           data-testid={`card-list-panel-${pile}`}
           className="relative shrink-0 pointer-events-auto"
           style={{ perspective: 1200, height: layout.cardHeight + CARD_RING_ROOM }}
+          onClick={(event) => {
+            // The row spans the full width, over the backdrop: a tap beside the outer cards closes
+            // the carousel as the backdrop does (#2364), and keeps a choice as the backdrop does.
+            const target = event.target as Element;
+            if (target.closest('[data-testid="pile-carousel-card"]')) return;
+            const edges = Array.from(
+              event.currentTarget.querySelectorAll('[data-testid="pile-carousel-card"]'),
+              (card) => card.getBoundingClientRect()
+            );
+            if (isBeyondOuterCards(event.clientX, edges)) onClose();
+          }}
         >
           {cards.length === 0 && (
             <p className="absolute inset-0 flex items-center justify-center text-sm text-text-secondary">
