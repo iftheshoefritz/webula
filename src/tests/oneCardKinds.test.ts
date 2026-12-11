@@ -384,10 +384,12 @@ const ALLOWED = new Map<string, string>([
   ['attemptAbilityStep gainSkill', 'TODO(#2266) #2295: gain a skill, a set of a characteristic'], // Security Drills
   ['attemptAbilityField source', 'TODO(#2266) #2295: an ability used from the core'], // Security Drills
   ['triggerRowField botPolicy', 'TODO(#2266) #2295: when the bot uses its row'], // Unexpected Difficulties
-  ['triggerRowField instead', 'TODO(#2266) #2295: "instead" (Glossary, p. 17)'], // Escape
-  ['triggerRowField preventsOne', 'TODO(#2266) #2295: a prevent for one personnel'], // Revised Chakotay
-  ['triggerRowField preventsUpTo', 'TODO(#2266) #2295: a prevent for up to N personnel'], // The Central Command
-  ['triggerRowField removeFromGame', 'TODO(#2266) #2295: an interrupt removed from the game after use'], // The Central Command
+  // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
+  // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
+  ['triggerRowField preventsOne', 'a prevent for the one personnel of the action that the use names'], // Revised Chakotay Imposturous First Officer; Chakotay Bridge Between Two Crews, Crell Moset Notorious Exobiologist
+  ['triggerRowField preventsUpTo', 'a prevent for up to a count of the personnel of the action, which the use names'], // The Central Command; Benjamin Sisko Preserving History
+  ['triggerRowField instead', '"instead": the verb stop done to the prevented personnel in the place of the action'], // Escape; Brutal Experiments
+  ['triggerRowField removeFromGame', 'the destination of a used interrupt: removed from the game, not destroyed'], // The Central Command; Knowledge and Experience
   // #2296, costs as steps: one vocabulary with the effects.
   ['triggerUseCost discardRandomFromHand', 'TODO(#2266) #2296: a cost, discard at random'], // Escape
   ['triggerUseCost placeFromHandOnThis', 'TODO(#2266) #2296: a cost, also an order cost'], // Straight and Steady
