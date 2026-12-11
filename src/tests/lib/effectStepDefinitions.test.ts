@@ -75,7 +75,7 @@ const ORDERS_RECOMPOSED_SINCE: Record<string, string> = {
   'Seven of Nine Efficient Analyst 0': '#2296',
   'Seven of Nine Efficient Analyst 1': '#2302, #2296',
   'Foresight 0': '#2296',
-  'Borg Nanoprobes 0': '#2296',
+  'Borg Nanoprobes 0': '#2296, #2297',
   'Dukat Cardassian Representative 0': '#2296',
   'Renewal Scroll 0': '#2295, #2296',
   'Harry Kim Diligent Ensign 0': '#2296',

@@ -345,7 +345,7 @@ describe('a cost that destroys the card and a step that removes a dilemma (#2013
     expect(used.table.discard.map((c) => [c.id, c.removedFromGame ?? false])).toEqual([['nano', false]]);
     expect(used.table.missions[0].awayTeam).toEqual([]);
     expect(lastText(used)).toBe("Used Borg Nanoprobes's order: destroyed Borg Nanoprobes");
-    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('removeDilemma');
+    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('removeFromGame');
     // A pick that is not a candidate changes nothing.
     for (const id of ['covered', 'under', 'ev']) expect(dispatch(used, { type: 'effectStep', ids: [id] })).toBe(used);
     expect(dispatch(used, { type: 'effectStep', ids: ['free', 'onMission'] })).toBe(used);
