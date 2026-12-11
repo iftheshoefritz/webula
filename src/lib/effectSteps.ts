@@ -12,7 +12,6 @@
 //   Briori Sector's hand (#2175), named in the log. The solo table has no opponent to see them. Or (#2308, Joachim
 //   Sensible Challenger) the top of the dilemma pile, one card for each completed planet mission of the player, which
 //   the `removeFromGame` and the dilemma pile's `shuffle` after it act on.
-// - `bottomFromHand`: N cards of the hand to the bottom of the draw deck, in the player's order.
 // - `examine` (#2307): the verb of Glossary › examine (p. 17), "that card is shown only to that player. … If you are
 //   not told where to place the card afterward, return it to where it came from." Which cards is its selector
 //   (`ExamineOf`), shared with `reveal` and the attempt ability step `examine`. With no `of`, the top N of the draw
@@ -57,7 +56,9 @@
 //   player's mission of a card title, the row's; Shran In Archer's Debt's overcome dilemma, while it is beneath a
 //   mission, to the bottom of the dilemma pile, face up; on this card (#2317), the top of the draw deck (Rule of
 //   Acquisition #102, Learning Curve) or the unchosen dilemmas the player picks (Storage Compartment, Heightened
-//   Perception). Each place is a game event of its own, `placed`.
+//   Perception). Each place is a game event of its own, `placed`. Cards of the hand the player picks (#2354, `fromHand`)
+//   go to the bottom of the draw deck one after another, the last picked at the very bottom (Miracle Working's "place
+//   three cards from hand on the bottom of your deck"), as a cost's place of the hand does (#2022).
 //   Akritirian Detention Facility's (#2318) takes one card of a source (`CardSource`), the bot's brig, for each user
 //   of the cover, aboard the player's ship at the trigger's mission. Geordi La Forge Battleship Engineer's (#2021,
 //   #2347) takes the ship his cost recorded, with its crew, to the ship row of a mission the player picks. A pick of 0
@@ -307,14 +308,6 @@ export type ShownCount = number | { kind: 'completedMissions'; missionType: 'pla
 export interface RevealStep {
   kind: 'reveal';
   of: ExamineOf;
-}
-
-export interface BottomFromHandStep {
-  kind: 'bottomFromHand';
-  count: number;
-  /** The player sets the order, the last at the very bottom. */
-  ordered: true;
-  may?: boolean;
 }
 
 export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom';
@@ -853,6 +846,9 @@ export const cardSourceText = (source: CardSource): string => {
  * - `costShip` (#2347): the ship the order's card was aboard when its `returnThisToHand` cost was paid (#2021, "return
  *   him to his owner's hand to place that ship at your mission"), with its crew and the cards on it. None when the card
  *   was aboard no ship;
+ * - `fromHand` (#2354): the cards of the hand the player picks, `count` of them or the whole hand when it holds fewer,
+ *   in the order picked (Optimism's "Place a card from hand on the bottom of your deck"). A cost's place of the hand
+ *   (`CostPlaceOf`) shares it.
  * - `pickedFromSource` (#2359): the player picks 0 to `upTo` cards of `source`, then of `orFrom` after them: "take up to
  *   four cards from your discard pile and shuffle them into your deck" (#2015, Three of Nine Tactician Drone), "take a
  *   card from your discard pile and place it on top of your deck" (#2190, Duranja).
@@ -864,7 +860,16 @@ export type PlaceOf =
   | UnchosenDilemmasOf
   | { kind: 'fromSource'; source: CardSource; onePer: CardSelector }
   | { kind: 'costShip' }
+  | HandPick
   | PickedFromSourceOf;
+
+/** N cards of the hand that pass `test`, never the ability's own card, "a [Car] ship", "two cards" (#2340, #2354). */
+export interface HandPick {
+  kind: 'fromHand';
+  count: number;
+  test?: DownloadTest[];
+  text: string;
+}
 
 /** The cards of a source a place picks (#2359, `PlaceOf`): 0 to `upTo`, those of `orFrom` after `source`'s. */
 export interface PickedFromSourceOf {
@@ -896,6 +901,7 @@ export interface UnchosenDilemmasOf {
  *   Detention Facility's "place him or her aboard your ship here"): the first ship there that a card of `prefer` is
  *   aboard, else the first ship there. With no ship there the place has no effect;
  * - `drawDeckTop` (#2320): on top of the draw deck, with no shuffle (#2359, Duranja);
+ * - `drawDeckBottom` (#2354): on the bottom of the draw deck, one card after another, the last at the very bottom;
  * - `drawDeck` (#2359): into the draw deck, at its top, for the row's `shuffle` after it to shuffle in (Three of Nine
  *   Tactician Drone);
  * - `discardPile` (#2320): in the discard pile;
@@ -909,13 +915,14 @@ export interface UnchosenDilemmasOf {
  *   move, so it uses no Range: even a text that says "move" a ship "neither requires adequate range remaining nor does
  *   it use up a portion of the ship's remaining range" (Execute Orders › Move a Ship, p. 10). With no mission to go to,
  *   the place has no effect and the player ends it (Glossary › actions › Effects, p. 15).
- * The verb place takes the first four, `shipRow`, and `drawDeck` and `drawDeckTop` from the discard pile (#2359); a download (`DownloadTo`) takes the rest, and `onThis`.
+ * The verb place takes the first four, `drawDeckBottom`, `shipRow`, and `drawDeck` and `drawDeckTop` from the discard pile (#2359); a download (`DownloadTo`) takes the rest, and `onThis`.
  */
 export type PlaceTo =
   | { kind: 'beneathMission'; title: string }
   | { kind: 'dilemmaPileBottom' }
   | { kind: 'onThis' }
   | { kind: 'drawDeckTop' }
+  | { kind: 'drawDeckBottom' }
   | { kind: 'drawDeck' }
   | { kind: 'discardPile' }
   | { kind: 'core' }
@@ -967,7 +974,6 @@ export type EffectStep =
   | RemoveFromGameStep
   | DrawStep
   | RevealStep
-  | BottomFromHandStep
   | ExamineStep
   | DownloadStep
   | ShuffleStep
@@ -995,7 +1001,13 @@ export const discardFromHand = (count: number, may = false, test?: DownloadTest[
   of: { kind: 'fromHand', count, ...(test ? { test } : {}) },
   ...(may ? { may } : {}),
 });
-export const bottomFromHand = (count: number): BottomFromHandStep => ({ kind: 'bottomFromHand', count, ordered: true });
+/** The verb place of `count` cards of the hand the player picks, to the bottom of the draw deck in pick order (#2354). */
+export const bottomFromHand = (count: number): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'fromHand', count, text: count === 1 ? 'a card' : `${COUNT_WORDS[count] ?? count} cards` },
+  to: { kind: 'drawDeckBottom' },
+});
+const COUNT_WORDS: Readonly<Record<number, string>> = { 2: 'two', 3: 'three', 4: 'four', 5: 'five' };
 export const download = (upTo: DownloadCount, testText: string, test: DownloadTest[]): DownloadStep => ({
   kind: 'download',
   of: { kind: 'test', test, testText },
@@ -1233,8 +1245,9 @@ export function pairedPickFits(step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedW
 export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean => /\bDamage\s*-\s/i.test(String(card?.gametext ?? ''));
 
 /**
- * Whether a place runs with no pick of the player (#2316): it follows from its selector, the unchosen dilemmas a pick
- * and the cost's ship a pick of its mission (#2347), the cards of a source a pick of them (#2359).
+ * Whether a place runs with no pick of the player (#2316): it follows from its selector, the unchosen dilemmas a pick,
+ * the cost's ship a pick of its mission (#2347), the hand a pick of its cards (#2354) and the cards of a source a pick
+ * of them (#2359).
  */
 export const placeNeedsNoPick = (step: PlaceStep): boolean => {
   switch (step.of.kind) {
@@ -1245,6 +1258,7 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
       return true;
     case 'unchosenDilemmas':
     case 'costShip':
+    case 'fromHand':
     case 'pickedFromSource':
       return false;
   }
@@ -1439,6 +1453,8 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
       return 'and place it on this planet';
     case 'drawDeckTop':
       return 'then place it on top of your draw deck';
+    case 'drawDeckBottom':
+      return 'then place it on the bottom of your draw deck';
     case 'drawDeck':
       return 'and place it in your draw deck';
     case 'onThis':

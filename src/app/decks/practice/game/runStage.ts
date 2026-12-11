@@ -14,7 +14,7 @@ import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
 import { runStop, runUnstop, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runKill } from './toDiscardPile';
-import { pickedFromSourceCandidates, placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
+import { handPlaceCandidates, pickedFromSourceCandidates, placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
 import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
@@ -32,8 +32,6 @@ const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.k
 export const recordStepName = (step: EffectStep): EffectRecordStepName =>
   step.kind === 'discard'
     ? 'discard'
-    : step.kind === 'bottomFromHand'
-      ? 'bottom'
       : step.kind === 'chooseValue'
         ? chooseValueRecordName(step.of)
         : step.kind === 'nameCard'
@@ -180,10 +178,14 @@ export function runStage(
       // The verb place (#2316, `game/place.ts`): Shran In Archer's Debt's overcome dilemma, Oo-mox's own card, the top of
       // the draw deck on this card (#2317), and the unchosen dilemmas the player picks, always the stage's lead, and
       // Akritirian Detention Facility's personnel of the bot's brig (#2318). Geordi La Forge Battleship Engineer's ship
-      // (#2021, #2347), an order's, goes to the mission the player picks among those of `placeShipMissionsOf`. The cards of
-      // the discard pile the player picks (#2359), Three of Nine Tactician Drone's and Duranja's, lead their stage.
+      // (#2021, #2347), an order's, goes to the mission the player picks among those of `placeShipMissionsOf`. The cards
+      // of the hand the player picks (#2354, Miracle Working, Optimism), always the stage's lead, of any subject. The cards
+      // of the discard pile the player picks (#2359), Three of Nine Tactician Drone's and Duranja's, lead their stage.
       let pick: PlacePick | undefined;
-      if (step.to.kind === 'shipRow') {
+      if (step.of.kind === 'fromHand') {
+        if (!lead) return null;
+        pick = { ids: input.ids, candidates: handPlaceCandidates(table, step) };
+      } else if (step.to.kind === 'shipRow') {
         if (subject.kind !== 'order') return null;
         const ship = subject.pending.ship;
         pick = { ship, missions: placeShipMissionsOf(table, step.to, ship), missionIndex: input.missionIndex };
@@ -263,15 +265,6 @@ export function runStage(
         table = { ...table, dilemmaPile: [table.dilemmaPile.find((c) => c.id === chosen.id)!, ...rest] };
       }
       record = { step: 'searchDilemmas', ...(chosen ? { card: cardName(start, chosen.id) } : {}) };
-      continue;
-    }
-    if (step.kind === 'bottomFromHand') {
-      if (!Array.isArray(input.ids)) return null;
-      const ids = [...new Set(input.ids)];
-      const n = handCount(step, table.hand.length);
-      if (ids.length !== input.ids.length || ids.length !== n || !ids.every((id) => table.hand.some((c) => c.id === id))) return null;
-      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), table);
-      record = { step: 'bottom', count: n };
       continue;
     }
     if (step.kind === 'examine') {
