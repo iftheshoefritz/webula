@@ -403,8 +403,16 @@ const ALLOWED = new Map<string, string>([
   // needs it too. "Name a card", "a personnel" and "a dilemma or an event" are the one `cardTitle` selector.
   ['nameCard.of commandedPersonnel', 'the card title of a personnel the player commands that passes a test'], // Roger Korby; Personal Forcefield
   ['nameCard.of dilemma', 'a dilemma title, the bot\'s in a bot game'], // Data From the City of Rateg; Tristan Adams Deranged Psychiatrist
+  // The bot's dilemma pile (#2332), each with one user today and a card of the data whose text needs it too. None is a
+  // verb on the move primitive: a redraw returns the drawn dilemmas face up to the bottom of the pile and draws again
+  // (Glossary › attempting missions, 2.c, p. 16); a revealed dilemma returned "face up to the bottom of its owner's
+  // dilemma pile" (Damage, p. 14) is the move of the bot's Resolve, with no effect, not a stage; and a take of the named
+  // copies is one stage with its name and its shuffle, one `takeDilemmas` record a save replays.
+  ['effectStep botRedrawDilemmas', 'the drawn dilemmas returned to the dilemma pile, and as many drawn again'], // Unexpected Difficulties; Second Breakfast
+  ['triggerRowField botPolicy', 'when the bot uses a row of its deck on its drawn dilemmas'], // Unexpected Difficulties; Second Breakfast
+  ['effectStep returnRevealedDilemma', 'the revealed dilemma returned to the bottom of its dilemma pile, with no effect'], // Self-Replicating Roadblock; Tormented Dreams
+  ['effectStep takeNamedDilemmas', 'each copy of a named dilemma taken from a dilemma pile, then the pile shuffled'], // Krim Thoughtful Tactician; Aceton Assimilators, My Patience Has Limits
   // #2295, the remaining effect and attempt kinds, the control flow and the trigger row fields.
-  ['effectStep botRedrawDilemmas', "TODO(#2266) #2295: the bot's redraw"], // Unexpected Difficulties
   // Control flow (#2330): "choose one", beside "may", "if you do" and "if you cannot", and the values of the shared
   // "choose a value", each with one user today and a card of the data whose text needs it too.
   ['effectStep chooseOne', 'control flow, "choose one" of the options, and only its steps run'], // Two of Nine Transtator Drone; Benjamin Sisko Outlaw
@@ -417,10 +425,7 @@ const ALLOWED = new Map<string, string>([
   ['attemptAbilityField source', "an ability of a card in the core, for the player's personnel attempting or facing a dilemma"], // Security Drills; Confessions in the Pale Moonlight, Maquis Raid
   ['effectStep drawToSpend', 'TODO(#2266) #2295: a draw counted into the spend'], // I Don't Like to Lose
   ['effectStep replacePick', 'TODO(#2266) #2295: a change of the kept roll'], // Dessert Disaster
-  ['effectStep returnRevealedDilemma', 'TODO(#2266) #2295: return the revealed dilemma'], // Self-Replicating Roadblock
   ['effectStep selectAgain', 'TODO(#2266) #2295: a new roll of the kept picks'], // Let's Try That Again, Shall We?
-  ['effectStep takeNamedDilemmas', 'TODO(#2266) #2295: take the named dilemmas from the pile'], // Krim Thoughtful Tactician
-  ['triggerRowField botPolicy', 'TODO(#2266) #2295: when the bot uses its row'], // Unexpected Difficulties
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
   ['triggerRowField preventsOne', 'a prevent for the one personnel of the action that the use names'], // Revised Chakotay Imposturous First Officer; Chakotay Bridge Between Two Crews, Crell Moset Notorious Exobiologist
