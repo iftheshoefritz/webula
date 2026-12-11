@@ -651,6 +651,14 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
       case 'overcomeToPile':
         // Shran In Archer's Debt: the overcome dilemma on the bottom of the dilemma pile.
         return typeof s.card === 'string' ? [{ kind: 'placed', cards: [heldCard(table.dilemmaPile, s.card)], to: 'dilemmaPileBottom' }] : [];
+      case 'topOnThis':
+      case 'unchosenOnThis': {
+        // Rule of Acquisition #102, Learning Curve, Storage Compartment, Heightened Perception (#2317): the cards on the
+        // trigger's card in the core. A place of no card gives none.
+        const names = Array.isArray(s.cards) ? s.cards.filter((n): n is string => typeof n === 'string') : [];
+        const on = table.core.flatMap((c) => c.placedOn ?? []);
+        return names.length ? [{ kind: 'placed', cards: names.map((n) => heldCard(on, n)), to: 'onThis' }] : [];
+      }
       default:
         return [];
     }

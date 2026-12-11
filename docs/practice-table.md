@@ -257,10 +257,13 @@ keeps the name of the kind it replaced, `stopUsers`, so a saved game reads as be
 its cards (`PlaceOf`) and a destination (`PlaceTo`): Oo-mox places `thisCard`, the trigger's own card while
 it is in the core, `beneathMission` of a card title, the row's; Shran In Archer's Debt places the
 `overcomeDilemma`, the dilemma the trigger's event names while it is beneath a mission, on the
-`dilemmaPileBottom`, face up. Whether a place needs a pick follows from its selector (`placeNeedsNoPick`),
-and neither of these does. With no card or no destination it has no effect. Its event is `placed`, the
-cards and their destination, never `played`. The records keep the names of the kinds they replaced,
-`beneath` and `overcomeToPile`, so a saved game reads as before.
+`dilemmaPileBottom`, face up. The destination `onThis` is the trigger's own card in the core (#2317): Rule
+of Acquisition #102 and Learning Curve place the `drawDeckTop`, Storage Compartment and Heightened
+Perception the `unchosenDilemmas` the player picks. Whether a place needs a pick follows from its selector
+(`placeNeedsNoPick`): only the unchosen dilemmas do, and the panel's words come from that selector. With no
+card or no destination it has no effect. Its event is `placed`, the cards and their destination, never
+`played`. The records keep the names of the kinds they replaced, `beneath`, `overcomeToPile`, `topOnThis`
+and `unchosenOnThis`, so a saved game reads as before.
 
 A card whose text needs something no verb does composes it from verbs, a selector and control flow in
 its definition, or adds a verb that is a rulebook term other cards' texts also use.
@@ -471,7 +474,7 @@ them by id after a response moves one; a bot's entry still names none of them. A
 event, and a second move to facing gives a new one.
 
 Two generic steps act on that event's unchosen dilemmas (#2177), the `unchosenDilemmas` selector of the
-verb examine (#2307): the ones still on the dilemma pile. `unchosenOnThis` places the ones the player
+verb examine (#2307): the ones still on the dilemma pile. The verb place (#2317) puts the ones the player
 picks on the trigger's card in the core, "instead of beneath your dilemma pile" (Storage Compartment,
 Heightened Perception). An `examine` of that selector shows them and moves none (Cold Calculations, in a
 bot game); its record, `examineUnchosen`, counts them, so the save and the log name none.

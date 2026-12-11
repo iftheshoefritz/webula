@@ -210,8 +210,6 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
         if (examinesDrawDeck(step)) add('examine.take', step.take.kind, user);
       }
       if (step.kind === 'reveal') add('examine.of', step.of.kind, user);
-      // Its candidates are the selector's unchosen dilemmas (`unchosenCandidatesOf`); the place it puts them is #2294's.
-      if (step.kind === 'unchosenOnThis') add('examine.of', 'unchosenDilemmas', user);
       if (step.kind === 'exchange') {
         add('exchange.place', step.original.place.kind, user);
         add('exchange.place', step.replacement.place.kind, user);
@@ -220,6 +218,8 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'place') {
         add('place.of', step.of.kind, user);
         add('place.to', step.to.kind, user);
+        // A place of the unchosen dilemmas reads the selector of examine (`unchosenCandidatesOf`, #2317).
+        if (step.of.kind === 'unchosenDilemmas') add('examine.of', 'unchosenDilemmas', user);
       }
       if (step.kind === 'chooseOne') for (const option of step.options) steps(option.steps, user);
     }

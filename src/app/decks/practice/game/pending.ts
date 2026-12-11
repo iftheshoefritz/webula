@@ -299,14 +299,15 @@ export function usedSkillDownloadOf<O extends Extract<DownloadOf, { kind: 'test'
 
 /**
  * The unchosen dilemmas of the `dilemmasChosen` event a trigger in progress was taken on (#2177), the ids its
- * `triggerUsed` entry recorded, each still on the dilemma pile, in the pile's order. An `unchosenOnThis` stage keeps
- * only those of its types. A card moved off the pile since is none of them. The selector `unchosenDilemmas` of the verb
- * examine (#2307, `shownCardsOf`), for an examine and an `unchosenOnThis` alike.
+ * `triggerUsed` entry recorded, each still on the dilemma pile, in the pile's order. A place of them (#2317) keeps only
+ * those of its types. A card moved off the pile since is none of them. The selector `unchosenDilemmas` of the verb
+ * examine (#2307, `shownCardsOf`), for an examine and a place alike.
  */
 export function unchosenCandidatesOf(state: { table: TableState; log: RecordEntry[] }, pending: Pick<PendingTrigger, 'entry' | 'stage'>): CardInstance[] {
   const lead = pending.stage.lead;
   const cards = shownCardsOf(state.table, { kind: 'unchosenDilemmas' }, { used: state.log[pending.entry] });
-  return lead.kind === 'unchosenOnThis' ? cards.filter((c) => unchosenTypeTakes(lead, c.card)) : cards;
+  const of = lead.kind === 'place' ? lead.of : undefined;
+  return of?.kind === 'unchosenDilemmas' ? cards.filter((c) => unchosenTypeTakes(of, c.card)) : cards;
 }
 
 /**
