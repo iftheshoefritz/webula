@@ -107,7 +107,8 @@ describe('the choice mode of PileCarousel (#2380)', () => {
   });
 
   it('accepts fewer picks than the count down to `min`', () => {
-    render(<Harness choice={{ count: 3, min: 0 }} />);
+    // With no pick, an optional choice shows "Choose none" in Confirm's place (#2365).
+    render(<Harness choice={{ count: 3, min: 1 }} initial={['a']} />);
     expect(screen.getByTestId('pile-carousel-confirm')).not.toBeDisabled();
   });
 
@@ -117,5 +118,35 @@ describe('the choice mode of PileCarousel (#2380)', () => {
     show('Beta');
     expect(screen.getByTestId('pile-carousel-label')).toHaveTextContent('label of b');
     expect(middle()).toHaveAccessibleName('Pick Beta, label of b');
+  });
+
+  describe('"Choose none" of an optional choice (#2365)', () => {
+    it('shows in place of Confirm while no card is picked, and confirms no pick', () => {
+      const onConfirm = jest.fn();
+      render(<Harness choice={{ min: 0, onConfirm }} />);
+      expect(screen.getByTestId('pile-carousel-none')).toHaveTextContent('Choose none');
+      expect(screen.queryByTestId('pile-carousel-confirm')).toBeNull();
+      fireEvent.click(screen.getByTestId('pile-carousel-none'));
+      expect(onConfirm).toHaveBeenCalledWith([]);
+    });
+
+    it('gives way to Confirm with a pick, and comes back when the pick is undone', () => {
+      const onConfirm = jest.fn();
+      render(<Harness choice={{ min: 0, onConfirm, confirm: (picks) => `Go ${picks.length}` }} />);
+      fireEvent.click(middle());
+      expect(screen.queryByTestId('pile-carousel-none')).toBeNull();
+      expect(screen.getByTestId('pile-carousel-confirm')).toHaveTextContent('Go 1');
+      fireEvent.click(screen.getByTestId('pile-carousel-confirm'));
+      expect(onConfirm).toHaveBeenCalledWith(['a']);
+      fireEvent.click(middle());
+      expect(screen.getByTestId('pile-carousel-none')).toBeInTheDocument();
+    });
+
+    it('does not show for a required choice', () => {
+      render(<Harness choice={{}} />);
+      expect(screen.queryByTestId('pile-carousel-none')).toBeNull();
+      render(<Harness choice={{ count: 2, min: 1 }} />);
+      expect(screen.queryByTestId('pile-carousel-none')).toBeNull();
+    });
   });
 });

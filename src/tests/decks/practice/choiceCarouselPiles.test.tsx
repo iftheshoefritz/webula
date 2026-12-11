@@ -82,7 +82,7 @@ describe('fromDiscard in the carousel (#2382)', () => {
     const fromCarousel = jest.fn();
     panel(step(fromCarousel), true);
     expect(screen.getByTestId('pile-carousel-task')).toHaveTextContent('Take up to 2 cards from your discard pile to shuffle into your deck');
-    expect(confirm()).toHaveTextContent('Shuffle the deck');
+    expect(screen.getByTestId('pile-carousel-none')).toHaveTextContent('Choose none');
     pick('Gamma');
     pick('Alpha');
     expect(confirm()).toHaveTextContent('Shuffle 2 into the deck');
@@ -91,10 +91,10 @@ describe('fromDiscard in the carousel (#2382)', () => {
     expect(fromCarousel).toHaveBeenCalledWith(['c', 'a']);
   });
 
-  it('takes none: Confirm with no pick only shuffles', () => {
+  it('takes none: "Choose none" (#2365) only shuffles, as the button of the panel with no pick does', () => {
     const onTake = jest.fn();
     panel(step(onTake), true);
-    fireEvent.click(confirm());
+    fireEvent.click(screen.getByTestId('pile-carousel-none'));
     expect(onTake).toHaveBeenCalledWith([]);
   });
 
@@ -280,5 +280,28 @@ describe('DownloadChoiceCarousel (#2382)', () => {
     expect(onConfirm).toHaveBeenCalledWith(['c', 'a']);
     fireEvent.click(screen.getByTestId('pile-carousel-cancel'));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('a "may" download in the carousel (#2382, #2365)', () => {
+  it('offers "Choose none", which is the Skip of the played card', () => {
+    const onEnd = jest.fn();
+    const onDownload = jest.fn();
+    render(
+      <DndContext>
+        <ResolvingPanel
+          instance={SOURCE}
+          hidden={false}
+          escapeActive
+          onViewTable={() => {}}
+          carousel
+          step={{ step: 'downloadCards', cards: [A, B], max: 2, testText: 'up to two events', onDownload }}
+          played={{ text: 'You may download up to two events.', condition: null, started: false, endable: true, skippable: true, onEnd }}
+        />
+      </DndContext>
+    );
+    fireEvent.click(screen.getByTestId('pile-carousel-none'));
+    expect(onEnd).toHaveBeenCalled();
+    expect(onDownload).not.toHaveBeenCalled();
   });
 });

@@ -206,4 +206,15 @@ describe('the draw step in the carousel (#2380)', () => {
     fireEvent.click(screen.getByTestId('pile-carousel-cancel'));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  it('has "Choose none" for a draw step that is a "may", which draws with no personnel, and none otherwise (#2365)', () => {
+    const onDraw = jest.fn();
+    const { unmount } = render(<Harness step={drawStep()} />);
+    expect(screen.queryByTestId('pile-carousel-none')).toBeNull();
+    unmount();
+    render(<Harness step={{ ...drawStep(onDraw), may: true }} />);
+    expect(screen.queryByTestId('pile-carousel-confirm')).toBeNull();
+    fireEvent.click(screen.getByTestId('pile-carousel-none'));
+    expect(onDraw).toHaveBeenCalledWith(undefined);
+  });
 });

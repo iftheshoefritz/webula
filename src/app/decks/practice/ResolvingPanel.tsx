@@ -77,6 +77,8 @@ interface StepCarousel {
   hidden: boolean;
   escapeActive: boolean;
   onClose: () => void;
+  // The Skip of a "may" played card before its first step (#2365): the carousel's "Choose none" of a download.
+  skip?: () => void;
 }
 
 // The choice mode of the carousel for a step of the panel (#2382), portalled to the body: the panel's own layer is a
@@ -137,7 +139,9 @@ export function choiceChipClassName(chosen: boolean): string {
  * personnel of `groups` whose copy (`available`) the draw deck holds, downloaded.
  */
 export type ResolveStep =
-  | { step: 'draw'; groups: PersonnelCandidateGroup[]; fixed?: number; onDraw: (personnelId?: string) => void }
+  // `may` (#2365): the definition's draw step is a "may", so the choice of a personnel is optional, and `onDraw` with
+  // no personnel draws nothing.
+  | { step: 'draw'; groups: PersonnelCandidateGroup[]; fixed?: number; may?: true; onDraw: (personnelId?: string) => void }
   | { step: 'bottom'; count: number; hand: CardInstance[]; onPlace: (ids: string[]) => void }
   | { step: 'discardDraw'; draw: number; hand: CardInstance[]; onDiscardDraw: (id: string) => void }
   | { step: 'download'; groups: PersonnelCandidateGroup[]; available: (id: string) => boolean; onDownload: (personnelId: string) => void }
@@ -1703,10 +1707,18 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
           choice={{
             task: `Download ${step.testText} from your draw deck${step.placeText ? `, ${step.placeText}` : ''}`,
             count: step.max,
-            min: 1,
+            // A "may" download (#2365): "Choose none" is the panel's Skip, which logs the effect as skipped.
+            min: carousel.skip ? 0 : 1,
             labelOf: costLabel,
             confirm: (picks) => (choosesShip ? 'Choose the ship' : `Download ${picks.length || ''}`.trim()),
-            onConfirm: (picks) => (choosesShip ? carousel.onClose() : ship ? step.onDownload(picks, ship.id) : step.onDownload(picks)),
+            onConfirm: (picks) =>
+              picks.length === 0
+                ? carousel.skip?.()
+                : choosesShip
+                  ? carousel.onClose()
+                  : ship
+                    ? step.onDownload(picks, ship.id)
+                    : step.onDownload(picks),
           }}
         />
       )}
@@ -1822,7 +1834,13 @@ export function ResolvingPanel({
   const inCarousel = carousel && choosesInCarousel(step);
   const carouselShows = inCarousel && (choiceOpen.key !== choiceKey || choiceOpen.open);
   const stepCarousel: StepCarousel | undefined = inCarousel
-    ? { shows: carouselShows, hidden, escapeActive, onClose: () => setChoiceOpen({ key: choiceKey, open: false }) }
+    ? {
+        shows: carouselShows,
+        hidden,
+        escapeActive,
+        onClose: () => setChoiceOpen({ key: choiceKey, open: false }),
+        ...(played?.endable && played.skippable && !played.started ? { skip: played.onEnd } : {}),
+      }
     : undefined;
   // Escape collapses the panel to the small card, and never discards the event; during a drag it does
   // nothing, as a card list panel's does. While the step's carousel shows, Escape is the carousel's.
