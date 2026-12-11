@@ -130,8 +130,8 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `downloaded`: a use of the verb `download` (#2357, Play and Draw Cards › Important Game Terms, p. 9: "you may search
  *   your deck for that card and put that card into play (or, if stated, into your hand)"), read back from its record
  *   (`downloadedEventsOf` in `gameEvents.ts`): the cards, each with its instance id where the place holds it, and where
- *   they went, the hand or the top of the draw deck. The other destinations give it from 7b2 (#2358). No row listens
- *   yet;
+ *   they went (`DownloadedTo`, #2358). A download with `play` gives `played` as well, from the move of its play. No row
+ *   listens yet;
  * - `shuffled`: a use of the verb `shuffle` (#2356, Setting Up the Game, p. 6: "Shuffle your dilemma pile … Shuffle your
  *   deck"), read back from its record (`shuffledEventsOf` in `gameEvents.ts`): the pile shuffled, and whether the hand
  *   joined the draw deck before it. No row listens yet;
@@ -149,6 +149,12 @@ export type GameEvent = GameEventBody & {
   /** The step of the rulebook's timing sequences the event is (#2005); `gameEventsOf` sets it, `stepOfEvent` gives it. */
   step?: TimingEvent;
 };
+
+/**
+ * Where a download put its cards (#2357, #2358): the hand, the top of the draw deck, the away team of a mission's spend,
+ * a ship's crew (with or without `play`), the core, the discard pile, on a card, or present with a card.
+ */
+export type DownloadedTo = 'hand' | 'drawDeckTop' | 'awayTeam' | 'aboard' | 'core' | 'discardPile' | 'on' | 'presentWith';
 
 type GameEventBody =
   | { kind: 'played'; card: GameEventCard; type: string; traits?: CostTurnPlay; place: PlayedPlace; missionIndex?: number; shipId?: string }
@@ -219,7 +225,7 @@ type GameEventBody =
   | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
   | { kind: 'removedFromGame'; from: RemoveOf['kind']; cards: GameEventCard[] }
   | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
-  | { kind: 'downloaded'; cards: GameEventCard[]; to: 'hand' | 'drawDeckTop' }
+  | { kind: 'downloaded'; cards: GameEventCard[]; to: DownloadedTo }
   | { kind: 'shuffled'; pile: 'drawDeck' | 'dilemmaPile'; withHand: boolean }
   | { kind: 'skillGained'; cards: GameEventCard[]; skill: string }
   | { kind: 'unstopped'; cards: GameEventCard[] }
