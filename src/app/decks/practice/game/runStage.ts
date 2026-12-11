@@ -2,10 +2,9 @@
 // or a mission spend to the table, with the player's input, and returns what the record keeps of it.
 
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
-import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, completedMissionSlots, namedDilemmaCopies, unstopCandidates, fromDiscardCandidates } from '../orders';
-import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
+import { downloadPlayCost, downloadTakes, downloadMost, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
@@ -18,6 +17,7 @@ import { killRecordName, runDestroy, runDiscard, runKill } from './toDiscardPile
 import { placeDownloaded, placeRecordName, runPlace } from './place';
 import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
+import { runDraw } from './draw';
 import { examineRecordName, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
@@ -73,18 +73,6 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
 export const commandsPersonnel = (table: TableState, test: DownloadTest[]): boolean =>
   personnelCandidateGroups(table).some((g) => g.cards.some((c) => downloadTakes({ test }, c.card.card)));
 
-// Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.
-function drawFree(table: TableState, wanted: number): { table: TableState; count: number } {
-  let count = 0;
-  while (count < wanted) {
-    const next = tableReducer(table, { type: 'drawCard', from: 'drawDeck', to: 'hand' });
-    if (next === table) break;
-    table = next;
-    count++;
-  }
-  return { table, count };
-}
-
 // Applies the steps of a stage in order (#1863), checked against the table as each per-kind reducer before it
 // checked them: null when the input does not fit the stage, so a stale dispatch changes nothing. The first step
 // reads the input; the automatic steps after it read only what came before. A download played aboard the played
@@ -112,36 +100,16 @@ export function runStage(
   for (const [i, step] of subject.stage.steps.entries()) {
     const lead = i === 0;
     if (step.kind === 'draw') {
-      const count = step.count;
-      let wanted: number;
-      let personnel: { personnel: string; personnelCost: number } | null = null;
-      if (count.kind === 'upTo') {
-        if (typeof input.count !== 'number' || !Number.isFinite(input.count)) return null;
-        wanted = drawUpToCount(count.count, input.count, table.drawDeck.length);
-      } else if (count.kind === 'personnelCost') {
-        const chosen = personnelCandidateGroups(table)
-          .flatMap((g) => g.cards)
-          .find((c) => c.id === input.personnelId);
-        if (!chosen) return null;
-        wanted = printedCost(chosen.card.card);
-        picked = chosen.card;
-        personnel = { personnel: chosen.name, personnelCost: wanted };
-      } else {
-        // A count per mission (#2148) reads the missions as the stage starts.
-        const reader = count.kind === 'perMission' ? tableViewOf(table) : undefined;
-        wanted =
-          count.kind === 'perUser'
-            ? // Building a Bridge (#2283): the cards of the selector that pass the test.
-              selectedCardsOf(count.of, triggerEntry).filter((id) => downloadTakes(count, findInstanceAnywhere(start, id)?.instance.card)).length
-            : drawWanted(count, { anyCompleted, picked: picked?.card, reader }) ?? 0;
-      }
-      const drawn = drawFree(table, wanted);
+      // The verb draw (#2355, `game/draw.ts`), on the move primitive.
+      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry });
+      if (!drawn) return null;
       table = drawn.table;
+      picked = drawn.picked;
       // "Make each player draw a card" (#2175, U.S.S. Oberth): the bot has no hand or draw deck, so its draw has no effect.
       const botNoEffect = step.eachPlayer && table.opponent === 'bot' ? { botNoEffect: true as const } : {};
-      if (lead) record = { step: 'draw', count: drawn.count, ...(personnel ?? {}), ...botNoEffect };
+      if (lead) record = { step: 'draw', count: drawn.count, ...(drawn.personnel ?? {}), ...botNoEffect };
       // A draw after a pick (#1746) names no draw when the pick failed its test.
-      else if (count.kind !== 'ifPicked' || wanted > 0) tail.drew = drawn.count;
+      else if (step.count.kind !== 'ifPicked' || drawn.wanted > 0) tail.drew = drawn.count;
       continue;
     }
     if (step.kind === 'reveal') {

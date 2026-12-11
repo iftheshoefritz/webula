@@ -6,6 +6,7 @@
 //   step before that has an icon (Second Edition's [AU]), or one for each mission of the player that passes a test
 //   (#2148). With `eachPlayer` (#2175, U.S.S. Oberth's "make each player draw a card") the bot of a bot game draws too,
 //   which has no effect, as the bot has no hand or draw deck: the log says so.
+//   The verb draw (#2355) runs on the move primitive (`game/draw.ts`) and gives `drew`, as the manual Draw does.
 // - `reveal` (#2307): the verb of Glossary › reveal (p. 19), "that card is shown to all players. … If you are not told
 //   where to place the card afterward, return it to where it came from." The cards are its selector's (`ExamineOf`):
 //   Briori Sector's hand (#2175), named in the log. The solo table has no opponent to see them. Or (#2308, Joachim
