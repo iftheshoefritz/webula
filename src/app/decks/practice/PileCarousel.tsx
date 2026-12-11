@@ -20,6 +20,16 @@
 // titled with the preview's text (`title`), with no action. The selection is the Resolve's choice, so
 // the page's close keeps it.
 //
+// The choice mode (#2380, of #2363): a resolution's choice of cards that are not in the hand, such as These Are
+// The Voyages' personnel (`ResolveChoiceCarousel`). The caller passes `choice`, and the pile `resolveChoice`. The
+// top bar holds the task, the count of the picks ("0 of 1"), the Confirm the caller labels, and an optional Cancel,
+// in place of the title and the actions row, since the carousel covers the prompt bar and the resolving panel. Under
+// the middle card a line shows the caller's label of that card (a personnel's place and cost). A card the caller
+// marks unavailable is greyed and cannot be picked. A single pick (`count` 1) is replaced by a tap on another middle
+// card; a larger count toggles, never past the count. The middle card does not drag: the candidates are cards of
+// the table. Close, the backdrop and Escape call `onClose`, which collapses the resolution to its small card and
+// keeps the picks; none of them cancels. The picks are the caller's state, never `selectedCardIds`.
+//
 // The grid keeps `data-testid="card-list-panel-<location>"`, so the scripts and the tests find it
 // as they find the panel. Like the panel's grid it is no drop target.
 
@@ -43,8 +53,38 @@ import { selectAllButton, stopButtons } from './stopRules';
 
 // The piles a search shows as a carousel: the draw deck (#1899), the dilemma pile (#1900) and the
 // discard pile (#1901); a ship's crew and a mission's away team (#2249); and the personnel a faced
-// dilemma lets the player choose (#2250).
-export type CarouselPile = 'drawDeck' | 'dilemmaPile' | 'discard' | 'crew' | 'awayTeam' | 'dilemmaChoice';
+// dilemma lets the player choose (#2250); and a resolution's choice of cards (#2380, with `choice`).
+export type CarouselPile = 'drawDeck' | 'dilemmaPile' | 'discard' | 'crew' | 'awayTeam' | 'dilemmaChoice' | 'resolveChoice';
+
+// The choice mode (#2380): what the caller asks, how many picks, and what Confirm does with them.
+export interface CarouselChoice {
+  // The task, as the prompt bar words it: "Choose one of your personnel: draw its cost".
+  task: string;
+  // The number of picks Confirm needs: a tap on another middle card replaces a single pick, and a larger count
+  // toggles, never past it.
+  count: number;
+  // The fewest picks Confirm accepts, `count` when left out.
+  min?: number;
+  // Confirm's label, from the picks so far: "Draw 3".
+  confirm: (picks: string[]) => string;
+  // The picks in the order they were made.
+  onConfirm: (picks: string[]) => void;
+  // Left out, no Cancel shows.
+  onCancel?: () => void;
+  // The line under the middle card, such as a personnel's place and cost.
+  labelOf?: (instance: CardInstance) => string | undefined;
+  // A card that cannot be picked: greyed, and a tap on it in the middle picks nothing.
+  unavailable?: (instance: CardInstance) => boolean;
+}
+
+// The picks after a tap on the middle card `id` (#2380): a single pick is replaced, a larger count toggles, never
+// past the count, and an unavailable card changes nothing. The picks keep their order.
+export function nextChoicePicks(picks: string[], id: string, count: number, unavailable = false): string[] {
+  if (picks.includes(id)) return picks.filter((p) => p !== id);
+  if (unavailable) return picks;
+  if (count === 1) return [id];
+  return picks.length < count ? [...picks, id] : picks;
+}
 
 const PILE_TITLE: Record<CarouselPile, string> = {
   drawDeck: 'Search draw deck',
@@ -53,6 +93,7 @@ const PILE_TITLE: Record<CarouselPile, string> = {
   crew: 'Crew',
   awayTeam: 'Away team',
   dilemmaChoice: 'Choose',
+  resolveChoice: 'Choose',
 };
 
 const PILE_NAME: Record<CarouselPile, string> = {
@@ -62,6 +103,7 @@ const PILE_NAME: Record<CarouselPile, string> = {
   crew: 'crew',
   awayTeam: 'away team',
   dilemmaChoice: 'eligible personnel',
+  resolveChoice: 'candidates',
 };
 
 // The size of a pile, which its panel's title shows: the table draws no count on the pile (#1937).
@@ -110,6 +152,8 @@ function useOffsetHeight(ref: React.RefObject<HTMLElement | null>): number {
 
 // The room the middle card keeps above and below it for its ring and its ✓.
 const CARD_RING_ROOM = 16;
+// The line of the middle card's label in the choice mode (#2380).
+const CHOICE_LABEL_HEIGHT = 20;
 // The gap between the actions row, the cards and the slider bar (`gap-2`).
 const BODY_GAP = 8;
 // The slider's thumb, in px: large enough for a finger over a thin track. The ticks sit where the
@@ -132,6 +176,9 @@ function CarouselCard({
   cardWidth,
   cardHeight,
   onTap,
+  choosing = false,
+  unavailable = false,
+  choiceLabel,
 }: {
   instance: CardInstance;
   slot: CarouselSlot;
@@ -139,16 +186,26 @@ function CarouselCard({
   cardWidth: number;
   cardHeight: number;
   onTap: () => void;
+  // The choice mode (#2380): no drag, and the card's id under `data-choice-id`, since `data-card-id` marks a card
+  // that drags.
+  choosing?: boolean;
+  unavailable?: boolean;
+  choiceLabel?: string;
 }) {
   const middle = slot.distance === 0;
+  const draggable = middle && !choosing;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: panelDraggableId(instance.id),
-    disabled: !middle,
+    disabled: !draggable,
   });
-  const holdListeners = useCardHold(instance.id, middle ? listeners : undefined);
+  const holdListeners = useCardHold(instance.id, draggable ? listeners : undefined);
   const name = cardDisplayName(instance.card);
-  const label = middle ? `${selected ? 'Deselect' : 'Select'} ${name}` : `Show ${name}`;
-  const greyed = instance.stopped || instance.removedFromGame;
+  const label = !middle
+    ? `Show ${name}`
+    : choosing
+    ? `${unavailable ? 'Unavailable: ' : selected ? 'Unpick ' : 'Pick '}${name}${choiceLabel ? `, ${choiceLabel}` : ''}`
+    : `${selected ? 'Deselect' : 'Select'} ${name}`;
+  const greyed = instance.stopped || instance.removedFromGame || unavailable;
   return (
     <div
       data-testid="pile-carousel-card"
@@ -166,11 +223,13 @@ function CarouselCard({
       }}
     >
       <button
-        ref={middle ? setNodeRef : undefined}
+        ref={draggable ? setNodeRef : undefined}
         type="button"
-        data-card-id={middle ? instance.id : undefined}
+        data-card-id={draggable ? instance.id : undefined}
+        data-choice-id={choosing ? instance.id : undefined}
+        data-available={choosing ? String(!unavailable) : undefined}
         onClick={onTap}
-        {...(middle ? attributes : {})}
+        {...(draggable ? attributes : {})}
         {...holdListeners}
         aria-label={label}
         aria-pressed={middle ? selected : undefined}
@@ -221,6 +280,7 @@ export default function PileCarousel({
   onFlip,
   onAttempt,
   title: titleOverride,
+  choice,
   hidden = false,
 }: {
   pile: CarouselPile;
@@ -244,6 +304,8 @@ export default function PileCarousel({
   onAttempt?: () => void;
   // The title in place of the pile's (#2250): the dilemma's choice reads its Resolve preview.
   title?: string;
+  // The choice mode (#2380): the task, the count, Confirm and Cancel in the top bar, and no actions row.
+  choice?: CarouselChoice;
   hidden?: boolean;
 }) {
   const finePointer = useFinePointer();
@@ -262,7 +324,8 @@ export default function PileCarousel({
   const actionsHeight = useOffsetHeight(actionsRef);
   const bottomHeight = useOffsetHeight(bottomRef);
   const middle = clampCarouselIndex(index, cards.length);
-  const cardRoom = Math.max(0, height - actionsHeight - bottomHeight - 2 * BODY_GAP - CARD_RING_ROOM);
+  const labelRoom = choice ? CHOICE_LABEL_HEIGHT + BODY_GAP : 0;
+  const cardRoom = Math.max(0, height - actionsHeight - bottomHeight - labelRoom - 2 * BODY_GAP - CARD_RING_ROOM);
   const layout = carouselLayout(width, cardRoom, cards.length, middle);
   const selected = selectedInPileOrder(cards, selectedIds);
   const count = selected.length;
@@ -271,6 +334,11 @@ export default function PileCarousel({
   const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } =
     stopButtons(cards, selectedIds);
   const { allSelected, nextSelection } = selectAllButton(cards, selectedIds);
+  // The choice mode's picks, in the order the caller keeps them, and the middle card's label.
+  const picks = choice ? selectedIds.filter((id) => cards.some((instance) => instance.id === id)) : [];
+  const picksValid = !!choice && picks.length >= (choice.min ?? choice.count) && picks.length <= choice.count;
+  const middleCard = cards[middle];
+  const middleLabel = choice && middleCard ? choice.labelOf?.(middleCard) : undefined;
   const allSelectedRemoved =
     count > 0 && cards.every((instance) => !selected.includes(instance.id) || instance.removedFromGame);
 
@@ -286,11 +354,24 @@ export default function PileCarousel({
     if (count > 0) action?.(selected);
   };
 
-  const help =
-    `${finePointer ? 'Click' : 'Tap'} the middle card to select it, and again to deselect it. ` +
-    `${finePointer ? 'Click' : 'Tap'} a side card or the slider to move through the ${name}; ` +
-    'the marks on the slider show where the selected cards are. ' +
-    `${finePointer ? 'Hover over' : 'Hold'} a card to preview it, and drag the middle card onto the table to put it anywhere.`;
+  const tapMiddle = (instance: CardInstance) => {
+    if (!choice) {
+      onToggleSelect(instance.id);
+      return;
+    }
+    onSelectIds(nextChoicePicks(picks, instance.id, choice.count, choice.unavailable?.(instance) ?? false));
+  };
+
+  const tap = finePointer ? 'Click' : 'Tap';
+  const help = choice
+    ? `${tap} the middle card to pick it${choice.count === 1 ? '; picking another replaces it' : ', and again to unpick it'}. ` +
+      `${tap} a side card or the slider to move through the ${name}. ` +
+      `${finePointer ? 'Hover over' : 'Hold'} a card to preview it. Close keeps the ${choice.count === 1 ? 'pick' : 'picks'}: ` +
+      `${tap.toLowerCase()} the small card to come back.`
+    : `${tap} the middle card to select it, and again to deselect it. ` +
+      `${tap} a side card or the slider to move through the ${name}; ` +
+      'the marks on the slider show where the selected cards are. ' +
+      `${finePointer ? 'Hover over' : 'Hold'} a card to preview it, and drag the middle card onto the table to put it anywhere.`;
 
   const actionClassName = 'btn-primary shrink-0 disabled:opacity-50 disabled:cursor-not-allowed';
 
@@ -315,8 +396,8 @@ export default function PileCarousel({
           style={{ top: VIEWER_TOP_INSET, visibility: 'visible', pointerEvents: 'auto', ...safeAreaMargins('top') }}
         >
           <EyeIcon className="w-5 h-5" />
-          Back to {title.toLowerCase()}
-          {count > 0 ? ` · ${count} selected` : ''}
+          Back to {choice ? 'the choice' : title.toLowerCase()}
+          {choice ? ` · ${picks.length} of ${choice.count}` : count > 0 ? ` · ${count} selected` : ''}
         </button>
       )}
       <button
@@ -336,16 +417,27 @@ export default function PileCarousel({
         }}
       >
         <div data-testid="pile-carousel-top" className="relative shrink-0 flex flex-row items-center gap-2 pointer-events-auto">
-          <h2 className="text-sm font-semibold text-text-primary whitespace-nowrap">
-            {title} · <span data-testid="pile-size">{pileSizeLabel(cards.length)}</span>
-          </h2>
+          {choice ? (
+            <>
+              <h2 data-testid="pile-carousel-task" className="min-w-0 truncate text-sm font-semibold text-text-primary">
+                {choice.task}
+              </h2>
+              <span data-testid="pile-carousel-choice-count" className="shrink-0 text-xs text-text-secondary tabular-nums whitespace-nowrap">
+                {picks.length} of {choice.count}
+              </span>
+            </>
+          ) : (
+            <h2 className="text-sm font-semibold text-text-primary whitespace-nowrap">
+              {title} · <span data-testid="pile-size">{pileSizeLabel(cards.length)}</span>
+            </h2>
+          )}
           <div className="relative" onMouseLeave={() => finePointer && setHelpOpen(false)}>
             <button
               type="button"
               data-testid="pile-carousel-help"
               onClick={() => setHelpOpen((open) => !open)}
               onMouseEnter={() => finePointer && setHelpOpen(true)}
-              aria-label="How to search"
+              aria-label={choice ? 'How to choose' : 'How to search'}
               aria-expanded={helpOpen}
               className="w-8 h-8 flex items-center justify-center"
             >
@@ -385,10 +477,34 @@ export default function PileCarousel({
               Shuffle
             </button>
           )}
+          {choice && (
+            <>
+              <button
+                type="button"
+                data-testid="pile-carousel-confirm"
+                onClick={() => picksValid && choice.onConfirm(picks)}
+                disabled={!picksValid}
+                className="btn-primary shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {choice.confirm(picks)}
+              </button>
+              {choice.onCancel && (
+                <button
+                  type="button"
+                  data-testid="pile-carousel-cancel"
+                  onClick={choice.onCancel}
+                  className="btn-primary shrink-0 whitespace-nowrap bg-none bg-white/[0.05]"
+                >
+                  Cancel
+                </button>
+              )}
+            </>
+          )}
           <PanelCloseButton onClose={onClose} />
         </div>
 
         <div ref={bodyRef} data-testid="pile-carousel-body" className="grow min-h-0 flex flex-col justify-center gap-2">
+        {!choice && (
         <div ref={actionsRef} data-testid="pile-carousel-actions" className="shrink-0 flex flex-row flex-wrap items-center justify-center gap-2 pointer-events-auto">
           <span data-testid="pile-carousel-count" className="text-xs text-text-secondary whitespace-nowrap tabular-nums">
             {count} selected
@@ -497,6 +613,7 @@ export default function PileCarousel({
             </button>
           )}
         </div>
+        )}
 
         <div
           data-testid={`card-list-panel-${pile}`}
@@ -518,11 +635,24 @@ export default function PileCarousel({
                 selected={selectedIds.includes(instance.id)}
                 cardWidth={layout.cardWidth}
                 cardHeight={layout.cardHeight}
-                onTap={() => (slot.distance === 0 ? onToggleSelect(instance.id) : go(slot.index))}
+                onTap={() => (slot.distance === 0 ? tapMiddle(instance) : go(slot.index))}
+                choosing={!!choice}
+                unavailable={choice?.unavailable?.(instance) ?? false}
+                choiceLabel={choice?.labelOf?.(instance)}
               />
             );
           })}
         </div>
+
+        {choice && (
+          <p
+            data-testid="pile-carousel-label"
+            className="shrink-0 truncate text-center text-xs text-text-secondary pointer-events-none"
+            style={{ height: CHOICE_LABEL_HEIGHT, lineHeight: `${CHOICE_LABEL_HEIGHT}px` }}
+          >
+            {middleLabel}
+          </p>
+        )}
 
         {/* The slider alone (#2245): a thin track, a thumb large enough for a finger, and a mark
             for each selected card. No arrows, end labels or position text: a tap on a side card
@@ -534,7 +664,7 @@ export default function PileCarousel({
           style={{ width: 'max(50%, 18rem)' }}
         >
           <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1 -mt-0.5 rounded-full bg-white/30 pointer-events-none" />
-          {selected.map((id) => {
+          {(choice ? picks : selected).map((id) => {
             const at = cards.findIndex((instance) => instance.id === id);
             const fraction = cards.length > 1 ? at / (cards.length - 1) : 0;
             return (

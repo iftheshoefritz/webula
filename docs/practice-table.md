@@ -445,7 +445,11 @@ The "when you play" rows, the events' resolve rows and the orders are all in the
 templated play row (`playDownload`, `discardACard`, `scoreFive`) and its shared conditions are in
 `src/lib/playModels/rows.ts`, a leaf. A resolve row's `prompt: 'inPlace'` (`resolvedAs`'s third argument, #2112)
 shows the event's free draw (with no `fixed` count) and its cards to the bottom in the thin prompt bar of
-`ResolvePrompt.tsx` instead of the resolving panel; with no `prompt` every step uses the panel.
+`ResolvePrompt.tsx` instead of the resolving panel; with no `prompt` every step uses the panel. With "Search
+piles in a carousel" on, the free draw's choice of personnel is made in the choice mode of `PileCarousel` instead
+(#2380): its top bar holds the task, the count, "Draw N" and Cancel, the label under the middle card its place and
+cost, and Close or Escape collapse it to the small card with the pick kept. The bottom step keeps the prompt bar and
+the hand arc. `presentationOf` decides between the three.
 
 The backlog tests print what has no model yet, by the number of shipped decks that play it:
 
@@ -513,6 +517,10 @@ it. The pile's actions act on the selection in pile order. Under the cards is a 
 with a mark for each selected card: no arrows, end labels or position text (#2245). A crew and an
 away team open in the carousel too (#2249), with Attempt, Stop, Stop all, Select all, Discard and,
 for the away team, Flip, but no Shuffle or Download; a stopped card is greyed there, as on the table.
+The carousel's choice mode (`choice`, #2380) serves a resolution's choice of cards not in the hand: the top bar
+holds the task, the count of the picks, the caller's Confirm and an optional Cancel; a line under the middle card
+shows the caller's label of it; an unavailable card is greyed and cannot be picked; a single pick is replaced by
+the next, a larger count toggles; and the middle card does not drag.
 
 **The mission card.** Its art has two drop halves, under (top, over the slivers of the dilemmas
 under it) and on (bottom). They differ only for a dilemma: under the mission or placed on its card.

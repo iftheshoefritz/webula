@@ -98,7 +98,7 @@ import { botResolveStepOf } from './resolvePress';
 import { LandedZoneProvider } from './LandedZoneContext';
 import { TABLE_3D_CLASS } from './table3d';
 import { ResolvingMini, ResolvingPanel } from './ResolvingPanel';
-import { DiscardPrompt, ResolveCandidates, ResolvePrompt } from './ResolvePrompt';
+import { DiscardPrompt, ResolveCandidates, ResolveChoiceCarousel, ResolvePrompt } from './ResolvePrompt';
 import { createCenterOnPointerModifier } from './centerOnPointer';
 import { TapDebugOverlay, useDebugTaps } from './TapDebugOverlay';
 import { useServiceWorker } from './useServiceWorker';
@@ -493,6 +493,7 @@ function PracticeDrawContent() {
     setResolvingCollapsed,
     resolvingStep,
     promptStep,
+    promptInCarousel,
     resolveChoice,
     setResolveChoice,
     bottomPicks,
@@ -506,7 +507,7 @@ function PracticeDrawContent() {
     playedStep,
     orderStep,
     triggerStep,
-  } = useEffectStages({ table, game, data, dispatch, nameCardOptionsOf, setOpenHand });
+  } = useEffectStages({ table, game, data, dispatch, nameCardOptionsOf, setOpenHand, pileCarouselOn });
   const {
     triggerOffers,
     triggerWindow,
@@ -2249,9 +2250,21 @@ function PracticeDrawContent() {
             {table.resolving && (resolvingCollapsed || promptStep) && (
               <ResolvingMini instance={table.resolving} raised={!!promptStep} onOpen={() => setResolvingCollapsed(false)} />
             )}
+            {/* #2380: with the carousel on, the draw step of These Are The Voyages chooses in the carousel's choice
+                mode, over the small card; Close and Escape collapse it, and a tap on the small card reopens it. */}
+            {table.resolving && promptStep?.step === 'draw' && promptInCarousel && !resolvingCollapsed && (
+              <ResolveChoiceCarousel
+                step={promptStep}
+                picks={resolveChoice}
+                hidden={draggingInstance !== null}
+                onPicks={setResolveChoice}
+                onCollapse={() => setResolvingCollapsed(true)}
+                onCancel={() => dispatch({ type: 'cancelResolving' })}
+              />
+            )}
             {/* The prompt of #1870, in place of the panel for These Are The Voyages: Escape collapses it to the
                 small card, which a tap opens again with the picks kept. */}
-            {table.resolving && promptStep && !resolvingCollapsed && (
+            {table.resolving && promptStep && !promptInCarousel && !resolvingCollapsed && (
               <>
                 <ResolvePrompt
                   step={promptStep}

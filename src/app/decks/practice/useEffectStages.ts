@@ -31,9 +31,11 @@ export interface EffectStagesArgs {
   dispatch: (action: GameAction) => void;
   nameCardOptionsOf: (of: NameCardOf) => { what: string; titles: string[] };
   setOpenHand: Dispatch<SetStateAction<'hand' | 'dilemmaHand' | null>>;
+  // "Search piles in a carousel" (#2380): the draw step of an in-place resolution chooses in the carousel.
+  pileCarouselOn?: boolean;
 }
 
-export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf, setOpenHand }: EffectStagesArgs) {
+export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf, setOpenHand, pileCarouselOn = false }: EffectStagesArgs) {
   // Issue #1728: the resolving event shows in the modal panel, or after View table or Escape as a small
   // card. Page state, not part of the save: an event that starts resolving, a restore, a reload and an
   // undo that brings the event back all open the panel. Adjusted during render on the change of the id.
@@ -393,10 +395,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
   // `resolveChoice`, page state of their own in tap order, never `selectedCardIds`: the one personnel of the draw
   // step, or the cards of the hand of the bottom step. They clear on every change of the resolving card or of the
   // step (an undo of the draw goes back to the draw step), and the bottom step opens the hand arc once there.
+  // With the carousel on, the draw step is `promptStep` too, and `promptInCarousel` (#2380) says it chooses in the
+  // carousel's choice mode instead of the candidate row and the prompt bar; the picks are the same `resolveChoice`.
+  const presentation = presentationOf(resolveModel, resolvingStep, pileCarouselOn);
   const promptStep =
-    presentationOf(resolveModel, resolvingStep) === 'prompt' && (resolvingStep?.step === 'draw' || resolvingStep?.step === 'bottom')
-      ? resolvingStep
-      : undefined;
+    presentation !== 'panel' && (resolvingStep?.step === 'draw' || resolvingStep?.step === 'bottom') ? resolvingStep : undefined;
+  const promptInCarousel = !!promptStep && presentation === 'carousel';
   const [resolveChoice, setResolveChoice] = useState<string[]>([]);
   const resolveChoiceKey = `${resolvingId}:${resolveStage?.index ?? ''}`;
   const [prevResolveChoiceKey, setPrevResolveChoiceKey] = useState(resolveChoiceKey);
@@ -453,6 +457,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
     setResolvingCollapsed,
     resolvingStep,
     promptStep,
+    promptInCarousel,
     resolveChoice,
     setResolveChoice,
     bottomPicks,
