@@ -32,7 +32,7 @@ import { MissionSpendPicker } from './MissionSpendPicker';
 import { spendLabelOf, spendShortOf } from './missionSpends';
 import { PersonnelChoicePanel } from './PersonnelChoicePanel';
 import { isDownloadChoice } from '../../../lib/costModels/model';
-import { DownloadChoicePanel } from './DownloadChoicePanel';
+import { DownloadChoiceCarousel, DownloadChoicePanel } from './DownloadChoicePanel';
 import { CompletionEffectPanel } from './CompletionEffectPanel';
 import { CompletionCoverPanel } from './CompletionCoverPanel';
 import { asksForCover } from './completionCover';
@@ -1411,20 +1411,35 @@ function PracticeDrawContent() {
             onClose={() => setPersonnelChoice(null)}
           />
         )}
-        {downloadChoiceOffer && downloadChoice && (
-          <DownloadChoicePanel
-            title={downloadChoice.source}
-            label={downloadChoiceOffer.label}
-            cards={table.drawDeck.filter((c) => c.card?.type === downloadChoiceOffer.download)}
-            max={downloadChoiceOffer.max}
-            discount={downloadChoiceOffer.discount}
-            onConfirm={(ids) => {
-              dispatch({ type: 'downloadForCharge', ids, ...downloadChoice });
-              setDownloadChoice(null);
-            }}
-            onClose={() => setDownloadChoice(null)}
-          />
-        )}
+        {/* #2382: with the carousel on and a match in the draw deck, the download choice is made in its choice mode. */}
+        {downloadChoiceOffer && downloadChoice && (() => {
+          const cards = table.drawDeck.filter((c) => c.card?.type === downloadChoiceOffer.download);
+          const onConfirm = (ids: string[]) => {
+            dispatch({ type: 'downloadForCharge', ids, ...downloadChoice });
+            setDownloadChoice(null);
+          };
+          return pileCarouselOn && cards.length > 0 ? (
+            <DownloadChoiceCarousel
+              title={downloadChoice.source}
+              cards={cards}
+              max={downloadChoiceOffer.max}
+              discount={downloadChoiceOffer.discount}
+              escapeActive={!gameMenuOpen}
+              onConfirm={onConfirm}
+              onClose={() => setDownloadChoice(null)}
+            />
+          ) : (
+            <DownloadChoicePanel
+              title={downloadChoice.source}
+              label={downloadChoiceOffer.label}
+              cards={cards}
+              max={downloadChoiceOffer.max}
+              discount={downloadChoiceOffer.discount}
+              onConfirm={onConfirm}
+              onClose={() => setDownloadChoice(null)}
+            />
+          );
+        })()}
         {attemptDefaultsOpen && (
           <AttemptDialog
             mission={cardDisplayName(missions[attemptDefaultsOpen.missionIndex].mission!.card)}
@@ -2226,6 +2241,7 @@ function PracticeDrawContent() {
                 discard pile's Remove from game, in one batch; Cancel refunds the play. */}
             {table.resolving && !resolvingCollapsed && !promptStep && (
               <ResolvingPanel
+                carousel={pileCarouselOn}
                 instance={table.resolving}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2311,6 +2327,7 @@ function PracticeDrawContent() {
             {/* The played card of a pending "when you play" effect (#1800): Done or Skip, and no Cancel. */}
             {pendingPlay && !resolvingCollapsed && (
               <ResolvingPanel
+                carousel={pileCarouselOn}
                 instance={pendingPlay.instance}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2333,6 +2350,7 @@ function PracticeDrawContent() {
             {/* An order (#1866): the pick of its cost first, with Cancel, then the order in progress, with Skip or Done. */}
             {choosingOrder && orderCostStep && (
               <ResolvingPanel
+                carousel={pileCarouselOn}
                 instance={choosingOrder.instance}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2352,6 +2370,7 @@ function PracticeDrawContent() {
             {/* A "while facing a dilemma" ability (#1959): the pick of its cost, with Cancel; the use then needs no panel. */}
             {choosingAbility && choosingAbilityInstance && abilityCostStep && (
               <ResolvingPanel
+                carousel={pileCarouselOn}
                 instance={choosingAbilityInstance}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2371,6 +2390,7 @@ function PracticeDrawContent() {
             {/* The examine of the top card of the dilemma stack (#2194): the card, to the player alone, until Done. */}
             {examineStep && examineSource && (
               <ResolvingPanel
+                carousel={pileCarouselOn}
                 instance={examineSource}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2389,6 +2409,7 @@ function PracticeDrawContent() {
             {/* A trigger's use that asks for cards first (#2093): the pick of its cost, then of the personnel, with Cancel. */}
             {choosingTrigger?.source && triggerCostStep && (
               <ResolvingPanel
+                carousel={pileCarouselOn}
                 instance={choosingTrigger.source}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2407,6 +2428,7 @@ function PracticeDrawContent() {
             )}
             {pendingOrder && !resolvingCollapsed && (
               <ResolvingPanel
+                carousel={pileCarouselOn}
                 instance={pendingOrder.instance}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2428,6 +2450,7 @@ function PracticeDrawContent() {
             {/* A trigger taken (#1904): its source card, the trigger's text and the step, with Skip or Done. */}
             {pendingTrigger?.instance && !resolvingCollapsed && (
               <ResolvingPanel
+                carousel={pileCarouselOn}
                 instance={pendingTrigger.instance}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}

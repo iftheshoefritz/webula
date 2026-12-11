@@ -29,6 +29,9 @@
 // card; a larger count toggles, never past the count. The middle card does not drag: the candidates are cards of
 // the table. Close, the backdrop and Escape call `onClose`, which collapses the resolution to its small card and
 // keeps the picks; none of them cancels. The picks are the caller's state, never `selectedCardIds`.
+// The steps of the resolving panel that pick cards of a pile or examined cards (#2382, `StepChoiceCarousel` in
+// ResolvingPanel.tsx) and the download choice of a play (`DownloadChoiceCarousel`) use the same mode; their Close
+// goes back to the panel, or cancels the download, as `closeHint` says.
 //
 // The grid keeps `data-testid="card-list-panel-<location>"`, so the scripts and the tests find it
 // as they find the panel. Like the panel's grid it is no drop target. It spans the width over the
@@ -76,6 +79,9 @@ export interface CarouselChoice {
   labelOf?: (instance: CardInstance) => string | undefined;
   // A card that cannot be picked: greyed, and a tap on it in the middle picks nothing.
   unavailable?: (instance: CardInstance) => boolean;
+  // The help's last sentence, what Close does (#2382): left out, Close keeps the picks and the small card brings the
+  // carousel back. A step of the resolving panel goes back to the panel, and a download choice is cancelled.
+  closeHint?: string;
 }
 
 // The picks after a tap on the middle card `id` (#2380): a single pick is replaced, a larger count toggles, never
@@ -371,8 +377,9 @@ export default function PileCarousel({
   const help = choice
     ? `${tap} the middle card to pick it${choice.count === 1 ? '; picking another replaces it' : ', and again to unpick it'}. ` +
       `${tap} a side card or the slider to move through the ${name}. ` +
-      `${finePointer ? 'Hover over' : 'Hold'} a card to preview it. Close keeps the ${choice.count === 1 ? 'pick' : 'picks'}: ` +
-      `${tap.toLowerCase()} the small card to come back.`
+      `${finePointer ? 'Hover over' : 'Hold'} a card to preview it. ` +
+      (choice.closeHint ??
+        `Close keeps the ${choice.count === 1 ? 'pick' : 'picks'}: ${tap.toLowerCase()} the small card to come back.`)
     : `${tap} the middle card to select it, and again to deselect it. ` +
       `${tap} a side card or the slider to move through the ${name}; ` +
       'the marks on the slider show where the selected cards are. ' +

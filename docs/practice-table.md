@@ -625,6 +625,13 @@ The carousel's choice mode (`choice`, #2380) serves a resolution's choice of car
 holds the task, the count of the picks, the caller's Confirm and an optional Cancel; a line under the middle card
 shows the caller's label of it; an unavailable card is greyed and cannot be picked; a single pick is replaced by
 the next, a larger count toggles; and the middle card does not drag.
+With the setting on, the resolving panel's steps that pick cards of a pile or examined cards (#2382:
+`fromDiscard`, `downloadCards`, `searchDilemmaPile` and the take of `examineTake`, `choosesInCarousel`) open in
+that mode over the panel, which hides meanwhile; Confirm calls the step's own callback. A second part comes after
+Confirm: the ship of a `downloadCards` with more than one ship and the bottom order of `examineTake` in the panel,
+the deck's cards of Observation Drone's exchange in a second carousel. Close and Escape go back to the panel with
+the picks kept, and "Choose in the carousel" opens it again. K'mtar's download choice (`DownloadChoiceCarousel`)
+uses the mode too, and its Close cancels, as the panel's does. A step with nothing to pick keeps the panel.
 
 **The mission card.** Its art has two drop halves, under (top, over the slivers of the dilemmas
 under it) and on (bottom). They differ only for a dilemma: under the mission or placed on its card.
