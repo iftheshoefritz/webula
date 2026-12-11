@@ -3,7 +3,9 @@ import { LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
 import { useEscapeLayer } from './useEscapeLayer';
 import { panelScrollClassName, useScrollsVertically } from './CardListPanel';
 import { ScrollIndicator } from './ScrollIndicator';
-import { PersonnelCandidateGroup, personnelChoiceSummary } from './personnelChoice';
+import { PersonnelCandidate, PersonnelCandidateGroup, personnelChoiceSummary } from './personnelChoice';
+import PileCarousel from './PileCarousel';
+import type { CardInstance } from './tableReducer';
 import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 
 // The choice of personnel of a card's effect (#1712), Common Purpose's: the unstopped personnel the
@@ -96,5 +98,124 @@ export function PersonnelChoicePanel({
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * A choice of the personnel on the table in the choice mode of the carousel (#2381, of #2363): the one choice UI of
+ * the resolving panel's `draw`, `download` and the table side of `exchange`, of These Are The Voyages' draw
+ * (`ResolveChoiceCarousel`), and of Common Purpose. The label under the middle card is the personnel's place, then
+ * the caller's `note` (its printed cost, "copy in deck", "to the hand", its affiliation). The picks are the caller's,
+ * in tap order. `onClose` is Close, the backdrop and Escape: the caller says what they do.
+ */
+export function PersonnelChoiceCarousel({
+  groups,
+  picks,
+  onPicks,
+  task,
+  count = 1,
+  min,
+  confirm,
+  onConfirm,
+  onCancel,
+  onClose,
+  note,
+  unavailable,
+  summary,
+  hidden = false,
+  escapeActive = true,
+}: {
+  groups: PersonnelCandidateGroup[];
+  picks: string[];
+  onPicks: (ids: string[]) => void;
+  task: string;
+  count?: number;
+  min?: number;
+  confirm: (picks: string[]) => string;
+  onConfirm: (picks: string[]) => void;
+  onCancel?: () => void;
+  onClose: () => void;
+  note: (candidate: PersonnelCandidate) => string;
+  unavailable?: (candidate: PersonnelCandidate) => boolean;
+  summary?: (picks: PersonnelCandidate[]) => string;
+  hidden?: boolean;
+  escapeActive?: boolean;
+}) {
+  const candidates = groups.flatMap((g) => g.cards.map((candidate) => ({ candidate, place: g.place ?? g.label })));
+  const byId = new Map(candidates.map((c) => [c.candidate.id, c]));
+  const cards: CardInstance[] = candidates.map((c) => c.candidate.card);
+  return (
+    <PileCarousel
+      pile="resolveChoice"
+      cards={cards}
+      selectedIds={picks}
+      onToggleSelect={() => {}}
+      onSelectIds={onPicks}
+      onClose={onClose}
+      hidden={hidden}
+      escapeActive={escapeActive}
+      choice={{
+        task,
+        count,
+        min,
+        confirm,
+        onConfirm,
+        onCancel,
+        labelOf: (instance) => {
+          const c = byId.get(instance.id);
+          return c ? `${c.place} · ${note(c.candidate)}` : undefined;
+        },
+        unavailable: unavailable
+          ? (instance) => {
+              const c = byId.get(instance.id);
+              return !!c && unavailable(c.candidate);
+            }
+          : undefined,
+        summary: summary ? (ids) => summary(ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!.candidate] : []))) : undefined,
+      }}
+    />
+  );
+}
+
+/**
+ * Common Purpose's choice (#1712) in the carousel (#2381), while "Search piles in a carousel" is on: any number of
+ * the personnel, each labelled with its place and affiliation, the summary ("3 personnel, 2 affiliations: +2") in the
+ * top bar, and Confirm, which hands the chosen ids to the page as the panel's did. Close, the backdrop, Escape and
+ * Cancel close it with no change, as the panel's Cancel does.
+ */
+export function PersonnelChoiceCarouselPanel({
+  title,
+  groups,
+  onConfirm,
+  onClose,
+  hidden,
+  escapeActive,
+}: {
+  title: string;
+  groups: PersonnelCandidateGroup[];
+  onConfirm: (ids: string[]) => void;
+  onClose: () => void;
+  hidden?: boolean;
+  escapeActive?: boolean;
+}) {
+  const [chosen, setChosen] = useState<string[]>([]);
+  const count = groups.reduce((n, g) => n + g.cards.length, 0);
+  return (
+    <PersonnelChoiceCarousel
+      groups={groups}
+      picks={chosen}
+      onPicks={setChosen}
+      task={`${title}: stop personnel`}
+      count={count}
+      min={0}
+      confirm={() => 'Confirm'}
+      onConfirm={onConfirm}
+      onCancel={onClose}
+      onClose={onClose}
+      note={(c) => c.affiliation || 'No affiliation'}
+      summary={personnelChoiceSummary}
+      hidden={hidden}
+      escapeActive={escapeActive}
+    />
   );
 }

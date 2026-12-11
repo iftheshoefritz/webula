@@ -30,6 +30,9 @@
 // card; a larger count toggles, never past the count. The middle card does not drag: the candidates are cards of
 // the table. Close, the backdrop and Escape call `onClose`, which collapses the resolution to its small card and
 // keeps the picks; none of them cancels. The picks are the caller's state, never `selectedCardIds`.
+// The personnel on the table (#2381) choose in it through `PersonnelChoiceCarousel`: the resolving panel's
+// `draw`, `download` and the table side of `exchange`, where Close goes back to the panel, and Common Purpose's
+// choice, where Close cancels it as the panel's did. `summary` replaces the count for a choice of any number.
 // The steps of the resolving panel that pick cards of a pile or examined cards (#2382, `StepChoiceCarousel` in
 // ResolvingPanel.tsx) and the download choice of a play (`DownloadChoiceCarousel`) use the same mode; their Close
 // goes back to the panel, or cancels the download, as `closeHint` says.
@@ -99,6 +102,9 @@ export interface CarouselChoice {
   labelOf?: (instance: CardInstance) => string | undefined;
   // A card that cannot be picked: greyed, and a tap on it in the middle picks nothing.
   unavailable?: (instance: CardInstance) => boolean;
+  // The top bar's line in place of the count, from the picks so far (#2381): Common Purpose's "3 personnel, 2
+  // affiliations: +2", a choice of any number where "2 of 7" says nothing.
+  summary?: (picks: string[]) => string;
   // The help's last sentence, what Close does (#2382): left out, Close keeps the picks and the small card brings the
   // carousel back. A step of the resolving panel goes back to the panel, and a download choice is cancelled.
   closeHint?: string;
@@ -560,9 +566,15 @@ export default function PileCarousel({
               <h2 data-testid="pile-carousel-task" className="min-w-0 truncate text-sm font-semibold text-text-primary">
                 {choice.task}
               </h2>
-              <span data-testid="pile-carousel-choice-count" className="shrink-0 text-xs text-text-secondary tabular-nums whitespace-nowrap">
-                {picks.length} of {choice.count}
-              </span>
+              {choice.summary ? (
+                <span data-testid="pile-carousel-choice-summary" className="shrink-0 text-xs text-text-secondary tabular-nums whitespace-nowrap">
+                  {choice.summary(picks)}
+                </span>
+              ) : (
+                <span data-testid="pile-carousel-choice-count" className="shrink-0 text-xs text-text-secondary tabular-nums whitespace-nowrap">
+                  {picks.length} of {choice.count}
+                </span>
+              )}
             </>
           ) : (
             <h2 className="text-sm font-semibold text-text-primary whitespace-nowrap">

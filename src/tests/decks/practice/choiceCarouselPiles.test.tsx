@@ -35,7 +35,7 @@ const Y = card('y', 'Upsilon');
 function panel(step: ResolveStep, carousel: boolean, onViewTable = jest.fn()) {
   return render(
     <DndContext>
-      <ResolvingPanel instance={SOURCE} hidden={false} escapeActive onViewTable={onViewTable} step={step} carousel={carousel} />
+      <ResolvingPanel instance={SOURCE} hidden={false} escapeActive onViewTable={onViewTable} step={step} carouselOn={carousel} />
     </DndContext>
   );
 }
@@ -242,13 +242,13 @@ describe('Close and Escape of a step carousel (#2382)', () => {
     const onViewTable = jest.fn();
     const onChoose = jest.fn();
     panel({ step: 'searchDilemmaPile', cards: [A, B, C], onChoose }, true, onViewTable);
-    expect(screen.queryByTestId('resolve-choose-in-carousel')).toBeNull();
+    expect(screen.queryByTestId('resolve-carousel-open')).toBeNull();
     pick('Gamma');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(carouselShown()).toBeNull();
     expect(onViewTable).not.toHaveBeenCalled();
     expect(document.querySelector('[data-card-choice="c"]')).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByTestId('resolve-choose-in-carousel'));
+    fireEvent.click(screen.getByTestId('resolve-carousel-open'));
     expect(screen.getByTestId('pile-carousel-choice-count')).toHaveTextContent('1 of 1');
     fireEvent.click(screen.getByTestId('panel-close'));
     expect(carouselShown()).toBeNull();
@@ -261,7 +261,7 @@ describe('Close and Escape of a step carousel (#2382)', () => {
   it('a step with nothing to pick stays in the panel', () => {
     panel({ step: 'fromDiscard', max: 4, cards: [], onTake: jest.fn() }, true);
     expect(carouselShown()).toBeNull();
-    expect(screen.queryByTestId('resolve-choose-in-carousel')).toBeNull();
+    expect(screen.queryByTestId('resolve-carousel-open')).toBeNull();
     expect(screen.getByTestId('resolve-step-from-discard')).toHaveTextContent('Your discard pile is empty');
   });
 });
@@ -294,7 +294,7 @@ describe('a "may" download in the carousel (#2382, #2365)', () => {
           hidden={false}
           escapeActive
           onViewTable={() => {}}
-          carousel
+          carouselOn
           step={{ step: 'downloadCards', cards: [A, B], max: 2, testText: 'up to two events', onDownload }}
           played={{ text: 'You may download up to two events.', condition: null, started: false, endable: true, skippable: true, onEnd }}
         />
