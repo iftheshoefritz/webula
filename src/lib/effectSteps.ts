@@ -762,7 +762,8 @@ export interface PlaceShipStep {
  * down." The opponent is the bot, whose pile is the table's dilemma pile (an order with `needsOpponentDilemmaPile`).
  * "When you name a card, you do so by card title only, not subtitle" (Glossary › naming cards, p. 18). With more than
  * one completed mission the player picks the one; with none the copies stay, and the pile is still shuffled: "you may
- * take that action even if it will have no effect" (Glossary › actions › Effects, p. 15).
+ * take that action even if it will have no effect" (Glossary › actions › Effects, p. 15). It stays one step (#2332):
+ * the name, the take and the shuffle are one stage and one `takeDilemmas` record, which a save replays.
  */
 export interface TakeNamedDilemmasStep {
   kind: 'takeNamedDilemmas';
