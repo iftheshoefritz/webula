@@ -70,11 +70,14 @@
 // - `unstop`: up to N of the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only
 //   those of the order card's own group. A trigger's unstop (#2197) reads the place its use recorded: the source's group
 //   (`present`) or the event's mission (`at`); `each` unstops every candidate, and `pairedWith` picks two equal groups.
-// - `chooseSkill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
-//   exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll).
-// - `chooseAffiliation`: a kept change of affiliation (#2025, Mitena Haro Planted Observer): one affiliation of which
-//   the player commands `min` unstopped personnel, kept on the order's card as its `keptAffiliation` until the order is
-//   executed again or the card leaves play.
+// - `chooseValue` (#2330): the shared "choose a value": the player picks one value of a selector (`ChooseValueOf`),
+//   kept on the order's card, where a later step or rule reads it. Its record keeps the name of the value it chose.
+//   - `skill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
+//     exclusion list, kept on the order's card as its `named` until the card moves (Renewal Scroll). The mission
+//     requirements read it.
+//   - `affiliation`: a kept change of affiliation (#2025, Mitena Haro Planted Observer): one affiliation of which the
+//     player commands `min` unstopped personnel, kept on the order's card as its `keptAffiliation` until the order is
+//     executed again or the card leaves play. `affiliationOf` reads it.
 // - `removeDamage`: a Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma
 //   to the bottom of the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer).
 // - `fromDiscardToDeck`: 0 to N cards of the discard pile the player picks, never one removed from the game, into the
@@ -552,28 +555,35 @@ export interface ExchangeStep {
 }
 
 /**
- * A recorded choice (#1837): "to add one of their skills (except Acquisition, Intelligence, Law, or Telepathy)". The
- * player picks one skill of the card last placed on the subject's own card, less `exclude`; the pick is kept on that
- * card (`CardInstance.named`), which any move of the card clears, and a second use replaces it.
+ * The values a `chooseValue` step offers (#2330), each kept on the subject's own card.
+ *
+ * `skill`, a recorded choice (#1837): "to add one of their skills (except Acquisition, Intelligence, Law, or
+ * Telepathy)". The player picks one skill of the card last placed on the subject's own card, less `exclude`; the pick
+ * is kept on that card (`CardInstance.named`), which any move of the card clears, and a second use replaces it.
+ *
+ * `affiliation`, a kept change of affiliation (#2025): "If you command three personnel of the same affiliation, this
+ * personnel becomes that affiliation. This effect lasts until this order is executed again." The player picks one
+ * affiliation of which they command `min` unstopped personnel ("You command each card you have in play", Play and Draw
+ * Cards › Important Game Terms, p. 9; a stopped personnel's characteristics cannot be used, Glossary › stopped, p. 20).
+ * The pick replaces the card's affiliation (`CardInstance.keptAffiliation`); a second use replaces the pick, and a use
+ * with no affiliation to pick ends the earlier effect, so the card is its printed affiliation again.
  */
-export interface ChooseSkillStep {
-  kind: 'chooseSkill';
-  /** The skills that may not be chosen, as `SKILLS` writes them ("Acquisition"). */
-  exclude: string[];
-}
+export type ChooseValueOf =
+  | {
+      kind: 'skill';
+      /** The skills that may not be chosen, as `SKILLS` writes them ("Acquisition"). */
+      exclude: string[];
+    }
+  | {
+      kind: 'affiliation';
+      /** How many unstopped personnel of one affiliation the player must command for it to be offered. */
+      min: number;
+    };
 
-/**
- * A kept change of affiliation (#2025): "If you command three personnel of the same affiliation, this personnel
- * becomes that affiliation. This effect lasts until this order is executed again." The player picks one affiliation of
- * which they command `min` unstopped personnel ("You command each card you have in play", Play and Draw Cards ›
- * Important Game Terms, p. 9; a stopped personnel's characteristics cannot be used, Glossary › stopped, p. 20). The
- * pick replaces the card's affiliation (`CardInstance.keptAffiliation`); a second use replaces the pick, and a use with
- * no affiliation to pick ends the earlier effect, so the card is its printed affiliation again.
- */
-export interface ChooseAffiliationStep {
-  kind: 'chooseAffiliation';
-  /** How many unstopped personnel of one affiliation the player must command for it to be offered. */
-  min: number;
+/** The shared "choose a value" (#2330): the player picks one value of `of`, kept for a later step or rule to read. */
+export interface ChooseValueStep {
+  kind: 'chooseValue';
+  of: ChooseValueOf;
 }
 
 /**
@@ -721,7 +731,7 @@ export type NameCardOf =
 /**
  * A recorded name (#2024): "Name a dilemma." The player names a card by its card title alone, "When you name a card,
  * you do so by card title only, not subtitle." (Glossary › naming cards, p. 18), and the name is kept on the order's
- * card (`CardInstance.named`), as `ChooseSkillStep` keeps its skill: any move of the card clears it, and a second use
+ * card (`CardInstance.named`), as a `chooseValue` of a skill keeps its skill: any move of the card clears it, and a second use
  * replaces it, "This effect lasts until this order is executed again."
  */
 export interface NameCardStep {
@@ -906,8 +916,7 @@ export type EffectStep =
   | SearchDilemmaPileStep
   | ChooseOneStep
   | TakeNamedDilemmasStep
-  | ChooseSkillStep
-  | ChooseAffiliationStep
+  | ChooseValueStep
   | PlaceShipStep
   | RemoveDamageStep
   | NameCardStep
@@ -1037,8 +1046,8 @@ export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', 
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 /** "score 5 points for each different species of personnel who uses his or her skills to complete this mission" (#2262). */
 export const scorePerUserSpecies = (points: number): ScoreStep => ({ kind: 'score', points, perSpeciesOf: coverUsers() });
-export const chooseSkill = (exclude: string[]): ChooseSkillStep => ({ kind: 'chooseSkill', exclude });
-export const chooseAffiliation = (min: number): ChooseAffiliationStep => ({ kind: 'chooseAffiliation', min });
+export const chooseSkill = (exclude: string[]): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'skill', exclude } });
+export const chooseAffiliation = (min: number): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'affiliation', min } });
 export const removeDamage = (from?: RemoveDamageStep['from']): RemoveDamageStep => ({ kind: 'removeDamage', ...(from ? { from } : {}) });
 export const nameCard = (of: NameCardOf): NameCardStep => ({ kind: 'nameCard', of });
 export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });

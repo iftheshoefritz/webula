@@ -134,9 +134,9 @@ export interface EffectStepInput {
   deckIds?: string[];
   order?: string[];
   ruleWarnings?: RuleWarning[];
-  /** The skill a `chooseSkill` step records (#1837). */
+  /** The skill a `chooseValue` of a skill records (#1837). */
   skill?: string;
-  /** The affiliation a `chooseAffiliation` step picks (#2025), lowercased; absent when none qualifies. */
+  /** The affiliation a `chooseValue` of an affiliation picks (#2025), lowercased; absent when none qualifies. */
   affiliation?: string;
   /** The mission slot a `placeShip` step puts the ship at (#2021); absent for a step with no effect. */
   missionIndex?: number;
