@@ -55,6 +55,7 @@ export const TIMING_EVENTS = [
   'cards.drawn', // Play and Draw Cards (p. 8): a card drawn into the hand
   'cards.exchanged', // Glossary › exchange (p. 17): one card exchanged for another, not played (Glossary › play and place, p. 18)
   'cards.placed', // Glossary › play and place (p. 18): a card placed somewhere in play, "you have not "played" that card"
+  'cards.taken', // Glossary › discarding (p. 17): "Whenever you take a card from your discard pile, you must reveal that card"
   'cards.examined', // Glossary › examine (p. 17): "that card is shown only to that player"
   'cards.revealed', // Glossary › reveal (p. 19): "that card is shown to all players"
   'cards.destroyed', // Play and Draw Cards › Important Game Terms (p. 9): "Destroy … means that the card comes from in play"

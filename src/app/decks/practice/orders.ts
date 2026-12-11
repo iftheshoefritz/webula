@@ -4,12 +4,11 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { downloadTakes, isDamageCard, type DownloadTest, type ChooseValueOf, type FromDiscardToDeckStep, type NameCardOf, type ShipRowTo, type RemoveDamageStep, type UnstopStep } from '../../../lib/effectSteps';
+import { downloadTakes, isDamageCard, type DownloadTest, type ChooseValueOf, type NameCardOf, type ShipRowTo, type RemoveDamageStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPickCount, pickStepsOf, stepIsRandom, stepNeedsPick, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
 import { OrderModel, orderModelsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
-import { sourceCardsOf } from './game/select';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
@@ -65,16 +64,6 @@ export const orderCostCandidates = (table: TableState, order: OrderCard, step?: 
 
 /** The cards of the discard pile, never one removed from the game, which the practice table keeps there too. */
 export const discardPileCards = (table: TableState): CardInstance[] => table.discard.filter((c) => !c.removedFromGame);
-
-/**
- * The cards a `fromDiscardToDeck` step may take: the discard pile, only those of its test when it has one (#2197); with
- * `removed` (#2282), the cards removed from the game instead; and with `orFrom` the cards of that source after them
- * (#2264, #2318, the player's cards in the bot's brig).
- */
-export const fromDiscardCandidates = (table: TableState, step: Pick<FromDiscardToDeckStep, 'test' | 'removed' | 'orFrom'>): CardInstance[] =>
-  (step.removed ? table.discard.filter((c) => c.removedFromGame) : [...discardPileCards(table), ...(step.orFrom ? sourceCardsOf(table, step.orFrom) : [])]).filter(
-    (c) => !step.test || downloadTakes({ test: step.test }, c.card)
-  );
 
 // The cards of the hand that pass the test of a pick of the hand, never the source itself (Sulan Chief Surgeon #2022,
 // Security Drills #1957).

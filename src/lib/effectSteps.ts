@@ -91,9 +91,11 @@
 // - `removeDamage`: the verb remove damage (#2297, `game/removeDamage.ts`; Other Important Rules › Damage, p. 14): a
 //   Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma to the bottom of
 //   the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer). Its event is `damageRemoved`.
-// - `fromDiscardToDeck`: with `to: 'hand'` (#2197, U.S.S. Phoenix) the cards of the discard pile that pass `test` go
-//   into the hand; with `removed` (#2282, Elder T'Pol) the cards removed from the game into the draw deck. A pick into
-//   the draw deck or onto its top is the verb place (#2359).
+// - `take`: the verb take (#2360, `game/take.ts`) of the cards of its selector (`TakeOf`) into the hand, revealed to all
+//   players (Glossary › discarding, p. 17), or into the draw deck: the cards of the discard pile the player picks that
+//   pass a test (#2197, U.S.S. Phoenix), with a source after them (#2264, the bot's brig), or each card removed from
+//   the game that passes it (#2282, Elder T'Pol). Its event is `taken`. A pick into the draw deck or onto its top is the
+//   verb place (#2359).
 // - `removeFromGame`: the verb remove from the game (#2297, `game/removeFromGame.ts`; Glossary › remove from the game,
 //   p. 19) of the cards of its selector (`RemoveOf`): one dilemma with no card placed on it, in the core or placed on a
 //   mission card of the player (#2013, Borg Nanoprobes); the top cards of the player's own dilemma pile, no pick (#2284,
@@ -657,33 +659,38 @@ export interface RemoveDamageStep {
 }
 
 /**
- * The player picks 0 to `upTo` cards of the discard pile, never one removed from the game. A cost paid first, such as a
- * discard from the top of the deck, has already put its cards in the discard pile, so they are candidates. A pick into
- * the draw deck (#2015) or onto its top (#2190) is the verb place (#2359, `PlaceOf` `pickedFromSource`); a record of
- * either keeps `to` as this kind wrote it.
+ * The cards a `take` takes (#2360), a selector of the verb take:
+ * - `pickedFromSource`: the player picks 0 to `upTo` cards of `source` that pass `test`, then those of `orFrom` after
+ *   them; one must be taken while one is there. A cost paid first, such as a discard from the top of the deck, has
+ *   already put its cards in the discard pile, so they are candidates. "take a [TNG] card in your discard pile into
+ *   hand" (#2197, U.S.S. Phoenix Wayward Starship), "take an Artifact or event from your discard pile into hand" (#2264,
+ *   T'Pol Non-believer), "take one of your personnel from an opponent's brig or from your discard pile into hand"
+ *   (#2264, #2318, Kira Nerys Impassioned Major, the bot's brig);
+ * - `eachFromSource`: each card of `source` that passes `test`, with no pick: "shuffle each non-Human [SF] personnel
+ *   that you own that has been removed from the game into his or her owner's deck" (#2282, Elder T'Pol Displaced
+ *   Survivor, the source `removedFromGame`).
+ * `testText` names the cards for the panel: "[TNG] card".
  */
-export interface FromDiscardToDeckStep {
-  kind: 'fromDiscardToDeck';
-  upTo: number;
-  /**
-   * Into the hand, not the draw deck (#2197, U.S.S. Phoenix Wayward Starship's "take a [TNG] card in your discard pile
-   * into hand"): only the cards that pass `test`, and one must be taken while one is there.
-   */
-  to?: 'hand';
-  test?: DownloadTest[];
-  /** The words of the test, for the panel: "[TNG] card". */
-  testText?: string;
-  /**
-   * Each card removed from the game that passes `test`, with no pick (#2282, Elder T'Pol Displaced Survivor's "shuffle
-   * each non-Human [SF] personnel that you own that has been removed from the game into his or her owner's deck"), not
-   * the discard pile's. `upTo` is not read.
-   */
-  removed?: true;
-  /**
-   * The cards of a source are candidates too, after the discard pile's (#2264, Kira Nerys Impassioned Major's "take one
-   * of your personnel from an opponent's brig or from your discard pile into hand", the bot's brig).
-   */
-  orFrom?: CardSource;
+export type TakeOf =
+  | { kind: 'pickedFromSource'; source: CardSource; upTo: number; orFrom?: CardSource; test: DownloadTest[]; testText: string }
+  | { kind: 'eachFromSource'; source: CardSource; test: DownloadTest[]; testText: string };
+
+/**
+ * Where a take puts its cards (#2360): into the `hand`, which is not in play, so a take there is no place (Glossary ›
+ * play and place, p. 18); or into the `drawDeck`, at its top, for the row's `shuffle` after it to shuffle in.
+ */
+export type TakeTo = { kind: 'hand' } | { kind: 'drawDeck' };
+
+/**
+ * The verb take (#2360, `game/take.ts`): the cards of `of` go to `to`. A card taken from the discard pile into the hand
+ * goes through the show primitive, shown to all players: Glossary › discarding (p. 17), "Whenever you take a card from
+ * your discard pile, you must reveal that card to all players." Its event is `taken`. The records keep the shape the
+ * one-card kind `fromDiscardToDeck` wrote, `fromDiscard`.
+ */
+export interface TakeStep {
+  kind: 'take';
+  of: TakeOf;
+  to: TakeTo;
 }
 
 /**
@@ -811,10 +818,13 @@ export interface SearchDilemmaPileStep {
  *   first. It holds only the player's own cards. A game by hand has no opponent's brig, so none.
  * - `discardPile` (#2359): the cards of the player's discard pile, never one removed from the game, which the table
  *   keeps there too (`discardPileCards`).
- * Kira Nerys Impassioned Major's take into hand (`fromDiscardToDeck`'s `orFrom`) and Akritirian Detention Facility's
- * place read the bot's brig; Three of Nine Tactician Drone's and Duranja's place (`pickedFromSource`) the discard pile.
+ * - `removedFromGame` (#2360): the cards of the player removed from the game, which the table keeps in the discard pile,
+ *   flagged. A game by hand holds only the player's own cards, so they are the cards "that you own".
+ * Kira Nerys Impassioned Major's take into hand (`TakeOf`'s `orFrom`) and Akritirian Detention Facility's place read the
+ * bot's brig; Three of Nine Tactician Drone's and Duranja's place (`pickedFromSource`) and U.S.S. Phoenix's take the
+ * discard pile; Elder T'Pol's take the cards removed from the game.
  */
-export type CardSource = { kind: 'botBrig' } | { kind: 'discardPile' };
+export type CardSource = { kind: 'botBrig' } | { kind: 'discardPile' } | { kind: 'removedFromGame' };
 
 /** The words of a source, for a panel: "the opponent's brig". */
 export const cardSourceText = (source: CardSource): string => {
@@ -823,6 +833,8 @@ export const cardSourceText = (source: CardSource): string => {
       return "the opponent's brig";
     case 'discardPile':
       return 'your discard pile';
+    case 'removedFromGame':
+      return 'the cards removed from the game';
   }
 };
 
@@ -969,7 +981,7 @@ export type EffectStep =
   | ChooseValueStep
   | RemoveDamageStep
   | NameCardStep
-  | FromDiscardToDeckStep
+  | TakeStep
   | DestroyStep
   | FlipMissionStep
   | StopStep
@@ -1115,12 +1127,11 @@ export const fromDiscardToDeck = (upTo: number): PlaceStep => ({
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo },
   to: { kind: 'drawDeck' },
 });
-export const fromDiscardToHand = (upTo: number, testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({
-  kind: 'fromDiscardToDeck',
-  upTo,
-  to: 'hand',
-  test,
-  testText,
+/** "take a [TNG] card in your discard pile into hand" (#2197, #2360): the verb take, revealed to all players. */
+export const fromDiscardToHand = (upTo: number, testText: string, test: DownloadTest[]): TakeStep => ({
+  kind: 'take',
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, test, testText },
+  to: { kind: 'hand' },
 });
 /** "Destroy an event." (#2014, #2347): the verb destroy, one event in play the player picks. */
 export const destroyEvent = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'eventsInPlay' } });
@@ -1144,10 +1155,17 @@ export const exchangeDiscardWithDeck = (upTo: number): ExchangeStep => ({
   original: { place: { kind: 'discardPile' }, pick: 'player', upTo },
   replacement: { place: { kind: 'drawDeck' }, pick: 'player' },
 });
-export const removedToDeck = (testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 0, removed: true, test, testText });
-export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({
-  ...fromDiscardToHand(upTo, testText, test),
-  orFrom: { kind: 'botBrig' },
+/** "shuffle each … that has been removed from the game into his or her owner's deck" (#2282, #2360): the verb take, each one. */
+export const removedToDeck = (testText: string, test: DownloadTest[]): TakeStep => ({
+  kind: 'take',
+  of: { kind: 'eachFromSource', source: { kind: 'removedFromGame' }, test, testText },
+  to: { kind: 'drawDeck' },
+});
+/** "take one of your personnel from an opponent's brig or from your discard pile into hand" (#2264, #2360): the verb take. */
+export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test: DownloadTest[]): TakeStep => ({
+  kind: 'take',
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo, orFrom: { kind: 'botBrig' }, test, testText },
+  to: { kind: 'hand' },
 });
 /** "take a card from your discard pile and place it on top of your deck" (#2190, #2359): the verb place, no shuffle. */
 export const fromDiscardToDeckTop = (): PlaceStep => ({

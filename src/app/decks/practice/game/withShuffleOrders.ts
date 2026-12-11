@@ -262,13 +262,15 @@ export function withShuffleOrders(
       return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
     }
     if (!action.order && steps.some((s) => s.kind === 'shuffle')) {
-      // The cards a `fromDiscardToDeck` step takes (Elder T'Pol, #2282), a place of the discard pile's cards (#2015, #2359,
-      // Three of Nine Tactician Drone), or an exchange of the discard pile (#2303, Observation Drone), join the draw deck
-      // before its shuffle.
+      // The cards a take into the draw deck takes (Elder T'Pol, #2282, #2360), a place of the discard pile's cards (#2015,
+      // #2359, Three of Nine Tactician Drone), or an exchange of the discard pile (#2303, Observation Drone), join the draw
+      // deck before its shuffle.
       const exchange = stepOf(steps, 'exchange');
       const place = stepOf(steps, 'place');
       const fromDiscard =
-        stepOf(steps, 'fromDiscardToDeck') || (place?.of.kind === 'pickedFromSource' && place.of.source.kind === 'discardPile') || exchange?.original.place.kind === 'discardPile';
+        stepOf(steps, 'take')?.to.kind === 'drawDeck' ||
+        (place?.of.kind === 'pickedFromSource' && place.of.source.kind === 'discardPile') ||
+        exchange?.original.place.kind === 'discardPile';
       const joining = fromDiscard && Array.isArray(action.ids) ? table.discard.filter((c) => action.ids!.includes(c.id)) : [];
       // A shuffle of the hand into the draw deck (#2175, Briori Sector) takes the hand in too.
       if (steps.some((s) => s.kind === 'shuffle' && s.withHand)) joining.push(...table.hand);

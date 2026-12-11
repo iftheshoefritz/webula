@@ -10,7 +10,7 @@ import type { RecordEntry } from './record/entries';
 /**
  * The cards of a source (#2318), in its order: the bot's brig of a bot game, the longest held first. A game by hand has
  * no opponent's brig: only the bot's dilemmas put a card in `botBrig`, so it is empty there. The discard pile (#2359) in
- * its own order.
+ * its own order, and the cards removed from the game (#2360) in the discard pile's order.
  */
 export function sourceCardsOf(table: TableState, source: CardSource): CardInstance[] {
   switch (source.kind) {
@@ -19,6 +19,9 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
     case 'discardPile':
       // The discard pile less the cards removed from the game, which the table keeps there too (#2359).
       return table.discard.filter((c) => !c.removedFromGame);
+    case 'removedFromGame':
+      // The cards removed from the game, kept in the discard pile, flagged (#2360).
+      return table.discard.filter((c) => c.removedFromGame);
   }
 }
 

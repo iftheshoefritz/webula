@@ -701,8 +701,9 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
       }
       case 'fromDiscard': {
         // Three of Nine Tactician Drone, Duranja (#2359): the picked cards of the discard pile in the draw deck, or on its
-        // top. Not an exchange (`fromDeck`, Observation Drone) nor a take into the hand. Elder T'Pol's cards removed from
-        // the game wrote the same shape into the draw deck, so they give it too. A pick of 0 gives none.
+        // top. Not an exchange (`fromDeck`, Observation Drone) nor a take into the hand (`takenEventsOf`). The take of
+        // Elder T'Pol's cards removed from the game (#2360) wrote the same shape into the draw deck, so it gives it too. A
+        // pick of 0 gives none.
         const cards = names(s.cards);
         return s.fromDeck === undefined && s.to !== 'hand' && cards.length
           ? [{ kind: 'placed', cards: cards.map((n) => heldCard(table.drawDeck, n)), to: s.to === 'deckTop' ? 'drawDeckTop' : 'drawDeck' }]
@@ -711,6 +712,20 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
       default:
         return [];
     }
+  });
+}
+
+/**
+ * The takes into the hand of an effect's records (#2360, `game/take.ts`): one `taken` for each `fromDiscard` record with
+ * `to: 'hand'`, the cards of the discard pile, or of the bot's brig (`fromBotBrig`), each found in the hand, where it
+ * went revealed. A take of no card, or skipped, gives none.
+ */
+export function takenEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s || s.step !== 'fromDiscard' || s.to !== 'hand') return [];
+    const cards = names(s.cards);
+    return cards.length ? [{ kind: 'taken', cards: cards.map((n) => heldCard(table.hand, n)), to: 'hand' }] : [];
   });
 }
 
@@ -815,9 +830,9 @@ export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): G
 
 /**
  * The events of an effect's records: its draws (#2355), its exchanges (#2303), its examines and reveals (#2307), its
- * stops and unstops (#2315, #2347), its places (#2316), its destroys, discards and kills (#2329), its removals from the
- * game and of damage (#2297), its downloads (#2357), then its shuffles (#2356). `played` names the cards the entry played
- * from the draw deck, a download with `play`.
+ * stops and unstops (#2315, #2347), its places (#2316), its takes into the hand (#2360), its destroys, discards and
+ * kills (#2329), its removals from the game and of damage (#2297), its downloads (#2357), then its shuffles (#2356).
+ * `played` names the cards the entry played from the draw deck, a download with `play`.
  */
 const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined, played?: ReadonlySet<string>): GameEvent[] => [
   ...drewEventsOf(effect),
@@ -825,6 +840,7 @@ const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null
   ...shownEventsOf(table, effect),
   ...stoppedEventsOf(table, effect),
   ...placedEventsOf(table, effect),
+  ...takenEventsOf(table, effect),
   ...discardPileEventsOf(table, effect),
   ...removedFromGameEventsOf(table, effect),
   ...damageRemovedEventsOf(table, effect),

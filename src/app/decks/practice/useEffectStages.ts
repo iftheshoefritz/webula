@@ -1,6 +1,7 @@
 import { shownCardsOf } from './game/show';
 import { revealedThisWayOf } from './game/examine';
 import { handPlaceCandidates, pickedFromSourceCandidates } from './game/place';
+import { takeCandidates } from './game/take';
 import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
 import { useState } from 'react';
 import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadPlaceText, downloadTakes, exchangeAffiliationOf, pairedPickFits, cardSourceText, type NameCardOf } from '../../../lib/effectSteps';
@@ -9,7 +10,7 @@ import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, HAND_LIMIT } from './tableReducer';
-import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, discardPileCards, destroyEventCandidates, removableDilemmasOf, placeShipMissionsOf, unstopCandidates, fromDiscardCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, discardPileCards, destroyEventCandidates, removableDilemmasOf, placeShipMissionsOf, unstopCandidates } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
 import { resolveModelOf } from '../../../lib/resolveModels';
@@ -233,13 +234,15 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const task = of.upTo === 'any' ? `Place any ${of.testText} on this event` : `Place up to ${of.upTo} ${of.testText} on this event`;
         return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
       }
-      case 'fromDiscardToDeck': {
+      case 'take': {
+        // The verb take (#2360), the panel's words the selector's and the destination's.
+        const of = step.of;
+        const cards = takeCandidates(table, of);
         // Elder T'Pol (#2282): each card removed from the game of the test, with no pick.
-        if (step.removed) {
-          const cards = fromDiscardCandidates(table, step);
+        if (of.kind === 'eachFromSource') {
           return {
             step: 'orderCost',
-            task: `Shuffle each ${step.testText ?? 'card'} removed from the game into your deck`,
+            task: `Shuffle each ${of.testText} removed from the game into your deck`,
             action: 'Shuffle',
             count: 0,
             upTo: true,
@@ -248,12 +251,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         // U.S.S. Phoenix (#2197): a card of the test into the hand, one while one is there.
-        const cards = fromDiscardCandidates(table, step);
         return {
           step: 'orderCost',
-          task: `Take ${step.upTo === 1 ? 'a' : `up to ${step.upTo}`} ${step.testText ?? 'card'} from your discard pile${step.orFrom ? ` or ${cardSourceText(step.orFrom)}` : ''} into hand`,
+          task: `Take ${of.upTo === 1 ? 'a' : `up to ${of.upTo}`} ${of.testText} from ${cardSourceText(of.source)}${of.orFrom ? ` or ${cardSourceText(of.orFrom)}` : ''} into hand`,
           action: 'Take',
-          count: step.upTo,
+          count: of.upTo,
           ...(cards.length ? {} : { upTo: true as const }),
           cards,
           onPay: (ids) => send({ ids }),

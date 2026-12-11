@@ -342,9 +342,18 @@ Drone's "take up to four cards from your discard pile and shuffle them into your
 `botBrig`, never a card removed from the game), into the `drawDeck`, which the row's `shuffle` shuffles;
 Duranja's "place it on top of your deck" puts its pick on the `drawDeckTop`, with no shuffle. Both emit
 `placed`, with the cards found in the draw deck. The record stays `fromDiscard`, with `to: 'deckTop'` for
-the top, so a saved game replays and reads as before. U.S.S. Phoenix's and Kira Nerys's take into the
-hand, and Elder T'Pol's cards removed from the game, stay on the kind `fromDiscardToDeck` until #2360;
-Elder T'Pol's record has the shape of Three of Nine's, so it gives `placed` too.
+the top, so a saved game replays and reads as before.
+
+A take into the hand is its own verb, `take` (#2360, `game/take.ts`), since the hand is not in play and
+a take there is no place. Glossary › discarding (p. 17): "Whenever you take a card from your discard
+pile, you must reveal that card to all players", so the cards go to the hand through the show primitive,
+shown to all players. Its selector is `TakeOf`: `pickedFromSource`, the cards of a source that pass a
+test, 0 to `upTo` and one while one is there (U.S.S. Phoenix's [TNG] card, T'Pol Non-believer's Artifact
+or event, Kira Nerys's personnel with the bot's brig as `orFrom`); and `eachFromSource`, every card of
+the source that passes it, with no pick (Elder T'Pol's non-Human [SF] personnel of the source
+`removedFromGame`). Its destination is `TakeTo`, the `hand` or the `drawDeck`. A take into the hand emits
+`taken`, with the cards found in the hand. The record stays `fromDiscard`, with `to: 'hand'` and the
+brig's cards in `fromBotBrig`; Elder T'Pol's record has the shape of Three of Nine's, so it gives `placed`.
 
 A download into the hand or onto the draw deck is the verb `download` (#2357, `game/download.ts`): the
 picked cards move from the draw deck into the hand through the move primitive, in pick order; one onto the
