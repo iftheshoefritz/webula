@@ -2,10 +2,16 @@
 // `prompt: 'inPlace'` (#2112) resolves in place, with no modal panel. A thin bar at the top centre, below the charge chip, holds the task, the count of the
 // pick, the confirm button and Cancel; the draw step shows a row of the candidate personnel above the bottom
 // row, and the bottom step picks the cards in the hand arc (`CardHand`'s `choice`). `presentationOf` is the
-// one place that decides between the panel and the prompt, so every other event and step keeps the panel.
+// one place that decides between the panel, the prompt and the carousel, so every other event and step keeps the panel.
 //
-// The picks are the page's `resolveChoice`, in tap order, never `selectedCardIds`. The prompt dispatches the
-// step's own `onDraw` and `onPlace`, the actions the panel dispatches, so the models, the log and the
+// With "Search piles in a carousel" on (#2380, of #2363), the draw step's candidates show in the choice mode of
+// `PileCarousel` instead (`ResolveChoiceCarousel`), each labelled with its place and cost, and its top bar holds the
+// task, the count, "Draw N" and Cancel, since the carousel covers the prompt bar. Close, the backdrop and Escape
+// collapse it to the small card with the pick kept. The bottom step stays in the hand arc with the prompt bar. With
+// the setting off, the candidate row and the prompt bar stay as they were.
+//
+// The picks are the page's `resolveChoice`, in tap order, never `selectedCardIds`. The prompt and the carousel
+// dispatch the step's own `onDraw` and `onPlace`, the actions the panel dispatches, so the models, the log and the
 // reducers do not change.
 
 import React, { useLayoutEffect, useState } from 'react';
@@ -18,12 +24,30 @@ import { useEscapeLayer } from './useEscapeLayer';
 import { SAFE_INSET_CSS, safeAreaMargins } from './useSafeAreaInsets';
 import { TABLE_CARD_ART_HEIGHT, TABLE_CARD_WIDTH, TableCardImage } from './TableCard';
 import type { PersonnelCandidate } from './personnelChoice';
+import PileCarousel from './PileCarousel';
+import type { CardInstance } from './tableReducer';
 import { TOUCH_CONTROLS_COLUMN } from './tableScale';
 
-/** Whether the step of the resolving event shows in the modal panel or in the prompt (#1870). */
-export function presentationOf(model: ResolveModel | undefined, step: ResolveStep | undefined): 'panel' | 'prompt' {
+/**
+ * Whether the step of the resolving event shows in the modal panel, in the prompt (#1870), or in the choice mode of
+ * the carousel (#2380): the draw step's choice of personnel, while "Search piles in a carousel" is on.
+ */
+export function presentationOf(
+  model: ResolveModel | undefined,
+  step: ResolveStep | undefined,
+  carouselOn = false
+): 'panel' | 'prompt' | 'carousel' {
   if (!model || !step || model.prompt !== 'inPlace') return 'panel';
-  return (step.step === 'draw' && step.fixed === undefined) || step.step === 'bottom' ? 'prompt' : 'panel';
+  if (step.step === 'draw' && step.fixed === undefined) return carouselOn ? 'carousel' : 'prompt';
+  return step.step === 'bottom' ? 'prompt' : 'panel';
+}
+
+// The task of the draw step, in the prompt bar and the carousel's top bar.
+const DRAW_TASK = 'Choose one of your personnel: draw its cost';
+
+// The label of a candidate personnel (#2380): its place and its printed cost, as the candidate row shows them.
+export function candidateLabel(place: string, cost: number | string): string {
+  return `${place} · cost ${cost}`;
 }
 
 // The gap between the charge chip and the prompt, and the prompt's top with no chip.
@@ -149,7 +173,7 @@ export function ResolvePrompt({
     <PromptBar
       prefix="resolve-prompt"
       dataStep={step.step}
-      task={draw ? 'Choose one of your personnel: draw its cost' : `Choose ${count} ${count === 1 ? 'card' : 'cards'} of your hand for the bottom`}
+      task={draw ? DRAW_TASK : `Choose ${count} ${count === 1 ? 'card' : 'cards'} of your hand for the bottom`}
       done={draw ? (chosen ? 1 : 0) : picks.length}
       count={count}
       confirm={draw ? (chosen ? `Draw ${printedCost(chosen.card.card)}` : 'Draw') : 'Place on bottom'}
@@ -280,5 +304,60 @@ export function ResolveCandidates({
         />
       ))}
     </div>
+  );
+}
+
+/**
+ * The draw step of These Are The Voyages in the choice mode of the carousel (#2380): the candidate personnel, each
+ * labelled with its place and printed cost, one pick that another tap replaces, and "Draw N" that calls the step's
+ * `onDraw` as the prompt does. Close, the backdrop and Escape call `onCollapse`, never the cancel; Cancel cancels the
+ * event, as the prompt's does.
+ */
+export function ResolveChoiceCarousel({
+  step,
+  picks,
+  hidden,
+  escapeActive,
+  onPicks,
+  onCollapse,
+  onCancel,
+}: {
+  step: Extract<ResolveStep, { step: 'draw' }>;
+  picks: string[];
+  hidden: boolean;
+  escapeActive: boolean;
+  onPicks: (ids: string[]) => void;
+  onCollapse: () => void;
+  onCancel: () => void;
+}) {
+  const candidates = step.groups.flatMap((g) => g.cards.map((c) => ({ instance: c.card, place: g.place ?? g.label })));
+  const cards: CardInstance[] = candidates.map((c) => c.instance);
+  const placeOf = new Map(candidates.map((c) => [c.instance.id, c.place]));
+  const costOf = (id: string | undefined) => {
+    const instance = cards.find((c) => c.id === id);
+    return instance ? printedCost(instance.card) : undefined;
+  };
+  return (
+    <PileCarousel
+      pile="resolveChoice"
+      cards={cards}
+      selectedIds={picks}
+      onToggleSelect={() => {}}
+      onSelectIds={onPicks}
+      onClose={onCollapse}
+      hidden={hidden}
+      escapeActive={escapeActive}
+      choice={{
+        task: DRAW_TASK,
+        count: 1,
+        confirm: (ids) => {
+          const cost = costOf(ids[0]);
+          return cost === undefined ? 'Draw' : `Draw ${cost}`;
+        },
+        onConfirm: (ids) => step.onDraw(ids[0]),
+        onCancel,
+        labelOf: (instance) => candidateLabel(placeOf.get(instance.id) ?? '', printedCost(instance.card)),
+      }}
+    />
   );
 }

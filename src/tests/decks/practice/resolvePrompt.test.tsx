@@ -1,7 +1,7 @@
 // The prompt mode of a resolving event (#1870): `presentationOf`, the candidate row and the prompt alone.
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { DiscardPrompt, ResolveCandidates, ResolvePrompt, presentationOf } from '../../../app/decks/practice/ResolvePrompt';
+import { DiscardPrompt, ResolveCandidates, ResolveChoiceCarousel, ResolvePrompt, presentationOf } from '../../../app/decks/practice/ResolvePrompt';
 import type { ResolveStep } from '../../../app/decks/practice/ResolvingPanel';
 import type { CardInstance } from '../../../app/decks/practice/tableReducer';
 import { resolveModelOf } from '../../../lib/resolveModels';
@@ -37,6 +37,15 @@ describe('presentationOf (#1870)', () => {
     expect(presentationOf(resolveModelOf('Days of Atonement'), { step: 'discardDraw', draw: 2, hand: [], onDiscardDraw: () => {} })).toBe('panel');
     expect(presentationOf(resolveModelOf('These Are The Voyages'), undefined)).toBe('panel');
     expect(presentationOf(undefined, drawStep())).toBe('panel');
+  });
+  it('is the carousel for the draw step with the carousel on, and the prompt for the bottom step either way (#2380)', () => {
+    const voyages = resolveModelOf('These Are The Voyages');
+    expect(presentationOf(voyages, drawStep(), true)).toBe('carousel');
+    expect(presentationOf(voyages, drawStep(), false)).toBe('prompt');
+    expect(presentationOf(voyages, bottom, true)).toBe('prompt');
+    expect(presentationOf(voyages, bottom, false)).toBe('prompt');
+    expect(presentationOf(resolveModelOf('Miracle Working'), { step: 'draw', groups: [], fixed: 4, onDraw: () => {} }, true)).toBe('panel');
+    expect(presentationOf(resolveModelOf('Miracle Working'), { step: 'draw', groups: [], fixed: 4, onDraw: () => {} }, false)).toBe('panel');
   });
   it('reads the row\'s `prompt` field, not the title (#2112)', () => {
     const steps = resolveModelOf('These Are The Voyages')!.steps;
@@ -141,5 +150,60 @@ describe('the discard prompt (#1928)', () => {
     rerender(<DiscardPrompt count={2} picks={[]} chipShown={false} hidden escapeActive onDiscard={() => {}} onCancel={onCancel} />);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(2);
+  });
+});
+
+// Issue #2380: the draw step in the choice mode of the carousel.
+describe('the draw step in the carousel (#2380)', () => {
+  // jsdom lays nothing out: give every element a size, so the carousel has room for its cards.
+  const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+  const clientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+  beforeAll(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1280 });
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 600 });
+  });
+  afterAll(() => {
+    if (clientWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', clientWidth);
+    if (clientHeight) Object.defineProperty(HTMLElement.prototype, 'clientHeight', clientHeight);
+  });
+
+  function Harness({ step, onCollapse = () => {}, onCancel = () => {} }: { step: Extract<ResolveStep, { step: 'draw' }>; onCollapse?: () => void; onCancel?: () => void }) {
+    const [picks, setPicks] = React.useState<string[]>([]);
+    return <ResolveChoiceCarousel step={step} picks={picks} hidden={false} escapeActive onPicks={setPicks} onCollapse={onCollapse} onCancel={onCancel} />;
+  }
+  const middle = () => document.querySelector('[data-carousel-distance="0"] button') as HTMLElement;
+
+  it('shows the task, 0 of 1 and a disabled Draw, then picks the middle card and draws its cost', () => {
+    const onDraw = jest.fn();
+    render(<Harness step={drawStep(onDraw)} />);
+    expect(screen.getByTestId('pile-carousel-task')).toHaveTextContent('Choose one of your personnel: draw its cost');
+    expect(screen.getByTestId('pile-carousel-choice-count')).toHaveTextContent('0 of 1');
+    expect(screen.getByTestId('pile-carousel-confirm')).toBeDisabled();
+    expect(screen.getByTestId('pile-carousel-label')).toHaveTextContent('Earth · cost 0');
+    // A cost-0 personnel is a valid pick: Draw 0.
+    fireEvent.click(middle());
+    expect(screen.getByTestId('pile-carousel-choice-count')).toHaveTextContent('1 of 1');
+    expect(screen.getByTestId('pile-carousel-confirm')).toHaveTextContent('Draw 0');
+    // A tap on the side card brings it to the middle; a tap there replaces the pick.
+    fireEvent.click(screen.getByRole('button', { name: 'Show Data' }));
+    expect(screen.getByTestId('pile-carousel-label')).toHaveTextContent('Earth · cost 3');
+    fireEvent.click(middle());
+    expect(screen.getByTestId('pile-carousel-choice-count')).toHaveTextContent('1 of 1');
+    expect(screen.getByTestId('pile-carousel-confirm')).toHaveTextContent('Draw 3');
+    fireEvent.click(screen.getByTestId('pile-carousel-confirm'));
+    expect(onDraw).toHaveBeenCalledWith('p3');
+  });
+
+  it('collapses on Close, the backdrop and Escape, never cancels, and cancels on Cancel', () => {
+    const onCollapse = jest.fn();
+    const onCancel = jest.fn();
+    render(<Harness step={drawStep()} onCollapse={onCollapse} onCancel={onCancel} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close candidates' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onCollapse).toHaveBeenCalledTimes(3);
+    expect(onCancel).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('pile-carousel-cancel'));
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
