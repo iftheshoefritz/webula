@@ -8,6 +8,7 @@ import { CardInstance } from './tableReducer';
 import { safeModalMaxHeight, safeModalWidth } from './useSafeAreaInsets';
 import { printedCost } from '../../../lib/playCost';
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
+import PileCarousel from './PileCarousel';
 
 // One card of the picker: a toggle with its name and printed cost, and a hold that previews it.
 export function DownloadOption({ card, on, disabled, onToggle }: { card: CardInstance; on: boolean; disabled: boolean; onToggle: () => void }) {
@@ -109,5 +110,53 @@ export function DownloadChoicePanel({
         </div>
       </div>
     </>
+  );
+}
+
+// The same download choice in the choice mode of the carousel (#2382), while "Search piles in a carousel" is on and
+// the draw deck holds a match: the task and the count in the top bar, each card's cost and discount under it, and
+// Download and Cancel. Download hands the chosen ids to the page as the panel's Confirm does; Cancel, Close, the
+// backdrop and Escape close it with no change, as the panel's Cancel does.
+export function DownloadChoiceCarousel({
+  title,
+  cards,
+  max,
+  discount,
+  hidden = false,
+  escapeActive = true,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  cards: CardInstance[];
+  max: number;
+  discount: number;
+  hidden?: boolean;
+  escapeActive?: boolean;
+  onConfirm: (ids: string[]) => void;
+  onClose: () => void;
+}) {
+  const [chosen, setChosen] = useState<string[]>([]);
+  return (
+    <PileCarousel
+      pile="resolveChoice"
+      cards={cards}
+      selectedIds={chosen}
+      onToggleSelect={() => {}}
+      onSelectIds={setChosen}
+      onClose={onClose}
+      hidden={hidden}
+      escapeActive={escapeActive}
+      choice={{
+        task: `${title}: download up to ${max} ${max === 1 ? 'event' : 'events'}`,
+        count: max,
+        min: 1,
+        labelOf: (c) => `cost ${printedCost(c.card)}, −${discount} this turn`,
+        confirm: () => 'Download',
+        onConfirm,
+        onCancel: onClose,
+        closeHint: 'Close cancels the download.',
+      }}
+    />
   );
 }
