@@ -20,7 +20,7 @@ import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
 import { runShuffle } from './shuffle';
-import { downloadIntoHand, downloadOntoDrawDeck, ON_TOP_OF_THE_DRAW_DECK } from './download';
+import { downloadAboard, downloadIntoAwayTeam, downloadIntoHand, downloadOntoDrawDeck, INTO_ITS_AWAY_TEAM, ON_TOP_OF_THE_DRAW_DECK } from './download';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
@@ -282,12 +282,13 @@ export function runStage(
       const shuffles = subject.stage.steps.some((s) => s.kind === 'shuffle');
       const unshuffled = shuffles ? {} : { shuffled: false };
       if (step.of.kind === 'copyOfCommanded') {
-        // Second Edition (#1746): a personnel the player commands with a copy in the draw deck (`downloadCopyOf`).
+        // Second Edition (#1746): a personnel the player commands with a copy in the draw deck (`downloadCopyOf`), into
+        // the hand by the verb download (#2358, `game/download.ts`).
         const copy = input.personnelId ? downloadCopyOf(table, input.personnelId) : null;
         if (!copy) return null;
         picked = findInstanceAnywhere(table, input.personnelId!)?.instance;
-        const next = tableReducer(table, { type: 'move', id: copy.id, to: 'hand' });
-        if (next === table) return null;
+        const next = downloadIntoHand(table, [copy.id]);
+        if (!next) return null;
         table = next;
         record = { step: 'download', cards: [cardName(start, copy.id)], copyOf: cardName(start, input.personnelId!), ...unshuffled };
         continue;
@@ -314,10 +315,12 @@ export function runStage(
       }
       if (to.kind === 'thisAwayTeam') {
         // A mission's spend (#2098): into the away team of the mission whose spend runs, "place him or her on this planet".
+        // The verb download (#2358, `game/download.ts`).
         if (subject.kind !== 'spend') return null;
-        const slot = subject.slot;
-        table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: { zone: 'missionPile', missionIndex: slot, pile: 'awayTeam' } }), table);
-        record = { step: 'download', cards: names, placed: 'into its away team', ...unshuffled };
+        const next = downloadIntoAwayTeam(table, ids, subject.slot);
+        if (!next) return null;
+        table = next;
+        record = { step: 'download', cards: names, placed: INTO_ITS_AWAY_TEAM, ...unshuffled };
         continue;
       }
       if (to.kind !== 'aboardShip' && to.kind !== 'aboardThis') {
@@ -343,19 +346,22 @@ export function runStage(
       const ship = downloadPlaceShipsOf(table, subject.pending, step.to).find((sh) => sh.id === input.shipId);
       if (!ship) return null;
       const cost = downloadPlayCost(step, printedCost(byId.get(ids[0])!.card));
-      const move: Extract<TableAction, { type: 'move' }> = {
-        type: 'move',
-        id: ids[0],
-        to: { zone: 'crew', shipId: ship.id },
-        ...(cost !== null && step.play
-          ? { cost, costSource: { title: subject.pending.model.title, reason: `played aboard this ship at cost −${step.play.discount}` } }
-          : {}),
-        ...(cost !== null && input.ruleWarnings?.length ? { ruleWarnings: input.ruleWarnings } : {}),
-      };
-      const boarded = tableReducer(table, move);
-      if (boarded === table) return null;
+      // The verb download (#2358, `game/download.ts`): aboard through the move primitive, or with `play` (#1811) the
+      // charged move of the play, which joins the play's entry as `played`.
+      const move: Extract<TableAction, { type: 'move' }> | undefined =
+        cost === null
+          ? undefined
+          : {
+              type: 'move',
+              id: ids[0],
+              to: { zone: 'crew', shipId: ship.id },
+              ...(step.play ? { cost, costSource: { title: subject.pending.model.title, reason: `played aboard this ship at cost −${step.play.discount}` } } : {}),
+              ...(input.ruleWarnings?.length ? { ruleWarnings: input.ruleWarnings } : {}),
+            };
+      const boarded = downloadAboard(table, ids[0], ship.id, move);
+      if (!boarded) return null;
       table = boarded;
-      if (cost !== null) played = move;
+      if (move) played = move;
       record = { step: 'download', cards: names, ...(cost === null ? { placed: `aboard ${cardName(start, ship.id)}` } : {}), ...unshuffled };
       continue;
     }

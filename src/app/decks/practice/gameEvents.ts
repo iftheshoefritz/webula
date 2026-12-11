@@ -12,6 +12,7 @@ import { dilemmaRequiresSkill } from '../../../lib/dilemmaBot/pile/requiresSkill
 import {
   STEP_OF_EVENT,
   type GameEvent,
+  type DownloadedTo,
   type GameEventCard,
   type GameEventOf,
   type GameEventSegment,
@@ -22,7 +23,7 @@ import {
 import { involvedPersonnel } from './completionEffects';
 import type { ExchangePlace, RemoveOf } from '../../../lib/effectSteps';
 import { costRecordStopped, entrySegment, isIndex, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
-import { ON_TOP_OF_THE_DRAW_DECK } from './game/download';
+import { INTO_ITS_AWAY_TEAM, ON_TOP_OF_THE_DRAW_DECK } from './game/download';
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
@@ -787,23 +788,60 @@ export function damageRemovedEventsOf(table: TableState, effect: PlayEffectRecor
   });
 }
 
+// The words of a `placed` on a card, `on <card>` (`placeDownloaded`).
+const ON_CARD = /^on /;
+
+// Where a download's record says its cards went (#2358): its `placed`, or none for the hand or, when the entry played
+// them from the draw deck, aboard. Undefined for a `placed` no download writes.
+function downloadedTo(placed: unknown, played: boolean): DownloadedTo | undefined {
+  if (placed === undefined) return played ? 'aboard' : 'hand';
+  if (typeof placed !== 'string') return undefined;
+  if (placed === ON_TOP_OF_THE_DRAW_DECK) return 'drawDeckTop';
+  if (placed === INTO_ITS_AWAY_TEAM) return 'awayTeam';
+  if (placed === 'in the core') return 'core';
+  if (placed === 'in the discard pile') return 'discardPile';
+  if (placed.startsWith('aboard ')) return 'aboard';
+  if (placed.startsWith('present with ')) return 'presentWith';
+  if (ON_CARD.test(placed)) return 'on';
+  return undefined;
+}
+
 /**
- * The downloads into the hand and onto the draw deck of an effect's records (#2357, the verb download,
- * `game/download.ts`), in the order of the records, read from the shape the kind wrote: a `download` that names its
- * cards with `placed: 'on top of the draw deck'` went onto the draw deck, each card found there; one with no `placed`
- * and no `copyOf` into the hand, each found there. A download with `play` (#1811) writes that shape too, with the move
- * of its play from the draw deck in the same entry: `played` names those cards, and they give none here (7b2, #2358).
- * A download of no card, to another place, or skipped, gives none.
+ * The downloads of an effect's records (#2357, #2358, the verb download, `game/download.ts`), in the order of the
+ * records, read from the shape the kind wrote, each card found where it went: a `download` with `copyOf` (#1746), or
+ * with no `placed` and none of its cards in `played`, into the hand; `placed: 'on top of the draw deck'` onto the draw
+ * deck; `'into its away team'` into the away team of a mission's spend (#2098); `'aboard <ship>'` into that ship's crew;
+ * `'in the core'`, `'in the discard pile'`, `'on <card>'` and `'present with <card>'` to those places (`placeDownloaded`),
+ * and a second card named by `discarded` (#2175, Kreetassa) to the discard pile. A download with `play` (#1811) writes
+ * no `placed`, with the move of its play from the draw deck in the same entry: `played` names those cards, which went
+ * aboard, and that move gives `played` too. A download of no card, to a place the record does not name, or skipped,
+ * gives none.
  */
 export function downloadedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined, played: ReadonlySet<string> = new Set()): GameEvent[] {
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  const event = (cards: GameEventCard[], to: DownloadedTo): GameEvent[] => [{ kind: 'downloaded', cards, to }];
+  const anywhere = (n: string, pick: (f: Located) => boolean) => namedCard(table, n, pick);
   return steps.flatMap((s): GameEvent[] => {
-    if (!s || 'skipped' in s || s.step !== 'download' || typeof s.copyOf === 'string') return [];
-    const cards = names(s.cards);
-    if (!cards.length) return [];
-    if (s.placed === ON_TOP_OF_THE_DRAW_DECK) return [{ kind: 'downloaded', cards: cards.map((n) => heldCard(table.drawDeck, n)), to: 'drawDeckTop' }];
-    if (s.placed !== undefined || cards.some((n) => played.has(n))) return [];
-    return [{ kind: 'downloaded', cards: cards.map((n) => heldCard(table.hand, n)), to: 'hand' }];
+    if (!s || 'skipped' in s || s.step !== 'download') return [];
+    const all = names(s.cards);
+    if (!all.length) return [];
+    if (typeof s.copyOf === 'string') return event(all.map((n) => heldCard(table.hand, n)), 'hand');
+    const discarded = typeof s.discarded === 'string' && all.length > 1 && all[all.length - 1] === s.discarded ? [s.discarded] : [];
+    const cards = discarded.length ? all.slice(0, -1) : all;
+    const rest = discarded.length ? event(discarded.map((n) => heldCard(table.discard, n)), 'discardPile') : [];
+    const to = downloadedTo(s.placed, cards.some((n) => played.has(n)));
+    if (!to) return [];
+    const where: Record<DownloadedTo, (n: string) => GameEventCard> = {
+      hand: (n) => heldCard(table.hand, n),
+      drawDeckTop: (n) => heldCard(table.drawDeck, n),
+      awayTeam: (n) => anywhere(n, (f) => f.place === 'awayTeam'),
+      aboard: (n) => anywhere(n, (f) => f.place === 'crew'),
+      core: (n) => heldCard(table.core, n),
+      discardPile: (n) => heldCard(table.discard, n),
+      presentWith: (n) => anywhere(n, onTable),
+      on: (n) => anywhere(n, (f) => f.on === String(s.placed).replace(ON_CARD, '')),
+    };
+    return [...event(cards.map(where[to]), to), ...rest];
   });
 }
 

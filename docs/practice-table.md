@@ -355,14 +355,15 @@ the source that passes it, with no pick (Elder T'Pol's non-Human [SF] personnel 
 `taken`, with the cards found in the hand. The record stays `fromDiscard`, with `to: 'hand'` and the
 brig's cards in `fromBotBrig`; Elder T'Pol's record has the shape of Three of Nine's, so it gives `placed`.
 
-A download into the hand or onto the draw deck is the verb `download` (#2357, `game/download.ts`): the
-picked cards move from the draw deck into the hand through the move primitive, in pick order; one onto the
-top of the draw deck (`drawDeckTop`) waits in the hand while its stage shuffles, then goes on top. The kind
-and its record keep their shape (`placed: 'on top of the draw deck'` for the top), and its event is
-`downloaded`, with the cards and where they went, read from the record: Play and Draw Cards › Important Game
-Terms (p. 9), "you may search your deck for that card and put that card into play (or, if stated, into your
-hand). Then shuffle your deck." A download with `play` writes a hand-shaped record beside its move from the
-draw deck, so it gives none yet; it and the other destinations move to the verb in #2358. No row listens yet.
+A download is the verb `download` (#2357, #2358, `game/download.ts`): the picked cards move from the draw
+deck through the move primitive, in pick order, into the hand (the copy of a commanded personnel too), into
+the away team of a mission's spend, aboard a ship, or to a place destination (`placeDownloaded`); one onto
+the top of the draw deck (`drawDeckTop`) waits in the hand while its stage shuffles, then goes on top. A
+download with `play` dispatches the charged move of its play instead, because it is a play (Glossary › play
+and place, p. 18), so its entry gives `played` too. The kind and its record keep their shape (`placed`,
+`copyOf`, `discarded`), and its event is `downloaded`, with the cards and where they went, read from the
+record: Play and Draw Cards › Important Game Terms (p. 9), "you may search your deck for that card and put
+that card into play (or, if stated, into your hand). Then shuffle your deck." No row listens yet.
 
 A shuffle is the verb `shuffle` (#2356, `game/shuffle.ts`): the draw deck, or the dilemma pile with
 `pile`, in the order `withShuffleOrders` rolls and the action carries. With `withHand` the hand joins the
