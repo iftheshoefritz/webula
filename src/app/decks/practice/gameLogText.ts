@@ -621,6 +621,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'draw': {
         const personnel = typeof s.personnel === 'string' && s.personnel && isIndex(s.personnelCost) ? `${s.personnel} cost ${s.personnelCost}` : '';
         const why = event ? ` (${event}${personnel ? `, ${personnel}` : ''})` : personnel ? ` (${personnel})` : '';
+        // "Choose none" of a "may" draw (#2365).
+        if (s.noneChosen === true) return [`chose no card${why}`];
         return [`drew ${cardsCountText(s.count)}${why}`, ...(s.botNoEffect === true ? ["the bot's draw has no effect"] : [])];
       }
       case 'discard':

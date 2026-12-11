@@ -63,7 +63,9 @@ export function choiceChipClassName(chosen: boolean): string {
  * personnel of `groups` whose copy (`available`) the draw deck holds, downloaded.
  */
 export type ResolveStep =
-  | { step: 'draw'; groups: PersonnelCandidateGroup[]; fixed?: number; onDraw: (personnelId?: string) => void }
+  // `may` (#2365): the definition's draw step is a "may", so the choice of a personnel is optional, and `onDraw` with
+  // no personnel draws nothing.
+  | { step: 'draw'; groups: PersonnelCandidateGroup[]; fixed?: number; may?: true; onDraw: (personnelId?: string) => void }
   | { step: 'bottom'; count: number; hand: CardInstance[]; onPlace: (ids: string[]) => void }
   | { step: 'discardDraw'; draw: number; hand: CardInstance[]; onDiscardDraw: (id: string) => void }
   | { step: 'download'; groups: PersonnelCandidateGroup[]; available: (id: string) => boolean; onDownload: (personnelId: string) => void }
@@ -461,6 +463,8 @@ function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw
             picks={chosen ? [chosen.id] : []}
             onPicks={(ids) => setSelected(ids[0] ?? null)}
             task={task}
+            // "Choose none" (#2365) for the step of a definition that says "may".
+            min={step.may ? 0 : 1}
             confirm={(ids) => {
               const c = candidateOf(step.groups, ids[0] ?? null);
               return c ? `Draw ${printedCost(c.card.card)}` : 'Draw';

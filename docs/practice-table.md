@@ -624,7 +624,9 @@ for the away team, Flip, but no Shuffle or Download; a stopped card is greyed th
 The carousel's choice mode (`choice`, #2380) serves a resolution's choice of cards not in the hand: the top bar
 holds the task, the count of the picks, the caller's Confirm and an optional Cancel; a line under the middle card
 shows the caller's label of it; an unavailable card is greyed and cannot be picked; a single pick is replaced by
-the next, a larger count toggles; and the middle card does not drag.
+the next, a larger count toggles; and the middle card does not drag. An optional choice (#2365), whose `min` is 0
+because the card definition's step says "may" or "up to", shows "Choose none" in Confirm's place while no card is
+picked; it confirms no pick, and the log says that no card was chosen.
 The personnel on the table choose in it too (#2381, `PersonnelChoiceCarousel`), each labelled with its place and
 the step's note: the resolving panel's `draw` with no fixed count (Miracle Working, "cost N"), `download` (Second
 Edition, "copy in deck", unavailable with no copy) and the table side of `exchange` (Vidiian Organ Bank "to the
@@ -632,8 +634,9 @@ hand", The Crossing "to the discard pile", unavailable when it does not match th
 over the panel with the step (the exchange's once its hand pick, made first in the panel, is in); its Confirm calls
 the step's own callback and its Cancel is the panel's; Close and Escape go back to the panel, which shows the pick,
 opens the carousel again, and keeps Resolved → Discard. A download with no copy opens no carousel. Common Purpose's
-choice (#1712) opens in it in place of its panel, with any number of picks, its summary in the top bar, and Close
-and Escape cancelling, as the panel's Cancel does. With the setting off the panels stay as they were.
+choice (#1712) opens in it in place of its panel, with any number of picks (its `min` is 0, so "Choose none"
+shows while none is picked), its summary in the top bar, and Close and Escape cancelling, as the panel's Cancel
+does. With the setting off the panels stay as they were.
 
 **The mission card.** Its art has two drop halves, under (top, over the slivers of the dilemmas
 under it) and on (bottom). They differ only for a dilemma: under the mission or placed on its card.

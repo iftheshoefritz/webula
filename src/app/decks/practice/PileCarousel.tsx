@@ -33,6 +33,10 @@
 // `draw`, `download` and the table side of `exchange`, where Close goes back to the panel, and Common Purpose's
 // choice, where Close cancels it as the panel's did. `summary` replaces the count for a choice of any number.
 //
+// An optional choice (#2365), one whose `min` is 0 because the card definition's step says "may" or "up to": while no
+// card is picked, "Choose none" takes Confirm's place in the top bar and confirms no pick (`onConfirm([])`), so the
+// caller's log says that no card was chosen. With a pick, Confirm shows again with the caller's label.
+//
 // The grid keeps `data-testid="card-list-panel-<location>"`, so the scripts and the tests find it
 // as they find the panel. Like the panel's grid it is no drop target. It spans the width over the
 // backdrop, so it closes the carousel itself on a tap beyond its outer cards, never in a gap (#2364).
@@ -67,7 +71,8 @@ export interface CarouselChoice {
   // The number of picks Confirm needs: a tap on another middle card replaces a single pick, and a larger count
   // toggles, never past it.
   count: number;
-  // The fewest picks Confirm accepts, `count` when left out.
+  // The fewest picks Confirm accepts, `count` when left out. 0 makes the choice optional: "Choose none" (#2365) shows
+  // while no card is picked. The caller reads it from the card definition's step, never from the page.
   min?: number;
   // Confirm's label, from the picks so far: "Draw 3".
   confirm: (picks: string[]) => string;
@@ -348,6 +353,8 @@ export default function PileCarousel({
   // The choice mode's picks, in the order the caller keeps them, and the middle card's label.
   const picks = choice ? selectedIds.filter((id) => cards.some((instance) => instance.id === id)) : [];
   const picksValid = !!choice && picks.length >= (choice.min ?? choice.count) && picks.length <= choice.count;
+  // "Choose none" (#2365): an optional choice with no pick yet.
+  const chooseNone = !!choice && (choice.min ?? choice.count) === 0 && picks.length === 0;
   const middleCard = cards[middle];
   const middleLabel = choice && middleCard ? choice.labelOf?.(middleCard) : undefined;
   const allSelectedRemoved =
@@ -378,7 +385,8 @@ export default function PileCarousel({
     ? `${tap} the middle card to pick it${choice.count === 1 ? '; picking another replaces it' : ', and again to unpick it'}. ` +
       `${tap} a side card or the slider to move through the ${name}. ` +
       `${finePointer ? 'Hover over' : 'Hold'} a card to preview it. Close keeps the ${choice.count === 1 ? 'pick' : 'picks'}: ` +
-      `${tap.toLowerCase()} the small card to come back.`
+      `${tap.toLowerCase()} the small card to come back.` +
+      ((choice.min ?? choice.count) === 0 ? ' The choice is optional: Choose none picks no card.' : '')
     : `${tap} the middle card to select it, and again to deselect it. ` +
       `${tap} a side card or the slider to move through the ${name}; ` +
       'the marks on the slider show where the selected cards are. ' +
@@ -496,15 +504,26 @@ export default function PileCarousel({
           )}
           {choice && (
             <>
-              <button
-                type="button"
-                data-testid="pile-carousel-confirm"
-                onClick={() => picksValid && choice.onConfirm(picks)}
-                disabled={!picksValid}
-                className="btn-primary shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {choice.confirm(picks)}
-              </button>
+              {chooseNone ? (
+                <button
+                  type="button"
+                  data-testid="pile-carousel-none"
+                  onClick={() => choice.onConfirm([])}
+                  className="btn-primary shrink-0 whitespace-nowrap"
+                >
+                  Choose none
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="pile-carousel-confirm"
+                  onClick={() => picksValid && choice.onConfirm(picks)}
+                  disabled={!picksValid}
+                  className="btn-primary shrink-0 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {choice.confirm(picks)}
+                </button>
+              )}
               {choice.onCancel && (
                 <button
                   type="button"

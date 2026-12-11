@@ -211,6 +211,17 @@ describe("Common Purpose's choice in the carousel (#2381)", () => {
     expect(viaCarousel.mock.calls).toEqual(viaPanel.mock.calls);
   });
 
+  it('confirms no personnel with Choose none, as the panel confirms with nothing picked', () => {
+    const viaPanel = jest.fn();
+    const { unmount } = render(<PersonnelChoicePanel title="Common Purpose" groups={GROUPS} onConfirm={viaPanel} onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId('personnel-choice-confirm'));
+    unmount();
+    const viaCarousel = jest.fn();
+    render(<PersonnelChoiceCarouselPanel title="Common Purpose" groups={GROUPS} onConfirm={viaCarousel} onClose={() => {}} />);
+    fireEvent.click(screen.getByTestId('pile-carousel-none'));
+    expect(viaCarousel.mock.calls).toEqual(viaPanel.mock.calls);
+  });
+
   it('closes with no change on Escape and on Cancel', () => {
     const onConfirm = jest.fn();
     const onClose = jest.fn();

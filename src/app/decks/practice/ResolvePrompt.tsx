@@ -8,8 +8,10 @@
 // `PileCarousel` instead (`ResolveChoiceCarousel`), each labelled with its place and cost, and its top bar holds the
 // task, the count, "Draw N" and Cancel, since the carousel covers the prompt bar. Close, the backdrop and Escape
 // collapse it to the small card with the pick kept. The bottom step stays in the hand arc with the prompt bar. With
-// the setting off, the candidate row and the prompt bar stay as they were. The carousel is `PersonnelChoiceCarousel`,
-// the one choice of personnel on the table that the resolving panel's steps and Common Purpose use too (#2381).
+// the setting off, the candidate row and the prompt bar stay as they were. A draw step that the definition makes a
+// "may" (`may`) has "Choose none" in that bar (#2365), which draws nothing and logs that no card was chosen. The
+// carousel is `PersonnelChoiceCarousel`, the one choice of personnel on the table that the resolving panel's steps
+// and Common Purpose use too (#2381).
 //
 // The picks are the page's `resolveChoice`, in tap order, never `selectedCardIds`. The prompt and the carousel
 // dispatch the step's own `onDraw` and `onPlace`, the actions the panel dispatches, so the models, the log and the
@@ -334,6 +336,8 @@ export function ResolveChoiceCarousel({
       hidden={hidden}
       escapeActive={escapeActive}
       task={DRAW_TASK}
+      // "Choose none" (#2365) for the step of a definition that says "may".
+      min={step.may ? 0 : 1}
       confirm={(ids) => {
         const c = step.groups.flatMap((g) => g.cards).find((p) => p.id === ids[0]);
         return c ? `Draw ${printedCost(c.card.card)}` : 'Draw';

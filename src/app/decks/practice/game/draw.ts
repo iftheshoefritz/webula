@@ -48,7 +48,7 @@ export function runDraw(
   step: DrawStep,
   input: EffectStepInput,
   context: DrawContext,
-): { table: TableState; count: number; wanted: number; picked?: CardInstance; personnel?: { personnel: string; personnelCost: number } } | null {
+): { table: TableState; count: number; wanted: number; picked?: CardInstance; personnel?: { personnel: string; personnelCost: number }; noneChosen?: true } | null {
   const count = step.count;
   let wanted: number;
   let picked = context.picked;
@@ -57,6 +57,8 @@ export function runDraw(
     if (typeof input.count !== 'number' || !Number.isFinite(input.count)) return null;
     wanted = drawUpToCount(count.count, input.count, table.drawDeck.length);
   } else if (count.kind === 'personnelCost') {
+    // A "may" (#2365): with no personnel chosen ("Choose none") the step draws nothing.
+    if (step.may && input.personnelId === undefined) return { table, count: 0, wanted: 0, noneChosen: true };
     const chosen = personnelCandidateGroups(table)
       .flatMap((g) => g.cards)
       .find((c) => c.id === input.personnelId);
