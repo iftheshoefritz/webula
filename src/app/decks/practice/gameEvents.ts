@@ -699,8 +699,9 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
  * The destroys, discards and kills of an effect's records (#2329, `game/toDiscardPile.ts`), in the order of the records:
  * one `destroyed` for each `destroy` record that names a card (Sickbay's own card, and the events in play the player
  * picked, #2347), each found in the discard pile; one `discarded` for each record with a discard of the top of the draw
- * deck (`discardedTop`, Quintessence), by count; and one `killed` for each random kill (`killRandom`, Empok Nor), not by
- * a dilemma. A record that moved no card, or skipped, gives none.
+ * deck (`discardedTop`, Quintessence), by count; one `discarded` from the `hand` for each `discard` record that names
+ * a card (#2353, the hand's pick, `discardFromHand`), each found in the discard pile; and one `killed` for each random
+ * kill (`killRandom`, Empok Nor), not by a dilemma. A record that moved no card, or skipped, gives none.
  */
 export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
@@ -711,6 +712,7 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
     return [
       ...(s.step === 'destroy' && cards.length ? [{ kind: 'destroyed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)) }] : []),
       ...(typeof s.discardedTop === 'number' && s.discardedTop > 0 ? [{ kind: 'discarded' as const, from: 'drawDeckTop' as const, count: s.discardedTop }] : []),
+      ...(s.step === 'discard' && cards.length ? [{ kind: 'discarded' as const, from: 'hand' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)), count: cards.length }] : []),
       ...(s.step === 'killRandom' && cards.length ? [{ kind: 'killed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)), byDilemma: false }] : []),
     ];
   });

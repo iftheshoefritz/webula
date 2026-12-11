@@ -165,7 +165,7 @@ describe('once each turn (#1866): Indebtedness', () => {
     expect(offered(start)).toEqual(['Indebtedness#0']);
     const used = dispatch(start, { type: 'useOrder', id: 'debt', order: 0 });
     const drew = dispatch(used, { type: 'effectStep' });
-    expect(pendingOrderOf(drew)?.stage.lead.kind).toBe('discardFromHand');
+    expect(pendingOrderOf(drew)?.stage.lead.kind).toBe('discard');
     const done = dispatch(drew, { type: 'effectStep', ids: ['hideki'] });
     expect(done.log).toHaveLength(1);
     expect(lastText(done)).toBe("Used Indebtedness's order: drew 1 card, then discarded Hideki Class");
@@ -181,7 +181,7 @@ describe('once each turn (#1866): Indebtedness', () => {
     const drew = dispatch(moved, { type: 'effectStep' });
     expect(drew.log.map((e) => e.kind)).toEqual(['orderUsed', 'move', 'orderEffect']);
     expect(lastText(drew)).toBe("Indebtedness's order: drew 1 card");
-    expect(pendingOrderOf(drew)?.stage.lead.kind).toBe('discardFromHand');
+    expect(pendingOrderOf(drew)?.stage.lead.kind).toBe('discard');
     expect(pendingOrderOf(dispatch(drew, { type: 'undo' }))?.stage.lead.kind).toBe('draw');
   });
 

@@ -64,7 +64,7 @@ describe('the discard-to-draw models (#1745)', () => {
   });
 
   it('has the one step, discardDraw, while such an event resolves', () => {
-    expect(resolveStageOf(resolvingGame(table(ATONEMENT)))?.lead.kind).toBe('discardFromHand');
+    expect(resolveStageOf(resolvingGame(table(ATONEMENT)))?.lead.kind).toBe('discard');
   });
 });
 
