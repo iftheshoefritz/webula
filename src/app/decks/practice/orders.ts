@@ -6,7 +6,8 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import { downloadTakes, isDamageCard, type DownloadTest, type ChooseValueOf, type FromDiscardToDeckStep, type NameCardOf, type PlaceShipStep, type RemoveDamageStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
-import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
+import { costOptionsOf, pickStepsOf, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
+import { OrderModel, orderModelsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
 import { sourceCardsOf } from './game/select';
 import { affiliationOf } from './keptAffiliation';
@@ -54,13 +55,11 @@ export const orderCardOf = (table: TableState, id: string, index: number): Order
   orderCardsOf(table).find((o) => o.instance.id === id && o.model.index === index) ?? null;
 
 /**
- * The cards the cost of an order may take: the cards of the hand that pass its test for a discard, the player's
- * unstopped personnel that pass it for a stop (never the brig; with `present`, only those of the order card's group), and the cards of the type in the order card's own
- * group for a card present, for the part `part`, by default the first part that takes a pick. None for a cost with no
- * pick.
+ * The cards the cost step `step` of an order may take (`costCandidates`), by default the first step that takes a pick.
+ * None for a cost with no pick.
  */
-export const orderCostCandidates = (table: TableState, order: OrderCard, part?: OrderCostPart, option?: number): CardInstance[] => {
-  const of = part ?? pickPartsOf(order.model.cost)[0];
+export const orderCostCandidates = (table: TableState, order: OrderCard, step?: CostStep, option?: number): CardInstance[] => {
+  const of = step ?? pickStepsOf(order.model.cost)[0];
   return of ? costCandidates(table, of, order.instance.id, order.group, option) : [];
 };
 
@@ -77,55 +76,64 @@ export const fromDiscardCandidates = (table: TableState, step: Pick<FromDiscardT
     (c) => !step.test || downloadTakes({ test: step.test }, c.card)
   );
 
+// The cards of the hand that pass the test of a pick of the hand, never the source itself (Sulan Chief Surgeon #2022,
+// Security Drills #1957).
+const handPicks = (table: TableState, of: Pick<HandPick, 'test'>, sourceId: string): CardInstance[] =>
+  table.hand.filter((c) => c.id !== sourceId && (!of.test || downloadTakes({ test: of.test }, c.card)));
+
 /**
- * The cards the cost part `cost` of the ability of the card `sourceId` may take, for an order or an attempt ability
- * (#1957). `group` is the source's away team or crew, for a card present. None for a part with no pick, such as
- * `discardTop` (#2012). For a part with options (#2016), the cards of the option `option`, none with no option chosen.
+ * The cards the cost step `step` of the ability of the card `sourceId` may take, for an order or an attempt ability
+ * (#1957, #2296): each selector's own. `group` is the source's away team or crew, for a card present. None for a step
+ * with no pick, such as a discard of the top of the deck (#2012). For a step with options (#2016), the cards of the
+ * option `option`, none with no option chosen.
  */
-export function costCandidates(table: TableState, cost: OrderCostPart, sourceId: string, group?: CardInstance[], option?: number): CardInstance[] {
-  const discard = cost.kind === 'discardFromHand' ? cost : cost.kind === 'discardFromHandChoice' && option !== undefined ? cost.options[option] : undefined;
-  if (discard) {
-    const test = discard.test;
-    return test ? table.hand.filter((c) => downloadTakes({ test }, c.card)) : table.hand;
+export function costCandidates(table: TableState, step: CostStep, sourceId: string, group?: CardInstance[], option?: number): CardInstance[] {
+  if (step.kind === 'discard') {
+    if (step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId);
+    const chosen = step.of.kind === 'fromHandChoice' && option !== undefined ? step.of.options[option] : undefined;
+    return chosen ? handPicks(table, chosen, sourceId) : [];
   }
-  if (cost.kind === 'stopPersonnel') {
-    // "Stop one of your personnel present" (#1960): only the personnel of the order card's own group.
-    const present = cost.present ? new Set((group ?? []).map((c) => c.id)) : null;
+  if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') {
+    // "Stop one of your personnel present" (#1960): only the personnel of the source's own group.
+    const { test, present } = step.of;
+    const members = present ? new Set((group ?? []).map((c) => c.id)) : null;
     return personnelCandidateGroups(table)
       .flatMap((g) => g.cards.map((c) => c.card))
-      .filter((c) => (!present || present.has(c.id)) && downloadTakes({ test: cost.test }, c.card));
+      .filter((c) => (!members || members.has(c.id)) && downloadTakes({ test }, c.card));
   }
-  // Sulan Chief Surgeon (#2022): the cards of the hand, never the source itself.
-  if (cost.kind === 'placeFromHandOnBottom') return table.hand.filter((c) => c.id !== sourceId);
-  if (cost.kind === 'placePresentOnBottom') return (group ?? []).filter((c) => c.id !== sourceId && cost.types.includes(typeOf(c)));
+  if (step.kind !== 'place') return [];
+  const of = step.of;
+  if (of.kind === 'fromHand') return handPicks(table, of, sourceId);
+  if (of.kind === 'present') return (group ?? []).filter((c) => c.id !== sourceId && of.types.includes(typeOf(c)));
   // Renewal Scroll (#1837): the cards of the discard pile that pass the test, never one removed from the game.
-  if (cost.kind === 'placeFromDiscardOnThis') return discardPileCards(table).filter((c) => downloadTakes({ test: cost.test }, c.card));
-  // Security Drills (#1957): the cards of the hand that pass the test, never the source itself.
-  if (cost.kind === 'placeFromHandOnThis') return table.hand.filter((c) => c.id !== sourceId && downloadTakes({ test: cost.test }, c.card));
+  if (of.kind === 'fromDiscardPile') return discardPileCards(table).filter((c) => downloadTakes({ test: of.test }, c.card));
   return [];
 }
 
 /**
- * The options of the part `cost` the hand can pay (#2016), by index: those with at least their count of candidates.
+ * The options of the step `step` the hand can pay (#2016), by index: those with at least their count of candidates.
  * "You cannot play these cards unless you pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8), so an
- * option the hand cannot pay is not offered. None for a part with no options.
+ * option the hand cannot pay is not offered. None for a step with no options.
  */
-export const payableCostOptions = (table: TableState, cost: OrderCostPart, sourceId: string, group?: CardInstance[]): number[] =>
-  costOptionsOf(cost).flatMap((o, i) => (o.count > 0 && costCandidates(table, cost, sourceId, group, i).length >= o.count ? [i] : []));
+export const payableCostOptions = (table: TableState, step: CostStep, sourceId: string, group?: CardInstance[]): number[] =>
+  costOptionsOf(step).flatMap((o, i) => (o.count > 0 && costCandidates(table, step, sourceId, group, i).length >= o.count ? [i] : []));
 
 /**
- * Whether the cost can be paid on this table, before any pick (#2020): a `losePoints` part needs a point to lose, "If
- * the cost is losing points, you must have points to lose to pay this cost and play the card." (Play and Draw Cards ›
- * Paying Costs, p. 8). A `stopThis` part needs its card `sourceId` unstopped (#2026). The offer of an order and of an
- * attempt ability leaves out one that cannot; the payment refuses it on its own too.
+ * Whether the cost can be paid on this table, before any pick (#2020, #2296), the check of each step in order: a lost
+ * point needs a point to lose, "If the cost is losing points, you must have points to lose to pay this cost and play
+ * the card." (Play and Draw Cards › Paying Costs, p. 8), and a stop of the card `sourceId` needs it unstopped (#2026).
+ * With `handPicks` (an attempt ability's offer, #2085), a discard of cards of the hand also needs its count of
+ * candidates: Mardel Overseer's "discard a personnel from hand" is not offered with no personnel in hand. An order's
+ * offer leaves the picks to its panel, which says there is none to choose. The offer of an order and of an attempt
+ * ability leaves out one that cannot be paid; the payment (`costPaid`) refuses it on its own too.
  */
-export const costPayable = (table: TableState, cost: OrderCost, sourceId?: string): boolean =>
-  costPartsOf(cost).every(
-    (part) =>
-      (part.kind !== 'losePoints' || table.score > 0) &&
-      // "stop this personnel" (#2026): not when the card is already stopped.
-      (part.kind !== 'stopThis' || sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped),
-  );
+export const costPayable = (table: TableState, cost: Cost, sourceId?: string, opts: { handPicks?: boolean } = {}): boolean =>
+  cost.every((step) => {
+    if (step.kind === 'score') return step.points >= 0 || table.score > 0;
+    if (step.kind === 'stop' && step.of.kind === 'thisCard') return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
+    if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand') return costCandidates(table, step, sourceId ?? '').length >= step.of.count;
+    return true;
+  });
 
 /**
  * The personnel an `unstop` step of the ability of the card `sourceId` may unstop (#2020): the player's stopped
@@ -213,7 +221,7 @@ export function chooseAffiliationOptions(table: TableState, of: Extract<ChooseVa
 
 /**
  * The ship whose crew holds the card `sourceId` (#2019), "this personnel is aboard your ship", or undefined; also the
- * ship a `returnThisToHand` cost records, for the `placeShip` step after it (#2021).
+ * ship a cost step `return` of this card records, for the `placeShip` step after it (#2021).
  */
 export function shipAboardOf(table: TableState, sourceId: string): CardInstance | undefined {
   for (const slot of table.missions) for (const ship of slot.ships) if ((ship.crew ?? []).some((c) => c.id === sourceId)) return ship;

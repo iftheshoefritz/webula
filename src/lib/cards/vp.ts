@@ -64,7 +64,7 @@ export const VP: CardDefinition[] = [
     // "Order - Draw a card and then discard a card from hand. You may do this only once each turn."
     ordered({
       text: 'Draw a card and then discard a card from hand. You may do this only once each turn.',
-      cost: { kind: 'none' },
+      cost: [],
       limit: ONCE_EACH_TURN,
       steps: [draw(1), discardFromHand(1)],
     }),

@@ -49,7 +49,7 @@ const take = (picked: string[]): GameAction => ({ type: 'effectStep', ids: picke
 describe("Three of Nine Tactician Drone's order (#2015)", () => {
   it('has the row: the cost of two parts, then the take from the discard pile and the shuffle', () => {
     const model = orderModelOf('Three of Nine Tactician Drone', 0);
-    expect(model?.cost).toEqual([{ kind: 'placeThisOnBottom' }, { kind: 'discardTop', count: 4 }]);
+    expect(model?.cost).toEqual([{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 4 } }]);
     expect(model?.steps.map((s) => s.kind)).toEqual(['fromDiscardToDeck', 'shuffle']);
   });
 

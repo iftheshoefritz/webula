@@ -60,7 +60,7 @@ describe('the cost "lose 5 points" (#2020): Furel Resistance Scout', () => {
 
   it('is not offered, and refused, at a score of 0', () => {
     const start = initialGameState(table(0, awayTeam));
-    expect(costPayable(start.table, { kind: 'losePoints', count: 5 })).toBe(false);
+    expect(costPayable(start.table, [{ kind: 'score', points: -5 }])).toBe(false);
     expect(offered(start)).toEqual([]);
     expect(dispatch(start, { type: 'useOrder', id: 'furel', order: 0 })).toBe(start);
   });
@@ -133,6 +133,6 @@ describe("the unstop of any group (#2020): They're Still Coming Through!", () =>
 
 describe('the draft of the cost (#2020)', () => {
   it('reads "Lose N points"', () => {
-    expect(draftOf('order', 'Order - Lose 3 points to draw a card.')?.row).toMatchObject({ cost: { kind: 'losePoints', count: 3 } });
+    expect(draftOf('order', 'Order - Lose 3 points to draw a card.')?.row).toMatchObject({ cost: [{ kind: 'score', points: -3 }] });
   });
 });

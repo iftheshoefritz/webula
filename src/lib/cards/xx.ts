@@ -15,7 +15,7 @@ export const XX: CardDefinition[] = [
     // "Order - Discard a [SF] ship from hand to draw up to two cards. You may do this only once each turn."
     ordered({
       text: 'Discard a [SF] ship from hand to draw up to two cards. You may do this only once each turn.',
-      cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['ship'], affiliations: ['starfleet'] }], text: 'a [SF] ship' },
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['ship'], affiliations: ['starfleet'] }], text: 'a [SF] ship' } }],
       limit: ONCE_EACH_TURN,
       steps: [drawUpTo(2, false)],
     }),

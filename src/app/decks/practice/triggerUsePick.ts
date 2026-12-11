@@ -100,7 +100,7 @@ export function triggerUseStepOf(
       onPay: (ids) => finish(ids),
     };
   }
-  // Donatu Corridor Cargo Haul (#2153): one personnel aboard the moved ship, as the order cost `stopPersonnel` picks it.
+  // Donatu Corridor Cargo Haul (#2153): one personnel aboard the moved ship, as the cost step `stop` of `yourPersonnel` picks it.
   if (cost?.kind === 'stopPersonnelAboard' && pick.ids === undefined) {
     return {
       step: 'orderCost',

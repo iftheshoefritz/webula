@@ -411,7 +411,7 @@ export function attemptAbilityUseState(
   const replacement = replace ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId) : undefined;
   if (replace && !replacement) return state;
   // The cost (#1957) is paid first, on the table the entry's one undo snapshot covers.
-  const cost = offer.ability.cost ?? { kind: 'none' as const };
+  const cost = offer.ability.cost ?? [];
   const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action);
   if (!paid || !paid.table.attempt) return state;
   const faced = windowOf(offer.ability) === 'facingDilemma' ? facedDilemmaOf(state.table) : undefined;

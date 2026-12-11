@@ -418,7 +418,7 @@ export type TriggerUseCost =
   | { kind: 'discardFromHandChoice'; options: { count: number; test?: DownloadTest[]; text: string }[] }
   | { kind: 'stopSelf' }
   // One of the player's unstopped personnel that passes `test`, aboard the ship of a `shipMoved` event (#2153): Donatu
-  // Corridor Cargo Haul's "stop one of your Acquisition personnel aboard". The pick is the order cost `stopPersonnel`'s.
+  // Corridor Cargo Haul's "stop one of your Acquisition personnel aboard". The pick is the cost step `stop` of `yourPersonnel`'s.
   | { kind: 'stopPersonnelAboard'; test: DownloadTest[]; text: string }
   // The source is killed: to the discard pile (#1835).
   | { kind: 'killSelf' }

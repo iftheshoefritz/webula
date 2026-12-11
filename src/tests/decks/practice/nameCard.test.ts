@@ -48,7 +48,7 @@ const namedOf = (game: GameState, id: string) => game.table.missions[0].awayTeam
 describe('a name kept on the card (#2024): Data From the City of Rateg', () => {
   it('has one order, with no cost, whose step names a dilemma', () => {
     expect(orderModelsOf('Data From the City of Rateg *VP').map((m) => [m.text, m.cost, m.steps])).toEqual([
-      ['Name a dilemma.', { kind: 'none' }, [{ kind: 'nameCard', of: { kind: 'dilemma' } }]],
+      ['Name a dilemma.', [], [{ kind: 'nameCard', of: { kind: 'dilemma' } }]],
     ]);
   });
 

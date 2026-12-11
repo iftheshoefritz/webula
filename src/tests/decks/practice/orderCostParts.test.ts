@@ -8,14 +8,15 @@ import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { attributesOnTableOf } from '../../../app/decks/practice/attributesOnTable';
 import { draw } from '../../../lib/effectSteps';
 import type { AttemptAbility } from '../../../lib/attemptAbilities';
-import { costNeedsPick, pickPartsOf, type OrderCost, type OrderModel } from '../../../lib/orderModels';
+import { costNeedsPick, pickStepsOf, type Cost } from '../../../lib/costSteps';
+import type { OrderModel } from '../../../lib/orderModels';
 
 // Issue #2012: a cost of several parts, paid in their order as one payment, and the cost part `discardTop`, the top N
 // cards of the draw deck to the discard pile. "You cannot play these cards unless you pay all of their costs" (Play
 // and Draw Cards › Paying Costs, p. 8): a part that cannot be paid refuses the whole payment. The rows and the cards
 // are invented; the drone's cost has the shape of Three of Nine Tactician Drone's.
 
-const DRONE_COST: OrderCost = [{ kind: 'placeThisOnBottom' }, { kind: 'discardTop', count: 4 }];
+const DRONE_COST: Cost = [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 4 } }];
 const DRONE: OrderModel = {
   title: 'Invented Drone',
   index: 0,
@@ -23,9 +24,9 @@ const DRONE: OrderModel = {
   cost: DRONE_COST,
   steps: [draw(1)],
 };
-const TWO_PICKS: OrderCost = [
-  { kind: 'discardFromHand', count: 1, text: 'a card' },
-  { kind: 'stopPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel' },
+const TWO_PICKS: Cost = [
+  { kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } },
+  { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel' } },
 ];
 const MUSTER: OrderModel = { title: 'Invented Muster', index: 0, text: 'Discard a card from hand and stop one of your personnel to draw a card.', cost: TWO_PICKS, steps: [] };
 const ABILITY: AttemptAbility = {
@@ -35,7 +36,7 @@ const ABILITY: AttemptAbility = {
   label: 'Integrity +2',
   window: 'facingDilemma',
   source: 'core',
-  cost: [{ kind: 'discardFromHand', count: 1, text: 'a card' }, { kind: 'discardTop', count: 2 }],
+  cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 2 } }],
   steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: { integrity: 2 } }],
 };
 
@@ -86,7 +87,7 @@ const useDrone: GameAction = { type: 'useOrder', id: 'drone', order: 0 };
 describe('a cost of two parts with no pick: place this on the bottom and discard the top 4 (#2012)', () => {
   it('needs no pick', () => {
     expect(costNeedsPick(DRONE_COST)).toBe(false);
-    expect(pickPartsOf(TWO_PICKS).map((p) => p.kind)).toEqual(['discardFromHand', 'stopPersonnel']);
+    expect(pickStepsOf(TWO_PICKS)).toEqual(TWO_PICKS);
   });
 
   it('pays both parts as one payment, in one orderUsed entry that names each part in order', () => {
@@ -190,5 +191,58 @@ describe('an attempt ability with a cost of several parts (#2012)', () => {
     expect(run(short, use(['h1']))).toBe(short);
     const before = attempt(deck(5));
     expect(run(before, use())).toBe(before);
+  });
+});
+
+// The cost steps (#2296) keep the record of a cost: a log written before them, with an `orderUsed` entry whose cost has
+// `parts`, renders the same log lines and derives the same game events, and the same use today writes the same entry.
+// The entries, the lines and the events are those the code before #2296 wrote for these uses.
+describe('a log written before the cost steps (#2296)', () => {
+  const at = { turn: 1, segment: 'orders' } as const;
+  const segment = [
+    { kind: 'segmentEnded', segment: 'playAndDraw', step: 'segment.ended' },
+    { kind: 'segmentStarted', segment: 'orders', step: 'segment.started' },
+  ];
+  const DRONE_ENTRY = {
+    kind: 'orderUsed',
+    id: 'drone',
+    card: 'Invented Drone',
+    order: 0,
+    cost: { parts: [{ placed: ['Invented Drone'] }, { discardedTop: ['Deck k0', 'Deck k1', 'Deck k2', 'Deck k3'] }] },
+    effect: { steps: [{ step: 'draw', count: 1 }] },
+    ...at,
+  };
+  const MUSTER_ENTRY = {
+    kind: 'orderUsed',
+    id: 'muster',
+    card: 'Invented Muster',
+    order: 0,
+    cost: { parts: [{ discarded: ['Deck h1'] }, { stopped: ['Crewman p1'] }] },
+    effect: { steps: [] },
+    ...at,
+  };
+  const cases = [
+    {
+      entry: DRONE_ENTRY,
+      actions: [useDrone, { type: 'effectStep' }] as GameAction[],
+      text: "Used Invented Drone's order: placed Invented Drone on the bottom of the draw deck, discarded Deck k0, Deck k1, Deck k2 and Deck k3 from the top of the draw deck, drew 1 card",
+      events: segment,
+    },
+    {
+      entry: MUSTER_ENTRY,
+      actions: [{ type: 'useOrder', id: 'muster', order: 0, picks: [['h1'], ['p1']] }] as GameAction[],
+      text: "Used Invented Muster's order: discarded Deck h1, stopped Crewman p1",
+      events: [{ kind: 'stopped', cards: [{ id: 'p1', name: 'Crewman p1' }], byDilemma: false, step: 'stopped' }, ...segment],
+    },
+  ];
+
+  it.each(cases)('renders $entry.card the same, derives the same events, and writes the same entry today', ({ entry, actions, text, events }) => {
+    expect(isRecordEntry(entry)).toBe(true);
+    const old = entry as unknown as GameState['log'][number];
+    const used = run(initialGameState(table()), ...actions);
+    expect(logEntryText(old)).toBe(text);
+    expect(gameEventsOf(old, used.table)).toEqual(events);
+    expect(used.log).toEqual([entry]);
+    expect(gameEventsOf(used.log[0], used.table)).toEqual(events);
   });
 });

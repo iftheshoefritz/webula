@@ -62,7 +62,7 @@ export const TM: CardDefinition[] = [
         concern: 'order',
         row: {
           text: ORDER,
-          cost: { kind: 'losePoints', count: 5 },
+          cost: [{ kind: 'score', points: -5 }],
           limit: ONCE_EACH_TURN,
           steps: [unstop(4, 'of your Genetically Enhanced personnel', [{ types: ['personnel'], keywords: ['genetically enhanced'] }])],
         },
@@ -83,7 +83,7 @@ export const TM: CardDefinition[] = [
         concern: 'order',
         row: {
           text: 'Name a unique personnel you command (except a Hologram).',
-          cost: { kind: 'none' },
+          cost: [],
           steps: [
             nameCard({
               kind: 'commandedPersonnel',
@@ -159,7 +159,7 @@ export const TM: CardDefinition[] = [
     ordered(
       {
         text: "Lose 5 points to reveal cards from the top of an opponent's dilemma pile equal to the number of your completed planet missions. Remove each revealed dilemma that has a copy beneath your planet mission from the game. That opponent shuffles their dilemma pile.",
-        cost: { kind: 'losePoints', count: 5 },
+        cost: [{ kind: 'score', points: -5 }],
         steps: [
           revealCards({ kind: 'dilemmaPileTop', count: { kind: 'completedMissions', missionType: 'planet' } }),
           removeRevealedDilemmasFromGame('planet'),

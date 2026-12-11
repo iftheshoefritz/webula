@@ -40,7 +40,7 @@ export const BoT: CardDefinition[] = [
         row: {
           text: HARRY_ORDER,
           condition: { kind: 'unchecked', needs: 'a count of his missions and a check of his ship', text: 'you command four [DQ] space missions and this personnel is aboard your [Voy] ship' },
-          cost: { kind: 'returnThisToHand' },
+          cost: [{ kind: 'return', of: { kind: 'thisCard' } }],
           steps: [placeShip('one of your [DQ] space missions', { quadrant: 'd', missionType: 'space' })],
         },
       },

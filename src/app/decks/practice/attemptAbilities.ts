@@ -27,8 +27,7 @@ import { SKILLS } from '../../../lib/missionRequirements';
 import { missions } from '../../../lib/tableView';
 import type { RecordEntry } from './game/record/entries';
 import { abilityUsable } from './game/record/facts';
-import { costCandidates, costPayable, discardPileCards } from './orders';
-import { costPartsOf, type OrderCost } from '../../../lib/orderModels';
+import { costPayable, discardPileCards } from './orders';
 import { facedDilemmaOf, type CardInstance, type TableState } from './tableReducer';
 import { spanHolds, spansOf } from './timing';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
@@ -119,14 +118,6 @@ export function spanOfAttemptAbility(a: AttemptAbility): Span | undefined {
 }
 
 /**
- * Whether the hand holds the cards each `discardFromHand` part of a cost takes (#2085): Mardel Overseer's "discard a
- * personnel from hand" is not offered with no personnel in hand. "You cannot play these cards unless you pay all of
- * their costs" (Play and Draw Cards › Paying Costs, p. 8).
- */
-const handCanDiscard = (table: TableState, cost: OrderCost, sourceId: string): boolean =>
-  costPartsOf(cost).every((part) => part.kind !== 'discardFromHand' || costCandidates(table, part, sourceId).length >= part.count);
-
-/**
  * The offers of the table (#1835): each ability of each unstopped personnel of the attempting group whose mission
  * condition holds and whose limit allows another use this turn, in the group's order, then the abilities of the
  * core's cards (#1956), one per chosen personnel. An ability that changes the ship it is aboard needs a ship: at a
@@ -153,7 +144,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     presentWithHolds(source, a) &&
     // An examine is offered on the top dilemma alone, at 3.b (#2194, #2307).
     (!examineStepOf(a) || (examinesTopDilemma(a) && !!aboutToRevealEventOf(table))) &&
-    (!a.cost || (costPayable(table, a.cost, source.id) && handCanDiscard(table, a.cost, source.id))) &&
+    (!a.cost || costPayable(table, a.cost, source.id, { handPicks: true })) &&
     abilityUsable(log, table.turn, { kind: 'attemptAbility', id: source.id, index: a.index }, a.limit, faced);
   const offers: AttemptAbilityOffer[] = [];
   const offer = (card: CardInstance, ability: AttemptAbility, target: CardInstance) =>

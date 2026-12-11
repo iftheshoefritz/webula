@@ -25,7 +25,7 @@ describe('the Security Drills row (#1959)', () => {
     expect(row).toMatchObject({
       window: 'facingDilemma',
       source: 'core',
-      cost: { kind: 'placeFromHandOnThis', test: [{ affiliations: ['federation'] }] },
+      cost: [{ kind: 'place', of: { kind: 'fromHand', count: 1, test: [{ affiliations: ['federation'] }] }, to: { kind: 'onThis' } }],
       steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillItHas' } }],
     });
     expect(row.limit).toBeUndefined();

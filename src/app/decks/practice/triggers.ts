@@ -336,7 +336,7 @@ export function triggerCostPayable(cost: TriggerUseCost | undefined, table: Tabl
 
 /**
  * The personnel a `stopPersonnelAboard` use cost may stop (#2153): the unstopped personnel of the moved ship's crew
- * that pass its test, the candidates of the order cost `stopPersonnel` with that crew as the group present. None for
+ * that pass its test, the candidates of the cost step that stops one of your personnel, with that crew as the group present. None for
  * any other row or event.
  */
 export function stopAboardCandidatesOf(offer: Pick<TriggerOffer, 'row' | 'event'>, table: TableState): CardInstance[] {
@@ -345,7 +345,7 @@ export function stopAboardCandidatesOf(offer: Pick<TriggerOffer, 'row' | 'event'
   if (cost?.kind !== 'stopPersonnelAboard' || event.kind !== 'shipMoved' || !event.ship.id) return [];
   const ship = findInstanceAnywhere(table, event.ship.id)?.instance;
   if (!ship) return [];
-  return costCandidates(table, { kind: 'stopPersonnel', test: cost.test, text: cost.text, present: true }, ship.id, ship.crew ?? []);
+  return costCandidates(table, { kind: 'stop', of: { kind: 'yourPersonnel', test: cost.test, text: cost.text, present: true } }, ship.id, ship.crew ?? []);
 }
 
 /**

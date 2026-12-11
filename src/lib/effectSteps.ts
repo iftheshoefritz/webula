@@ -96,7 +96,7 @@
 //   the player commands that passes a test, kept on the order's or the played card as its `named` until the card
 //   moves or the order is executed again (Data From the City of Rateg, Roger Korby, the play of an event placed on a
 //   mission card). A later row reads it (`namedHere` of `triggers/titles/reveal.ts`); nothing else enforces it.
-// - `placeShip`: the ship the order's card was aboard when its `returnThisToHand` cost was paid, with its crew, to a
+// - `placeShip`: the ship the order's card was aboard when its cost step `return` was paid, with its crew, to a
 //   mission of the player that passes the step's test, "return him to his owner's hand to place that ship at your
 //   mission" (#2021, Geordi La Forge Battleship Engineer).
 // - `takeNamedDilemmas`: Krim Thoughtful Tactician (#2026), in a bot game only: a dilemma named, each copy of it in the
@@ -472,7 +472,7 @@ export interface UnrevealedDilemmaStep {
 /**
  * "Unstop up to two stopped Bajoran Resistance personnel present." (#2020): the player picks from 0 to `upTo` of their
  * stopped personnel, never the brig, that pass a test of the download's fields; with `present`, only those of the
- * ability's own away team or crew, as the `stopPersonnel` cost reads it (#1960). Each picked one is unstopped. A pick
+ * ability's own away team or crew, as the cost step `stop` of `yourPersonnel` reads it (#1960). Each picked one is unstopped. A pick
  * of none is a use: "you may take that action even if it will have no effect." (Glossary › actions › Effects, p. 15).
  * The test reads the stopped personnel's keywords: the order's own text names them, so it uses no characteristic of
  * a stopped card (Glossary › stopped, p. 20).

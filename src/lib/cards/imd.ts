@@ -31,7 +31,7 @@ export const IMD: CardDefinition[] = [
       text: "While this personnel is facing a dilemma, you may discard a personnel from hand to add his or her cost to this personnel's attributes until the end of that dilemma.",
       label: "Attributes + a personnel's cost",
       window: 'facingDilemma',
-      cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['personnel'] }], text: 'a personnel' },
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['personnel'] }], text: 'a personnel' } }],
       steps: [{ kind: 'modify', target: 'self', changes: PERSONNEL_PLUS(1), by: 'discardedCost' }],
     }),
   ]),
@@ -189,7 +189,7 @@ export const IMD: CardDefinition[] = [
       clause: 'Order - Name a dilemma.',
       is: 'action',
       opens: { order: true },
-      model: { concern: 'order', row: { text: 'Name a dilemma.', cost: { kind: 'none' }, steps: [nameCard({ kind: 'dilemma' })] } },
+      model: { concern: 'order', row: { text: 'Name a dilemma.', cost: [], steps: [nameCard({ kind: 'dilemma' })] } },
     },
   ]),
   defineCard('Six of Ten Invalidation Drone', [
@@ -231,7 +231,7 @@ export const IMD: CardDefinition[] = [
     // title test matches a persona by prefix, so "The Doctor Emergency Medical Hologram" passes "the doctor".
     ordered({
       text: 'Discard a card titled {The Doctor} or Revised Doctor from hand to download an interrupt.',
-      cost: { kind: 'discardFromHand', count: 1, test: [{ titles: ['the doctor', 'revised doctor'] }], text: 'a card titled {The Doctor} or Revised Doctor' },
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ titles: ['the doctor', 'revised doctor'] }], text: 'a card titled {The Doctor} or Revised Doctor' } }],
       steps: [download(1, 'an interrupt', [{ types: ['interrupt'] }]), shuffle()],
     }),
   ]),

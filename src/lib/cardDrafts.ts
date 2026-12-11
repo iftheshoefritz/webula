@@ -16,7 +16,7 @@
 import type { Concern, CoverageReport } from './modelCoverage';
 import { CONCERNS } from './modelCoverage';
 import { bottomFromHand, discardFromHand, download, draw, score, shuffle, type DownloadTest, type EffectStep } from './effectSteps';
-import type { OrderCost } from './orderModels';
+import type { Cost } from './costSteps';
 import type { PlayCondition } from './playModels';
 import { clauseUseLimit } from './useLimit';
 
@@ -24,7 +24,7 @@ import { clauseUseLimit } from './useLimit';
 export type DraftRow =
   | { registry: 'PLAY_MODELS'; text: string; condition?: PlayCondition; steps: EffectStep[] }
   | { registry: 'RESOLVE_MODELS'; steps: EffectStep[] }
-  | { registry: 'ORDER_MODELS'; index: number; text: string; cost: OrderCost; oncePerTurn?: true; steps: EffectStep[] };
+  | { registry: 'ORDER_MODELS'; index: number; text: string; cost: Cost; oncePerTurn?: true; steps: EffectStep[] };
 
 /** One draft: the title, the clause it came from, the template that matched, and the row. */
 export interface CardDraft {
@@ -230,29 +230,29 @@ export function chainSteps(text: string, may = false): EffectStep[] | null {
   return steps.length ? steps : null;
 }
 
-// The cost of an order, the text before "to".
-function orderCost(cost: string): OrderCost | null {
+// The cost of an order, the text before "to", as cost steps (#2296).
+function orderCost(cost: string): Cost | null {
   const c = cost.trim();
   let m = /^Discard (.+) from hand$/i.exec(c);
   if (m) {
-    if (/^a card$/i.test(m[1])) return { kind: 'discardFromHand', count: 1, text: 'a card' };
+    if (/^a card$/i.test(m[1])) return [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }];
     const of = phraseTest(m[1]);
-    return of ? { kind: 'discardFromHand', count: of.upTo, test: of.test, text: of.testText } : null;
+    return of ? [{ kind: 'discard', of: { kind: 'fromHand', count: of.upTo, test: of.test, text: of.testText } }] : null;
   }
   m = /^Stop one of your (.+)$/i.exec(c);
   if (m) {
     const of = phraseTest(`a ${m[1]}`);
-    return of && of.upTo === 1 ? { kind: 'stopPersonnel', test: of.test, text: m[1] } : null;
+    return of && of.upTo === 1 ? [{ kind: 'stop', of: { kind: 'yourPersonnel', test: of.test, text: m[1] } }] : null;
   }
-  if (/^Place this (?:personnel|card) on the bottom of (?:his|her|its) owner's deck$/i.test(c)) return { kind: 'placeThisOnBottom' };
+  if (/^Place this (?:personnel|card) on the bottom of (?:his|her|its) owner's deck$/i.test(c)) return [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }];
   // "Lose 5 points" (#2020).
   m = /^Lose (\d+) points?$/i.exec(c);
-  if (m && Number(m[1]) > 0) return { kind: 'losePoints', count: Number(m[1]) };
-  if (/^Destroy this (?:personnel|equipment|ship|event|card)$/i.test(c)) return { kind: 'destroyThis' };
+  if (m && Number(m[1]) > 0) return [{ kind: 'score', points: -Number(m[1]) }];
+  if (/^Destroy this (?:personnel|equipment|ship|event|card)$/i.test(c)) return [{ kind: 'destroy', of: { kind: 'thisCard' } }];
   // "stop this personnel" (#2026, Krim).
-  if (/^Stop this (?:personnel|ship|card)$/i.test(c)) return { kind: 'stopThis' };
+  if (/^Stop this (?:personnel|ship|card)$/i.test(c)) return [{ kind: 'stop', of: { kind: 'thisCard' } }];
   // "return this personnel to his owner's hand", "return him to his owner's hand" (#2021).
-  if (/^Return (?:this (?:personnel|card)|him|her) to (?:his|her|its) owner's hand$/i.test(c)) return { kind: 'returnThisToHand' };
+  if (/^Return (?:this (?:personnel|card)|him|her) to (?:his|her|its) owner's hand$/i.test(c)) return [{ kind: 'return', of: { kind: 'thisCard' } }];
   return null;
 }
 
@@ -290,7 +290,7 @@ export const DRAFT_TEMPLATES: DraftTemplate[] = [
         registry: 'ORDER_MODELS',
         index: orderIndex,
         text: m[0].replace(/^Order - /i, ''),
-        cost: cost ?? { kind: 'none' },
+        cost: cost ?? [],
         ...(ONCE.test(m[0]) ? { oncePerTurn: true as const } : {}),
         steps,
       };
