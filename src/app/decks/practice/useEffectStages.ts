@@ -2,7 +2,7 @@ import { shownCardsOf } from './game/show';
 import { revealedThisWayOf } from './game/examine';
 import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
 import { useState } from 'react';
-import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadPlaceText, downloadTakes, exchangeAffiliationOf, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
+import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadPlaceText, downloadTakes, exchangeAffiliationOf, pairedPickFits, cardSourceText, type NameCardOf } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
@@ -226,7 +226,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const cards = fromDiscardCandidates(table, step);
         return {
           step: 'orderCost',
-          task: `Take ${step.upTo === 1 ? 'a' : `up to ${step.upTo}`} ${step.testText ?? 'card'} from your discard pile${step.orBotBrig ? " or the opponent's brig" : ''} into hand`,
+          task: `Take ${step.upTo === 1 ? 'a' : `up to ${step.upTo}`} ${step.testText ?? 'card'} from your discard pile${step.orFrom ? ` or ${cardSourceText(step.orFrom)}` : ''} into hand`,
           action: 'Take',
           count: step.upTo,
           ...(cards.length ? {} : { upTo: true as const }),

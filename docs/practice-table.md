@@ -265,6 +265,13 @@ card or no destination it has no effect. Its event is `placed`, the cards and th
 `played`. The records keep the names of the kinds they replaced, `beneath`, `overcomeToPile`, `topOnThis`
 and `unchosenOnThis`, so a saved game reads as before.
 
+Akritirian Detention Facility's place (#2318) takes `fromSource`, the first cards of a source (`CardSource`),
+one for each card of a selector, the users of the cover, and puts them `aboardShipHere`, aboard the ship at
+the trigger's mission that a user is aboard, else the first ship there. Its source is `botBrig`, the
+player's cards in the bot's brig, longest held first; a game by hand has none. Kira Nerys Impassioned
+Major's take into hand reads the same source (`orFrom`), and the panel's "or the opponent's brig" is the
+source's words (`cardSourceText`). Its record keeps the name `fromBotBrig`.
+
 A download puts its card at a destination of `PlaceTo` too (#2320, `placeDownloaded`): `drawDeckTop`,
 `onThis` (for a download, the trigger's own card wherever it is), `core`, `discardPile`, `presentWithThis`,
 `aboardShip` and `aboardThis`. It keeps only the hand and a mission's away team (`thisAwayTeam`) of its own.
@@ -441,7 +448,7 @@ with the selector `coverUsers`).
 
 A row that tests who the users are reads them in its `where` with `coverUsersOf` or `coverUserPasses`
 (`triggers/titles/completion.ts`, #2283): each user's view card and the ship it is aboard. A step that counts them reads
-the users the use recorded (`eventUsers`, the selector `coverUsers`): a draw `perUser` that passes a test (Building a Bridge), and `fromBotBrig`,
+the users the use recorded (`eventUsers`, the selector `coverUsers`): a draw `perUser` that passes a test (Building a Bridge), and the place `fromSource`,
 one personnel from the bot's brig aboard the ship here for each user (Akritirian Detention Facility, bot game only).
 
 **The ship.** A ship's art is its one drop target: a personnel or an equipment boards the crew, a

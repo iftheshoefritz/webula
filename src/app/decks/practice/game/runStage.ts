@@ -13,7 +13,7 @@ import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, 
 import { cardName, missionName } from './record/entryFor';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
-import { selectedCardsOf } from './select';
+import { selectedCardsOf, sourceCardsOf } from './select';
 import { runStop, stopRecordName } from './stop';
 import { placeDownloaded, placeRecordName, runPlace } from './place';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
@@ -184,7 +184,8 @@ export function runStage(
     }
     if (step.kind === 'place') {
       // The verb place (#2316, `game/place.ts`): Shran In Archer's Debt's overcome dilemma, Oo-mox's own card, the top of
-      // the draw deck on this card (#2317), and the unchosen dilemmas the player picks, always the stage's lead.
+      // the draw deck on this card (#2317), and the unchosen dilemmas the player picks, always the stage's lead, and
+      // Akritirian Detention Facility's personnel of the bot's brig (#2318).
       if (!placeNeedsNoPick(step) && (!lead || subject.kind !== 'trigger')) return null;
       const pick = !placeNeedsNoPick(step) && subject.kind === 'trigger' ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) } : undefined;
       const ran = runPlace(table, triggerEntry, subject.kind === 'trigger' ? subject.pending.target.source : undefined, step, pick);
@@ -379,7 +380,8 @@ export function runStage(
       if (step.removed ? ids.length !== candidates.length : ids.length > step.upTo) return null;
       if (ids.length !== input.ids.length || !ids.every((id) => allowed.has(id))) return null;
       if (step.to === 'hand' && !ids.length && candidates.length) return null;
-      const fromBrig = ids.filter((id) => table.botBrig.some((c) => c.id === id));
+      const source = step.orFrom ? sourceCardsOf(table, step.orFrom) : [];
+      const fromBrig = ids.filter((id) => source.some((c) => c.id === id));
       // Duranja (#2190): on top of the draw deck, with no shuffle after it.
       table = ids.reduce<TableState>(
         (t, id) => tableReducer(t, step.to === 'hand' ? { type: 'move', id, to: 'hand' } : step.to === 'deckTop' ? { type: 'move', id, to: 'drawDeck', position: 'top' } : { type: 'move', id, to: 'drawDeck' }),
@@ -389,7 +391,7 @@ export function runStage(
         step: 'fromDiscard',
         cards: ids.map((id) => cardName(start, id)),
         ...(step.to ? { to: step.to } : {}),
-        // Kira Nerys (#2264): the cards taken from the bot's brig, not the discard pile.
+        // Kira Nerys (#2264): the cards taken from the source, the bot's brig (#2318), not the discard pile.
         ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(start, id)) } : {}),
       };
       continue;
@@ -638,26 +640,6 @@ export function runStage(
       const ran = runStop(table, triggerEntry, step);
       table = ran.table;
       record = ran.record;
-      continue;
-    }
-    if (step.kind === 'fromBotBrig') {
-      // Akritirian Detention Facility (#2283): one of the bot's brig, the longest held first, for each user of the cover,
-      // aboard the ship of the first user aboard one at the completed mission, the trigger's own mission card, else the
-      // player's first ship there.
-      if (subject.kind !== 'trigger') return null;
-      const slot = table.missions.find((m) => m.mission?.id === subject.pending.target.source);
-      const users = selectedCardsOf(coverUsers(), triggerEntry);
-      const ship = slot?.ships.find((sh) => users.some((id) => sh.crew?.some((c) => c.id === id))) ?? slot?.ships[0];
-      const taken: string[] = [];
-      if (ship && table.opponent === 'bot') {
-        for (const prisoner of table.botBrig.slice(0, users.length)) {
-          const next = tableReducer(table, { type: 'move', id: prisoner.id, to: { zone: 'crew', shipId: ship.id } });
-          if (next === table) break;
-          table = next;
-          taken.push(cardName(start, prisoner.id));
-        }
-      }
-      record = { step: 'fromBotBrig', cards: taken, ...(ship && taken.length ? { ship: cardName(start, ship.id) } : {}) };
       continue;
     }
     if (step.kind === 'score') {

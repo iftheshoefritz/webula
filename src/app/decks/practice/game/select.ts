@@ -1,10 +1,22 @@
 // The card selectors of the shared interpreter (#2315, #2266 › "The design"): a row names a selector (`CardSelector`),
 // and the interpreter reads it once when the stage runs. A verb acts on the cards it gives, and "for each" is control
 // flow over them: Hostile Takeover's stop, Risa Shore Leave's score per species and Building a Bridge's draw per Vorta
-// all read the users of the cover here.
+// all read the users of the cover here. The sources of cards (`CardSource`, #2318) are read here too.
 
-import type { CardSelector } from '../../../../lib/effectSteps';
+import type { CardSelector, CardSource } from '../../../../lib/effectSteps';
+import type { CardInstance, TableState } from '../tableReducer';
 import type { RecordEntry } from './record/entries';
+
+/**
+ * The cards of a source (#2318), in its order: the bot's brig of a bot game, the longest held first. A game by hand has
+ * no opponent's brig: only the bot's dilemmas put a card in `botBrig`, so it is empty there.
+ */
+export function sourceCardsOf(table: TableState, source: CardSource): CardInstance[] {
+  switch (source.kind) {
+    case 'botBrig':
+      return table.botBrig;
+  }
+}
 
 /**
  * The card ids a selector names. `used` is the trigger entry of a trigger's stage: its `eventUsers` are the users of the
