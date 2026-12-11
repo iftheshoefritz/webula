@@ -324,6 +324,65 @@ describe('Practice table: search the draw deck in a carousel (#1899)', () => {
     expect(middleName()).toBe('Personnel 9');
   });
 
+  describe('a tap on the row beside the cards (#2364)', () => {
+    // jsdom lays nothing out: put each card shown 100 px wide, 120 px apart by its place in the
+    // pile, so the row has a gap between each two cards, and its outer edges.
+    let rectSpy: jest.SpyInstance;
+    beforeEach(() => {
+      rectSpy = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const index = this.getAttribute('data-carousel-index');
+        if (this.getAttribute('data-testid') !== 'pile-carousel-card' || index === null) {
+          return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+        }
+        const left = 200 + 120 * Number(index);
+        return { left, right: left + 100, top: 0, bottom: 200, width: 100, height: 200, x: left, y: 0, toJSON: () => ({}) } as DOMRect;
+      });
+    });
+    afterEach(() => rectSpy.mockRestore());
+
+    const tapRowAt = async (clientX: number) => {
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('card-list-panel-drawDeck'), { clientX, clientY: 100 });
+      });
+    };
+
+    it('closes the carousel on a tap left of the leftmost card', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      await slideTo(3);
+      const shown = screen.getAllByTestId('pile-carousel-card').map((card) => Number(card.getAttribute('data-carousel-index')));
+      await tapRowAt(200 + 120 * Math.min(...shown) - 1);
+      expect(screen.queryByTestId('pile-carousel')).not.toBeInTheDocument();
+    });
+
+    it('closes the carousel on a tap right of the rightmost card', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      const shown = screen.getAllByTestId('pile-carousel-card').map((card) => Number(card.getAttribute('data-carousel-index')));
+      await tapRowAt(200 + 120 * Math.max(...shown) + 101);
+      expect(screen.queryByTestId('pile-carousel')).not.toBeInTheDocument();
+    });
+
+    it('keeps the carousel open on a tap in a gap between two cards', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      await tapRowAt(200 + 100 + 10);
+      expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
+      expect(middleName()).toBe('Personnel 8');
+    });
+
+    it('still moves on a tap on a side card and selects on a tap on the middle card', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      await tap(screen.getByRole('button', { name: 'Show Personnel 9' }));
+      expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
+      expect(middleName()).toBe('Personnel 9');
+      await tap(middleCard());
+      expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
+      expect(screen.getByTestId('pile-carousel-count')).toHaveTextContent('1 selected');
+    });
+  });
+
   it('closes on Escape, and shows its help behind the ?', async () => {
     await renderWithDeck(true);
     await openSearch();

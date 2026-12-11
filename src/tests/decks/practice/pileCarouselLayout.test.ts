@@ -3,6 +3,7 @@ import {
   carouselCardSize,
   carouselLayout,
   carouselNeighbours,
+  isBeyondOuterCards,
 } from '../../../app/decks/practice/pileCarouselLayout';
 import { PREVIEW_MAX_HEIGHT } from '../../../app/decks/practice/previewSize';
 
@@ -45,5 +46,30 @@ describe('carouselLayout', () => {
   it('lays out no card for an empty pile or an unmeasured box', () => {
     expect(carouselLayout(1280, 500, 0, 0).slots).toEqual([]);
     expect(carouselLayout(0, 0, 10, 0).slots).toEqual([]);
+  });
+});
+
+// #2364: a tap on the row closes the carousel only beyond the outer edges of the outer cards.
+describe('isBeyondOuterCards', () => {
+  const edges = [
+    { left: 300, right: 400 },
+    { left: 100, right: 200 },
+    { left: 450, right: 600 },
+  ];
+
+  it('is true left of the leftmost card and right of the rightmost', () => {
+    expect(isBeyondOuterCards(99, edges)).toBe(true);
+    expect(isBeyondOuterCards(601, edges)).toBe(true);
+  });
+
+  it('is false in a gap between two cards and on a card', () => {
+    expect(isBeyondOuterCards(250, edges)).toBe(false);
+    expect(isBeyondOuterCards(425, edges)).toBe(false);
+    expect(isBeyondOuterCards(100, edges)).toBe(false);
+    expect(isBeyondOuterCards(600, edges)).toBe(false);
+  });
+
+  it('is true anywhere on a row with no card', () => {
+    expect(isBeyondOuterCards(640, [])).toBe(true);
   });
 });

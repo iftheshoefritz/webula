@@ -93,3 +93,14 @@ export function carouselLayout(width: number, height: number, count: number, ind
   }
   return { cardWidth, cardHeight, slots };
 }
+
+// Whether a tap at `x` on the carousel's row lies beyond its outer cards (#2364): left of the left
+// edge of the leftmost card shown, or right of the right edge of the rightmost. Such a tap closes
+// the carousel as the backdrop does; a tap in a gap between two cards does not. A row with no card
+// has no edges, so any tap on it closes. `edges` are the cards' rendered boxes, turn and scale in.
+export function isBeyondOuterCards(x: number, edges: { left: number; right: number }[]): boolean {
+  if (edges.length === 0) return true;
+  const left = Math.min(...edges.map((edge) => edge.left));
+  const right = Math.max(...edges.map((edge) => edge.right));
+  return x < left || x > right;
+}
