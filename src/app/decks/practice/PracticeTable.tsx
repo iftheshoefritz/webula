@@ -32,7 +32,7 @@ import { MissionSpendPicker } from './MissionSpendPicker';
 import { spendLabelOf, spendShortOf } from './missionSpends';
 import { PersonnelChoiceCarouselPanel, PersonnelChoicePanel } from './PersonnelChoicePanel';
 import { isDownloadChoice } from '../../../lib/costModels/model';
-import { DownloadChoicePanel } from './DownloadChoicePanel';
+import { DownloadChoiceCarousel, DownloadChoicePanel } from './DownloadChoicePanel';
 import { CompletionEffectPanel } from './CompletionEffectPanel';
 import { CompletionCoverPanel } from './CompletionCoverPanel';
 import { asksForCover } from './completionCover';
@@ -1425,20 +1425,35 @@ function PracticeDrawContent() {
             onClose={() => setPersonnelChoice(null)}
           />
         )}
-        {downloadChoiceOffer && downloadChoice && (
-          <DownloadChoicePanel
-            title={downloadChoice.source}
-            label={downloadChoiceOffer.label}
-            cards={table.drawDeck.filter((c) => c.card?.type === downloadChoiceOffer.download)}
-            max={downloadChoiceOffer.max}
-            discount={downloadChoiceOffer.discount}
-            onConfirm={(ids) => {
-              dispatch({ type: 'downloadForCharge', ids, ...downloadChoice });
-              setDownloadChoice(null);
-            }}
-            onClose={() => setDownloadChoice(null)}
-          />
-        )}
+        {/* #2382: with the carousel on and a match in the draw deck, the download choice is made in its choice mode. */}
+        {downloadChoiceOffer && downloadChoice && (() => {
+          const cards = table.drawDeck.filter((c) => c.card?.type === downloadChoiceOffer.download);
+          const onConfirm = (ids: string[]) => {
+            dispatch({ type: 'downloadForCharge', ids, ...downloadChoice });
+            setDownloadChoice(null);
+          };
+          return pileCarouselOn && cards.length > 0 ? (
+            <DownloadChoiceCarousel
+              title={downloadChoice.source}
+              cards={cards}
+              max={downloadChoiceOffer.max}
+              discount={downloadChoiceOffer.discount}
+              escapeActive={!gameMenuOpen}
+              onConfirm={onConfirm}
+              onClose={() => setDownloadChoice(null)}
+            />
+          ) : (
+            <DownloadChoicePanel
+              title={downloadChoice.source}
+              label={downloadChoiceOffer.label}
+              cards={cards}
+              max={downloadChoiceOffer.max}
+              discount={downloadChoiceOffer.discount}
+              onConfirm={onConfirm}
+              onClose={() => setDownloadChoice(null)}
+            />
+          );
+        })()}
         {attemptDefaultsOpen && (
           <AttemptDialog
             mission={cardDisplayName(missions[attemptDefaultsOpen.missionIndex].mission!.card)}

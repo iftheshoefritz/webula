@@ -15,6 +15,16 @@
 //
 // The backdrop and the panel sit below the charge chip (`LAYER_RESOLVING_PANEL`), so the chip of the
 // play and its choices stay reachable, and below the game menu splash, which covers them.
+//
+// With "Search piles in a carousel" on (`carouselOn`, #2382 of #2363), a step that picks cards of a pile or examined
+// cards (`picksPileInCarousel`: `fromDiscard`, `downloadCards`, `searchDilemmaPile`, the take of `examineTake`) opens
+// the choice mode of `PileCarousel` over the panel (`StepCarousel`, as the personnel steps of #2381 do). The picks are the step's own state, the
+// same the panel's list toggles, and the carousel's Confirm calls the step's own callback with them, as the panel's
+// button does. A step whose pick has a second part (the ship of a `downloadCards` with more than one ship, the
+// bottom order of `examineTake` with two cards or more left, the deck's cards of Observation Drone's exchange) takes
+// it after the carousel's Confirm: the ship and the order in the panel, the deck in a second carousel. Close, the
+// backdrop and Escape go back to the panel with the picks kept, where "Choose in the carousel" opens it again; a
+// "may" step keeps its Skip there. With the setting off, the panel is as it was.
 
 import { affiliationLabel } from './keptAffiliation';
 import React, { useState } from 'react';
@@ -37,7 +47,42 @@ import { LandedRing, useLandedNonce } from './LandedZoneContext';
 import { PersonnelCandidate, PersonnelCandidateGroup } from './personnelChoice';
 import { printedCost } from '../../../lib/playCost';
 import { DownloadOption } from './DownloadChoicePanel';
+import PileCarousel, { type CarouselChoice } from './PileCarousel';
+
 import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
+
+// The choice mode of the carousel for a step of the panel (#2382), portalled to the body: the panel's own layer is a
+// stacking context below the carousel's, and the panel hides while it shows.
+function StepChoiceCarousel({
+  carousel,
+  cards,
+  picks,
+  onPicks,
+  choice,
+}: {
+  carousel: StepCarousel;
+  cards: CardInstance[];
+  picks: string[];
+  onPicks: (ids: string[]) => void;
+  choice: CarouselChoice;
+}) {
+  return carouselPortal(
+    <PileCarousel
+      pile="resolveChoice"
+      cards={cards}
+      selectedIds={picks}
+      onToggleSelect={() => {}}
+      onSelectIds={onPicks}
+      onClose={() => carousel.setOpen(false)}
+      hidden={carousel.hidden}
+      escapeActive={carousel.escapeActive}
+      choice={{ closeHint: 'Close goes back to the panel and keeps the picks.', ...choice }}
+    />
+  );
+}
+
+// The line under a card of a pile in the carousel: its printed cost, as the panel's list shows it.
+const costLabel = (instance: CardInstance) => `cost ${printedCost(instance.card)}`;
 
 // The height of the panel's card: the native height of the image at most, and what the screen leaves
 // once the panel's padding and the insets are off, so the card and its buttons fit 667×375.
@@ -378,12 +423,36 @@ export interface StepCarousel {
   hidden: boolean;
   escapeActive: boolean;
   onCancel?: () => void;
+  // The Skip of a "may" played card before its first step (#2365): the carousel's "Choose none" of a download (#2382).
+  skip?: () => void;
 }
 
-// Whether a step chooses its personnel in the carousel when the setting is on (#2381).
+// Whether a step chooses its personnel in the carousel when the setting is on (#2381), or its cards of a pile or
+// examined cards (#2382, `picksPileInCarousel`).
 export function choosesInCarousel(step: ResolveStep | undefined): boolean {
   if (!step) return false;
-  return (step.step === 'draw' && step.fixed === undefined) || step.step === 'download' || step.step === 'exchange';
+  return (step.step === 'draw' && step.fixed === undefined) || step.step === 'download' || step.step === 'exchange' || picksPileInCarousel(step);
+}
+
+/**
+ * Whether a step picks cards of a pile or examined cards in the carousel (#2382), with a card to pick: with none (an
+ * empty discard pile, a download with no match or no ship, an examine with nothing to take) the panel says so, as it
+ * does with the setting off.
+ */
+export function picksPileInCarousel(step: ResolveStep | undefined): boolean {
+  if (!step) return false;
+  switch (step.step) {
+    case 'fromDiscard':
+      return step.cards.length > 0 && (!step.deck || step.deck.length > 0);
+    case 'downloadCards':
+      return step.max > 0 && step.cards.length > 0 && !(step.ships && step.ships.length === 0);
+    case 'searchDilemmaPile':
+      return step.cards.length > 0;
+    case 'examineTake':
+      return step.max > 0 && step.examined.some((c) => step.takes(c));
+    default:
+      return false;
+  }
 }
 
 // Whether the carousel opens with the step (#2381): a draw or a download with a personnel to pick. The exchange
@@ -392,7 +461,7 @@ export function carouselOpensWithStep(step: ResolveStep): boolean {
   const candidates = 'groups' in step ? step.groups.flatMap((g) => g.cards) : [];
   if (step.step === 'draw') return candidates.length > 0;
   if (step.step === 'download') return candidates.some((c) => step.available(c.id));
-  return false;
+  return picksPileInCarousel(step);
 }
 
 // The carousel over the page, not inside the panel's stacking context, so it sits above the charge chip as every
@@ -999,9 +1068,12 @@ function RemoveDamageStep({ step }: { step: Extract<ResolveStep, { step: 'remove
 // The take from the discard pile of #2015: the discard pile as a row, a tap picks a card up to `max`, and the button
 // shuffles the picked cards into the draw deck, none picked too. An empty discard pile says so.
 // With a `deck`, the draw deck is a second row, and the button waits for as many cards of it as of the discard pile.
-function FromDiscardStep({ step }: { step: Extract<ResolveStep, { step: 'fromDiscard' }> }) {
+// With the carousel (#2382) the discard pile's cards are picked there; with a `deck`, Confirm with a pick opens a
+// second carousel of the deck for as many cards, and Confirm there exchanges them. Close goes back to the panel.
+function FromDiscardStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'fromDiscard' }>; carousel?: StepCarousel }) {
   const [order, setOrder] = useState<string[]>([]);
   const [deckOrder, setDeckOrder] = useState<string[]>([]);
+  const [deckPhase, setDeckPhase] = useState(false);
   const shown = new Set(step.cards.map((c) => c.id));
   const picked = order.filter((id) => shown.has(id));
   const deckShown = new Set((step.deck ?? []).map((c) => c.id));
@@ -1010,10 +1082,59 @@ function FromDiscardStep({ step }: { step: Extract<ResolveStep, { step: 'fromDis
     setOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => shown.has(i)).length < step.max ? [...ids, id] : ids));
   const toggleDeck = (id: string) =>
     setDeckOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => deckShown.has(i)).length < step.max ? [...ids, id] : ids));
+  const n = picked.length;
+  // Close in the deck's carousel goes back to the panel, and the carousel opens again on the discard pile.
+  const phasedCarousel = carousel && {
+    ...carousel,
+    setOpen: (open: boolean) => {
+      if (!open) setDeckPhase(false);
+      carousel.setOpen(open);
+    },
+  };
+  const chooser =
+    !phasedCarousel?.open ? null : step.deck && deckPhase ? (
+      <StepChoiceCarousel
+        carousel={phasedCarousel}
+        cards={step.deck}
+        picks={deckPicked}
+        onPicks={setDeckOrder}
+        choice={{
+          task: `Choose ${n} ${n === 1 ? 'card' : 'cards'} of your deck for the discard pile`,
+          count: n,
+          confirm: () => `Exchange ${n} and shuffle`,
+          onConfirm: (deckIds) => step.onTake(picked, deckIds),
+        }}
+      />
+    ) : (
+      <StepChoiceCarousel
+        carousel={phasedCarousel}
+        cards={step.cards}
+        picks={picked}
+        onPicks={setOrder}
+        choice={
+          step.deck
+            ? {
+                task: `Exchange up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} of your discard pile with as many cards of your deck`,
+                count: Math.min(step.max, step.deck.length),
+                min: 0,
+                confirm: (ids) => (ids.length ? `Choose ${ids.length} of the deck` : 'Shuffle the deck'),
+                onConfirm: (ids) => (ids.length ? setDeckPhase(true) : step.onTake([], [])),
+              }
+            : {
+                task: `Take up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} from your discard pile to shuffle into your deck`,
+                count: step.max,
+                min: 0,
+                confirm: (ids) => (ids.length ? `Shuffle ${ids.length} into the deck` : 'Shuffle the deck'),
+                onConfirm: (ids) => step.onTake(ids),
+              }
+        }
+      />
+    );
   if (step.deck) {
     const ready = picked.length === deckPicked.length;
     return (
       <div data-testid="resolve-step-from-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
+        {chooser}
         <p className="text-sm text-text-primary">
           {`Exchange up to ${step.max} ${step.max === 1 ? 'card' : 'cards'} of your discard pile with as many cards of your deck, then shuffle your deck`}
         </p>
@@ -1038,6 +1159,7 @@ function FromDiscardStep({ step }: { step: Extract<ResolveStep, { step: 'fromDis
   }
   return (
     <div data-testid="resolve-step-from-discard" className="flex min-h-0 min-w-0 flex-col gap-2">
+      {chooser}
       <p className="text-sm text-text-primary">
         {step.cards.length === 0
           ? 'Your discard pile is empty: nothing to take.'
@@ -1471,11 +1593,26 @@ function DrawToSpendStep({ step }: { step: Extract<ResolveStep, { step: 'drawToS
 
 // The search of the dilemma pile (#2152): the pile as a list, a tap picks one, and the button puts it on top of the
 // shuffled pile. With an empty pile it says so, and the button only shuffles.
-function SearchDilemmaPileStep({ step }: { step: Extract<ResolveStep, { step: 'searchDilemmaPile' }> }) {
+// With the carousel (#2382) the pick is made there, and its Confirm shuffles and places it.
+function SearchDilemmaPileStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'searchDilemmaPile' }>; carousel?: StepCarousel }) {
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = step.cards.some((c) => c.id === picked) ? picked : null;
   return (
     <div data-testid="resolve-step-search-dilemma-pile" className="flex min-h-0 flex-col gap-2">
+      {carousel?.open && (
+        <StepChoiceCarousel
+          carousel={carousel}
+          cards={step.cards}
+          picks={chosen ? [chosen] : []}
+          onPicks={(ids) => setPicked(ids[0] ?? null)}
+          choice={{
+            task: 'Choose a dilemma to place on top of your shuffled dilemma pile',
+            count: 1,
+            confirm: () => 'Shuffle and place on top',
+            onConfirm: (ids) => step.onChoose(ids[0]),
+          }}
+        />
+      )}
       <p className="text-sm text-text-primary">
         {step.cards.length ? 'Choose a dilemma to place on top of your shuffled dilemma pile' : 'Your dilemma pile is empty: nothing to choose.'}
       </p>
@@ -1572,14 +1709,19 @@ function ScoreStep({ step }: { step: Extract<ResolveStep, { step: 'score' }> }) 
 // The examine of a played card (#1809): the examined cards as a row, a tap takes a card that passes the test up
 // to `max` (a second tap puts it back), the rest in the order for the bottom, and one button that applies both.
 // Its picks are its own state, so a new subject, which remounts it, starts with none taken.
-function ExamineTakeStep({ step }: { step: Extract<ResolveStep, { step: 'examineTake' }> }) {
+// With the carousel (#2382) the take is picked there, the cards that fail the test greyed. With two cards or more
+// left, Confirm goes back to the panel for their order; with fewer it applies both, as the button does.
+function ExamineTakeStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'examineTake' }>; carousel?: StepCarousel }) {
   const examinedIds = step.examined.map((c) => c.id);
   const [taken, setTaken] = useState<string[]>([]);
   const [order, setOrder] = useState<string[]>(examinedIds);
   const byId = new Map(step.examined.map((c) => [c.id, c]));
   const picked = taken.filter((id) => byId.has(id));
   // The rest in the chosen order, then any examined card the order does not hold yet.
-  const rest = [...order, ...examinedIds.filter((id) => !order.includes(id))].filter((id) => byId.has(id) && !picked.includes(id));
+  const restOf = (picks: string[]) =>
+    [...order, ...examinedIds.filter((id) => !order.includes(id))].filter((id) => byId.has(id) && !picks.includes(id));
+  const rest = restOf(picked);
+  const applyLabel = (picks: string[], left: number) => (picks.length ? `Take ${picks.length}, place ${left} on bottom` : `Place ${left} on bottom`);
   const toggle = (id: string) => {
     if (picked.includes(id)) {
       setTaken(picked.filter((i) => i !== id));
@@ -1597,6 +1739,26 @@ function ExamineTakeStep({ step }: { step: Extract<ResolveStep, { step: 'examine
   const take = step.max === 0 ? 'no card to take' : step.max === 1 ? `take ${step.testText ?? 'one'}` : `take up to ${step.max}`;
   return (
     <div data-testid="resolve-step-examine" className="flex min-h-0 min-w-0 flex-col gap-2">
+      {carousel?.open && (
+        <StepChoiceCarousel
+          carousel={carousel}
+          cards={step.examined}
+          picks={picked}
+          onPicks={setTaken}
+          choice={{
+            task: `The top ${n === 1 ? 'card' : `${n} cards`} of your draw deck: ${take}`,
+            count: step.max,
+            min: step.min,
+            unavailable: (c) => !step.takes(c),
+            labelOf: (c) => (step.takes(c) ? undefined : 'Cannot be taken'),
+            confirm: (picks) => {
+              const left = restOf(picks).length;
+              return left > 1 ? `Take ${picks.length}, then order the bottom` : applyLabel(picks, left);
+            },
+            onConfirm: (picks) => (restOf(picks).length > 1 ? carousel.setOpen(false) : step.onApply(picks, restOf(picks))),
+          }}
+        />
+      )}
       <p className="text-sm text-text-primary">
         {n === 0 ? 'Your draw deck is empty: nothing to examine.' : `The top ${n === 1 ? 'card' : `${n} cards`} of your draw deck: ${take}`}
       </p>
@@ -1622,7 +1784,7 @@ function ExamineTakeStep({ step }: { step: Extract<ResolveStep, { step: 'examine
         disabled={picked.length < step.min || picked.length > step.max}
         onClick={() => step.onApply(picked, rest)}
       >
-        {picked.length ? `Take ${picked.length}, place ${rest.length} on bottom` : `Place ${rest.length} on bottom`}
+        {applyLabel(picked, rest.length)}
       </button>
     </div>
   );
@@ -1681,7 +1843,9 @@ function ExamineReplaceStep({ step }: { step: Extract<ResolveStep, { step: 'exam
 // The download of a played card (#1810): the list of `DownloadChoicePanel` (#1762), the matching cards of the
 // draw deck, at most `max` on, and one button that downloads them. With no match it says so and shows no
 // button: Skip ends the effect. Its picks are its own state, so a new subject, which remounts it, starts with none.
-function DownloadCardsStep({ step }: { step: Extract<ResolveStep, { step: 'downloadCards' }> }) {
+// With the carousel (#2382) the cards are picked there; with more than one ship, Confirm goes back to the panel for
+// the ship, and otherwise downloads, aboard the one ship if there is one.
+function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'downloadCards' }>; carousel?: StepCarousel }) {
   const [chosen, setChosen] = useState<string[]>([]);
   const [chosenShip, setChosenShip] = useState<string | null>(null);
   const picked = chosen.filter((id) => step.cards.some((c) => c.id === id));
@@ -1690,8 +1854,33 @@ function DownloadCardsStep({ step }: { step: Extract<ResolveStep, { step: 'downl
   const noShip = !!ships && ships.length === 0;
   const toggle = (id: string) =>
     setChosen(picked.includes(id) ? picked.filter((i) => i !== id) : step.max === 1 ? [id] : picked.length < step.max ? [...picked, id] : picked);
+  const choosesShip = !!ships && ships.length > 1;
   return (
     <div data-testid="resolve-step-download-cards" className="flex min-h-0 flex-col gap-2">
+      {carousel?.open && (
+        <StepChoiceCarousel
+          carousel={carousel}
+          cards={step.cards}
+          picks={picked}
+          onPicks={setChosen}
+          choice={{
+            task: `Download ${step.testText} from your draw deck${step.placeText ? `, ${step.placeText}` : ''}`,
+            count: step.max,
+            // A "may" download (#2365): "Choose none" is the panel's Skip, which logs the effect as skipped.
+            min: carousel.skip ? 0 : 1,
+            labelOf: costLabel,
+            confirm: (picks) => (choosesShip ? 'Choose the ship' : `Download ${picks.length || ''}`.trim()),
+            onConfirm: (picks) =>
+              picks.length === 0
+                ? carousel.skip?.()
+                : choosesShip
+                  ? carousel.setOpen(false)
+                  : ship
+                    ? step.onDownload(picks, ship.id)
+                    : step.onDownload(picks),
+          }}
+        />
+      )}
       <p className="text-sm text-text-primary">
         Download {step.testText} from your draw deck{step.placeText ? `, ${step.placeText}` : ''}
       </p>
@@ -1809,7 +1998,14 @@ export function ResolvingPanel({
   const carouselStep = carouselOn && choosesInCarousel(step);
   const carouselShows = carouselStep && !!step && (choiceOpen ?? carouselOpensWithStep(step));
   const carousel: StepCarousel | undefined = carouselStep
-    ? { open: carouselShows, setOpen: setChoiceOpen, hidden, escapeActive, onCancel }
+    ? {
+        open: carouselShows,
+        setOpen: setChoiceOpen,
+        hidden,
+        escapeActive,
+        onCancel,
+        ...(played?.endable && played.skippable && !played.started ? { skip: played.onEnd } : {}),
+      }
     : undefined;
   // Escape collapses the panel to the small card, and never discards the event; during a drag it does
   // nothing, as a card list panel's does. While the step's carousel shows, its Escape is the carousel's.
@@ -1864,12 +2060,23 @@ export function ResolvingPanel({
                 )}
               </>
             )}
+            {/* #2382: a step of a pile's cards keeps its list; this button opens the carousel again. */}
+            {carouselOn && picksPileInCarousel(step) && !carouselShows && (
+              <button
+                type="button"
+                data-testid="resolve-carousel-open"
+                className="btn-primary w-full whitespace-nowrap text-sm bg-none bg-white/[0.05]"
+                onClick={() => setChoiceOpen(true)}
+              >
+                Choose in the carousel
+              </button>
+            )}
             {!step ? null : step.step === 'drawUpTo' ? (
               <DrawUpToStep key={`draw-up-to-${instance.id}`} step={step} />
             ) : step.step === 'score' ? (
               <ScoreStep step={step} />
             ) : step.step === 'fromDiscard' ? (
-              <FromDiscardStep key={`from-discard-${instance.id}`} step={step} />
+              <FromDiscardStep key={`from-discard-${instance.id}`} step={step} carousel={carousel} />
             ) : step.step === 'chooseSkill' ? (
               <ChooseSkillStep key={`choose-skill-${instance.id}`} step={step} />
             ) : step.step === 'chooseAffiliation' ? (
@@ -1895,17 +2102,17 @@ export function ResolvingPanel({
             ) : step.step === 'drawToSpend' ? (
               <DrawToSpendStep key={`draw-to-spend-${instance.id}`} step={step} />
             ) : step.step === 'searchDilemmaPile' ? (
-              <SearchDilemmaPileStep key={`search-dilemma-pile-${instance.id}`} step={step} />
+              <SearchDilemmaPileStep key={`search-dilemma-pile-${instance.id}`} step={step} carousel={carousel} />
             ) : step.step === 'attemptChange' ? (
               <AttemptChangeStep step={step} />
             ) : step.step === 'placeShip' ? (
               <PlaceShipStep key={`place-ship-${instance.id}`} step={step} />
             ) : step.step === 'examineTake' ? (
-              <ExamineTakeStep key={`examine-${instance.id}`} step={step} />
+              <ExamineTakeStep key={`examine-${instance.id}`} step={step} carousel={carousel} />
             ) : step.step === 'examineReplace' ? (
               <ExamineReplaceStep key={`examine-replace-${instance.id}`} step={step} />
             ) : step.step === 'downloadCards' ? (
-              <DownloadCardsStep key={`download-cards-${instance.id}`} step={step} />
+              <DownloadCardsStep key={`download-cards-${instance.id}`} step={step} carousel={carousel} />
             ) : step.step === 'discardFromHand' ? (
               <DiscardFromHandStep key={`discard-${instance.id}`} step={step} />
             ) : step.step === 'orderCost' ? (

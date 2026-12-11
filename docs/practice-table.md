@@ -638,6 +638,13 @@ opens the carousel again, and keeps Resolved → Discard. A download with no cop
 choice (#1712) opens in it in place of its panel, with any number of picks (its `min` is 0, so "Choose none"
 shows while none is picked), its summary in the top bar, and Close and Escape cancelling, as the panel's Cancel
 does. With the setting off the panels stay as they were.
+With the setting on, the resolving panel's steps that pick cards of a pile or examined cards (#2382:
+`fromDiscard`, `downloadCards`, `searchDilemmaPile` and the take of `examineTake`, `picksPileInCarousel`) open in
+that mode over the panel; Confirm calls the step's own callback. A second part comes after
+Confirm: the ship of a `downloadCards` with more than one ship and the bottom order of `examineTake` in the panel,
+the deck's cards of Observation Drone's exchange in a second carousel. Close and Escape go back to the panel with
+the picks kept, and a button opens it again. K'mtar's download choice (`DownloadChoiceCarousel`)
+uses the mode too, and its Close cancels, as the panel's does. A step with nothing to pick keeps the panel.
 
 **The mission card.** Its art has two drop halves, under (top, over the slivers of the dilemmas
 under it) and on (bottom). They differ only for a dilemma: under the mission or placed on its card.

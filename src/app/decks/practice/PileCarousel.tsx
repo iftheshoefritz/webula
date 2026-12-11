@@ -33,6 +33,9 @@
 // The personnel on the table (#2381) choose in it through `PersonnelChoiceCarousel`: the resolving panel's
 // `draw`, `download` and the table side of `exchange`, where Close goes back to the panel, and Common Purpose's
 // choice, where Close cancels it as the panel's did. `summary` replaces the count for a choice of any number.
+// The steps of the resolving panel that pick cards of a pile or examined cards (#2382, `StepChoiceCarousel` in
+// ResolvingPanel.tsx) and the download choice of a play (`DownloadChoiceCarousel`) use the same mode; their Close
+// goes back to the panel, or cancels the download, as `closeHint` says.
 //
 // An optional choice (#2365), one whose `min` is 0 because the card definition's step says "may" or "up to": while no
 // card is picked, "Choose none" takes Confirm's place in the top bar and confirms no pick (`onConfirm([])`), so the
@@ -102,6 +105,9 @@ export interface CarouselChoice {
   // The top bar's line in place of the count, from the picks so far (#2381): Common Purpose's "3 personnel, 2
   // affiliations: +2", a choice of any number where "2 of 7" says nothing.
   summary?: (picks: string[]) => string;
+  // The help's last sentence, what Close does (#2382): left out, Close keeps the picks and the small card brings the
+  // carousel back. A step of the resolving panel goes back to the panel, and a download choice is cancelled.
+  closeHint?: string;
 }
 
 // The picks after a tap on the middle card `id` (#2380): a single pick is replaced, a larger count toggles, never
@@ -501,8 +507,9 @@ export default function PileCarousel({
   const help = choice
     ? `${tap} the middle card to pick it${choice.count === 1 ? '; picking another replaces it' : ', and again to unpick it'}. ` +
       `${tap} a side card or the slider to move through the ${name}, or drag a side card sideways to scroll. ` +
-      `${finePointer ? 'Hover over' : 'Hold'} a card to preview it. Close keeps the ${choice.count === 1 ? 'pick' : 'picks'}: ` +
-      `${tap.toLowerCase()} the small card to come back.` +
+      `${finePointer ? 'Hover over' : 'Hold'} a card to preview it. ` +
+      (choice.closeHint ??
+        `Close keeps the ${choice.count === 1 ? 'pick' : 'picks'}: ${tap.toLowerCase()} the small card to come back.`) +
       ((choice.min ?? choice.count) === 0 ? ' The choice is optional: Choose none picks no card.' : '')
     : `${tap} the middle card to select it, and again to deselect it. ` +
       `${tap} a side card or the slider to move through the ${name}, ` +
