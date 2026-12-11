@@ -104,3 +104,40 @@ export function isBeyondOuterCards(x: number, edges: { left: number; right: numb
   const right = Math.max(...edges.map((edge) => edge.right));
   return x < left || x > right;
 }
+
+// A sideways drag that starts on a side card scrolls the carousel (#2367). The cards follow the
+// pointer at one card for each `CAROUSEL_DRAG_STEP` middle-card widths it moves, a little closer
+// than the first neighbour sits, so a drag across the width runs through several cards.
+export const CAROUSEL_DRAG_STEP = 0.5;
+// At the release the scroll carries on as far as the pointer would go in this time at its speed,
+// a short fling, and snaps to the nearest card; never by more than `MAX_CAROUSEL_FLING` cards.
+export const CAROUSEL_FLING_MS = 200;
+export const MAX_CAROUSEL_FLING = 5;
+
+// The px of drag that move the carousel by one card.
+export function carouselDragStep(cardWidth: number): number {
+  return Math.max(1, cardWidth * CAROUSEL_DRAG_STEP);
+}
+
+// The middle card's index while a drag is `dx` px from its start: a drag to the right brings the
+// cards on the left to the middle, as a finger on a strip of cards would. Snapped to a card and
+// kept inside the pile.
+export function carouselDragIndex(startIndex: number, dx: number, cardWidth: number, count: number): number {
+  const next = startIndex - Math.round(dx / carouselDragStep(cardWidth));
+  return Math.max(0, Math.min(Math.max(0, count - 1), next));
+}
+
+// The middle card's index at the release: the drag's own distance plus a fling in proportion to
+// the speed, `velocity` in px per ms, capped at `MAX_CAROUSEL_FLING` cards, snapped to the nearest
+// card.
+export function carouselReleaseIndex(
+  startIndex: number,
+  dx: number,
+  velocity: number,
+  cardWidth: number,
+  count: number
+): number {
+  const step = carouselDragStep(cardWidth);
+  const fling = Math.max(-MAX_CAROUSEL_FLING * step, Math.min(MAX_CAROUSEL_FLING * step, velocity * CAROUSEL_FLING_MS));
+  return carouselDragIndex(startIndex, dx + fling, cardWidth, count);
+}
