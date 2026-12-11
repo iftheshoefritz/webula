@@ -80,7 +80,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
         }
       : undefined;
   // The attempt abilities of the table (#1835). A "while facing a dilemma" one (#1959, Security Drills) is offered on
-  // the revealed dilemma, not on the strip: one pick per personnel, and per skill it has for a `gainSkill` step. A
+  // the revealed dilemma, not on the strip: one pick per personnel, and per skill it has for a `gain` step. A
   // pick whose cost takes a card shows that pick in the panel first, as an order's does; page state, not saved.
   const abilityOffers = attemptAbilitiesOf(game);
   type AbilityUse = { id: string; index: number; targetId: string; skill?: string; replacementId?: string };

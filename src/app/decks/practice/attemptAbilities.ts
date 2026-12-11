@@ -9,7 +9,7 @@
 // for the whole attempt, `facingDilemma` while a dilemma is faced (`facedDilemmaOf`). The rules limit a "While" action
 // to no number of uses: only its own `limit` applies.
 //
-// A `gainSkill` row (#1958) needs the player's pick of a skill too: `gainSkillOptionsOf` lists the skills its target
+// A `gain` row (#1958, #2331) needs the player's pick of a skill too: `gainSkillOptionsOf` lists the skills its target
 // has on the table now, which the reducer checks the pick against. A `replace` row (#2085) is offered once per
 // unstopped personnel of the group with its keyword, while the discard pile holds one to replace it with
 // (`replaceOptionsOf`), the reducer's check of the player's pick.
@@ -63,7 +63,7 @@ export const modifyStepOf = (a: AttemptAbility): ModifyStep | undefined => a.ste
 
 /** Whether an ability's change goes to a personnel of the group the player chooses, one offer each. */
 export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
-  a.steps.some((s) => s.kind === 'replace' || ((s.kind === 'modify' || s.kind === 'gainSkill') && s.target === 'chosenPersonnel'));
+  a.steps.some((s) => s.kind === 'replace' || ((s.kind === 'modify' || s.kind === 'gain') && s.target === 'chosenPersonnel'));
 
 /**
  * Whether the card `id` of the table has the keyword of a `replace` step (#2085), as the table reads it: its printed
@@ -83,7 +83,7 @@ export const replaceOptionsOf = (table: TableState, step: ReplaceStep): CardInst
   discardPileCards(table).filter((c) => downloadTakes({ test: [{ types: ['personnel'], keywords: [step.keyword.toLowerCase()] }] }, c.card));
 
 /**
- * The skills a `gainSkill` step may give the personnel `targetId` of the attempting group (#1958): the skills it has
+ * The skills a `gain` step of `skillItHas` may give the personnel `targetId` of the attempting group (#1958): the skills it has
  * on the table now, its printed ones, those the table gives it (`skillsGainedOf`, #1836) and those an earlier use
  * gave it (`timedSkillsOf`), each once, in `SKILLS` order. Empty for a card that is not an unstopped personnel of the
  * group: "a skill he or she already has", so a skill it lacks is never offered.
@@ -97,7 +97,7 @@ export function gainSkillOptionsOf(table: TableState, targetId: string): string[
 }
 
 /**
- * The "While ... facing a dilemma" offers of the table (#2070), as the revealed dilemma shows them: a `gainSkill` one
+ * The "While ... facing a dilemma" offers of the table (#2070), as the revealed dilemma shows them: a `gain` one
  * only when its target has a skill to gain. A Resolve stops at a moment between a dilemma's actions where one exists.
  */
 export function facingDilemmaOffersOf(state: { table: TableState; log: RecordEntry[] }): AttemptAbilityOffer[] {

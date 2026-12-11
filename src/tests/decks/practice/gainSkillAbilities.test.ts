@@ -13,7 +13,7 @@ import { pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import type { DeckList } from '../../../types';
 import { attemptAbilityRowValid, type AttemptAbility } from '../../../lib/attemptAbilities';
 
-// Issue #1958: a `gainSkill` step, "make that personnel gain a skill he or she already has". Rulebook v4, "1. Play and
+// Issue #1958: a `gain` step (#2331), "make that personnel gain a skill he or she already has". Rulebook v4, "1. Play and
 // Draw Cards" › "Important Game Terms" › Skills, p. 9: "New skills that are gained are not "listed skills". If a
 // personnel gains a skill he or she already has, it increases his or her level of that skill." The rows, the events,
 // the personnel and the dilemmas are invented.
@@ -24,7 +24,7 @@ const ATTEMPTING: AttemptAbility = {
   text: 'While your personnel are attempting a mission, you may make one of them gain a skill he or she already has until the end of this mission attempt.',
   label: 'Gain a skill',
   source: 'core',
-  steps: [{ kind: 'gainSkill', target: 'chosenPersonnel' }],
+  steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillItHas' } }],
 };
 const FACING: AttemptAbility = {
   ...ATTEMPTING,
@@ -87,10 +87,10 @@ const pileOf = (s: GameState): PileAttempt => pileAttemptOf(pileTableInputOf(s.t
 const playOf = (attempt: PileAttempt, modifiers?: PlayModifiers) =>
   new PlayState({ attempt: modifiers ? { ...attempt, modifiers } : attempt, rand: seededRandom(1) });
 
-describe('the gainSkill rows (#1958)', () => {
+describe('the gain rows (#1958, #2331)', () => {
   it('a core row gives the skill to a chosen personnel, a self row to its card', () => {
     expect(attemptAbilityRowValid(ATTEMPTING)).toBe(true);
-    expect(attemptAbilityRowValid({ ...ATTEMPTING, steps: [{ kind: 'gainSkill', target: 'self' }] })).toBe(false);
+    expect(attemptAbilityRowValid({ ...ATTEMPTING, steps: [{ kind: 'gain', target: 'self', of: { kind: 'skillItHas' } }] })).toBe(false);
     expect(attemptAbilityRowValid({ ...ATTEMPTING, source: undefined })).toBe(false);
   });
 });

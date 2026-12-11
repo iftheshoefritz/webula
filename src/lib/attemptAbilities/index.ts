@@ -9,9 +9,13 @@
 //   (`itsShip`), or to one personnel of the attempting group the player chooses (`chosenPersonnel`, one offer per
 //   unstopped personnel). The use keeps it on `Attempt.timed`, so the attribute readers add it and `endAttempt` ends
 //   it; a change of a `facingDilemma` row ends earlier, with its dilemma (`TimedChange.untilDilemma`).
-// - `gainSkill` (#1958): the card itself (`self`) or a chosen personnel of the group (`chosenPersonnel`) gains one
-//   level of a skill it already has, the player's pick among `gainSkillOptionsOf`, kept on `Attempt.timed` as a
-//   `TimedChange` with `skills`, so it ends as a `modify` change ends. The gained level is not a listed skill (p. 9).
+// - `gain` (#1958, #2331): the verb gain, a set of a characteristic until an end. The card itself (`self`) or a chosen
+//   personnel of the group (`chosenPersonnel`) gains one level of the value of its "choose a value" selector (`of`,
+//   `ChooseValueOf`): `skillItHas`, a skill it already has, the player's pick among `gainSkillOptionsOf`. The use sets
+//   it on `Attempt.timed` as a `TimedChange` with `skills` (`setUntil` of `game/stop.ts`), so it ends as a `modify`
+//   change ends. Rulebook v4, Play and Draw Cards › Skills, p. 9: "New skills that are gained are not "listed skills".
+//   If a personnel gains a skill he or she already has, it increases his or her level of that skill." The use's log
+//   entry keeps the name `skill` of the kind it replaced, and gives the event `skillGained`.
 // - `modify` with `by: 'discardedCost'` (#2085): each number of `changes` is multiplied by the printed cost of the
 //   cards the use's cost discarded, read before the payment, so Mardel Overseer's "discard a personnel from hand to add
 //   his or her cost to this personnel's attributes" is `PERSONNEL_PLUS(1)` by that cost. The use stores the resolved
@@ -66,7 +70,7 @@
 import { cardTitleOf } from '../cardTitle';
 import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
-import type { DownloadTest, ExamineOf } from '../effectSteps';
+import type { ChooseValueOf, DownloadTest, ExamineOf } from '../effectSteps';
 import type { AmountQuantity } from '../modifiers/model';
 import type { MissionQuery } from '../tableView';
 import type { UseLimit } from '../useLimit';
@@ -86,10 +90,15 @@ export interface ReplaceStep {
   keyword: string;
 }
 
-/** "Make that personnel gain a skill he or she already has": one more level of a skill the target has, its pick. */
-export interface GainSkillStep {
-  kind: 'gainSkill';
+/**
+ * The verb gain (#2331, Play and Draw Cards › Skills, p. 9): "make that personnel gain a skill he or she already has",
+ * one more level of the value `of` picks for the target.
+ */
+export interface GainStep {
+  kind: 'gain';
   target: 'self' | 'chosenPersonnel';
+  /** The value gained, a selector of the shared "choose a value"; a skill the target has is the one a use offers. */
+  of: Extract<ChooseValueOf, { kind: 'skillItHas' }>;
 }
 
 /** "He is killed at the end of this turn": a delayed trigger the use sets up. */
@@ -112,7 +121,7 @@ export interface CannotUseAbilitiesStep {
   scope: 'examinedAboutToBeRevealed';
 }
 
-export type AttemptAbilityStep = ModifyStep | GainSkillStep | KillAtEndOfTurnStep | ReplaceStep | AttemptExamineStep | CannotUseAbilitiesStep;
+export type AttemptAbilityStep = ModifyStep | GainStep | KillAtEndOfTurnStep | ReplaceStep | AttemptExamineStep | CannotUseAbilitiesStep;
 
 /**
  * "Present with three of your personnel who each have a cost of 2" (#2194, #2312): `count` others of the attempting
@@ -158,7 +167,7 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
  * (#2085) chooses its card by its keyword, so it has no target here.
  */
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
-  const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gainSkill' ? [s.target] : []));
+  const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' ? [s.target] : []));
   return sourceOf(a) === 'core' ? targets.every((t) => t === 'chosenPersonnel') : !targets.includes('chosenPersonnel');
 }
 
@@ -180,8 +189,8 @@ export const attemptAbilitiesOfTitle = (name: string): AttemptAbility[] => BY_TI
 /** The titles of the registry, in the case of the card data, each once: the model backlog's. */
 export const ATTEMPT_ABILITY_TITLES: readonly string[] = [...new Set(ATTEMPT_ABILITIES.map((a) => a.title))];
 
-/** Whether an ability makes a personnel gain a skill it has (#1958). */
-export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'gainSkill');
+/** Whether an ability makes a personnel gain a skill it has (#1958, #2331). */
+export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'gain' && s.of.kind === 'skillItHas');
 
 /** The `replace` step of an ability (#2085), if any. */
 export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined => a.steps.find((s): s is ReplaceStep => s.kind === 'replace');

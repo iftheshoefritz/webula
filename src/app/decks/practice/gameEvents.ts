@@ -954,10 +954,16 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
     case 'triggerEffect':
       return effectRecordEventsOf(table, entry.effect);
     case 'attemptAbilityUsed':
-      // An attempt ability's examine of the top dilemma (#2194, #2307): the card by its id alone.
-      return entry.examinedTop === true && typeof entry.dilemmaId === 'string'
-        ? [{ kind: 'cardsExamined', from: 'dilemmaStack', count: 1, ids: [entry.dilemmaId] }]
-        : [];
+      return [
+        // An attempt ability's examine of the top dilemma (#2194, #2307): the card by its id alone.
+        ...(entry.examinedTop === true && typeof entry.dilemmaId === 'string'
+          ? [{ kind: 'cardsExamined' as const, from: 'dilemmaStack' as const, count: 1, ids: [entry.dilemmaId] }]
+          : []),
+        // The verb gain (#2331): the target and the skill it gained.
+        ...(typeof entry.skill === 'string' && entry.skill && typeof entry.target === 'string'
+          ? [{ kind: 'skillGained' as const, cards: [namedCard(table, entry.target, onTable)], skill: entry.skill }]
+          : []),
+      ];
     case 'triggerUsed':
       return [
         ...stoppedByPlayer(table, insteadStopped(entry.prevented)),

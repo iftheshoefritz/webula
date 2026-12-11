@@ -217,7 +217,7 @@ const OLD_ATTEMPT_ABILITIES: AttemptAbility[] = [
     window: 'facingDilemma',
     source: 'core',
     cost: [{ kind: 'place', of: { kind: 'fromHand', count: 1, test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' }, to: { kind: 'onThis' } }],
-    steps: [{ kind: 'gainSkill', target: 'chosenPersonnel' }],
+    steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillItHas' } }],
   },
   {
     title: 'Mardel Overseer',
