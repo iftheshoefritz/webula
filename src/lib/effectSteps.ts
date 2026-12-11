@@ -6,6 +6,7 @@
 //   step before that has an icon (Second Edition's [AU]), or one for each mission of the player that passes a test
 //   (#2148). With `eachPlayer` (#2175, U.S.S. Oberth's "make each player draw a card") the bot of a bot game draws too,
 //   which has no effect, as the bot has no hand or draw deck: the log says so.
+//   The verb draw (#2355) runs on the move primitive (`game/draw.ts`) and gives `drew`, as the manual Draw does.
 // - `reveal` (#2307): the verb of Glossary › reveal (p. 19), "that card is shown to all players. … If you are not told
 //   where to place the card afterward, return it to where it came from." The cards are its selector's (`ExamineOf`):
 //   Briori Sector's hand (#2175), named in the log. The solo table has no opponent to see them. Or (#2308, Joachim
@@ -61,7 +62,9 @@
 //   Perception). Each place is a game event of its own, `placed`.
 //   Akritirian Detention Facility's (#2318) takes one card of a source (`CardSource`), the bot's brig, for each user
 //   of the cover, aboard the player's ship at the trigger's mission. Geordi La Forge Battleship Engineer's (#2021,
-//   #2347) takes the ship his cost recorded, with its crew, to the ship row of a mission the player picks.
+//   #2347) takes the ship his cost recorded, with its crew, to the ship row of a mission the player picks. A pick of 0
+//   to N cards of the discard pile (#2359, the source `discardPile`) goes into the draw deck (Three of Nine Tactician
+//   Drone, #2015, with the `shuffle` after it) or on its top (Duranja, #2190).
 // - `kill` (#2329): the verb of Play and Draw Cards › Important Game Terms (p. 9), "Destroy and Kill mean that the card
 //   comes from in play." The personnel of a selector (`KillOf`) to the discard pile: up to N of the player's personnel
 //   at a mission that pass a test, the player's pick (#1909, Ba'ku Planet); or one of the personnel about to face a
@@ -87,9 +90,9 @@
 // - `removeDamage`: the verb remove damage (#2297, `game/removeDamage.ts`; Other Important Rules › Damage, p. 14): a
 //   Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma to the bottom of
 //   the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer). Its event is `damageRemoved`.
-// - `fromDiscardToDeck`: 0 to N cards of the discard pile the player picks, never one removed from the game, into the
-//   draw deck (#2015, Three of Nine Tactician Drone); the `shuffle` after it shuffles them in, a pick of 0 too. With
-//   `to: 'hand'` (#2197, U.S.S. Phoenix) the cards that pass `test` go into the hand instead.
+// - `fromDiscardToDeck`: with `to: 'hand'` (#2197, U.S.S. Phoenix) the cards of the discard pile that pass `test` go
+//   into the hand; with `removed` (#2282, Elder T'Pol) the cards removed from the game into the draw deck. A pick into
+//   the draw deck or onto its top is the verb place (#2359).
 // - `removeFromGame`: the verb remove from the game (#2297, `game/removeFromGame.ts`; Glossary › remove from the game,
 //   p. 19) of the cards of its selector (`RemoveOf`): one dilemma with no card placed on it, in the core or placed on a
 //   mission card of the player (#2013, Borg Nanoprobes); the top cards of the player's own dilemma pile, no pick (#2284,
@@ -661,10 +664,10 @@ export interface RemoveDamageStep {
 }
 
 /**
- * "take up to four cards from your discard pile and shuffle them into your deck" (#2015): the player picks 0 to `upTo`
- * cards of the discard pile, never one removed from the game, and they go into the draw deck. The row follows it with
- * a `shuffle`, which joins its stage. A cost paid first, such as a discard from the top of the deck, has already put
- * its cards in the discard pile, so they are candidates.
+ * The player picks 0 to `upTo` cards of the discard pile, never one removed from the game. A cost paid first, such as a
+ * discard from the top of the deck, has already put its cards in the discard pile, so they are candidates. A pick into
+ * the draw deck (#2015) or onto its top (#2190) is the verb place (#2359, `PlaceOf` `pickedFromSource`); a record of
+ * either keeps `to` as this kind wrote it.
  */
 export interface FromDiscardToDeckStep {
   kind: 'fromDiscardToDeck';
@@ -673,8 +676,7 @@ export interface FromDiscardToDeckStep {
    * Into the hand, not the draw deck (#2197, U.S.S. Phoenix Wayward Starship's "take a [TNG] card in your discard pile
    * into hand"): only the cards that pass `test`, and one must be taken while one is there.
    */
-  // On top of the draw deck, with no shuffle (#2190, Duranja's "place it on top of your deck").
-  to?: 'hand' | 'deckTop';
+  to?: 'hand';
   test?: DownloadTest[];
   /** The words of the test, for the panel: "[TNG] card". */
   testText?: string;
@@ -811,19 +813,23 @@ export interface SearchDilemmaPileStep {
 }
 
 /**
- * A source of cards outside the player's own piles (#2318), read when the stage runs (`sourceCardsOf`, `game/select.ts`):
+ * A source of cards (#2318), read when the stage runs (`sourceCardsOf`, `game/select.ts`):
  * - `botBrig`: the player's cards in the opponent's brig, the bot's brig (`botBrig`) of a bot game, the longest held
  *   first. It holds only the player's own cards. A game by hand has no opponent's brig, so none.
+ * - `discardPile` (#2359): the cards of the player's discard pile, never one removed from the game, which the table
+ *   keeps there too (`discardPileCards`).
  * Kira Nerys Impassioned Major's take into hand (`fromDiscardToDeck`'s `orFrom`) and Akritirian Detention Facility's
- * place both read it.
+ * place read the bot's brig; Three of Nine Tactician Drone's and Duranja's place (`pickedFromSource`) the discard pile.
  */
-export type CardSource = { kind: 'botBrig' };
+export type CardSource = { kind: 'botBrig' } | { kind: 'discardPile' };
 
 /** The words of a source, for a panel: "the opponent's brig". */
 export const cardSourceText = (source: CardSource): string => {
   switch (source.kind) {
     case 'botBrig':
       return "the opponent's brig";
+    case 'discardPile':
+      return 'your discard pile';
   }
 };
 
@@ -848,7 +854,10 @@ export const cardSourceText = (source: CardSource): string => {
  *   from your opponent's brig"). An empty source places none;
  * - `costShip` (#2347): the ship the order's card was aboard when its `returnThisToHand` cost was paid (#2021, "return
  *   him to his owner's hand to place that ship at your mission"), with its crew and the cards on it. None when the card
- *   was aboard no ship.
+ *   was aboard no ship;
+ * - `pickedFromSource` (#2359): the player picks 0 to `upTo` cards of `source`, then of `orFrom` after them: "take up to
+ *   four cards from your discard pile and shuffle them into your deck" (#2015, Three of Nine Tactician Drone), "take a
+ *   card from your discard pile and place it on top of your deck" (#2190, Duranja).
  */
 export type PlaceOf =
   | { kind: 'thisCard' }
@@ -856,7 +865,16 @@ export type PlaceOf =
   | { kind: 'drawDeckTop'; count: number }
   | UnchosenDilemmasOf
   | { kind: 'fromSource'; source: CardSource; onePer: CardSelector }
-  | { kind: 'costShip' };
+  | { kind: 'costShip' }
+  | PickedFromSourceOf;
+
+/** The cards of a source a place picks (#2359, `PlaceOf`): 0 to `upTo`, those of `orFrom` after `source`'s. */
+export interface PickedFromSourceOf {
+  kind: 'pickedFromSource';
+  source: CardSource;
+  upTo: number;
+  orFrom?: CardSource;
+}
 
 /** The unchosen dilemmas a place picks (#2177, #2317, `PlaceOf`). */
 export interface UnchosenDilemmasOf {
@@ -879,7 +897,9 @@ export interface UnchosenDilemmasOf {
  * - `aboardShipHere`: aboard the player's ship at the mission whose card is the trigger's source (#2318, Akritirian
  *   Detention Facility's "place him or her aboard your ship here"): the first ship there that a card of `prefer` is
  *   aboard, else the first ship there. With no ship there the place has no effect;
- * - `drawDeckTop` (#2320): on top of the draw deck;
+ * - `drawDeckTop` (#2320): on top of the draw deck, with no shuffle (#2359, Duranja);
+ * - `drawDeck` (#2359): into the draw deck, at its top, for the row's `shuffle` after it to shuffle in (Three of Nine
+ *   Tactician Drone);
  * - `discardPile` (#2320): in the discard pile;
  * - `core` (#2320): in the core;
  * - `presentWithThis` (#2320): into the away team or crew of the trigger's own card;
@@ -891,13 +911,14 @@ export interface UnchosenDilemmasOf {
  *   move, so it uses no Range: even a text that says "move" a ship "neither requires adequate range remaining nor does
  *   it use up a portion of the ship's remaining range" (Execute Orders › Move a Ship, p. 10). With no mission to go to,
  *   the place has no effect and the player ends it (Glossary › actions › Effects, p. 15).
- * The verb place takes the first four and `shipRow`; a download (`DownloadTo`) takes the rest, and `onThis`.
+ * The verb place takes the first four, `shipRow`, and `drawDeck` and `drawDeckTop` from the discard pile (#2359); a download (`DownloadTo`) takes the rest, and `onThis`.
  */
 export type PlaceTo =
   | { kind: 'beneathMission'; title: string }
   | { kind: 'dilemmaPileBottom' }
   | { kind: 'onThis' }
   | { kind: 'drawDeckTop' }
+  | { kind: 'drawDeck' }
   | { kind: 'discardPile' }
   | { kind: 'core' }
   | { kind: 'presentWithThis' }
@@ -921,8 +942,9 @@ export interface ShipRowTo {
  * it on the bottom of your dilemma pile" (#2166, Shran In Archer's Debt); "place the top card of your deck on this event"
  * (#2190, #2317, Rule of Acquisition #102, Learning Curve); "take one of your personnel from your opponent's brig and
  * place him or her aboard your ship here" (#2318, Akritirian Detention Facility); "place that ship at your mission" (#2021,
- * #2347, Geordi La Forge Battleship Engineer). A place of the unchosen dilemmas, or of the cost's ship, waits for the
- * player's pick; every other selector needs no input, and a take runs it at once (`placeNeedsNoPick`).
+ * #2347, Geordi La Forge Battleship Engineer); "take up to four cards from your discard pile and shuffle them into your
+ * deck" (#2015, #2359, Three of Nine Tactician Drone). A place of the unchosen dilemmas, of the cost's ship, or of a
+ * source's cards the player picks, waits for the player's pick; every other selector needs no input, and a take runs it at once (`placeNeedsNoPick`).
  */
 export interface PlaceStep {
   kind: 'place';
@@ -1075,7 +1097,12 @@ export const chooseSkill = (exclude: string[]): ChooseValueStep => ({ kind: 'cho
 export const chooseAffiliation = (min: number): ChooseValueStep => ({ kind: 'chooseValue', of: { kind: 'affiliation', min } });
 export const removeDamage = (from?: RemoveDamageStep['from']): RemoveDamageStep => ({ kind: 'removeDamage', ...(from ? { from } : {}) });
 export const nameCard = (of: NameCardOf): NameCardStep => ({ kind: 'nameCard', of });
-export const fromDiscardToDeck = (upTo: number): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo });
+/** "take up to four cards from your discard pile and shuffle them into your deck" (#2015, #2359): the verb place. */
+export const fromDiscardToDeck = (upTo: number): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo },
+  to: { kind: 'drawDeck' },
+});
 export const fromDiscardToHand = (upTo: number, testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({
   kind: 'fromDiscardToDeck',
   upTo,
@@ -1110,7 +1137,12 @@ export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test:
   ...fromDiscardToHand(upTo, testText, test),
   orFrom: { kind: 'botBrig' },
 });
-export const fromDiscardToDeckTop = (): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 1, to: 'deckTop' });
+/** "take a card from your discard pile and place it on top of your deck" (#2190, #2359): the verb place, no shuffle. */
+export const fromDiscardToDeckTop = (): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 1 },
+  to: { kind: 'drawDeckTop' },
+});
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
 export const exchangeWithTop = (): ExchangeStep => ({
@@ -1204,7 +1236,7 @@ export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean 
 
 /**
  * Whether a place runs with no pick of the player (#2316): it follows from its selector, the unchosen dilemmas a pick
- * and the cost's ship a pick of its mission (#2347).
+ * and the cost's ship a pick of its mission (#2347), the cards of a source a pick of them (#2359).
  */
 export const placeNeedsNoPick = (step: PlaceStep): boolean => {
   switch (step.of.kind) {
@@ -1215,6 +1247,7 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
       return true;
     case 'unchosenDilemmas':
     case 'costShip':
+    case 'pickedFromSource':
       return false;
   }
 };
@@ -1408,6 +1441,8 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
       return 'and place it on this planet';
     case 'drawDeckTop':
       return 'then place it on top of your draw deck';
+    case 'drawDeck':
+      return 'and place it in your draw deck';
     case 'onThis':
       return 'and place it on this card';
     case 'core':

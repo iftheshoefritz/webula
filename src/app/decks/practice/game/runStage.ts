@@ -2,10 +2,9 @@
 // or a mission spend to the table, with the player's input, and returns what the record keeps of it.
 
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
-import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, completedMissionSlots, namedDilemmaCopies, unstopCandidates, fromDiscardCandidates } from '../orders';
-import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
+import { downloadPlayCost, downloadTakes, downloadMost, EffectStage, EffectStep, examinesDrawDeck, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
@@ -15,9 +14,10 @@ import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
 import { runStop, runUnstop, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runKill } from './toDiscardPile';
-import { placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
+import { pickedFromSourceCandidates, placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
 import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
+import { runDraw } from './draw';
 import { runShuffle } from './shuffle';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
@@ -72,18 +72,6 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
 export const commandsPersonnel = (table: TableState, test: DownloadTest[]): boolean =>
   personnelCandidateGroups(table).some((g) => g.cards.some((c) => downloadTakes({ test }, c.card.card)));
 
-// Draws up to `wanted` cards free, as many as the draw deck holds, and gives the real count, 0 included.
-function drawFree(table: TableState, wanted: number): { table: TableState; count: number } {
-  let count = 0;
-  while (count < wanted) {
-    const next = tableReducer(table, { type: 'drawCard', from: 'drawDeck', to: 'hand' });
-    if (next === table) break;
-    table = next;
-    count++;
-  }
-  return { table, count };
-}
-
 // Applies the steps of a stage in order (#1863), checked against the table as each per-kind reducer before it
 // checked them: null when the input does not fit the stage, so a stale dispatch changes nothing. The first step
 // reads the input; the automatic steps after it read only what came before. A download played aboard the played
@@ -111,36 +99,16 @@ export function runStage(
   for (const [i, step] of subject.stage.steps.entries()) {
     const lead = i === 0;
     if (step.kind === 'draw') {
-      const count = step.count;
-      let wanted: number;
-      let personnel: { personnel: string; personnelCost: number } | null = null;
-      if (count.kind === 'upTo') {
-        if (typeof input.count !== 'number' || !Number.isFinite(input.count)) return null;
-        wanted = drawUpToCount(count.count, input.count, table.drawDeck.length);
-      } else if (count.kind === 'personnelCost') {
-        const chosen = personnelCandidateGroups(table)
-          .flatMap((g) => g.cards)
-          .find((c) => c.id === input.personnelId);
-        if (!chosen) return null;
-        wanted = printedCost(chosen.card.card);
-        picked = chosen.card;
-        personnel = { personnel: chosen.name, personnelCost: wanted };
-      } else {
-        // A count per mission (#2148) reads the missions as the stage starts.
-        const reader = count.kind === 'perMission' ? tableViewOf(table) : undefined;
-        wanted =
-          count.kind === 'perUser'
-            ? // Building a Bridge (#2283): the cards of the selector that pass the test.
-              selectedCardsOf(count.of, triggerEntry).filter((id) => downloadTakes(count, findInstanceAnywhere(start, id)?.instance.card)).length
-            : drawWanted(count, { anyCompleted, picked: picked?.card, reader }) ?? 0;
-      }
-      const drawn = drawFree(table, wanted);
+      // The verb draw (#2355, `game/draw.ts`), on the move primitive.
+      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry });
+      if (!drawn) return null;
       table = drawn.table;
+      picked = drawn.picked;
       // "Make each player draw a card" (#2175, U.S.S. Oberth): the bot has no hand or draw deck, so its draw has no effect.
       const botNoEffect = step.eachPlayer && table.opponent === 'bot' ? { botNoEffect: true as const } : {};
-      if (lead) record = { step: 'draw', count: drawn.count, ...(personnel ?? {}), ...botNoEffect };
+      if (lead) record = { step: 'draw', count: drawn.count, ...(drawn.personnel ?? {}), ...botNoEffect };
       // A draw after a pick (#1746) names no draw when the pick failed its test.
-      else if (count.kind !== 'ifPicked' || wanted > 0) tail.drew = drawn.count;
+      else if (step.count.kind !== 'ifPicked' || drawn.wanted > 0) tail.drew = drawn.count;
       continue;
     }
     if (step.kind === 'reveal') {
@@ -213,12 +181,16 @@ export function runStage(
       // The verb place (#2316, `game/place.ts`): Shran In Archer's Debt's overcome dilemma, Oo-mox's own card, the top of
       // the draw deck on this card (#2317), and the unchosen dilemmas the player picks, always the stage's lead, and
       // Akritirian Detention Facility's personnel of the bot's brig (#2318). Geordi La Forge Battleship Engineer's ship
-      // (#2021, #2347), an order's, goes to the mission the player picks among those of `placeShipMissionsOf`.
+      // (#2021, #2347), an order's, goes to the mission the player picks among those of `placeShipMissionsOf`. The cards of
+      // the discard pile the player picks (#2359), Three of Nine Tactician Drone's and Duranja's, lead their stage.
       let pick: PlacePick | undefined;
       if (step.to.kind === 'shipRow') {
         if (subject.kind !== 'order') return null;
         const ship = subject.pending.ship;
         pick = { ship, missions: placeShipMissionsOf(table, step.to, ship), missionIndex: input.missionIndex };
+      } else if (step.of.kind === 'pickedFromSource') {
+        if (!lead) return null;
+        pick = { ids: input.ids, candidates: pickedFromSourceCandidates(table, step.of) };
       } else {
         if (!placeNeedsNoPick(step) && (!lead || subject.kind !== 'trigger')) return null;
         pick = !placeNeedsNoPick(step) && subject.kind === 'trigger' ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) } : undefined;
@@ -390,9 +362,8 @@ export function runStage(
       continue;
     }
     if (step.kind === 'fromDiscardToDeck') {
-      // Three of Nine Tactician Drone (#2015): 0 to `upTo` cards of the discard pile, each to the draw deck, which the
-      // `shuffle` after it shuffles.
-      // U.S.S. Phoenix (#2197): into the hand, one of the cards that pass the test while one is there.
+      // U.S.S. Phoenix (#2197): into the hand, one of the cards that pass the test while one is there. A pick into the draw
+      // deck is the verb place (#2359).
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
       const candidates = fromDiscardCandidates(table, step);
@@ -403,11 +374,7 @@ export function runStage(
       if (step.to === 'hand' && !ids.length && candidates.length) return null;
       const source = step.orFrom ? sourceCardsOf(table, step.orFrom) : [];
       const fromBrig = ids.filter((id) => source.some((c) => c.id === id));
-      // Duranja (#2190): on top of the draw deck, with no shuffle after it.
-      table = ids.reduce<TableState>(
-        (t, id) => tableReducer(t, step.to === 'hand' ? { type: 'move', id, to: 'hand' } : step.to === 'deckTop' ? { type: 'move', id, to: 'drawDeck', position: 'top' } : { type: 'move', id, to: 'drawDeck' }),
-        table
-      );
+      table = ids.reduce<TableState>((t, id) => tableReducer(t, step.to === 'hand' ? { type: 'move', id, to: 'hand' } : { type: 'move', id, to: 'drawDeck' }), table);
       record = {
         step: 'fromDiscard',
         cards: ids.map((id) => cardName(start, id)),
