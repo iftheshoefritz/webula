@@ -10,7 +10,7 @@ import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, HAND_LIMIT } from './tableReducer';
-import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, discardPileCards, destroyEventCandidates, removableDilemmasOf, placeShipMissionsOf, unstopCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, discardPileCards, destroyEventCandidates, removableDilemmasOf, inPlayPlaceOf, placeShipMissionsOf, unstopCandidates } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
 import { resolveModelOf } from '../../../lib/resolveModels';
@@ -176,7 +176,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission.
         const holder = sourceId ?? pendingTrigger?.target.source;
         if (!holder) return undefined;
-        return { step: 'removeDamage', ships: removeDamageShipsOf(table, holder, step), cards: removeDamageCandidates(table, holder, step), onRemove: (ids) => send({ ids }) };
+        return { step: 'removeDamage', ships: removeDamageShipsOf(table, holder, step), cards: removeDamageCandidates(table, holder, step), placeOf: (id) => inPlayPlaceOf(table, id), onRemove: (ids) => send({ ids }) };
       }
       case 'nameCard':
         // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands; the
@@ -280,13 +280,13 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
-        return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
+        return { step: 'destroyEvent', events: destroyEventCandidates(table), placeOf: (id) => inPlayPlaceOf(table, id), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
       }
       case 'removeFromGame':
         // The verb remove from the game (#2297): its pick, Borg Nanoprobes' (#2013) dilemma with no card on it, in the
         // core or on a mission card. The top of the dilemma pile and the cards revealed this way take no input.
         if (step.of.kind !== 'pickedDilemma') return undefined;
-        return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
+        return { step: 'removeDilemma', cards: removableDilemmasOf(table), placeOf: (id) => inPlayPlaceOf(table, id), onRemove: (id) => send({ ids: [id] }) };
       case 'exchange': {
         // The verb exchange (#2302) owns its prompt, by its places.
         const affiliation = exchangeAffiliationOf(step);

@@ -33,8 +33,8 @@
 // The personnel on the table (#2381) choose in it through `PersonnelChoiceCarousel`: the resolving panel's
 // `draw`, `download` and the table side of `exchange`, where Close goes back to the panel, and Common Purpose's
 // choice, where Close cancels it as the panel's did. `summary` replaces the count for a choice of any number.
-// The steps of the resolving panel that pick cards of a pile or examined cards (#2382, `StepChoiceCarousel` in
-// ResolvingPanel.tsx) and the download choice of a play (`DownloadChoiceCarousel`) use the same mode; their Close
+// The steps of the resolving panel that pick cards of a pile, examined cards (#2382) or cards in play (#2383),
+// `StepChoiceCarousel` in ResolvingPanel.tsx, and the download choice of a play (`DownloadChoiceCarousel`) use the same mode; their Close
 // goes back to the panel, or cancels the download, as `closeHint` says.
 //
 // An optional choice (#2365), one whose `min` is 0 because the card definition's step says "may" or "up to": while no

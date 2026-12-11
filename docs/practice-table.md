@@ -645,6 +645,8 @@ Confirm: the ship of a `downloadCards` with more than one ship and the bottom or
 the deck's cards of Observation Drone's exchange in a second carousel. Close and Escape go back to the panel with
 the picks kept, and a button opens it again. K'mtar's download choice (`DownloadChoiceCarousel`)
 uses the mode too, and its Close cancels, as the panel's does. A step with nothing to pick keeps the panel.
+The steps that pick cards in play (#2383: `destroyEvent`, `removeDilemma`, `removeDamage`) open the same way,
+each card labelled with its place (`inPlayPlaceOf`: "in your core", or the mission card or ship it is on).
 
 **The mission card.** Its art has two drop halves, under (top, over the slivers of the dilemmas
 under it) and on (bottom). They differ only for a dilemma: under the mission or placed on its card.
