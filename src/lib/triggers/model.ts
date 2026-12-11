@@ -104,7 +104,8 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   (`dilemmaOvercome`, `how: 'exchanged'`) follows it;
  * - `placed`: a place of the verb `place` (#2316, Glossary › play and place, p. 18), once its cards moved: the cards,
  *   each with its instance id where the table still holds it at its new place, and the `PlaceTo` kind they went to,
- *   with the mission's slot for a place beneath a mission, aboard a ship there or on its ship row (#2347). A placed card is not played, so it gives no `played`. No row
+ *   with the mission's slot for a place beneath a mission, aboard a ship there or on its ship row (#2347). The cards of
+ *   the discard pile into the draw deck or on its top (#2359) are in the draw deck. A placed card is not played, so it gives no `played`. No row
  *   listens yet;
  * - `cardsExamined`, `cardsRevealed`: a use of the verb `examine` or `reveal` (#2307, Glossary › examine, p. 17, and ›
  *   reveal, p. 19), once per use, read back from its record (`shownEventsOf` in `gameEvents.ts`): the selector's kind
