@@ -11,15 +11,18 @@
 // Heightened Perception) and `fromBotBrig` (one personnel of the bot's brig for each user of the cover, aboard the
 // player's ship at the trigger's mission, #2283, #2318, Akritirian Detention Facility) and `place` (the ship an order's
 // cost recorded to the ship row of a mission the player picks, #2021, #2347, Geordi La Forge Battleship Engineer, the
-// one-card kind `placeShip`) and `bottom` (the cards of the hand the player picks to the bottom of the draw deck, #2354,
-// Miracle Working, Optimism, the one-card kind `bottomFromHand`). A pair with no record shape is not modelled yet, and its stage is refused.
+// one-card kind `placeShip`), `bottom` (the cards of the hand the player picks to the bottom of the draw deck, #2354,
+// Miracle Working, Optimism, the one-card kind `bottomFromHand`) and `fromDiscard` (the cards of the discard pile the
+// player picks into the draw deck, #2015, Three of Nine Tactician Drone, or on its top with `to: 'deckTop'`, #2190,
+// Duranja, #2359, the kind `fromDiscardToDeck` wrote). A pair with no record shape is not modelled yet, and its stage is
+// refused.
 // `placedEventsOf` (`gameEvents.ts`) reads these records back as the place event.
 //
 // A download (#2320) puts its cards at the same destinations, `PlaceTo`: `placeDownloaded` moves one downloaded card to
 // one of them, and the download's own record names where it went.
 
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
-import { discardableFromHand, handCount, type PlaceStep, type PlaceTo } from '../../../../lib/effectSteps';
+import { discardableFromHand, handCount, type PickedFromSourceOf, type PlaceStep, type PlaceTo } from '../../../../lib/effectSteps';
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
@@ -27,8 +30,12 @@ import { moveCards } from './move';
 import { selectedCardsOf, sourceCardsOf } from './select';
 
 /** The name a record gives a place stage: the shape its selector and destination wrote before the verb. */
-export const placeRecordName = (step: PlaceStep): Extract<EffectRecordStepName, 'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis' | 'fromBotBrig' | 'place' | 'bottom'> =>
-  step.to.kind === 'shipRow'
+export const placeRecordName = (
+  step: PlaceStep
+): Extract<EffectRecordStepName, 'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis' | 'fromBotBrig' | 'place' | 'bottom' | 'fromDiscard'> =>
+  step.of.kind === 'pickedFromSource'
+    ? 'fromDiscard'
+    : step.to.kind === 'shipRow'
     ? 'place'
     : step.to.kind === 'drawDeckBottom'
     ? 'bottom'
@@ -45,6 +52,11 @@ export const placeRecordName = (step: PlaceStep): Extract<EffectRecordStepName, 
 /** The cards of the hand a place of `fromHand` may take (#2354): those that pass its test. */
 export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardInstance[] =>
   step.of.kind === 'fromHand' ? discardableFromHand(step.of, table.hand) : [];
+/** The cards a place of `pickedFromSource` may take (#2359): those of its source, then those of `orFrom`. */
+export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSourceOf): CardInstance[] => [
+  ...sourceCardsOf(table, of.source),
+  ...(of.orFrom ? sourceCardsOf(table, of.orFrom) : []),
+];
 
 /**
  * The player's pick of a place whose selector waits for one (`placeNeedsNoPick`): the ids sent, and the cards it may
@@ -139,6 +151,27 @@ export function runPlace(
     const moved = n ? moveCards(table, ids as string[], { to: 'drawDeck', position: 'bottom' }) : table;
     if (!moved) return null;
     return { table: moved, record: { step: 'bottom', count: n } };
+  }
+  if ((pair === 'pickedFromSource>drawDeck' || pair === 'pickedFromSource>drawDeckTop') && step.of.kind === 'pickedFromSource') {
+    // Three of Nine Tactician Drone (#2015): 0 to `upTo` picked cards into the draw deck, which the row's `shuffle` after
+    // it shuffles. Duranja (#2190): on top of the draw deck, with no shuffle. A pick of 0 places none.
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    const picked = ids as string[];
+    const moved = moveCards(table, picked, { to: 'drawDeck', ...(step.to.kind === 'drawDeckTop' ? { position: 'top' as const } : {}) });
+    if (!moved) return null;
+    // Kira Nerys's source (#2264, #2318), the bot's brig, is named apart from the discard pile's cards.
+    const fromBrig = picked.filter((id) => table.botBrig.some((c) => c.id === id));
+    return {
+      table: moved,
+      record: {
+        step: 'fromDiscard',
+        cards: picked.map((id) => cardName(table, id)),
+        ...(step.to.kind === 'drawDeckTop' ? { to: 'deckTop' as const } : {}),
+        ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(table, id)) } : {}),
+      },
+    };
   }
   if (pair === 'unchosenDilemmas>onThis' && step.of.kind === 'unchosenDilemmas') {
     // Storage Compartment, Heightened Perception: the picked unchosen dilemmas, from the dilemma pile onto the trigger's

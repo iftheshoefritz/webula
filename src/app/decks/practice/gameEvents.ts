@@ -698,6 +698,15 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         const count = isIndex(s.count) ? Math.min(s.count, table.drawDeck.length) : 0;
         return count ? [{ kind: 'placed', cards: table.drawDeck.slice(-count).map((c) => ({ id: c.id, name: nameOf(c) })), to: 'drawDeckBottom' }] : [];
       }
+      case 'fromDiscard': {
+        // Three of Nine Tactician Drone, Duranja (#2359): the picked cards of the discard pile in the draw deck, or on its
+        // top. Not an exchange (`fromDeck`, Observation Drone) nor a take into the hand. Elder T'Pol's cards removed from
+        // the game wrote the same shape into the draw deck, so they give it too. A pick of 0 gives none.
+        const cards = names(s.cards);
+        return s.fromDeck === undefined && s.to !== 'hand' && cards.length
+          ? [{ kind: 'placed', cards: cards.map((n) => heldCard(table.drawDeck, n)), to: s.to === 'deckTop' ? 'drawDeckTop' : 'drawDeck' }]
+          : [];
+      }
       default:
         return [];
     }

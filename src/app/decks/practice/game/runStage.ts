@@ -14,7 +14,7 @@ import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
 import { runStop, runUnstop, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runKill } from './toDiscardPile';
-import { handPlaceCandidates, placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
+import { handPlaceCandidates, pickedFromSourceCandidates, placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
 import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
@@ -179,7 +179,8 @@ export function runStage(
       // the draw deck on this card (#2317), and the unchosen dilemmas the player picks, always the stage's lead, and
       // Akritirian Detention Facility's personnel of the bot's brig (#2318). Geordi La Forge Battleship Engineer's ship
       // (#2021, #2347), an order's, goes to the mission the player picks among those of `placeShipMissionsOf`. The cards
-      // of the hand the player picks (#2354, Miracle Working, Optimism), always the stage's lead, of any subject.
+      // of the hand the player picks (#2354, Miracle Working, Optimism), always the stage's lead, of any subject. The cards
+      // of the discard pile the player picks (#2359), Three of Nine Tactician Drone's and Duranja's, lead their stage.
       let pick: PlacePick | undefined;
       if (step.of.kind === 'fromHand') {
         if (!lead) return null;
@@ -188,6 +189,9 @@ export function runStage(
         if (subject.kind !== 'order') return null;
         const ship = subject.pending.ship;
         pick = { ship, missions: placeShipMissionsOf(table, step.to, ship), missionIndex: input.missionIndex };
+      } else if (step.of.kind === 'pickedFromSource') {
+        if (!lead) return null;
+        pick = { ids: input.ids, candidates: pickedFromSourceCandidates(table, step.of) };
       } else {
         if (!placeNeedsNoPick(step) && (!lead || subject.kind !== 'trigger')) return null;
         pick = !placeNeedsNoPick(step) && subject.kind === 'trigger' ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) } : undefined;
@@ -350,9 +354,8 @@ export function runStage(
       continue;
     }
     if (step.kind === 'fromDiscardToDeck') {
-      // Three of Nine Tactician Drone (#2015): 0 to `upTo` cards of the discard pile, each to the draw deck, which the
-      // `shuffle` after it shuffles.
-      // U.S.S. Phoenix (#2197): into the hand, one of the cards that pass the test while one is there.
+      // U.S.S. Phoenix (#2197): into the hand, one of the cards that pass the test while one is there. A pick into the draw
+      // deck is the verb place (#2359).
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
       const candidates = fromDiscardCandidates(table, step);
@@ -363,11 +366,7 @@ export function runStage(
       if (step.to === 'hand' && !ids.length && candidates.length) return null;
       const source = step.orFrom ? sourceCardsOf(table, step.orFrom) : [];
       const fromBrig = ids.filter((id) => source.some((c) => c.id === id));
-      // Duranja (#2190): on top of the draw deck, with no shuffle after it.
-      table = ids.reduce<TableState>(
-        (t, id) => tableReducer(t, step.to === 'hand' ? { type: 'move', id, to: 'hand' } : step.to === 'deckTop' ? { type: 'move', id, to: 'drawDeck', position: 'top' } : { type: 'move', id, to: 'drawDeck' }),
-        table
-      );
+      table = ids.reduce<TableState>((t, id) => tableReducer(t, step.to === 'hand' ? { type: 'move', id, to: 'hand' } : { type: 'move', id, to: 'drawDeck' }), table);
       record = {
         step: 'fromDiscard',
         cards: ids.map((id) => cardName(start, id)),

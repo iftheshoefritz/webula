@@ -50,12 +50,12 @@ describe("Three of Nine Tactician Drone's order (#2015)", () => {
   it('has the row: the cost of two parts, then the take from the discard pile and the shuffle', () => {
     const model = orderModelOf('Three of Nine Tactician Drone', 0);
     expect(model?.cost).toEqual([{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 4 } }]);
-    expect(model?.steps.map((s) => s.kind)).toEqual(['fromDiscardToDeck', 'shuffle']);
+    expect(model?.steps.map((s) => s.kind)).toEqual(['place', 'shuffle']);
   });
 
   it('offers the cards of the discard pile, the four the cost discarded among them, never one removed from the game', () => {
     const used = run(initialGameState(table()), useDrone);
-    expect(pendingOrderOf(used)?.stage.steps.map((s) => s.kind)).toEqual(['fromDiscardToDeck', 'shuffle']);
+    expect(pendingOrderOf(used)?.stage.steps.map((s) => s.kind)).toEqual(['place', 'shuffle']);
     expect(ids(discardPileCards(used.table))).toEqual(['d1', 'k0', 'k1', 'k2', 'k3']);
   });
 
