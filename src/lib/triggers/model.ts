@@ -454,6 +454,11 @@ export interface BotRedrawDilemmasStep {
  * the attempting row (Dessert Disaster). Their rows are offered on the revealed card's own buttons, never as offer
  * chips (`onRevealedCard`), and the actions `selectAgain` and `replacePick` of `tableReducer.ts` take them, with the
  * roll that `withShuffleOrders` makes.
+ *
+ * Two verbs, not one with the picks as a selector (#2333): "ignore its results and select again" makes the whole
+ * selection again (Rulebook v4, Glossary › selections, p. 19), and "replace" puts another card into one pick, "any
+ * effects that were about to happen to the original card are transferred to the replacement" (Glossary › replace,
+ * p. 19).
  */
 export interface RevealedCardStep {
   kind: 'selectAgain' | 'replacePick';

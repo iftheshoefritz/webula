@@ -409,10 +409,13 @@ const ALLOWED = new Map<string, string>([
   ['effectStep chooseOne', 'control flow, "choose one" of the options, and only its steps run'], // Two of Nine Transtator Drone; Benjamin Sisko Outlaw
   ['chooseValue.of skill', 'a skill of the player\'s choice'], // Renewal Scroll; Vina Orion Slave Girl, Gav Diplomat
   ['chooseValue.of affiliation', 'an affiliation of which the player commands N personnel'], // Mitena Haro Planted Observer; U.S.S. Dauntless False Hope
-  ['effectStep drawToSpend', 'TODO(#2266) #2295: a draw counted into the spend'], // I Don't Like to Lose
-  ['effectStep replacePick', 'TODO(#2266) #2295: a change of the kept roll'], // Dessert Disaster
   ['effectStep returnRevealedDilemma', 'TODO(#2266) #2295: return the revealed dilemma'], // Self-Replicating Roadblock
-  ['effectStep selectAgain', 'TODO(#2266) #2295: a new roll of the kept picks'], // Let's Try That Again, Shall We?
+  // The two changes of the kept random selection of a revealed dilemma (#2333), two verbs of the Glossary and not one
+  // verb with the picks as a selector: "select again" redoes the whole selection (Glossary › selections, p. 19), and
+  // "replace" puts another card into one pick, which takes over what was about to happen to it (Glossary › replace,
+  // p. 19). Each has one user today and a card of the data whose text needs it too.
+  ['effectStep selectAgain', '"ignore its results and select again": the kept random selection made again'], // Let's Try That Again, Shall We?; Change of Heart, Alien Gambling Device
+  ['effectStep replacePick', '"replace him or her with" a personnel present: one pick of the kept selection replaced'], // Dessert Disaster; Nasin Following Orders, Weyoun "Defective" Clone
   ['effectStep takeNamedDilemmas', 'TODO(#2266) #2295: take the named dilemmas from the pile'], // Krim Thoughtful Tactician
   ['attemptAbilityStep gainSkill', 'TODO(#2266) #2295: gain a skill, a set of a characteristic'], // Security Drills
   ['attemptAbilityField source', 'TODO(#2266) #2295: an ability used from the core'], // Security Drills

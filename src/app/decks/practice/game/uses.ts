@@ -69,7 +69,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   (stage.lead.kind === 'removeDilemma' && stage.lead.top !== undefined) ||
   // The trigger's own card destroyed (#2190, Sickbay).
   stage.lead.kind === 'destroy' ||
-  stage.lead.kind === 'changeDraw' ||
+  (stage.lead.kind === 'changeDraw' && !stage.lead.upTo) ||
   (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
   // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries.
   (stage.lead.kind === 'shuffle' && stage.lead.pile === 'dilemmaPile') ||

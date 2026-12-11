@@ -536,8 +536,8 @@ With no 2.a offer, the Start is one `botAttempt`, as before.
 The 2.a cards (#2152) are Damar Useful Adjutant (the attempting side, solo or bot: the draw only, as his text
 reads), and, from the drawer's side and so only in a solo game (`event.bot !== true`), Surprise Snag, I Don't
 Like to Lose, Temporal Delineation and Not Easily Avoided. Their shapes: a `shuffle` with `pile: 'dilemmaPile'`,
-which a use runs at once in the order the `useTrigger` action carries; `drawToSpend` (k off the draw and onto the
-spend, capped at the draw); `searchDilemmaPile` (one dilemma on top of the shuffled rest); a "may" `changeSpend`
+which a use runs at once in the order the `useTrigger` action carries; the builder `drawToSpend`, an `upTo` `changeDraw` (k
+off the draw, capped at the draw) and a `perDrawLost` `changeSpend` (the same k onto the spend, #2333); `searchDilemmaPile` (one dilemma on top of the shuffled rest); a "may" `changeSpend`
 with `ifCommands`; and the use costs `discardSelf` with `topOfDeck` and `discardFromHandChoice`. Argratha
 Rehabilitate Convict and The Manheim Effect are not modelled: Argratha changes the bot's own choice of dilemmas,
 not a response, and The Manheim Effect takes a dilemma from an opponent's completed mission, which neither the bot
