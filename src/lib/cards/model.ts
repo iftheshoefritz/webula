@@ -57,6 +57,8 @@ export const TIMING_EVENTS = [
   'cards.placed', // Glossary › play and place (p. 18): a card placed somewhere in play, "you have not "played" that card"
   'cards.examined', // Glossary › examine (p. 17): "that card is shown only to that player"
   'cards.revealed', // Glossary › reveal (p. 19): "that card is shown to all players"
+  'cards.destroyed', // Play and Draw Cards › Important Game Terms (p. 9): "Destroy … means that the card comes from in play"
+  'cards.discarded', // the same entry: "Discard means that the card comes from a player's hand or deck"
   'stopped',
   'killed',
   'brigged',

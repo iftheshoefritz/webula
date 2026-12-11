@@ -72,7 +72,7 @@ function completionEffect(title: string, label: string, text: string, completion
       };
     case 'kill': {
       const [step, scoring] = completion.steps;
-      return { ...base, upTo: step.upTo, killTest: step.test, killText: step.testText, points: scoring.points };
+      return { ...base, upTo: step.of.upTo, killTest: step.of.test, killText: step.of.testText, points: scoring.points };
     }
     case 'flip':
       return base;

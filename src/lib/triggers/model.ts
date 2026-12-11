@@ -8,7 +8,7 @@
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
 import type { TimingEvent } from '../cards/model';
-import type { DownloadTest, EffectStep, ExamineOf, ExchangePlace, PlaceTo } from '../effectSteps';
+import type { DiscardOf, DownloadTest, EffectStep, ExamineOf, ExchangePlace, PlaceTo } from '../effectSteps';
 import type { CostTurnPlay } from '../costModels/model';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission } from '../tableView';
 import type { UseLimit } from '../useLimit';
@@ -110,6 +110,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   (`from`) and how many cards were shown. An examine is shown to the player alone, so its event carries a count and,
  *   where the record has them, ids, never a name of a bot's dilemma (#1561); a reveal is shown to all, and its event
  *   names the cards. Not the bot attempt's `dilemmaRevealed`, the flip of the dilemma stack (3.c). No row listens yet;
+ * - `destroyed`, `discarded`: a use of the verb `destroy` or `discard` (#2329, Play and Draw Cards › Important Game
+ *   Terms, p. 9), read back from its record (`destroyedEventsOf`, `discardedEventsOf` in `gameEvents.ts`): the cards
+ *   destroyed, each with its instance id where the discard pile holds it, and the count of the cards discarded with
+ *   the `DiscardOf` kind they came from, as the record names none. The kill of the verb `kill` is `killed`. No row
+ *   listens yet;
  * - `turnStarted` (the first turn too, at Draw 7), `segmentStarted`, `segmentEnded`;
  * - `turnEnding`: the turn `turn` came to its discard segment, where "at the end of this turn" actions are done
  *   before the turn ends and stopped cards unstop (#1946; rulebook v4, "3. Discard Excess Cards", p. 13).
@@ -183,6 +188,8 @@ type GameEventBody =
   | { kind: 'placed'; cards: GameEventCard[]; to: PlaceTo['kind']; missionIndex?: number }
   | { kind: 'cardsExamined'; from: ExamineOf['kind']; count: number; ids?: string[] }
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
+  | { kind: 'destroyed'; cards: GameEventCard[] }
+  | { kind: 'discarded'; from: DiscardOf['kind']; count: number }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
@@ -261,6 +268,8 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   placed: 'cards.placed',
   cardsExamined: 'cards.examined',
   cardsRevealed: 'cards.revealed',
+  destroyed: 'cards.destroyed',
+  discarded: 'cards.discarded',
   stopped: 'stopped',
   killed: 'killed',
   brigged: 'brigged',

@@ -299,7 +299,7 @@ function eventOffers(
   return offers;
 }
 
-/** The personnel a random kill at 3.g (#2185, `killRandom`) may roll: the unstopped attempting personnel, by id. */
+/** The personnel a random kill at 3.g (#2185, `randomAboutToFace`) may roll: the unstopped attempting personnel, by id. */
 export function faceKillCandidatesOf(table: TableState): string[] {
   const { attempt } = table;
   if (!attempt) return [];

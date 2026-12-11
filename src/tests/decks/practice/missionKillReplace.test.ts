@@ -36,7 +36,7 @@ const honor = (id: string, name: string, more: Partial<CardInstance> = {}) =>
 describe('the kill step (#1909)', () => {
   it('is a "may" of up to N with its test, and a score for each pick runs in the same stage', () => {
     const steps = [kill(3, '[NA] Honor personnel', [{ affiliations: ['non-aligned'], skills: ['honor'] }]), scorePerPick(5)];
-    expect(steps[0]).toMatchObject({ kind: 'kill', upTo: 3, may: true });
+    expect(steps[0]).toMatchObject({ kind: 'kill', of: { kind: 'picked', upTo: 3 }, may: true });
     expect(stagesOf(steps)).toHaveLength(1);
     expect(scorePoints(steps[1] as { points: number; perPick?: true }, 3)).toBe(15);
     expect(scorePoints({ points: 5 }, 3)).toBe(5);

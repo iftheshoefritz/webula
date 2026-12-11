@@ -6,7 +6,6 @@ import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
 import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
-import { faceKillCandidatesOf } from '../triggers';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
@@ -15,6 +14,7 @@ import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
 import { runStop, stopRecordName } from './stop';
+import { killRecordName, runDestroy, runDiscard, runKill } from './toDiscardPile';
 import { placeDownloaded, placeRecordName, runPlace } from './place';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
@@ -25,7 +25,7 @@ type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: Effect
 
 /** The name a record gives the stage led by `step` (#1863). */
 export const recordStepName = (step: EffectStep): EffectRecordStepName =>
-  step.kind === 'discardFromHand' || step.kind === 'discardTop'
+  step.kind === 'discardFromHand' || step.kind === 'discard'
     ? 'discard'
     : step.kind === 'bottomFromHand'
       ? 'bottom'
@@ -37,8 +37,10 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'name'
         : step.kind === 'fromDiscardToDeck'
           ? 'fromDiscard'
-        : step.kind === 'destroyEvent' || step.kind === 'destroyThis'
+        : step.kind === 'destroyEvent' || step.kind === 'destroy'
           ? 'destroy'
+        : step.kind === 'kill'
+          ? killRecordName(step.of)
         : step.kind === 'removeDilemma'
           ? 'remove'
         : step.kind === 'placeShip'
@@ -95,7 +97,7 @@ export function runStage(
   let picked: CardInstance | undefined;
   let toTop: string | undefined;
   let played: Extract<TableAction, { type: 'move' }> | undefined;
-  // The cards the stage's download took, for a `discardTop` after it (#1904).
+  // The cards the stage's download took, for a `discard` after it (#1904).
   let downloaded: CardInstance[] = [];
   // The cards the stage's reveal revealed, "the cards revealed this way" of a `removeDilemma` after it (#2308).
   let revealedThisWay: CardInstance[] = [];
@@ -225,12 +227,11 @@ export function runStage(
       if (record?.step === 'revealDilemmas') record = { ...record, removed: removed.map((c) => cardName(start, c.id)) };
       continue;
     }
-    if (step.kind === 'discardTop') {
-      // Quintessence (#1904): as many as the printed cost of the card the download took, as the draw deck holds.
-      const wanted = downloaded.reduce((sum, c) => sum + printedCost(c.card), 0);
-      const top = table.drawDeck.slice(0, wanted);
-      table = top.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'discard' }), table);
-      tail.discardedTop = top.length;
+    if (step.kind === 'discard') {
+      // The verb discard (#2329): Quintessence's top of the draw deck (#1904), as the draw deck holds.
+      const ran = runDiscard(table, step, downloaded);
+      table = ran.table;
+      tail.discardedTop = ran.discardedTop;
       continue;
     }
     if (!lead) return null;
@@ -465,14 +466,12 @@ export function runStage(
       record = { step: 'name', named };
       continue;
     }
-    if (step.kind === 'killRandom') {
-      // Empok Nor Deadly Salvage (#2185): the personnel the page rolled among those about to face the dilemma
-      // (`faceKillCandidatesOf`), to the discard pile. With none to kill the stage kills no one.
-      const candidates = faceKillCandidatesOf(table);
-      const ids = Array.isArray(input.ids) ? input.ids : [];
-      if (candidates.length && (ids.length !== 1 || !candidates.includes(ids[0]))) return null;
-      if (candidates.length) table = tableReducer(table, { type: 'move', id: ids[0], to: 'discard' });
-      if (lead) record = { step: 'killRandom', cards: candidates.length ? [cardName(start, ids[0])] : [] };
+    if (step.kind === 'kill') {
+      // The verb kill (#2329): Empok Nor Deadly Salvage's random selector (#2185), the personnel the page rolled.
+      const ran = runKill(table, step.of, Array.isArray(input.ids) ? input.ids : []);
+      if (!ran) return null;
+      table = ran.table;
+      if (lead) record = ran.record;
       continue;
     }
     if (step.kind === 'unrevealedDilemma') {
@@ -546,13 +545,12 @@ export function runStage(
       record = { step: 'destroy', cards: [cardName(start, id)] };
       continue;
     }
-    if (step.kind === 'destroyThis') {
-      // Sickbay (#2190): the trigger's own card, out of the core, to the discard pile with the cards on it.
+    if (step.kind === 'destroy') {
+      // The verb destroy (#2329): Sickbay's own card (#2190), out of the core with the cards on it.
       if (subject.kind !== 'trigger') return null;
-      const id = subject.pending.target.source;
-      const here = table.core.some((c) => c.id === id);
-      if (here) table = tableReducer(table, { type: 'move', id, to: 'discard' });
-      record = { step: 'destroy', cards: here ? [cardName(start, id)] : [] };
+      const ran = runDestroy(table, step, subject.pending.target.source);
+      table = ran.table;
+      record = ran.record;
       continue;
     }
     if (step.kind === 'removeDilemma' && step.top !== undefined) {

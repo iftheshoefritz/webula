@@ -35,8 +35,10 @@
 // - `shuffle`: the draw deck, or (#2152, Temporal Delineation) the dilemma pile; or the hand into the draw deck (#2148,
 //   Obrist Temporal Tactician). A "may" shuffle of the hand is a stage of its own, refused while the hand holds a card
 //   of the type `unlessHandHolds` (#2175, Briori Sector's "If you do not reveal an interrupt").
-// - `discardTop`: the top of the draw deck to the discard pile, as many as the printed cost of the card the download
-//   before it took (#1904, Quintessence).
+// - `discard` (#2329): the verb of Play and Draw Cards › Important Game Terms (p. 9), "Discard means that the card comes
+//   from a player's hand or deck." The cards of a selector (`DiscardOf`) to the discard pile: the top of the draw deck,
+//   as many as the printed cost of the card the download before it took (#1904, Quintessence). Each discard of a card
+//   is a game event of its own, `discarded`.
 // - `score`: N points; or N for each different species of a selector's cards (#2262, Risa Shore Leave).
 // - `stop` (#2315): the verb of Glossary › stopped (p. 19), the cards of a selector (`CardSelector`) stopped through the
 //   interpreter's set primitive (`game/stop.ts`), which no row names. Each stop is a game event, `stopped`.
@@ -58,8 +60,13 @@
 //   Perception). Each place is a game event of its own, `placed`.
 //   Akritirian Detention Facility's (#2318) takes one card of a source (`CardSource`), the bot's brig, for each user
 //   of the cover, aboard the player's ship at the trigger's mission.
-// - `kill`: up to N of the player's personnel at a mission that pass a test, each to the discard pile, logged as
-//   a kill (#1909).
+// - `kill` (#2329): the verb of Play and Draw Cards › Important Game Terms (p. 9), "Destroy and Kill mean that the card
+//   comes from in play." The personnel of a selector (`KillOf`) to the discard pile: up to N of the player's personnel
+//   at a mission that pass a test, the player's pick (#1909, Ba'ku Planet); or one of the personnel about to face a
+//   dilemma at random (#2185, Empok Nor Deadly Salvage). Each kill is a game event, `killed`, not by a dilemma.
+// - `destroy` (#2329): the verb of the same entry, "Destroy … means that the card comes from in play", the cards of a
+//   selector (`DestroyOf`) to the discard pile: the trigger's own card with the cards placed on it (#2190, Sickbay).
+//   Each destroy is a game event, `destroyed`.
 // - `unstop`: up to N of the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only
 //   those of the order card's own group. A trigger's unstop (#2197) reads the place its use recorded: the source's group
 //   (`present`) or the event's mission (`at`); `each` unstops every candidate, and `pairedWith` picks two equal groups.
@@ -387,10 +394,19 @@ export interface ShuffleStep {
   text?: string;
 }
 
-/** The top of the draw deck to the discard pile, as many as the printed cost of the card the download before it took (#1904). */
-export interface DiscardTopStep {
-  kind: 'discardTop';
-  count: { kind: 'downloadedCost' };
+/**
+ * Which cards a discard takes (#2329, `DiscardStep`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
+ * many as the printed cost of the card the download before it took (#1904, Quintessence), as many as the deck holds.
+ */
+export type DiscardOf = { kind: 'drawDeckTop'; count: number | { kind: 'downloadedCost' } };
+
+/**
+ * The verb discard (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Discard means that the card comes from
+ * a player's hand or deck." The cards of `of` to the discard pile. It needs no input, so it runs with the step before.
+ */
+export interface DiscardStep {
+  kind: 'discard';
+  of: DiscardOf;
 }
 
 export interface ScoreStep {
@@ -407,26 +423,33 @@ export interface ScoreStep {
 }
 
 /**
- * "Kill up to three of your [NA] Honor personnel at this mission." (#1909): the player picks up to `upTo` of their
- * personnel at the mission, stopped or not, never the brig, that pass a test of the download's fields; each goes to
- * the discard pile, a kill.
+ * Which personnel a kill takes (#2329, `KillStep`):
+ * - `picked`: "Kill up to three of your [NA] Honor personnel at this mission." (#1909, Ba'ku Planet): the player picks up
+ *   to `upTo` of their personnel at the mission, stopped or not, never the brig, that pass a test of the download's
+ *   fields;
+ * - `randomAboutToFace`: "randomly select one of those personnel to be killed" (#2185, Empok Nor Deadly Salvage): one of
+ *   the unstopped personnel about to face the dilemma, at random (Glossary › selections, p. 19). The page rolls it
+ *   before the dispatch (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload kill the same one.
  */
-export interface KillStep {
-  kind: 'kill';
+export type KillOf = KillPickedOf | { kind: 'randomAboutToFace' };
+
+/** The player's pick of a kill (#1909, `KillOf`). */
+export interface KillPickedOf {
+  kind: 'picked';
   upTo: number;
   test: DownloadTest[];
   /** The words of the test, for the panel: "[NA] Honor personnel". */
   testText: string;
-  may?: boolean;
 }
 
 /**
- * "randomly select one of those personnel to be killed" (#2185, Empok Nor Deadly Salvage): one of the unstopped
- * personnel about to face the dilemma, at random, to the discard pile, a kill. The page rolls it before the dispatch
- * (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload kill the same one.
+ * The verb kill (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Destroy and Kill mean that the card comes
+ * from in play." Each personnel of `of` goes to the discard pile, a kill.
  */
-export interface KillRandomStep {
-  kind: 'killRandom';
+export interface KillStep<O extends KillOf = KillOf> {
+  kind: 'kill';
+  of: O;
+  may?: boolean;
 }
 
 /**
@@ -582,12 +605,19 @@ export interface DestroyEventStep {
 }
 
 /**
- * "At the end of your turn, destroy this event." (#2190, Sickbay): the trigger's source card, an event of the core, to
- * the discard pile, with the cards placed on it. No pick, so a take runs it at once; with the card gone already, the
- * step has no effect. `destroyEvent` is the player's pick of any event.
+ * Which cards a destroy takes (#2329, `DestroyStep`): `thisCard`, the trigger's source card, an event of the core, with
+ * the cards placed on it ("At the end of your turn, destroy this event.", #2190, Sickbay).
  */
-export interface DestroyThisStep {
-  kind: 'destroyThis';
+export type DestroyOf = { kind: 'thisCard' };
+
+/**
+ * The verb destroy (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Destroy and Kill mean that the card comes
+ * from in play." The cards of `of` to the discard pile. No pick, so a take runs it at once; with the card gone already,
+ * the step has no effect. `destroyEvent` is the player's pick of any event.
+ */
+export interface DestroyStep {
+  kind: 'destroy';
+  of: DestroyOf;
 }
 
 /**
@@ -883,7 +913,7 @@ export type EffectStep =
   | NameCardStep
   | FromDiscardToDeckStep
   | DestroyEventStep
-  | DestroyThisStep
+  | DestroyStep
   | FlipMissionStep
   | StopStep
   | RemoveDilemmaStep
@@ -894,11 +924,10 @@ export type EffectStep =
   | ExamineStep
   | DownloadStep
   | ShuffleStep
-  | DiscardTopStep
+  | DiscardStep
   | ScoreStep
   | ExchangeStep
   | KillStep
-  | KillRandomStep
   | UnrevealedDilemmaStep
   | UnstopStep;
 
@@ -984,7 +1013,7 @@ export const drawToSpend = (upTo: number): DrawToSpendStep => ({ kind: 'drawToSp
 export const searchDilemmaPile = (): SearchDilemmaPileStep => ({ kind: 'searchDilemmaPile' });
 /** The k of a `drawToSpend` step (#2152): the player's pick, clamped to `0..upTo` and to the attempt's draw. */
 export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number => Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
-export const discardTopByDownloadedCost = (): DiscardTopStep => ({ kind: 'discardTop', count: { kind: 'downloadedCost' } });
+export const discardTopByDownloadedCost = (): DiscardStep => ({ kind: 'discard', of: { kind: 'drawDeckTop', count: { kind: 'downloadedCost' } } });
 export const score = (points: number): ScoreStep => ({ kind: 'score', points, may: true });
 /** "Lose `points` points" (#2189, Tosk Noble Prey): a score of minus `points`, which the score's clamp stops at 0. */
 export const losePoints = (points: number): ScoreStep => ({ kind: 'score', points: -points });
@@ -1022,7 +1051,7 @@ export const fromDiscardToHand = (upTo: number, testText: string, test: Download
 });
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyEventStep => ({ kind: 'destroyEvent', of: { count, test, testText } });
-export const destroyThis = (): DestroyThisStep => ({ kind: 'destroyThis' });
+export const destroyThis = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'thisCard' } });
 /** "place the top card of your deck on this event" (#2190, #2317): the verb place, the top `count` of the draw deck. */
 export const topOnThis = (count: number): PlaceStep => ({ kind: 'place', of: { kind: 'drawDeckTop', count }, to: { kind: 'onThis' } });
 /** "place this event beneath your Ferenginar" (#2190, #2316): the verb place, the title the row's. */
@@ -1078,8 +1107,12 @@ export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): D
 export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'discardPile' } });
 export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeNamedDilemmas' });
 export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
-export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
-export const killRandom = (): KillRandomStep => ({ kind: 'killRandom' });
+export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep<KillPickedOf> => ({
+  kind: 'kill',
+  of: { kind: 'picked', upTo, test, testText },
+  may: true,
+});
+export const killRandom = (): KillStep => ({ kind: 'kill', of: { kind: 'randomAboutToFace' } });
 export const preventAndOvercomeUnrevealed = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'overcome' });
 export const unrevealedToStackBottom = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'stackBottom' });
 export const shuffleAndReplaceStack = (): UnrevealedDilemmaStep => ({ kind: 'unrevealedDilemma', to: 'shuffleStack' });
@@ -1141,7 +1174,7 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'shuffle' && !step.may) ||
-  step.kind === 'discardTop' ||
+  step.kind === 'discard' ||
   step.kind === 'changeDraw' ||
   (step.kind === 'changeSpend' && !step.may) ||
   (step.kind === 'place' && placeNeedsNoPick(step)) ||
@@ -1149,7 +1182,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'flipMission' ||
   step.kind === 'stop' ||
   (step.kind === 'removeDilemma' && (step.top !== undefined || step.revealed !== undefined)) ||
-  step.kind === 'destroyThis' ||
+  step.kind === 'destroy' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
 
