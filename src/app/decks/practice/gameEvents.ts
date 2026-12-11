@@ -651,6 +651,14 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
       case 'overcomeToPile':
         // Shran In Archer's Debt: the overcome dilemma on the bottom of the dilemma pile.
         return typeof s.card === 'string' ? [{ kind: 'placed', cards: [heldCard(table.dilemmaPile, s.card)], to: 'dilemmaPileBottom' }] : [];
+      case 'fromBotBrig': {
+        // Akritirian Detention Facility (#2318): the personnel of the bot's brig aboard the ship the record names.
+        const cards = names(s.cards);
+        const slot = typeof s.ship === 'string' && cards.length ? table.missions.findIndex((m) => m.ships.some((sh) => nameOf(sh) === s.ship)) : -1;
+        if (slot < 0) return [];
+        const crew = table.missions[slot].ships.filter((sh) => nameOf(sh) === s.ship).flatMap((sh) => sh.crew ?? []);
+        return [{ kind: 'placed', cards: cards.map((n) => heldCard(crew, n)), to: 'aboardShipHere', missionIndex: slot }];
+      }
       case 'topOnThis':
       case 'unchosenOnThis': {
         // Rule of Acquisition #102, Learning Curve, Storage Compartment, Heightened Perception (#2317): the cards on the

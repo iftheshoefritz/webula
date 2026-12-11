@@ -52,6 +52,8 @@
 //   mission, to the bottom of the dilemma pile, face up; on this card (#2317), the top of the draw deck (Rule of
 //   Acquisition #102, Learning Curve) or the unchosen dilemmas the player picks (Storage Compartment, Heightened
 //   Perception). Each place is a game event of its own, `placed`.
+//   Akritirian Detention Facility's (#2318) takes one card of a source (`CardSource`), the bot's brig, for each user
+//   of the cover, aboard the player's ship at the trigger's mission.
 // - `kill`: up to N of the player's personnel at a mission that pass a test, each to the discard pile, logged as
 //   a kill (#1909).
 // - `unstop`: up to N of the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only
@@ -98,8 +100,6 @@
 //   number, never below 0: "Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus
 //   or minus any modifiers, minimum 0)." (Glossary › attempting missions, 2.b, p. 16). With no attempt in progress
 //   the step has no effect.
-// - `fromBotBrig` (#2283): in a bot game, one of the player's personnel from the bot's brig for each user of a
-//   completion's cover, each placed aboard the player's ship at the completed mission (Akritirian Detention Facility).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -560,18 +560,6 @@ export interface StopStep {
   of: CardSelector;
 }
 
-/**
- * "for each personnel that used a skill to complete this mission, take one of your personnel from your opponent's brig
- * and place him or her aboard your ship here." (#2283, Akritirian Detention Facility): in a bot game, the bot's brig
- * (`botBrig`), which holds only the player's own cards. One personnel for each user of the cover the use recorded
- * (`eventUsers`), the longest held first, aboard the ship of the first user who is aboard one at the completed mission,
- * else the player's first ship there. With no ship there, an empty brig or a game by hand, it has no effect. It needs no
- * input, so a take runs it at once.
- */
-export interface FromBotBrigStep {
-  kind: 'fromBotBrig';
-}
-
 /** "Destroy an event." (#2014): the player picks one event in play, which goes to the discard pile. */
 export interface DestroyEventStep {
   kind: 'destroyEvent';
@@ -630,10 +618,10 @@ export interface FromDiscardToDeckStep {
    */
   removed?: true;
   /**
-   * The player's cards in the bot's brig are candidates too (#2264, Kira Nerys Impassioned Major's "take one of your
-   * personnel from an opponent's brig or from your discard pile into hand"); a game by hand has none.
+   * The cards of a source are candidates too, after the discard pile's (#2264, Kira Nerys Impassioned Major's "take one
+   * of your personnel from an opponent's brig or from your discard pile into hand", the bot's brig).
    */
-  orBotBrig?: true;
+  orFrom?: CardSource;
 }
 
 /**
@@ -769,6 +757,23 @@ export interface SearchDilemmaPileStep {
 }
 
 /**
+ * A source of cards outside the player's own piles (#2318), read when the stage runs (`sourceCardsOf`, `game/select.ts`):
+ * - `botBrig`: the player's cards in the opponent's brig, the bot's brig (`botBrig`) of a bot game, the longest held
+ *   first. It holds only the player's own cards. A game by hand has no opponent's brig, so none.
+ * Kira Nerys Impassioned Major's take into hand (`fromDiscardToDeck`'s `orFrom`) and Akritirian Detention Facility's
+ * place both read it.
+ */
+export type CardSource = { kind: 'botBrig' };
+
+/** The words of a source, for a panel: "the opponent's brig". */
+export const cardSourceText = (source: CardSource): string => {
+  switch (source.kind) {
+    case 'botBrig':
+      return "the opponent's brig";
+  }
+};
+
+/**
  * The cards a place takes (#2316, `PlaceStep`), read when the stage runs:
  * - `thisCard`: the trigger's own card, while it is in the core (Oo-mox's "place this event");
  * - `overcomeDilemma`: the dilemma the trigger's `stopped`, `killed` or `brigged` event names, while it is beneath a
@@ -783,13 +788,17 @@ export interface SearchDilemmaPileStep {
  *   may place one unused planet dilemma or space dilemma on this event instead of beneath your dilemma pile" (#2177,
  *   Storage Compartment), "you may place any unchosen dilemmas face down on this event" (Heightened Perception). A
  *   placed card is always face up on this table (#809), so "face down" is not modelled: in a solo game the player chose
- *   the dilemmas and knows them.
+ *   the dilemmas and knows them;
+ * - `fromSource`: the cards of `source` that come first, one for each card of the selector `onePer` (#2318, Akritirian
+ *   Detention Facility's "for each personnel that used a skill to complete this mission, take one of your personnel
+ *   from your opponent's brig"). An empty source places none.
  */
 export type PlaceOf =
   | { kind: 'thisCard' }
   | { kind: 'overcomeDilemma' }
   | { kind: 'drawDeckTop'; count: number }
-  | UnchosenDilemmasOf;
+  | UnchosenDilemmasOf
+  | { kind: 'fromSource'; source: CardSource; onePer: CardSelector };
 
 /** The unchosen dilemmas a place picks (#2177, #2317, `PlaceOf`). */
 export interface UnchosenDilemmasOf {
@@ -808,9 +817,12 @@ export interface UnchosenDilemmasOf {
  *   holds one dilemma pile, the bot's in a bot game; no ruling of `docs/rulebook/` says whose pile "your dilemma pile"
  *   is for an opponent's dilemma, and the rulebook sends other dilemmas "face up on the bottom of [their owner's]
  *   dilemma pile";
- * - `onThis` (#2317): on the trigger's own card, while it is in the core (`placedOn`).
+ * - `onThis` (#2317): on the trigger's own card, while it is in the core (`placedOn`);
+ * - `aboardShipHere`: aboard the player's ship at the mission whose card is the trigger's source (#2318, Akritirian
+ *   Detention Facility's "place him or her aboard your ship here"): the first ship there that a card of `prefer` is
+ *   aboard, else the first ship there. With no ship there the place has no effect.
  */
-export type PlaceTo = { kind: 'beneathMission'; title: string } | { kind: 'dilemmaPileBottom' } | { kind: 'onThis' };
+export type PlaceTo = { kind: 'beneathMission'; title: string } | { kind: 'dilemmaPileBottom' } | { kind: 'onThis' } | { kind: 'aboardShipHere'; prefer: CardSelector };
 
 /**
  * The verb place (#2316, Glossary › play and place, p. 18): the cards of `of` go to `to` through the interpreter's move
@@ -818,7 +830,8 @@ export type PlaceTo = { kind: 'beneathMission'; title: string } | { kind: 'dilem
  * is its own event, `placed`, and never `played`. With no card, or no destination, it has no effect (Glossary › actions
  * › Effects, p. 15). "place this event beneath your Ferenginar" (#2190, Oo-mox); "take your overcome dilemma and place
  * it on the bottom of your dilemma pile" (#2166, Shran In Archer's Debt); "place the top card of your deck on this event"
- * (#2190, #2317, Rule of Acquisition #102, Learning Curve). A place of the unchosen dilemmas waits for the player's
+ * (#2190, #2317, Rule of Acquisition #102, Learning Curve); "take one of your personnel from your opponent's brig and
+ * place him or her aboard your ship here" (#2318, Akritirian Detention Facility). A place of the unchosen dilemmas waits for the player's
  * pick; every other selector needs no input, and a take runs it at once (`placeNeedsNoPick`).
  */
 export interface PlaceStep {
@@ -845,7 +858,6 @@ export type EffectStep =
   | DestroyThisStep
   | FlipMissionStep
   | StopStep
-  | FromBotBrigStep
   | RemoveDilemmaStep
   | DrawStep
   | RevealStep
@@ -952,7 +964,15 @@ export const flipThisMission = (): FlipMissionStep => ({ kind: 'flipMission' });
 export const coverUsers = (): CardSelector => ({ kind: 'coverUsers' });
 /** "stop each personnel that used a skill to complete that mission" (#2263). */
 export const stopEachUser = (): StopStep => ({ kind: 'stop', of: coverUsers() });
-export const fromBotBrigPerUser = (): FromBotBrigStep => ({ kind: 'fromBotBrig' });
+/**
+ * "for each personnel that used a skill to complete this mission, take one of your personnel from your opponent's brig
+ * and place him or her aboard your ship here." (#2283, #2318, Akritirian Detention Facility): the verb place.
+ */
+export const fromBotBrigPerUser = (): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'fromSource', source: { kind: 'botBrig' }, onePer: coverUsers() },
+  to: { kind: 'aboardShipHere', prefer: coverUsers() },
+});
 /** "for each Vorta that used any of his or her skills to complete that mission, … draw a card" (#2283). */
 export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', of: coverUsers(), test } });
 /** A score of `points` for each card the step before picked, which runs with that step. */
@@ -991,7 +1011,7 @@ export const exchangeDiscardWithDeck = (upTo: number): ExchangeStep => ({
 export const removedToDeck = (testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 0, removed: true, test, testText });
 export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test: DownloadTest[]): FromDiscardToDeckStep => ({
   ...fromDiscardToHand(upTo, testText, test),
-  orBotBrig: true,
+  orFrom: { kind: 'botBrig' },
 });
 export const downloadToCoreOrPresent = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'coreOrPresent' } });
 export const fromDiscardToDeckTop = (): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 1, to: 'deckTop' });
@@ -1082,6 +1102,7 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
   switch (step.of.kind) {
     case 'thisCard':
     case 'overcomeDilemma':
+    case 'fromSource':
     case 'drawDeckTop':
       return true;
     case 'unchosenDilemmas':
@@ -1100,7 +1121,6 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'flipMission' ||
   step.kind === 'stop' ||
   (step.kind === 'removeDilemma' && (step.top !== undefined || step.revealed !== undefined)) ||
-  step.kind === 'fromBotBrig' ||
   step.kind === 'destroyThis' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));

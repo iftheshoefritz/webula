@@ -125,6 +125,12 @@ const VOCABULARIES = {
     type: 'PlaceTo',
     read: 'kinds',
   },
+  // The sources of cards outside the player's own piles (#2318): of a take into hand and of the verb place.
+  'card.source': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'CardSource',
+    read: 'kinds',
+  },
   'exchange.filter': {
     file: 'src/lib/effectSteps.ts',
     type: 'ExchangeFilter',
@@ -215,9 +221,15 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
         add('exchange.place', step.replacement.place.kind, user);
         for (const filter of step.filter ?? []) add('exchange.filter', filter.kind, user);
       }
+      if (step.kind === 'fromDiscardToDeck' && step.orFrom) add('card.source', step.orFrom.kind, user);
       if (step.kind === 'place') {
         add('place.of', step.of.kind, user);
         add('place.to', step.to.kind, user);
+        if (step.of.kind === 'fromSource') {
+          add('card.source', step.of.source.kind, user);
+          add('card.selector', step.of.onePer.kind, user);
+        }
+        if (step.to.kind === 'aboardShipHere') add('card.selector', step.to.prefer.kind, user);
         // A place of the unchosen dilemmas reads the selector of examine (`unchosenCandidatesOf`, #2317).
         if (step.of.kind === 'unchosenDilemmas') add('examine.of', 'unchosenDilemmas', user);
       }
@@ -321,19 +333,20 @@ const ALLOWED = new Map<string, string>([
   // with one user today and a card of the data whose text needs it too.
   ['effectStep stop', 'stop, a verb of the Glossary (p. 19), of the cards of a selector'], // Hostile Takeover; Resistance Tactics, Parallels
   ['draw.count perUser', 'a draw of one card for each card of a selector that passes a test'], // Building a Bridge; Darok Martok's Aide, Callaghan
-  // The selectors and destinations of the verb place on the move primitive (#2316, Glossary › play and place, p. 18),
+  // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
   ['place.of thisCard', 'the card of the ability itself, placed'], // Oo-mox; Rule of Acquisition #34, Ferengi Computer
   ['place.of overcomeDilemma', 'an overcome dilemma, a dilemma beneath a mission (Glossary › dilemma)'], // Shran In Archer's Debt; U.S.S. Defiant Commandeered Warship
   ['place.to beneathMission', 'beneath the mission of a card title'], // Oo-mox; Ferengi Whip, Rule of Acquisition #34
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
+  ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
+  ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
   // #2297, the remaining verbs on the primitives.
   ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
   // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.
   ['attemptAbilityStep cannotUseAbilities', '"your cards cannot use their abilities" for a scope'], // Julian Bashir Displaced Doctor; Isabella, Upstaged, Dereliction of Duty
   ['attemptAbilityField presentWith', 'an ability whose card is present with others that pass a card test'], // Julian Bashir Displaced Doctor; Surmak Ren Resistance Doctor, Talak'talan Keen Third
-  // #2294, the shared selectors and sources: place, the bot's brig, the destinations of download and the selectors of name.
-  ['effectStep fromBotBrig', "TODO(#2266) #2294: the bot's brig as a source"], // Akritirian Detention Facility
+  // #2294, the shared selectors and sources: the destinations of download and the selectors of name.
   // The counts and sources of draw and download (#2319), each with a card of the data whose text needs it too.
   ['draw.count ifPicked', 'a draw when the card the step before picked passes a card test'], // Second Edition; Vian Test
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator

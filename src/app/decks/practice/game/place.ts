@@ -7,9 +7,11 @@
 // replays read the same: `beneath` (the trigger's own card beneath the player's mission of a card title, #2190,
 // Oo-mox), `overcomeToPile` (the trigger's overcome dilemma to the bottom of the dilemma pile, #2166, Shran In
 // Archer's Debt), `topOnThis` (the top of the draw deck on the trigger's card, #2190, Rule of Acquisition #102, Learning
-// Curve) and `unchosenOnThis` (the unchosen dilemmas the player picks on the trigger's card, #2177, Storage Compartment,
-// Heightened Perception). A pair with no record shape is not modelled yet, and its stage is refused. `placedEventsOf`
-// (`gameEvents.ts`) reads these records back as the place event.
+// Curve), `unchosenOnThis` (the unchosen dilemmas the player picks on the trigger's card, #2177, Storage Compartment,
+// Heightened Perception) and `fromBotBrig` (one personnel of the bot's brig for each user of the cover, aboard the
+// player's ship at the trigger's mission, #2283, #2318, Akritirian Detention Facility). A pair with no record shape is
+// not modelled yet, and its stage is refused. `placedEventsOf` (`gameEvents.ts`) reads these records back as the place
+// event.
 
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
 import type { PlaceStep } from '../../../../lib/effectSteps';
@@ -17,14 +19,17 @@ import type { CardInstance, TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
+import { selectedCardsOf, sourceCardsOf } from './select';
 
 /** The name a record gives a place stage: the shape its selector and destination wrote before the verb. */
-export const placeRecordName = (step: PlaceStep): Extract<EffectRecordStepName, 'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis'> =>
+export const placeRecordName = (step: PlaceStep): Extract<EffectRecordStepName, 'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis' | 'fromBotBrig'> =>
   step.to.kind === 'beneathMission'
     ? 'beneath'
     : step.to.kind === 'dilemmaPileBottom'
       ? 'overcomeToPile'
-      : step.of.kind === 'unchosenDilemmas'
+      : step.to.kind === 'aboardShipHere'
+        ? 'fromBotBrig'
+        : step.of.kind === 'unchosenDilemmas'
         ? 'unchosenOnThis'
         : 'topOnThis';
 
@@ -65,6 +70,20 @@ export function runPlace(
     const slot = id === undefined ? -1 : table.missions.findIndex((m) => m.underMission.some((c) => c.id === id));
     const moved = slot >= 0 ? moveCards(table, [id!], { to: 'dilemmaPile', position: 'bottom' }) : null;
     return { table: moved ?? table, record: { step: 'overcomeToPile', ...(moved ? { card: cardName(table, id!), mission: missionName(table, slot) } : {}) } };
+  }
+  if (pair === 'fromSource>aboardShipHere' && step.of.kind === 'fromSource' && step.to.kind === 'aboardShipHere') {
+    // Akritirian Detention Facility: the first cards of the bot's brig, one for each user of the cover, aboard the ship a
+    // preferred card is aboard at the trigger's mission, its own mission card, else the first ship there.
+    if (source === undefined) return null;
+    const prefer = selectedCardsOf(step.to.prefer, used);
+    const ships = table.missions.find((m) => m.mission?.id === source)?.ships ?? [];
+    const ship = ships.find((sh) => prefer.some((id) => sh.crew?.some((c) => c.id === id))) ?? ships[0];
+    const ids = ship ? sourceCardsOf(table, step.of.source).slice(0, selectedCardsOf(step.of.onePer, used).length).map((c) => c.id) : [];
+    const moved = ids.length ? moveCards(table, ids, { to: { zone: 'crew', shipId: ship!.id } }) : null;
+    return {
+      table: moved ?? table,
+      record: { step: 'fromBotBrig', cards: moved ? ids.map((id) => cardName(table, id)) : [], ...(moved ? { ship: cardName(table, ship!.id) } : {}) },
+    };
   }
   if (pair === 'drawDeckTop>onThis' && step.of.kind === 'drawDeckTop') {
     // Rule of Acquisition #102, Learning Curve: the top of the draw deck, one card at a time, onto the trigger's card in

@@ -114,7 +114,7 @@ export const Ctkr: CardDefinition[] = [
     ),
   ]),
   // (#2283) The bot's brig is the opponent's brig of a bot game (`dilemmaPileIsBot`); a game by hand has no opponent's
-  // brig. One personnel for each user of the cover (`cover: 'any'`), aboard the player's ship here (`fromBotBrig`).
+  // brig. One personnel for each user of the cover (`cover: 'any'`), aboard the player's ship here: the verb place (#2318).
   defineCard('Akritirian Detention Facility Prison Break', [
     triggered(
       { when: 'mission.completed' },
