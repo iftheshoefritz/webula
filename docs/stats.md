@@ -99,6 +99,14 @@ week. It has every day from the first to the last with tokens, and the line join
 run across the days with none. A workflow needs `WEEKLY_MIN_RUNS` runs with tokens in all for a
 series, taken from the data.
 
+Each workflow has a trend line on the token chart (#2368): a dashed line in its colour, with no
+points and no tooltip of its own. The trend of a day is the median per run of the runs of the
+`TOKEN_TREND_DAYS` (28) days that end on it, the runs and not the daily medians, and it is empty when
+those days have no run (`trendTokens`). A rolling median over four weeks shows the direction over the
+months, where the daily medians go up and down too much to read it. The workflow's toggle hides and shows its line with
+its trend; one more toggle, "Trend lines", hides and shows every trend line. The other charts have
+no trend line.
+
 It reads `/api/stats`. The page and the route are public, with no sign-in (#1990): the records are
 on the public branch `stats/update`, every figure but the cost estimate comes from GitHub's public
 API, and the route only reads the files bundled with the deployment. Only the Stats link in the deck

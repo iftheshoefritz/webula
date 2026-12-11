@@ -2,7 +2,10 @@ let mockSearchParams = new URLSearchParams();
 jest.mock('next/navigation', () => ({ useSearchParams: () => mockSearchParams }));
 
 // The mock records the datasets of each chart, so a test can read their `hidden`.
-type MockDataset = { label: string; hidden?: boolean; data: (number | null)[]; spanGaps?: boolean };
+type MockDataset = {
+  label: string; hidden?: boolean; data: (number | null)[]; spanGaps?: boolean;
+  borderColor?: string; borderDash?: number[]; pointRadius?: number;
+};
 const mockCharts: MockDataset[][] = [];
 // The x tick callback of each chart, at the same index as its datasets in `mockCharts`.
 type MockTick = ((this: { chart: { width: number } }, value: unknown, index: number) => string | null) | undefined;
@@ -156,11 +159,11 @@ describe('StatsClient (#1417)', () => {
     const { days, series, leftOut } = STATS_FIXTURE.dailyTokens;
     const legend = screen.getByTestId('stats-daily-tokens-legend');
     const buttons = within(legend).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(series.map((s) => s.workflow));
-    expect(buttons.length).toBeGreaterThanOrEqual(2);
+    expect(buttons.map((b) => b.textContent)).toEqual([...series.map((s) => s.workflow), 'Trend lines']);
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
     // Claude Issue Outcome has only null counts in the fixture, so it has no line.
     expect(within(legend).queryByText('Claude Issue Outcome')).not.toBeInTheDocument();
-    const isTokens = (c: MockDataset[]) => c.length === series.length && c[0].data.length === days.length
+    const isTokens = (c: MockDataset[]) => c.length === 2 * series.length && c[0].data.length === days.length
       && c[0].data[0] === Math.round((series[0].medianTokens[0] ?? 0) / 1e4) / 100;
     const chart = () => mockCharts.filter(isTokens).pop()!;
     expect(chart()[0].data).toContain(null);
@@ -175,9 +178,35 @@ describe('StatsClient (#1417)', () => {
     // On a narrow chart, every other week keeps its tick.
     expect(ticks(150).filter((t) => t !== null)).toEqual(['W42', 'W44', 'W46']);
     fireEvent.click(buttons[0]);
-    expect(chart().filter((d) => d.hidden).map((d) => d.label)).toEqual([series[0].workflow]);
+    expect(chart().filter((d) => d.hidden).map((d) => d.label)).toEqual([series[0].workflow, `${series[0].workflow} trend`]);
     expect(leftOut).toBeGreaterThan(0);
     expect(screen.getByTestId('stats-daily-tokens-caption')).toHaveTextContent(`${leftOut} Claude runs are left out`);
+  });
+
+  it('draws a dashed trend line in the colour of each workflow, toggled with its line and all together (#2368)', async () => {
+    env.NODE_ENV = 'development';
+    mockSearchParams = new URLSearchParams('fixture=1');
+    await act(async () => { render(<StatsClient />); });
+    const { series } = STATS_FIXTURE.dailyTokens;
+    const legend = screen.getByTestId('stats-daily-tokens-legend');
+    const chart = () => mockCharts.filter((c) => c.some((d) => d.label === `${series[0].workflow} trend`)).pop()!;
+    const trends = () => chart().slice(series.length);
+    expect(trends().map((d) => d.label)).toEqual(series.map((s) => `${s.workflow} trend`));
+    trends().forEach((d, i) => {
+      expect(d.borderColor).toBe(chart()[i].borderColor);
+      expect(d.borderDash).toEqual([6, 4]);
+      expect(d.pointRadius).toBe(0);
+      expect(d.data).toEqual(series[i].trendTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100)));
+    });
+    expect(trends().every((d) => !d.hidden)).toBe(true);
+    const all = within(legend).getByRole('button', { name: 'Trend lines' });
+    expect(all).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(all);
+    expect(all).toHaveAttribute('aria-pressed', 'false');
+    expect(trends().every((d) => d.hidden)).toBe(true);
+    expect(chart().slice(0, series.length).some((d) => d.hidden)).toBe(false);
+    fireEvent.click(all);
+    expect(trends().some((d) => d.hidden)).toBe(false);
   });
 
   it('never renders the fixture in production', async () => {

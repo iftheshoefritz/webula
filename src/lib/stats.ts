@@ -95,8 +95,12 @@ export interface WeeklySeries {
 export interface DailyTokens {
   /** Every UTC date, `YYYY-MM-DD`, from the first to the last day of the runs with tokens, none skipped. */
   days: string[];
-  /** Per workflow and day: the median tokens per run, the runs counted and the day's total; null and 0 for no run. */
-  series: { workflow: string; medianTokens: (number | null)[]; counts: number[]; totals: number[] }[];
+  /**
+   * Per workflow and day: the median tokens per run, the runs counted and the day's total; null and 0
+   * for no run. `trendTokens` is the trend (#2368): the median per run of the `TOKEN_TREND_DAYS` days
+   * that end on the day, null when those days have no run.
+   */
+  series: { workflow: string; medianTokens: (number | null)[]; counts: number[]; totals: number[]; trendTokens: (number | null)[] }[];
   /** The runs where Claude ran that have no token counts (`runTokens` null), left out of the chart. */
   leftOut: number;
 }
@@ -324,6 +328,9 @@ export function weeklySeries(runs: RunRecord[]): WeeklySeries {
   };
 }
 
+/** The days of the rolling median of the token chart's trend lines (#2368). */
+export const TOKEN_TREND_DAYS = 28;
+
 const TOKEN_KEYS = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'] as const;
 
 /**
@@ -350,7 +357,8 @@ export function runTokens(run: RunRecord): number | null {
  * The median tokens per run of each workflow by UTC day of `created_at` (#2116), with the runs
  * counted and the day's total. A day shows a change of the workflows, such as a smaller AGENTS.md,
  * on the day it landed, where a week mixes the days before and after it. A workflow needs
- * `WEEKLY_MIN_RUNS` runs with tokens for a series; the workflows come from the data.
+ * `WEEKLY_MIN_RUNS` runs with tokens for a series; the workflows come from the data. The trend is
+ * a rolling median of the runs, not of the daily medians, so a busy day weighs by its runs.
  */
 export function dailyTokens(runs: RunRecord[]): DailyTokens {
   const counted: { run: RunRecord; tokens: number; day: string }[] = [];
@@ -375,6 +383,7 @@ export function dailyTokens(runs: RunRecord[]): DailyTokens {
         medianTokens: values.map(median),
         counts: values.map((v) => v.length),
         totals: values.map((v) => v.reduce((a, b) => a + b, 0)),
+        trendTokens: values.map((_, i) => median(values.slice(Math.max(0, i - TOKEN_TREND_DAYS + 1), i + 1).flat())),
       };
     });
   return { days, series, leftOut };
