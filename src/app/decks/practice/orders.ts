@@ -288,6 +288,20 @@ export function destroyEventCandidates(table: TableState, test?: DownloadTest[])
   return [...events(table.core), ...table.missions.flatMap((slot) => events(slot.mission?.placedOn ?? []))];
 }
 
+/**
+ * Where a card in play of a destroy, a removal of a dilemma or a removal of damage is (#2383), for the line under it in
+ * the carousel: "in your core", or "on" the mission card or the ship it is placed on. Undefined anywhere else.
+ */
+export function inPlayPlaceOf(table: TableState, id: string): string | undefined {
+  if (table.core.some((c) => c.id === id)) return 'in your core';
+  for (const slot of table.missions) {
+    if (slot.mission && (slot.mission.placedOn ?? []).some((c) => c.id === id)) return `on ${cardDisplayName(slot.mission.card)}`;
+    const ship = slot.ships.find((sh) => (sh.placedOn ?? []).some((c) => c.id === id));
+    if (ship) return `on ${cardDisplayName(ship.card)}`;
+  }
+  return undefined;
+}
+
 const lower = (value: unknown): string => String(value ?? '').trim().toLowerCase();
 
 /**

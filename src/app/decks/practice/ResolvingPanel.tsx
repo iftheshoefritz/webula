@@ -25,6 +25,9 @@
 // it after the carousel's Confirm: the ship and the order in the panel, the deck in a second carousel. Close, the
 // backdrop and Escape go back to the panel with the picks kept, where "Choose in the carousel" opens it again; a
 // "may" step keeps its Skip there. With the setting off, the panel is as it was.
+// The steps that pick cards in play (#2383: `destroyEvent`, `removeDilemma`, `removeDamage`) open in the same mode,
+// each card labelled with its place ("in your core", "on <mission>", "on <ship>"), and Confirm calls the step's own
+// callback with the one card picked. With nothing in play to pick, the panel's Done or Continue stays.
 
 import { affiliationLabel } from './keptAffiliation';
 import React, { useState } from 'react';
@@ -65,6 +68,12 @@ export function choosesInCarousel(step: ResolveStep | undefined): boolean {
       return step.cards.length > 0;
     case 'examineTake':
       return step.max > 0 && step.examined.some((c) => step.takes(c));
+    // The cards in play (#2383).
+    case 'destroyEvent':
+      return step.events.length > 0;
+    case 'removeDilemma':
+    case 'removeDamage':
+      return step.cards.length > 0;
     default:
       return false;
   }
@@ -171,7 +180,8 @@ export type ResolveStep =
   | { step: 'chooseOne'; options: string[]; onChoose: (option: number) => void }
   // A Damage card removed from a ship (#2019): one of the `cards` on the `ship` the order's card is aboard. With
   // no card, or no ship, a single Continue sends the empty pick.
-  | { step: 'removeDamage'; ships: CardInstance[]; cards: CardInstance[]; onRemove: (ids: string[]) => void }
+  // `placeOf` (#2383): the line under a card in the carousel, the ship it is on.
+  | { step: 'removeDamage'; ships: CardInstance[]; cards: CardInstance[]; placeOf?: (id: string) => string | undefined; onRemove: (ids: string[]) => void }
   // A recorded name (#2024): one of the `titles`, "a dilemma" or "a unique personnel you command (except a Hologram)".
   | { step: 'nameCard'; what: string; titles: string[]; onName: (title: string) => void }
   // Krim's take (#2026): one of the dilemma `titles`, and with more than one of the completed `missions` the one the
@@ -184,9 +194,10 @@ export type ResolveStep =
   // face-down top card an attempt ability examined (#2194), shown to the player alone and left face down on the stack.
   | { step: 'examineDilemmas'; cards: CardInstance[]; stack?: true; top?: true; onContinue: () => void }
   // "Destroy an event." (#2014): one of the `events` in play; with none, `onDestroy` gets no id and destroys nothing.
-  | { step: 'destroyEvent'; events: CardInstance[]; onDestroy: (id?: string) => void }
+  // `placeOf` (#2383): the line under a card in the carousel, "in your core" or the mission card it is on.
+  | { step: 'destroyEvent'; events: CardInstance[]; placeOf?: (id: string) => string | undefined; onDestroy: (id?: string) => void }
   // A dilemma removed from the game (#2013, Borg Nanoprobes): one of the `cards`, the dilemmas with no card on them.
-  | { step: 'removeDilemma'; cards: CardInstance[]; onRemove: (id: string) => void }
+  | { step: 'removeDilemma'; cards: CardInstance[]; placeOf?: (id: string) => string | undefined; onRemove: (id: string) => void }
   // "subtract up to three dilemmas from the number … and add that same number to the total cost" (#2152): a stepper
   // from 0 to `max`, at most the attempt's `draw`.
   | { step: 'drawToSpend'; max: number; draw: number; onApply: (count: number) => void }
@@ -861,7 +872,8 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
 // A Damage card removed from a ship (#2019): the Damage cards on the ship, or on any of the ships here (#2188), a tap
 // picks one (another tap moves the pick), and the button removes it. With none it says why, and Continue ends the step
 // with no effect.
-function RemoveDamageStep({ step }: { step: Extract<ResolveStep, { step: 'removeDamage' }> }) {
+// With the carousel (#2383) the Damage card is picked there, labelled with its ship, and Confirm removes it.
+function RemoveDamageStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'removeDamage' }>; carousel?: StepCarousel }) {
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = picked && step.cards.some((c) => c.id === picked) ? picked : null;
   const ship = step.ships.length === 1 ? cardDisplayName(step.ships[0].card) : null;
@@ -876,6 +888,21 @@ function RemoveDamageStep({ step }: { step: Extract<ResolveStep, { step: 'remove
         : `${ship} has no Damage card.`;
   return (
     <div data-testid="resolve-step-remove-damage" className="flex min-h-0 min-w-0 flex-col gap-2">
+      {carousel?.shows && (
+        <StepChoiceCarousel
+          carousel={carousel}
+          cards={step.cards}
+          picks={chosen ? [chosen] : []}
+          onPicks={(ids) => setPicked(ids[0] ?? null)}
+          choice={{
+            task,
+            count: 1,
+            labelOf: (c) => step.placeOf?.(c.id),
+            confirm: () => 'Remove',
+            onConfirm: (ids) => step.onRemove(ids),
+          }}
+        />
+      )}
       <p className="text-sm text-text-primary">{task}</p>
       {step.cards.length > 0 && (
         <div data-testid="resolve-remove-damage-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
@@ -1284,7 +1311,8 @@ function ExamineDilemmasStep({ step }: { step: Extract<ResolveStep, { step: 'exa
 
 // "Destroy an event." (#2014): the events in play as a row, a tap picks one (another tap moves the pick), and the
 // button destroys it. With no event in play it says so, and Done uses the order with no effect.
-function DestroyEventStep({ step }: { step: Extract<ResolveStep, { step: 'destroyEvent' }> }) {
+// With the carousel (#2383) the event is picked there, labelled with its place, and Confirm destroys it.
+function DestroyEventStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'destroyEvent' }>; carousel?: StepCarousel }) {
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = picked && step.events.some((c) => c.id === picked) ? picked : null;
   if (!step.events.length)
@@ -1298,6 +1326,24 @@ function DestroyEventStep({ step }: { step: Extract<ResolveStep, { step: 'destro
     );
   return (
     <div data-testid="resolve-step-destroy-event" className="flex min-h-0 min-w-0 flex-col gap-2">
+      {carousel?.shows && (
+        <StepChoiceCarousel
+          carousel={carousel}
+          cards={step.events}
+          picks={chosen ? [chosen] : []}
+          onPicks={(ids) => setPicked(ids[0] ?? null)}
+          choice={{
+            task: 'Destroy an event',
+            count: 1,
+            labelOf: (c) => step.placeOf?.(c.id),
+            confirm: (ids) => {
+              const event = step.events.find((c) => c.id === ids[0]);
+              return event ? `Destroy ${cardDisplayName(event.card)}` : 'Destroy';
+            },
+            onConfirm: (ids) => step.onDestroy(ids[0]),
+          }}
+        />
+      )}
       <p className="text-sm text-text-primary">Destroy an event</p>
       <div data-testid="resolve-destroy-event-cards" className="flex min-w-0 gap-1 overflow-x-auto overscroll-contain pb-1 pt-1.5 pr-1.5">
         {step.events.map((c) => (
@@ -1370,11 +1416,27 @@ function ExchangeTopStep({ step }: { step: Extract<ResolveStep, { step: 'exchang
 
 // The removal of a dilemma (#2013): the dilemmas with no card on them as a list, a tap picks one (another tap moves
 // the pick), and the button removes it from the game. With none it says so, and Done ends the order.
-function RemoveDilemmaStep({ step }: { step: Extract<ResolveStep, { step: 'removeDilemma' }> }) {
+// With the carousel (#2383) the dilemma is picked there, labelled with its place, and Confirm removes it.
+function RemoveDilemmaStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'removeDilemma' }>; carousel?: StepCarousel }) {
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = step.cards.some((c) => c.id === picked) ? picked : null;
   return (
     <div data-testid="resolve-step-remove-dilemma" className="flex min-h-0 flex-col gap-2">
+      {carousel?.shows && (
+        <StepChoiceCarousel
+          carousel={carousel}
+          cards={step.cards}
+          picks={chosen ? [chosen] : []}
+          onPicks={(ids) => setPicked(ids[0] ?? null)}
+          choice={{
+            task: 'Choose a dilemma with no cards on it to remove from the game',
+            count: 1,
+            labelOf: (c) => step.placeOf?.(c.id),
+            confirm: () => 'Remove from the game',
+            onConfirm: (ids) => step.onRemove(ids[0]),
+          }}
+        />
+      )}
       <p className="text-sm text-text-primary">
         {step.cards.length
           ? 'Choose a dilemma with no cards on it in your core or on your mission to remove from the game'
@@ -1903,7 +1965,7 @@ export function ResolvingPanel({
             ) : step.step === 'chooseOne' ? (
               <ChooseOneStep step={step} />
             ) : step.step === 'removeDamage' ? (
-              <RemoveDamageStep key={`remove-damage-${instance.id}`} step={step} />
+              <RemoveDamageStep key={`remove-damage-${instance.id}`} step={step} carousel={stepCarousel} />
             ) : step.step === 'nameCard' ? (
               <NameCardStep key={`name-card-${instance.id}`} step={step} />
             ) : step.step === 'takeDilemmas' ? (
@@ -1913,11 +1975,11 @@ export function ResolvingPanel({
             ) : step.step === 'examineDilemmas' ? (
               <ExamineDilemmasStep step={step} />
             ) : step.step === 'destroyEvent' ? (
-              <DestroyEventStep key={`destroy-event-${instance.id}`} step={step} />
+              <DestroyEventStep key={`destroy-event-${instance.id}`} step={step} carousel={stepCarousel} />
             ) : step.step === 'exchangeTop' ? (
               <ExchangeTopStep key={`exchange-top-${instance.id}`} step={step} />
             ) : step.step === 'removeDilemma' ? (
-              <RemoveDilemmaStep key={`remove-dilemma-${instance.id}`} step={step} />
+              <RemoveDilemmaStep key={`remove-dilemma-${instance.id}`} step={step} carousel={stepCarousel} />
             ) : step.step === 'drawToSpend' ? (
               <DrawToSpendStep key={`draw-to-spend-${instance.id}`} step={step} />
             ) : step.step === 'searchDilemmaPile' ? (
