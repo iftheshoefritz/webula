@@ -198,14 +198,14 @@ describe("Joachim's reveal: the top cards, one per completed planet mission, the
   });
 });
 
-describe("Joachim recomposed of reveal, removeDilemma and shuffle (#2308): the same pile after undo, redo and a reload", () => {
+describe("Joachim recomposed of reveal, removeFromGame and shuffle (#2308, #2297): the same pile after undo, redo and a reload", () => {
   const under = { 0: [dilemma('u1', 'Invented Echoes', 'up')] };
   const begin = () => initialGameState(table({ completed: [0, 2], under, pile: PILE() }));
   const done = () => dispatch(dispatch(begin(), { type: 'useOrder', id: 'joachim', order: 0 }), { type: 'effectStep' });
 
   it('runs as one stage, whose shuffle order leaves out the card removed this way', () => {
     const used = dispatch(begin(), { type: 'useOrder', id: 'joachim', order: 0 });
-    expect(pendingOrderOf(used)?.stage.steps.map((s) => s.kind)).toEqual(['reveal', 'removeDilemma', 'shuffle']);
+    expect(pendingOrderOf(used)?.stage.steps.map((s) => s.kind)).toEqual(['reveal', 'removeFromGame', 'shuffle']);
     const rolled = withShuffleOrders(used.table, { type: 'effectStep' }, used.log);
     expect(sorted((rolled as { order?: string[] }).order ?? [])).toEqual(['e2', 'r1', 't1']);
   });

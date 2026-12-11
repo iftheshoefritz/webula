@@ -249,8 +249,10 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         }
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
-      case 'removeDilemma':
-        // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
+      case 'removeFromGame':
+        // The verb remove from the game (#2297): its pick, Borg Nanoprobes' (#2013) dilemma with no card on it, in the
+        // core or on a mission card. The top of the dilemma pile and the cards revealed this way take no input.
+        if (step.of.kind !== 'pickedDilemma') return undefined;
         return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
       case 'placeShip': {
         // Geordi La Forge Battleship Engineer (#2021): the ship his cost recorded, to a mission the player picks.
@@ -359,7 +361,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       }
       case 'reveal': {
         // Joachim Sensible Challenger (#2026, #2308): the top of the bot's dilemma pile, and those of the cards revealed
-        // this way that the stage's `removeDilemma` removes from the game. Briori Sector's hand has no panel.
+        // this way that the stage's `removeFromGame` removes from the game. Briori Sector's hand has no panel.
         if (step.of.kind !== 'dilemmaPileTop') return undefined;
         const { revealed, removed } = revealedThisWayOf(table, stage.steps);
         return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };

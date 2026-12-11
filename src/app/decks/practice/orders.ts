@@ -172,7 +172,7 @@ export function scopedUnstopCandidates(table: TableState, step: UnstopStep, scop
 }
 
 /**
- * The dilemmas a `removeDilemma` step may take (#2013, Borg Nanoprobes): the dilemmas of the core, then those placed
+ * The dilemmas the `pickedDilemma` selector of `removeFromGame` may take (#2013, Borg Nanoprobes): the dilemmas of the core, then those placed
  * on a mission card of any slot, with no card placed on them. A dilemma under a mission is beneath it, not on it.
  */
 export function removableDilemmasOf(table: TableState): CardInstance[] {

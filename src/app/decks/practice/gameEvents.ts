@@ -20,7 +20,7 @@ import {
   type SkillUse,
 } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
-import type { ExchangePlace } from '../../../lib/effectSteps';
+import type { ExchangePlace, RemoveOf } from '../../../lib/effectSteps';
 import { costRecordStopped, entrySegment, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
@@ -695,8 +695,43 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
 }
 
 /**
+ * The removals from the game of an effect's records (#2297, `game/removeFromGame.ts`), in the order of the records: one
+ * `removedFromGame` for each record that removed a card, with the selector it came from, read from the shape it wrote:
+ * a `remove` with `removed` (the player's pick), a `remove` with `cards` (the top of the dilemma pile), and the `removed`
+ * of a reveal's `revealDilemmas` record (the cards revealed this way). Each card is found in the discard pile, flagged.
+ * A record that removed no card, or skipped, gives none.
+ */
+export function removedFromGameEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  const removed = table.discard.filter((c) => c.removedFromGame);
+  const event = (from: RemoveOf['kind'], cards: string[]): GameEvent[] =>
+    cards.length ? [{ kind: 'removedFromGame', from, cards: cards.map((n) => heldCard(removed, n)) }] : [];
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s) return [];
+    if (s.step === 'remove') return 'removed' in s ? event('pickedDilemma', names([s.removed])) : event('dilemmaPileTop', names(s.cards));
+    if (s.step === 'revealDilemmas') return event('revealedThisWay', names(s.removed));
+    return [];
+  });
+}
+
+/**
+ * The removals of damage of an effect's records (#2297, `game/removeDamage.ts`): one `damageRemoved` for each
+ * `removeDamage` record that names a card, found where it went (the discard pile, or the dilemma pile for a dilemma),
+ * with the ship it left, found on a ship row. A removal of no card, or skipped, gives none.
+ */
+export function damageRemovedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s || s.step !== 'removeDamage' || typeof s.card !== 'string') return [];
+    const toPile = s.to === 'dilemmaPile';
+    const ship = typeof s.ship === 'string' ? { ship: namedCard(table, s.ship, (f) => f.place === 'shipRow') } : {};
+    return [{ kind: 'damageRemoved', cards: [heldCard(toPile ? table.dilemmaPile : table.discard, s.card)], ...ship, to: toPile ? 'dilemmaPileBottom' : 'discard' }];
+  });
+}
+
+/**
  * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its stops (#2315), its
- * places (#2316), then its destroys, discards and kills (#2329).
+ * places (#2316), its destroys, discards and kills (#2329), then its removals from the game and of damage (#2297).
  */
 const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => [
   ...exchangedEventsOf(table, effect),
@@ -704,6 +739,8 @@ const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null
   ...stoppedEventsOf(table, effect),
   ...placedEventsOf(table, effect),
   ...discardPileEventsOf(table, effect),
+  ...removedFromGameEventsOf(table, effect),
+  ...damageRemovedEventsOf(table, effect),
 ];
 
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the

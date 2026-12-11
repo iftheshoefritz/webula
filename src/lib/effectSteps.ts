@@ -10,7 +10,7 @@
 //   where to place the card afterward, return it to where it came from." The cards are its selector's (`ExamineOf`):
 //   Briori Sector's hand (#2175), named in the log. The solo table has no opponent to see them. Or (#2308, Joachim
 //   Sensible Challenger) the top of the dilemma pile, one card for each completed planet mission of the player, which
-//   the `removeDilemma` and the dilemma pile's `shuffle` after it act on.
+//   the `removeFromGame` and the dilemma pile's `shuffle` after it act on.
 // - `discardFromHand`: N cards of the hand, or the whole hand when it holds fewer; with a test (#1904, Six of Ten), only
 //   the cards of the hand that pass it.
 // - `bottomFromHand`: N cards of the hand to the bottom of the draw deck, in the player's order.
@@ -78,8 +78,9 @@
 //   - `affiliation`: a kept change of affiliation (#2025, Mitena Haro Planted Observer): one affiliation of which the
 //     player commands `min` unstopped personnel, kept on the order's card as its `keptAffiliation` until the order is
 //     executed again or the card leaves play. `affiliationOf` reads it.
-// - `removeDamage`: a Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma
-//   to the bottom of the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer).
+// - `removeDamage`: the verb remove damage (#2297, `game/removeDamage.ts`; Other Important Rules › Damage, p. 14): a
+//   Damage card placed on the ship the order's card is aboard, to its owner's discard pile, a dilemma to the bottom of
+//   the dilemma pile (#2019, B'Elanna Torres Straightforward Engineer). Its event is `damageRemoved`.
 // - `fromDiscardToDeck`: 0 to N cards of the discard pile the player picks, never one removed from the game, into the
 //   draw deck (#2015, Three of Nine Tactician Drone); the `shuffle` after it shuffles them in, a pick of 0 too. With
 //   `to: 'hand'` (#2197, U.S.S. Phoenix) the cards that pass `test` go into the hand instead.
@@ -88,10 +89,12 @@
 //   takes no pick and destroys nothing, and the order stays usable: "If you meet all the requirements and pay all
 //   the costs for taking an action, you may take that action even if it will have no effect." (Glossary ›
 //   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
-// - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
-//   removed from the game (#2013, Borg Nanoprobes); with `top`, the top cards of the player's own dilemma pile, no pick
-//   (#2284, Rayva Bureaucratic Ally); with `revealed`, the cards the stage's reveal revealed "this way" that have a copy
-//   beneath one of the player's planet missions, no pick (#2308, Joachim Sensible Challenger).
+// - `removeFromGame`: the verb remove from the game (#2297, `game/removeFromGame.ts`; Glossary › remove from the game,
+//   p. 19) of the cards of its selector (`RemoveOf`): one dilemma with no card placed on it, in the core or placed on a
+//   mission card of the player (#2013, Borg Nanoprobes); the top cards of the player's own dilemma pile, no pick (#2284,
+//   Rayva Bureaucratic Ally); or the cards the stage's reveal revealed "this way" that have a copy beneath one of the
+//   player's planet missions, no pick (#2308, Joachim Sensible Challenger). Its event is `removedFromGame`, never
+//   `discarded`.
 // - `nameCard`: a recorded name (#2024): a dilemma title, a dilemma or an event title, or the card title of a personnel
 //   the player commands that passes a test, kept on the order's or the played card as its `named` until the card
 //   moves or the order is executed again (Data From the City of Rateg, Roger Korby, the play of an event placed on a
@@ -681,27 +684,29 @@ export interface FromDiscardToDeckStep {
 }
 
 /**
- * "choose a dilemma with no cards on it in your core or on your mission and remove it from the game" (#2013, Borg
- * Nanoprobes). The player picks one dilemma of the core or placed on any of their mission cards whose own `placedOn`
- * is empty, never one under a mission. It goes to the discard pile flagged `removedFromGame`: "do not place it in
- * any discard pile. Instead, separate it from all other cards in the game." (Glossary › remove from the game, p. 19).
- * With no such dilemma the step has no effect, and the player ends it (Glossary › actions › Effects, p. 15).
+ * The cards a `removeFromGame` takes (#2297), a selector of the verb remove from the game:
+ * - `pickedDilemma`: "choose a dilemma with no cards on it in your core or on your mission and remove it from the game"
+ *   (#2013, Borg Nanoprobes). The player picks one dilemma of the core or placed on any of their mission cards whose own
+ *   `placedOn` is empty, never one under a mission. With no such dilemma the step has no effect, and the player ends it
+ *   (Glossary › actions › Effects, p. 15).
+ * - `dilemmaPileTop`: the top `count` cards of the player's own dilemma pile, with no pick (#2284, Rayva Bureaucratic
+ *   Ally's "each player removes the top two cards of his or her dilemma pile from the game"). In a bot game the dilemma
+ *   pile of the table is the bot's, and no bot step removes from it, so the step removes nothing there.
+ * - `revealedThisWay`: the cards the reveal of the stage's lead revealed (#2308, "the cards revealed this way", a
+ *   selector of control flow), each with a copy beneath one of the player's missions of `withCopyBeneath`, by dilemma
+ *   title, completed or not, with no pick: Joachim Sensible Challenger's "Remove each revealed dilemma that has a copy
+ *   beneath your planet mission from the game."
  */
-export interface RemoveDilemmaStep {
-  kind: 'removeDilemma';
-  /**
-   * The top `top` cards of the player's own dilemma pile instead, removed from the game with no pick (#2284, Rayva
-   * Bureaucratic Ally's "each player removes the top two cards of his or her dilemma pile from the game"). In a bot game
-   * the dilemma pile of the table is the bot's, and no bot step removes from it, so the step removes nothing there.
-   */
-  top?: number;
-  /**
-   * The cards the reveal of the stage's lead revealed (#2308, "the cards revealed this way", a selector of control flow),
-   * each with a copy beneath one of the player's missions of `withCopyBeneath`, by dilemma title, completed or not,
-   * removed from the game with no pick: Joachim Sensible Challenger's "Remove each revealed dilemma that has a copy
-   * beneath your planet mission from the game."
-   */
-  revealed?: { withCopyBeneath: 'planet' };
+export type RemoveOf = { kind: 'pickedDilemma' } | { kind: 'dilemmaPileTop'; count: number } | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' };
+
+/**
+ * The verb remove from the game (#2297, `game/removeFromGame.ts`), of the cards of its selector (`RemoveOf`). Glossary ›
+ * remove from the game (p. 19): "do not place it in any discard pile. Instead, separate it from all other cards in the
+ * game." The table keeps such a card in the discard pile, flagged `removedFromGame`.
+ */
+export interface RemoveFromGameStep {
+  kind: 'removeFromGame';
+  of: RemoveOf;
 }
 
 /** One option of a `chooseOne` step (#2018): its words, for the panel and the log, and its steps. */
@@ -931,7 +936,7 @@ export type EffectStep =
   | DestroyStep
   | FlipMissionStep
   | StopStep
-  | RemoveDilemmaStep
+  | RemoveFromGameStep
   | DrawStep
   | RevealStep
   | DiscardFromHandStep
@@ -1111,10 +1116,10 @@ export const exchangeAffiliationOf = (step: ExchangeStep): string | undefined =>
   step.filter?.flatMap((f) => (f.kind === 'affiliation' ? [f.affiliation] : []))[0];
 /** Whether an exchange has a pick on neither side, so it runs with no input (#2302, The Trial Never Ended). */
 export const exchangeNeedsNoPick = (step: ExchangeStep): boolean => !step.original.pick && !step.replacement.pick;
-export const removeDilemmaFromGame = (): RemoveDilemmaStep => ({ kind: 'removeDilemma' });
-export const removeTopDilemmasFromGame = (top: number): RemoveDilemmaStep => ({ kind: 'removeDilemma', top });
+export const removeDilemmaFromGame = (): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'pickedDilemma' } });
+export const removeTopDilemmasFromGame = (count: number): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'dilemmaPileTop', count } });
 /** "Remove each revealed dilemma that has a copy beneath your planet mission from the game." (#2308) */
-export const removeRevealedDilemmasFromGame = (withCopyBeneath: 'planet'): RemoveDilemmaStep => ({ kind: 'removeDilemma', revealed: { withCopyBeneath } });
+export const removeRevealedDilemmasFromGame = (withCopyBeneath: 'planet'): RemoveFromGameStep => ({ kind: 'removeFromGame', of: { kind: 'revealedThisWay', withCopyBeneath } });
 export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): DownloadStep => ({
   ...download(1, testText, test),
   of: { kind: 'test', test, testText, usedSkill: true },
@@ -1196,7 +1201,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
   step.kind === 'flipMission' ||
   step.kind === 'stop' ||
-  (step.kind === 'removeDilemma' && (step.top !== undefined || step.revealed !== undefined)) ||
+  (step.kind === 'removeFromGame' && step.of.kind !== 'pickedDilemma') ||
   step.kind === 'destroy' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
