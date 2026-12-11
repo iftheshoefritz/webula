@@ -395,19 +395,24 @@ const ALLOWED = new Map<string, string>([
   // needs it too. "Name a card", "a personnel" and "a dilemma or an event" are the one `cardTitle` selector.
   ['nameCard.of commandedPersonnel', 'the card title of a personnel the player commands that passes a test'], // Roger Korby; Personal Forcefield
   ['nameCard.of dilemma', 'a dilemma title, the bot\'s in a bot game'], // Data From the City of Rateg; Tristan Adams Deranged Psychiatrist
+  // The bot's dilemma pile (#2332), each with one user today and a card of the data whose text needs it too. None is a
+  // verb on the move primitive: a redraw returns the drawn dilemmas face up to the bottom of the pile and draws again
+  // (Glossary › attempting missions, 2.c, p. 16); a revealed dilemma returned "face up to the bottom of its owner's
+  // dilemma pile" (Damage, p. 14) is the move of the bot's Resolve, with no effect, not a stage; and a take of the named
+  // copies is one stage with its name and its shuffle, one `takeDilemmas` record a save replays.
+  ['effectStep botRedrawDilemmas', 'the drawn dilemmas returned to the dilemma pile, and as many drawn again'], // Unexpected Difficulties; Second Breakfast
+  ['triggerRowField botPolicy', 'when the bot uses a row of its deck on its drawn dilemmas'], // Unexpected Difficulties; Second Breakfast
+  ['effectStep returnRevealedDilemma', 'the revealed dilemma returned to the bottom of its dilemma pile, with no effect'], // Self-Replicating Roadblock; Tormented Dreams
+  ['effectStep takeNamedDilemmas', 'each copy of a named dilemma taken from a dilemma pile, then the pile shuffled'], // Krim Thoughtful Tactician; Aceton Assimilators, My Patience Has Limits
   // #2295, the remaining effect and attempt kinds, the control flow and the trigger row fields.
-  ['effectStep botRedrawDilemmas', "TODO(#2266) #2295: the bot's redraw"], // Unexpected Difficulties
   ['effectStep chooseAffiliation', 'TODO(#2266) #2295: control flow, a choice of an affiliation'], // Mitena Haro
   ['effectStep chooseOne', 'TODO(#2266) #2295: control flow, "choose one"'], // Two of Nine Transtator Drone
   ['effectStep chooseSkill', 'TODO(#2266) #2295: control flow, a choice of a skill'], // Renewal Scroll
   ['effectStep drawToSpend', 'TODO(#2266) #2295: a draw counted into the spend'], // I Don't Like to Lose
   ['effectStep replacePick', 'TODO(#2266) #2295: a change of the kept roll'], // Dessert Disaster
-  ['effectStep returnRevealedDilemma', 'TODO(#2266) #2295: return the revealed dilemma'], // Self-Replicating Roadblock
   ['effectStep selectAgain', 'TODO(#2266) #2295: a new roll of the kept picks'], // Let's Try That Again, Shall We?
-  ['effectStep takeNamedDilemmas', 'TODO(#2266) #2295: take the named dilemmas from the pile'], // Krim Thoughtful Tactician
   ['attemptAbilityStep gainSkill', 'TODO(#2266) #2295: gain a skill, a set of a characteristic'], // Security Drills
   ['attemptAbilityField source', 'TODO(#2266) #2295: an ability used from the core'], // Security Drills
-  ['triggerRowField botPolicy', 'TODO(#2266) #2295: when the bot uses its row'], // Unexpected Difficulties
   ['triggerRowField instead', 'TODO(#2266) #2295: "instead" (Glossary, p. 17)'], // Escape
   ['triggerRowField preventsOne', 'TODO(#2266) #2295: a prevent for one personnel'], // Revised Chakotay
   ['triggerRowField preventsUpTo', 'TODO(#2266) #2295: a prevent for up to N personnel'], // The Central Command
