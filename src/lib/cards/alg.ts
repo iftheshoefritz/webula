@@ -46,7 +46,7 @@ export const Alg: CardDefinition[] = [
     whenPlayed(
       'When you play this ship, you may download a [TOS] personnel who has a cost of 4 or more and play him or her at cost -4 aboard this ship.',
       {
-        steps: [{ kind: 'download', of: { kind: 'test', test: [{ types: ['personnel'], icons: ['[tos]'], costAtLeast: 4 }], testText: 'a [TOS] personnel who has a cost of 4 or more' }, upTo: 1, to: { kind: 'playAboardThis', discount: 4 }, may: true }, shuffle()],
+        steps: [{ kind: 'download', of: { kind: 'test', test: [{ types: ['personnel'], icons: ['[tos]'], costAtLeast: 4 }], testText: 'a [TOS] personnel who has a cost of 4 or more' }, upTo: 1, to: { kind: 'aboardThis' }, play: { discount: 4 }, may: true }, shuffle()],
         ignoredByCostChoice: true,
         text: 'You may download a [TOS] personnel who has a cost of 4 or more and play him or her at cost -4 aboard this ship.',
       }

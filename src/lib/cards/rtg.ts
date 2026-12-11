@@ -10,7 +10,7 @@ import { mayCostModel } from '../costModels/titles/mayCost';
 import { printedHeadquartersRule } from './placeAbilities';
 import { whenPlayed } from './effectAbilities';
 import { triggered } from './actionAbilities';
-import { downloadToCoreAndDiscard, downloadToDiscard, nameCard, shuffle } from '../effectSteps';
+import { downloadEach, downloadToDiscard, nameCard, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { namedHere } from '../triggers/titles/reveal';
 import { firstTurn } from '../triggers/titles/turnStart';
@@ -20,14 +20,23 @@ import { score } from '../effectSteps';
 export const RtG: CardDefinition[] = [
   defineCard('Kreetassa Perform Intricate Ritual', [
     // A download goes to the hand (Play and Draw Cards › Important Game Terms, p. 9), and the card text then places
-    // one Ritual in the core and discards the other: the first card the player picks goes into the core.
+    // one Ritual in the core and discards the other: the first card the player picks goes into the core (`each`, #2320).
     triggered(
       { turn: 'start' },
       triggerRow(
         'At the start of your first turn, you may download up to two Rituals. Place one in your core and discard the other.',
         'mission',
         { kind: 'turnStarted', where: firstTurn },
-        [downloadToCoreAndDiscard(2, 'up to two Rituals', [{ keywords: ['ritual'] }]), shuffle()],
+        [
+          downloadEach(
+            2,
+            'up to two Rituals',
+            [{ keywords: ['ritual'] }],
+            [{ to: { kind: 'core' } }, { to: { kind: 'discardPile' } }],
+            'then place the first you pick in your core and discard the other'
+          ),
+          shuffle(),
+        ],
         { may: true }
       )
     ),

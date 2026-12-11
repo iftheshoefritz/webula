@@ -283,7 +283,7 @@ function PracticeDrawContent() {
     // correction, so the chip shows both plays.
     else if (chosen.type === 'effectStep' && !table.resolving) {
       const pending = pendingPlayEffectOf(game);
-      if (pending?.stage.steps.some((st) => st.kind === 'download' && st.to.kind === 'playAboardThis'))
+      if (pending?.stage.steps.some((st) => st.kind === 'download' && !!st.play))
         setChargeChip({ entry: pending.target.entry === game.log.length - 1 ? pending.target.entry : game.log.length });
     }
     else if (['undo', 'redo', 'reset', 'resetWithPiles', 'restore'].includes(action.type)) setChargeChip(null);

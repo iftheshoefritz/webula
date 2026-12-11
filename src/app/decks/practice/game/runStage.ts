@@ -15,7 +15,7 @@ import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
 import { runStop, stopRecordName } from './stop';
-import { placeRecordName, runPlace } from './place';
+import { placeDownloaded, placeRecordName, runPlace } from './place';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
@@ -306,35 +306,22 @@ export function runStage(
       }
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
-      const most = step.to.kind === 'hand' || step.to.kind === 'coreAndDiscard' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
+      const to = step.to;
+      const most = to.kind === 'hand' || to.kind === 'each' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
       if (ids.length !== input.ids.length || ids.length === 0 || ids.length > most) return null;
       const byId = new Map(table.drawDeck.map((c) => [c.id, c]));
       const of = usedSkillDownloadOf(state.log, subject.kind === 'trigger' ? subject.pending : null, step.of);
       if (!ids.every((id) => byId.has(id) && downloadTakes(of, byId.get(id)!.card))) return null;
       const names = ids.map((id) => cardName(start, id));
       downloaded = ids.map((id) => byId.get(id)!);
-      if (step.to.kind === 'hand' || step.to.kind === 'drawDeckTop') {
+      if (to.kind === 'hand' || to.kind === 'drawDeckTop') {
         table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'hand' }), table);
         // On top of the draw deck (#1811): after the shuffle of its stage.
-        if (step.to.kind === 'drawDeckTop') toTop = ids[0];
-        record = { step: 'download', cards: names, ...(step.to.kind === 'drawDeckTop' ? { placed: 'on top of the draw deck' } : {}), ...unshuffled };
+        if (to.kind === 'drawDeckTop') toTop = ids[0];
+        record = { step: 'download', cards: names, ...(to.kind === 'drawDeckTop' ? { placed: 'on top of the draw deck' } : {}), ...unshuffled };
         continue;
       }
-      if (step.to.kind === 'coreAndDiscard') {
-        // Kreetassa (#2175): "Place one in your core and discard the other." The first pick into the core.
-        const [kept, other] = ids;
-        table = tableReducer(table, { type: 'move', id: kept, to: 'core' });
-        if (other) table = tableReducer(table, { type: 'move', id: other, to: 'discard' });
-        record = { step: 'download', cards: names, placed: 'in the core', ...(other ? { discarded: names[1] } : {}), ...unshuffled };
-        continue;
-      }
-      if (step.to.kind === 'discard') {
-        // Paxton Reese (#2284): "place him or her in his or her owner's discard pile".
-        table = tableReducer(table, { type: 'move', id: ids[0], to: 'discard' });
-        record = { step: 'download', cards: names, placed: 'in the discard pile', ...unshuffled };
-        continue;
-      }
-      if (step.to.kind === 'thisAwayTeam') {
+      if (to.kind === 'thisAwayTeam') {
         // A mission's spend (#2098): into the away team of the mission whose spend runs, "place him or her on this planet".
         if (subject.kind !== 'spend') return null;
         const slot = subject.slot;
@@ -342,38 +329,35 @@ export function runStage(
         record = { step: 'download', cards: names, placed: 'into its away team', ...unshuffled };
         continue;
       }
-      if (step.to.kind === 'coreOrPresent') {
-        // Arctus Baran (#2264): an event into the core, any other card into the away team or crew of the trigger's card.
-        const holder = subject.kind === 'trigger' && subject.pending.instance ? findInstanceAnywhere(table, subject.pending.instance.id) : null;
-        const event = String(byId.get(ids[0])!.card?.type ?? '').toLowerCase() === 'event';
-        const group = holder && typeof holder.zone === 'object' && (holder.zone.zone === 'crew' || holder.zone.zone === 'missionPile') ? holder.zone : null;
-        if (!event && !group) return null;
-        const moved = tableReducer(table, { type: 'move', id: ids[0], to: event ? 'core' : group! });
-        if (moved === table) return null;
-        table = moved;
-        record = { step: 'download', cards: names, placed: event ? 'in the core' : `present with ${cardName(start, holder!.instance.id)}`, ...unshuffled };
-        continue;
-      }
-      if (step.to.kind === 'onThis') {
-        // NX-Prototype (#2153): placed on the trigger's own card, "download a Damage card and place it on this ship".
-        const holder = subject.kind === 'trigger' ? subject.pending.instance : null;
-        if (!holder || !findInstanceAnywhere(table, holder.id)) return null;
-        const placed = tableReducer(table, { type: 'move', id: ids[0], to: { zone: 'on', targetId: holder.id } });
-        if (placed === table) return null;
-        table = placed;
-        record = { step: 'download', cards: names, placed: `on ${cardName(start, holder.id)}`, ...unshuffled };
+      if (to.kind !== 'aboardShip' && to.kind !== 'aboardThis') {
+        // A place destination (#2320, `placeDownloaded`), or one per card (`each`): each card in pick order to the first
+        // route an earlier card did not take whose test it passes. The record names the first card's place, and a
+        // second card's only when it went to the discard pile (#2175, Kreetassa's `discarded`).
+        const holder = subject.kind === 'trigger' ? subject.pending.instance?.id : undefined;
+        const routes = to.kind === 'each' ? [...to.to] : [{ to }];
+        const placed: string[] = [];
+        for (const id of ids) {
+          const route = routes.findIndex((r) => !r.test || downloadTakes({ test: r.test }, byId.get(id)!.card));
+          const done = route < 0 ? null : placeDownloaded(table, id, routes[route].to, holder);
+          if (!done) return null;
+          table = done.table;
+          placed.push(done.placed);
+          routes.splice(route, 1);
+        }
+        if (placed.length > 2 || (placed.length === 2 && placed[1] !== 'in the discard pile')) return null;
+        record = { step: 'download', cards: names, placed: placed[0], ...(placed.length === 2 ? { discarded: names[1] } : {}), ...unshuffled };
         continue;
       }
       if (subject.kind !== 'play') return null;
       const ship = downloadPlaceShipsOf(table, subject.pending, step.to).find((sh) => sh.id === input.shipId);
       if (!ship) return null;
-      const cost = downloadPlayCost(step.to, printedCost(byId.get(ids[0])!.card));
+      const cost = downloadPlayCost(step, printedCost(byId.get(ids[0])!.card));
       const move: Extract<TableAction, { type: 'move' }> = {
         type: 'move',
         id: ids[0],
         to: { zone: 'crew', shipId: ship.id },
-        ...(cost !== null && step.to.kind === 'playAboardThis'
-          ? { cost, costSource: { title: subject.pending.model.title, reason: `played aboard this ship at cost −${step.to.discount}` } }
+        ...(cost !== null && step.play
+          ? { cost, costSource: { title: subject.pending.model.title, reason: `played aboard this ship at cost −${step.play.discount}` } }
           : {}),
         ...(cost !== null && input.ruleWarnings?.length ? { ruleWarnings: input.ruleWarnings } : {}),
       };

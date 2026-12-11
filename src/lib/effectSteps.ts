@@ -25,9 +25,13 @@
 //   Both verbs are built on the interpreter's show primitive (`game/show.ts`): which cards, to whom, and where they go
 //   afterwards. No row names it. Each verb is a game event of its own, `cardsExamined` and `cardsRevealed`.
 // - `download`: up to N cards of the draw deck that pass a test, or a copy of a personnel the player commands,
-//   into hand, aboard a ship, played aboard the played ship, or on top of the draw deck. N is a fixed number, or
-//   (#2022, Sulan Chief Surgeon) one for each completed mission the player commands, read when the stage runs. Or
-//   (#2175, Kreetassa) the first card picked into the core and the second to the discard pile.
+//   into hand, into the away team of a mission's spend, or to a destination of the verb place (#2320, `PlaceTo`): aboard
+//   a ship, aboard this ship, on top of the draw deck, on this card, in the core, in the discard pile or present with
+//   this card. A download keeps no destination of its own beside place's. `each` (#2320) sends each picked card to its
+//   own place, the first whose card test it passes: Kreetassa's "Place one in your core and discard the other", Arctus
+//   Baran Treasure Seeker's "in your core (if it is an event) or present with this personnel". With `play` the card is
+//   played there at a discount, not placed. N is a fixed number, or (#2022, Sulan Chief Surgeon) one for each
+//   completed mission the player commands, read when the stage runs.
 // - `shuffle`: the draw deck, or (#2152, Temporal Delineation) the dilemma pile; or the hand into the draw deck (#2148,
 //   Obrist Temporal Tactician). A "may" shuffle of the hand is a stage of its own, refused while the hand holds a card
 //   of the type `unlessHandHolds` (#2175, Briori Sector's "If you do not reveal an interrupt").
@@ -228,28 +232,29 @@ export function withUsedSkills<O extends { test: DownloadTest[]; usedSkill?: tru
 }
 
 /**
- * Where a downloaded card goes (#1811): the hand; aboard one of the player's ships of an affiliation, which the
- * player picks; played aboard the played ship at its printed cost less `discount`; on top of the draw deck,
- * after the shuffle of its stage; or into the away team of the mission whose text it is (#1907, Nimbus III's
- * spend, "place him or her on this planet"); or on the trigger's own card (#2153, NX-Prototype's "download a Damage
- * card and place it on this ship").
+ * Where a downloaded card goes (#1811), beside the destinations of the verb place (`PlaceTo`, #2320): the hand; or
+ * into the away team of the mission whose text it is (#1907, Nimbus III's spend, "place him or her on this planet");
+ * or `each` (#2320), each picked card, in the order the player picks them, to the first route not taken by an
+ * earlier card whose card test it passes, and a card with no such route refuses the stage. `text` is the row's
+ * words for the panel. "Place one in your core and discard the other" (#2175, Kreetassa): the first card into the core,
+ * the second to the discard pile. "place it in your core (if it is an event) or present with this personnel (if it is
+ * an equipment)" (#2264, Arctus Baran Treasure Seeker): an event into the core, any other card present.
  */
-export type DownloadTo =
-  | { kind: 'hand' }
-  | { kind: 'aboardShip'; affiliation: string; text: string }
-  | { kind: 'playAboardThis'; discount: number }
-  | { kind: 'drawDeckTop' }
-  | { kind: 'thisAwayTeam' }
-  | { kind: 'onThis' }
-  // Kreetassa (#2175): "download up to two Rituals. Place one in your core and discard the other." The first card
-  // picked goes into the core, the second to the discard pile.
-  | { kind: 'coreAndDiscard' }
-  // Arctus Baran Treasure Seeker (#2264): "place it in your core (if it is an event) or present with this personnel (if
-  // it is an equipment)": an event into the core, any other card into the trigger's card's away team or crew.
-  | { kind: 'coreOrPresent' }
-  // Paxton Reese Stellar Cartographer (#2284): "download a personnel and place him or her in his or her owner's discard
-  // pile". One card, to the discard pile.
-  | { kind: 'discard' };
+export type DownloadOwnTo = { kind: 'hand' } | { kind: 'thisAwayTeam' } | { kind: 'each'; to: DownloadRoute[]; text: string };
+
+/** One route of an `each` download (#2320): a place destination, and the card test a card must pass to take it. */
+export interface DownloadRoute {
+  to: PlaceTo;
+  test?: DownloadTest[];
+}
+
+/**
+ * Where a downloaded card goes: a destination of the download's own, or one of the verb place (#2320). Of the place
+ * destinations a download takes `aboardShip`, `aboardThis`, `drawDeckTop` (after the shuffle of its stage), `onThis`
+ * (the trigger's own card, wherever it is on the table: #2153, NX-Prototype's "place it on this ship"), `core`,
+ * `discardPile` and `presentWithThis`; with another one the stage is refused.
+ */
+export type DownloadTo = DownloadOwnTo | PlaceTo;
 
 export interface DrawStep {
   kind: 'draw';
@@ -360,6 +365,12 @@ export interface DownloadStep {
   upTo: DownloadCount;
   to: DownloadTo;
   may?: boolean;
+  /**
+   * "and play him or her at cost -4 aboard this ship" (#1811, U.S.S. Enterprise Where She Belongs): the card is
+   * played at its destination, at its printed cost less `discount`, never below 0, and not placed (Glossary › play and
+   * place, p. 18). Modelled with `aboardThis` only.
+   */
+  play?: { discount: number };
 }
 
 export interface ShuffleStep {
@@ -820,9 +831,26 @@ export interface UnchosenDilemmasOf {
  * - `onThis` (#2317): on the trigger's own card, while it is in the core (`placedOn`);
  * - `aboardShipHere`: aboard the player's ship at the mission whose card is the trigger's source (#2318, Akritirian
  *   Detention Facility's "place him or her aboard your ship here"): the first ship there that a card of `prefer` is
- *   aboard, else the first ship there. With no ship there the place has no effect.
+ *   aboard, else the first ship there. With no ship there the place has no effect;
+ * - `drawDeckTop` (#2320): on top of the draw deck;
+ * - `discardPile` (#2320): in the discard pile;
+ * - `core` (#2320): in the core;
+ * - `presentWithThis` (#2320): into the away team or crew of the trigger's own card;
+ * - `aboardShip` (#2320): aboard one of the player's ships of an affiliation, which the player picks. `text` names it;
+ * - `aboardThis` (#2320): aboard the played ship.
+ * The verb place takes the first four; a download (`DownloadTo`) takes the rest, and `onThis`.
  */
-export type PlaceTo = { kind: 'beneathMission'; title: string } | { kind: 'dilemmaPileBottom' } | { kind: 'onThis' } | { kind: 'aboardShipHere'; prefer: CardSelector };
+export type PlaceTo =
+  | { kind: 'beneathMission'; title: string }
+  | { kind: 'dilemmaPileBottom' }
+  | { kind: 'onThis' }
+  | { kind: 'drawDeckTop' }
+  | { kind: 'discardPile' }
+  | { kind: 'core' }
+  | { kind: 'presentWithThis' }
+  | { kind: 'aboardShip'; affiliation: string; text: string }
+  | { kind: 'aboardThis' }
+  | { kind: 'aboardShipHere'; prefer: CardSelector };
 
 /**
  * The verb place (#2316, Glossary › play and place, p. 18): the cards of `of` go to `to` through the interpreter's move
@@ -917,9 +945,10 @@ export const examineCards = (of: ExamineInPlaceStep['of']): ExamineInPlaceStep =
 /** A reveal of the cards of a selector (#2307): shown to all players, none moved. */
 export const revealCards = (of: ExamineOf): RevealStep => ({ kind: 'reveal', of });
 export const mayShuffleHandIntoDeckUnless = (type: string, text: string): ShuffleStep => ({ kind: 'shuffle', withHand: true, may: true, unlessHandHolds: type, text });
-export const downloadToCoreAndDiscard = (upTo: number, testText: string, test: DownloadTest[]): DownloadStep => ({
+/** A download of up to `upTo` cards, each to its own route (#2320, `each`), `text` the routes' words for the panel. */
+export const downloadEach = (upTo: number, testText: string, test: DownloadTest[], routes: DownloadRoute[], text: string): DownloadStep => ({
   ...download(upTo, testText, test),
-  to: { kind: 'coreAndDiscard' },
+  to: { kind: 'each', to: routes, text },
 });
 export const drawPerMission = (test: PerMissionTest): DrawStep => ({ kind: 'draw', count: { kind: 'perMission', ...test } });
 /** "take your overcome dilemma and place it on the bottom of your dilemma pile" (#2166, #2316): the verb place. */
@@ -1013,7 +1042,6 @@ export const fromDiscardOrBotBrigToHand = (upTo: number, testText: string, test:
   ...fromDiscardToHand(upTo, testText, test),
   orFrom: { kind: 'botBrig' },
 });
-export const downloadToCoreOrPresent = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'coreOrPresent' } });
 export const fromDiscardToDeckTop = (): FromDiscardToDeckStep => ({ kind: 'fromDiscardToDeck', upTo: 1, to: 'deckTop' });
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
@@ -1047,7 +1075,7 @@ export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): D
   ...download(1, testText, test),
   of: { kind: 'test', test, testText, usedSkill: true },
 });
-export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'discard' } });
+export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'discardPile' } });
 export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeNamedDilemmas' });
 export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep => ({ kind: 'kill', upTo, test, testText, may: true });
@@ -1265,16 +1293,50 @@ export interface DownloadShip {
 
 /**
  * The ships a download may place its card aboard (#1811), the ships of the played card's mission slot first,
- * then the rest in slot order: for `'aboardShip'` the ships of its affiliation, for `'playAboardThis'` the
- * played ship alone, and none otherwise.
+ * then the rest in slot order: for `'aboardShip'` the ships of its affiliation, for `'aboardThis'` the played ship
+ * alone, and none otherwise.
  */
 export function downloadPlaceShips<S extends DownloadShip>(to: DownloadTo, ships: S[], played: PlayedAt): S[] {
-  if (to.kind !== 'aboardShip' && to.kind !== 'playAboardThis') return [];
-  if (to.kind === 'playAboardThis') return ships.filter((s) => s.id === played.id);
+  if (to.kind !== 'aboardShip' && to.kind !== 'aboardThis') return [];
+  if (to.kind === 'aboardThis') return ships.filter((s) => s.id === played.id);
   const own = ships.filter((s) => s.affiliation.toLowerCase().includes(to.affiliation));
   return [...own.filter((s) => s.missionIndex === played.missionIndex), ...own.filter((s) => s.missionIndex !== played.missionIndex)];
 }
 
-/** The cost of the play of `'playAboardThis'` (#1811): the printed cost less the discount, never below 0. */
-export const downloadPlayCost = (to: DownloadTo, printed: number): number | null =>
-  to.kind === 'playAboardThis' ? Math.max(0, printed - to.discount) : null;
+/** The cost of the play of a download with `play` (#1811): the printed cost less the discount, never below 0. */
+export const downloadPlayCost = (step: Pick<DownloadStep, 'play'>, printed: number): number | null =>
+  step.play ? Math.max(0, printed - step.play.discount) : null;
+
+/** The words of a download's destination for its panel (#1811, #2320), after the card: "and place it on this card". */
+export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): string {
+  const to = step.to;
+  if (step.play) return `and play it at cost −${step.play.discount} ${to.kind === 'aboardThis' ? 'aboard this ship' : 'there'}`;
+  switch (to.kind) {
+    case 'hand':
+      return '';
+    case 'each':
+      return to.text;
+    case 'thisAwayTeam':
+      return 'and place it on this planet';
+    case 'drawDeckTop':
+      return 'then place it on top of your draw deck';
+    case 'onThis':
+      return 'and place it on this card';
+    case 'core':
+      return 'and place it in your core';
+    case 'discardPile':
+      return 'and place it in your discard pile';
+    case 'presentWithThis':
+      return 'and place it present with this card';
+    case 'aboardShip':
+      return `and place it aboard ${to.text}`;
+    case 'aboardThis':
+      return 'and place it aboard this ship';
+    case 'beneathMission':
+      return `and place it beneath your ${to.title}`;
+    case 'dilemmaPileBottom':
+      return 'and place it on the bottom of your dilemma pile';
+    case 'aboardShipHere':
+      return 'and place it aboard your ship here';
+  }
+}

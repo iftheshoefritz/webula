@@ -12,10 +12,13 @@
 // player's ship at the trigger's mission, #2283, #2318, Akritirian Detention Facility). A pair with no record shape is
 // not modelled yet, and its stage is refused. `placedEventsOf` (`gameEvents.ts`) reads these records back as the place
 // event.
+//
+// A download (#2320) puts its cards at the same destinations, `PlaceTo`: `placeDownloaded` moves one downloaded card to
+// one of them, and the download's own record names where it went.
 
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
-import type { PlaceStep } from '../../../../lib/effectSteps';
-import type { CardInstance, TableState } from '../tableReducer';
+import type { PlaceStep, PlaceTo } from '../../../../lib/effectSteps';
+import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { moveCards } from './move';
@@ -115,4 +118,29 @@ export function runPlace(
     return { table: moved, record: { step: 'unchosenOnThis', cards: picked.map((id) => cardName(table, id)) } };
   }
   return null;
+}
+
+/**
+ * Moves the downloaded card `id` to the place destination `to` (#2320), `holder` the trigger's own card: the table
+ * after it and the words of the download's record, "in the core", or null when the destination is not there or not one
+ * a download takes here. `onThis`: on the holder, wherever it is on the table (#2153); `presentWithThis`: into the
+ * holder's away team or crew (#2264).
+ */
+export function placeDownloaded(table: TableState, id: string, to: PlaceTo, holder: string | undefined): { table: TableState; placed: string } | null {
+  const at = holder === undefined ? null : findInstanceAnywhere(table, holder);
+  const moved = (next: TableState | null, placed: string) => (next ? { table: next, placed } : null);
+  switch (to.kind) {
+    case 'core':
+      return moved(moveCards(table, [id], { to: 'core' }), 'in the core');
+    case 'discardPile':
+      return moved(moveCards(table, [id], { to: 'discard' }), 'in the discard pile');
+    case 'onThis':
+      return at ? moved(moveCards(table, [id], { to: { zone: 'on', targetId: at.instance.id } }), `on ${cardName(table, at.instance.id)}`) : null;
+    case 'presentWithThis': {
+      const group = at && typeof at.zone === 'object' && (at.zone.zone === 'crew' || at.zone.zone === 'missionPile') ? at.zone : null;
+      return group ? moved(moveCards(table, [id], { to: group }), `present with ${cardName(table, at!.instance.id)}`) : null;
+    }
+    default:
+      return null;
+  }
 }
