@@ -58,15 +58,9 @@
 //
 // It imports no React and no reducer.
 
-import type { DestroyOf, DownloadTest, PlaceOf, PlaceTo } from './effectSteps';
+import type { DestroyOf, DownloadTest, HandPick, PlaceOf, PlaceTo } from './effectSteps';
 
-/** N cards of the hand that pass `test`, never the ability's own card, "a [Car] ship", "two cards". */
-export interface HandPick {
-  kind: 'fromHand';
-  count: number;
-  test?: DownloadTest[];
-  text: string;
-}
+export type { HandPick };
 
 /** One option of a `fromHandChoice` discard (#2016): `count` cards of the hand that pass `test`, "two [TN] cards". */
 export interface DiscardOption {
@@ -98,7 +92,7 @@ export type CostPlaceOf =
   | { kind: 'randomInvolved' };
 
 /** Where a cost places: the bottom of the draw deck, or on the ability's own card. */
-export type CostPlaceTo = { kind: 'drawDeckBottom' } | Extract<PlaceTo, { kind: 'onThis' }>;
+export type CostPlaceTo = Extract<PlaceTo, { kind: 'drawDeckBottom' | 'onThis' }>;
 
 /** What a cost returns to its owner's hand: the ability's own card. */
 export type CostReturnOf = { kind: 'thisCard' };

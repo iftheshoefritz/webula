@@ -39,7 +39,7 @@ describe('chainSteps', () => {
     expect(chainSteps('Discard a card from hand to draw two cards')?.map((s) => s.kind)).toEqual(['discardFromHand', 'draw']);
     expect(chainSteps('draw three cards, then place three cards from hand on the bottom of your deck in any order')?.map((s) => s.kind)).toEqual([
       'draw',
-      'bottomFromHand',
+      'place',
     ]);
   });
 

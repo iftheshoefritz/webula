@@ -311,6 +311,14 @@ Engineer's "place that ship at your mission" is `place` of the cost's ship (`cos
 `shipRow`, which keeps the ship's used Range, and emits `placed`. The records stay `destroy`, the
 completion's `effect.killed`, `unstop` and `place`.
 
+The cards into and out of the hand (#2345) left their one-card kinds. "Place three cards from hand on
+the bottom of your deck" (Miracle Working, These Are The Voyages, Optimism) is `place` of the cards of
+the hand the player picks (`fromHand`, the selector the cost steps' place shares) to the
+`drawDeckBottom`, one after another, so the last picked is at the very bottom (#2354). Its panel is the
+`bottom` panel of the kind it replaced, its record stays `bottom` with the count alone, and its `placed`
+event reads the cards back as the bottom cards of the draw deck. A resolve's later stage, an
+`effectStep` entry, gives the events of its record as the other effects do.
+
 The dilemma pile's verbs are `removeFromGame` and `removeDamage`, both on the move primitive (#2297,
 `game/removeFromGame.ts` and `game/removeDamage.ts`). Glossary › remove from the game (p. 19): "do not
 place it in any discard pile. Instead, separate it from all other cards in the game." The table keeps

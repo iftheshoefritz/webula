@@ -78,7 +78,7 @@ describe('the draw step of These Are The Voyages (#1739)', () => {
     expect(drew.log).toHaveLength(start.log.length + 1);
     expect(logEntryText(drew.log[drew.log.length - 1])).toBe('Drew 4 cards (These Are The Voyages, Data cost 4)');
     expect(spent(drew)).toBe(before);
-    expect(resolveStageOf(drew)?.lead.kind).toBe('bottomFromHand');
+    expect(resolveStageOf(drew)?.lead.kind).toBe('place');
     const undone = gameReducer(drew, { type: 'undo' });
     expect(undone.table).toBe(start.table);
     expect(resolveStageOf(undone)?.lead.kind).toBe('draw');
@@ -104,7 +104,7 @@ describe('the draw step of These Are The Voyages (#1739)', () => {
     expect(logEntryText(short.log[short.log.length - 1])).toBe('Drew 2 cards (These Are The Voyages, Data cost 4)');
     const empty = gameReducer(resolvingGame(table(0)), { type: 'effectStep', personnelId: 'data' });
     expect(logEntryText(empty.log[empty.log.length - 1])).toBe('Drew 0 cards (These Are The Voyages, Data cost 4)');
-    expect(resolveStageOf(empty)?.lead.kind).toBe('bottomFromHand');
+    expect(resolveStageOf(empty)?.lead.kind).toBe('place');
   });
 });
 
@@ -125,7 +125,7 @@ describe('the bottom step (#1739)', () => {
     expect(spent(placed)).toBe(spent(start));
     const undone = gameReducer(placed, { type: 'undo' });
     expect(undone.table).toBe(start.table);
-    expect(resolveStageOf(undone)?.lead.kind).toBe('bottomFromHand');
+    expect(resolveStageOf(undone)?.lead.kind).toBe('place');
   });
 
   it('takes exactly min(3, hand) different cards of the hand', () => {

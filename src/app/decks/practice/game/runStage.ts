@@ -15,7 +15,7 @@ import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
 import { runStop, runUnstop, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runKill } from './toDiscardPile';
-import { placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
+import { handPlaceCandidates, placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
 import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
@@ -32,8 +32,6 @@ const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.k
 export const recordStepName = (step: EffectStep): EffectRecordStepName =>
   step.kind === 'discardFromHand' || step.kind === 'discard'
     ? 'discard'
-    : step.kind === 'bottomFromHand'
-      ? 'bottom'
       : step.kind === 'chooseValue'
         ? chooseValueRecordName(step.of)
         : step.kind === 'nameCard'
@@ -212,9 +210,13 @@ export function runStage(
       // The verb place (#2316, `game/place.ts`): Shran In Archer's Debt's overcome dilemma, Oo-mox's own card, the top of
       // the draw deck on this card (#2317), and the unchosen dilemmas the player picks, always the stage's lead, and
       // Akritirian Detention Facility's personnel of the bot's brig (#2318). Geordi La Forge Battleship Engineer's ship
-      // (#2021, #2347), an order's, goes to the mission the player picks among those of `placeShipMissionsOf`.
+      // (#2021, #2347), an order's, goes to the mission the player picks among those of `placeShipMissionsOf`. The cards
+      // of the hand the player picks (#2354, Miracle Working, Optimism), always the stage's lead, of any subject.
       let pick: PlacePick | undefined;
-      if (step.to.kind === 'shipRow') {
+      if (step.of.kind === 'fromHand') {
+        if (!lead) return null;
+        pick = { ids: input.ids, candidates: handPlaceCandidates(table, step) };
+      } else if (step.to.kind === 'shipRow') {
         if (subject.kind !== 'order') return null;
         const ship = subject.pending.ship;
         pick = { ship, missions: placeShipMissionsOf(table, step.to, ship), missionIndex: input.missionIndex };
@@ -284,24 +286,19 @@ export function runStage(
       record = { step: 'searchDilemmas', ...(chosen ? { card: cardName(start, chosen.id) } : {}) };
       continue;
     }
-    if (step.kind === 'discardFromHand' || step.kind === 'bottomFromHand') {
+    if (step.kind === 'discardFromHand') {
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
       // A discard with a test (#1904, Six of Ten) takes only the cards of the hand that pass it.
-      const allowed = step.kind === 'discardFromHand' ? discardableFromHand(step, table.hand) : table.hand;
+      const allowed = discardableFromHand(step, table.hand);
       const n = handCount(step, allowed.length);
       if (ids.length !== input.ids.length || ids.length !== n || !ids.every((id) => allowed.some((c) => c.id === id))) return null;
       // An empty hand blocks a discard the rest of its stage depends on (#1745): the discard is the cost of the draw.
-      if (step.kind === 'discardFromHand' && n === 0 && subject.stage.steps.length > 1) return null;
+      if (n === 0 && subject.stage.steps.length > 1) return null;
       // A discard with a test is the cost of the stages after it (#1904, Six of Ten): with no such card, the player skips.
-      if (step.kind === 'discardFromHand' && n === 0 && step.test) return null;
-      if (step.kind === 'discardFromHand') {
-        table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
-        record = { step: 'discard', cards: ids.map((id) => cardName(start, id)) };
-      } else {
-        table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), table);
-        record = { step: 'bottom', count: n };
-      }
+      if (n === 0 && step.test) return null;
+      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
+      record = { step: 'discard', cards: ids.map((id) => cardName(start, id)) };
       continue;
     }
     if (step.kind === 'examine') {

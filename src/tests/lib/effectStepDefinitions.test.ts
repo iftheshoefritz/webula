@@ -57,7 +57,7 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 const PLAYS_ADDED_SINCE: Record<string, string> = { 'Self-Replicating Roadblock': '#2114' };
 // The rows recomposed since the move, each with the issue that changed its shape and not its behaviour (its own tests
 // keep that): a recorded row of another title still fails on a change.
-const RESOLVES_RECOMPOSED_SINCE: Record<string, string> = { 'Vidiian Organ Bank': '#2302', 'The Crossing': '#2302', 'Second Edition': '#2294' };
+const RESOLVES_RECOMPOSED_SINCE: Record<string, string> = { 'Vidiian Organ Bank': '#2302', 'The Crossing': '#2302', 'Second Edition': '#2294', 'These Are The Voyages': '#2297', 'Miracle Working': '#2297' };
 // #2296 moved every order's cost onto the cost steps (`src/lib/costSteps.ts`): a row recomposed by #2296 alone is
 // compared less its cost, whose own tests keep its behaviour.
 const ORDERS_RECOMPOSED_SINCE: Record<string, string> = {
@@ -68,7 +68,7 @@ const ORDERS_RECOMPOSED_SINCE: Record<string, string> = {
   'Henry Archer Trailblazing Engineer 0': '#2296',
   'Rule of Acquisition #6 0': '#2296',
   'Charles Tucker III Horse Trader 0': '#2296',
-  'Optimism 0': '#2296',
+  'Optimism 0': '#2296, #2297',
   'Revised Doctor Mass Murderer 0': '#2296',
   'Stewart Rivers Patriotic Engineer 0': '#2296',
   'Anij Guiding Light 0': '#2296',
@@ -86,7 +86,7 @@ const ORDERS_RECOMPOSED_SINCE: Record<string, string> = {
   'Geordi La Forge Battleship Engineer 0': '#2296, #2297',
   'Geordi La Forge Chief Engineer 0': '#2296',
   'Brunt FCA Liquidator 0': '#2296, #2297',
-  'Starship Defiant Ripe for the Taking 0': '#2296',
+  'Starship Defiant Ripe for the Taking 0': '#2296, #2297',
   "They're Still Coming Through! 0": '#2296',
   'Roger Korby A Shadow of His Former Self 0': '#2296',
   'Two of Nine Transtator Drone 0': '#2296, #2297',

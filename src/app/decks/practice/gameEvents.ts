@@ -21,7 +21,7 @@ import {
 } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import type { ExchangePlace, RemoveOf } from '../../../lib/effectSteps';
-import { costRecordStopped, entrySegment, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
+import { costRecordStopped, entrySegment, isIndex, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
@@ -680,6 +680,13 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         const on = table.core.flatMap((c) => c.placedOn ?? []);
         return names.length ? [{ kind: 'placed', cards: names.map((n) => heldCard(on, n)), to: 'onThis' }] : [];
       }
+      case 'bottom': {
+        // Miracle Working, Optimism (#2354): the cards of the hand on the bottom of the draw deck. The record keeps their
+        // count alone, so they are the bottom cards of the deck, in the order placed, each by its id. A place of no card
+        // gives none.
+        const count = isIndex(s.count) ? Math.min(s.count, table.drawDeck.length) : 0;
+        return count ? [{ kind: 'placed', cards: table.drawDeck.slice(-count).map((c) => ({ id: c.id, name: nameOf(c) })), to: 'drawDeckBottom' }] : [];
+      }
       default:
         return [];
     }
@@ -1004,6 +1011,9 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
     case 'orderEffect':
     case 'triggerEffect':
       return effectRecordEventsOf(table, entry.effect);
+    case 'effectStep':
+      // A resolve's stage after its first (#2354): Miracle Working's place of the hand on the bottom of the draw deck.
+      return effectRecordEventsOf(table, { steps: [entry.step] });
     case 'attemptAbilityUsed':
       return [
         // An attempt ability's examine of the top dilemma (#2194, #2307): the card by its id alone.

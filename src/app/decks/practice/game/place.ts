@@ -11,14 +11,15 @@
 // Heightened Perception) and `fromBotBrig` (one personnel of the bot's brig for each user of the cover, aboard the
 // player's ship at the trigger's mission, #2283, #2318, Akritirian Detention Facility) and `place` (the ship an order's
 // cost recorded to the ship row of a mission the player picks, #2021, #2347, Geordi La Forge Battleship Engineer, the
-// one-card kind `placeShip`). A pair with no record shape is not modelled yet, and its stage is refused.
+// one-card kind `placeShip`) and `bottom` (the cards of the hand the player picks to the bottom of the draw deck, #2354,
+// Miracle Working, Optimism, the one-card kind `bottomFromHand`). A pair with no record shape is not modelled yet, and its stage is refused.
 // `placedEventsOf` (`gameEvents.ts`) reads these records back as the place event.
 //
 // A download (#2320) puts its cards at the same destinations, `PlaceTo`: `placeDownloaded` moves one downloaded card to
 // one of them, and the download's own record names where it went.
 
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
-import type { PlaceStep, PlaceTo } from '../../../../lib/effectSteps';
+import { discardableFromHand, handCount, type PlaceStep, type PlaceTo } from '../../../../lib/effectSteps';
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
@@ -26,9 +27,11 @@ import { moveCards } from './move';
 import { selectedCardsOf, sourceCardsOf } from './select';
 
 /** The name a record gives a place stage: the shape its selector and destination wrote before the verb. */
-export const placeRecordName = (step: PlaceStep): Extract<EffectRecordStepName, 'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis' | 'fromBotBrig' | 'place'> =>
+export const placeRecordName = (step: PlaceStep): Extract<EffectRecordStepName, 'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis' | 'fromBotBrig' | 'place' | 'bottom'> =>
   step.to.kind === 'shipRow'
     ? 'place'
+    : step.to.kind === 'drawDeckBottom'
+    ? 'bottom'
     : step.to.kind === 'beneathMission'
     ? 'beneath'
     : step.to.kind === 'dilemmaPileBottom'
@@ -38,6 +41,10 @@ export const placeRecordName = (step: PlaceStep): Extract<EffectRecordStepName, 
         : step.of.kind === 'unchosenDilemmas'
         ? 'unchosenOnThis'
         : 'topOnThis';
+
+/** The cards of the hand a place of `fromHand` may take (#2354): those that pass its test. */
+export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardInstance[] =>
+  step.of.kind === 'fromHand' ? discardableFromHand(step.of, table.hand) : [];
 
 /**
  * The player's pick of a place whose selector waits for one (`placeNeedsNoPick`): the ids sent, and the cards it may
@@ -121,6 +128,17 @@ export function runPlace(
     if (table.rangeUsed) placed.rangeUsed = table.rangeUsed;
     else delete placed.rangeUsed;
     return { table: placed, record: { step: 'place', ship: cardName(table, ship), mission: cardName(placed, placed.missions[missionIndex].mission!.id) } };
+  }
+  if (pair === 'fromHand>drawDeckBottom' && step.of.kind === 'fromHand') {
+    // Miracle Working, Optimism (#2354): the cards of the hand the player picks, `count` of them or the whole hand when
+    // it holds fewer, one after another to the bottom of the draw deck, so the last picked is at the very bottom.
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    const n = handCount(step.of, pick.candidates.length);
+    if (ids.length !== pick.ids.length || ids.length !== n || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    const moved = n ? moveCards(table, ids as string[], { to: 'drawDeck', position: 'bottom' }) : table;
+    if (!moved) return null;
+    return { table: moved, record: { step: 'bottom', count: n } };
   }
   if (pair === 'unchosenDilemmas>onThis' && step.of.kind === 'unchosenDilemmas') {
     // Storage Compartment, Heightened Perception: the picked unchosen dilemmas, from the dilemma pile onto the trigger's
