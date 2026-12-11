@@ -363,7 +363,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const { revealed, removed } = revealedThisWayOf(table, stage.steps);
         return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
       }
-      case 'discardTop':
+      case 'discard':
       case 'changeDraw':
         return undefined;
     }

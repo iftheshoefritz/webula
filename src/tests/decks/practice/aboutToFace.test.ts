@@ -8,7 +8,7 @@
 // The cards of the acceptance, each with its real card data: Empok Nor Deadly Salvage (`?fixture=bot-about-to-face`),
 // T'Pol Damaged Science Officer, and Chula: The Game, a dilemma of the bot's pile placed on the mission.
 import { botResolveOf } from '../../../app/decks/practice/attempt';
-import { aboutToFaceEventOf } from '../../../app/decks/practice/gameEvents';
+import { aboutToFaceEventOf, gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
@@ -67,6 +67,9 @@ describe('?fixture=bot-about-to-face: Empok Nor Deadly Salvage at 3.g (#2185)', 
     expect(snapshot.personnel.map((p) => p.id)).not.toContain(killed[0]);
     expect(snapshot.picks?.flat()).not.toContain(killed[0]);
     expect(logEntryText(used.log[used.log.length - 1])).toMatch(/killed .+ at random/);
+    // The verb kill (#2329) emits a kill, not by a dilemma, of the personnel in the discard pile.
+    const kills = gameEventsOf(used.log[used.log.length - 1], used.table).filter((e) => e.kind === 'killed');
+    expect(kills).toEqual([{ kind: 'killed', cards: [expect.objectContaining({ id: killed[0] })], byDilemma: false, step: 'killed' }]);
     // Once per dilemma: the offer is gone, and the Resolve may start.
     expect(aboutToFaceTriggersOf(used)).toEqual([]);
     expect(botResolveStepOf(used)).toBeTruthy();

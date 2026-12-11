@@ -22,7 +22,7 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import type { ChangeDrawStep, ChangeSpendStep, DownloadStep, DrawStep, EffectStep, KillStep, ScoreStep, ShuffleStep } from '../effectSteps';
+import type { ChangeDrawStep, ChangeSpendStep, DownloadStep, DrawStep, EffectStep, KillPickedOf, KillStep, ScoreStep, ShuffleStep } from '../effectSteps';
 import type { AttemptingQuery, PlayTest } from '../tableView';
 import type { UseLimit } from '../useLimit';
 
@@ -57,7 +57,7 @@ export type MissionCompletion =
   // `notChecked`: the part of the effect the table does not model, an opponent's score (#1908).
   | { kind: 'score'; condition: CompletionCondition; steps: [ScoreStep]; notChecked?: string }
   // A kill of up to N of the player's personnel here that pass a test, then a score for each (#1909, Ba'ku Planet).
-  | { kind: 'kill'; steps: [KillStep, ScoreStep] };
+  | { kind: 'kill'; steps: [KillStep<KillPickedOf>, ScoreStep] };
 
 /** The missions a completion trigger watches: this mission, or any of the player's missions of a type (Earth). */
 export type CompletionWatch = { missionType: string };
