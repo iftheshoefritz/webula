@@ -47,7 +47,7 @@ describe('the plays of the segment on the table (#2220)', () => {
   it('advances with each stage, and holds every step after the last one', () => {
     const drew = send(played(), { type: 'effectStep', count: 1 });
     expect(drew.table.effect?.plays?.[0].steps).toHaveLength(1);
-    expect(stageOf(drew)).toBe('discardFromHand');
+    expect(stageOf(drew)).toBe('discard');
     const done = send(drew, { type: 'effectStep', ids: ['h1', 'd1'] });
     expect(done.table.effect?.plays?.[0].steps).toHaveLength(2);
     expect(pendingPlayEffectOf(done)).toBeNull();
@@ -121,7 +121,7 @@ describe('a save of version 4 (#2220)', () => {
     const restored = withSavedEffects(asVersion4(cancelled), 4);
     expect(restored.table.effect).toEqual(cancelled.table.effect);
     expect(restored.undo.map((t) => t.effect)).toEqual(cancelled.undo.map((t) => t.effect));
-    expect(stageOf(restored)).toBe('discardFromHand');
+    expect(stageOf(restored)).toBe('discard');
   });
 
   it('restores the redo tables with theirs', () => {
