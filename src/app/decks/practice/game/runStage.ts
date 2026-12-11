@@ -4,8 +4,8 @@
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
-import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
-import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
+import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, completedMissionSlots, namedDilemmaCopies, unstopCandidates, fromDiscardCandidates } from '../orders';
+import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
@@ -16,6 +16,8 @@ import { selectedCardsOf, sourceCardsOf } from './select';
 import { runStop, runUnstop, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runKill } from './toDiscardPile';
 import { placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
+import { runRemoveDamage } from './removeDamage';
+import { runRemoveFromGame } from './removeFromGame';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
@@ -42,7 +44,7 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'destroy'
         : step.kind === 'kill'
           ? killRecordName(step.of)
-        : step.kind === 'removeDilemma'
+        : step.kind === 'removeFromGame'
           ? 'remove'
         : step.kind === 'takeNamedDilemmas'
           ? 'takeDilemmas'
@@ -98,7 +100,7 @@ export function runStage(
   let played: Extract<TableAction, { type: 'move' }> | undefined;
   // The cards the stage's download took, for a `discard` after it (#1904).
   let downloaded: CardInstance[] = [];
-  // The cards the stage's reveal revealed, "the cards revealed this way" of a `removeDilemma` after it (#2308).
+  // The cards the stage's reveal revealed, "the cards revealed this way" of a `removeFromGame` after it (#2308).
   let revealedThisWay: CardInstance[] = [];
   const tail: EffectStepTail = {};
   const completedMissions = start.missions.filter((s) => s.completed === true).length;
@@ -247,14 +249,16 @@ export function runStage(
       record = ran.record;
       continue;
     }
-    if (step.kind === 'removeDilemma' && step.revealed) {
-      // Joachim Sensible Challenger (#2026, #2308): the cards revealed this way that pass the step's filter
-      // (`removedThisWay`), each to the discard pile and flagged, as below; the reveal's record names them.
-      const removed = removedThisWay(table, revealedThisWay, step);
-      for (const c of removed) {
-        table = tableReducer(tableReducer(table, { type: 'move', id: c.id, to: 'discard' }), { type: 'setRemovedFromGame', ids: [c.id], removedFromGame: true });
-      }
-      if (record?.step === 'revealDilemmas') record = { ...record, removed: removed.map((c) => cardName(start, c.id)) };
+    if (step.kind === 'removeFromGame') {
+      // The verb remove from the game (#2297, `game/removeFromGame.ts`): a pick (#2013, Borg Nanoprobes) and the top of
+      // the dilemma pile (#2284, Rayva) lead their stage; the cards revealed this way (#2308, Joachim) follow the reveal,
+      // whose record names them.
+      if (step.of.kind !== 'revealedThisWay' && !lead) return null;
+      const ran = runRemoveFromGame(table, step, input.ids, revealedThisWay);
+      if (!ran) return null;
+      table = ran.table;
+      if (ran.record) record = ran.record;
+      else if (record?.step === 'revealDilemmas') record = { ...record, removed: ran.removed };
       continue;
     }
     if (step.kind === 'discard') {
@@ -443,30 +447,15 @@ export function runStage(
       continue;
     }
     if (step.kind === 'removeDamage') {
-      // B'Elanna Torres Straightforward Engineer (#2019): one Damage card on her ship, to the discard pile, a
-      // dilemma to the bottom of the dilemma pile, face up (Other Important Rules › Damage, p. 14). With no
-      // candidate the step takes no pick and changes nothing: "you may take that action even if it will have no
-      // effect" (Glossary › actions › Effects, p. 15). A trigger's ship (#2188) is its source: the ship of the removal
-      // of damage at a headquarters, or a ship at Tellarite Cargo Lane's mission. In a bot game the dilemma pile is the
-      // bot's, the owner of every dilemma on the table.
+      // The verb remove damage (#2297, `game/removeDamage.ts`): B'Elanna Torres Straightforward Engineer (#2019), one
+      // Damage card on her ship. A trigger's ship (#2188) is its source: the ship of the removal of damage at a
+      // headquarters, or a ship at Tellarite Cargo Lane's mission.
       if ((subject.kind !== 'order' && subject.kind !== 'trigger') || !Array.isArray(input.ids)) return null;
       const sourceId = subject.kind === 'order' ? subject.pending.id : subject.pending.target.source;
-      const ships = removeDamageShipsOf(table, sourceId, step);
-      const candidates = removeDamageCandidates(table, sourceId, step);
-      if (candidates.length === 0) {
-        if (input.ids.length !== 0) return null;
-        record = { step: 'removeDamage', ...(ships.length === 1 ? { ship: cardName(start, ships[0].id) } : {}) };
-        continue;
-      }
-      const card = input.ids.length === 1 ? candidates.find((c) => c.id === input.ids![0]) : undefined;
-      if (!card) return null;
-      const ship = ships.find((sh) => (sh.placedOn ?? []).some((c) => c.id === card.id));
-      const shipName = ship ? { ship: cardName(start, ship.id) } : {};
-      const dilemma = String(card.card?.type ?? '').toLowerCase() === 'dilemma';
-      const next = tableReducer(table, dilemma ? { type: 'move', id: card.id, to: 'dilemmaPile', position: 'bottom' } : { type: 'move', id: card.id, to: 'discard' });
-      if (next === table) return null;
-      table = next;
-      record = { step: 'removeDamage', card: cardName(start, card.id), ...shipName, to: dilemma ? 'dilemmaPile' : 'discard' };
+      const ran = runRemoveDamage(table, step, sourceId, input.ids);
+      if (!ran) return null;
+      table = ran.table;
+      record = ran.record;
       continue;
     }
     if (step.kind === 'nameCard') {
@@ -540,28 +529,6 @@ export function runStage(
       if (!ran) return null;
       table = ran.table;
       record = ran.record;
-      continue;
-    }
-    if (step.kind === 'removeDilemma' && step.top !== undefined) {
-      // Rayva Bureaucratic Ally (#2284): the top of the player's own dilemma pile, removed as below, with no input. In a
-      // bot game the table's dilemma pile is the bot's, and nothing is removed.
-      const top = table.opponent === 'bot' ? [] : table.dilemmaPile.slice(0, step.top);
-      for (const c of top) {
-        table = tableReducer(tableReducer(table, { type: 'move', id: c.id, to: 'discard' }), { type: 'setRemovedFromGame', ids: [c.id], removedFromGame: true });
-      }
-      record = { step: 'remove', cards: top.map((c) => cardName(start, c.id)) };
-      continue;
-    }
-    if (step.kind === 'removeDilemma') {
-      // Borg Nanoprobes (#2013): one dilemma with no card on it, to the discard pile and then flagged, as the
-      // `'remove'` op of `applyResolveChange` does: a move out of the discard pile clears the flag.
-      if (!Array.isArray(input.ids) || input.ids.length !== 1) return null;
-      const id = input.ids[0];
-      if (!removableDilemmasOf(table).some((c) => c.id === id)) return null;
-      const moved = tableReducer(table, { type: 'move', id, to: 'discard' });
-      if (moved === table) return null;
-      table = tableReducer(moved, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true });
-      record = { step: 'remove', removed: cardName(start, id) };
       continue;
     }
     if (step.kind === 'takeNamedDilemmas') {

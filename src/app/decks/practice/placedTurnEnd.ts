@@ -9,6 +9,7 @@ import { modelOf } from '../../../lib/dilemmaBot/pile/registry';
 import type { PlacedTurnEnd, PlacedTurnEndCard, PlacedTurnEndHook, PlacedTurnEndOn } from '../../../lib/dilemmaBot/pile/model';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { playPlacesOf } from './playPlaces';
+import { removeFromGame } from './game/removeFromGame';
 import { findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from './tableReducer';
 
 /** A bot dilemma placed on the player's table with a `turn.end` hook: the dilemma, its slot and the card it lies on. */
@@ -146,13 +147,10 @@ export function applyPlacedTurnEnd(table: TableState, id: string, picks: string[
     } else if (o.op === 'reveal') {
       record.revealed = [...(record.revealed ?? []), ...o.ids.map(name)];
     } else if (o.op === 'removeFromGame') {
-      next = removeFromGame(next, id);
+      // The verb remove from the game (#2297, Glossary, p. 19): to the discard pile, flagged.
+      next = removeFromGame(next, [id]) ?? next;
       record.removed = true;
     }
   }
   return { table: next, record };
 }
-
-// "Remove from the game" (Glossary, p. 19): to the discard pile, flagged, as the `'remove'` op of a Resolve does.
-const removeFromGame = (table: TableState, id: string): TableState =>
-  tableReducer(tableReducer(table, { type: 'move', id, to: 'discard' }), { type: 'setRemovedFromGame', ids: [id], removedFromGame: true });
