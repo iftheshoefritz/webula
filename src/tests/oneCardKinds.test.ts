@@ -12,6 +12,7 @@
 // event's `where` is a function; and the pile models of the bot's dilemmas (`src/lib/dilemmaBot/pile/`) keep their
 // behaviour in code (`play`), not in step rows, so a count of their data fields would say nothing of the interpreter.
 
+import { readFileSync } from 'fs';
 import { join } from 'path';
 import ts from 'typescript';
 import { CARD_DEFINITIONS } from '../lib/cards';
@@ -24,6 +25,9 @@ import { RULE_TRIGGER_ROWS } from '../lib/triggers/rules';
 import type { TriggerRow, TriggerStep } from '../lib/triggers/model';
 
 const ROOT = join(__dirname, '..', '..');
+
+/** The lead of the audit of the allow list in `docs/practice-table.md`, whose tables run to the next heading. */
+const AUDIT_HEADING = '**The audit of the allow list.**';
 
 /**
  * The vocabularies, one per union, since one name means different things in two of them (`thisCard` is a selector of
@@ -383,11 +387,13 @@ function oneCardKindViolations(uses: Uses, kinds: KindLists, allowed: ReadonlyMa
 }
 
 /**
- * The kinds with fewer than two users, each with its reason. A `TODO(#2266)` names the sub-issue that decides it: #2292
- * the exchange family, #2293 examine and reveal, #2294 the shared selectors and sources, #2295 the rest of the effect
- * and attempt kinds, #2296 the costs, #2297 the remaining verbs. The examples of a comment name the card that uses the kind today; no string here
- * may be a card title (`noCardLogicOutsideDefinitions.test.ts`). Delete an entry when its sub-issue gives the kind a
- * second user or removes it; the test fails until you do.
+ * The kinds with fewer than two users, each with the reason it is kept: a verb, a field or a selector of a rulebook
+ * term that a second card of the data needs too, named in the entry's comment after the card that uses it today. The
+ * sub-issues of #2266 (#2292 to #2297, `SUB_ISSUES`) decided every entry; the audit table of
+ * `docs/practice-table.md` › "Verbs, not one card's wording" lists each entry and each kind they recomposed, and a test
+ * below keeps its kept rows equal to this list. No string here may be a card title
+ * (`noCardLogicOutsideDefinitions.test.ts`). Delete an entry, and its row of the table, when a second card uses the
+ * kind or the kind is gone; the test fails until you do.
  */
 const ALLOWED = new Map<string, string>([
   // The places and filters of the verb exchange (#2302, Glossary › exchange, p. 17), each with one user today and a card
@@ -432,8 +438,10 @@ const ALLOWED = new Map<string, string>([
   ['remove.of pickedDilemma', 'a dilemma in play with no card on it, the player\'s pick'], // Borg Nanoprobes; Inferiority, Technique of a Desperate Man
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
   ['remove.of revealedThisWay', 'the cards a reveal revealed that pass a filter, with no pick'], // Joachim Sensible Challenger; Helen Noel Enterprise Psychiatrist
-  // #2297, the remaining verbs on the primitives.
-  ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
+  // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about
+  // to happen to the original card are transferred to the replacement." A verb of its own beside exchange, not one
+  // card's wording, with one user today and a card of the data whose text needs it too.
+  ['attemptAbilityStep replace', '"replace", a verb of the Glossary (p. 19): a personnel in play replaced by another, which takes over its pending effects'], // Borg Queen Guardian of the Hive; Steeled By Loss, Alternate Identity
   // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.
   ['attemptAbilityStep cannotUseAbilities', '"your cards cannot use their abilities" for a scope'], // Julian Bashir Displaced Doctor; Isabella, Upstaged, Dereliction of Duty
   ['attemptAbilityField presentWith', 'an ability whose card is present with others that pass a card test'], // Julian Bashir Displaced Doctor; Surmak Ren Resistance Doctor, Talak'talan Keen Third
@@ -494,8 +502,16 @@ const ALLOWED = new Map<string, string>([
   ['examine.of thisCard', 'the card of the ability, revealed from the hand as a cost'], // U.S.S. Oberth: no second card in the data yet
 ]);
 
-/** The sub-issues of #2266 that decide a `TODO(#2266)` entry. */
-const SUB_ISSUES = ['#2292', '#2293', '#2294', '#2295', '#2296', '#2297'];
+/**
+ * The sub-issues of #2266 still open, which an entry could name to defer its decision with a TODO of #2266. #2292 the
+ * exchange family, #2293 examine and reveal, #2294 the shared selectors and sources, #2295 the rest of the effect and
+ * attempt kinds, #2296 the costs and #2297 the remaining verbs are all closed, and #2335 decided the last deferred
+ * entry, so none is open: every entry gives the reason it is kept.
+ */
+const SUB_ISSUES: readonly string[] = [];
+
+/** A reason that defers its decision to a sub-issue of #2266. */
+const DEFERRED = /TODO\(#2266\)/;
 
 const formatted = (violations: Violation[]): string => violations.map((v) => `${v.key}: ${v.problem} [${v.users.join(', ')}]`).join('\n');
 
@@ -668,11 +684,20 @@ describe('one-card step kinds (#2291)', () => {
       expect(formatted(oneCardKindViolations(uses, kinds, ALLOWED))).toBe('');
     });
 
-    it('gives each entry of the allow list a reason, and each TODO(#2266) its sub-issue', () => {
+    it('gives each entry of the allow list a reason, and defers none but to an open sub-issue', () => {
       for (const [key, reason] of ALLOWED) {
         expect(`${key}: ${reason.trim()}`).not.toBe(`${key}: `);
-        if (reason.includes('TODO(#2266)')) expect([key, SUB_ISSUES.some((issue) => reason.includes(issue))]).toEqual([key, true]);
+        if (DEFERRED.test(reason)) expect([key, SUB_ISSUES.some((issue) => reason.includes(issue))]).toEqual([key, true]);
       }
+    });
+
+    it('lists each entry of the allow list as a kept row of the audit table (#2335), and no other', () => {
+      const doc = readFileSync(join(ROOT, 'docs/practice-table.md'), 'utf8');
+      const start = doc.indexOf(AUDIT_HEADING);
+      expect(start).toBeGreaterThan(-1);
+      const section = doc.slice(start + AUDIT_HEADING.length).split(/\n#{1,5} /)[0];
+      const kept = [...section.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]);
+      expect([...kept].sort()).toEqual([...ALLOWED.keys()].sort());
     });
   });
 });
