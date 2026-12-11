@@ -93,7 +93,8 @@ export interface EffectStepTail {
 export type EffectStepRecord = EffectStepTail &
   (
     // A draw: the personnel whose printed cost set it (#1739), for These Are The Voyages.
-    | { step: 'draw'; count: number; personnel?: string; personnelCost?: number; botNoEffect?: true }
+    // `noneChosen` (#2365): a "may" draw of a personnel's cost where the player chose no personnel.
+    | { step: 'draw'; count: number; personnel?: string; personnelCost?: number; botNoEffect?: true; noneChosen?: true }
     // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
     | { step: 'revealHand'; cards: string[] }
     | { step: 'discard'; cards: string[] }

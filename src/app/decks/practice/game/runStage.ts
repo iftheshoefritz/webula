@@ -106,7 +106,8 @@ export function runStage(
       picked = drawn.picked;
       // "Make each player draw a card" (#2175, U.S.S. Oberth): the bot has no hand or draw deck, so its draw has no effect.
       const botNoEffect = step.eachPlayer && table.opponent === 'bot' ? { botNoEffect: true as const } : {};
-      if (lead) record = { step: 'draw', count: drawn.count, ...(drawn.personnel ?? {}), ...botNoEffect };
+      const noneChosen = drawn.noneChosen ? { noneChosen: true as const } : {};
+      if (lead) record = { step: 'draw', count: drawn.count, ...(drawn.personnel ?? {}), ...botNoEffect, ...noneChosen };
       // A draw after a pick (#1746) names no draw when the pick failed its test.
       else if (step.count.kind !== 'ifPicked' || drawn.wanted > 0) tail.drew = drawn.count;
       continue;
