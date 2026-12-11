@@ -61,6 +61,7 @@ export const TIMING_EVENTS = [
   'cards.discarded', // the same entry: "Discard means that the card comes from a player's hand or deck"
   'skill.gained', // the same entry › Skills (p. 9): "Some cards allow personnel to gain skills"
   'stopped',
+  'unstopped', // Glossary › stopped (p. 19): a stopped card unstopped by a card's text, not at the turn's end (p. 13)
   'killed',
   'brigged',
   'turn.start', // Turn Sequence (p. 8): "At the start of each of your turns"

@@ -186,6 +186,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onTake: (name, missionIndex) => send({ name, ...(missionIndex === undefined ? {} : { missionIndex }) }),
         };
       case 'place': {
+        const to = step.to;
+        if (to.kind === 'shipRow') {
+          // Geordi La Forge Battleship Engineer (#2021, #2347): the ship his cost recorded, to a mission the player picks.
+          const shipId = pendingOrder?.ship;
+          const ship = shipId ? table.missions.flatMap((s) => s.ships).find((c) => c.id === shipId) : undefined;
+          const missions = placeShipMissionsOf(table, to, shipId).map((index) => ({ index, mission: table.missions[index].mission! }));
+          return {
+            step: 'placeShip',
+            ...(ship ? { ship } : {}),
+            atText: to.atText,
+            missions,
+            onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
+          };
+        }
         // The verb place of the player's pick (#2317): Storage Compartment, Heightened Perception (#2177), the event's
         // unchosen dilemmas still on the pile, the panel's words the selector's. Every other place needs no input.
         const of = step.of;
@@ -235,36 +249,27 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onPay: (ids) => send({ ids }),
         };
       }
-      case 'destroyEvent':
+      case 'destroy': {
+        // The verb destroy of the player's pick (#2347), the panel's words the selector's. This card needs no input.
+        const of = step.of;
+        if (of.kind !== 'eventsInPlay') return undefined;
         // Azetbur Visionary Chancellor (#2282): exactly `count` events of the test.
-        if (step.of) {
+        if (of.exactly) {
           return {
             step: 'orderCost',
-            task: `Destroy ${step.of.count} of your ${step.of.testText}`,
+            task: `Destroy ${of.exactly.count} of your ${of.exactly.testText}`,
             action: 'Destroy',
-            count: step.of.count,
-            cards: destroyEventCandidates(table, step.of.test),
+            count: of.exactly.count,
+            cards: destroyEventCandidates(table, of.exactly.test),
             onPay: (ids) => send({ ids }),
           };
         }
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
         return { step: 'destroyEvent', events: destroyEventCandidates(table), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
+      }
       case 'removeDilemma':
         // Borg Nanoprobes (#2013): a dilemma with no card on it, in the core or on a mission card.
         return { step: 'removeDilemma', cards: removableDilemmasOf(table), onRemove: (id) => send({ ids: [id] }) };
-      case 'placeShip': {
-        // Geordi La Forge Battleship Engineer (#2021): the ship his cost recorded, to a mission the player picks.
-        const shipId = pendingOrder?.ship;
-        const ship = shipId ? table.missions.flatMap((s) => s.ships).find((c) => c.id === shipId) : undefined;
-        const missions = placeShipMissionsOf(table, step, shipId).map((index) => ({ index, mission: table.missions[index].mission! }));
-        return {
-          step: 'placeShip',
-          ...(ship ? { ship } : {}),
-          atText: step.atText,
-          missions,
-          onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
-        };
-      }
       case 'exchange': {
         // The verb exchange (#2302) owns its prompt, by its places.
         const affiliation = exchangeAffiliationOf(step);

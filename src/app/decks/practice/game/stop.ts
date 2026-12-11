@@ -9,10 +9,15 @@
 // The record keeps the shape the one-card kind wrote before the verb, so a saved game's log, its events and its replays
 // read the same: `stopUsers` for the users of the cover (#2263, Hostile Takeover), with the cards it stopped by name.
 // `stoppedEventsOf` (`gameEvents.ts`) reads it back as one `stopped` event, not by a dilemma.
+//
+// The verb unstop (#2347) is the same primitive with `stopped: false`, the status of Glossary › stopped (p. 19) cleared
+// by a card's text before the turn's end does it: "At this time, all stopped cards commanded by all players become
+// unstopped" (3. Discard Excess Cards, p. 13). Its record keeps the shape the kind wrote before, `unstop` with the
+// cards by name, and `stoppedEventsOf` reads it back as one `unstopped` event.
 
-import type { CardSelector, StopStep } from '../../../../lib/effectSteps';
+import { pairedPickFits, type CardSelector, type StopStep, type UnstopStep } from '../../../../lib/effectSteps';
 import type { TimedChange } from '../../../../lib/modifiers/model';
-import { findInstanceAnywhere, tableReducer, type TableState } from '../tableReducer';
+import { findInstanceAnywhere, tableReducer, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName } from './record/entryFor';
 import { selectedCardsOf } from './select';
@@ -46,4 +51,20 @@ export function runStop(table: TableState, used: RecordEntry | undefined, step: 
     return !!found && found.card?.type === 'personnel' && !found.stopped;
   });
   return { table: setStatus(table, ids, { stopped: true }), record: { step: stopRecordName(step.of), cards: ids.map((id) => cardName(table, id)) } };
+}
+
+/**
+ * Unstops the player's pick `picked` of the candidates of an unstop (#2020, #2197): distinct, no more than the step
+ * takes (`upTo`, twice that for Fel Hands-on's two groups, every candidate for `each`), and in two equal groups for
+ * `pairedWith`. Null for a pick that does not fit, which changes nothing. A pick of none is a use that unstops no one.
+ */
+export function runUnstop(table: TableState, step: UnstopStep, candidates: readonly CardInstance[], picked: unknown): { table: TableState; record: EffectStepRecord } | null {
+  if (!Array.isArray(picked)) return null;
+  const ids = [...new Set(picked as unknown[])];
+  const allowed = new Map(candidates.map((c) => [c.id, c]));
+  const most = step.pairedWith ? step.upTo * 2 : step.each ? candidates.length : step.upTo;
+  if (ids.length !== picked.length || ids.length > most || !ids.every((id) => typeof id === 'string' && allowed.has(id))) return null;
+  const unstopped = ids as string[];
+  if (!pairedPickFits(step, unstopped.map((id) => allowed.get(id)!.card))) return null;
+  return { table: setStatus(table, unstopped, { stopped: false }), record: { step: 'unstop', cards: unstopped.map((id) => cardName(table, id)) } };
 }

@@ -58,7 +58,15 @@ const PLAYS_ADDED_SINCE: Record<string, string> = { 'Self-Replicating Roadblock'
 // The rows recomposed since the move, each with the issue that changed its shape and not its behaviour (its own tests
 // keep that): a recorded row of another title still fails on a change.
 const RESOLVES_RECOMPOSED_SINCE: Record<string, string> = { 'Vidiian Organ Bank': '#2302', 'The Crossing': '#2302', 'Second Edition': '#2294' };
-const ORDERS_RECOMPOSED_SINCE: Record<string, string> = { 'Seven of Nine Efficient Analyst 1': '#2302', 'Renewal Scroll 0': '#2295' };
+const ORDERS_RECOMPOSED_SINCE: Record<string, string> = {
+  'Seven of Nine Efficient Analyst 1': '#2302',
+  'Renewal Scroll 0': '#2295',
+  'Dukat Cardassian Representative 0': '#2297',
+  'Brunt FCA Liquidator 0': '#2297',
+  'Two of Nine Transtator Drone 0': '#2297',
+  'Harry Kim Diligent Ensign 0': '#2297',
+  'Geordi La Forge Battleship Engineer 0': '#2297',
+};
 const PLAYS_RECOMPOSED_SINCE: Record<string, string> = {
   'Harry Kim Remorseful Survivor': '#2293',
   'Lenara Kahn Wormhole Theorist': '#2293',

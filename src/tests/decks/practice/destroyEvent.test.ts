@@ -75,7 +75,7 @@ describe('the step "destroy an event" (#2014)', () => {
   it('destroys the picked event with the cards on it, in the entry of the cost, which one undo takes back', () => {
     const start = initialGameState(table(true));
     const used = run(start, use);
-    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('destroyEvent');
+    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('destroy');
     // A pick outside the candidates, two picks, or no pick changes nothing.
     for (const ids of [['h-ev'], ['d-ev'], ['outpost'], ['nip'], ['u1'], ['banner', 'm-ev'], []]) expect(run(used, { type: 'effectStep', ids })).toBe(used);
     expect(run(used, { type: 'effectStep' })).toBe(used);

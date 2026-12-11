@@ -8,7 +8,7 @@ import { moveCharge } from '../../../../lib/playCost';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf, triggerUnstopScopeOf } from '../orders';
-import { EffectStage, discardableFromHand, exchangeNeedsNoPick, placeNeedsNoPick, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
+import { EffectStage, discardableFromHand, destroyNeedsNoPick, exchangeNeedsNoPick, placeNeedsNoPick, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
 import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
 import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, randomDiscardsOf, randomInvolvedOf, preventerOf, preventsRevealedDilemma, stopAboardCandidatesOf, triggerWindowOf } from '../triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from '../attemptAbilities';
@@ -68,7 +68,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
   (stage.lead.kind === 'removeDilemma' && stage.lead.top !== undefined) ||
   // The trigger's own card destroyed (#2190, Sickbay).
-  stage.lead.kind === 'destroy' ||
+  (stage.lead.kind === 'destroy' && destroyNeedsNoPick(stage.lead)) ||
   stage.lead.kind === 'changeDraw' ||
   (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
   // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries.

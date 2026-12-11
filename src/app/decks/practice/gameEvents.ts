@@ -623,12 +623,19 @@ export function shownEventsOf(table: TableState, effect: PlayEffectRecord | null
 }
 
 /**
- * The stops of an effect's records (#2315): one `stopped` for each record of the verb stop (`game/stop.ts`), not by a
- * dilemma, as a player's stop gives it (`stoppedByPlayer`). A record that stopped no one, or skipped, gives none.
+ * The stops and unstops of an effect's records (#2315, #2347): one `stopped` for each record of the verb stop
+ * (`game/stop.ts`), not by a dilemma, as a player's stop gives it (`stoppedByPlayer`); one `unstopped` for each record
+ * of the verb unstop, each personnel found on the table. A record that stopped or unstopped no one, or skipped, gives
+ * none.
  */
 export function stoppedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
-  return steps.flatMap((s) => (s && !('skipped' in s) && s.step === 'stopUsers' ? stoppedByPlayer(table, names(s.cards)) : []));
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s) return [];
+    if (s.step === 'stopUsers') return stoppedByPlayer(table, names(s.cards));
+    const cards = s.step === 'unstop' ? names(s.cards) : [];
+    return cards.length ? [{ kind: 'unstopped', cards: cards.map((n) => namedCard(table, n, onTable)) }] : [];
+  });
 }
 
 /**
@@ -658,6 +665,12 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         if (slot < 0) return [];
         const crew = table.missions[slot].ships.filter((sh) => nameOf(sh) === s.ship).flatMap((sh) => sh.crew ?? []);
         return [{ kind: 'placed', cards: cards.map((n) => heldCard(crew, n)), to: 'aboardShipHere', missionIndex: slot }];
+      }
+      case 'place': {
+        // Geordi La Forge Battleship Engineer (#2021, #2347): the cost's ship on the ship row of the mission the record
+        // names. A place of no ship gives none.
+        const slot = typeof s.ship === 'string' && typeof s.mission === 'string' ? table.missions.findIndex((m) => m.mission && nameOf(m.mission) === s.mission) : -1;
+        return slot >= 0 ? [{ kind: 'placed', cards: [heldCard(table.missions[slot].ships, s.ship!)], to: 'shipRow', missionIndex: slot }] : [];
       }
       case 'topOnThis':
       case 'unchosenOnThis': {
@@ -695,8 +708,8 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
 }
 
 /**
- * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its stops (#2315), its
- * places (#2316), then its destroys, discards and kills (#2329).
+ * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its stops and unstops
+ * (#2315, #2347), its places (#2316), then its destroys, discards and kills (#2329).
  */
 const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => [
   ...exchangedEventsOf(table, effect),

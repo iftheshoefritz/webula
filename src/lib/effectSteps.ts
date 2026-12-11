@@ -59,17 +59,22 @@
 //   Acquisition #102, Learning Curve) or the unchosen dilemmas the player picks (Storage Compartment, Heightened
 //   Perception). Each place is a game event of its own, `placed`.
 //   Akritirian Detention Facility's (#2318) takes one card of a source (`CardSource`), the bot's brig, for each user
-//   of the cover, aboard the player's ship at the trigger's mission.
+//   of the cover, aboard the player's ship at the trigger's mission. Geordi La Forge Battleship Engineer's (#2021,
+//   #2347) takes the ship his cost recorded, with its crew, to the ship row of a mission the player picks.
 // - `kill` (#2329): the verb of Play and Draw Cards › Important Game Terms (p. 9), "Destroy and Kill mean that the card
 //   comes from in play." The personnel of a selector (`KillOf`) to the discard pile: up to N of the player's personnel
 //   at a mission that pass a test, the player's pick (#1909, Ba'ku Planet); or one of the personnel about to face a
 //   dilemma at random (#2185, Empok Nor Deadly Salvage). Each kill is a game event, `killed`, not by a dilemma.
 // - `destroy` (#2329): the verb of the same entry, "Destroy … means that the card comes from in play", the cards of a
-//   selector (`DestroyOf`) to the discard pile: the trigger's own card with the cards placed on it (#2190, Sickbay).
-//   Each destroy is a game event, `destroyed`.
-// - `unstop`: up to N of the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only
-//   those of the order card's own group. A trigger's unstop (#2197) reads the place its use recorded: the source's group
-//   (`present`) or the event's mission (`at`); `each` unstops every candidate, and `pairedWith` picks two equal groups.
+//   selector (`DestroyOf`) to the discard pile: the trigger's own card with the cards placed on it (#2190, Sickbay); or
+//   (#2347) the events in play the player picks, one (#2014) or exactly N of a test (#2282, Azetbur Visionary
+//   Chancellor). Each destroy is a game event, `destroyed`.
+// - `unstop`: the status of Glossary › stopped (p. 19) cleared, on the set primitive (#2347), as the turn's end does for
+//   every card ("all stopped cards commanded by all players become unstopped", 3. Discard Excess Cards, p. 13): up to N of
+//   the player's stopped personnel that pass a test, each unstopped (#2020); with `present`, only those of the order
+//   card's own group. A trigger's unstop (#2197) reads the place its use recorded: the source's group (`present`) or the
+//   event's mission (`at`); `each` unstops every candidate, and `pairedWith` picks two equal groups. Each unstop is a
+//   game event, `unstopped`.
 // - `chooseValue` (#2330): the shared "choose a value": the player picks one value of a selector (`ChooseValueOf`),
 //   kept on the order's card, where a later step or rule reads it. Its record keeps the name of the value it chose.
 //   - `skill`: a recorded choice (#1837): one skill of the card the order's cost last placed on its card, less an
@@ -83,11 +88,6 @@
 // - `fromDiscardToDeck`: 0 to N cards of the discard pile the player picks, never one removed from the game, into the
 //   draw deck (#2015, Three of Nine Tactician Drone); the `shuffle` after it shuffles them in, a pick of 0 too. With
 //   `to: 'hand'` (#2197, U.S.S. Phoenix) the cards that pass `test` go into the hand instead.
-// - `destroyEvent`: one event in play (#2014), in the core or placed on a mission card, to its owner's discard pile,
-//   which in a practice game is the player's own (`destroyEventCandidates`). With no event in play the stage
-//   takes no pick and destroys nothing, and the order stays usable: "If you meet all the requirements and pay all
-//   the costs for taking an action, you may take that action even if it will have no effect." (Glossary ›
-//   actions › Effects, p. 15). "Destroy and Kill mean that the card comes from in play." (Play and Draw Cards, p. 8)
 // - `removeDilemma`: one dilemma with no card placed on it, in the core or placed on a mission card of the player,
 //   removed from the game (#2013, Borg Nanoprobes); with `top`, the top cards of the player's own dilemma pile, no pick
 //   (#2284, Rayva Bureaucratic Ally); with `revealed`, the cards the stage's reveal revealed "this way" that have a copy
@@ -96,9 +96,6 @@
 //   the player commands that passes a test, kept on the order's or the played card as its `named` until the card
 //   moves or the order is executed again (Data From the City of Rateg, Roger Korby, the play of an event placed on a
 //   mission card). A later row reads it (`namedHere` of `triggers/titles/reveal.ts`); nothing else enforces it.
-// - `placeShip`: the ship the order's card was aboard when its `returnThisToHand` cost was paid, with its crew, to a
-//   mission of the player that passes the step's test, "return him to his owner's hand to place that ship at your
-//   mission" (#2021, Geordi La Forge Battleship Engineer).
 // - `takeNamedDilemmas`: Krim Thoughtful Tactician (#2026), in a bot game only: a dilemma named, each copy of it in the
 //   bot's dilemma pile beneath the player's completed mission, then the pile shuffled face down.
 // - `chooseOne`: "choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards."
@@ -609,26 +606,29 @@ export interface StopStep {
   of: CardSelector;
 }
 
-/** "Destroy an event." (#2014): the player picks one event in play, which goes to the discard pile. */
-export interface DestroyEventStep {
-  kind: 'destroyEvent';
-  /**
-   * Exactly `count` events of `test` (#2282, Azetbur Visionary Chancellor's "destroy three of your Assault and/or
-   * Maneuver events to score 10 points"), picked in one stage; the row offers only while that many are in play.
-   */
-  of?: { count: number; test: DownloadTest[]; testText: string };
+/**
+ * Which cards a destroy takes (#2329, `DestroyStep`):
+ * - `thisCard`: the trigger's source card, an event of the core, with the cards placed on it ("At the end of your turn,
+ *   destroy this event.", #2190, Sickbay);
+ * - `eventsInPlay` (#2347): the events in play the player picks, in the core or placed on a mission card, each to its
+ *   owner's discard pile, which in a practice game is the player's own (`destroyEventCandidates`). With no `exactly`,
+ *   one event ("Destroy an event.", #2014), or none while no event is in play: "you may take that action even if it
+ *   will have no effect." (Glossary › actions › Effects, p. 15). With `exactly`, exactly `count` events of `test`,
+ *   picked in one stage (#2282, Azetbur Visionary Chancellor's "destroy three of your Assault and/or Maneuver events to
+ *   score 10 points"); the row offers only while that many are in play.
+ */
+export type DestroyOf = { kind: 'thisCard' } | EventsInPlayOf;
+
+/** The events in play a destroy picks (#2014, #2282, #2347, `DestroyOf`). */
+export interface EventsInPlayOf {
+  kind: 'eventsInPlay';
+  exactly?: { count: number; test: DownloadTest[]; testText: string };
 }
 
 /**
- * Which cards a destroy takes (#2329, `DestroyStep`): `thisCard`, the trigger's source card, an event of the core, with
- * the cards placed on it ("At the end of your turn, destroy this event.", #2190, Sickbay).
- */
-export type DestroyOf = { kind: 'thisCard' };
-
-/**
  * The verb destroy (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Destroy and Kill mean that the card comes
- * from in play." The cards of `of` to the discard pile. No pick, so a take runs it at once; with the card gone already,
- * the step has no effect. `destroyEvent` is the player's pick of any event.
+ * from in play." The cards of `of` to the discard pile. `thisCard` needs no pick, so a take runs it at once; with the
+ * card gone already, the step has no effect. `eventsInPlay` waits for the player's pick (`destroyNeedsNoPick`).
  */
 export interface DestroyStep {
   kind: 'destroy';
@@ -745,22 +745,6 @@ export interface NameCardStep {
 }
 
 /**
- * "place that ship at your mission" (#2021): the ship the order's card was aboard when its cost returned it to hand
- * goes, with its crew and the cards on it, to the ship row of a mission the player picks, never the one it is at.
- * With `at`, only a mission with that quadrant letter and of that type: Harry Kim's "one of those missions", his
- * four [DQ] space missions. A placement is not a move, so it uses no Range: even a text that says "move" a ship
- * "neither requires adequate range remaining nor does it use up a portion of the ship's remaining range" (Execute
- * Orders › Move a Ship, p. 10). With no ship, or no mission to go to, the step has no effect and the player ends it
- * (Glossary › actions › Effects, p. 15).
- */
-export interface PlaceShipStep {
-  kind: 'placeShip';
-  /** The missions the ship may go to, as the panel names them: "your mission", "one of those missions". */
-  atText: string;
-  at?: { quadrant?: string; missionType?: 'space' | 'planet' };
-}
-
-/**
  * Krim Thoughtful Tactician (#2026): "name a dilemma. Choose an opponent to take each copy of that dilemma from his or
  * her dilemma pile, place them beneath your completed mission, then shuffle and replace his or her dilemma pile face
  * down." The opponent is the bot, whose pile is the table's dilemma pile (an order with `needsOpponentDilemmaPile`).
@@ -848,14 +832,18 @@ export const cardSourceText = (source: CardSource): string => {
  *   the dilemmas and knows them;
  * - `fromSource`: the cards of `source` that come first, one for each card of the selector `onePer` (#2318, Akritirian
  *   Detention Facility's "for each personnel that used a skill to complete this mission, take one of your personnel
- *   from your opponent's brig"). An empty source places none.
+ *   from your opponent's brig"). An empty source places none;
+ * - `costShip` (#2347): the ship the order's card was aboard when its `returnThisToHand` cost was paid (#2021, "return
+ *   him to his owner's hand to place that ship at your mission"), with its crew and the cards on it. None when the card
+ *   was aboard no ship.
  */
 export type PlaceOf =
   | { kind: 'thisCard' }
   | { kind: 'overcomeDilemma' }
   | { kind: 'drawDeckTop'; count: number }
   | UnchosenDilemmasOf
-  | { kind: 'fromSource'; source: CardSource; onePer: CardSelector };
+  | { kind: 'fromSource'; source: CardSource; onePer: CardSelector }
+  | { kind: 'costShip' };
 
 /** The unchosen dilemmas a place picks (#2177, #2317, `PlaceOf`). */
 export interface UnchosenDilemmasOf {
@@ -883,8 +871,14 @@ export interface UnchosenDilemmasOf {
  * - `core` (#2320): in the core;
  * - `presentWithThis` (#2320): into the away team or crew of the trigger's own card;
  * - `aboardShip` (#2320): aboard one of the player's ships of an affiliation, which the player picks. `text` names it;
- * - `aboardThis` (#2320): aboard the played ship.
- * The verb place takes the first four; a download (`DownloadTo`) takes the rest, and `onThis`.
+ * - `aboardThis` (#2320): aboard the played ship;
+ * - `shipRow` (#2021, #2347): the ship row of a mission the player picks, never the one the ship is at. With `at`, only
+ *   a mission with that quadrant letter and of that type: Harry Kim's "one of those missions", his four [DQ] space
+ *   missions. `atText` names the missions for the panel: "your mission", "one of those missions". A placement is not a
+ *   move, so it uses no Range: even a text that says "move" a ship "neither requires adequate range remaining nor does
+ *   it use up a portion of the ship's remaining range" (Execute Orders › Move a Ship, p. 10). With no mission to go to,
+ *   the place has no effect and the player ends it (Glossary › actions › Effects, p. 15).
+ * The verb place takes the first four and `shipRow`; a download (`DownloadTo`) takes the rest, and `onThis`.
  */
 export type PlaceTo =
   | { kind: 'beneathMission'; title: string }
@@ -896,7 +890,15 @@ export type PlaceTo =
   | { kind: 'presentWithThis' }
   | { kind: 'aboardShip'; affiliation: string; text: string }
   | { kind: 'aboardThis' }
-  | { kind: 'aboardShipHere'; prefer: CardSelector };
+  | { kind: 'aboardShipHere'; prefer: CardSelector }
+  | ShipRowTo;
+
+/** The ship row of a mission a place picks (#2021, #2347, `PlaceTo`). */
+export interface ShipRowTo {
+  kind: 'shipRow';
+  atText: string;
+  at?: { quadrant?: string; missionType?: 'space' | 'planet' };
+}
 
 /**
  * The verb place (#2316, Glossary › play and place, p. 18): the cards of `of` go to `to` through the interpreter's move
@@ -905,8 +907,9 @@ export type PlaceTo =
  * › Effects, p. 15). "place this event beneath your Ferenginar" (#2190, Oo-mox); "take your overcome dilemma and place
  * it on the bottom of your dilemma pile" (#2166, Shran In Archer's Debt); "place the top card of your deck on this event"
  * (#2190, #2317, Rule of Acquisition #102, Learning Curve); "take one of your personnel from your opponent's brig and
- * place him or her aboard your ship here" (#2318, Akritirian Detention Facility). A place of the unchosen dilemmas waits for the player's
- * pick; every other selector needs no input, and a take runs it at once (`placeNeedsNoPick`).
+ * place him or her aboard your ship here" (#2318, Akritirian Detention Facility); "place that ship at your mission" (#2021,
+ * #2347, Geordi La Forge Battleship Engineer). A place of the unchosen dilemmas, or of the cost's ship, waits for the
+ * player's pick; every other selector needs no input, and a take runs it at once (`placeNeedsNoPick`).
  */
 export interface PlaceStep {
   kind: 'place';
@@ -923,11 +926,9 @@ export type EffectStep =
   | ChooseOneStep
   | TakeNamedDilemmasStep
   | ChooseValueStep
-  | PlaceShipStep
   | RemoveDamageStep
   | NameCardStep
   | FromDiscardToDeckStep
-  | DestroyEventStep
   | DestroyStep
   | FlipMissionStep
   | StopStep
@@ -1064,8 +1065,13 @@ export const fromDiscardToHand = (upTo: number, testText: string, test: Download
   test,
   testText,
 });
-export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
-export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyEventStep => ({ kind: 'destroyEvent', of: { count, test, testText } });
+/** "Destroy an event." (#2014, #2347): the verb destroy, one event in play the player picks. */
+export const destroyEvent = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'eventsInPlay' } });
+/** Exactly `count` events in play of `test` (#2282, #2347): the verb destroy. */
+export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyStep => ({
+  kind: 'destroy',
+  of: { kind: 'eventsInPlay', exactly: { count, test, testText } },
+});
 export const destroyThis = (): DestroyStep => ({ kind: 'destroy', of: { kind: 'thisCard' } });
 /** "place the top card of your deck on this event" (#2190, #2317): the verb place, the top `count` of the draw deck. */
 export const topOnThis = (count: number): PlaceStep => ({ kind: 'place', of: { kind: 'drawDeckTop', count }, to: { kind: 'onThis' } });
@@ -1121,7 +1127,12 @@ export const downloadWithUsedSkill = (testText: string, test: DownloadTest[]): D
 });
 export const downloadToDiscard = (testText: string, test: DownloadTest[]): DownloadStep => ({ ...download(1, testText, test), to: { kind: 'discardPile' } });
 export const takeNamedDilemmas = (): TakeNamedDilemmasStep => ({ kind: 'takeNamedDilemmas' });
-export const placeShip = (atText: string, at?: PlaceShipStep['at']): PlaceShipStep => ({ kind: 'placeShip', atText, ...(at ? { at } : {}) });
+/** "place that ship at your mission" (#2021, #2347): the verb place, the cost's ship to a mission's ship row. */
+export const placeShip = (atText: string, at?: ShipRowTo['at']): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'costShip' },
+  to: { kind: 'shipRow', atText, ...(at ? { at } : {}) },
+});
 export const kill = (upTo: number, testText: string, test: DownloadTest[]): KillStep<KillPickedOf> => ({
   kind: 'kill',
   of: { kind: 'picked', upTo, test, testText },
@@ -1173,7 +1184,10 @@ export function pairedPickFits(step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedW
  */
 export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean => /\bDamage\s*-\s/i.test(String(card?.gametext ?? ''));
 
-/** Whether a place runs with no pick of the player (#2316): it follows from its selector, the unchosen dilemmas a pick. */
+/**
+ * Whether a place runs with no pick of the player (#2316): it follows from its selector, the unchosen dilemmas a pick
+ * and the cost's ship a pick of its mission (#2347).
+ */
 export const placeNeedsNoPick = (step: PlaceStep): boolean => {
   switch (step.of.kind) {
     case 'thisCard':
@@ -1182,9 +1196,13 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
     case 'drawDeckTop':
       return true;
     case 'unchosenDilemmas':
+    case 'costShip':
       return false;
   }
 };
+
+/** Whether a destroy runs with no pick of the player (#2347): this card does, the events in play wait for the pick. */
+export const destroyNeedsNoPick = (step: DestroyStep): boolean => step.of.kind === 'thisCard';
 
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>
@@ -1197,7 +1215,7 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'flipMission' ||
   step.kind === 'stop' ||
   (step.kind === 'removeDilemma' && (step.top !== undefined || step.revealed !== undefined)) ||
-  step.kind === 'destroy' ||
+  (step.kind === 'destroy' && destroyNeedsNoPick(step)) ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
 
@@ -1386,5 +1404,7 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
       return 'and place it on the bottom of your dilemma pile';
     case 'aboardShipHere':
       return 'and place it aboard your ship here';
+    case 'shipRow':
+      return `and place it at ${to.atText}`;
   }
 }

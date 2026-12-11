@@ -29,7 +29,7 @@
 //   "If the cost is losing points, you must have points to lose to pay this cost and play the card." (Play and Draw
 //   Cards › Paying Costs, p. 8). A score from 1 to N−1 pays it and falls to 0, as `adjustScore` clamps it.
 // - `returnThisToHand`: the card itself to the hand, with no pick, "return this personnel to his owner's hand" (#2021).
-//   The payment records the ship the card was aboard, if any, for a `placeShip` step after it ("that ship").
+//   The payment records the ship the card was aboard, if any, for a place of `costShip` after it ("that ship", #2347).
 // - `stopThis`: the card itself stopped, with no pick, "stop this personnel" (#2026, Krim Thoughtful Tactician). It
 //   cannot be paid when the card is already stopped, the same as the trigger cost `stopSelf`.
 // - `discardFromHandChoice`: one of several `discardFromHand` options, each with its own count, test and text,

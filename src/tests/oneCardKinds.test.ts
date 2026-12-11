@@ -372,10 +372,9 @@ const ALLOWED = new Map<string, string>([
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
-  // The verbs destroy and discard on the move primitive to the discard pile (#2329, Play and Draw Cards › Important Game
-  // Terms, p. 9), and the selectors of destroy, discard and kill, each with one user today and a card of the data whose
-  // text needs it too.
-  ['effectStep destroy', 'destroy, a verb of the rulebook (p. 9), of the cards of a selector'], // Sickbay; Back-Flush Bussard Collectors
+  // The verb discard on the move primitive to the discard pile (#2329, Play and Draw Cards › Important Game Terms, p. 9),
+  // and the selectors of destroy, discard and kill, each with one user today and a card of the data whose text needs it
+  // too. The verb destroy has more users since the events in play joined it (#2347).
   ['effectStep discard', 'discard, a verb of the rulebook (p. 9), of the cards of a selector'], // Quintessence; The Cost of Freedom
   ['destroy.of thisCard', 'the card of the ability itself, destroyed'], // Sickbay; Back-Flush Bussard Collectors, Battle Drills
   ['discard.of drawDeckTop', 'the top cards of the draw deck, discarded'], // Quintessence; The Cost of Freedom, Surprise Snag

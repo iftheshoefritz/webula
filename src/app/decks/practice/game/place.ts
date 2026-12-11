@@ -9,8 +9,9 @@
 // Archer's Debt), `topOnThis` (the top of the draw deck on the trigger's card, #2190, Rule of Acquisition #102, Learning
 // Curve), `unchosenOnThis` (the unchosen dilemmas the player picks on the trigger's card, #2177, Storage Compartment,
 // Heightened Perception) and `fromBotBrig` (one personnel of the bot's brig for each user of the cover, aboard the
-// player's ship at the trigger's mission, #2283, #2318, Akritirian Detention Facility). A pair with no record shape is
-// not modelled yet, and its stage is refused. `placedEventsOf` (`gameEvents.ts`) reads these records back as the place
+// player's ship at the trigger's mission, #2283, #2318, Akritirian Detention Facility) and `place` (the ship an order's
+// cost recorded to the ship row of a mission the player picks, #2021, #2347, Geordi La Forge Battleship Engineer, the
+// one-card kind `placeShip`). A pair with no record shape is not modelled yet, and its stage is refused. `placedEventsOf` (`gameEvents.ts`) reads these records back as the place
 // event.
 //
 // A download (#2320) puts its cards at the same destinations, `PlaceTo`: `placeDownloaded` moves one downloaded card to
@@ -25,8 +26,10 @@ import { moveCards } from './move';
 import { selectedCardsOf, sourceCardsOf } from './select';
 
 /** The name a record gives a place stage: the shape its selector and destination wrote before the verb. */
-export const placeRecordName = (step: PlaceStep): Extract<EffectRecordStepName, 'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis' | 'fromBotBrig'> =>
-  step.to.kind === 'beneathMission'
+export const placeRecordName = (step: PlaceStep): Extract<EffectRecordStepName, 'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis' | 'fromBotBrig' | 'place'> =>
+  step.to.kind === 'shipRow'
+    ? 'place'
+    : step.to.kind === 'beneathMission'
     ? 'beneath'
     : step.to.kind === 'dilemmaPileBottom'
       ? 'overcomeToPile'
@@ -36,11 +39,12 @@ export const placeRecordName = (step: PlaceStep): Extract<EffectRecordStepName, 
         ? 'unchosenOnThis'
         : 'topOnThis';
 
-/** The player's pick of a place whose selector waits for one (`placeNeedsNoPick`): the ids sent, and the cards it may take. */
-export interface PlacePick {
-  ids: unknown;
-  candidates: CardInstance[];
-}
+/**
+ * The player's pick of a place whose selector waits for one (`placeNeedsNoPick`): the ids sent, and the cards it may
+ * take; or, for the cost's ship (#2347), the ship the cost recorded, the mission slots it may go to
+ * (`placeShipMissionsOf`) and the slot sent.
+ */
+export type PlacePick = { ids: unknown; candidates: CardInstance[] } | { ship: string | undefined; missions: number[]; missionIndex: unknown };
 
 /**
  * Runs a place stage on `table`: the table after it and its record, or null when the stage does not fit. `used` is the
@@ -103,10 +107,25 @@ export function runPlace(
     }
     return { table: next, record: { step: 'topOnThis', cards: placed } };
   }
+  if (pair === 'costShip>shipRow') {
+    // Geordi La Forge Battleship Engineer (#2021): the ship, with its crew and the cards on it, to the ship row of the
+    // picked mission. A placement is no move, so the ship's used Range stays as it was. With no ship or no mission the
+    // stage takes no mission and places nothing.
+    if (!pick || !('missions' in pick)) return null;
+    const { ship, missions, missionIndex } = pick;
+    if (!ship || !missions.length) return missionIndex === undefined ? { table, record: { step: 'place' } } : null;
+    if (typeof missionIndex !== 'number' || !missions.includes(missionIndex)) return null;
+    const moved = moveCards(table, [ship], { to: { zone: 'shipRow', missionIndex } });
+    if (!moved) return null;
+    const placed: TableState = { ...moved };
+    if (table.rangeUsed) placed.rangeUsed = table.rangeUsed;
+    else delete placed.rangeUsed;
+    return { table: placed, record: { step: 'place', ship: cardName(table, ship), mission: cardName(placed, placed.missions[missionIndex].mission!.id) } };
+  }
   if (pair === 'unchosenDilemmas>onThis' && step.of.kind === 'unchosenDilemmas') {
     // Storage Compartment, Heightened Perception: the picked unchosen dilemmas, from the dilemma pile onto the trigger's
     // card, which must still be in the core. A pick of 0 places none.
-    if (!pick || !Array.isArray(pick.ids)) return null;
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
     const ids = [...new Set(pick.ids as unknown[])];
     const max = step.of.upTo === 'any' ? pick.candidates.length : step.of.upTo;
     if (ids.length !== pick.ids.length || ids.length > max || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;

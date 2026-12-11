@@ -289,6 +289,15 @@ Nor Deadly Salvage one `randomAboutToFace` (`KillOf`): a random pick is a select
 events are `destroyed`, `discarded` (by count) and `killed`, `byDilemma: false`. The records keep the
 shapes of the kinds they replaced, `destroy`, the count `discardedTop` and `killRandom`.
 
+The kills and the status in play (#2347) left their one-card kinds. "Destroy an event." and Azetbur
+Visionary Chancellor's three events are `destroy` with the selector `eventsInPlay`, the player's pick
+(`destroyNeedsNoPick` is false for it). Ba'ku Planet's picked kill stays in the completion's batch, one
+entry with the completion, but its moves are the kill verb's (`killMoves`). `unstop` runs on the set
+primitive with `stopped: false` (`runUnstop`) and emits `unstopped`. Geordi La Forge Battleship
+Engineer's "place that ship at your mission" is `place` of the cost's ship (`costShip`) to a mission's
+`shipRow`, which keeps the ship's used Range, and emits `placed`. The records stay `destroy`, the
+completion's `effect.killed`, `unstop` and `place`.
+
 A card whose text needs something no verb does composes it from verbs, a selector and control flow in
 its definition, or adds a verb that is a rulebook term other cards' texts also use.
 

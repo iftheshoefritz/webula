@@ -5,20 +5,25 @@
 // `KillOf`) and moves the cards it gives; no card row names the move.
 //
 // The records keep the shapes the one-card kinds wrote before the verbs, so a saved game's log, its events and its
-// replays read the same: `destroy` with the cards by name (Sickbay's `destroyThis`), the count `discardedTop` on the
-// stage's record (Quintessence's `discardTop`), and `killRandom` with the card by name (Empok Nor's `killRandom`).
-// `destroyedEventsOf`, `discardedEventsOf` and `killedEventsOf` (`gameEvents.ts`) read them back as game events.
+// replays read the same: `destroy` with the cards by name (Sickbay's `destroyThis`, and the events in play of the
+// one-card kind `destroyEvent`, #2347), the count `discardedTop` on the stage's record (Quintessence's `discardTop`),
+// and `killRandom` with the card by name (Empok Nor's `killRandom`). `discardPileEventsOf` (`gameEvents.ts`) reads them
+// back as game events. Ba'ku Planet's picked kill (#2347) is a completion's: its moves (`killMoves`) go into the
+// completion's batch, and the `missionCompleted` record names the killed (`effect.killed`).
 
 import { printedCost } from '../../../../lib/playCost';
 import type { DestroyStep, DiscardOf, DiscardStep, KillOf } from '../../../../lib/effectSteps';
-import { type CardInstance, tableReducer, type TableState } from '../tableReducer';
+import { type CardInstance, type TableAction, tableReducer, type TableState } from '../tableReducer';
 import { faceKillCandidatesOf } from '../triggers';
 import type { EffectRecordStepName, EffectStepRecord } from './record/entries';
 import { cardName } from './record/entryFor';
+import { moveCards } from './move';
+
+/** The moves of the cards `ids` to the discard pile, in order: the table actions of `toDiscardPile`. */
+const discardPileMoves = (ids: readonly string[]): TableAction[] => ids.map((id) => ({ type: 'move', id, to: 'discard' }));
 
 /** Moves the cards `ids` to the discard pile, in order (the move primitive); none changes nothing. */
-export const toDiscardPile = (table: TableState, ids: readonly string[]): TableState =>
-  ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
+export const toDiscardPile = (table: TableState, ids: readonly string[]): TableState => discardPileMoves(ids).reduce(tableReducer, table);
 
 /** The cards a discard's selector takes, in order: the top of the draw deck, as many as it holds. */
 export function discardedCardsOf(table: TableState, of: DiscardOf, downloaded: readonly CardInstance[]): CardInstance[] {
@@ -37,15 +42,35 @@ export function runDiscard(table: TableState, step: DiscardStep, downloaded: rea
   return { table: toDiscardPile(table, cards.map((c) => c.id)), discardedTop: cards.length };
 }
 
+/** The player's pick of a destroy whose selector waits for one (`destroyNeedsNoPick`): the ids sent, and the cards it may take. */
+export interface DestroyPick {
+  ids: unknown;
+  candidates: CardInstance[];
+}
+
 /**
- * Destroys the cards of the step's selector: the trigger's own card `source` while it is in the core, with the cards
- * placed on it (#2190, Sickbay). A card gone already is not destroyed, and the record names none.
+ * Destroys the cards of the step's selector, or null when the stage does not fit:
+ * - `thisCard`: the trigger's own card `source` while it is in the core, with the cards placed on it (#2190, Sickbay).
+ *   A card gone already, or no trigger's card, is not destroyed, and the record names none;
+ * - `eventsInPlay` (#2014, #2282, #2347): the player's pick among the candidates of `destroyEventCandidates`, with the
+ *   cards placed on them. Exactly `count` distinct events with `exactly`; else one, or none while no event is in play.
+ *   A pick that does not fit, or a move the table refuses, changes nothing.
  */
-export function runDestroy(table: TableState, step: DestroyStep, source: string): { table: TableState; record: EffectStepRecord } {
+export function runDestroy(table: TableState, step: DestroyStep, source: string | undefined, pick?: DestroyPick): { table: TableState; record: EffectStepRecord } | null {
   switch (step.of.kind) {
     case 'thisCard': {
-      const here = table.core.some((c) => c.id === source);
+      const here = source !== undefined && table.core.some((c) => c.id === source);
       return { table: here ? toDiscardPile(table, [source]) : table, record: { step: 'destroy', cards: here ? [cardName(table, source)] : [] } };
+    }
+    case 'eventsInPlay': {
+      if (!pick || !Array.isArray(pick.ids)) return null;
+      const ids = [...new Set(pick.ids as unknown[])];
+      const wanted = step.of.exactly ? step.of.exactly.count : Math.min(1, pick.candidates.length);
+      if (ids.length !== pick.ids.length || ids.length !== wanted || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+      const picked = ids as string[];
+      const moved = picked.length ? moveCards(table, picked, { to: 'discard' }) : table;
+      if (!moved) return null;
+      return { table: moved, record: { step: 'destroy', cards: picked.map((id) => cardName(table, id)) } };
     }
   }
 }
@@ -56,7 +81,7 @@ export const killRecordName = (of: KillOf): Extract<EffectRecordStepName, 'kill'
 /**
  * Kills the personnel the page rolled for a random selector (#2185, Empok Nor Deadly Salvage), `ids`, one of those about
  * to face the dilemma (`faceKillCandidatesOf`); null for a roll that is not one of them. With none to kill the stage
- * kills no one. A pick of the player (`picked`, Ba'ku Planet) runs in the completion's panel, not here.
+ * kills no one. A pick of the player (`picked`, Ba'ku Planet) runs in the completion's panel, on `killMoves`.
  */
 export function runKill(table: TableState, of: KillOf, ids: readonly string[]): { table: TableState; record: EffectStepRecord } | null {
   if (of.kind !== 'randomAboutToFace') return null;
@@ -65,3 +90,10 @@ export function runKill(table: TableState, of: KillOf, ids: readonly string[]): 
   if (ids.length !== 1 || !candidates.includes(ids[0])) return null;
   return { table: toDiscardPile(table, ids), record: { step: 'killRandom', cards: [cardName(table, ids[0])] } };
 }
+
+/**
+ * The moves of a kill of the personnel `ids` (#1909, #2347, Ba'ku Planet's `picked`), each to the discard pile, in the
+ * order picked: the kill's runner for a completion, whose batch dispatches them after `setMissionCompleted`, so the
+ * completion and its kills are one log entry, which names the killed (`effect.killed`) and gives `killed`.
+ */
+export const killMoves = (ids: readonly string[]): TableAction[] => discardPileMoves(ids);
