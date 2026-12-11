@@ -46,6 +46,13 @@ const STEP_CARD_HEIGHT = `min(${PANEL_CARD_HEIGHT}, calc(26vw * ${CARD_IMAGE_HEI
 // The width of a card of the step's hand row.
 const STEP_THUMB_WIDTH = 52; // px
 
+// The chip of a step's choice: a cost option, a skill, an affiliation or a title to name. It has the corners
+// and the height of the panel's secondary buttons and of the search input, not a pill's (#2362). Every chip
+// picker of the panel uses it, so the choices look the same.
+export function choiceChipClassName(chosen: boolean): string {
+  return `min-h-11 rounded border px-2 text-sm ${chosen ? 'border-accent bg-accent text-white' : 'border-white/10 text-text-primary'}`;
+}
+
 /**
  * A step of the resolving event's resolve model (#1739), which the page derives from the log
  * (`resolveStageOf`). `'draw'`: the free draw, of the printed cost of a personnel of `groups`, or of the
@@ -739,7 +746,7 @@ function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost
               type="button"
               data-testid="resolve-cost-option"
               aria-pressed={o.chosen}
-              className={`rounded-full border px-2 py-0.5 text-xs ${o.chosen ? 'border-accent bg-accent text-white' : 'border-bg-raised text-text-primary'}`}
+              className={choiceChipClassName(o.chosen)}
               onClick={o.onChoose}
             >
               {o.text}
@@ -907,7 +914,7 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
             data-testid="resolve-skill"
             data-skill={skill}
             aria-pressed={chosen === skill}
-            className={`rounded-full border px-2 py-0.5 text-xs ${chosen === skill ? 'border-accent bg-accent text-white' : 'border-bg-raised text-text-primary'}`}
+            className={choiceChipClassName(chosen === skill)}
             onClick={() => setPicked(skill)}
           >
             {skill}
@@ -951,7 +958,7 @@ function ChooseAffiliationStep({ step }: { step: Extract<ResolveStep, { step: 'c
             data-testid="resolve-affiliation"
             data-affiliation={affiliation}
             aria-pressed={chosen === affiliation}
-            className={`rounded-full border px-2 py-0.5 text-xs ${chosen === affiliation ? 'border-accent bg-accent text-white' : 'border-bg-raised text-text-primary'}`}
+            className={choiceChipClassName(chosen === affiliation)}
             onClick={() => setPicked(affiliation)}
           >
             {affiliationLabel(affiliation)}
@@ -1046,7 +1053,7 @@ function NameChips({ titles, what, chosen, onPick }: { titles: string[]; what: s
             data-testid="resolve-name"
             data-name={title}
             aria-pressed={chosen === title}
-            className={`rounded-full border px-2 py-0.5 text-xs ${chosen === title ? 'border-accent bg-accent text-white' : 'border-bg-raised text-text-primary'}`}
+            className={choiceChipClassName(chosen === title)}
             onClick={() => onPick(title)}
           >
             {title}
