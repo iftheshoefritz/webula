@@ -4,7 +4,7 @@
 import { TableState } from '../tableReducer';
 import { playStagesOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
-import { stagesOf } from '../../../../lib/effectSteps';
+import { discardFromHandOf, stagesOf } from '../../../../lib/effectSteps';
 import { sameTriggerTarget } from '../triggers';
 import { playPasses, type PlayTest } from '../../../../lib/tableView';
 import { missionModelsWith, type MissionSpendModel } from '../../../../lib/missionModels';
@@ -198,7 +198,7 @@ export function effectSkipState(state: GameState): GameState {
     if (trigger.steps.length === 0 && !trigger.stage.may && !handEmpty) return state;
     const left = stagesOf(triggerPlayerSteps(trigger.row)).slice(trigger.steps.length);
     const steps = left.map((s, i): EffectStepRecord =>
-      i === 0 && !s.may && s.lead.kind === 'discardFromHand' && handEmpty && trigger.steps.length === 0
+      i === 0 && !s.may && discardFromHandOf(s.lead) && handEmpty && trigger.steps.length === 0
         ? { step: 'discard', cards: [] }
         : { step: recordStepName(s.lead), skipped: true }
     );
@@ -210,7 +210,7 @@ export function effectSkipState(state: GameState): GameState {
   if (pending.steps.length === 0 && !pending.stage.may && !handEmpty) return state;
   const left = playStagesOf(pending.model).slice(pending.steps.length);
   const steps = left.map((s, i): EffectStepRecord =>
-    i === 0 && !s.may && s.lead.kind === 'discardFromHand' && handEmpty && pending.steps.length === 0
+    i === 0 && !s.may && discardFromHandOf(s.lead) && handEmpty && pending.steps.length === 0
       ? { step: 'discard', cards: [] }
       : { step: recordStepName(s.lead), skipped: true }
   );

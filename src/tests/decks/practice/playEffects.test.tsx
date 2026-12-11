@@ -14,7 +14,7 @@ import { playConditionLine, playConditionOf, playModelOf, PlayModel, playStagesO
 import type { CostMission } from '../../../lib/costModels/model';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import type { PendingPlayEffect } from '../../../app/decks/practice/game/pending';
-import { discardFromHand, drawUpTo, drawUpToCount, handCount, stepOf } from '../../../lib/effectSteps';
+import { discardFromHand, discardFromHandOf, drawUpTo, drawUpToCount, handCount, stepOf } from '../../../lib/effectSteps';
 
 // The stages of a model as the record names them (#1863), and whether each is a "may".
 const stageSummary = (m: PlayModel) => playStagesOf(m).map((s) => ({ step: recordStepName(s.lead), may: s.may }));
@@ -97,8 +97,8 @@ describe('the "when you play" model of Enabran Tain (#1800)', () => {
     expect(drawUpToCount(7, 9, 20)).toBe(7);
     expect(drawUpToCount(7, 4, 2)).toBe(2);
     expect(drawUpToCount(7, -1, 20)).toBe(0);
-    expect(handCount(discardFromHand(2), 5)).toBe(2);
-    expect(handCount(discardFromHand(2), 1)).toBe(1);
+    expect(handCount(discardFromHandOf(discardFromHand(2))!, 5)).toBe(2);
+    expect(handCount(discardFromHandOf(discardFromHand(2))!, 1)).toBe(1);
   });
 });
 
@@ -303,7 +303,7 @@ describe('the "when you play" kind discard from hand (#1808)', () => {
   });
 
   it('asks for N cards, or the whole hand when it holds fewer', () => {
-    const niala = stepOf(playModelOf('Niala Intelligence Asset')!.steps, 'discardFromHand')!;
+    const niala = discardFromHandOf(stepOf(playModelOf('Niala Intelligence Asset')!.steps, 'discard'))!;
     expect(handCount(niala, 5)).toBe(2);
     expect(handCount(niala, 1)).toBe(1);
     expect(handCount(niala, 0)).toBe(0);
@@ -313,7 +313,7 @@ describe('the "when you play" kind discard from hand (#1808)', () => {
     const start = played(table({ hand: [TRICORDER, PHASER, LEETA] }), 'leeta');
     const before = start.undo[start.undo.length - 1];
     expect(start.table.missions[0].awayTeam.map((c) => c.id)).toEqual(['leeta']);
-    expect(pendingPlayEffectOf(start)).toMatchObject({ id: 'leeta', stage: { lead: { kind: 'discardFromHand' }, may: false } });
+    expect(pendingPlayEffectOf(start)).toMatchObject({ id: 'leeta', stage: { lead: { kind: 'discard' }, may: false } });
     expect(gameReducer(start, { type: 'effectSkip' })).toBe(start);
     expect(gameReducer(start, { type: 'effectStep', ids: ['h1', 'h2'] })).toBe(start);
     const done = dispatch(start, { type: 'effectStep', ids: ['h2'] });

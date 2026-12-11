@@ -58,13 +58,13 @@
 //
 // It imports no React and no reducer.
 
-import type { DestroyOf, DownloadTest, PlaceOf, PlaceTo } from './effectSteps';
+import type { DestroyOf, DownloadTest, FromHand, PlaceOf, PlaceTo } from './effectSteps';
 
-/** N cards of the hand that pass `test`, never the ability's own card, "a [Car] ship", "two cards". */
-export interface HandPick {
-  kind: 'fromHand';
-  count: number;
-  test?: DownloadTest[];
+/**
+ * N cards of the hand that pass `test`, never the ability's own card, "a [Car] ship", "two cards": the effect discard's
+ * selector `FromHand` (#2353) with the words of the cost's panel.
+ */
+export interface HandPick extends FromHand {
   text: string;
 }
 

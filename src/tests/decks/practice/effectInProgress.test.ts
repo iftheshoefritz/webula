@@ -65,7 +65,7 @@ describe('the order in progress on the table (#2220)', () => {
   it('advances with each stage, and ends after the last one', () => {
     const drew = play([USE, { type: 'effectStep' }]);
     expect(drew.table.effect?.order?.steps).toEqual([{ step: 'draw', count: 1 }]);
-    expect(stageOf(drew)).toBe('discardFromHand');
+    expect(stageOf(drew)).toBe('discard');
     const done = run(drew, { type: 'effectStep', ids: ['card-2'] });
     expect(done.table.effect).toBeUndefined();
     expect(pendingOrderOf(done)).toBeNull();
@@ -96,13 +96,13 @@ describe('the order in progress on the table (#2220)', () => {
     // A stage after another entry is an `orderEffect` entry of its own, which one undo takes back.
     const drew = play([USE, { type: 'move', id: 'card-3', to: 'core' }, { type: 'effectStep' }]);
     expect(drew.log.map((e) => e.kind)).toEqual(['orderUsed', 'move', 'orderEffect']);
-    expect(stageOf(drew)).toBe('discardFromHand');
+    expect(stageOf(drew)).toBe('discard');
     const undone = run(drew, { type: 'undo' });
     expect(undone.table.effect?.order?.steps).toEqual([]);
     expect(stageOf(undone)).toBe('draw');
     const redone = run(undone, { type: 'redo' });
     expect(redone.table).toBe(drew.table);
-    expect(stageOf(redone)).toBe('discardFromHand');
+    expect(stageOf(redone)).toBe('discard');
   });
 });
 
@@ -129,7 +129,7 @@ describe('a save of version 2 (#2220)', () => {
     const restored = fromSavedGame(savedV2(drew), deck, historyV2(drew))!;
     expect(restored.table.effect).toEqual(drew.table.effect);
     const game: GameState = { table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo };
-    expect(stageOf(game)).toBe('discardFromHand');
+    expect(stageOf(game)).toBe('discard');
     // The undo snapshots take theirs from the record as it stood before their entry.
     expect(restored.undo.map((t) => t.effect)).toEqual(drew.undo.map((t) => t.effect));
     expect(stageOf(run(game, { type: 'undo' }))).toBe('draw');
