@@ -4,7 +4,7 @@
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { printedCost } from '../../../../lib/playCost';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, completedMissionSlots, namedDilemmaCopies, unstopCandidates, fromDiscardCandidates } from '../orders';
-import { downloadPlayCost, downloadTakes, downloadMost, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
+import { downloadPlayCost, downloadTakes, downloadMost, EffectStage, EffectStep, examinesDrawDeck, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
@@ -13,7 +13,7 @@ import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
 import { runStop, runUnstop, stopRecordName } from './stop';
-import { killRecordName, runDestroy, runDiscard, runKill } from './toDiscardPile';
+import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runKill } from './toDiscardPile';
 import { placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
 import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
@@ -30,7 +30,7 @@ const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.k
 
 /** The name a record gives the stage led by `step` (#1863). */
 export const recordStepName = (step: EffectStep): EffectRecordStepName =>
-  step.kind === 'discardFromHand' || step.kind === 'discard'
+  step.kind === 'discard'
     ? 'discard'
     : step.kind === 'bottomFromHand'
       ? 'bottom'
@@ -230,6 +230,15 @@ export function runStage(
       continue;
     }
     if (step.kind === 'discard') {
+      if (step.of.kind === 'fromHand') {
+        // The verb discard on the hand's pick (#2353, `discardFromHand`): the cards the input names.
+        if (!lead || !Array.isArray(input.ids)) return null;
+        const ran = runDiscardFromHand(table, step.of, input.ids, subject.stage.steps.length > 1);
+        if (!ran) return null;
+        table = ran.table;
+        record = ran.record;
+        continue;
+      }
       // The verb discard (#2329): Quintessence's top of the draw deck (#1904), as the draw deck holds.
       const ran = runDiscard(table, step, downloaded);
       table = ran.table;
@@ -252,24 +261,13 @@ export function runStage(
       record = { step: 'searchDilemmas', ...(chosen ? { card: cardName(start, chosen.id) } : {}) };
       continue;
     }
-    if (step.kind === 'discardFromHand' || step.kind === 'bottomFromHand') {
+    if (step.kind === 'bottomFromHand') {
       if (!Array.isArray(input.ids)) return null;
       const ids = [...new Set(input.ids)];
-      // A discard with a test (#1904, Six of Ten) takes only the cards of the hand that pass it.
-      const allowed = step.kind === 'discardFromHand' ? discardableFromHand(step, table.hand) : table.hand;
-      const n = handCount(step, allowed.length);
-      if (ids.length !== input.ids.length || ids.length !== n || !ids.every((id) => allowed.some((c) => c.id === id))) return null;
-      // An empty hand blocks a discard the rest of its stage depends on (#1745): the discard is the cost of the draw.
-      if (step.kind === 'discardFromHand' && n === 0 && subject.stage.steps.length > 1) return null;
-      // A discard with a test is the cost of the stages after it (#1904, Six of Ten): with no such card, the player skips.
-      if (step.kind === 'discardFromHand' && n === 0 && step.test) return null;
-      if (step.kind === 'discardFromHand') {
-        table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
-        record = { step: 'discard', cards: ids.map((id) => cardName(start, id)) };
-      } else {
-        table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), table);
-        record = { step: 'bottom', count: n };
-      }
+      const n = handCount(step, table.hand.length);
+      if (ids.length !== input.ids.length || ids.length !== n || !ids.every((id) => table.hand.some((c) => c.id === id))) return null;
+      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), table);
+      record = { step: 'bottom', count: n };
       continue;
     }
     if (step.kind === 'examine') {

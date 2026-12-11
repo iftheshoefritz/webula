@@ -76,10 +76,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onDraw: (personnelId) => send(personnelId ? { personnelId } : {}),
           };
         return { step: 'draw', groups: [], fixed: drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0, onDraw: () => send({}) };
-      case 'discardFromHand': {
+      case 'discard': {
+        // The verb discard (#2353): the hand's pick has a panel, the top of the draw deck none.
+        if (step.of.kind !== 'fromHand') return undefined;
         // A discard of one card to draw (#1745): Downfallen Civilization draws 3 while no mission slot is completed.
         const drawAfter = stepOf(stage.steps.slice(1), 'draw');
-        if (drawAfter && step.count === 1)
+        if (drawAfter && step.of.count === 1)
           return {
             step: 'discardDraw',
             draw: drawWanted(drawAfter.count, { anyCompleted: anyMissionCompleted }) ?? 0,
@@ -87,8 +89,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onDiscardDraw: (id) => send({ ids: [id] }),
           };
         // A discard with a test (#1904, Six of Ten) lists only the cards of the hand that pass it.
-        const hand = discardableFromHand(step, table.hand);
-        return { step: 'discardFromHand', count: handCount(step, hand.length), hand, onDiscard: (ids) => send({ ids }) };
+        const hand = discardableFromHand(step.of, table.hand);
+        return { step: 'discardFromHand', count: handCount(step.of, hand.length), hand, onDiscard: (ids) => send({ ids }) };
       }
       case 'bottomFromHand':
         return { step: 'bottom', count: handCount(step, table.hand.length), hand: table.hand, onPlace: (ids) => send({ ids }) };
@@ -372,8 +374,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // I Don't Like to Lose (#2152, #2333): k off the attempt's draw, and the stage's spend change adds as many.
         if (!step.upTo) return undefined;
         return { step: 'drawToSpend', max: -step.n, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
-      case 'discard':
-        return undefined;
     }
   };
   const resolveStage = table.resolving ? resolveStageOf(game) : null;

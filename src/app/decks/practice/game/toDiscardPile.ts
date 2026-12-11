@@ -7,12 +7,13 @@
 // The records keep the shapes the one-card kinds wrote before the verbs, so a saved game's log, its events and its
 // replays read the same: `destroy` with the cards by name (Sickbay's `destroyThis`, and the events in play of the
 // one-card kind `destroyEvent`, #2347), the count `discardedTop` on the stage's record (Quintessence's `discardTop`),
-// and `killRandom` with the card by name (Empok Nor's `killRandom`). `discardPileEventsOf` (`gameEvents.ts`) reads them
+// `discard` with the cards by name (the hand's pick of the one-card kind `discardFromHand`, #2353), and `killRandom`
+// with the card by name (Empok Nor's `killRandom`). `discardPileEventsOf` (`gameEvents.ts`) reads them
 // back as game events. Ba'ku Planet's picked kill (#2347) is a completion's: its moves (`killMoves`) go into the
 // completion's batch, and the `missionCompleted` record names the killed (`effect.killed`).
 
 import { printedCost } from '../../../../lib/playCost';
-import type { DestroyStep, DiscardOf, DiscardStep, KillOf } from '../../../../lib/effectSteps';
+import { discardableFromHand, handCount, type DestroyStep, type DiscardOf, type DiscardStep, type FromHand, type KillOf } from '../../../../lib/effectSteps';
 import { type CardInstance, type TableAction, tableReducer, type TableState } from '../tableReducer';
 import { faceKillCandidatesOf } from '../triggers';
 import type { EffectRecordStepName, EffectStepRecord } from './record/entries';
@@ -25,7 +26,7 @@ const discardPileMoves = (ids: readonly string[]): TableAction[] => ids.map((id)
 /** Moves the cards `ids` to the discard pile, in order (the move primitive); none changes nothing. */
 export const toDiscardPile = (table: TableState, ids: readonly string[]): TableState => discardPileMoves(ids).reduce(tableReducer, table);
 
-/** The cards a discard's selector takes, in order: the top of the draw deck, as many as it holds. */
+/** The cards a discard's selector takes with no pick, in order: the top of the draw deck, as many as it holds. */
 export function discardedCardsOf(table: TableState, of: DiscardOf, downloaded: readonly CardInstance[]): CardInstance[] {
   switch (of.kind) {
     case 'drawDeckTop': {
@@ -33,6 +34,9 @@ export function discardedCardsOf(table: TableState, of: DiscardOf, downloaded: r
       const count = typeof of.count === 'number' ? of.count : downloaded.reduce((sum, c) => sum + printedCost(c.card), 0);
       return table.drawDeck.slice(0, count);
     }
+    case 'fromHand':
+      // The player's pick, which `runDiscardFromHand` reads from the input.
+      return [];
   }
 }
 
@@ -46,6 +50,29 @@ export function runDiscard(table: TableState, step: DiscardStep, downloaded: rea
 export interface DestroyPick {
   ids: unknown;
   candidates: CardInstance[];
+}
+
+/**
+ * Discards the cards of the hand the player picked, `ids` (#2353, the selector `fromHand`): exactly as many as the step
+ * asks for, or the whole hand when it holds fewer, each one that passes the test (#1904, Six of Ten). Null for a pick
+ * that does not fit or a move the table refuses, and for no card at all where the discard is a cost: of the steps after it in its stage (`costOf`,
+ * #1745, the discard of "discard a card from hand to draw") or, with a test, of the stages after it (#1904). The record
+ * names the cards, `discard`, as the one-card kind `discardFromHand` wrote it.
+ */
+export function runDiscardFromHand(
+  table: TableState,
+  of: FromHand,
+  ids: readonly string[],
+  costOf: boolean
+): { table: TableState; record: EffectStepRecord } | null {
+  const picked = [...new Set(ids)];
+  const allowed = discardableFromHand(of, table.hand);
+  const n = handCount(of, allowed.length);
+  if (picked.length !== ids.length || picked.length !== n || !picked.every((id) => allowed.some((c) => c.id === id))) return null;
+  if (n === 0 && (costOf || of.test)) return null;
+  const moved = picked.length ? moveCards(table, picked, { to: 'discard' }) : table;
+  if (!moved) return null;
+  return { table: moved, record: { step: 'discard', cards: picked.map((id) => cardName(table, id)) } };
 }
 
 /**

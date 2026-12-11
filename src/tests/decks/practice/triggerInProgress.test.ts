@@ -49,7 +49,7 @@ describe('the trigger in progress on the table (#2220)', () => {
     const target = pendingTriggersOf(start)[0].target;
     const taken = take(start);
     expect(taken.table.effect).toEqual({ trigger: { entry: taken.log.length - 1, target, card: 'Six of Ten Invalidation Drone', steps: [] } });
-    expect(stageOf(taken)).toBe('discardFromHand');
+    expect(stageOf(taken)).toBe('discard');
   });
 
   it('advances with each stage, and ends after the last one', () => {
