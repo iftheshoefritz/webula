@@ -220,8 +220,9 @@ function ClosedFanCard({ instance, width }: { instance: CardInstance; width: num
 // (`handleDragStart`). A tap on the card itself toggles it the same way; a press and hold
 // previews it (`useCardHold`).
 // Issue #1870: in a choice of the hand (`pick` not undefined) a tap picks the card for the resolving event, its
-// place in the pick shows at the top left (the next card of the arc covers the top right), the selection ring
-// and ✓ hide, and the card does not drag; a hold still previews it.
+// place in the pick shows at the top left (the next card of the arc covers the top right), the ✓ hides, and the
+// card does not drag; a hold still previews it. Issue #2366: a picked card has the green ring of a selected card
+// too, as in a card list panel or the carousel; its number badge is drawn after the card, on top of the ring.
 function DraggableFanCard({
   instance,
   width,
@@ -240,6 +241,7 @@ function DraggableFanCard({
   const holdListeners = useCardHold(instance.id, choosing ? undefined : listeners);
   const { card } = instance;
   const ringed = selected && !choosing;
+  const picked = pick != null;
 
   return (
     <div className="relative pointer-events-auto">
@@ -248,7 +250,7 @@ function DraggableFanCard({
         {...holdListeners}
         {...attributes}
         data-card-id={instance.id}
-        className={`block focus:outline-hidden touch-none rounded-lg ${ringed ? 'ring-2 ring-accent' : ''}`}
+        className={`block focus:outline-hidden touch-none rounded-lg ${ringed || picked ? 'ring-2 ring-accent' : ''}`}
         style={{
           ...NO_CALLOUT_STYLE,
           transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
