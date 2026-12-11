@@ -302,6 +302,15 @@ Nor Deadly Salvage one `randomAboutToFace` (`KillOf`): a random pick is a select
 events are `destroyed`, `discarded` (by count) and `killed`, `byDilemma: false`. The records keep the
 shapes of the kinds they replaced, `destroy`, the count `discardedTop` and `killRandom`.
 
+The kills and the status in play (#2347) left their one-card kinds. "Destroy an event." and Azetbur
+Visionary Chancellor's three events are `destroy` with the selector `eventsInPlay`, the player's pick
+(`destroyNeedsNoPick` is false for it). Ba'ku Planet's picked kill stays in the completion's batch, one
+entry with the completion, but its moves are the kill verb's (`killMoves`). `unstop` runs on the set
+primitive with `stopped: false` (`runUnstop`) and emits `unstopped`. Geordi La Forge Battleship
+Engineer's "place that ship at your mission" is `place` of the cost's ship (`costShip`) to a mission's
+`shipRow`, which keeps the ship's used Range, and emits `placed`. The records stay `destroy`, the
+completion's `effect.killed`, `unstop` and `place`.
+
 `draw` is a verb on the move primitive from the draw deck into the hand (#2355, `game/draw.ts`). Play and
 Draw Cards › Drawing Cards (p. 8): "You may pay one counter to draw a card." A card's draw pays none. A draw
 row names its count (`DrawCount`): fixed, up to a number the player picks, a personnel's printed cost, after a

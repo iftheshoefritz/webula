@@ -8,7 +8,7 @@ import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { placeShipMissionsOf, shipAboardOf } from '../../../app/decks/practice/orders';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { draftOf } from '../../../lib/cardDrafts';
-import type { PlaceShipStep } from '../../../lib/effectSteps';
+import type { PlaceStep, ShipRowTo } from '../../../lib/effectSteps';
 
 // Issue #2021: the cost "return this personnel to his owner's hand" and the step "place that ship at your mission".
 // Invented personnel, ships and missions, under the titles of the three orders.
@@ -54,8 +54,9 @@ const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]
 const shipSlot = (t: TableState) => t.missions.findIndex((m) => m.ships.some((s) => s.id === 'ship'));
 const crewOf = (t: TableState) => t.missions.flatMap((m) => m.ships).find((s) => s.id === 'ship')?.crew?.map((c) => c.id);
 
-const geordiStep = orderModelsOf('Geordi La Forge Battleship Engineer')[0].steps[0] as PlaceShipStep;
-const harryStep = orderModelsOf('Harry Kim Diligent Ensign')[0].steps[0] as PlaceShipStep;
+// The ship rows of the verb place (#2347), the destination of each order's step.
+const geordiStep = (orderModelsOf('Geordi La Forge Battleship Engineer')[0].steps[0] as PlaceStep).to as ShipRowTo;
+const harryStep = (orderModelsOf('Harry Kim Diligent Ensign')[0].steps[0] as PlaceStep).to as ShipRowTo;
 
 describe('the cost "return this personnel to hand" and the step "place that ship" (#2021): Geordi La Forge', () => {
   it('returns him to hand, then places the ship he was aboard at the picked mission with its crew, in one entry and one undo', () => {
@@ -127,7 +128,7 @@ describe('Brunt FCA Liquidator (#2021): return him to hand to destroy an event',
     const start = initialGameState(table([BRUNT], [], { core: [event('e1')] }));
     const used = dispatch(start, { type: 'useOrder', id: 'brunt', order: 0 });
     expect(used.table.hand.map((c) => c.id)).toEqual(['brunt']);
-    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('destroyEvent');
+    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('destroy');
     const done = dispatch(used, { type: 'effectStep', ids: ['e1'] });
     expect(done.table.discard.map((c) => c.id)).toEqual(['e1']);
     expect(lastText(done)).toBe("Used Brunt FCA Liquidator's order: returned Brunt FCA Liquidator to hand, destroyed Event e1 (condition not checked)");

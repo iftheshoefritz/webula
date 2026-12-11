@@ -105,7 +105,7 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   (`dilemmaOvercome`, `how: 'exchanged'`) follows it;
  * - `placed`: a place of the verb `place` (#2316, Glossary › play and place, p. 18), once its cards moved: the cards,
  *   each with its instance id where the table still holds it at its new place, and the `PlaceTo` kind they went to,
- *   with the mission's slot for a place beneath a mission or aboard a ship there. A placed card is not played, so it gives no `played`. No row
+ *   with the mission's slot for a place beneath a mission, aboard a ship there or on its ship row (#2347). A placed card is not played, so it gives no `played`. No row
  *   listens yet;
  * - `cardsExamined`, `cardsRevealed`: a use of the verb `examine` or `reveal` (#2307, Glossary › examine, p. 17, and ›
  *   reveal, p. 19), once per use, read back from its record (`shownEventsOf` in `gameEvents.ts`): the selector's kind
@@ -127,6 +127,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `skillGained`: a use of the verb `gain` of an attempt ability (#2331, Play and Draw Cards › Skills, p. 9), read
  *   back from its `attemptAbilityUsed` entry: the personnel, with its instance id where the table still holds it, and
  *   the skill it gained. No row listens yet;
+ * - `unstopped`: a use of the verb `unstop` (#2347, Glossary › stopped, p. 19), read back from its record
+ *   (`stoppedEventsOf` in `gameEvents.ts`): the personnel unstopped, each with its instance id where the table still
+ *   holds it. Not the unstop of every stopped card at the end of the turn. No row listens yet;
  * - `turnStarted` (the first turn too, at Draw 7), `segmentStarted`, `segmentEnded`;
  * - `turnEnding`: the turn `turn` came to its discard segment, where "at the end of this turn" actions are done
  *   before the turn ends and stopped cards unstop (#1946; rulebook v4, "3. Discard Excess Cards", p. 13).
@@ -205,6 +208,7 @@ type GameEventBody =
   | { kind: 'removedFromGame'; from: RemoveOf['kind']; cards: GameEventCard[] }
   | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
   | { kind: 'skillGained'; cards: GameEventCard[]; skill: string }
+  | { kind: 'unstopped'; cards: GameEventCard[] }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
@@ -289,6 +293,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   damageRemoved: 'damage.removed',
   skillGained: 'skill.gained',
   stopped: 'stopped',
+  unstopped: 'unstopped',
   killed: 'killed',
   brigged: 'brigged',
   turnStarted: 'turn.start',
@@ -341,6 +346,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'removedFromGame':
     case 'damageRemoved':
     case 'skillGained':
+    case 'unstopped':
       return event.cards;
     default:
       return [];

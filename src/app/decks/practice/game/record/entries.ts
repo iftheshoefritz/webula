@@ -146,7 +146,7 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'topOnThis'; cards: string[] }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
     | { step: 'beneath'; card: string; mission?: string }
-    // The event a `destroyEvent` step destroyed (#2014), by name; none when no event was in play.
+    // The cards a destroy destroyed (#2014, #2329, #2347), by name; none when no event was in play or the card was gone.
     | { step: 'destroy'; cards: string[] }
     // A dilemma removed from the game (#2013, Borg Nanoprobes): its name.
     | { step: 'remove'; removed: string }
@@ -628,7 +628,7 @@ export interface OrderCostRecord {
   // The points a `losePoints` part took off the score (#2020), after the clamp at 0: 3 for "Lose 5 points" at a score of 3.
   lostPoints?: number;
   // The ability's own card, returned to hand (#2021), and the instance id of the ship it was aboard, for the
-  // `placeShip` step after it; no `aboard` when it was not aboard a ship.
+  // place of the cost's ship after it (`costShip`, #2347); no `aboard` when it was not aboard a ship.
   returned?: string[];
   aboard?: string;
   // A cost of several parts (#2012): the record of each part, in the order it was paid. A one-part cost has none.

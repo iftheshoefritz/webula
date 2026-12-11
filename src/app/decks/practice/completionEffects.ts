@@ -16,6 +16,7 @@ import type { GameAction } from './game/state';
 import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
 import { affiliationOf } from './keptAffiliation';
+import { killMoves } from './game/toDiscardPile';
 
 export type CompletionEffectKind = MissionCompletion['kind'];
 
@@ -242,10 +243,10 @@ export function killCandidates(table: TableState, missionIndex: number, effect: 
     .filter((c) => downloadTakes({ test: effect.killTest ?? [] }, c.card));
 }
 
-/** Ba'ku Planet: each of `ids` to the discard pile, a kill, then `points` for each. */
+/** Ba'ku Planet: each of `ids` to the discard pile, the verb kill (`killMoves`, #2347), then `points` for each. */
 export const killActions = (ids: string[], effect: CompletionEffect): TableAction[] => {
   const points = scorePoints({ points: effect.points ?? 0, perPick: true }, ids.length);
-  return [...ids.map((id): TableAction => ({ type: 'move', id, to: 'discard' })), ...(points ? [{ type: 'adjustScore' as const, delta: points }] : [])];
+  return [...killMoves(ids), ...(points ? [{ type: 'adjustScore' as const, delta: points }] : [])];
 };
 
 /** Saturn: the copies of the download's title in the draw deck. */

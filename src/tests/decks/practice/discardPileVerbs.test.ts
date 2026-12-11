@@ -58,7 +58,7 @@ describe('the verbs destroy, discard and kill (#2329)', () => {
   });
 
   it("destroys the trigger's own card with the cards on it, and emits a destroy event", () => {
-    const ran = runDestroy(table(), destroyThis(), 'ev');
+    const ran = runDestroy(table(), destroyThis(), 'ev')!;
     expect(ids(ran.table.core)).toEqual([]);
     expect(ids(ran.table.discard)).toEqual(expect.arrayContaining(['ev', 'on1']));
     expect(ran.record).toEqual({ step: 'destroy', cards: ['ev'] });
@@ -70,7 +70,7 @@ describe('the verbs destroy, discard and kill (#2329)', () => {
 
   it('destroys nothing once the card has left the core, and emits no event', () => {
     const gone = { ...table(), core: [] };
-    const ran = runDestroy(gone, destroyThis(), 'ev');
+    const ran = runDestroy(gone, destroyThis(), 'ev')!;
     expect(ran.table).toBe(gone);
     expect(ran.record).toEqual({ step: 'destroy', cards: [] });
     expect(gameEventsOf(used(ran.record), ran.table).some((e) => e.kind === 'destroyed')).toBe(false);

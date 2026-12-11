@@ -12,13 +12,13 @@ import { cardName, missionName } from './record/entryFor';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
 import { selectedCardsOf, sourceCardsOf } from './select';
-import { runStop, stopRecordName } from './stop';
+import { runStop, runUnstop, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runKill } from './toDiscardPile';
-import { placeDownloaded, placeRecordName, runPlace } from './place';
+import { placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
 import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
-import { examineRecordName, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
+import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
 
@@ -40,14 +40,12 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'name'
         : step.kind === 'fromDiscardToDeck'
           ? 'fromDiscard'
-        : step.kind === 'destroyEvent' || step.kind === 'destroy'
+        : step.kind === 'destroy'
           ? 'destroy'
         : step.kind === 'kill'
           ? killRecordName(step.of)
         : step.kind === 'removeFromGame'
           ? 'remove'
-        : step.kind === 'placeShip'
-          ? 'place'
         : step.kind === 'takeNamedDilemmas'
           ? 'takeDilemmas'
         : step.kind === 'chooseOne'
@@ -181,9 +179,17 @@ export function runStage(
     if (step.kind === 'place') {
       // The verb place (#2316, `game/place.ts`): Shran In Archer's Debt's overcome dilemma, Oo-mox's own card, the top of
       // the draw deck on this card (#2317), and the unchosen dilemmas the player picks, always the stage's lead, and
-      // Akritirian Detention Facility's personnel of the bot's brig (#2318).
-      if (!placeNeedsNoPick(step) && (!lead || subject.kind !== 'trigger')) return null;
-      const pick = !placeNeedsNoPick(step) && subject.kind === 'trigger' ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) } : undefined;
+      // Akritirian Detention Facility's personnel of the bot's brig (#2318). Geordi La Forge Battleship Engineer's ship
+      // (#2021, #2347), an order's, goes to the mission the player picks among those of `placeShipMissionsOf`.
+      let pick: PlacePick | undefined;
+      if (step.to.kind === 'shipRow') {
+        if (subject.kind !== 'order') return null;
+        const ship = subject.pending.ship;
+        pick = { ship, missions: placeShipMissionsOf(table, step.to, ship), missionIndex: input.missionIndex };
+      } else {
+        if (!placeNeedsNoPick(step) && (!lead || subject.kind !== 'trigger')) return null;
+        pick = !placeNeedsNoPick(step) && subject.kind === 'trigger' ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) } : undefined;
+      }
       const ran = runPlace(table, triggerEntry, subject.kind === 'trigger' ? subject.pending.target.source : undefined, step, pick);
       if (!ran) return null;
       table = ran.table;
@@ -471,77 +477,26 @@ export function runStage(
       continue;
     }
     if (step.kind === 'unstop') {
-      // Furel Resistance Scout (#2020): from 0 to `upTo` distinct candidates (`unstopCandidates`), unstopped in one
-      // `setStopped`. A pick of none is a use that unstops no one.
-      // A trigger's (#2197) reads the place its use recorded; `each` takes every candidate, with no pick.
+      // The verb unstop (#2347, `game/stop.ts`) on the set primitive: Furel Resistance Scout (#2020), from 0 to `upTo`
+      // distinct candidates (`unstopCandidates`). A trigger's (#2197) reads the place its use recorded; `each` takes
+      // every candidate, with no pick.
       if (subject.kind !== 'order' && subject.kind !== 'trigger') return null;
       const candidates = subject.kind === 'order' ? unstopCandidates(table, step, subject.pending.id) : triggerUnstopCandidatesOf(state, subject.pending, step);
-      const picked = step.each ? candidates.map((c) => c.id) : input.ids;
-      if (!Array.isArray(picked)) return null;
-      const ids = [...new Set(picked)];
-      const allowed = new Map(candidates.map((c) => [c.id, c]));
-      const most = step.pairedWith ? step.upTo * 2 : step.each ? candidates.length : step.upTo;
-      if (ids.length !== picked.length || ids.length > most || !ids.every((id) => allowed.has(id))) return null;
-      if (!pairedPickFits(step, ids.map((id) => allowed.get(id)!.card))) return null;
-      if (ids.length) table = tableReducer(table, { type: 'setStopped', ids, stopped: false });
-      record = { step: 'unstop', cards: ids.map((id) => cardName(start, id)) };
-      continue;
-    }
-    if (step.kind === 'destroyEvent') {
-      // "Destroy an event." (#2014): one event in play to the discard pile, the cards placed on it with it. With no
-      // event in play the stage takes no pick and destroys nothing.
-      if (!Array.isArray(input.ids)) return null;
-      const candidates = destroyEventCandidates(table, step.of?.test);
-      if (step.of) {
-        // Azetbur Visionary Chancellor (#2282): exactly `count` events of the test, or the stage waits.
-        const ids = [...new Set(input.ids)];
-        if (ids.length !== step.of.count || ids.length !== input.ids.length || !ids.every((id) => candidates.some((c) => c.id === id))) return null;
-        table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
-        record = { step: 'destroy', cards: ids.map((id) => cardName(start, id)) };
-        continue;
-      }
-      if (!candidates.length) {
-        if (input.ids.length) return null;
-        record = { step: 'destroy', cards: [] };
-        continue;
-      }
-      const [id] = input.ids;
-      if (input.ids.length !== 1 || !candidates.some((c) => c.id === id)) return null;
-      const next = tableReducer(table, { type: 'move', id, to: 'discard' });
-      if (next === table) return null;
-      table = next;
-      record = { step: 'destroy', cards: [cardName(start, id)] };
-      continue;
-    }
-    if (step.kind === 'destroy') {
-      // The verb destroy (#2329): Sickbay's own card (#2190), out of the core with the cards on it.
-      if (subject.kind !== 'trigger') return null;
-      const ran = runDestroy(table, step, subject.pending.target.source);
+      const ran = runUnstop(table, step, candidates, step.each ? candidates.map((c) => c.id) : input.ids);
+      if (!ran) return null;
       table = ran.table;
       record = ran.record;
       continue;
     }
-    if (step.kind === 'placeShip') {
-      // Geordi La Forge Battleship Engineer (#2021): the ship the cost recorded, with its crew, to the ship row of a
-      // mission of `placeShipMissionsOf`. A placement is no move, so the ship's used Range stays as it was. With no
-      // ship or no mission, the stage takes no mission and places nothing.
-      if (subject.kind !== 'order') return null;
-      const shipId = subject.pending.ship;
-      const missions = placeShipMissionsOf(table, step, shipId);
-      if (!missions.length || !shipId) {
-        if (input.missionIndex !== undefined) return null;
-        record = { step: 'place' };
-        continue;
-      }
-      const missionIndex = input.missionIndex;
-      if (missionIndex === undefined || !missions.includes(missionIndex)) return null;
-      const moved = tableReducer(table, { type: 'move', id: shipId, to: { zone: 'shipRow', missionIndex } });
-      if (moved === table) return null;
-      const placed: TableState = { ...moved };
-      if (table.rangeUsed) placed.rangeUsed = table.rangeUsed;
-      else delete placed.rangeUsed;
-      table = placed;
-      record = { step: 'place', ship: cardName(start, shipId), mission: cardName(start, table.missions[missionIndex].mission!.id) };
+    if (step.kind === 'destroy') {
+      // The verb destroy (#2329): Sickbay's own card (#2190), out of the core with the cards on it; or (#2347) the events
+      // in play the player picks, "Destroy an event." (#2014) and Azetbur Visionary Chancellor's three (#2282).
+      if (step.of.kind === 'thisCard' && subject.kind !== 'trigger') return null;
+      const pick = step.of.kind === 'eventsInPlay' ? { ids: input.ids, candidates: destroyEventCandidates(table, step.of.exactly?.test) } : undefined;
+      const ran = runDestroy(table, step, subject.kind === 'trigger' ? subject.pending.target.source : undefined, pick);
+      if (!ran) return null;
+      table = ran.table;
+      record = ran.record;
       continue;
     }
     if (step.kind === 'takeNamedDilemmas') {

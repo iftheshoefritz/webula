@@ -117,7 +117,7 @@ describe('a discard cost with an alternative (#2016)', () => {
     const used = run(start, use(1, ['t1', 't2']));
     expect(ids(used.table.hand)).toEqual(['n1', 'n2', 'n3']);
     expect(ids(used.table.discard)).toEqual(['t1', 't2']);
-    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('destroyEvent');
+    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('destroy');
     const done = run(used, { type: 'effectStep', ids: ['banner'] });
     expect(done.table.core).toEqual([]);
     expect(ids(done.table.discard)).toEqual(['t1', 't2', 'banner']);

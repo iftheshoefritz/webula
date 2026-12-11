@@ -63,6 +63,7 @@ export const TIMING_EVENTS = [
   'cards.removedFromGame', // Glossary › remove from the game (p. 19): "do not place it in any discard pile"
   'damage.removed', // Other Important Rules › Damage (p. 14): "When you remove a damage card, place it in its owner's discard pile"
   'stopped',
+  'unstopped', // Glossary › stopped (p. 19): a stopped card unstopped by a card's text, not at the turn's end (p. 13)
   'killed',
   'brigged',
   'turn.start', // Turn Sequence (p. 8): "At the start of each of your turns"
