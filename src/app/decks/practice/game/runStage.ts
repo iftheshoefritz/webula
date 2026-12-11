@@ -48,7 +48,7 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
           ? 'takeDilemmas'
         : step.kind === 'chooseOne'
           ? 'option'
-        : step.kind === 'changeDraw' || step.kind === 'changeSpend' || step.kind === 'drawToSpend'
+        : step.kind === 'changeDraw' || step.kind === 'changeSpend'
           ? 'attemptChange'
         : step.kind === 'place'
           ? placeRecordName(step)
@@ -167,6 +167,29 @@ export function runStage(
       if (lead) record = { step: 'shuffle', ...(hand !== undefined ? { hand } : {}) };
       continue;
     }
+    if (step.kind === 'changeDraw' && step.upTo) {
+      // I Don't Like to Lose (#2152, #2333): k from 0 to -`n`, capped at the draw, off the draw; the `perDrawLost`
+      // change of the spend after it adds the same k.
+      if (!lead || typeof input.count !== 'number' || !Number.isFinite(input.count)) return null;
+      const attempt = table.attempt;
+      const k = attempt ? drawToSpendCount(-step.n, input.count, attempt.draw) : 0;
+      if (attempt && k > 0) {
+        table = { ...table, attempt: { ...attempt, draw: attempt.draw - k } };
+        tail.drawChange = (tail.drawChange ?? 0) - k;
+      }
+      record = { step: 'attemptChange' };
+      continue;
+    }
+    if (step.kind === 'changeSpend' && step.perDrawLost) {
+      const lost = -(tail.drawChange ?? 0);
+      const attempt = table.attempt;
+      if (attempt && lost > 0) {
+        table = { ...table, attempt: { ...attempt, spend: Math.max(0, attempt.spend + step.n * lost) } };
+        tail.spendChange = (tail.spendChange ?? 0) + step.n * lost;
+      }
+      if (lead) record = { step: 'attemptChange' };
+      continue;
+    }
     if (step.kind === 'changeDraw' || step.kind === 'changeSpend') {
       // Temporal Delineation (#2152): "If you command a [Fut] or [Pa] personnel, you may also spend one extra": with no
       // such personnel the stage is refused, and the player ends it.
@@ -242,19 +265,6 @@ export function runStage(
       continue;
     }
     if (!lead) return null;
-    if (step.kind === 'drawToSpend') {
-      // I Don't Like to Lose (#2152): k from 0 to `upTo`, capped at the draw, off the draw and onto the spend.
-      if (typeof input.count !== 'number' || !Number.isFinite(input.count)) return null;
-      const attempt = table.attempt;
-      const k = attempt ? drawToSpendCount(step.upTo, input.count, attempt.draw) : 0;
-      if (attempt && k > 0) {
-        table = { ...table, attempt: { ...attempt, draw: attempt.draw - k, spend: attempt.spend + k } };
-        tail.drawChange = -k;
-        tail.spendChange = k;
-      }
-      record = { step: 'attemptChange' };
-      continue;
-    }
     if (step.kind === 'searchDilemmaPile') {
       // Not Easily Avoided (#2152): one dilemma of the pile aside, the rest shuffled in the order the action carries,
       // then the chosen one on top. An empty pile takes no pick.

@@ -82,13 +82,18 @@ export const PP: CardDefinition[] = [
     // "when you play" clause is not modelled.
     ordered({
       text: 'Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event.',
-      cost: {
-        kind: 'discardFromHandChoice',
-        options: [
-          { count: 3, test: [{ types: ['ship', 'equipment', 'event', 'interrupt'] }], text: 'three non-personnel cards' },
-          { count: 2, test: [{ icons: ['[tn]'] }], text: 'two [TN] cards' },
-        ],
-      },
+      cost: [
+        {
+          kind: 'discard',
+          of: {
+            kind: 'fromHandChoice',
+            options: [
+              { count: 3, test: [{ types: ['ship', 'equipment', 'event', 'interrupt'] }], text: 'three non-personnel cards' },
+              { count: 2, test: [{ icons: ['[tn]'] }], text: 'two [TN] cards' },
+            ],
+          },
+        },
+      ],
       steps: [destroyEvent()],
     }),
   ]),

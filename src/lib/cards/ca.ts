@@ -232,7 +232,7 @@ export const CA: CardDefinition[] = [
         'When you are about to draw dilemmas, you may discard a card from hand to subtract up to three dilemmas from the number of dilemmas you may draw and add that same number to the total cost you may spend on dilemmas.',
         'core',
         { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
-        [drawToSpend(3)],
+        drawToSpend(3),
         { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
       )
     ),

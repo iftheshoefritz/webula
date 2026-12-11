@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { type TriggerUsePick, triggerUseStepOf } from './triggerUsePick';
 import { ResolveStep } from './ResolvingPanel';
 import { availableOrdersOf } from './game/pending';
-import { pickPartsOf, costPickCount, costNeedsPick, OrderCostPart } from '../../../lib/orderModels';
+import { pickStepsOf, costPickCount, costNeedsPick, costStepWords, costOptionsOf, type CostStep } from '../../../lib/costSteps';
 import { payableCostOptions, orderCostCandidates, costCandidates } from './orders';
 import { attemptAbilitiesOf, type AttemptAbilityOffer, gainSkillOptionsOf, attemptingGroupOf, facingDilemmaOffersOf, replaceOptionsOf } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
@@ -13,7 +13,6 @@ import { effectiveRecord } from './game/record/facts';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { GameAction } from './game/state';
 import type { TableState } from './tableReducer';
-import { costOptionsOf } from '../../../lib/orderModels';
 import type { GameState } from './game/state';
 
 // The offers the player may take (#2226): the trigger offers of the response window and the pick of a trigger's
@@ -49,26 +48,26 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   // The orders the table offers (#1866), and the one whose cost the player is choosing, page state: an order whose
   // cost takes a pick (a discard, a stop, a card present) shows that pick in the panel before it is used.
   const availableOrders = availableOrdersOf(game);
-  // A cost of several parts (#2012) shows one pick per part that takes one, in order: `picks` holds those made.
-  // `option` is the option chosen of a part with options (#2016).
+  // A cost of several steps (#2012) shows one pick per step that takes one, in order: `picks` holds those made.
+  // `option` is the option chosen of a step with options (#2016).
   const [orderChoice, setOrderChoice] = useState<{ id: string; index: number; picks: string[][]; option?: number } | null>(null);
   const choosingOrder = orderChoice
     ? (availableOrders.find((o) => o.instance.id === orderChoice.id && o.model.index === orderChoice.index) ?? null)
     : null;
-  const orderCostPart = choosingOrder && orderChoice ? pickPartsOf(choosingOrder.model.cost)[orderChoice.picks.length] : undefined;
-  const orderOffered = choosingOrder && orderCostPart ? payableCostOptions(table, orderCostPart, choosingOrder.instance.id, choosingOrder.group) : [];
+  const orderPickStep = choosingOrder && orderChoice ? pickStepsOf(choosingOrder.model.cost)[orderChoice.picks.length] : undefined;
+  const orderOffered = choosingOrder && orderPickStep ? payableCostOptions(table, orderPickStep, choosingOrder.instance.id, choosingOrder.group) : [];
   const orderOption = offeredOption(orderOffered, orderChoice?.option);
   const orderCostStep: ResolveStep | undefined =
-    choosingOrder && orderChoice && orderCostPart
+    choosingOrder && orderChoice && orderPickStep
       ? {
           step: 'orderCost',
-          ...orderCostWords(orderCostPart, orderOption),
-          count: costPickCount(orderCostPart, orderOption),
-          cards: withoutPicked(orderCostCandidates(table, choosingOrder, orderCostPart, orderOption), orderChoice.picks),
-          ...costOptionChips(orderCostPart, orderOffered, orderOption, (option) => setOrderChoice({ ...orderChoice, option })),
+          ...costStepWords(orderPickStep, orderOption),
+          count: costPickCount(orderPickStep, orderOption),
+          cards: withoutPicked(orderCostCandidates(table, choosingOrder, orderPickStep, orderOption), orderChoice.picks),
+          ...costOptionChips(orderPickStep, orderOffered, orderOption, (option) => setOrderChoice({ ...orderChoice, option })),
           onPay: (ids) => {
             const picks = [...orderChoice.picks, ids];
-            if (picks.length < pickPartsOf(choosingOrder.model.cost).length) return setOrderChoice({ ...orderChoice, picks });
+            if (picks.length < pickStepsOf(choosingOrder.model.cost).length) return setOrderChoice({ ...orderChoice, picks });
             setOrderChoice(null);
             dispatch({
               type: 'useOrder',
@@ -86,7 +85,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   const abilityOffers = attemptAbilitiesOf(game);
   type AbilityUse = { id: string; index: number; targetId: string; skill?: string; replacementId?: string };
   const [abilityChoice, setAbilityChoice] = useState<AbilityUse | null>(null);
-  // The picks made of an ability's cost of several parts (#2012), and the option of a part with options (#2016), as an
+  // The picks made of an ability's cost of several steps (#2012), and the option of a step with options (#2016), as an
   // order's.
   const [abilityPicks, setAbilityPicks] = useState<string[][]>([]);
   const [abilityOption, setAbilityOption] = useState<number | undefined>(undefined);
@@ -109,21 +108,21 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
     } else dispatchAbility(use);
   };
   const abilityCost = choosingAbility?.ability.cost;
-  const abilityCostPart = abilityCost ? pickPartsOf(abilityCost)[abilityPicks.length] : undefined;
+  const abilityPickStep = abilityCost ? pickStepsOf(abilityCost)[abilityPicks.length] : undefined;
   const abilityGroup = attemptingGroupOf(table)?.cards;
-  const abilityOffered = choosingAbility && abilityCostPart ? payableCostOptions(table, abilityCostPart, choosingAbility.id, abilityGroup) : [];
+  const abilityOffered = choosingAbility && abilityPickStep ? payableCostOptions(table, abilityPickStep, choosingAbility.id, abilityGroup) : [];
   const abilityCostOption = offeredOption(abilityOffered, abilityOption);
   const abilityCostStep: ResolveStep | undefined =
-    abilityChoice && choosingAbility && abilityCost && abilityCostPart
+    abilityChoice && choosingAbility && abilityCost && abilityPickStep
       ? {
           step: 'orderCost',
-          ...orderCostWords(abilityCostPart, abilityCostOption),
-          count: costPickCount(abilityCostPart, abilityCostOption),
-          cards: withoutPicked(costCandidates(table, abilityCostPart, choosingAbility.id, abilityGroup, abilityCostOption), abilityPicks),
-          ...costOptionChips(abilityCostPart, abilityOffered, abilityCostOption, setAbilityOption),
+          ...costStepWords(abilityPickStep, abilityCostOption),
+          count: costPickCount(abilityPickStep, abilityCostOption),
+          cards: withoutPicked(costCandidates(table, abilityPickStep, choosingAbility.id, abilityGroup, abilityCostOption), abilityPicks),
+          ...costOptionChips(abilityPickStep, abilityOffered, abilityCostOption, setAbilityOption),
           onPay: (ids) => {
             const picks = [...abilityPicks, ids];
-            if (picks.length < pickPartsOf(abilityCost).length) return setAbilityPicks(picks);
+            if (picks.length < pickStepsOf(abilityCost).length) return setAbilityPicks(picks);
             setAbilityChoice(null);
             setAbilityPicks([]);
             setAbilityOption(undefined);
@@ -200,23 +199,23 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   };
 }
 
-// The cards a later part of a cost of several parts may pick (#2012): never one an earlier part picked. The reducer
-// reads each part's candidates on the table the earlier parts left.
+// The cards a later step of a cost of several steps may pick (#2012): never one an earlier step picked. The reducer
+// reads each step's candidates on the table the earlier steps left.
 function withoutPicked(cards: CardInstance[], picks: string[][]): CardInstance[] {
   const picked = new Set(picks.flat());
   return cards.filter((c) => !picked.has(c.id));
 }
 
-// The option of a part with options the pick uses (#2016): the one the player chose, while the hand can pay it, or the
-// only one it can pay. Undefined while the player has still to choose, or for a part with no options.
+// The option of a step with options the pick uses (#2016): the one the player chose, while the hand can pay it, or the
+// only one it can pay. Undefined while the player has still to choose, or for a step with no options.
 function offeredOption(offered: number[], chosen: number | undefined): number | undefined {
   if (chosen !== undefined && offered.includes(chosen)) return chosen;
   return offered.length === 1 ? offered[0] : undefined;
 }
 
-// The chips of the options of a part with options (#2016), only those the hand can pay; none for any other part.
+// The chips of the options of a step with options (#2016), only those the hand can pay; none for any other step.
 function costOptionChips(
-  cost: OrderCostPart,
+  cost: CostStep,
   offered: number[],
   option: number | undefined,
   choose: (option: number) => void,
@@ -224,21 +223,4 @@ function costOptionChips(
   const options = costOptionsOf(cost);
   if (!options.length) return {};
   return { options: offered.map((i) => ({ text: options[i].text, chosen: i === option, onChoose: () => choose(i) })) };
-}
-
-// The words of the pick of a part of an order's cost (#1866): the task and the button. A part with options (#2016)
-// names the chosen option, or every option while none is chosen.
-function orderCostWords(cost: OrderCostPart, option?: number): { task: string; action: string } {
-  if (cost.kind === 'discardFromHand') return { task: `Discard ${cost.count === 1 ? cost.text : `${cost.count} × ${cost.text}`} from your hand`, action: 'Discard' };
-  if (cost.kind === 'discardFromHandChoice') {
-    const chosen = option === undefined ? undefined : cost.options[option];
-    return { task: `Discard ${chosen ? chosen.text : cost.options.map((o) => o.text).join(' or ')} from your hand`, action: 'Discard' };
-  }
-  if (cost.kind === 'stopPersonnel') return { task: `Stop ${cost.text}`, action: 'Stop' };
-  if (cost.kind === 'placeFromHandOnBottom')
-    return { task: `Place ${cost.text} from your hand on the bottom of your draw deck`, action: 'Place on bottom' };
-  if (cost.kind === 'placePresentOnBottom') return { task: `Place ${cost.text} on the bottom of your draw deck`, action: 'Place on bottom' };
-  if (cost.kind === 'placeFromDiscardOnThis' || cost.kind === 'placeFromHandOnThis') return { task: `Place ${cost.text} on this card`, action: 'Place' };
-  if (cost.kind === 'destroyThis') return { task: 'Destroy this card', action: 'Destroy' };
-  return { task: '', action: 'Use' };
 }

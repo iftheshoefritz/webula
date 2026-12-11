@@ -142,7 +142,7 @@ export const SE: CardDefinition[] = [
         concern: 'order',
         row: {
           text: 'If this personnel is aboard your ship, discard a card from hand to remove a Damage card from that ship. You may only do this once each turn.',
-          cost: { kind: 'discardFromHand', count: 1, text: 'a card' },
+          cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
           limit: ONCE_EACH_TURN,
           steps: [removeDamage()],
         },

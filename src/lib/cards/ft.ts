@@ -29,7 +29,7 @@ export const FT: CardDefinition[] = [
       label: 'Gain a skill',
       window: 'facingDilemma',
       source: 'core',
-      cost: { kind: 'placeFromHandOnThis', test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' },
+      cost: [{ kind: 'place', of: { kind: 'fromHand', count: 1, test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' }, to: { kind: 'onThis' } }],
       steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillItHas' } }],
     }),
   ]),

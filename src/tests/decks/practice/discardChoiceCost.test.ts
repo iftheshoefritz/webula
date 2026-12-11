@@ -6,24 +6,28 @@ import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { costCandidates, orderCardOf, payableCostOptions } from '../../../app/decks/practice/orders';
 import { destroyEvent } from '../../../lib/effectSteps';
-import { costPickCount, orderModelsOf, type OrderCostPart, type OrderModel } from '../../../lib/orderModels';
+import { costPickCount, type CostStep } from '../../../lib/costSteps';
+import { orderModelsOf, type OrderModel } from '../../../lib/orderModels';
 
 // Issue #2016: the cost part `discardFromHandChoice`, one of several `discardFromHand` options, each with its own count
 // and test, which the player chooses before the cards. Its shape is Dukat Cardassian Representative's, "Discard three
 // non-personnel cards (or two [TN] cards) from hand to destroy an event"; the order, its card and the hand are invented.
 
-const COST: OrderCostPart = {
-  kind: 'discardFromHandChoice',
-  options: [
-    { count: 3, test: [{ types: ['ship', 'equipment', 'event', 'interrupt'] }], text: 'three non-personnel cards' },
-    { count: 2, test: [{ icons: ['[tn]'] }], text: 'two [TN] cards' },
-  ],
+const COST: CostStep = {
+  kind: 'discard',
+  of: {
+    kind: 'fromHandChoice',
+    options: [
+      { count: 3, test: [{ types: ['ship', 'equipment', 'event', 'interrupt'] }], text: 'three non-personnel cards' },
+      { count: 2, test: [{ icons: ['[tn]'] }], text: 'two [TN] cards' },
+    ],
+  },
 };
 const ORDER: OrderModel = {
   title: 'Invented Representative',
   index: 0,
   text: 'Discard three non-personnel cards (or two [TN] cards) from hand to destroy an event.',
-  cost: COST,
+  cost: [COST],
   steps: [destroyEvent()],
 };
 
@@ -144,9 +148,9 @@ describe('a discard cost with an alternative (#2016)', () => {
   it("models Dukat Cardassian Representative's order, both printings, with the step destroy an event", () => {
     for (const name of ['Dukat Cardassian Representative', 'Dukat Cardassian Representative (SS)']) {
       const [row] = orderModelsOf(name);
-      expect(row.cost).toMatchObject({ kind: 'discardFromHandChoice', options: [{ count: 3 }, { count: 2, test: [{ icons: ['[tn]'] }] }] });
+      expect(row.cost).toMatchObject([{ kind: 'discard', of: { kind: 'fromHandChoice', options: [{ count: 3 }, { count: 2, test: [{ icons: ['[tn]'] }] }] } }]);
       expect(row.steps).toEqual([destroyEvent()]);
     }
-    expect(orderCardOf(table(), 'rep', 0)?.model.cost).toBe(COST);
+    expect(orderCardOf(table(), 'rep', 0)?.model.cost).toEqual([COST]);
   });
 });

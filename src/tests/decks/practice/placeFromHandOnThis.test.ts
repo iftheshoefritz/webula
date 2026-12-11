@@ -7,7 +7,8 @@ import { attemptAbilitiesOf } from '../../../app/decks/practice/attemptAbilities
 import { attributesOnTableOf } from '../../../app/decks/practice/attributesOnTable';
 import { costCandidates, orderCostCandidates } from '../../../app/decks/practice/orders';
 import type { AttemptAbility } from '../../../lib/attemptAbilities';
-import type { OrderCost, OrderModel } from '../../../lib/orderModels';
+import type { CostStep } from '../../../lib/costSteps';
+import type { OrderModel } from '../../../lib/orderModels';
 
 // Issue #1957: the cost `placeFromHandOnThis`, a card of the hand that passes a test placed on the ability's own
 // card, for an order row and for an attempt-ability row, with one implementation. A card placed on an event from the
@@ -15,9 +16,9 @@ import type { OrderCost, OrderModel } from '../../../lib/orderModels';
 // on an event, dilemma or in a brig are not in play unless specifically specified."), so it carries `notInPlay`
 // (#1943). The rows, the events and the personnel are invented.
 
-const FED: OrderCost = { kind: 'placeFromHandOnThis', test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' };
+const FED: CostStep = { kind: 'place', of: { kind: 'fromHand', count: 1, test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' }, to: { kind: 'onThis' } };
 
-const ORDER: OrderModel = { title: 'Invented Muster', index: 0, text: 'Place a [Fed] card from hand on this event to draw a card.', cost: FED, steps: [] };
+const ORDER: OrderModel = { title: 'Invented Muster', index: 0, text: 'Place a [Fed] card from hand on this event to draw a card.', cost: [FED], steps: [] };
 
 const ABILITY: AttemptAbility = {
   title: 'Invented Drills',
@@ -26,7 +27,7 @@ const ABILITY: AttemptAbility = {
   label: 'Integrity +2',
   window: 'facingDilemma',
   source: 'core',
-  cost: FED,
+  cost: [FED],
   steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: { integrity: 2 } }],
 };
 

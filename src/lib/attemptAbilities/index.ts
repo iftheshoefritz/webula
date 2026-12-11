@@ -62,16 +62,16 @@
 // Glossary › "dilemmas", p. 17). A "While" row has no limit: each use is its own, with its own cost. A later "When …
 // facing a dilemma" row may need a per-dilemma limit; the use's log entry records the faced dilemma's id for it.
 //
-// A row may have a `cost` (#1957), of the order costs' type (`OrderCost`), which the use pays with the same code as an
-// order's: "place a [Fed] card from hand on this event to …". Absent: no cost.
+// A row may have a `cost` (#1957), a list of cost steps (`src/lib/costSteps.ts`), which the use pays with the same code
+// as an order's: "place a [Fed] card from hand on this event to …". Absent: no cost.
 //
 // The attempted mission passes the condition in either window. It imports no React and no reducer.
 
 import { cardTitleOf } from '../cardTitle';
+import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
 import type { ChooseValueOf, DownloadTest, ExamineOf } from '../effectSteps';
 import type { AmountQuantity } from '../modifiers/model';
-import type { OrderCost } from '../orderModels';
 import type { MissionQuery } from '../tableView';
 import type { UseLimit } from '../useLimit';
 
@@ -151,7 +151,7 @@ export interface AttemptAbility {
   source?: AttemptAbilitySource;
   limit?: UseLimit;
   /** What the use costs (#1957), as an order's cost; absent: nothing. */
-  cost?: OrderCost;
+  cost?: Cost;
   steps: AttemptAbilityStep[];
 }
 

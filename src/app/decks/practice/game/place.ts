@@ -11,8 +11,8 @@
 // Heightened Perception) and `fromBotBrig` (one personnel of the bot's brig for each user of the cover, aboard the
 // player's ship at the trigger's mission, #2283, #2318, Akritirian Detention Facility) and `place` (the ship an order's
 // cost recorded to the ship row of a mission the player picks, #2021, #2347, Geordi La Forge Battleship Engineer, the
-// one-card kind `placeShip`). A pair with no record shape is not modelled yet, and its stage is refused. `placedEventsOf` (`gameEvents.ts`) reads these records back as the place
-// event.
+// one-card kind `placeShip`). A pair with no record shape is not modelled yet, and its stage is refused.
+// `placedEventsOf` (`gameEvents.ts`) reads these records back as the place event.
 //
 // A download (#2320) puts its cards at the same destinations, `PlaceTo`: `placeDownloaded` moves one downloaded card to
 // one of them, and the download's own record names where it went.

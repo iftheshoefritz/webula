@@ -74,7 +74,7 @@ import { aboutToFaceTriggersOf, botDrawWaiting, botStartSplits, dilemmaPreventio
 import { triggerUseNeedsPick } from './triggerUsePick';
 import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
-import { costNeedsPick } from '../../../lib/orderModels';
+import { costNeedsPick } from '../../../lib/costSteps';
 import { windowOf } from '../../../lib/attemptAbilities';
 import { nameCardTitles, OrderCard, orderCardsOf } from './orders';
 import { type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';

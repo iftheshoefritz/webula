@@ -24,7 +24,7 @@ const ORDER: OrderModel = {
   title: 'Invented Chooser',
   index: 0,
   text: 'Place this personnel on the bottom of his owner\'s deck to choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards.',
-  cost: { kind: 'placeThisOnBottom' },
+  cost: [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }],
   steps: STEPS,
 };
 
@@ -78,7 +78,7 @@ describe('the step "choose one" (#2018)', () => {
 
   it('models Two of Nine Transtator Drone with its three options', () => {
     const row = orderModelOf('Two of Nine Transtator Drone', 0);
-    expect(row?.cost).toEqual({ kind: 'placeThisOnBottom' });
+    expect(row?.cost).toEqual([{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }]);
     const step = row?.steps[0];
     expect(step?.kind === 'chooseOne' && step.options.map((o) => o.text)).toEqual([
       'destroy an event',

@@ -95,7 +95,7 @@ export const TV: CardDefinition[] = [
         concern: 'order',
         row: {
           text: "Place this personnel on the bottom of his owner's deck to choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards.",
-          cost: { kind: 'placeThisOnBottom' },
+          cost: [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }],
           steps: [
             chooseOne(
               { text: 'destroy an event', steps: [destroyEvent()] },
@@ -142,7 +142,7 @@ export const TV: CardDefinition[] = [
         concern: 'order',
         row: {
           text: "Place this personnel on the bottom of her owner's deck and discard four cards from the top of your deck to take up to four cards from your discard pile and shuffle them into your deck.",
-          cost: [{ kind: 'placeThisOnBottom' }, { kind: 'discardTop', count: 4 }],
+          cost: [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 4 } }],
           steps: [fromDiscardToDeck(4), shuffle()],
         },
       },
@@ -169,7 +169,7 @@ export const TV: CardDefinition[] = [
     // "Order - Place this personnel on the bottom of his owner's deck to download two unique [Bor] personnel."
     ordered({
       text: "Place this personnel on the bottom of his owner's deck to download two unique [Bor] personnel.",
-      cost: { kind: 'placeThisOnBottom' },
+      cost: [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }],
       steps: [download(2, 'two unique [Bor] personnel', [{ types: ['personnel'], affiliations: ['borg'], unique: true }]), shuffle()],
     }),
   ]),
@@ -177,7 +177,7 @@ export const TV: CardDefinition[] = [
     // Optimism's first order of three: "Order - Place a card from hand on the bottom of your deck."
     ordered({
       text: 'Place a card from hand on the bottom of your deck.',
-      cost: { kind: 'none' },
+      cost: [],
       steps: [bottomFromHand(1)],
     }),
     unmodelledOrder('Order - Shuffle your dilemma pile.'),
@@ -188,14 +188,14 @@ export const TV: CardDefinition[] = [
     // (#2017) Nothing is taken; the cards go back on top in the player's order.
     ordered({
       text: 'Examine the top two cards of your deck. Replace those cards in any order.',
-      cost: { kind: 'none' },
+      cost: [],
       steps: [examineReplace(2, 'topOrdered')],
     }),
     // Her second order: "Order - Exchange a card in hand with the top card of your deck." (#2023) No cost; with an empty
     // hand or draw deck it runs with no effect.
     ordered({
       text: 'Exchange a card in hand with the top card of your deck.',
-      cost: { kind: 'none' },
+      cost: [],
       steps: [exchangeWithTop()],
     }),
   ]),

@@ -186,11 +186,11 @@ export interface PendingOrder {
   condition: PlayConditionState | null;
   steps: EffectStepRecord[];
   stage: EffectStage;
-  /** The ship the card was aboard when its `returnThisToHand` cost was paid (#2021), by instance id. */
+  /** The ship the card was aboard when its cost step `return` was paid (#2021), by instance id. */
   ship?: string;
 }
 
-// The ship a `returnThisToHand` cost recorded (#2021), in a one-part record or any part of a list.
+// The ship a cost step `return` recorded (#2021), in a one-step record or any part of a list.
 function costRecordAboard(record: unknown): string | undefined {
   const of = (r: unknown): string | undefined => {
     const aboard = r && typeof r === 'object' ? (r as OrderCostRecord).aboard : undefined;

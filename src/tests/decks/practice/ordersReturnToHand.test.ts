@@ -138,7 +138,7 @@ describe('Brunt FCA Liquidator (#2021): return him to hand to destroy an event',
 
 describe('the draft of the cost (#2021)', () => {
   it('reads "return this personnel to his owner\'s hand" and "return him to his owner\'s hand"', () => {
-    expect(draftOf('order', "Order - Return this personnel to his owner's hand to draw two cards.")?.row).toMatchObject({ cost: { kind: 'returnThisToHand' } });
-    expect(draftOf('order', "Order - Return him to his owner's hand to draw two cards.")?.row).toMatchObject({ cost: { kind: 'returnThisToHand' } });
+    expect(draftOf('order', "Order - Return this personnel to his owner's hand to draw two cards.")?.row).toMatchObject({ cost: [{ kind: 'return', of: { kind: 'thisCard' } }] });
+    expect(draftOf('order', "Order - Return him to his owner's hand to draw two cards.")?.row).toMatchObject({ cost: [{ kind: 'return', of: { kind: 'thisCard' } }] });
   });
 });

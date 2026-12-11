@@ -688,8 +688,8 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
 
 /**
  * The destroys, discards and kills of an effect's records (#2329, `game/toDiscardPile.ts`), in the order of the records:
- * one `destroyed` for each `destroy` record that names a card (Sickbay's own card, and a pick of `destroyEvent`, the
- * same verb), each found in the discard pile; one `discarded` for each record with a discard of the top of the draw
+ * one `destroyed` for each `destroy` record that names a card (Sickbay's own card, and the events in play the player
+ * picked, #2347), each found in the discard pile; one `discarded` for each record with a discard of the top of the draw
  * deck (`discardedTop`, Quintessence), by count; and one `killed` for each random kill (`killRandom`, Empok Nor), not by
  * a dilemma. A record that moved no card, or skipped, gives none.
  */

@@ -18,7 +18,7 @@ import { CARD_DEFINITIONS } from '../lib/cards';
 import { defineCard, type CardDefinition } from '../lib/cards/model';
 import type { AttemptAbility } from '../lib/attemptAbilities';
 import { changeDraw, drawUpTo, examineCards, examineOf, examinesDrawDeck, revealCards, type EffectStep } from '../lib/effectSteps';
-import { costPartsOf, type OrderCost } from '../lib/orderModels';
+import type { Cost } from '../lib/costSteps';
 import type { MissionAbility } from '../lib/missionModels';
 import { RULE_TRIGGER_ROWS } from '../lib/triggers/rules';
 import type { TriggerRow, TriggerStep } from '../lib/triggers/model';
@@ -27,24 +27,21 @@ const ROOT = join(__dirname, '..', '..');
 
 /**
  * The vocabularies, one per union, since one name means different things in two of them (`discardTop` is a trigger
- * use cost and an order cost, `thisCard` a selector of place and of destroy). Each reads a type of a module: `kinds`, the `kind` literals of its
+ * use cost and an effect step, `thisCard` a selector of place and of destroy). Each reads a type of a module: `kinds`, the `kind` literals of its
  * members; `optional`, its optional fields; `fields`, its fields less `kind`. A selector or source is counted under
- * the step that holds it.
+ * the step that holds it. `also` names more types read into the same vocabulary: the cost steps (#2296) are verbs of
+ * the effect steps' vocabulary, and their selectors count with the effect verbs' selectors.
  */
 const VOCABULARIES = {
   effectStep: {
     file: 'src/lib/triggers/model.ts',
     type: 'TriggerStep',
     read: 'kinds',
+    also: [{ file: 'src/lib/costSteps.ts', type: 'CostStep' }],
   },
   triggerUseCost: {
     file: 'src/lib/triggers/model.ts',
     type: 'TriggerUseCost',
-    read: 'kinds',
-  },
-  orderCost: {
-    file: 'src/lib/orderModels/index.ts',
-    type: 'OrderCostPart',
     read: 'kinds',
   },
   attemptAbilityStep: {
@@ -114,16 +111,25 @@ const VOCABULARIES = {
     file: 'src/lib/effectSteps.ts',
     type: 'CardSelector',
     read: 'kinds',
+    also: [{ file: 'src/lib/costSteps.ts', type: 'CostStopOf' }],
   },
   // The selector and the destination of the verb place (#2316).
   'place.of': {
     file: 'src/lib/effectSteps.ts',
     type: 'PlaceOf',
     read: 'kinds',
+    also: [{ file: 'src/lib/costSteps.ts', type: 'CostPlaceOf' }],
   },
   'place.to': {
     file: 'src/lib/effectSteps.ts',
     type: 'PlaceTo',
+    read: 'kinds',
+    also: [{ file: 'src/lib/costSteps.ts', type: 'CostPlaceTo' }],
+  },
+  // The selector of the verb return, a cost's (#2296).
+  'return.of': {
+    file: 'src/lib/costSteps.ts',
+    type: 'CostReturnOf',
     read: 'kinds',
   },
   // The sources of cards outside the player's own piles (#2318): of a take into hand and of the verb place.
@@ -147,6 +153,7 @@ const VOCABULARIES = {
     file: 'src/lib/effectSteps.ts',
     type: 'DiscardOf',
     read: 'kinds',
+    also: [{ file: 'src/lib/costSteps.ts', type: 'CostDiscardOf' }],
   },
   'kill.of': {
     file: 'src/lib/effectSteps.ts',
@@ -159,7 +166,7 @@ const VOCABULARIES = {
     type: 'ChooseValueOf',
     read: 'kinds',
   },
-} as const satisfies Record<string, { file: string; type: string; read: 'kinds' | 'optional' | 'fields' }>;
+} as const satisfies Record<string, { file: string; type: string; read: 'kinds' | 'optional' | 'fields'; also?: readonly { file: string; type: string }[] }>;
 
 type Vocabulary = keyof typeof VOCABULARIES;
 
@@ -175,7 +182,8 @@ type Uses = Map<KindKey, Set<string>>;
 /** The kinds of each vocabulary, read from its type. */
 function kindsFromTypes(): KindLists {
   const config = ts.getParsedCommandLineOfConfigFile(join(ROOT, 'tsconfig.json'), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
-  const files = [...new Set(Object.values(VOCABULARIES).map((v) => join(ROOT, v.file)))];
+  const sourcesOf = (v: (typeof VOCABULARIES)[Vocabulary]): { file: string; type: string }[] => [{ file: v.file, type: v.type }, ...('also' in v ? v.also : [])];
+  const files = [...new Set(Object.values(VOCABULARIES).flatMap((v) => sourcesOf(v).map((t) => join(ROOT, t.file))))];
   const program = ts.createProgram(files, {
     ...config!.options,
     noEmit: true,
@@ -192,19 +200,20 @@ function kindsFromTypes(): KindLists {
     return checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation(decl.name)!);
   };
   const lists = {} as Record<Vocabulary, string[]>;
-  for (const [vocabulary, { file, type: name, read }] of Object.entries(VOCABULARIES) as [Vocabulary, (typeof VOCABULARIES)[Vocabulary]][]) {
-    const type = typeOf(file, name);
-    if (read === 'kinds') {
-      lists[vocabulary] = (type.isUnion() ? type.types : [type]).flatMap((member) => {
-        const kind = member.getProperty('kind');
-        return kind ? literals(checker.getTypeOfSymbol(kind)) : [];
-      });
-    } else {
-      lists[vocabulary] = checker
+  for (const [vocabulary, v] of Object.entries(VOCABULARIES) as [Vocabulary, (typeof VOCABULARIES)[Vocabulary]][]) {
+    lists[vocabulary] = sourcesOf(v).flatMap(({ file, type: name }) => {
+      const type = typeOf(file, name);
+      if (v.read === 'kinds') {
+        return (type.isUnion() ? type.types : [type]).flatMap((member) => {
+          const kind = member.getProperty('kind');
+          return kind ? literals(checker.getTypeOfSymbol(kind)) : [];
+        });
+      }
+      return checker
         .getPropertiesOfType(type)
-        .filter((p) => (read === 'optional' ? (p.flags & ts.SymbolFlags.Optional) !== 0 : p.name !== 'kind'))
+        .filter((p) => (v.read === 'optional' ? (p.flags & ts.SymbolFlags.Optional) !== 0 : p.name !== 'kind'))
         .map((p) => p.name);
-    }
+    });
     lists[vocabulary] = [...new Set(lists[vocabulary])].sort();
   }
   return lists;
@@ -266,8 +275,19 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'chooseOne') for (const option of step.options) steps(option.steps, user);
     }
   };
-  const orderCost = (cost: OrderCost | undefined, user: string) => {
-    for (const part of cost === undefined ? [] : costPartsOf(cost)) add('orderCost', part.kind, user);
+  // A cost step (#2296) counts as the verb of an effect step, its selector with the effect verbs' selectors.
+  const cost = (list: Cost | undefined, user: string) => {
+    for (const step of list ?? []) {
+      add('effectStep', step.kind, user);
+      if (step.kind === 'discard') add('discard.of', step.of.kind, user);
+      if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
+      if (step.kind === 'stop') add('card.selector', step.of.kind, user);
+      if (step.kind === 'return') add('return.of', step.of.kind, user);
+      if (step.kind === 'place') {
+        add('place.of', step.of.kind, user);
+        add('place.to', step.to.kind, user);
+      }
+    }
   };
   const trigger = (row: TriggerRow, user: string) => {
     steps(row.steps, user);
@@ -281,7 +301,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'examine') add('examine.of', step.of.kind, user);
       if (step.kind === 'gain') add('chooseValue.of', step.of.kind, user);
     }
-    orderCost(row.cost, user);
+    cost(row.cost, user);
     for (const field of presentFields(row)) add('attemptAbilityField', field, user);
   };
   const mission = (row: MissionAbility, user: string) => {
@@ -296,7 +316,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (model.concern === 'play' || model.concern === 'resolve') steps(model.row.steps, user);
       if (model.concern === 'order') {
         steps(model.row.steps, user);
-        orderCost(model.row.cost, user);
+        cost(model.row.cost, user);
       }
       if (model.concern === 'trigger') trigger(model.row, user);
       if (model.concern === 'attemptAbility') attemptAbility(model.row, user);
@@ -360,24 +380,16 @@ const ALLOWED = new Map<string, string>([
   ['effectStep searchDilemmaPile', 'a search of a dilemma pile, one card set aside and then placed on top'], // Not Easily Avoided; Bre'el IV Restore Errant Moon
   ['attemptAbilityStep examine', 'examine, a verb of the Glossary (p. 17), while attempting or facing a dilemma'], // Julian Bashir Displaced Doctor; Triquadric Algorithms
   ['examine.take differentCoreKeyword', 'a count of each different card you command with a keyword'], // Sobi Felicium Dealer; Historical Monitor, Tessa Omond Temporal Conspirator
-  // The verb stop on the set primitive (#2315, Glossary › stopped, p. 19), and a draw count over a card selector, each
-  // with one user today and a card of the data whose text needs it too.
-  ['effectStep stop', 'stop, a verb of the Glossary (p. 19), of the cards of a selector'], // Hostile Takeover; Resistance Tactics, Parallels
+  // A draw count over a card selector (#2315), with one user today and a card of the data whose text needs it too.
   ['draw.count perUser', 'a draw of one card for each card of a selector that passes a test'], // Building a Bridge; Darok Martok's Aide, Callaghan
   // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
-  ['place.of thisCard', 'the card of the ability itself, placed'], // Oo-mox; Rule of Acquisition #34, Ferengi Computer
   ['place.of overcomeDilemma', 'an overcome dilemma, a dilemma beneath a mission (Glossary › dilemma)'], // Shran In Archer's Debt; U.S.S. Defiant Commandeered Warship
   ['place.to beneathMission', 'beneath the mission of a card title'], // Oo-mox; Ferengi Whip, Rule of Acquisition #34
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
-  // The verb discard on the move primitive to the discard pile (#2329, Play and Draw Cards › Important Game Terms, p. 9),
-  // and the selectors of destroy, discard and kill, each with one user today and a card of the data whose text needs it
-  // too. The verb destroy has more users since the events in play joined it (#2347).
-  ['effectStep discard', 'discard, a verb of the rulebook (p. 9), of the cards of a selector'], // Quintessence; The Cost of Freedom
-  ['destroy.of thisCard', 'the card of the ability itself, destroyed'], // Sickbay; Back-Flush Bussard Collectors, Battle Drills
-  ['discard.of drawDeckTop', 'the top cards of the draw deck, discarded'], // Quintessence; The Cost of Freedom, Surprise Snag
+  // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
   ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
   ['kill.of randomAboutToFace', 'one of the personnel about to face a dilemma, at random'], // Empok Nor; Automated Weapons, Command Decisions
   // #2297, the remaining verbs on the primitives.
@@ -417,34 +429,36 @@ const ALLOWED = new Map<string, string>([
   ['effectStep chooseOne', 'control flow, "choose one" of the options, and only its steps run'], // Two of Nine Transtator Drone; Benjamin Sisko Outlaw
   ['chooseValue.of skill', 'a skill of the player\'s choice'], // Renewal Scroll; Vina Orion Slave Girl, Gav Diplomat
   ['chooseValue.of affiliation', 'an affiliation of which the player commands N personnel'], // Mitena Haro Planted Observer; U.S.S. Dauntless False Hope
+  // The two changes of the kept random selection of a revealed dilemma (#2333), two verbs of the Glossary and not one
+  // verb with the picks as a selector: "select again" redoes the whole selection (Glossary › selections, p. 19), and
+  // "replace" puts another card into one pick, which takes over what was about to happen to it (Glossary › replace,
+  // p. 19). Each has one user today and a card of the data whose text needs it too.
+  ['effectStep selectAgain', '"ignore its results and select again": the kept random selection made again'], // Let's Try That Again, Shall We?; Change of Heart, Alien Gambling Device
+  ['effectStep replacePick', '"replace him or her with" a personnel present: one pick of the kept selection replaced'], // Dessert Disaster; Nasin Following Orders, Weyoun "Defective" Clone
   // The verb gain on the set primitive (#2331, Play and Draw Cards › Skills, p. 9), its value, and an ability used
   // from the core, each with one user today and a card of the data whose text needs it too.
   ['attemptAbilityStep gain', 'gain, a set of a characteristic until an end, of a value the player picks'], // Security Drills; Aamin Marritza Honorable Patriot, Elim Garak Crafty Underling
   ['chooseValue.of skillItHas', 'a skill the target personnel already has, gained again'], // Security Drills; Leeta Dabo Girl
   ['attemptAbilityField source', "an ability of a card in the core, for the player's personnel attempting or facing a dilemma"], // Security Drills; Confessions in the Pale Moonlight, Maquis Raid
-  ['effectStep drawToSpend', 'TODO(#2266) #2295: a draw counted into the spend'], // I Don't Like to Lose
-  ['effectStep replacePick', 'TODO(#2266) #2295: a change of the kept roll'], // Dessert Disaster
-  ['effectStep selectAgain', 'TODO(#2266) #2295: a new roll of the kept picks'], // Let's Try That Again, Shall We?
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
   ['triggerRowField preventsOne', 'a prevent for the one personnel of the action that the use names'], // Revised Chakotay Imposturous First Officer; Chakotay Bridge Between Two Crews, Crell Moset Notorious Exobiologist
   ['triggerRowField preventsUpTo', 'a prevent for up to a count of the personnel of the action, which the use names'], // The Central Command; Benjamin Sisko Preserving History
   ['triggerRowField instead', '"instead": the verb stop done to the prevented personnel in the place of the action'], // Escape; Brutal Experiments
   ['triggerRowField removeFromGame', 'the destination of a used interrupt: removed from the game, not destroyed'], // The Central Command; Knowledge and Experience
+  // The selectors of the cost steps (#2296, Play and Draw Cards › Paying Costs, p. 8), counted with the effect verbs',
+  // each with one user today and a card of the data whose text needs it too. The trigger costs move onto the steps in
+  // #2341, which gives two of them their second user.
+  ['card.selector thisCard', 'the card of the ability itself, stopped as a cost'], // Krim Thoughtful Tactician; Cavit Apprehensive First Officer
+  ['discard.of fromHandChoice', 'one of several picks of the hand, each with its own count and test, discarded'], // Dukat Cardassian Representative; Plasma Storm Depths Search for Missing Vessel
+  ['place.of present', 'a card of a type present with the card of the ability, placed'], // Charles Tucker III Horse Trader; Devinoni Ral Hired Gun
+  ['place.of fromDiscardPile', 'a card of the discard pile that passes a test, placed'], // Renewal Scroll; Curious Companion
   // #2296, costs as steps: one vocabulary with the effects.
   ['triggerUseCost discardRandomFromHand', 'TODO(#2266) #2296: a cost, discard at random'], // Escape
   ['triggerUseCost placeFromHandOnThis', 'TODO(#2266) #2296: a cost, also an order cost'], // Straight and Steady
   ['triggerUseCost randomInvolvedToDeckBottom', 'TODO(#2266) #2296: a cost with a random selector'], // Archer IV
   ['triggerUseCost revealSelf', 'TODO(#2266) #2296: a cost, reveal from hand'], // U.S.S. Oberth
   ['triggerUseCost stopPersonnelAboard', 'TODO(#2266) #2296: a cost, also the order cost stopPersonnel'], // Donatu Corridor
-  ['orderCost destroyThis', 'TODO(#2266) #2296: a cost, also the trigger cost destroySelf'], // Borg Nanoprobes
-  ['orderCost discardFromHandChoice', 'TODO(#2266) #2296: a cost, also a trigger cost'], // Dukat Cardassian Representative
-  ['orderCost discardTop', 'TODO(#2266) #2296: a cost, also a trigger cost and the selector drawDeckTop of the verb discard'], // Three of Nine Tactician Drone
-  ['orderCost placeFromDiscardOnThis', 'TODO(#2266) #2296: a cost'], // Renewal Scroll
-  ['orderCost placeFromHandOnBottom', 'TODO(#2266) #2296: a cost'], // Sulan Chief Surgeon
-  ['orderCost placeFromHandOnThis', 'TODO(#2266) #2296: a cost, also a trigger cost'], // Security Drills
-  ['orderCost placePresentOnBottom', 'TODO(#2266) #2296: a cost'], // Charles Tucker III Horse Trader
-  ['orderCost stopThis', 'TODO(#2266) #2296: a cost, also the trigger cost stopSelf'], // Krim Thoughtful Tactician
 ]);
 
 /** The sub-issues of #2266 that decide a `TODO(#2266)` entry. */
@@ -458,7 +472,8 @@ describe('one-card step kinds (#2291)', () => {
   it('reads the kinds of each vocabulary from its type', () => {
     expect(kinds.effectStep).toEqual(expect.arrayContaining(['draw', 'chooseOne', 'selectAgain', 'replacePick', 'botRedrawDilemmas']));
     expect(kinds.triggerUseCost).toEqual(expect.arrayContaining(['discardTop', 'stopSelf']));
-    expect(kinds.orderCost).toEqual(expect.arrayContaining(['discardTop', 'none']));
+    expect(kinds.effectStep).toEqual(expect.arrayContaining(['discard', 'return']));
+    expect(kinds['discard.of']).toEqual(expect.arrayContaining(['drawDeckTop', 'fromHand', 'fromHandChoice']));
     expect(kinds.attemptAbilityField).toEqual(expect.arrayContaining(['presentWith', 'cost']));
     expect(kinds.attemptAbilityField).not.toContain('steps');
     expect(kinds.triggerEventField).toEqual(['byDilemma', 'cover', 'mission', 'self', 'where']);
@@ -475,7 +490,7 @@ describe('one-card step kinds (#2291)', () => {
           opens: { order: true },
           model: {
             concern: 'order',
-            row: { text: 'Invented.', cost: { kind: 'none' }, steps },
+            row: { text: 'Invented.', cost: [], steps },
           },
         },
       ]);
@@ -566,7 +581,7 @@ describe('one-card step kinds (#2291)', () => {
       ]);
     });
 
-    it('counts the trigger cost and the order cost of one name apart', () => {
+    it('counts a cost step as the verb of an effect step, its selector with the effect verbs\' (#2296), apart from the trigger cost of one name', () => {
       const discarder = defineCard('Invented Discarder', [
         {
           clause: 'Order - Invented.',
@@ -576,15 +591,32 @@ describe('one-card step kinds (#2291)', () => {
             concern: 'order',
             row: {
               text: 'Invented.',
-              cost: { kind: 'discardTop', count: 1 },
+              cost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 1 } }],
               steps: [],
             },
           },
         },
       ]);
       const uses = usesOf([discarder]);
-      expect(uses.get('orderCost discardTop')).toEqual(new Set(['Invented Discarder']));
+      expect(uses.get('effectStep discard')).toEqual(new Set(['Invented Discarder']));
+      expect(uses.get('discard.of drawDeckTop')).toEqual(new Set(['Invented Discarder']));
       expect(uses.has('triggerUseCost discardTop')).toBe(false);
+    });
+
+    it('reports a selector of a cost that one card uses (#2296)', () => {
+      const withCostSelector: KindLists = { ...kinds, 'discard.of': [...kinds['discard.of'], 'inventedPile'] };
+      const of = { kind: 'inventedPile' } as unknown as Extract<Cost[number], { kind: 'discard' }>['of'];
+      const discarder = defineCard('Invented Discarder', [
+        {
+          clause: 'Order - Invented.',
+          is: 'action',
+          opens: { order: true },
+          model: { concern: 'order', row: { text: 'Invented.', cost: [{ kind: 'discard', of }], steps: [] } },
+        },
+      ]);
+      expect(oneCardKindViolations(usesOf([discarder]), withCostSelector, new Map()).filter((v) => v.key === 'discard.of inventedPile')).toEqual([
+        { key: 'discard.of inventedPile', problem: 'fewer than two users', users: ['Invented Discarder'] },
+      ]);
     });
   });
 

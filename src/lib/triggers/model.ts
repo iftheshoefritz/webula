@@ -424,7 +424,7 @@ export type TriggerUseCost =
   | { kind: 'discardFromHandChoice'; options: { count: number; test?: DownloadTest[]; text: string }[] }
   | { kind: 'stopSelf' }
   // One of the player's unstopped personnel that passes `test`, aboard the ship of a `shipMoved` event (#2153): Donatu
-  // Corridor Cargo Haul's "stop one of your Acquisition personnel aboard". The pick is the order cost `stopPersonnel`'s.
+  // Corridor Cargo Haul's "stop one of your Acquisition personnel aboard". The pick is the cost step `stop` of `yourPersonnel`'s.
   | { kind: 'stopPersonnelAboard'; test: DownloadTest[]; text: string }
   // The source is killed: to the discard pile (#1835).
   | { kind: 'killSelf' }
@@ -468,6 +468,11 @@ export interface BotRedrawDilemmasStep {
  * the attempting row (Dessert Disaster). Their rows are offered on the revealed card's own buttons, never as offer
  * chips (`onRevealedCard`), and the actions `selectAgain` and `replacePick` of `tableReducer.ts` take them, with the
  * roll that `withShuffleOrders` makes.
+ *
+ * Two verbs, not one with the picks as a selector (#2333): "ignore its results and select again" makes the whole
+ * selection again (Rulebook v4, Glossary › selections, p. 19), and "replace" puts another card into one pick, "any
+ * effects that were about to happen to the original card are transferred to the replacement" (Glossary › replace,
+ * p. 19).
  */
 export interface RevealedCardStep {
   kind: 'selectAgain' | 'replacePick';

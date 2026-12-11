@@ -67,7 +67,7 @@ describe("the order (#2019): B'Elanna Torres Straightforward Engineer and Geordi
   it('has a row for each, a card discarded and a Damage card removed, once each turn', () => {
     for (const name of ["B'Elanna Torres Straightforward Engineer *VP", 'Geordi La Forge Chief Engineer']) {
       const [model] = orderModelsOf(name);
-      expect(model.cost).toEqual({ kind: 'discardFromHand', count: 1, text: 'a card' });
+      expect(model.cost).toEqual([{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }]);
       expect(model.steps).toEqual([{ kind: 'removeDamage' }]);
       expect(model.limit).toEqual({ per: 'turn', times: 1 });
     }

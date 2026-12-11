@@ -162,7 +162,7 @@ export const SET_60S: CardDefinition[] = [
         concern: 'order',
         row: {
           text: 'Place a personnel from your discard pile on this event to add one of their skills (except Acquisition, Intelligence, Law, or Telepathy) to the requirements of each mission in play. This effect lasts until you lose command of this event or this order is executed again.',
-          cost: { kind: 'placeFromDiscardOnThis', test: [{ types: ['personnel'] }], text: 'a personnel from your discard pile' },
+          cost: [{ kind: 'place', of: { kind: 'fromDiscardPile', test: [{ types: ['personnel'] }], text: 'a personnel from your discard pile' }, to: { kind: 'onThis' } }],
           steps: [chooseSkill(['Acquisition', 'Intelligence', 'Law', 'Telepathy'])],
         },
       },
