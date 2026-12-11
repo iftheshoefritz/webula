@@ -26,6 +26,7 @@ import { costPaid } from './costs';
 import { withTriggerSteps } from './effectSteps';
 import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
+import { setStatus } from './stop';
 
 // The use of an order (#1866): the order must be one the table offers, and the pick must fit its cost, or nothing
 // changes. The cost is paid at once, and the order's one `orderUsed` entry is written, with no step yet. It is no
@@ -256,8 +257,10 @@ export function triggerUseState(
     // Escape's "Those personnel are stopped instead." (#2083): the prevent stops them at once, in the action's place, as
     // the card's effect and not the dilemma's (`byDilemma: false`), so the re-play leaves them untouched. The prevented
     // action still counts as not performed: "Only the word "prevent" will prevent a dilemma effect from occurring in the
-    // first place" (Glossary › instead, p. 17).
-    if (offer.row.instead === 'stop') table = tableReducer(table, { type: 'setStopped', ids, stopped: true });
+    // first place" (Glossary › instead, p. 17). "Instead" is control flow over the verb stop (#2334): its set primitive
+    // (`game/stop.ts`) stops them, and the record's `prevented.instead` is the stop's record, which `insteadStopped`
+    // (`gameEvents.ts`) reads back as one `stopped` event.
+    if (offer.row.instead === 'stop') table = setStatus(table, ids, { stopped: true });
     prevented = { op: preventing.op, cards: ids.map((id) => cardName(start, id)), ...instead };
   }
   // A prevent of the pending stop of a failing attempt (#2196) takes its personnel out of the stop, on the attempt's
