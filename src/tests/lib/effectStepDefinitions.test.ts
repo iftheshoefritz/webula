@@ -98,7 +98,7 @@ const ORDERS_RECOMPOSED_SINCE: Record<string, string> = {
   "They're Still Coming Through! 0": '#2296',
   'Roger Korby A Shadow of His Former Self 0': '#2296',
   'Two of Nine Transtator Drone 0': '#2296, #2297',
-  'Three of Nine Tactician Drone 0': '#2296',
+  'Three of Nine Tactician Drone 0': '#2296, #2297',
 };
 const COST_STEPS = '#2296';
 const PLAYS_RECOMPOSED_SINCE: Record<string, string> = {

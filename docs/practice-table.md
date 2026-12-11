@@ -327,6 +327,17 @@ pick that passes a test, per mission, or per card of a selector. It draws as man
 first. Its event is `drew`, as the manual Draw gives it; no row listens yet. The records keep their shapes,
 `draw` with its count and the `drew` of a stage whose draw came after its first step.
 
+The discard pile's cards into the draw deck are `place` too (#2359). Glossary › play and place (p. 18):
+"When you "place" a card somewhere in play … you have not "played" that card." Three of Nine Tactician
+Drone's "take up to four cards from your discard pile and shuffle them into your deck" places
+`pickedFromSource`, 0 to `upTo` cards the player picks of the source `discardPile` (`CardSource`, beside
+`botBrig`, never a card removed from the game), into the `drawDeck`, which the row's `shuffle` shuffles;
+Duranja's "place it on top of your deck" puts its pick on the `drawDeckTop`, with no shuffle. Both emit
+`placed`, with the cards found in the draw deck. The record stays `fromDiscard`, with `to: 'deckTop'` for
+the top, so a saved game replays and reads as before. U.S.S. Phoenix's and Kira Nerys's take into the
+hand, and Elder T'Pol's cards removed from the game, stay on the kind `fromDiscardToDeck` until #2360;
+Elder T'Pol's record has the shape of Three of Nine's, so it gives `placed` too.
+
 The dilemma pile's verbs are `removeFromGame` and `removeDamage`, both on the move primitive (#2297,
 `game/removeFromGame.ts` and `game/removeDamage.ts`). Glossary › remove from the game (p. 19): "do not
 place it in any discard pile. Instead, separate it from all other cards in the game." The table keeps

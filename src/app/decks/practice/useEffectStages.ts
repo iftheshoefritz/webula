@@ -1,5 +1,6 @@
 import { shownCardsOf } from './game/show';
 import { revealedThisWayOf } from './game/examine';
+import { pickedFromSourceCandidates } from './game/place';
 import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
 import { useState } from 'react';
 import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadPlaceText, downloadTakes, exchangeAffiliationOf, pairedPickFits, cardSourceText, type NameCardOf } from '../../../lib/effectSteps';
@@ -202,6 +203,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
           };
         }
+        const from = step.of;
+        if (from.kind === 'pickedFromSource') {
+          // The cards of the discard pile the player picks (#2359), the panel's words the destination's: Three of Nine
+          // Tactician Drone's (#2015) up to four, shuffled into the draw deck, and Duranja's (#2190) "you may take a card
+          // from your discard pile and place it on top of your deck", or none.
+          const cards = pickedFromSourceCandidates(table, from);
+          if (to.kind === 'drawDeck') return { step: 'fromDiscard', max: from.upTo, cards, onTake: (ids) => send({ ids }) };
+          return {
+            step: 'orderCost',
+            task: `Take a card from ${cardSourceText(from.source)} and place it on top of your deck`,
+            action: 'Place',
+            count: from.upTo,
+            upTo: true,
+            cards,
+            onPay: (ids) => send({ ids }),
+          };
+        }
         // The verb place of the player's pick (#2317): Storage Compartment, Heightened Perception (#2177), the event's
         // unchosen dilemmas still on the pile, the panel's words the selector's. Every other place needs no input.
         const of = step.of;
@@ -212,7 +230,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
       }
       case 'fromDiscardToDeck': {
-        // Three of Nine Tactician Drone (#2015): up to `upTo` cards of the discard pile, shuffled into the draw deck.
         // Elder T'Pol (#2282): each card removed from the game of the test, with no pick.
         if (step.removed) {
           const cards = fromDiscardCandidates(table, step);
@@ -224,19 +241,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             upTo: true,
             cards,
             onPay: () => send({ ids: cards.map((c) => c.id) }),
-          };
-        }
-        if (step.to === undefined) return { step: 'fromDiscard', max: step.upTo, cards: discardPileCards(table), onTake: (ids) => send({ ids }) };
-        // Duranja (#2190): "you may take a card from your discard pile and place it on top of your deck", or none.
-        if (step.to === 'deckTop') {
-          return {
-            step: 'orderCost',
-            task: 'Take a card from your discard pile and place it on top of your deck',
-            action: 'Place',
-            count: step.upTo,
-            upTo: true,
-            cards: fromDiscardCandidates(table, step),
-            onPay: (ids) => send({ ids }),
           };
         }
         // U.S.S. Phoenix (#2197): a card of the test into the hand, one while one is there.

@@ -137,7 +137,7 @@ export type EffectStepRecord = EffectStepTail &
     | { step: 'unstop'; cards: string[] }
     // A random kill of the personnel about to face a dilemma (#2185, Empok Nor): the name of the one it killed.
     | { step: 'killRandom'; cards: string[] }
-    // The cards of the discard pile a `fromDiscardToDeck` step put into the draw deck (#2015), none for a pick of 0.
+    // The cards of the discard pile a place of `pickedFromSource` put into the draw deck (#2015, #2359), none for a pick of 0.
     // `to: 'deckTop'` (#2190, Duranja): on top of the draw deck, unshuffled.
     // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
     // (#2264, Kira Nerys): those of `cards` taken from the bot's brig instead.

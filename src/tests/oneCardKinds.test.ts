@@ -128,7 +128,7 @@ const VOCABULARIES = {
     type: 'CostReturnOf',
     read: 'kinds',
   },
-  // The sources of cards outside the player's own piles (#2318): of a take into hand and of the verb place.
+  // The sources of cards (#2318, #2359): of a take into hand and of the verb place.
   'card.source': {
     file: 'src/lib/effectSteps.ts',
     type: 'CardSource',
@@ -273,6 +273,11 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
           add('card.source', step.of.source.kind, user);
           add('card.selector', step.of.onePer.kind, user);
         }
+        // The cards of a source the player picks (#2359).
+        if (step.of.kind === 'pickedFromSource') {
+          add('card.source', step.of.source.kind, user);
+          if (step.of.orFrom) add('card.source', step.of.orFrom.kind, user);
+        }
         if (step.to.kind === 'aboardShipHere') add('card.selector', step.to.prefer.kind, user);
         // A place of the unchosen dilemmas reads the selector of examine (`unchosenCandidatesOf`, #2317).
         if (step.of.kind === 'unchosenDilemmas') add('examine.of', 'unchosenDilemmas', user);
@@ -393,6 +398,7 @@ const ALLOWED = new Map<string, string>([
   // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
   ['place.of overcomeDilemma', 'an overcome dilemma, a dilemma beneath a mission (Glossary › dilemma)'], // Shran In Archer's Debt; U.S.S. Defiant Commandeered Warship
+  ['place.to drawDeck', 'into the draw deck, which a shuffle after it shuffles (#2359)'], // Three of Nine Tactician Drone; Uhura Skilled Technician, Tapestry
   ['place.to beneathMission', 'beneath the mission of a card title'], // Oo-mox; Ferengi Whip, Rule of Acquisition #34
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
@@ -420,7 +426,6 @@ const ALLOWED = new Map<string, string>([
   // own, each with one user today and a card of the data whose text needs it too.
   ['place.to aboardShip', "aboard the player's ship of an affiliation"], // Gelnon Aloof Tactician; Good Shepherd
   ['place.to aboardThis', 'aboard this ship, a download played there'], // U.S.S. Enterprise Where She Belongs; U.S.S. Bellerophon Conference Host, I.K.S. T'Ong Sleeper Ship
-  ['place.to drawDeckTop', 'on top of the draw deck'], // Reconnaissance Drone; Conscription, Maxwell Burke Arrogant First Officer
   ['place.to presentWithThis', 'present with the card of the ability'], // Arctus Baran Treasure Seeker; Laavros Kreetassan Civil Servant
   ['download.to thisAwayTeam', 'a download onto the planet of the mission whose text it is'], // Nimbus III; Bellum II Retrieve Materiel
   // The selectors of naming a card (#2321, Glossary › naming cards, p. 18), each with a card of the data whose text
