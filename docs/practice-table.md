@@ -389,13 +389,117 @@ its definition, or adds a verb that is a rulebook term other cards' texts also u
 `src/tests/oneCardKinds.test.ts` holds the rule (#2291). It walks the built rows of `CARD_DEFINITIONS`
 and of the rules of the table (`RULE_TRIGGER_ROWS`, one user per rule row), not the source text, and
 counts the users of each kind, one per card title, in one vocabulary per union: the effect and trigger
-steps, the trigger use costs, the order costs (with the attempt abilities' costs), the attempt ability
-steps, the optional fields of `AttemptAbility` and `TriggerRow`, the trigger event filter fields, and
-the selectors of `draw`, `download`, `nameCard` and `examine`, the card selector, and the cards and destinations of `place`. It reads the kinds from the types with
-the TypeScript compiler, so a new member is seen with no edit of the test. A kind with fewer than two
-users fails unless its `ALLOWED` entry gives the reason, and an entry whose kind is gone or now has two
-users fails too, so the list only shrinks. It does not cover the `Condition`s of `tableView.ts` (no kind
-tag), the body of a `where`, or the pile models, whose behaviour is code in `play`.
+steps with the cost steps, the attempt ability steps, the optional fields of `AttemptAbility` and
+`TriggerRow`, the trigger event filter fields, and the selectors, sources and destinations of the verbs
+(`draw.count`, `download.of`, `download.upTo`, `download.to`, `nameCard.of`, `examine.of`, `examine.take`,
+`exchange.place`, `exchange.filter`, `card.selector`, `card.source`, `place.of`, `place.to`, `return.of`,
+`take.of`, `take.to`, `destroy.of`, `discard.of`, `kill.of`, `remove.of` and `chooseValue.of`). It reads the
+kinds from the types with the TypeScript compiler, so a new member is seen with no edit of the test. A kind
+with fewer than two users fails unless its `ALLOWED` entry gives the reason, and an entry whose kind is gone
+or now has two users fails too, so the list only shrinks. It does not cover the `Condition`s of
+`tableView.ts` (no kind tag), the body of a `where`, or the pile models, whose behaviour is code in `play`.
+
+**The audit of the allow list.** The final audit of #2266 (#2335). The sub-issues #2292 to #2297 decided
+every entry of `ALLOWED`, and no entry waits for a later issue. An entry is kept only for a rulebook term
+that a second card of the data needs too, so the kind is not one card's wording; it leaves the list when
+that card gets a definition. Three have no second card yet: the dual and the "not faced this turn" filters
+of an exchange of dilemmas, and the card itself revealed from the hand as a cost.
+
+`attemptAbilityStep replace` stays its own kind (#2335). Glossary › replace (p. 19): "When one card
+replaces another, any effects that were about to happen to the original card are transferred to the
+replacement." Replace is a verb of the Glossary beside exchange, and Steeled By Loss and Alternate Identity
+replace a personnel in play as Borg Queen Guardian of the Hive does.
+
+The kept entries, each with the card that uses it today and the cards of the data whose text needs it too.
+A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the row with the entry.
+
+| Entry | Its user | A second card |
+|---|---|---|
+| `exchange.place beneathMission` | Telle Macet's Aide | Worf Conn Officer |
+| `exchange.place dilemmaPileTop` | The Trial Never Ended | Antarian Sector Host Trans-stellar Rally |
+| `exchange.place drawDeckTop` | Seven of Nine Efficient Analyst | Khazara, Ishka Moogie |
+| `exchange.place discardPile` | Observation Drone | Ke Hovath The Sirah, Borum Selfless Hero |
+| `exchange.place drawDeck` | Observation Drone | Quark Cordial Host |
+| `exchange.filter affiliation` | Vidiian Organ Bank | Akorem Laan Misguided Mystic |
+| `exchange.filter sameAffiliation` | The Crossing | Orb of Prophecy and Change |
+| `exchange.filter dual` | Telle Macet's Aide | none in the data yet |
+| `exchange.filter notFacedThisTurn` | Telle Macet's Aide | none in the data yet |
+| `examine.of hand` | Briori Sector | Christening, Indelicate Repairs |
+| `examine.of dilemmaPileTop` | Joachim Sensible Challenger | Nog Eager Cadet, Worf Security Detail Leader |
+| `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
+| `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
+| `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
+| `draw.count perUser` | Building a Bridge | Darok Martok's Aide, Callaghan |
+| `place.of overcomeDilemma` | Shran In Archer's Debt | U.S.S. Defiant Commandeered Warship |
+| `place.to drawDeck` | Three of Nine Tactician Drone | Uhura Skilled Technician, Tapestry |
+| `place.to beneathMission` | Oo-mox | Ferengi Whip, Rule of Acquisition #34 |
+| `place.to dilemmaPileBottom` | Shran In Archer's Debt | Overburdened |
+| `place.of fromSource` | Akritirian Detention Facility | Rescue Captives, Cardassia IV Rescue Prisoners |
+| `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
+| `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
+| `take.to drawDeck` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly |
+| `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
+| `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |
+| `kill.of randomAboutToFace` | Empok Nor | Automated Weapons, Command Decisions |
+| `remove.of pickedDilemma` | Borg Nanoprobes | Inferiority, Technique of a Desperate Man |
+| `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
+| `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
+| `attemptAbilityStep replace` | Borg Queen Guardian of the Hive | Steeled By Loss, Alternate Identity |
+| `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
+| `attemptAbilityField presentWith` | Julian Bashir Displaced Doctor | Surmak Ren Resistance Doctor, Talak'talan Keen Third |
+| `draw.count ifPicked` | Second Edition | Vian Test |
+| `draw.count personnelCost` | These Are The Voyages | Damar Cardassian Liberator |
+| `download.of copyOfCommanded` | Second Edition | Mariposa Aid Clone Colony |
+| `download.upTo perCompletedMission` | Sulan Chief Surgeon | After Action Report, Tam Elbrun Prodigal Telepath |
+| `place.to aboardShip` | Gelnon Aloof Tactician | Good Shepherd |
+| `place.to aboardThis` | U.S.S. Enterprise Where She Belongs | U.S.S. Bellerophon Conference Host, I.K.S. T'Ong Sleeper Ship |
+| `place.to presentWithThis` | Arctus Baran Treasure Seeker | Laavros Kreetassan Civil Servant |
+| `download.to thisAwayTeam` | Nimbus III | Bellum II Retrieve Materiel |
+| `nameCard.of commandedPersonnel` | Roger Korby | Personal Forcefield |
+| `nameCard.of dilemma` | Data From the City of Rateg | Tristan Adams Deranged Psychiatrist |
+| `effectStep botRedrawDilemmas` | Unexpected Difficulties | Second Breakfast |
+| `triggerRowField botPolicy` | Unexpected Difficulties | Second Breakfast |
+| `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |
+| `effectStep takeNamedDilemmas` | Krim Thoughtful Tactician | Aceton Assimilators, My Patience Has Limits |
+| `effectStep chooseOne` | Two of Nine Transtator Drone | Benjamin Sisko Outlaw |
+| `chooseValue.of skill` | Renewal Scroll | Vina Orion Slave Girl, Gav Diplomat |
+| `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
+| `effectStep selectAgain` | Let's Try That Again, Shall We? | Change of Heart, Alien Gambling Device |
+| `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
+| `attemptAbilityStep gain` | Security Drills | Aamin Marritza Honorable Patriot, Elim Garak Crafty Underling |
+| `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
+| `attemptAbilityField source` | Security Drills | Confessions in the Pale Moonlight, Maquis Raid |
+| `triggerRowField preventsOne` | Revised Chakotay Imposturous First Officer | Chakotay Bridge Between Two Crews, Crell Moset Notorious Exobiologist |
+| `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
+| `triggerRowField instead` | Escape | Brutal Experiments |
+| `triggerRowField removeFromGame` | The Central Command | Knowledge and Experience |
+| `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
+| `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
+| `discard.of randomFromHand` | Escape | Dimensional Shifting, Lovok Founder Puppet Master |
+| `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
+| `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
+
+The kinds the sub-issues recomposed, by issue (and pull request), and what they became:
+
+| Issue | Recomposed | Into |
+|---|---|---|
+| #2302 (#2305) | `effectStep exchangeTop`, `effectStep exchangeFacedDilemma`, `effectStep exchangeOvercomeDilemma` | the verb `exchange` on the move primitive, with its places and filters |
+| #2307 (#2310) | `effectStep examineStack`, `effectStep examineUnchosen`, `effectStep revealHand`, `attemptAbilityStep examineTopDilemma` | the verbs examine and reveal on the show primitive, with the selector `examine.of` |
+| #2308 (#2311) | `effectStep revealRemoveDilemmas`, `effectStep reveal` | Joachim on the verbs reveal, remove from the game and shuffle; `reveal` has a second user |
+| #2309 (#2313) | `examine.test costAtLeast` | the shared card test |
+| #2315 (#2323) | `effectStep stopUsers` | the verb `stop` with the selector `coverUsers` |
+| #2321 (#2322) | `nameCard.of any`, `nameCard.of personnel`, `nameCard.of dilemmaOrEvent` | the one selector `cardTitle` |
+| #2319 (#2324) | `draw.count ifPickedIcon` | `draw.count ifPicked` with the shared card test, kept above |
+| #2316 (#2325) | `effectStep beneathMission`, `effectStep overcomeDilemmaToPile` | the verb `place`, with its selectors and destinations |
+| #2318 (#2326) | `effectStep fromBotBrig` | `place` from the source `botBrig` |
+| #2320 (#2328) | `download.to aboardShip`, `download.to coreAndDiscard`, `download.to coreOrPresent`, `download.to discard`, `download.to drawDeckTop`, `download.to onThis`, `download.to playAboardThis` | the destinations of `place` (`PlaceTo`), and the routes of `each` |
+| #2329 (#2337) | `effectStep destroyThis`, `effectStep discardTop`, `effectStep kill`, `effectStep killRandom` | the verbs destroy, discard and kill, with their selectors |
+| #2330 (#2339) | `effectStep chooseSkill`, `effectStep chooseAffiliation` | the shared "choose a value", `chooseValue.of` |
+| #2331 (#2342) | `attemptAbilityStep gainSkill` | the verb gain, kept above |
+| #2333 (#2343) | `effectStep drawToSpend` | `changeDraw` and `changeSpend`, one stage |
+| #2340 (#2344) | `orderCost destroyThis`, `orderCost discardFromHandChoice`, `orderCost discardTop`, `orderCost placeFromDiscardOnThis`, `orderCost placeFromHandOnBottom`, `orderCost placeFromHandOnThis`, `orderCost placePresentOnBottom`, `orderCost stopThis`, `effectStep destroy`, `effectStep discard`, `effectStep stop`, `destroy.of thisCard`, `discard.of drawDeckTop`, `place.of thisCard` | the cost steps of #2296: the orders' and attempt abilities' costs on the verbs, which gave these verbs and selectors a second user |
+| #2341 (#2352) | `triggerUseCost discardRandomFromHand`, `triggerUseCost placeFromHandOnThis`, `triggerUseCost randomInvolvedToDeckBottom`, `triggerUseCost revealSelf`, `triggerUseCost stopPersonnelAboard`, `card.selector thisCard`, `discard.of fromHandChoice` | the trigger costs on the cost steps, with the selectors kept above |
+| #2359 (#2371) | `place.to drawDeckTop` | a second user, Duranja |
 
 The modifier rows (attributes, Range, span, skills and permissions) are all in the definitions
 (#2000), and `MODIFIER_ROWS` is `indexOf('modifier')`. A modifier ability is one call of
