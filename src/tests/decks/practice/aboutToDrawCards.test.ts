@@ -134,6 +134,16 @@ describe("I Don't Like to Lose (#2152)", () => {
     expect(moved.table.attempt).toMatchObject({ draw: 0, spend: 4 });
     const one = send(paid, { type: 'effectStep', count: 1 } as GameAction);
     expect(one.table.attempt).toMatchObject({ draw: 1, spend: 3 });
+    // The log line of #2152 stays: the draw caps the move at two.
+    expect(logEntryText(moved.log.at(-1)!)).toBe("I Don't Like to Lose: discarded Filler h1, then draw −2, spend +2");
+  });
+
+  it('is a change of the draw, the pick, and a change of the spend by what the draw lost, no step of its own (#2333)', () => {
+    const offer = offerNamed(start(initialGameState(table(team(), { hand: [filler('h1')], core: [lose()] })), 2), "I Don't Like to Lose");
+    expect(offer?.row.steps).toEqual([
+      { kind: 'changeDraw', n: -3, upTo: true },
+      { kind: 'changeSpend', n: 1, perDrawLost: true },
+    ]);
   });
 });
 

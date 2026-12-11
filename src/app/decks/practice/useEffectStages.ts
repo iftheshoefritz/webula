@@ -328,9 +328,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           onPay: (ids) => send({ ids }),
         };
       }
-      case 'drawToSpend':
-        // I Don't Like to Lose (#2152): k off the attempt's draw and onto its spend.
-        return { step: 'drawToSpend', max: step.upTo, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
       case 'searchDilemmaPile':
         // Not Easily Avoided (#2152): a dilemma of the pile to its top, the rest shuffled.
         return { step: 'searchDilemmaPile', cards: table.dilemmaPile, onChoose: (id) => send({ ids: id ? [id] : [] }) };
@@ -364,8 +361,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const { revealed, removed } = revealedThisWayOf(table, stage.steps);
         return { step: 'revealDilemmas', revealed, removed, onContinue: () => send({}) };
       }
-      case 'discard':
       case 'changeDraw':
+        // I Don't Like to Lose (#2152, #2333): k off the attempt's draw, and the stage's spend change adds as many.
+        if (!step.upTo) return undefined;
+        return { step: 'drawToSpend', max: -step.n, draw: table.attempt?.draw ?? 0, onApply: (count) => send({ count }) };
+      case 'discard':
         return undefined;
     }
   };

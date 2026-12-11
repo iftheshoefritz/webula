@@ -105,7 +105,6 @@
 //   (#2018, Two of Nine Transtator Drone). A stage of its own, in which the player picks one option; only that
 //   option's steps then run, as stages of their own (`stagesOf` with the choices of the record). An option holds no
 //   `chooseOne` of its own.
-// - `drawToSpend` (#2152): up to N subtracted from the attempt's draw and added to its spend, the player's pick.
 // - `searchDilemmaPile` (#2152): one dilemma of the dilemma pile chosen, the rest shuffled, the chosen one on top. It
 //   stays one step (#2308): "place it aside" is no verb of the rulebook, and the chosen card's place on top is the place
 //   verb of #2294. Bre'el IV Restore Errant Moon's "search their dilemma pile and set aside a Consume dilemma, shuffle
@@ -113,7 +112,9 @@
 // - `changeDraw`, `changeSpend` (#2099): the opponent's dilemma draw or spend of the attempt in progress, by a signed
 //   number, never below 0: "Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus
 //   or minus any modifiers, minimum 0)." (Glossary › attempting missions, 2.b, p. 16). With no attempt in progress
-//   the step has no effect.
+//   the step has no effect. An `upTo` change of the draw is the player's pick of up to N subtracted, and a
+//   `perDrawLost` change of the spend after it adds "that same number" (#2152, #2333, I Don't Like to Lose,
+//   `drawToSpend`).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -777,6 +778,11 @@ export interface TakeNamedDilemmasStep {
 export interface ChangeDrawStep {
   kind: 'changeDraw';
   n: number;
+  /**
+   * "subtract up to three dilemmas from the number of dilemmas you may draw" (#2152, #2333): the player picks k from 0
+   * to -`n`, capped at the attempt's draw (`drawToSpendCount`), and the draw loses k. A stage lead, not automatic.
+   */
+  upTo?: true;
 }
 
 /**
@@ -791,16 +797,11 @@ export interface ChangeSpendStep {
   may?: true;
   ifCommands?: DownloadTest[];
   text?: string;
-}
-
-/**
- * "subtract up to three dilemmas from the number of dilemmas you may draw and add that same number to the total cost
- * you may spend on dilemmas" (#2152, I Don't Like to Lose): the player picks k from 0 to `upTo`, capped at the
- * attempt's draw, so the spend gains only what the draw lost. With no attempt in progress the step has no effect.
- */
-export interface DrawToSpendStep {
-  kind: 'drawToSpend';
-  upTo: number;
+  /**
+   * "and add that same number to the total cost you may spend on dilemmas" (#2152, #2333): the spend changes by `n` for
+   * each dilemma the draw lost earlier in the stage, so it gains only what the draw lost.
+   */
+  perDrawLost?: true;
 }
 
 /**
@@ -918,7 +919,6 @@ export type EffectStep =
   | PlaceStep
   | ChangeDrawStep
   | ChangeSpendStep
-  | DrawToSpendStep
   | SearchDilemmaPileStep
   | ChooseOneStep
   | TakeNamedDilemmasStep
@@ -1024,9 +1024,16 @@ export function unchosenTypeTakes(step: Pick<UnchosenDilemmasOf, 'dilemmaTypes'>
 }
 export const shuffleDilemmaPile = (): ShuffleStep => ({ kind: 'shuffle', pile: 'dilemmaPile' });
 export const maySpendIfCommands = (n: number, ifCommands: DownloadTest[], text: string): ChangeSpendStep => ({ kind: 'changeSpend', n, may: true, ifCommands, text });
-export const drawToSpend = (upTo: number): DrawToSpendStep => ({ kind: 'drawToSpend', upTo });
+/**
+ * "subtract up to `upTo` dilemmas from the number of dilemmas you may draw and add that same number to the total cost you
+ * may spend on dilemmas" (#2152, #2333): a pick off the draw, and the spend changed by what the draw lost, one stage.
+ */
+export const drawToSpend = (upTo: number): [ChangeDrawStep, ChangeSpendStep] => [
+  { kind: 'changeDraw', n: -upTo, upTo: true },
+  { kind: 'changeSpend', n: 1, perDrawLost: true },
+];
 export const searchDilemmaPile = (): SearchDilemmaPileStep => ({ kind: 'searchDilemmaPile' });
-/** The k of a `drawToSpend` step (#2152): the player's pick, clamped to `0..upTo` and to the attempt's draw. */
+/** The k of an `upTo` change of the draw (#2152): the player's pick, clamped to `0..upTo` and to the attempt's draw. */
 export const drawToSpendCount = (upTo: number, wanted: number, draw: number): number => Math.max(0, Math.min(Math.floor(wanted), upTo, draw));
 export const discardTopByDownloadedCost = (): DiscardStep => ({ kind: 'discard', of: { kind: 'drawDeckTop', count: { kind: 'downloadedCost' } } });
 export const score = (points: number): ScoreStep => ({ kind: 'score', points, may: true });
@@ -1190,7 +1197,7 @@ export const placeNeedsNoPick = (step: PlaceStep): boolean => {
 export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'shuffle' && !step.may) ||
   step.kind === 'discard' ||
-  step.kind === 'changeDraw' ||
+  (step.kind === 'changeDraw' && !step.upTo) ||
   (step.kind === 'changeSpend' && !step.may) ||
   (step.kind === 'place' && placeNeedsNoPick(step)) ||
   (step.kind === 'exchange' && exchangeNeedsNoPick(step)) ||
