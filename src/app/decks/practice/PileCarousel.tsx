@@ -4,7 +4,8 @@
 // `CardListPanel`, behind the setting "Search piles in a carousel" (`PILE_CAROUSEL_KEY`). One card
 // sits large in the middle; its neighbours sit on each side, smaller and turned away
 // (`carouselLayout`). A tap on a side card brings it to the middle, and a tap on the middle card
-// selects or deselects it. A hold previews any card shown (`useCardHold`). Only the middle card
+// selects or deselects it. A sideways drag that starts on a side card scrolls (#2367, see
+// `useCarouselDragScroll`). A hold previews any card shown (`useCardHold`). Only the middle card
 // drags out onto the table, under `panelDraggableId` as a panel card does, and the carousel hides
 // during the drag as the panel does. A slider runs over the whole pile, with a mark for each
 // selected card, and the actions act on the selection in pile order. The carousel covers the
@@ -52,11 +53,25 @@ import { panelDraggableId } from './panelDragId';
 import { CardInstance } from './tableReducer';
 import { RemovedFromGameLabel, STOPPED_IMAGE_CLASSNAME, cardBorderStyle } from './TableCard';
 import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH, VIEWER_TOP_INSET } from './viewerCardSize';
-import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
+import {
+  DRAG_ACTIVATION_DISTANCE,
+  NO_CALLOUT_STYLE,
+  PREVIEW_CARD_ID_ATTRIBUTE,
+  swallowClickOf,
+  useCardHold,
+  useCardHoldCallbacks,
+} from './useCardHold';
+import { useLatest } from '../../../hooks/useLatest';
 import { safeAreaMargins } from './useSafeAreaInsets';
 import PanelCloseButton from './PanelCloseButton';
 import { useFinePointer } from './useFinePointer';
-import { CarouselSlot, carouselLayout, isBeyondOuterCards } from './pileCarouselLayout';
+import {
+  CarouselSlot,
+  carouselDragIndex,
+  carouselLayout,
+  carouselReleaseIndex,
+  isBeyondOuterCards,
+} from './pileCarouselLayout';
 import { selectAllButton, stopButtons } from './stopRules';
 
 // The piles a search shows as a carousel: the draw deck (#1899), the dilemma pile (#1900) and the
@@ -180,6 +195,107 @@ const SLIDER_CLASSNAME =
   '[&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow ' +
   '[&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full ' +
   '[&::-moz-range-thumb]:bg-accent [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:shadow';
+
+// The window of the last moves that measures the speed of a drag at its release, in ms.
+const DRAG_SPEED_WINDOW_MS = 100;
+// Moves closer in time than this give no speed: the release carries no fling.
+const MIN_DRAG_SPEED_SPAN_MS = 10;
+
+// A drag across the cards scrolls the carousel (#2367). It starts on a side card only: the middle
+// card keeps its drag out onto the table (`useDraggable`). Once the press has moved more than
+// `DRAG_ACTIVATION_DISTANCE`, as the `PointerSensor` decides, a mostly sideways move starts the
+// scroll and a mostly vertical one does nothing. The scroll ends the card's hold preview and hover,
+// moves the middle card in proportion to the drag (`carouselDragIndex`), and at the release flings
+// on by the speed and snaps to the nearest card (`carouselReleaseIndex`). A press that moved past
+// the distance is no tap: its click is swallowed wherever it lands, so it neither moves by one on
+// the side card nor closes the carousel on the row beside the cards (#2364).
+function useCarouselDragScroll({
+  middle,
+  count,
+  cardWidth,
+  go,
+}: {
+  middle: number;
+  count: number;
+  cardWidth: number;
+  go: (next: number) => void;
+}) {
+  const latest = useLatest({ middle, count, cardWidth, go });
+  const holdCallbacks = useLatest(useCardHoldCallbacks());
+  const cleanupRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => cleanupRef.current?.(), []);
+
+  const onPointerDown = (event: React.PointerEvent) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const card = (event.target as Element).closest('[data-testid="pile-carousel-card"]');
+    if (!card || card.getAttribute('data-carousel-distance') === '0') return;
+    cleanupRef.current?.();
+    const down = event.nativeEvent;
+    const cardId = card.querySelector(`[${PREVIEW_CARD_ID_ATTRIBUTE}]`)?.getAttribute(PREVIEW_CARD_ID_ATTRIBUTE);
+    const startIndex = latest.current.middle;
+    const originX = down.clientX;
+    const originY = down.clientY;
+    let scrolling = false;
+    const samples: { x: number; t: number }[] = [{ x: originX, t: performance.now() }];
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      if (e.buttons === 0) {
+        finish(e);
+        return;
+      }
+      const dx = e.clientX - originX;
+      const dy = e.clientY - originY;
+      if (!scrolling) {
+        if (Math.hypot(dx, dy) <= DRAG_ACTIVATION_DISTANCE) return;
+        swallowClickOf(down);
+        if (Math.abs(dy) >= Math.abs(dx)) {
+          cleanup();
+          return;
+        }
+        scrolling = true;
+        holdCallbacks.current?.endHold();
+        if (cardId) holdCallbacks.current?.endHover(cardId);
+      }
+      const now = performance.now();
+      samples.push({ x: e.clientX, t: now });
+      while (samples.length > 1 && now - samples[0].t > DRAG_SPEED_WINDOW_MS) samples.shift();
+      const { count: total, cardWidth: width, go: move } = latest.current;
+      move(carouselDragIndex(startIndex, dx, width, total));
+    };
+    const finish = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      if (scrolling) {
+        // The speed over the last moves up to the release: a finger that rested before it lifted
+        // has no recent move, and flings nothing.
+        const now = performance.now();
+        const release = { x: Number.isFinite(e.clientX) ? e.clientX : samples[samples.length - 1].x, t: now };
+        const first = samples.find((sample) => now - sample.t <= DRAG_SPEED_WINDOW_MS) ?? release;
+        const span = release.t - first.t;
+        const velocity = span >= MIN_DRAG_SPEED_SPAN_MS ? (release.x - first.x) / span : 0;
+        const { count: total, cardWidth: width, go: move } = latest.current;
+        move(carouselReleaseIndex(startIndex, release.x - originX, velocity, width, total));
+      }
+      cleanup();
+    };
+    const cancel = (e: PointerEvent) => {
+      if (e.pointerId === down.pointerId) cleanup();
+    };
+
+    function cleanup() {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', cancel);
+      if (cleanupRef.current === cleanup) cleanupRef.current = null;
+    }
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', cancel);
+    cleanupRef.current = cleanup;
+  };
+
+  return { onPointerDown };
+}
 
 function CarouselCard({
   instance,
@@ -368,6 +484,7 @@ export default function PileCarousel({
   }, escapeActive);
 
   const go = (next: number) => setIndex(clampCarouselIndex(next, cards.length));
+  const dragScroll = useCarouselDragScroll({ middle, count: cards.length, cardWidth: layout.cardWidth, go });
   const act = (action?: (ids: string[]) => void) => () => {
     if (count > 0) action?.(selected);
   };
@@ -383,13 +500,14 @@ export default function PileCarousel({
   const tap = finePointer ? 'Click' : 'Tap';
   const help = choice
     ? `${tap} the middle card to pick it${choice.count === 1 ? '; picking another replaces it' : ', and again to unpick it'}. ` +
-      `${tap} a side card or the slider to move through the ${name}. ` +
+      `${tap} a side card or the slider to move through the ${name}, or drag a side card sideways to scroll. ` +
       `${finePointer ? 'Hover over' : 'Hold'} a card to preview it. ` +
       (choice.closeHint ??
         `Close keeps the ${choice.count === 1 ? 'pick' : 'picks'}: ${tap.toLowerCase()} the small card to come back.`) +
       ((choice.min ?? choice.count) === 0 ? ' The choice is optional: Choose none picks no card.' : '')
     : `${tap} the middle card to select it, and again to deselect it. ` +
-      `${tap} a side card or the slider to move through the ${name}; ` +
+      `${tap} a side card or the slider to move through the ${name}, ` +
+      'or drag a side card sideways to scroll; ' +
       'the marks on the slider show where the selected cards are. ' +
       `${finePointer ? 'Hover over' : 'Hold'} a card to preview it, and drag the middle card onto the table to put it anywhere.`;
 
@@ -650,6 +768,7 @@ export default function PileCarousel({
           data-testid={`card-list-panel-${pile}`}
           className="relative shrink-0 pointer-events-auto"
           style={{ perspective: 1200, height: layout.cardHeight + CARD_RING_ROOM }}
+          onPointerDown={dragScroll.onPointerDown}
           onClick={(event) => {
             // The row spans the full width, over the backdrop: a tap beside the outer cards closes
             // the carousel as the backdrop does (#2364), and keeps a choice as the backdrop does.

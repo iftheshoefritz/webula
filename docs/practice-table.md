@@ -617,7 +617,8 @@ that end without moving it, one end at a time, and a reorder there changes the p
 piles in a carousel" on, the search of the draw deck, the dilemma pile and the discard pile opens
 `PileCarousel` (`pileCarouselLayout.ts`) in place of the grid: one card large in the middle, which
 alone drags out, a tap on a side card brings it to the middle, and a tap on the middle card selects
-it. The pile's actions act on the selection in pile order. Under the cards is a thin slider alone,
+it. A sideways drag that starts on a side card scrolls, a card per half a middle-card width, and
+flings on by its speed at the release (#2367). The pile's actions act on the selection in pile order. Under the cards is a thin slider alone,
 with a mark for each selected card: no arrows, end labels or position text (#2245). A crew and an
 away team open in the carousel too (#2249), with Attempt, Stop, Stop all, Select all, Discard and,
 for the away team, Flip, but no Shuffle or Download; a stopped card is greyed there, as on the table.
