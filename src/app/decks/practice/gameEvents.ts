@@ -639,6 +639,17 @@ export function stoppedEventsOf(table: TableState, effect: PlayEffectRecord | nu
 }
 
 /**
+ * The draws of an effect's records (#2355, `game/draw.ts`), in the order of the records: one `drew` for each record of the
+ * verb draw that drew a card, as the manual Draw gives it: a `draw` record by its `count`, and the `drew` of a stage whose
+ * draw came after its first step. A draw of no card (an empty draw deck, an up-to draw of 0), or skipped, gives none.
+ */
+export function drewEventsOf(effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  const drew = (count: unknown): GameEvent[] => (typeof count === 'number' && count > 0 ? [{ kind: 'drew', count }] : []);
+  return steps.flatMap((s): GameEvent[] => (!s || 'skipped' in s ? [] : [...(s.step === 'draw' ? drew(s.count) : []), ...drew(s.drew)]));
+}
+
+/**
  * The places of an effect's records (#2316): one `placed` for each record of the verb place (`game/place.ts`), read back
  * from the shape its selector and destination write, with each card found at the place it went to. A record of no
  * place (no card, no mission, or skipped) gives none.
@@ -754,11 +765,12 @@ export function damageRemovedEventsOf(table: TableState, effect: PlayEffectRecor
 }
 
 /**
- * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its stops and unstops
- * (#2315, #2347), its places (#2316), its destroys, discards and kills (#2329), then its removals from the game and of
- * damage (#2297).
+ * The events of an effect's records: its draws (#2355), its exchanges (#2303), its examines and reveals (#2307), its
+ * stops and unstops (#2315, #2347), its places (#2316), its destroys, discards and kills (#2329), then its removals from
+ * the game and of damage (#2297).
  */
 const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => [
+  ...drewEventsOf(effect),
   ...exchangedEventsOf(table, effect),
   ...shownEventsOf(table, effect),
   ...stoppedEventsOf(table, effect),
