@@ -5,7 +5,7 @@ import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReduc
 import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
-import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
+import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
@@ -23,16 +23,17 @@ import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, trigger
 // What `runStage` runs: an effect's stage, or a stage of a mission's spend of counters (#2098) at the mission `slot`.
 type StageSubject = EffectSubject | { kind: 'spend'; slot: number; stage: EffectStage };
 
+// The name a record of a `chooseValue` keeps (#2330): the names of the steps it replaced, so a save from before loads.
+const chooseValueRecordName = (of: ChooseValueOf): EffectRecordStepName => (of.kind === 'skill' ? 'choose' : 'affiliation');
+
 /** The name a record gives the stage led by `step` (#1863). */
 export const recordStepName = (step: EffectStep): EffectRecordStepName =>
   step.kind === 'discardFromHand' || step.kind === 'discard'
     ? 'discard'
     : step.kind === 'bottomFromHand'
       ? 'bottom'
-      : step.kind === 'chooseSkill'
-        ? 'choose'
-        : step.kind === 'chooseAffiliation'
-          ? 'affiliation'
+      : step.kind === 'chooseValue'
+        ? chooseValueRecordName(step.of)
         : step.kind === 'nameCard'
           ? 'name'
         : step.kind === 'fromDiscardToDeck'
@@ -397,19 +398,19 @@ export function runStage(
       };
       continue;
     }
-    if (step.kind === 'chooseSkill') {
+    if (step.kind === 'chooseValue' && step.of.kind === 'skill') {
       // Renewal Scroll (#1837): one skill of the card the order's cost placed on its card, kept on that card.
       if (subject.kind !== 'order' || typeof input.skill !== 'string') return null;
-      if (!chooseSkillOptions(table, subject.pending.id, step).includes(input.skill)) return null;
+      if (!chooseSkillOptions(table, subject.pending.id, step.of).includes(input.skill)) return null;
       table = tableReducer(table, { type: 'setNamed', id: subject.pending.id, named: input.skill });
       record = { step: 'choose', skill: input.skill };
       continue;
     }
-    if (step.kind === 'chooseAffiliation') {
+    if (step.kind === 'chooseValue' && step.of.kind === 'affiliation') {
       // Mitena Haro Planted Observer (#2025): an affiliation of `chooseAffiliationOptions`, kept on the order's card. With
       // none to pick the step takes no pick, and executing the order again ends the earlier effect.
       if (subject.kind !== 'order') return null;
-      const options = chooseAffiliationOptions(table, step);
+      const options = chooseAffiliationOptions(table, step.of);
       if (options.length === 0 ? input.affiliation !== undefined : typeof input.affiliation !== 'string' || !options.includes(input.affiliation)) {
         return null;
       }

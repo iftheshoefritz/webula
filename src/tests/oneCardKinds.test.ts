@@ -153,6 +153,12 @@ const VOCABULARIES = {
     type: 'KillOf',
     read: 'kinds',
   },
+  // The selector of the shared "choose a value" (#2330).
+  'chooseValue.of': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'ChooseValueOf',
+    read: 'kinds',
+  },
 } as const satisfies Record<string, { file: string; type: string; read: 'kinds' | 'optional' | 'fields' }>;
 
 type Vocabulary = keyof typeof VOCABULARIES;
@@ -223,6 +229,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
       if (step.kind === 'discard') add('discard.of', step.of.kind, user);
       if (step.kind === 'kill') add('kill.of', step.of.kind, user);
+      if (step.kind === 'chooseValue') add('chooseValue.of', step.of.kind, user);
       if (step.kind === 'score' && step.perSpeciesOf) add('card.selector', step.perSpeciesOf.kind, user);
       if (step.kind === 'download') {
         add('download.of', step.of.kind, user);
@@ -405,18 +412,22 @@ const ALLOWED = new Map<string, string>([
   ['effectStep returnRevealedDilemma', 'the revealed dilemma returned to the bottom of its dilemma pile, with no effect'], // Self-Replicating Roadblock; Tormented Dreams
   ['effectStep takeNamedDilemmas', 'each copy of a named dilemma taken from a dilemma pile, then the pile shuffled'], // Krim Thoughtful Tactician; Aceton Assimilators, My Patience Has Limits
   // #2295, the remaining effect and attempt kinds, the control flow and the trigger row fields.
-  ['effectStep chooseAffiliation', 'TODO(#2266) #2295: control flow, a choice of an affiliation'], // Mitena Haro
-  ['effectStep chooseOne', 'TODO(#2266) #2295: control flow, "choose one"'], // Two of Nine Transtator Drone
-  ['effectStep chooseSkill', 'TODO(#2266) #2295: control flow, a choice of a skill'], // Renewal Scroll
+  // Control flow (#2330): "choose one", beside "may", "if you do" and "if you cannot", and the values of the shared
+  // "choose a value", each with one user today and a card of the data whose text needs it too.
+  ['effectStep chooseOne', 'control flow, "choose one" of the options, and only its steps run'], // Two of Nine Transtator Drone; Benjamin Sisko Outlaw
+  ['chooseValue.of skill', 'a skill of the player\'s choice'], // Renewal Scroll; Vina Orion Slave Girl, Gav Diplomat
+  ['chooseValue.of affiliation', 'an affiliation of which the player commands N personnel'], // Mitena Haro Planted Observer; U.S.S. Dauntless False Hope
   ['effectStep drawToSpend', 'TODO(#2266) #2295: a draw counted into the spend'], // I Don't Like to Lose
   ['effectStep replacePick', 'TODO(#2266) #2295: a change of the kept roll'], // Dessert Disaster
   ['effectStep selectAgain', 'TODO(#2266) #2295: a new roll of the kept picks'], // Let's Try That Again, Shall We?
   ['attemptAbilityStep gainSkill', 'TODO(#2266) #2295: gain a skill, a set of a characteristic'], // Security Drills
   ['attemptAbilityField source', 'TODO(#2266) #2295: an ability used from the core'], // Security Drills
-  ['triggerRowField instead', 'TODO(#2266) #2295: "instead" (Glossary, p. 17)'], // Escape
-  ['triggerRowField preventsOne', 'TODO(#2266) #2295: a prevent for one personnel'], // Revised Chakotay
-  ['triggerRowField preventsUpTo', 'TODO(#2266) #2295: a prevent for up to N personnel'], // The Central Command
-  ['triggerRowField removeFromGame', 'TODO(#2266) #2295: an interrupt removed from the game after use'], // The Central Command
+  // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
+  // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
+  ['triggerRowField preventsOne', 'a prevent for the one personnel of the action that the use names'], // Revised Chakotay Imposturous First Officer; Chakotay Bridge Between Two Crews, Crell Moset Notorious Exobiologist
+  ['triggerRowField preventsUpTo', 'a prevent for up to a count of the personnel of the action, which the use names'], // The Central Command; Benjamin Sisko Preserving History
+  ['triggerRowField instead', '"instead": the verb stop done to the prevented personnel in the place of the action'], // Escape; Brutal Experiments
+  ['triggerRowField removeFromGame', 'the destination of a used interrupt: removed from the game, not destroyed'], // The Central Command; Knowledge and Experience
   // #2296, costs as steps: one vocabulary with the effects.
   ['triggerUseCost discardRandomFromHand', 'TODO(#2266) #2296: a cost, discard at random'], // Escape
   ['triggerUseCost placeFromHandOnThis', 'TODO(#2266) #2296: a cost, also an order cost'], // Straight and Steady

@@ -4,7 +4,7 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { downloadTakes, isDamageCard, type DownloadTest, type ChooseAffiliationStep, type FromDiscardToDeckStep, type ChooseSkillStep, type NameCardOf, type PlaceShipStep, type RemoveDamageStep, type UnstopStep } from '../../../lib/effectSteps';
+import { downloadTakes, isDamageCard, type DownloadTest, type ChooseValueOf, type FromDiscardToDeckStep, type NameCardOf, type PlaceShipStep, type RemoveDamageStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPartsOf, OrderCost, OrderCostPart, OrderModel, orderModelsOf, pickPartsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
@@ -180,35 +180,35 @@ export function removableDilemmasOf(table: TableState): CardInstance[] {
   return [...table.core.filter(free), ...table.missions.flatMap((s) => (s.mission?.placedOn ?? []).filter(free))];
 }
 
-/** The card a `chooseSkill` step reads (#1837): the card placed last on the order's card `sourceId`, or undefined. */
+/** The card a `chooseValue` of a skill reads (#1837): the card placed last on the order's card `sourceId`, or undefined. */
 export function chooseSkillCardOf(table: TableState, sourceId: string): CardInstance | undefined {
   const source = findInstanceAnywhere(table, sourceId)?.instance;
   return source?.placedOn?.at(-1);
 }
 
 /**
- * The skills a `chooseSkill` step offers (#1837): each skill of the card placed last on `sourceId`, as `SKILLS`
+ * The skills a `chooseValue` of a skill offers (#1837): each skill of the card placed last on `sourceId`, as `SKILLS`
  * writes it and in its order, less the step's exclusions. None when nothing is placed on it.
  */
-export function chooseSkillOptions(table: TableState, sourceId: string, step: ChooseSkillStep): string[] {
+export function chooseSkillOptions(table: TableState, sourceId: string, of: Extract<ChooseValueOf, { kind: 'skill' }>): string[] {
   const card = chooseSkillCardOf(table, sourceId);
   const skills = String(card?.card?.skills ?? '').toLowerCase();
-  const exclude = new Set(step.exclude.map((s) => s.toLowerCase()));
+  const exclude = new Set(of.exclude.map((s) => s.toLowerCase()));
   return SKILLS.filter((s) => !exclude.has(s.toLowerCase()) && new RegExp(`\\b${s.toLowerCase()}\\b`).test(skills));
 }
 
 /**
- * The affiliations a `chooseAffiliation` step offers (#2025): each affiliation of which the player commands `min` or
+ * The affiliations a `chooseValue` of an affiliation offers (#2025): each affiliation of which the player commands `min` or
  * more unstopped personnel (`personnelCandidateGroups`: the away teams and the crews, never the brig), each read as play
  * reads it, so the order's own card counts with its kept affiliation. Lowercased as the card data writes them, sorted.
  */
-export function chooseAffiliationOptions(table: TableState, step: ChooseAffiliationStep): string[] {
+export function chooseAffiliationOptions(table: TableState, of: Extract<ChooseValueOf, { kind: 'affiliation' }>): string[] {
   const counts = new Map<string, number>();
   for (const { card } of personnelCandidateGroups(table).flatMap((g) => g.cards)) {
     const affiliation = affiliationOf(card);
     if (affiliation) counts.set(affiliation, (counts.get(affiliation) ?? 0) + 1);
   }
-  return [...counts].filter(([, n]) => n >= step.min).map(([a]) => a).sort();
+  return [...counts].filter(([, n]) => n >= of.min).map(([a]) => a).sort();
 }
 
 /**
