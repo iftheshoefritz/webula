@@ -1,0 +1,79 @@
+// The verb draw of the shared interpreter (#2297, #2355), on the move primitive from the draw deck into the hand. Play and
+// Draw Cards (p. 8): "you may play cards from your hand and draw cards from your deck", and › Drawing Cards: "You may pay
+// one counter to draw a card." A card's draw pays no counter. A draw row names a count
+// (`DrawCount`): a fixed number, up to a number the player picks, the printed cost of a personnel the player picks, one
+// if the card the step before picked passes a test, one per mission, or one per card of a selector. The verb draws as
+// many as the draw deck holds, the top card first, and no card row names the move.
+//
+// The records keep the shapes the kind wrote before the verb, so a saved game's log and its replays read the same: a
+// lead draw is `draw` with the count it drew (and the personnel of a cost count), and a draw after the first step of its
+// stage is the tail's `drew`. `drewEventsOf` (`gameEvents.ts`) reads them back as `drew`, as the manual Draw gives it.
+
+import { drawUpToCount, drawWanted, downloadTakes, type DrawStep } from '../../../../lib/effectSteps';
+import { printedCost } from '../../../../lib/playCost';
+import { personnelCandidateGroups } from '../personnelChoice';
+import { type CardInstance, findInstanceAnywhere, type TableState } from '../tableReducer';
+import { tableViewOf } from '../tableView';
+import { moveCards } from './move';
+import type { RecordEntry } from './record/entries';
+import { selectedCardsOf } from './select';
+import type { EffectStepInput } from './state';
+
+/** What a draw's count reads besides the player's input: the table as the stage started, and the step before's pick. */
+export interface DrawContext {
+  start: TableState;
+  anyCompleted: boolean;
+  picked?: CardInstance;
+  /** The trigger's entry, which a count over a selector reads (#2283); none for another subject. */
+  triggerEntry?: RecordEntry;
+}
+
+/**
+ * Draws the top `wanted` cards of the draw deck into the hand, in order, through the move primitive: as many as the deck
+ * holds, 0 included. Null when a move does not happen, so a failed draw changes nothing.
+ */
+export function drawCards(table: TableState, wanted: number): { table: TableState; count: number } | null {
+  const ids = table.drawDeck.slice(0, Math.max(0, wanted)).map((c) => c.id);
+  const next = moveCards(table, ids, { to: 'hand' });
+  return next ? { table: next, count: ids.length } : null;
+}
+
+/**
+ * The verb draw: the count of the step's `DrawCount` with the player's input, then the draw. Null when the input does
+ * not fit the count (no number for an up-to count, a personnel the player does not command) or a move does not happen.
+ * `wanted` is the count asked for, `picked` the personnel a cost count picked, for the steps after it.
+ */
+export function runDraw(
+  table: TableState,
+  step: DrawStep,
+  input: EffectStepInput,
+  context: DrawContext,
+): { table: TableState; count: number; wanted: number; picked?: CardInstance; personnel?: { personnel: string; personnelCost: number } } | null {
+  const count = step.count;
+  let wanted: number;
+  let picked = context.picked;
+  let personnel: { personnel: string; personnelCost: number } | undefined;
+  if (count.kind === 'upTo') {
+    if (typeof input.count !== 'number' || !Number.isFinite(input.count)) return null;
+    wanted = drawUpToCount(count.count, input.count, table.drawDeck.length);
+  } else if (count.kind === 'personnelCost') {
+    const chosen = personnelCandidateGroups(table)
+      .flatMap((g) => g.cards)
+      .find((c) => c.id === input.personnelId);
+    if (!chosen) return null;
+    wanted = printedCost(chosen.card.card);
+    picked = chosen.card;
+    personnel = { personnel: chosen.name, personnelCost: wanted };
+  } else {
+    // A count per mission (#2148) reads the missions as the stage starts.
+    const reader = count.kind === 'perMission' ? tableViewOf(table) : undefined;
+    wanted =
+      count.kind === 'perUser'
+        ? // Building a Bridge (#2283): the cards of the selector that pass the test.
+          selectedCardsOf(count.of, context.triggerEntry).filter((id) => downloadTakes(count, findInstanceAnywhere(context.start, id)?.instance.card)).length
+        : drawWanted(count, { anyCompleted: context.anyCompleted, picked: picked?.card, reader }) ?? 0;
+  }
+  const drawn = drawCards(table, wanted);
+  if (!drawn) return null;
+  return { ...drawn, wanted, ...(picked ? { picked } : {}), ...(personnel ? { personnel } : {}) };
+}

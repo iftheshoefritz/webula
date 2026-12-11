@@ -320,6 +320,13 @@ refused. The record keeps the shape of the kind it replaced, `discard` with the 
 event is `discarded` from the `hand`, naming the cards: Glossary › discarding (p. 17), "cards are discarded
 one at a time so all players can see what is being discarded".
 
+`draw` is a verb on the move primitive from the draw deck into the hand (#2355, `game/draw.ts`). Play and
+Draw Cards › Drawing Cards (p. 8): "You may pay one counter to draw a card." A card's draw pays none. A draw
+row names its count (`DrawCount`): fixed, up to a number the player picks, a personnel's printed cost, after a
+pick that passes a test, per mission, or per card of a selector. It draws as many as the deck holds, the top
+first. Its event is `drew`, as the manual Draw gives it; no row listens yet. The records keep their shapes,
+`draw` with its count and the `drew` of a stage whose draw came after its first step.
+
 The cards into and out of the hand (#2345) left their one-card kinds. "Place three cards from hand on
 the bottom of your deck" (Miracle Working, These Are The Voyages, Optimism) is `place` of the cards of
 the hand the player picks (`fromHand`, the selector the cost steps' place shares) to the
