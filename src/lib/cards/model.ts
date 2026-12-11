@@ -62,6 +62,7 @@ export const TIMING_EVENTS = [
   'skill.gained', // the same entry › Skills (p. 9): "Some cards allow personnel to gain skills"
   'cards.removedFromGame', // Glossary › remove from the game (p. 19): "do not place it in any discard pile"
   'damage.removed', // Other Important Rules › Damage (p. 14): "When you remove a damage card, place it in its owner's discard pile"
+  'cards.downloaded', // Play and Draw Cards › Important Game Terms (p. 9): "you may search your deck for that card"
   'cards.shuffled', // Setting Up the Game (p. 6): "Shuffle your dilemma pile … Shuffle your deck"
   'stopped',
   'unstopped', // Glossary › stopped (p. 19): a stopped card unstopped by a card's text, not at the turn's end (p. 13)
