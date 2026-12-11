@@ -103,7 +103,7 @@ describe('a save from before #1863 (#1863)', () => {
     const start = resolvingGame(table(TATV));
     const old = at(start, [{ kind: 'resolveDrew', event: 'These Are The Voyages', count: 4, personnel: 'Data', personnelCost: 4, ...stamp }]);
     expect(lastText(old)).toBe('Drew 4 cards (These Are The Voyages, Data cost 4)');
-    expect(resolveStageOf(old)?.lead.kind).toBe('bottomFromHand');
+    expect(resolveStageOf(old)?.lead.kind).toBe('place');
     const placed = dispatch(old, { type: 'effectStep', ids: ['h1', 'h2'] });
     // The hand holds 2 cards: both go to the bottom.
     expect(placed.table.resolving).toBeNull();

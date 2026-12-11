@@ -21,7 +21,7 @@ import {
 } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import type { ExchangePlace, RemoveOf } from '../../../lib/effectSteps';
-import { costRecordStopped, entrySegment, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
+import { costRecordStopped, entrySegment, isIndex, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
@@ -691,6 +691,13 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         const on = table.core.flatMap((c) => c.placedOn ?? []);
         return names.length ? [{ kind: 'placed', cards: names.map((n) => heldCard(on, n)), to: 'onThis' }] : [];
       }
+      case 'bottom': {
+        // Miracle Working, Optimism (#2354): the cards of the hand on the bottom of the draw deck. The record keeps their
+        // count alone, so they are the bottom cards of the deck, in the order placed, each by its id. A place of no card
+        // gives none.
+        const count = isIndex(s.count) ? Math.min(s.count, table.drawDeck.length) : 0;
+        return count ? [{ kind: 'placed', cards: table.drawDeck.slice(-count).map((c) => ({ id: c.id, name: nameOf(c) })), to: 'drawDeckBottom' }] : [];
+      }
       case 'fromDiscard': {
         // Three of Nine Tactician Drone, Duranja (#2359): the picked cards of the discard pile in the draw deck, or on its
         // top. Not an exchange (`fromDeck`, Observation Drone) nor a take into the hand (`takenEventsOf`). The take of
@@ -780,9 +787,30 @@ export function damageRemovedEventsOf(table: TableState, effect: PlayEffectRecor
 }
 
 /**
+ * The shuffles of an effect's records (#2356, the verb shuffle, `game/shuffle.ts`), in the order of the records, read
+ * from the shape the kind wrote: a `shuffle` with `hand` shuffled the hand into the draw deck; the tail `shuffled` the
+ * draw deck alone, read on a `download` as the log reads it (shuffled unless `shuffled` is false, as every download
+ * before #1863 was); the tail `dilemmaPileShuffled`, and a `revealDilemmas` record (#2308, Joachim), whose own record
+ * names the shuffle of its pile, the dilemma pile. A skipped stage gives none.
+ */
+export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s) return [];
+    const withHand = s.step === 'shuffle' && isIndex(s.hand);
+    const drawDeck = withHand || (s.step === 'download' ? s.shuffled !== false : s.shuffled === true);
+    const dilemmaPile = s.dilemmaPileShuffled === true || s.step === 'revealDilemmas';
+    return [
+      ...(drawDeck ? [{ kind: 'shuffled' as const, pile: 'drawDeck' as const, withHand }] : []),
+      ...(dilemmaPile ? [{ kind: 'shuffled' as const, pile: 'dilemmaPile' as const, withHand: false }] : []),
+    ];
+  });
+}
+
+/**
  * The events of an effect's records: its draws (#2355), its exchanges (#2303), its examines and reveals (#2307), its
  * stops and unstops (#2315, #2347), its places (#2316), its takes into the hand (#2360), its destroys, discards and
- * kills (#2329), then its removals from the game and of damage (#2297).
+ * kills (#2329), its removals from the game and of damage (#2297), then its shuffles (#2356).
  */
 const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => [
   ...drewEventsOf(effect),
@@ -794,6 +822,7 @@ const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null
   ...discardPileEventsOf(table, effect),
   ...removedFromGameEventsOf(table, effect),
   ...damageRemovedEventsOf(table, effect),
+  ...shuffledEventsOf(effect),
 ];
 
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the
@@ -1043,6 +1072,9 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
     case 'orderEffect':
     case 'triggerEffect':
       return effectRecordEventsOf(table, entry.effect);
+    case 'effectStep':
+      // A resolve's stage after its first (#2354): Miracle Working's place of the hand on the bottom of the draw deck.
+      return effectRecordEventsOf(table, { steps: [entry.step] });
     case 'attemptAbilityUsed':
       return [
         // An attempt ability's examine of the top dilemma (#2194, #2307): the card by its id alone.

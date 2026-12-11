@@ -327,6 +327,14 @@ pick that passes a test, per mission, or per card of a selector. It draws as man
 first. Its event is `drew`, as the manual Draw gives it; no row listens yet. The records keep their shapes,
 `draw` with its count and the `drew` of a stage whose draw came after its first step.
 
+The cards into and out of the hand (#2345) left their one-card kinds. "Place three cards from hand on
+the bottom of your deck" (Miracle Working, These Are The Voyages, Optimism) is `place` of the cards of
+the hand the player picks (`fromHand`, the selector the cost steps' place shares) to the
+`drawDeckBottom`, one after another, so the last picked is at the very bottom (#2354). Its panel is the
+`bottom` panel of the kind it replaced, its record stays `bottom` with the count alone, and its `placed`
+event reads the cards back as the bottom cards of the draw deck. A resolve's later stage, an
+`effectStep` entry, gives the events of its record as the other effects do.
+
 The discard pile's cards into the draw deck are `place` too (#2359). Glossary › play and place (p. 18):
 "When you "place" a card somewhere in play … you have not "played" that card." Three of Nine Tactician
 Drone's "take up to four cards from your discard pile and shuffle them into your deck" places
@@ -346,6 +354,13 @@ the source that passes it, with no pick (Elder T'Pol's non-Human [SF] personnel 
 `removedFromGame`). Its destination is `TakeTo`, the `hand` or the `drawDeck`. A take into the hand emits
 `taken`, with the cards found in the hand. The record stays `fromDiscard`, with `to: 'hand'` and the
 brig's cards in `fromBotBrig`; Elder T'Pol's record has the shape of Three of Nine's, so it gives `placed`.
+
+A shuffle is the verb `shuffle` (#2356, `game/shuffle.ts`): the draw deck, or the dilemma pile with
+`pile`, in the order `withShuffleOrders` rolls and the action carries. With `withHand` the hand joins the
+draw deck first through the move primitive, and with `may` and `unlessHandHolds` it is a stage the player
+may skip, refused while the hand holds a card of that type (Briori Sector). The kind and its records keep
+their shape, and its event is `shuffled`, with the pile and whether the hand joined, read from the record:
+Setting Up the Game (p. 6), "Shuffle your dilemma pile … Shuffle your deck". No row listens yet.
 
 The dilemma pile's verbs are `removeFromGame` and `removeDamage`, both on the move primitive (#2297,
 `game/removeFromGame.ts` and `game/removeDamage.ts`). Glossary › remove from the game (p. 19): "do not

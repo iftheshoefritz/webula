@@ -1,6 +1,6 @@
 import { shownCardsOf } from './game/show';
 import { revealedThisWayOf } from './game/examine';
-import { pickedFromSourceCandidates } from './game/place';
+import { handPlaceCandidates, pickedFromSourceCandidates } from './game/place';
 import { takeCandidates } from './game/take';
 import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
 import { useState } from 'react';
@@ -94,8 +94,6 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const hand = discardableFromHand(step.of, table.hand);
         return { step: 'discardFromHand', count: handCount(step.of, hand.length), hand, onDiscard: (ids) => send({ ids }) };
       }
-      case 'bottomFromHand':
-        return { step: 'bottom', count: handCount(step, table.hand.length), hand: table.hand, onPlace: (ids) => send({ ids }) };
       case 'examine': {
         // The verb examine on a dilemma selector (#2307): the cards shown and left where they are. Math is Just Another
         // Language's dilemma stack (#2187), Cold Calculations' unchosen dilemmas (#2177).
@@ -203,6 +201,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             missions,
             onPlace: (missionIndex) => send(missionIndex === undefined ? {} : { missionIndex }),
           };
+        }
+        // The cards of the hand the player picks, to the bottom of the draw deck (#2354, Miracle Working, Optimism): the
+        // panel of the one-card kind `bottomFromHand` it replaced.
+        if (step.of.kind === 'fromHand' && to.kind === 'drawDeckBottom') {
+          const hand = handPlaceCandidates(table, step);
+          return { step: 'bottom', count: handCount(step.of, hand.length), hand, onPlace: (ids) => send({ ids }) };
         }
         const from = step.of;
         if (from.kind === 'pickedFromSource') {
