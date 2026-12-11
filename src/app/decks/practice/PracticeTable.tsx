@@ -30,7 +30,7 @@ import { ChargeChip, TurnCountersList } from './TurnCounters';
 import { MissionSpendProvider, type MissionSpendOffer } from './MissionSpendContext';
 import { MissionSpendPicker } from './MissionSpendPicker';
 import { spendLabelOf, spendShortOf } from './missionSpends';
-import { PersonnelChoicePanel } from './PersonnelChoicePanel';
+import { PersonnelChoiceCarouselPanel, PersonnelChoicePanel } from './PersonnelChoicePanel';
 import { isDownloadChoice } from '../../../lib/costModels/model';
 import { DownloadChoicePanel } from './DownloadChoicePanel';
 import { CompletionEffectPanel } from './CompletionEffectPanel';
@@ -1400,7 +1400,21 @@ function PracticeDrawContent() {
             onClose={() => setRenamingId(null)}
           />
         )}
-        {personnelChoice && (
+        {/* Common Purpose's choice (#1712): in the carousel's choice mode while the carousel is on (#2381). */}
+        {personnelChoice && pileCarouselOn && (
+          <PersonnelChoiceCarouselPanel
+            title={personnelChoice.source}
+            groups={personnelCandidateGroups(table)}
+            onConfirm={(ids) => {
+              dispatch({ type: 'choosePersonnel', ids, ...personnelChoice });
+              setPersonnelChoice(null);
+            }}
+            onClose={() => setPersonnelChoice(null)}
+            hidden={draggingInstance !== null}
+            escapeActive={!gameMenuOpen}
+          />
+        )}
+        {personnelChoice && !pileCarouselOn && (
           <PersonnelChoicePanel
             title={personnelChoice.source}
             groups={personnelCandidateGroups(table)}
@@ -2226,6 +2240,7 @@ function PracticeDrawContent() {
                 discard pile's Remove from game, in one batch; Cancel refunds the play. */}
             {table.resolving && !resolvingCollapsed && !promptStep && (
               <ResolvingPanel
+                carouselOn={pileCarouselOn}
                 instance={table.resolving}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2311,6 +2326,7 @@ function PracticeDrawContent() {
             {/* The played card of a pending "when you play" effect (#1800): Done or Skip, and no Cancel. */}
             {pendingPlay && !resolvingCollapsed && (
               <ResolvingPanel
+                carouselOn={pileCarouselOn}
                 instance={pendingPlay.instance}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2333,6 +2349,7 @@ function PracticeDrawContent() {
             {/* An order (#1866): the pick of its cost first, with Cancel, then the order in progress, with Skip or Done. */}
             {choosingOrder && orderCostStep && (
               <ResolvingPanel
+                carouselOn={pileCarouselOn}
                 instance={choosingOrder.instance}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2352,6 +2369,7 @@ function PracticeDrawContent() {
             {/* A "while facing a dilemma" ability (#1959): the pick of its cost, with Cancel; the use then needs no panel. */}
             {choosingAbility && choosingAbilityInstance && abilityCostStep && (
               <ResolvingPanel
+                carouselOn={pileCarouselOn}
                 instance={choosingAbilityInstance}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2371,6 +2389,7 @@ function PracticeDrawContent() {
             {/* The examine of the top card of the dilemma stack (#2194): the card, to the player alone, until Done. */}
             {examineStep && examineSource && (
               <ResolvingPanel
+                carouselOn={pileCarouselOn}
                 instance={examineSource}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2389,6 +2408,7 @@ function PracticeDrawContent() {
             {/* A trigger's use that asks for cards first (#2093): the pick of its cost, then of the personnel, with Cancel. */}
             {choosingTrigger?.source && triggerCostStep && (
               <ResolvingPanel
+                carouselOn={pileCarouselOn}
                 instance={choosingTrigger.source}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2407,6 +2427,7 @@ function PracticeDrawContent() {
             )}
             {pendingOrder && !resolvingCollapsed && (
               <ResolvingPanel
+                carouselOn={pileCarouselOn}
                 instance={pendingOrder.instance}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}
@@ -2428,6 +2449,7 @@ function PracticeDrawContent() {
             {/* A trigger taken (#1904): its source card, the trigger's text and the step, with Skip or Done. */}
             {pendingTrigger?.instance && !resolvingCollapsed && (
               <ResolvingPanel
+                carouselOn={pileCarouselOn}
                 instance={pendingTrigger.instance}
                 hidden={draggingInstance !== null}
                 escapeActive={!gameMenuOpen}

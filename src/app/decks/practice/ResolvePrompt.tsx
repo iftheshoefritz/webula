@@ -8,7 +8,8 @@
 // `PileCarousel` instead (`ResolveChoiceCarousel`), each labelled with its place and cost, and its top bar holds the
 // task, the count, "Draw N" and Cancel, since the carousel covers the prompt bar. Close, the backdrop and Escape
 // collapse it to the small card with the pick kept. The bottom step stays in the hand arc with the prompt bar. With
-// the setting off, the candidate row and the prompt bar stay as they were.
+// the setting off, the candidate row and the prompt bar stay as they were. The carousel is `PersonnelChoiceCarousel`,
+// the one choice of personnel on the table that the resolving panel's steps and Common Purpose use too (#2381).
 //
 // The picks are the page's `resolveChoice`, in tap order, never `selectedCardIds`. The prompt and the carousel
 // dispatch the step's own `onDraw` and `onPlace`, the actions the panel dispatches, so the models, the log and the
@@ -24,8 +25,7 @@ import { useEscapeLayer } from './useEscapeLayer';
 import { SAFE_INSET_CSS, safeAreaMargins } from './useSafeAreaInsets';
 import { TABLE_CARD_ART_HEIGHT, TABLE_CARD_WIDTH, TableCardImage } from './TableCard';
 import type { PersonnelCandidate } from './personnelChoice';
-import PileCarousel from './PileCarousel';
-import type { CardInstance } from './tableReducer';
+import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
 import { TOUCH_CONTROLS_COLUMN } from './tableScale';
 
 /**
@@ -44,11 +44,6 @@ export function presentationOf(
 
 // The task of the draw step, in the prompt bar and the carousel's top bar.
 const DRAW_TASK = 'Choose one of your personnel: draw its cost';
-
-// The label of a candidate personnel (#2380): its place and its printed cost, as the candidate row shows them.
-export function candidateLabel(place: string, cost: number | string): string {
-  return `${place} · cost ${cost}`;
-}
 
 // The gap between the charge chip and the prompt, and the prompt's top with no chip.
 export const PROMPT_GAP = 4; // px
@@ -330,34 +325,22 @@ export function ResolveChoiceCarousel({
   onCollapse: () => void;
   onCancel: () => void;
 }) {
-  const candidates = step.groups.flatMap((g) => g.cards.map((c) => ({ instance: c.card, place: g.place ?? g.label })));
-  const cards: CardInstance[] = candidates.map((c) => c.instance);
-  const placeOf = new Map(candidates.map((c) => [c.instance.id, c.place]));
-  const costOf = (id: string | undefined) => {
-    const instance = cards.find((c) => c.id === id);
-    return instance ? printedCost(instance.card) : undefined;
-  };
   return (
-    <PileCarousel
-      pile="resolveChoice"
-      cards={cards}
-      selectedIds={picks}
-      onToggleSelect={() => {}}
-      onSelectIds={onPicks}
+    <PersonnelChoiceCarousel
+      groups={step.groups}
+      picks={picks}
+      onPicks={onPicks}
       onClose={onCollapse}
       hidden={hidden}
       escapeActive={escapeActive}
-      choice={{
-        task: DRAW_TASK,
-        count: 1,
-        confirm: (ids) => {
-          const cost = costOf(ids[0]);
-          return cost === undefined ? 'Draw' : `Draw ${cost}`;
-        },
-        onConfirm: (ids) => step.onDraw(ids[0]),
-        onCancel,
-        labelOf: (instance) => candidateLabel(placeOf.get(instance.id) ?? '', printedCost(instance.card)),
+      task={DRAW_TASK}
+      confirm={(ids) => {
+        const c = step.groups.flatMap((g) => g.cards).find((p) => p.id === ids[0]);
+        return c ? `Draw ${printedCost(c.card.card)}` : 'Draw';
       }}
+      onConfirm={(ids) => step.onDraw(ids[0])}
+      onCancel={onCancel}
+      note={(c) => `cost ${printedCost(c.card.card)}`}
     />
   );
 }

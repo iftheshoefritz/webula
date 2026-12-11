@@ -18,6 +18,7 @@
 
 import { affiliationLabel } from './keptAffiliation';
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDraggable } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
 import { LAYER_RESOLVE_PROMPT, LAYER_RESOLVING_MINI, LAYER_RESOLVING_PANEL } from '../../../lib/layers';
@@ -36,6 +37,7 @@ import { LandedRing, useLandedNonce } from './LandedZoneContext';
 import { PersonnelCandidate, PersonnelCandidateGroup } from './personnelChoice';
 import { printedCost } from '../../../lib/playCost';
 import { DownloadOption } from './DownloadChoicePanel';
+import { PersonnelChoiceCarousel } from './PersonnelChoicePanel';
 
 // The height of the panel's card: the native height of the image at most, and what the screen leaves
 // once the panel's padding and the insets are off, so the card and its buttons fit 667×375.
@@ -360,19 +362,118 @@ function HandOption({
   );
 }
 
+/**
+ * The carousel of a step's choice of personnel on the table (#2381, of #2363), while "Search piles in a carousel" is
+ * on: `draw` with no `fixed` count (Miracle Working), `download` (Second Edition) and the table side of `exchange`
+ * (Vidiian Organ Bank, The Crossing). The panel owns whether it shows (`open`), so its own Escape layer steps aside
+ * while the carousel is up. The carousel's Confirm calls the step's own callback, as the panel's button does; its
+ * Cancel is the panel's; Close, the backdrop and Escape go back to the panel, whose list the carousel replaces with
+ * the pick and a button that opens the carousel again, and which keeps Resolved → Discard and View table.
+ */
+export interface StepCarousel {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  hidden: boolean;
+  escapeActive: boolean;
+  onCancel?: () => void;
+}
+
+// Whether a step chooses its personnel in the carousel when the setting is on (#2381).
+export function choosesInCarousel(step: ResolveStep | undefined): boolean {
+  if (!step) return false;
+  return (step.step === 'draw' && step.fixed === undefined) || step.step === 'download' || step.step === 'exchange';
+}
+
+// Whether the carousel opens with the step (#2381): a draw or a download with a personnel to pick. The exchange
+// opens it on the hand pick, which comes first (the owner's decision on #2363).
+export function carouselOpensWithStep(step: ResolveStep): boolean {
+  const candidates = 'groups' in step ? step.groups.flatMap((g) => g.cards) : [];
+  if (step.step === 'draw') return candidates.length > 0;
+  if (step.step === 'download') return candidates.some((c) => step.available(c.id));
+  return false;
+}
+
+// The carousel over the page, not inside the panel's stacking context, so it sits above the charge chip as every
+// carousel does.
+function carouselPortal(node: React.ReactNode) {
+  return typeof document === 'undefined' ? null : createPortal(node, document.body);
+}
+
+// The panel's line for a choice made in the carousel (#2381): the pick, or none yet, and the button that opens the
+// carousel again.
+function CarouselPickLine({
+  picked,
+  onOpen,
+  disabled = false,
+  label = 'Choose personnel',
+}: {
+  picked: string | null;
+  onOpen: () => void;
+  disabled?: boolean;
+  label?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <p data-testid="resolve-carousel-pick" className="truncate text-xs text-text-secondary">
+        {picked ?? 'Nothing picked yet'}
+      </p>
+      <button
+        type="button"
+        data-testid="resolve-carousel-open"
+        className="btn-primary w-full whitespace-nowrap text-sm bg-none bg-white/[0.05]"
+        disabled={disabled}
+        onClick={onOpen}
+      >
+        {label}
+      </button>
+    </div>
+  );
+}
+
+const candidateOf = (groups: PersonnelCandidateGroup[], id: string | null): PersonnelCandidate | undefined =>
+  id === null ? undefined : groups.flatMap((g) => g.cards).find((c) => c.id === id);
+
 // The draw step (#1739): the personnel to choose from, or the fixed number, and Draw N. Its selection is
 // its own state, so a new step or a new resolving card, which remount it, start empty.
-function DrawStep({ step }: { step: Extract<ResolveStep, { step: 'draw' }> }) {
+function DrawStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'draw' }>; carousel?: StepCarousel }) {
   const [selected, setSelected] = useState<string | null>(null);
   const candidates = step.groups.flatMap((g) => g.cards);
   const chosen = candidates.find((c) => c.id === selected) ?? null;
   const n = step.fixed ?? (chosen ? printedCost(chosen.card.card) : null);
+  const task = 'Choose one of your personnel: draw its cost';
+  const inCarousel = !!carousel && step.fixed === undefined;
   return (
     <div data-testid="resolve-step-draw" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">
-        {step.fixed !== undefined ? `Draw ${step.fixed} cards` : 'Choose one of your personnel: draw its cost'}
-      </p>
-      {step.fixed === undefined && (
+      <p className="text-sm text-text-primary">{step.fixed !== undefined ? `Draw ${step.fixed} cards` : task}</p>
+      {inCarousel && candidates.length === 0 && <p className="text-xs text-text-muted">No personnel on the table.</p>}
+      {inCarousel && (
+        <CarouselPickLine
+          picked={chosen ? `${chosen.name} · cost ${printedCost(chosen.card.card)}` : null}
+          disabled={candidates.length === 0}
+          onOpen={() => carousel.setOpen(true)}
+        />
+      )}
+      {inCarousel &&
+        carousel.open &&
+        carouselPortal(
+          <PersonnelChoiceCarousel
+            groups={step.groups}
+            picks={chosen ? [chosen.id] : []}
+            onPicks={(ids) => setSelected(ids[0] ?? null)}
+            task={task}
+            confirm={(ids) => {
+              const c = candidateOf(step.groups, ids[0] ?? null);
+              return c ? `Draw ${printedCost(c.card.card)}` : 'Draw';
+            }}
+            onConfirm={(ids) => step.onDraw(ids[0])}
+            onCancel={carousel.onCancel}
+            onClose={() => carousel.setOpen(false)}
+            note={(c) => `cost ${printedCost(c.card.card)}`}
+            hidden={carousel.hidden}
+            escapeActive={carousel.escapeActive}
+          />
+        )}
+      {step.fixed === undefined && !inCarousel && (
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
           {candidates.length === 0 && <p className="text-xs text-text-muted">No personnel on the table.</p>}
           {step.groups.map((group) => (
@@ -486,21 +587,49 @@ function BottomStep({ step }: { step: Extract<ResolveStep, { step: 'bottom' }> }
 // The step of Second Edition (#1746): the personnel the player commands by place, those with a copy in the
 // draw deck to choose from and the others disabled, and Download. With none available the step says so, and
 // the player ends with Resolved → Discard or Cancel.
-function DownloadStep({ step }: { step: Extract<ResolveStep, { step: 'download' }> }) {
+function DownloadStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'download' }>; carousel?: StepCarousel }) {
   const [selected, setSelected] = useState<string | null>(null);
   const candidates = step.groups.flatMap((g) => g.cards);
   const chosen = selected !== null && candidates.some((c) => c.id === selected) && step.available(selected) ? selected : null;
   const anyAvailable = candidates.some((c) => step.available(c.id));
+  const task = 'Choose one of your personnel: download a copy from the draw deck';
+  const noteOf = (id: string) => (step.available(id) ? 'copy in deck' : 'no copy in the draw deck');
+  const chosenCandidate = candidateOf(step.groups, chosen);
   return (
     <div data-testid="resolve-step-download" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">Choose one of your personnel: download a copy from the draw deck</p>
+      <p className="text-sm text-text-primary">{task}</p>
       <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
         {!anyAvailable && (
           <p data-testid="resolve-download-none" className="text-xs text-text-muted">
             No personnel you command has a copy in the draw deck.
           </p>
         )}
-        {step.groups.map((group) => (
+        {carousel && (
+          <CarouselPickLine
+            picked={chosenCandidate ? `${chosenCandidate.name} · copy in deck` : null}
+            disabled={candidates.length === 0}
+            onOpen={() => carousel.setOpen(true)}
+          />
+        )}
+        {carousel &&
+          carousel.open &&
+          carouselPortal(
+            <PersonnelChoiceCarousel
+              groups={step.groups}
+              picks={chosen ? [chosen] : []}
+              onPicks={(ids) => setSelected(ids[0] ?? null)}
+              task={task}
+              confirm={() => 'Download'}
+              onConfirm={(ids) => ids[0] && step.onDownload(ids[0])}
+              onCancel={carousel.onCancel}
+              onClose={() => carousel.setOpen(false)}
+              note={(c) => noteOf(c.id)}
+              unavailable={(c) => !step.available(c.id)}
+              hidden={carousel.hidden}
+              escapeActive={carousel.escapeActive}
+            />
+          )}
+        {!carousel && step.groups.map((group) => (
           <div key={group.key} className="flex flex-col gap-1">
             <h3 className="text-[11px] text-text-muted">{group.label}</h3>
             {group.cards.map((c) => {
@@ -537,12 +666,14 @@ function DownloadStep({ step }: { step: Extract<ResolveStep, { step: 'download' 
 // empty the step says which and shows no button: Resolved → Discard or Cancel ends it. The Crossing (#1826) replaces
 // a personnel with one of the same affiliation: a pick on one side disables the cards of the other side that do
 // not match it, and the replaced personnel goes to the discard pile.
-function ExchangeStep({ step }: { step: Extract<ResolveStep, { step: 'exchange' }> }) {
+function ExchangeStep({ step, carousel }: { step: Extract<ResolveStep, { step: 'exchange' }>; carousel?: StepCarousel }) {
   const [handPick, setHandPick] = useState<string | null>(null);
   const [tablePick, setTablePick] = useState<string | null>(null);
   const handChosen = step.hand.some((c) => c.id === handPick) ? handPick : null;
   const tableChosen = step.groups.some((g) => g.cards.some((c) => c.id === tablePick)) ? tablePick : null;
   const replace = step.replace;
+  const tableCandidate = candidateOf(step.groups, tableChosen);
+  const tableNote = replace ? 'to the discard pile' : 'to the hand';
   const empty = replace
     ? step.hand.length === 0 || step.groups.length === 0
       ? 'No personnel in your hand shares an affiliation with an unstopped personnel you command: nothing to replace.'
@@ -574,10 +705,43 @@ function ExchangeStep({ step }: { step: Extract<ResolveStep, { step: 'exchange' 
                 badge={false}
                 pickedLabel="to put on the table"
                 disabled={!!replace && tableChosen !== null && !replace.matches(c.id, tableChosen)}
-                onToggle={() => setHandPick((id) => (id === c.id ? null : c.id))}
+                onToggle={() => {
+                  const picking = handChosen !== c.id;
+                  setHandPick(picking ? c.id : null);
+                  // #2381: the hand pick comes first; with the carousel on it then opens for the table side.
+                  if (picking && carousel) carousel.setOpen(true);
+                }}
               />
             ))}
           </div>
+          {carousel && (
+            <CarouselPickLine
+              picked={tableCandidate ? `${tableCandidate.name} · ${tableNote}` : null}
+              disabled={handChosen === null}
+              label={handChosen === null ? 'Pick from your hand first' : 'Choose personnel'}
+              onOpen={() => carousel.setOpen(true)}
+            />
+          )}
+          {carousel &&
+            carousel.open &&
+            handChosen !== null &&
+            carouselPortal(
+              <PersonnelChoiceCarousel
+                groups={step.groups}
+                picks={tableChosen ? [tableChosen] : []}
+                onPicks={(ids) => setTablePick(ids[0] ?? null)}
+                task={replace ? 'Choose the personnel to replace' : 'Choose the personnel to exchange'}
+                confirm={() => (replace ? 'Replace' : 'Exchange')}
+                onConfirm={(ids) => ids[0] && step.onExchange(handChosen, ids[0])}
+                onCancel={carousel.onCancel}
+                onClose={() => carousel.setOpen(false)}
+                note={() => tableNote}
+                unavailable={(c) => !!replace && !replace.matches(handChosen, c.id)}
+                hidden={carousel.hidden}
+                escapeActive={carousel.escapeActive}
+              />
+            )}
+          {!carousel && (
           <div className="flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain pr-1">
             {step.groups.map((group) => (
               <div key={group.key} className="flex flex-col gap-1">
@@ -595,6 +759,7 @@ function ExchangeStep({ step }: { step: Extract<ResolveStep, { step: 'exchange' 
               </div>
             ))}
           </div>
+          )}
           <button
             type="button"
             data-testid="resolve-exchange"
@@ -1604,6 +1769,7 @@ export function ResolvingPanel({
   onViewTable,
   step,
   played,
+  carouselOn = false,
 }: {
   instance: CardInstance;
   // During a drag: mounted, with no visibility and no pointer events.
@@ -1624,12 +1790,28 @@ export function ResolvingPanel({
   step?: ResolveStep;
   // The played card of a pending "when you play" effect (#1800), in place of a resolving event.
   played?: PlayedSubject;
+  // "Search piles in a carousel" (#2381): a step's choice of personnel on the table is made in the carousel.
+  carouselOn?: boolean;
 }) {
+  // #2381: whether the step's carousel shows, the player's last Close or open, reset with each step, else the
+  // step's default (`carouselOpensWithStep`).
+  const stepKey = `${instance.id}:${step?.step ?? ''}`;
+  const [choiceOpen, setChoiceOpen] = useState<boolean | null>(null);
+  const [prevStepKey, setPrevStepKey] = useState(stepKey);
+  if (prevStepKey !== stepKey) {
+    setPrevStepKey(stepKey);
+    setChoiceOpen(null);
+  }
+  const carouselStep = carouselOn && choosesInCarousel(step);
+  const carouselShows = carouselStep && !!step && (choiceOpen ?? carouselOpensWithStep(step));
+  const carousel: StepCarousel | undefined = carouselStep
+    ? { open: carouselShows, setOpen: setChoiceOpen, hidden, escapeActive, onCancel }
+    : undefined;
   // Escape collapses the panel to the small card, and never discards the event; during a drag it does
-  // nothing, as a card list panel's does.
+  // nothing, as a card list panel's does. While the step's carousel shows, its Escape is the carousel's.
   useEscapeLayer(() => {
     if (!hidden) onViewTable();
-  }, escapeActive);
+  }, escapeActive && !carouselShows);
   const name = cardDisplayName(instance.card);
   const button = 'btn-primary w-full whitespace-nowrap text-sm';
   const secondary = `${button} bg-none bg-white/[0.05]`;
@@ -1725,13 +1907,13 @@ export function ResolvingPanel({
             ) : step.step === 'orderCost' ? (
               <OrderCostStep key={`order-cost-${instance.id}-${step.task}`} step={step} />
             ) : step.step === 'draw' ? (
-              <DrawStep key={`draw-${instance.id}`} step={step} />
+              <DrawStep key={`draw-${instance.id}`} step={step} carousel={carousel} />
             ) : step.step === 'discardDraw' ? (
               <DiscardDrawStep key={`discard-draw-${instance.id}`} step={step} />
             ) : step.step === 'download' ? (
-              <DownloadStep key={`download-${instance.id}`} step={step} />
+              <DownloadStep key={`download-${instance.id}`} step={step} carousel={carousel} />
             ) : step.step === 'exchange' ? (
-              <ExchangeStep key={`exchange-${instance.id}`} step={step} />
+              <ExchangeStep key={`exchange-${instance.id}`} step={step} carousel={carousel} />
             ) : (
               <BottomStep key={`bottom-${instance.id}`} step={step} />
             )}
