@@ -272,7 +272,7 @@ is "open" or "closed", never "stacked".
 
 | Rulebook term | Code |
 |---|---|
-| draw (the top card of the deck into the hand) | action `drawCard`, from `'drawDeck'` to `'hand'`; the same action moves the top dilemma from `'dilemmaPile'` to `'dilemmaHand'` |
+| draw (the top card of the deck into the hand) | action `drawCard`, from `'drawDeck'` to `'hand'`; the same action moves the top dilemma from `'dilemmaPile'` to `'dilemmaHand'`. A card's draw is the verb `draw` (`DrawStep`, its count `DrawCount`, run by `game/draw.ts` on the move primitive, #2355; the record `draw` or a stage's `drew`; the event `drew`, as the manual Draw gives it). Play and Draw Cards › Drawing Cards, p. 8: "You may pay one counter to draw a card." A card's draw pays none. |
 | stopped / unstopped | `CardInstance.stopped`, action `setStopped` |
 | cannot be stopped ("While this personnel is facing a dilemma, he cannot be stopped.") | `cannotBeStoppedFacingDilemma` (`cards/modifierAbilities.ts`), the `stop` permission, `cannotBeStoppedOf` (`dilemmaBot/gains.ts`), `PilePersonnel.cannotBeStopped`, `PlayState.stoppable`, `PlayEffect.cannotBeStopped`, `PileAction.cannotBeStopped` (#2167) | In a bot game only. A dilemma's stop of the personnel is ignored and recorded apart from a prevent ("Lore The One cannot be stopped"); no choice of a personnel to be stopped offers him, so an "If you cannot" branch runs. A kill, a brig and the stop of a failed attempt still apply. |
 | Recall | `recallOf`, `hasRecall`, `recallRefused` (`playCost.ts`), `CostModel.recall`, `resolvingRecalled` (#1764) | "Recall: N." in `Keywords`, or granted by a card's text. A play from the discard pile into the resolving zone at cost + N; the event then ends removed from the game. |

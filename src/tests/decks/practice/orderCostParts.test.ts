@@ -226,7 +226,8 @@ describe('a log written before the cost steps (#2296)', () => {
       entry: DRONE_ENTRY,
       actions: [useDrone, { type: 'effectStep' }] as GameAction[],
       text: "Used Invented Drone's order: placed Invented Drone on the bottom of the draw deck, discarded Deck k0, Deck k1, Deck k2 and Deck k3 from the top of the draw deck, drew 1 card",
-      events: segment,
+      // The verb draw gives `drew` (#2355), as the manual Draw does.
+      events: [{ kind: 'drew', count: 1, step: 'cards.drawn' }, ...segment],
     },
     {
       entry: MUSTER_ENTRY,

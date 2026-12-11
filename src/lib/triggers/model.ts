@@ -30,7 +30,8 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * One event of the game, with its subjects:
  * - `played`: a charged play of the player's: the card, its lowercased type, the traits a standing rule tests (absent
  *   in an entry from before #1703), and where it landed;
- * - `drew`: cards into the hand, from the draw deck (`opening` for Draw 7);
+ * - `drew`: cards into the hand, from the draw deck (`opening` for Draw 7), by the manual Draw or by a card's verb draw
+ *   (#2355, `drewEventsOf`). No row listens yet;
  * - `attemptStarted`: the mission slot, the ship at a space mission, the attempting personnel; `bot` in a bot game;
  * - `aboutToDrawDilemmas`: step 2.a of an attempt (#2151), "When . . . about to draw dilemmas", after the start and
  *   before any dilemma is drawn for it: the slot, the ship, the attempting personnel, the attempt's draw and spend as
