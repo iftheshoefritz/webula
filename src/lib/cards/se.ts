@@ -348,7 +348,7 @@ export const SE: CardDefinition[] = [
       'hand',
       ['kill', 'brig'],
       () => true,
-      { kind: 'discardRandomFromHand' },
+      [{ kind: 'discard', of: { kind: 'randomFromHand' } }],
       { instead: 'stop' }
     ),
   ]),

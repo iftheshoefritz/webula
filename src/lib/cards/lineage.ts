@@ -27,7 +27,7 @@ export const Lineage: CardDefinition[] = [
             pairedWith: { test: [{ types: ['personnel'], affiliations: ['dominion'] }], testText: 'stopped [Dom] personnel at that mission' },
           }),
         ],
-        { may: true, useCost: { kind: 'removeSelf' } }
+        { may: true, useCost: [{ kind: 'remove', of: { kind: 'thisCard' } }] }
       )
     ),
   ]),
@@ -40,7 +40,7 @@ export const Lineage: CardDefinition[] = [
         'hand',
         { kind: 'turnStarted', where: firstTurn },
         [shuffleHandIntoDeck(), draw(6)],
-        { may: true, useCost: { kind: 'discardSelf' } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
       )
     ),
   ]),

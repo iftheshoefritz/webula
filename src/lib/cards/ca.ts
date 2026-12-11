@@ -217,7 +217,7 @@ export const CA: CardDefinition[] = [
         'table',
         { kind: 'aboutToDrawDilemmas', self: true },
         [changeDraw(-1)],
-        { may: true, useCost: { kind: 'discardFromHand', count: 1 }, limit: ONCE_EACH_TURN }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }], limit: ONCE_EACH_TURN }
       )
     ),
   ]),
@@ -233,7 +233,7 @@ export const CA: CardDefinition[] = [
         'core',
         { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
         drawToSpend(3),
-        { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] }
       )
     ),
   ]),
@@ -252,7 +252,7 @@ export const CA: CardDefinition[] = [
         'core',
         { kind: 'aboutToOvercome' },
         [exchangeWithPileTop()],
-        { may: true, useCost: { kind: 'destroySelf' } }
+        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] }
       )
     ),
   ]),

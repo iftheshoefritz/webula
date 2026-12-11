@@ -58,7 +58,7 @@ export const IMD: CardDefinition[] = [
       'table',
       ['stop', 'kill'],
       (event, { view, source }) => event.cards.some((c) => presentWithSource(view, source, c.id)),
-      [{ titles: ['chakotay', 'revised chakotay'] }],
+      [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ titles: ['chakotay', 'revised chakotay'] }], text: 'a card titled {Chakotay} or Revised Chakotay' } }],
       { preventsOne: true }
     ),
   ]),
@@ -347,7 +347,7 @@ export const IMD: CardDefinition[] = [
         'table',
         { kind: 'missionCompleted', cover: 'user' },
         [unstop(0, 'stopped [Fed] personnel at this mission', [{ types: ['personnel'], affiliations: ['federation'] }], { at: 'eventMission', each: true })],
-        { may: true, useCost: { kind: 'discardFromHand', count: 1, test: [{ types: ['personnel'], costAtLeast: 4 }] } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['personnel'], costAtLeast: 4 }], text: 'a personnel of cost 4 or more' } }] }
       )
     ),
   ]),

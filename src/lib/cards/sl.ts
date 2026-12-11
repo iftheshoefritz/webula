@@ -20,7 +20,7 @@ export const SL: CardDefinition[] = [
         'table',
         { kind: 'missionCompleted', cover: 'user', mission: { type: 's' } },
         [draw(2)],
-        { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] }
       )
     ),
   ]),

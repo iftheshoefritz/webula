@@ -6,7 +6,8 @@
 //
 // The cost is a list of cost steps (`src/lib/costSteps.ts`, #2296), the verbs of the shared vocabulary, paid in their
 // order before the steps; the empty list for "Order - Place a card from hand on the bottom of your deck.". An attempt
-// ability's row (`src/lib/attemptAbilities/`) may carry a cost of this same type, paid the same way.
+// ability's row (`src/lib/attemptAbilities/`) and a trigger row's use cost (`TriggerRow.useCost`, #2341) are of this
+// same type, paid the same way (`costStepsPaid`); only the record each writes differs.
 //
 // Next, for the orders still in the backlog: Borg Queen's Vessel Borg Flagship counts "Persistent dilemmas you own
 // beneath an opponent's missions", and the bot has no missions, so its count is always 0 (#2026): it stays unmodelled.

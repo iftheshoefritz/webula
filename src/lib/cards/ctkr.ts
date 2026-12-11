@@ -30,13 +30,18 @@ export const Ctkr: CardDefinition[] = [
         [download(1, 'a [Voy] ship', [{ types: ['ship'], icons: ['[voy]'] }]), shuffle()],
         {
           may: true,
-          useCost: {
-            kind: 'discardFromHandChoice',
-            options: [
-              { count: 3, text: 'three cards' },
-              { count: 2, test: [{ types: ['personnel'] }], text: 'two personnel' },
-            ],
-          },
+          useCost: [
+            {
+              kind: 'discard',
+              of: {
+                kind: 'fromHandChoice',
+                options: [
+                  { count: 3, text: 'three cards' },
+                  { count: 2, test: [{ types: ['personnel'] }], text: 'two personnel' },
+                ],
+              },
+            },
+          ],
           condition: eachOtherMissionNonHeadquartersIn('d', '[DQ]'),
         }
       )

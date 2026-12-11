@@ -9,7 +9,8 @@ import { CostPlace, drawCharge, moveCharge } from '../../../../lib/playCost';
 import { completedMissionSlots, namedDilemmaCopies } from '../orders';
 import { revealedThisWayOf } from './examine';
 import { stepOf } from '../../../../lib/effectSteps';
-import { dilemmaPreventionOf, faceKillCandidatesOf, offerInWindow, randomDiscardsOf, randomInvolvedOf, revealedPreventionOf, type TriggerOffer } from '../triggers';
+import { dilemmaPreventionOf, faceKillCandidatesOf, offerInWindow, revealedPreventionOf, triggerRandomCandidatesOf, type TriggerOffer } from '../triggers';
+import { stepIsRandom } from '../../../../lib/costSteps';
 import { downloadCopyOf } from '../personnelChoice';
 import type { CostTurnPlay, PendingDiscount } from '../../../../lib/costModels/model';
 import { costFactsOf, slotQuadrantOf, turnPlayOf } from '../costFacts';
@@ -204,16 +205,12 @@ export function withShuffleOrders(
     }
   }
   if (action.type === 'useTrigger') {
-    // An interrupt's random discard from the hand (#2083, Escape) carries the card rolled here, so an undo, a redo and
-    // a reload discard the same one.
+    // A cost's random step (#2341), an interrupt's random discard from the hand (#2083, Escape) or Archer IV's random
+    // personnel involved (#2196), carries the card rolled here from that step's candidates, so an undo, a redo and a
+    // reload pay with the same one.
     const offer = action.ids ? undefined : offerInWindow({ table, log }, action.target);
-    // Archer IV's random personnel involved (#2196) too.
-    const candidates =
-      offer?.row.useCost?.kind === 'discardRandomFromHand'
-        ? randomDiscardsOf(table, offer.source?.id)
-        : offer?.row.useCost?.kind === 'randomInvolvedToDeckBottom'
-          ? randomInvolvedOf(table, offer.event)
-          : [];
+    const random = offer?.row.useCost?.find(stepIsRandom);
+    const candidates = offer && random ? triggerRandomCandidatesOf(table, random, offer.source?.id, offer.event) : [];
     const rolled = candidates.length ? { ...action, ids: [candidates[Math.floor(Math.random() * candidates.length)]] } : action;
     // A bot dilemma's end-of-turn clause (#2191) carries the roll of its random selections, as Nanite Attack's kill.
     if (offer?.row.source === 'placedBotDilemma' && offer.source && !action.picks) {

@@ -63,7 +63,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Worf Honorable Explorer',
     ]);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {
-      expect(triggerRowsOf(a.title).map((r) => [r.event.kind, r.source, r.useCost, r.afterAbility])).toEqual([['turnEnding', 'table', { kind: 'killSelf' }, 0]]);
+      expect(triggerRowsOf(a.title).map((r) => [r.event.kind, r.source, r.useCost, r.afterAbility])).toEqual([['turnEnding', 'table', [{ kind: 'kill', of: { kind: 'thisCard' } }], 0]]);
     }
     expect(changesText({ weapons: 5 })).toBe('Weapons +5');
     expect(changesText({ integrity: 2, cunning: 2, strength: 2 })).toBe('attributes +2');

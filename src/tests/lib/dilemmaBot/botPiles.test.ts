@@ -159,7 +159,7 @@ describe('the trigger rows of a bot pile (#1906)', () => {
       source: 'botDeck',
       event: { kind: 'dilemmasDrawn' },
       may: true,
-      useCost: { kind: 'destroySelf' },
+      useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
       limit: { per: 'game', times: 1 },
       botPolicy: { minDrawn: 4, mode: 'cannot-fail' },
     });
