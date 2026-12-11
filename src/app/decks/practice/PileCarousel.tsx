@@ -204,19 +204,22 @@ function useCarouselDragScroll({
       }
       const now = performance.now();
       samples.push({ x: e.clientX, t: now });
-      while (samples.length > 2 && now - samples[0].t > DRAG_SPEED_WINDOW_MS) samples.shift();
+      while (samples.length > 1 && now - samples[0].t > DRAG_SPEED_WINDOW_MS) samples.shift();
       const { count: total, cardWidth: width, go: move } = latest.current;
       move(carouselDragIndex(startIndex, dx, width, total));
     };
     const finish = (e: PointerEvent) => {
       if (e.pointerId !== down.pointerId) return;
       if (scrolling) {
-        const first = samples[0];
-        const last = samples[samples.length - 1];
-        const span = last.t - first.t;
-        const velocity = span >= MIN_DRAG_SPEED_SPAN_MS ? (last.x - first.x) / span : 0;
+        // The speed over the last moves up to the release: a finger that rested before it lifted
+        // has no recent move, and flings nothing.
+        const now = performance.now();
+        const release = { x: Number.isFinite(e.clientX) ? e.clientX : samples[samples.length - 1].x, t: now };
+        const first = samples.find((sample) => now - sample.t <= DRAG_SPEED_WINDOW_MS) ?? release;
+        const span = release.t - first.t;
+        const velocity = span >= MIN_DRAG_SPEED_SPAN_MS ? (release.x - first.x) / span : 0;
         const { count: total, cardWidth: width, go: move } = latest.current;
-        move(carouselReleaseIndex(startIndex, last.x - originX, velocity, width, total));
+        move(carouselReleaseIndex(startIndex, release.x - originX, velocity, width, total));
       }
       cleanup();
     };

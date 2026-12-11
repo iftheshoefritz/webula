@@ -483,6 +483,25 @@ describe('Practice table: search the draw deck in a carousel (#1899)', () => {
       expect(middleName()).toBe('Personnel 13');
     });
 
+    it('flings nothing when the finger rests before it lifts', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      const s = step();
+      await act(async () => {
+        fireEvent.pointerDown(screen.getByRole('button', { name: 'Show Personnel 9' }), { ...touch, clientX: 300, clientY: 200 });
+      });
+      now = 50;
+      await act(async () => {
+        fireEvent.pointerMove(window, { ...touch, clientX: 300 - s, clientY: 200 });
+      });
+      now = 400;
+      await act(async () => {
+        fireEvent.pointerUp(window, { ...touch, buttons: 0, clientX: 300 - s, clientY: 200 });
+        fireEvent.click(screen.getByTestId('card-list-panel-drawDeck'));
+      });
+      expect(middleName()).toBe('Personnel 9');
+    });
+
     it('keeps the scroll inside the pile', async () => {
       await renderWithDeck(true);
       await openSearch();
