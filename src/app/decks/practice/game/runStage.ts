@@ -18,6 +18,7 @@ import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runKill } f
 import { placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
 import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
+import { runShuffle } from './shuffle';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
@@ -153,13 +154,13 @@ export function runStage(
       continue;
     }
     if (step.kind === 'shuffle') {
-      // "If you do not reveal an interrupt, you may shuffle your hand into your deck" (#2175, Briori Sector): refused
-      // while the hand holds one, and the player ends the stage.
-      if (step.unlessHandHolds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === step.unlessHandHolds)) return null;
-      // "Shuffle your hand into your deck" (#2148): the hand joins the draw deck before the shuffle.
-      const hand = step.withHand ? table.hand.length : undefined;
-      if (step.withHand) table = { ...table, drawDeck: [...table.drawDeck, ...table.hand], hand: [] };
-      table = tableReducer(table, { type: 'shuffle', location: step.pile ?? 'drawDeck', ...(input.order ? { order: input.order } : {}) });
+      // The verb shuffle (#2356, `game/shuffle.ts`): "If you do not reveal an interrupt, you may shuffle your hand into
+      // your deck" (#2175, Briori Sector) is refused while the hand holds one, and the player ends the stage; "Shuffle
+      // your hand into your deck" (#2148) moves the hand into the draw deck before the shuffle.
+      const ran = runShuffle(table, step, input.order);
+      if (!ran) return null;
+      table = ran.table;
+      const hand = ran.hand;
       // A reveal of the dilemma pile's top (#2308, Joachim) names the shuffle of its pile in its own record.
       if (step.pile) {
         if (record?.step !== 'revealDilemmas') tail.dilemmaPileShuffled = true;

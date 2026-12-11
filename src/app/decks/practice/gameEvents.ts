@@ -21,7 +21,7 @@ import {
 } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import type { ExchangePlace, RemoveOf } from '../../../lib/effectSteps';
-import { costRecordStopped, entrySegment, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
+import { costRecordStopped, entrySegment, isIndex, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
@@ -745,9 +745,30 @@ export function damageRemovedEventsOf(table: TableState, effect: PlayEffectRecor
 }
 
 /**
+ * The shuffles of an effect's records (#2356, the verb shuffle, `game/shuffle.ts`), in the order of the records, read
+ * from the shape the kind wrote: a `shuffle` with `hand` shuffled the hand into the draw deck; the tail `shuffled` the
+ * draw deck alone, read on a `download` as the log reads it (shuffled unless `shuffled` is false, as every download
+ * before #1863 was); the tail `dilemmaPileShuffled`, and a `revealDilemmas` record (#2308, Joachim), whose own record
+ * names the shuffle of its pile, the dilemma pile. A skipped stage gives none.
+ */
+export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s) return [];
+    const withHand = s.step === 'shuffle' && isIndex(s.hand);
+    const drawDeck = withHand || (s.step === 'download' ? s.shuffled !== false : s.shuffled === true);
+    const dilemmaPile = s.dilemmaPileShuffled === true || s.step === 'revealDilemmas';
+    return [
+      ...(drawDeck ? [{ kind: 'shuffled' as const, pile: 'drawDeck' as const, withHand }] : []),
+      ...(dilemmaPile ? [{ kind: 'shuffled' as const, pile: 'dilemmaPile' as const, withHand: false }] : []),
+    ];
+  });
+}
+
+/**
  * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its stops and unstops
- * (#2315, #2347), its places (#2316), its destroys, discards and kills (#2329), then its removals from the game and of
- * damage (#2297).
+ * (#2315, #2347), its places (#2316), its destroys, discards and kills (#2329), its removals from the game and of
+ * damage (#2297), then its shuffles (#2356).
  */
 const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => [
   ...exchangedEventsOf(table, effect),
@@ -757,6 +778,7 @@ const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null
   ...discardPileEventsOf(table, effect),
   ...removedFromGameEventsOf(table, effect),
   ...damageRemovedEventsOf(table, effect),
+  ...shuffledEventsOf(effect),
 ];
 
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the
