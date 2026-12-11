@@ -42,7 +42,7 @@
 //   from outside play is not in play (#1943). `randomInvolved` (#2196, Archer IV) is one personnel involved in the
 //   failing attempt at random, rolled as `randomFromHand` is.
 // - `return` of `thisCard`: the card itself to its owner's hand, "return this personnel to his owner's hand" (#2021).
-//   The payment records the ship the card was aboard, for a `placeShip` step after it ("that ship").
+//   The payment records the ship the card was aboard, for a place of `costShip` after it ("that ship", #2347).
 // - `score` with negative points: "Lose 5 points" (#2020). It cannot be paid at a score of 0: "If the cost is losing
 //   points, you must have points to lose to pay this cost and play the card." (Play and Draw Cards › Paying Costs, p.
 //   8). A score from 1 to N−1 pays it and falls to 0. A trigger's (#2186, Jean-Luc Picard Bearer of Ill Tidings) is

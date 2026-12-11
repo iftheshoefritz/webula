@@ -302,6 +302,15 @@ Nor Deadly Salvage one `randomAboutToFace` (`KillOf`): a random pick is a select
 events are `destroyed`, `discarded` (by count) and `killed`, `byDilemma: false`. The records keep the
 shapes of the kinds they replaced, `destroy`, the count `discardedTop` and `killRandom`.
 
+The kills and the status in play (#2347) left their one-card kinds. "Destroy an event." and Azetbur
+Visionary Chancellor's three events are `destroy` with the selector `eventsInPlay`, the player's pick
+(`destroyNeedsNoPick` is false for it). Ba'ku Planet's picked kill stays in the completion's batch, one
+entry with the completion, but its moves are the kill verb's (`killMoves`). `unstop` runs on the set
+primitive with `stopped: false` (`runUnstop`) and emits `unstopped`. Geordi La Forge Battleship
+Engineer's "place that ship at your mission" is `place` of the cost's ship (`costShip`) to a mission's
+`shipRow`, which keeps the ship's used Range, and emits `placed`. The records stay `destroy`, the
+completion's `effect.killed`, `unstop` and `place`.
+
 The dilemma pile's verbs are `removeFromGame` and `removeDamage`, both on the move primitive (#2297,
 `game/removeFromGame.ts` and `game/removeDamage.ts`). Glossary › remove from the game (p. 19): "do not
 place it in any discard pile. Instead, separate it from all other cards in the game." The table keeps

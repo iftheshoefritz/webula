@@ -69,7 +69,7 @@ const COST = "Used Invented Chooser's order: placed Invented Chooser on the bott
 describe('the step "choose one" (#2018)', () => {
   it('ends the stages at a choice not made, and adds the picked option\'s stages after it', () => {
     expect(stagesOf(STEPS).map((s) => s.lead.kind)).toEqual(['chooseOne']);
-    expect(stagesOf(STEPS, [0]).map((s) => s.lead.kind)).toEqual(['chooseOne', 'destroyEvent']);
+    expect(stagesOf(STEPS, [0]).map((s) => s.lead.kind)).toEqual(['chooseOne', 'destroy']);
     // The download's shuffle joins its stage; the draw, automatic, still leads a stage of its own after the choice.
     expect(stagesOf(STEPS, [1]).map((s) => s.steps.map((t) => t.kind))).toEqual([['chooseOne'], ['download', 'shuffle']]);
     expect(stagesOf(STEPS, [2]).map((s) => s.lead.kind)).toEqual(['chooseOne', 'draw']);
@@ -104,7 +104,7 @@ describe('the step "choose one" (#2018)', () => {
     const { effect: _used, ...before } = used.table;
     expect(cards).toEqual(before);
     expect(chosen.table.effect?.order?.steps).toHaveLength(1);
-    expect(pendingOrderOf(chosen)?.stage.lead.kind).toBe('destroyEvent');
+    expect(pendingOrderOf(chosen)?.stage.lead.kind).toBe('destroy');
     const done = run(chosen, { type: 'effectStep', ids: ['banner'] });
     expect(done.table.core).toEqual([]);
     expect(done.table.hand).toEqual([]);

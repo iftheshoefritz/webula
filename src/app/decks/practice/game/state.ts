@@ -138,7 +138,7 @@ export interface EffectStepInput {
   skill?: string;
   /** The affiliation a `chooseValue` of an affiliation picks (#2025), lowercased; absent when none qualifies. */
   affiliation?: string;
-  /** The mission slot a `placeShip` step puts the ship at (#2021); absent for a step with no effect. */
+  /** The mission slot a place to a ship row puts the ship at (#2021, #2347); absent for a step with no effect. */
   missionIndex?: number;
   /** The card title a `nameCard` step records (#2024). */
   name?: string;
