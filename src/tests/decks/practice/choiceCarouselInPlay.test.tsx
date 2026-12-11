@@ -35,7 +35,7 @@ const placeOf = (id: string) => PLACES[id];
 function panel(step: ResolveStep, carousel: boolean) {
   return render(
     <DndContext>
-      <ResolvingPanel instance={SOURCE} hidden={false} escapeActive onViewTable={jest.fn()} step={step} carousel={carousel} />
+      <ResolvingPanel instance={SOURCE} hidden={false} escapeActive onViewTable={jest.fn()} step={step} carouselOn={carousel} />
     </DndContext>
   );
 }
@@ -111,7 +111,7 @@ describe('destroyEvent in the carousel (#2383)', () => {
     fireEvent.click(screen.getByTestId('panel-close'));
     expect(carouselShown()).toBeNull();
     expect(screen.getByTestId('resolve-destroy-event')).toHaveTextContent('Destroy Gamma');
-    fireEvent.click(screen.getByTestId('resolve-choose-in-carousel'));
+    fireEvent.click(screen.getByTestId('resolve-carousel-open'));
     expect(confirm()).toHaveTextContent('Destroy Gamma');
   });
 });

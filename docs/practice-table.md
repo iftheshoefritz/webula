@@ -628,12 +628,22 @@ shows the caller's label of it; an unavailable card is greyed and cannot be pick
 the next, a larger count toggles; and the middle card does not drag. An optional choice (#2365), whose `min` is 0
 because the card definition's step says "may" or "up to", shows "Choose none" in Confirm's place while no card is
 picked; it confirms no pick, and the log says that no card was chosen.
+The personnel on the table choose in it too (#2381, `PersonnelChoiceCarousel`), each labelled with its place and
+the step's note: the resolving panel's `draw` with no fixed count (Miracle Working, "cost N"), `download` (Second
+Edition, "copy in deck", unavailable with no copy) and the table side of `exchange` (Vidiian Organ Bank "to the
+hand", The Crossing "to the discard pile", unavailable when it does not match the hand pick). The carousel opens
+over the panel with the step (the exchange's once its hand pick, made first in the panel, is in); its Confirm calls
+the step's own callback and its Cancel is the panel's; Close and Escape go back to the panel, which shows the pick,
+opens the carousel again, and keeps Resolved → Discard. A download with no copy opens no carousel. Common Purpose's
+choice (#1712) opens in it in place of its panel, with any number of picks (its `min` is 0, so "Choose none"
+shows while none is picked), its summary in the top bar, and Close and Escape cancelling, as the panel's Cancel
+does. With the setting off the panels stay as they were.
 With the setting on, the resolving panel's steps that pick cards of a pile or examined cards (#2382:
-`fromDiscard`, `downloadCards`, `searchDilemmaPile` and the take of `examineTake`, `choosesInCarousel`) open in
-that mode over the panel, which hides meanwhile; Confirm calls the step's own callback. A second part comes after
+`fromDiscard`, `downloadCards`, `searchDilemmaPile` and the take of `examineTake`, `picksPileInCarousel`) open in
+that mode over the panel; Confirm calls the step's own callback. A second part comes after
 Confirm: the ship of a `downloadCards` with more than one ship and the bottom order of `examineTake` in the panel,
 the deck's cards of Observation Drone's exchange in a second carousel. Close and Escape go back to the panel with
-the picks kept, and "Choose in the carousel" opens it again. K'mtar's download choice (`DownloadChoiceCarousel`)
+the picks kept, and a button opens it again. K'mtar's download choice (`DownloadChoiceCarousel`)
 uses the mode too, and its Close cancels, as the panel's does. A step with nothing to pick keeps the panel.
 The steps that pick cards in play (#2383: `destroyEvent`, `removeDilemma`, `removeDamage`) open the same way,
 each card labelled with its place (`inPlayPlaceOf`: "in your core", or the mission card or ship it is on).

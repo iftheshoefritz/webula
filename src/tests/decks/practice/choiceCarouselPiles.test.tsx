@@ -35,7 +35,7 @@ const Y = card('y', 'Upsilon');
 function panel(step: ResolveStep, carousel: boolean, onViewTable = jest.fn()) {
   return render(
     <DndContext>
-      <ResolvingPanel instance={SOURCE} hidden={false} escapeActive onViewTable={onViewTable} step={step} carousel={carousel} />
+      <ResolvingPanel instance={SOURCE} hidden={false} escapeActive onViewTable={onViewTable} step={step} carouselOn={carousel} />
     </DndContext>
   );
 }
@@ -82,7 +82,7 @@ describe('fromDiscard in the carousel (#2382)', () => {
     const fromCarousel = jest.fn();
     panel(step(fromCarousel), true);
     expect(screen.getByTestId('pile-carousel-task')).toHaveTextContent('Take up to 2 cards from your discard pile to shuffle into your deck');
-    expect(confirm()).toHaveTextContent('Shuffle the deck');
+    expect(screen.getByTestId('pile-carousel-none')).toHaveTextContent('Choose none');
     pick('Gamma');
     pick('Alpha');
     expect(confirm()).toHaveTextContent('Shuffle 2 into the deck');
@@ -91,10 +91,10 @@ describe('fromDiscard in the carousel (#2382)', () => {
     expect(fromCarousel).toHaveBeenCalledWith(['c', 'a']);
   });
 
-  it('takes none: Confirm with no pick only shuffles', () => {
+  it('takes none: "Choose none" (#2365) only shuffles, as the button of the panel with no pick does', () => {
     const onTake = jest.fn();
     panel(step(onTake), true);
-    fireEvent.click(confirm());
+    fireEvent.click(screen.getByTestId('pile-carousel-none'));
     expect(onTake).toHaveBeenCalledWith([]);
   });
 
@@ -242,13 +242,13 @@ describe('Close and Escape of a step carousel (#2382)', () => {
     const onViewTable = jest.fn();
     const onChoose = jest.fn();
     panel({ step: 'searchDilemmaPile', cards: [A, B, C], onChoose }, true, onViewTable);
-    expect(screen.queryByTestId('resolve-choose-in-carousel')).toBeNull();
+    expect(screen.queryByTestId('resolve-carousel-open')).toBeNull();
     pick('Gamma');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(carouselShown()).toBeNull();
     expect(onViewTable).not.toHaveBeenCalled();
     expect(document.querySelector('[data-card-choice="c"]')).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByTestId('resolve-choose-in-carousel'));
+    fireEvent.click(screen.getByTestId('resolve-carousel-open'));
     expect(screen.getByTestId('pile-carousel-choice-count')).toHaveTextContent('1 of 1');
     fireEvent.click(screen.getByTestId('panel-close'));
     expect(carouselShown()).toBeNull();
@@ -261,7 +261,7 @@ describe('Close and Escape of a step carousel (#2382)', () => {
   it('a step with nothing to pick stays in the panel', () => {
     panel({ step: 'fromDiscard', max: 4, cards: [], onTake: jest.fn() }, true);
     expect(carouselShown()).toBeNull();
-    expect(screen.queryByTestId('resolve-choose-in-carousel')).toBeNull();
+    expect(screen.queryByTestId('resolve-carousel-open')).toBeNull();
     expect(screen.getByTestId('resolve-step-from-discard')).toHaveTextContent('Your discard pile is empty');
   });
 });
@@ -280,5 +280,28 @@ describe('DownloadChoiceCarousel (#2382)', () => {
     expect(onConfirm).toHaveBeenCalledWith(['c', 'a']);
     fireEvent.click(screen.getByTestId('pile-carousel-cancel'));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('a "may" download in the carousel (#2382, #2365)', () => {
+  it('offers "Choose none", which is the Skip of the played card', () => {
+    const onEnd = jest.fn();
+    const onDownload = jest.fn();
+    render(
+      <DndContext>
+        <ResolvingPanel
+          instance={SOURCE}
+          hidden={false}
+          escapeActive
+          onViewTable={() => {}}
+          carouselOn
+          step={{ step: 'downloadCards', cards: [A, B], max: 2, testText: 'up to two events', onDownload }}
+          played={{ text: 'You may download up to two events.', condition: null, started: false, endable: true, skippable: true, onEnd }}
+        />
+      </DndContext>
+    );
+    fireEvent.click(screen.getByTestId('pile-carousel-none'));
+    expect(onEnd).toHaveBeenCalled();
+    expect(onDownload).not.toHaveBeenCalled();
   });
 });
