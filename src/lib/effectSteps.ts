@@ -32,7 +32,9 @@
 //   completed mission the player commands, read when the stage runs.
 // - `shuffle`: the draw deck, or (#2152, Temporal Delineation) the dilemma pile; or the hand into the draw deck (#2148,
 //   Obrist Temporal Tactician). A "may" shuffle of the hand is a stage of its own, refused while the hand holds a card
-//   of the type `unlessHandHolds` (#2175, Briori Sector's "If you do not reveal an interrupt").
+//   of the type `unlessHandHolds` (#2175, Briori Sector's "If you do not reveal an interrupt"). The verb of Setting Up
+//   the Game (p. 6), "Shuffle your deck" (#2356, `game/shuffle.ts`): the hand joins through the move primitive, and
+//   each shuffle is a game event of its own, `shuffled`.
 // - `discard` (#2329): the verb of Play and Draw Cards › Important Game Terms (p. 9), "Discard means that the card comes
 //   from a player's hand or deck." The cards of a selector (`DiscardOf`) to the discard pile: the top of the draw deck,
 //   as many as the printed cost of the card the download before it took (#1904, Quintessence); or (#2353) N cards of

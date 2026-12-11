@@ -127,6 +127,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `damageRemoved`: a use of the verb `removeDamage` (#2297, Other Important Rules › Damage, p. 14), read back from its
  *   record (`damageRemovedEventsOf`): the Damage card, with its instance id where the discard pile or the dilemma pile
  *   holds it, the ship it left, and where it went. A removal that took no card gives none. No row listens yet;
+ * - `shuffled`: a use of the verb `shuffle` (#2356, Setting Up the Game, p. 6: "Shuffle your dilemma pile … Shuffle your
+ *   deck"), read back from its record (`shuffledEventsOf` in `gameEvents.ts`): the pile shuffled, and whether the hand
+ *   joined the draw deck before it. No row listens yet;
  * - `skillGained`: a use of the verb `gain` of an attempt ability (#2331, Play and Draw Cards › Skills, p. 9), read
  *   back from its `attemptAbilityUsed` entry: the personnel, with its instance id where the table still holds it, and
  *   the skill it gained. No row listens yet;
@@ -211,6 +214,7 @@ type GameEventBody =
   | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
   | { kind: 'removedFromGame'; from: RemoveOf['kind']; cards: GameEventCard[] }
   | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
+  | { kind: 'shuffled'; pile: 'drawDeck' | 'dilemmaPile'; withHand: boolean }
   | { kind: 'skillGained'; cards: GameEventCard[]; skill: string }
   | { kind: 'unstopped'; cards: GameEventCard[] }
   | { kind: 'turnStarted'; turn: number; first?: true }
@@ -295,6 +299,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   discarded: 'cards.discarded',
   removedFromGame: 'cards.removedFromGame',
   damageRemoved: 'damage.removed',
+  shuffled: 'cards.shuffled',
   skillGained: 'skill.gained',
   stopped: 'stopped',
   unstopped: 'unstopped',

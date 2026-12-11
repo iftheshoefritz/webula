@@ -346,6 +346,13 @@ the top, so a saved game replays and reads as before. U.S.S. Phoenix's and Kira 
 hand, and Elder T'Pol's cards removed from the game, stay on the kind `fromDiscardToDeck` until #2360;
 Elder T'Pol's record has the shape of Three of Nine's, so it gives `placed` too.
 
+A shuffle is the verb `shuffle` (#2356, `game/shuffle.ts`): the draw deck, or the dilemma pile with
+`pile`, in the order `withShuffleOrders` rolls and the action carries. With `withHand` the hand joins the
+draw deck first through the move primitive, and with `may` and `unlessHandHolds` it is a stage the player
+may skip, refused while the hand holds a card of that type (Briori Sector). The kind and its records keep
+their shape, and its event is `shuffled`, with the pile and whether the hand joined, read from the record:
+Setting Up the Game (p. 6), "Shuffle your dilemma pile … Shuffle your deck". No row listens yet.
+
 The dilemma pile's verbs are `removeFromGame` and `removeDamage`, both on the move primitive (#2297,
 `game/removeFromGame.ts` and `game/removeDamage.ts`). Glossary › remove from the game (p. 19): "do not
 place it in any discard pile. Instead, separate it from all other cards in the game." The table keeps
