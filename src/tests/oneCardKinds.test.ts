@@ -157,11 +157,12 @@ const VOCABULARIES = {
     read: 'kinds',
     also: [{ file: 'src/lib/costSteps.ts', type: 'CostKillOf' }],
   },
-  // The selector of the verb remove from the game, a cost's (#2341).
+  // The selector of the verb remove from the game (#2297), and a cost's (#2341).
   'remove.of': {
-    file: 'src/lib/costSteps.ts',
-    type: 'CostRemoveOf',
+    file: 'src/lib/effectSteps.ts',
+    type: 'RemoveOf',
     read: 'kinds',
+    also: [{ file: 'src/lib/costSteps.ts', type: 'CostRemoveOf' }],
   },
   // The selector of the shared "choose a value" (#2330).
   'chooseValue.of': {
@@ -241,6 +242,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
       if (step.kind === 'discard') add('discard.of', step.of.kind, user);
       if (step.kind === 'kill') add('kill.of', step.of.kind, user);
+      if (step.kind === 'removeFromGame') add('remove.of', step.of.kind, user);
       if (step.kind === 'chooseValue') add('chooseValue.of', step.of.kind, user);
       if (step.kind === 'score' && step.perSpeciesOf) add('card.selector', step.perSpeciesOf.kind, user);
       if (step.kind === 'download') {
@@ -398,6 +400,11 @@ const ALLOWED = new Map<string, string>([
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
   ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
   ['kill.of randomAboutToFace', 'one of the personnel about to face a dilemma, at random'], // Empok Nor; Automated Weapons, Command Decisions
+  // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
+  // today and a card of the data whose text needs it too.
+  ['remove.of pickedDilemma', 'a dilemma in play with no card on it, the player\'s pick'], // Borg Nanoprobes; Inferiority, Technique of a Desperate Man
+  ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
+  ['remove.of revealedThisWay', 'the cards a reveal revealed that pass a filter, with no pick'], // Joachim Sensible Challenger; Helen Noel Enterprise Psychiatrist
   // #2297, the remaining verbs on the primitives.
   ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
   // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.

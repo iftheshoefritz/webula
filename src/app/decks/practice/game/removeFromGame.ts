@@ -1,0 +1,74 @@
+// The verb remove from the game of the shared interpreter (#2297), on the move primitive to the discard pile. Glossary ›
+// remove from the game (p. 19): "When game text instructs you to remove a card from the game, do not place it in any
+// discard pile. Instead, separate it from all other cards in the game." The table keeps such a card in the discard pile,
+// flagged `removedFromGame`, as the `'remove'` op of a Resolve does; a move out of the discard pile clears the flag. The
+// verb reads its selector (`RemoveOf`) and moves the cards it gives; no card row names the move.
+//
+// The records keep the shapes the one-card kind `removeDilemma` wrote, so a saved game's log and its replays read the
+// same: `remove` with the picked dilemma by name (Borg Nanoprobes), `remove` with the top of the dilemma pile by name
+// (Rayva Bureaucratic Ally), and the `removed` of the reveal's `revealDilemmas` record for the cards revealed this way
+// (Joachim Sensible Challenger). `removedFromGameEventsOf` (`gameEvents.ts`) reads them back as `removedFromGame`, never
+// `discarded`.
+
+import type { RemoveFromGameStep } from '../../../../lib/effectSteps';
+import { removableDilemmasOf } from '../orders';
+import { type CardInstance, tableReducer, type TableState } from '../tableReducer';
+import { removedThisWay } from './examine';
+import { moveCards } from './move';
+import type { EffectStepRecord } from './record/entries';
+import { cardName } from './record/entryFor';
+
+/**
+ * Removes the cards `ids` from the game, in order: each to the discard pile (the move primitive), then flagged. Null when
+ * one of the moves does not happen, so a failed removal changes nothing. Shared with the bot's dilemmas placed on the
+ * table (`placedTurnEnd.ts`).
+ */
+export function removeFromGame(table: TableState, ids: readonly string[]): TableState | null {
+  const moved = moveCards(table, ids, { to: 'discard' });
+  if (!moved || !ids.length) return moved;
+  return tableReducer(moved, { type: 'setRemovedFromGame', ids: [...ids], removedFromGame: true });
+}
+
+/**
+ * The cards the step's selector takes, in order, with the player's pick `ids`: null for a pick that is not one dilemma of
+ * `removableDilemmasOf`. The top of the dilemma pile takes none in a bot game, where the table's pile is the bot's.
+ */
+export function removedCardsOf(table: TableState, step: RemoveFromGameStep, ids: readonly string[] | undefined, revealed: readonly CardInstance[]): CardInstance[] | null {
+  switch (step.of.kind) {
+    case 'pickedDilemma': {
+      if (!ids || ids.length !== 1) return null;
+      const card = removableDilemmasOf(table).find((c) => c.id === ids[0]);
+      return card ? [card] : null;
+    }
+    case 'dilemmaPileTop':
+      return table.opponent === 'bot' ? [] : table.dilemmaPile.slice(0, step.of.count);
+    case 'revealedThisWay':
+      return removedThisWay(table, [...revealed], step);
+  }
+}
+
+/**
+ * Removes the cards of the step's selector from the game. The record is the stage's own for a pick or the top of the
+ * pile; for the cards revealed this way, `removed` names them, and the caller writes them into the reveal's record. Null
+ * when the selector refuses the input or a move does not happen.
+ */
+export function runRemoveFromGame(
+  table: TableState,
+  step: RemoveFromGameStep,
+  ids: readonly string[] | undefined,
+  revealed: readonly CardInstance[],
+): { table: TableState; record?: EffectStepRecord; removed: string[] } | null {
+  const cards = removedCardsOf(table, step, ids, revealed);
+  if (!cards) return null;
+  const next = removeFromGame(table, cards.map((c) => c.id));
+  if (!next) return null;
+  const removed = cards.map((c) => cardName(table, c.id));
+  switch (step.of.kind) {
+    case 'pickedDilemma':
+      return { table: next, record: { step: 'remove', removed: removed[0] }, removed };
+    case 'dilemmaPileTop':
+      return { table: next, record: { step: 'remove', cards: removed }, removed };
+    case 'revealedThisWay':
+      return { table: next, removed };
+  }
+}

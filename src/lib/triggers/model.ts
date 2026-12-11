@@ -8,7 +8,7 @@
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
 import type { TimingEvent } from '../cards/model';
-import type { DiscardOf, EffectStep, ExamineOf, ExchangePlace, PlaceTo } from '../effectSteps';
+import type { DiscardOf, EffectStep, ExamineOf, ExchangePlace, PlaceTo, RemoveOf } from '../effectSteps';
 import type { CostTurnPlay } from '../costModels/model';
 import type { Cost } from '../costSteps';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission } from '../tableView';
@@ -116,6 +116,13 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   destroyed, each with its instance id where the discard pile holds it, and the count of the cards discarded with
  *   the `DiscardOf` kind they came from, as the record names none. The kill of the verb `kill` is `killed`. No row
  *   listens yet;
+ * - `removedFromGame`: a use of the verb `removeFromGame` (#2297, Glossary › remove from the game, p. 19), read back
+ *   from its record (`removedFromGameEventsOf` in `gameEvents.ts`): the cards removed, each with its instance id where
+ *   the discard pile holds it flagged, and the `RemoveOf` kind they came from. A card removed from the game is placed in
+ *   no discard pile, so it gives no `discarded`. No row listens yet;
+ * - `damageRemoved`: a use of the verb `removeDamage` (#2297, Other Important Rules › Damage, p. 14), read back from its
+ *   record (`damageRemovedEventsOf`): the Damage card, with its instance id where the discard pile or the dilemma pile
+ *   holds it, the ship it left, and where it went. A removal that took no card gives none. No row listens yet;
  * - `skillGained`: a use of the verb `gain` of an attempt ability (#2331, Play and Draw Cards › Skills, p. 9), read
  *   back from its `attemptAbilityUsed` entry: the personnel, with its instance id where the table still holds it, and
  *   the skill it gained. No row listens yet;
@@ -194,6 +201,8 @@ type GameEventBody =
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
   | { kind: 'destroyed'; cards: GameEventCard[] }
   | { kind: 'discarded'; from: DiscardOf['kind']; count: number }
+  | { kind: 'removedFromGame'; from: RemoveOf['kind']; cards: GameEventCard[] }
+  | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
   | { kind: 'skillGained'; cards: GameEventCard[]; skill: string }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
@@ -275,6 +284,8 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   cardsRevealed: 'cards.revealed',
   destroyed: 'cards.destroyed',
   discarded: 'cards.discarded',
+  removedFromGame: 'cards.removedFromGame',
+  damageRemoved: 'damage.removed',
   skillGained: 'skill.gained',
   stopped: 'stopped',
   killed: 'killed',
@@ -326,6 +337,8 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'placed':
       return event.cards;
     case 'cardsRevealed':
+    case 'removedFromGame':
+    case 'damageRemoved':
     case 'skillGained':
       return event.cards;
     default:
