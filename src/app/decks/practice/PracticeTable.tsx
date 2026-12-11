@@ -2257,6 +2257,7 @@ function PracticeDrawContent() {
                 step={promptStep}
                 picks={resolveChoice}
                 hidden={draggingInstance !== null}
+                escapeActive={!gameMenuOpen}
                 onPicks={setResolveChoice}
                 onCollapse={() => setResolvingCollapsed(true)}
                 onCancel={() => dispatch({ type: 'cancelResolving' })}

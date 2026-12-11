@@ -282,6 +282,7 @@ export default function PileCarousel({
   title: titleOverride,
   choice,
   hidden = false,
+  escapeActive = true,
 }: {
   pile: CarouselPile;
   cards: CardInstance[];
@@ -307,6 +308,9 @@ export default function PileCarousel({
   // The choice mode (#2380): the task, the count, Confirm and Cancel in the top bar, and no actions row.
   choice?: CarouselChoice;
   hidden?: boolean;
+  // False while a layer above it is open, such as the game menu over a resolution's choice (#2380), which opens
+  // with the page and so can join the Escape stack after the menu.
+  escapeActive?: boolean;
 }) {
   const finePointer = useFinePointer();
   const [index, setIndex] = useState(0);
@@ -347,7 +351,7 @@ export default function PileCarousel({
     if (peeking) setPeeking(false);
     else if (helpOpen) setHelpOpen(false);
     else onClose();
-  });
+  }, escapeActive);
 
   const go = (next: number) => setIndex(clampCarouselIndex(next, cards.length));
   const act = (action?: (ids: string[]) => void) => () => {

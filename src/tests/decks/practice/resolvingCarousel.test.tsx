@@ -141,6 +141,21 @@ describe('?fixture=resolving with the carousel on (#2380)', () => {
     expect(saved().table.resolving).not.toBeNull();
   });
 
+  it('leaves Escape to the game menu while it is open, even when the setting turns on under it', () => {
+    // Turn the setting off and on again from the menu, so the carousel mounts after the menu.
+    fireEvent.click(screen.getByRole('button', { name: 'Game menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings & help' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Search piles in a carousel: On/ }));
+    expect(screen.queryByTestId('pile-carousel')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Search piles in a carousel: Off/ }));
+    expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
+    // Escape leaves Settings & help, then closes the menu; the carousel stays open.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Game menu' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
+  });
+
   it('cancels the event with Cancel', () => {
     const id = saved().table.resolving.id;
     fireEvent.click(screen.getByTestId('pile-carousel-cancel'));

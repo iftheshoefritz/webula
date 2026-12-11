@@ -317,6 +317,7 @@ export function ResolveChoiceCarousel({
   step,
   picks,
   hidden,
+  escapeActive,
   onPicks,
   onCollapse,
   onCancel,
@@ -324,6 +325,7 @@ export function ResolveChoiceCarousel({
   step: Extract<ResolveStep, { step: 'draw' }>;
   picks: string[];
   hidden: boolean;
+  escapeActive: boolean;
   onPicks: (ids: string[]) => void;
   onCollapse: () => void;
   onCancel: () => void;
@@ -344,6 +346,7 @@ export function ResolveChoiceCarousel({
       onSelectIds={onPicks}
       onClose={onCollapse}
       hidden={hidden}
+      escapeActive={escapeActive}
       choice={{
         task: DRAW_TASK,
         count: 1,

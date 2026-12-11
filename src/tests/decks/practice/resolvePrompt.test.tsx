@@ -169,7 +169,7 @@ describe('the draw step in the carousel (#2380)', () => {
 
   function Harness({ step, onCollapse = () => {}, onCancel = () => {} }: { step: Extract<ResolveStep, { step: 'draw' }>; onCollapse?: () => void; onCancel?: () => void }) {
     const [picks, setPicks] = React.useState<string[]>([]);
-    return <ResolveChoiceCarousel step={step} picks={picks} hidden={false} onPicks={setPicks} onCollapse={onCollapse} onCancel={onCancel} />;
+    return <ResolveChoiceCarousel step={step} picks={picks} hidden={false} escapeActive onPicks={setPicks} onCollapse={onCollapse} onCancel={onCancel} />;
   }
   const middle = () => document.querySelector('[data-carousel-distance="0"] button') as HTMLElement;
 
