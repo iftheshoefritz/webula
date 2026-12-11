@@ -659,6 +659,14 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         const crew = table.missions[slot].ships.filter((sh) => nameOf(sh) === s.ship).flatMap((sh) => sh.crew ?? []);
         return [{ kind: 'placed', cards: cards.map((n) => heldCard(crew, n)), to: 'aboardShipHere', missionIndex: slot }];
       }
+      case 'topOnThis':
+      case 'unchosenOnThis': {
+        // Rule of Acquisition #102, Learning Curve, Storage Compartment, Heightened Perception (#2317): the cards on the
+        // trigger's card in the core. A place of no card gives none.
+        const names = Array.isArray(s.cards) ? s.cards.filter((n): n is string => typeof n === 'string') : [];
+        const on = table.core.flatMap((c) => c.placedOn ?? []);
+        return names.length ? [{ kind: 'placed', cards: names.map((n) => heldCard(on, n)), to: 'onThis' }] : [];
+      }
       default:
         return [];
     }

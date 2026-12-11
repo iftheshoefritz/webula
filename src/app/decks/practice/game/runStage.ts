@@ -5,7 +5,7 @@ import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReduc
 import { tableViewOf } from '../tableView';
 import { printedCost } from '../../../../lib/playCost';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, removableDilemmasOf, completedMissionSlots, namedDilemmaCopies, removeDamageCandidates, removeDamageShipsOf, unstopCandidates, fromDiscardCandidates } from '../orders';
-import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits, coverUsers } from '../../../../lib/effectSteps';
+import { downloadPlayCost, downloadTakes, drawUpToCount, downloadMost, drawWanted, EffectStage, EffectStep, examinesDrawDeck, discardableFromHand, handCount, drawToSpendCount, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
 import { faceKillCandidatesOf } from '../triggers';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
@@ -183,9 +183,12 @@ export function runStage(
       continue;
     }
     if (step.kind === 'place') {
-      // The verb place (#2316, `game/place.ts`): Shran In Archer's Debt's overcome dilemma, Oo-mox's own card,
+      // The verb place (#2316, `game/place.ts`): Shran In Archer's Debt's overcome dilemma, Oo-mox's own card, the top of
+      // the draw deck on this card (#2317), and the unchosen dilemmas the player picks, always the stage's lead, and
       // Akritirian Detention Facility's personnel of the bot's brig (#2318).
-      const ran = runPlace(table, triggerEntry, subject.kind === 'trigger' ? subject.pending.target.source : undefined, step);
+      if (!placeNeedsNoPick(step) && (!lead || subject.kind !== 'trigger')) return null;
+      const pick = !placeNeedsNoPick(step) && subject.kind === 'trigger' ? { ids: input.ids, candidates: unchosenCandidatesOf({ ...state, table }, subject.pending) } : undefined;
+      const ran = runPlace(table, triggerEntry, subject.kind === 'trigger' ? subject.pending.target.source : undefined, step, pick);
       if (!ran) return null;
       table = ran.table;
       if (lead) record = ran.record;
@@ -210,21 +213,6 @@ export function runStage(
       if (!ran) return null;
       table = ran.table;
       record = ran.record;
-      continue;
-    }
-    if (step.kind === 'unchosenOnThis') {
-      if (!lead || subject.kind !== 'trigger') return null;
-      const candidates = unchosenCandidatesOf({ ...state, table }, subject.pending);
-      // Storage Compartment, Heightened Perception (#2177): the picked unchosen dilemmas, from the dilemma pile onto the
-      // trigger's card, which must still be in the core.
-      if (!Array.isArray(input.ids)) return null;
-      const ids = [...new Set(input.ids)];
-      const max = step.upTo === 'any' ? candidates.length : step.upTo;
-      const source = subject.pending.instance;
-      if (ids.length !== input.ids.length || ids.length > max || !ids.every((id) => candidates.some((c) => c.id === id))) return null;
-      if (ids.length && (!source || !table.core.some((c) => c.id === source.id))) return null;
-      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: { zone: 'on', targetId: source!.id } }), table);
-      record = { step: 'unchosenOnThis', cards: ids.map((id) => cardName(start, id)) };
       continue;
     }
     if (step.kind === 'removeDilemma' && step.revealed) {
@@ -581,22 +569,6 @@ export function runStage(
       const here = table.core.some((c) => c.id === id);
       if (here) table = tableReducer(table, { type: 'move', id, to: 'discard' });
       record = { step: 'destroy', cards: here ? [cardName(start, id)] : [] };
-      continue;
-    }
-    if (step.kind === 'topOnThis') {
-      // Rule of Acquisition #102, Learning Curve (#2190): the top of the draw deck, one card at a time, onto the
-      // trigger's card in the core. A card no longer in the core takes none.
-      if (subject.kind !== 'trigger') return null;
-      const id = subject.pending.target.source;
-      const placed: string[] = [];
-      while (placed.length < step.count && table.drawDeck.length && table.core.some((c) => c.id === id)) {
-        const top = table.drawDeck[0];
-        const next = tableReducer(table, { type: 'move', id: top.id, to: { zone: 'on', targetId: id } });
-        if (next === table) break;
-        table = next;
-        placed.push(cardName(start, top.id));
-      }
-      record = { step: 'topOnThis', cards: placed };
       continue;
     }
     if (step.kind === 'removeDilemma' && step.top !== undefined) {

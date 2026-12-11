@@ -142,7 +142,7 @@ export type EffectStepRecord = EffectStepTail &
     // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
     // (#2264, Kira Nerys): those of `cards` taken from the bot's brig instead.
     | { step: 'fromDiscard'; cards: string[]; to?: 'hand' | 'deckTop'; fromDeck?: string[]; fromBotBrig?: string[] }
-    // The cards a `topOnThis` step placed from the top of the draw deck on the trigger's card (#2190), top first.
+    // The cards a place of the top of the draw deck (#2190, #2317) put on the trigger's card, top first.
     | { step: 'topOnThis'; cards: string[] }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
     | { step: 'beneath'; card: string; mission?: string }
@@ -176,7 +176,7 @@ export type EffectStepRecord = EffectStepTail &
     // top of the dilemma pile; the card it `took` from there, now beneath `mission`, overcome. None of the three when
     // the dilemma pile was empty or the dilemma had left the stack.
     | { step: 'exchangeDilemma'; card?: string; took?: string; mission?: string }
-    // The unchosen dilemmas an `unchosenOnThis` step placed on the trigger's card (#2177), by name, none for a pick of 0.
+    // The unchosen dilemmas a place (`unchosenOnThis`, #2317) put on the trigger's card (#2177), by name, none for a pick of 0.
     | { step: 'unchosenOnThis'; cards: string[] }
     // How many unchosen dilemmas an examine of them showed (#2177, the verb examine of #2307): a count, never a name, as
     // a bot's entry gives.

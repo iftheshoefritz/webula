@@ -49,7 +49,9 @@
 // - `place` (#2316): the verb of Glossary › play and place (p. 18), "you have not "played" that card". The cards of a
 //   selector (`PlaceOf`) go to a destination (`PlaceTo`) through the move primitive: Oo-mox's own card beneath the
 //   player's mission of a card title, the row's; Shran In Archer's Debt's overcome dilemma, while it is beneath a
-//   mission, to the bottom of the dilemma pile, face up. Each place is a game event of its own, `placed`.
+//   mission, to the bottom of the dilemma pile, face up; on this card (#2317), the top of the draw deck (Rule of
+//   Acquisition #102, Learning Curve) or the unchosen dilemmas the player picks (Storage Compartment, Heightened
+//   Perception). Each place is a game event of its own, `placed`.
 //   Akritirian Detention Facility's (#2318) takes one card of a source (`CardSource`), the bot's brig, for each user
 //   of the cover, aboard the player's ship at the trigger's mission.
 // - `kill`: up to N of the player's personnel at a mission that pass a test, each to the discard pile, logged as
@@ -98,9 +100,6 @@
 //   number, never below 0: "Opponent draws dilemmas from his or her dilemma pile equal to the number announced (plus
 //   or minus any modifiers, minimum 0)." (Glossary › attempting missions, 2.b, p. 16). With no attempt in progress
 //   the step has no effect.
-// - `unchosenOnThis` (#2177): up to N of the unchosen dilemmas a trigger's `dilemmasChosen` event names, still on the
-//   dilemma pile (the `unchosenDilemmas` selector of `examine`), placed on the trigger's source card instead (Storage
-//   Compartment, Heightened Perception).
 //
 // A step that needs no input of the player (a shuffle, a fixed draw or a draw after a pick) runs with the step
 // before it: one step the player acts on, and the steps that follow it on their own, are one *stage*, one panel,
@@ -267,7 +266,7 @@ export interface DrawStep {
  * - `dilemmaStack`: the dilemma stack of the attempt in progress, the face-up top card and the face-down ones after it
  *   (#2187, Math is Just Another Language), or with `top` its top card alone (#2194, Julian Bashir Displaced Doctor);
  * - `unchosenDilemmas`: the unchosen dilemmas of the trigger's `dilemmasChosen` event, read by id from the live dilemma
- *   pile (#2177, Cold Calculations); `unchosenOnThis` reads its candidates through it too;
+ *   pile (#2177, Cold Calculations); a place of the unchosen dilemmas reads its candidates through it too;
  * - `hand`: the cards of the hand (#2175, Briori Sector);
  * - `dilemmaPileTop`: the top N of the dilemma pile (#2308, Joachim Sensible Challenger), N a number or one for each
  *   completed mission of the player of a mission type (`ShownCount`), read when the stage runs.
@@ -581,16 +580,6 @@ export interface DestroyThisStep {
 }
 
 /**
- * "place the top card of your deck on this event" (#2190, Rule of Acquisition #102, Learning Curve): the top `count`
- * cards of the draw deck, top first, placed on the trigger's source card while it is in the core (`placedOn`). No pick;
- * a short draw deck places what it holds.
- */
-export interface TopOnThisStep {
-  kind: 'topOnThis';
-  count: number;
-}
-
-/**
  * "to remove a Damage card from that ship" (#2019): the player picks a Damage card (`isDamageCard`) placed on the ship
  * the subject's own card is aboard, or on the subject's card itself when it is a ship (#2188, the removal of damage at a
  * headquarters). With `from: 'yourShipsHere'` (#2188), on any of the player's ships on the ship row of the subject's
@@ -789,12 +778,36 @@ export const cardSourceText = (source: CardSource): string => {
  * - `thisCard`: the trigger's own card, while it is in the core (Oo-mox's "place this event");
  * - `overcomeDilemma`: the dilemma the trigger's `stopped`, `killed` or `brigged` event names, while it is beneath a
  *   mission: "Each dilemma beneath a mission is an overcome dilemma" (Glossary › dilemma). A dilemma anywhere else is not
- *   one and stays (Shran In Archer's Debt's "take your overcome dilemma").
+ *   one and stays (Shran In Archer's Debt's "take your overcome dilemma");
+ * - `drawDeckTop` (#2317): the top `count` cards of the draw deck, top first. No pick; a short draw deck places what it
+ *   holds ("place the top card of your deck on this event", Rule of Acquisition #102, Learning Curve);
+ * - `unchosenDilemmas` (#2317): the player picks 0 to `upTo` (`'any'`: all) of the unchosen dilemmas of the trigger's
+ *   `dilemmasChosen` event that are still on the dilemma pile, where 2.d put them, the selector `unchosenDilemmas` of the
+ *   verb examine. The ids come from the event, never the bottom of the pile, so a second response that took one leaves
+ *   the rest as they were. With `dilemmaTypes`, only a dilemma of one of those types, a dual dilemma being both. "you
+ *   may place one unused planet dilemma or space dilemma on this event instead of beneath your dilemma pile" (#2177,
+ *   Storage Compartment), "you may place any unchosen dilemmas face down on this event" (Heightened Perception). A
+ *   placed card is always face up on this table (#809), so "face down" is not modelled: in a solo game the player chose
+ *   the dilemmas and knows them;
  * - `fromSource`: the cards of `source` that come first, one for each card of the selector `onePer` (#2318, Akritirian
  *   Detention Facility's "for each personnel that used a skill to complete this mission, take one of your personnel
  *   from your opponent's brig"). An empty source places none.
  */
-export type PlaceOf = { kind: 'thisCard' } | { kind: 'overcomeDilemma' } | { kind: 'fromSource'; source: CardSource; onePer: CardSelector };
+export type PlaceOf =
+  | { kind: 'thisCard' }
+  | { kind: 'overcomeDilemma' }
+  | { kind: 'drawDeckTop'; count: number }
+  | UnchosenDilemmasOf
+  | { kind: 'fromSource'; source: CardSource; onePer: CardSelector };
+
+/** The unchosen dilemmas a place picks (#2177, #2317, `PlaceOf`). */
+export interface UnchosenDilemmasOf {
+  kind: 'unchosenDilemmas';
+  upTo: number | 'any';
+  dilemmaTypes?: ('planet' | 'space')[];
+  /** The words of the dilemmas, for the panel: "unused planet dilemma or space dilemma". */
+  testText: string;
+}
 
 /**
  * Where a place puts its cards (#2316, `PlaceStep`):
@@ -803,21 +816,23 @@ export type PlaceOf = { kind: 'thisCard' } | { kind: 'overcomeDilemma' } | { kin
  * - `dilemmaPileBottom`: the bottom of the table's dilemma pile, face up, as a `move` to the bottom lands. The table
  *   holds one dilemma pile, the bot's in a bot game; no ruling of `docs/rulebook/` says whose pile "your dilemma pile"
  *   is for an opponent's dilemma, and the rulebook sends other dilemmas "face up on the bottom of [their owner's]
- *   dilemma pile".
+ *   dilemma pile";
+ * - `onThis` (#2317): on the trigger's own card, while it is in the core (`placedOn`);
  * - `aboardShipHere`: aboard the player's ship at the mission whose card is the trigger's source (#2318, Akritirian
  *   Detention Facility's "place him or her aboard your ship here"): the first ship there that a card of `prefer` is
  *   aboard, else the first ship there. With no ship there the place has no effect.
  */
-export type PlaceTo = { kind: 'beneathMission'; title: string } | { kind: 'dilemmaPileBottom' } | { kind: 'aboardShipHere'; prefer: CardSelector };
+export type PlaceTo = { kind: 'beneathMission'; title: string } | { kind: 'dilemmaPileBottom' } | { kind: 'onThis' } | { kind: 'aboardShipHere'; prefer: CardSelector };
 
 /**
  * The verb place (#2316, Glossary › play and place, p. 18): the cards of `of` go to `to` through the interpreter's move
  * primitive (`game/place.ts`). "When you "place" a card somewhere in play … you have not "played" that card", so a place
  * is its own event, `placed`, and never `played`. With no card, or no destination, it has no effect (Glossary › actions
  * › Effects, p. 15). "place this event beneath your Ferenginar" (#2190, Oo-mox); "take your overcome dilemma and place
- * it on the bottom of your dilemma pile" (#2166, Shran In Archer's Debt); "take one of your personnel from your opponent's
- * brig and place him or her aboard your ship here" (#2318, Akritirian Detention Facility). No selector is a player's
- * pick, so it needs no input and a take runs it at once.
+ * it on the bottom of your dilemma pile" (#2166, Shran In Archer's Debt); "place the top card of your deck on this event"
+ * (#2190, #2317, Rule of Acquisition #102, Learning Curve); "take one of your personnel from your opponent's brig and
+ * place him or her aboard your ship here" (#2318, Akritirian Detention Facility). A place of the unchosen dilemmas waits for the player's
+ * pick; every other selector needs no input, and a take runs it at once (`placeNeedsNoPick`).
  */
 export interface PlaceStep {
   kind: 'place';
@@ -825,26 +840,8 @@ export interface PlaceStep {
   to: PlaceTo;
 }
 
-/**
- * "you may place one unused planet dilemma or space dilemma on this event instead of beneath your dilemma pile" (#2177,
- * Storage Compartment), "you may place any unchosen dilemmas face down on this event" (Heightened Perception): the
- * player picks 0 to `upTo` (`'any'`: all) of the unchosen dilemmas of the trigger's `dilemmasChosen` event that are
- * still on the dilemma pile, where 2.d put them, and each goes from there onto the trigger's source card. The ids come
- * from the event, never the bottom of the pile, so a second response that took one leaves the rest as they were. With
- * `dilemmaTypes`, only a dilemma of one of those types, a dual dilemma being both. A placed card is always face up on
- * this table (#809), so "face down" is not modelled: in a solo game the player chose the dilemmas and knows them.
- */
-export interface UnchosenOnThisStep {
-  kind: 'unchosenOnThis';
-  upTo: number | 'any';
-  dilemmaTypes?: ('planet' | 'space')[];
-  /** The words of the dilemmas, for the panel: "unused planet dilemma or space dilemma". */
-  testText: string;
-}
-
 export type EffectStep =
   | PlaceStep
-  | UnchosenOnThisStep
   | ChangeDrawStep
   | ChangeSpendStep
   | DrawToSpendStep
@@ -859,7 +856,6 @@ export type EffectStep =
   | FromDiscardToDeckStep
   | DestroyEventStep
   | DestroyThisStep
-  | TopOnThisStep
   | FlipMissionStep
   | StopStep
   | RemoveDilemmaStep
@@ -934,11 +930,11 @@ export const exchangeWithPileTop = (): ExchangeStep => ({
   original: { place: { kind: 'eventDilemma' } },
   replacement: { place: { kind: 'dilemmaPileTop' } },
 });
-export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTypes?: ('planet' | 'space')[]): UnchosenOnThisStep => ({
-  kind: 'unchosenOnThis',
-  upTo,
-  testText,
-  ...(dilemmaTypes ? { dilemmaTypes } : {}),
+/** "you may place … unchosen dilemmas … on this event" (#2177, #2317): the verb place of the player's pick. */
+export const unchosenOnThis = (upTo: number | 'any', testText: string, dilemmaTypes?: ('planet' | 'space')[]): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'unchosenDilemmas', upTo, testText, ...(dilemmaTypes ? { dilemmaTypes } : {}) },
+  to: { kind: 'onThis' },
 });
 /** "exchange that dilemma with a dual dilemma beneath this mission that this personnel has not faced this turn" (#2187, #2302). */
 export const exchangeWithDualUnder = (): ExchangeStep => ({
@@ -947,8 +943,8 @@ export const exchangeWithDualUnder = (): ExchangeStep => ({
   replacement: { place: { kind: 'beneathMission' }, pick: 'player' },
   filter: [{ kind: 'dual' }, { kind: 'notFacedThisTurn' }],
 });
-/** Whether a dilemma passes an `unchosenOnThis` step's types (#2177): its `dilemmatype`, P, S or D (both), lowercased. */
-export function unchosenTypeTakes(step: Pick<UnchosenOnThisStep, 'dilemmaTypes'>, card: { dilemmatype?: unknown } | undefined): boolean {
+/** Whether a dilemma passes the types of a place's unchosen dilemmas (#2177): its `dilemmatype`, P, S or D (both), lowercased. */
+export function unchosenTypeTakes(step: Pick<UnchosenDilemmasOf, 'dilemmaTypes'>, card: { dilemmatype?: unknown } | undefined): boolean {
   if (!step.dilemmaTypes) return true;
   const type = String(card?.dilemmatype ?? '').toLowerCase();
   return type === 'd' || step.dilemmaTypes.some((t) => type === t[0]);
@@ -998,7 +994,8 @@ export const fromDiscardToHand = (upTo: number, testText: string, test: Download
 export const destroyEvent = (): DestroyEventStep => ({ kind: 'destroyEvent' });
 export const destroyEvents = (count: number, testText: string, test: DownloadTest[]): DestroyEventStep => ({ kind: 'destroyEvent', of: { count, test, testText } });
 export const destroyThis = (): DestroyThisStep => ({ kind: 'destroyThis' });
-export const topOnThis = (count: number): TopOnThisStep => ({ kind: 'topOnThis', count });
+/** "place the top card of your deck on this event" (#2190, #2317): the verb place, the top `count` of the draw deck. */
+export const topOnThis = (count: number): PlaceStep => ({ kind: 'place', of: { kind: 'drawDeckTop', count }, to: { kind: 'onThis' } });
 /** "place this event beneath your Ferenginar" (#2190, #2316): the verb place, the title the row's. */
 export const beneathMission = (title: string): PlaceStep => ({ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'beneathMission', title } });
 /**
@@ -1100,13 +1097,16 @@ export function pairedPickFits(step: Pick<UnstopStep, 'upTo' | 'test' | 'pairedW
  */
 export const isDamageCard = (card: { gametext?: unknown } | undefined): boolean => /\bDamage\s*-\s/i.test(String(card?.gametext ?? ''));
 
-/** Whether a place runs with no pick of the player (#2316): it follows from its selector, and none picks yet. */
+/** Whether a place runs with no pick of the player (#2316): it follows from its selector, the unchosen dilemmas a pick. */
 export const placeNeedsNoPick = (step: PlaceStep): boolean => {
   switch (step.of.kind) {
     case 'thisCard':
     case 'overcomeDilemma':
     case 'fromSource':
+    case 'drawDeckTop':
       return true;
+    case 'unchosenDilemmas':
+      return false;
   }
 };
 
@@ -1122,7 +1122,6 @@ export const isAutomaticStep = (step: EffectStep): boolean =>
   step.kind === 'stop' ||
   (step.kind === 'removeDilemma' && (step.top !== undefined || step.revealed !== undefined)) ||
   step.kind === 'destroyThis' ||
-  step.kind === 'topOnThis' ||
   (step.kind === 'score' && step.perPick === true) ||
   (step.kind === 'draw' && (step.count.kind === 'fixed' || step.count.kind === 'ifPicked' || step.count.kind === 'perMission' || step.count.kind === 'perUser'));
 

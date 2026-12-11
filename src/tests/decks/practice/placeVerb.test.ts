@@ -7,7 +7,7 @@ import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { beneathMission, isAutomaticStep, overcomeDilemmaToPile } from '../../../lib/effectSteps';
+import { beneathMission, isAutomaticStep, overcomeDilemmaToPile, topOnThis, unchosenOnThis } from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -96,5 +96,62 @@ describe('the verb place (#2316)', () => {
 
   it("refuses a place of this card for a stage with no trigger's card", () => {
     expect(runPlace(table(), undefined, undefined, beneathMission('Rock'))).toBeNull();
+  });
+
+  // Issue #2317 (part 4c): the destination "on this card", with the top of the draw deck or the unchosen dilemmas.
+  describe('on this card (#2317)', () => {
+    const deck = (): TableState => ({ ...table(), drawDeck: [card('d1', 'personnel'), card('d2', 'ship'), card('d3', 'event')] });
+    const onEv = (t: TableState) => ids(t.core.find((c) => c.id === 'ev')?.placedOn ?? []);
+
+    it('is a row of a selector and a destination, and records the shape of the kind it replaced', () => {
+      expect(topOnThis(2)).toEqual({ kind: 'place', of: { kind: 'drawDeckTop', count: 2 }, to: { kind: 'onThis' } });
+      expect(unchosenOnThis(1, 'unused planet dilemma', ['planet'])).toEqual({
+        kind: 'place',
+        of: { kind: 'unchosenDilemmas', upTo: 1, testText: 'unused planet dilemma', dilemmaTypes: ['planet'] },
+        to: { kind: 'onThis' },
+      });
+      expect(isAutomaticStep(topOnThis(2))).toBe(true);
+      expect(isAutomaticStep(unchosenOnThis('any', 'unchosen dilemmas'))).toBe(false);
+      expect(placeRecordName(topOnThis(2))).toBe('topOnThis');
+      expect(placeRecordName(unchosenOnThis('any', 'unchosen dilemmas'))).toBe('unchosenOnThis');
+    });
+
+    it("places the top of the draw deck on the trigger's card, and emits a place event and no played event", () => {
+      const ran = runPlace(deck(), undefined, 'ev', topOnThis(2))!;
+      expect(onEv(ran.table)).toEqual(['d1', 'd2']);
+      expect(ids(ran.table.drawDeck)).toEqual(['d3']);
+      expect(ran.record).toEqual({ step: 'topOnThis', cards: ['d1', 'd2'] });
+      const events = gameEventsOf(used(ran.record), ran.table);
+      expect(events.filter((e) => e.kind === 'placed')).toEqual([
+        { kind: 'placed', cards: [{ id: 'd1', name: 'd1' }, { id: 'd2', name: 'd2' }], to: 'onThis', step: 'cards.placed' },
+      ]);
+      expect(events.some((e) => e.kind === 'played')).toBe(false);
+      expect(logEntryText(used(ran.record))).toContain('placed d1 and d2 from the top of the draw deck on this card');
+    });
+
+    it('places what a short draw deck holds, and none when the card left the core', () => {
+      const short = { ...deck(), drawDeck: [card('d1', 'personnel')] };
+      expect(runPlace(short, undefined, 'ev', topOnThis(2))!.record).toEqual({ step: 'topOnThis', cards: ['d1'] });
+      const gone = { ...deck(), core: [] };
+      expect(runPlace(gone, undefined, 'ev', topOnThis(2))).toEqual({ table: gone, record: { step: 'topOnThis', cards: [] } });
+      expect(gameEventsOf(used({ step: 'topOnThis', cards: [] }), gone).filter((e) => e.kind === 'placed')).toEqual([]);
+    });
+
+    it("places the picked unchosen dilemmas on the trigger's card, and refuses a pick off the candidates", () => {
+      const t = table();
+      const candidates = t.dilemmaPile;
+      const ran = runPlace(t, undefined, 'ev', unchosenOnThis(1, 'unchosen dilemma'), { ids: ['top'], candidates })!;
+      expect(onEv(ran.table)).toEqual(['top']);
+      expect(ids(ran.table.dilemmaPile)).toEqual([]);
+      expect(ran.record).toEqual({ step: 'unchosenOnThis', cards: ['top'] });
+      expect(gameEventsOf(used(ran.record), ran.table).filter((e) => e.kind === 'placed')).toEqual([
+        { kind: 'placed', cards: [{ id: 'top', name: 'top' }], to: 'onThis', step: 'cards.placed' },
+      ]);
+      // A pick of none places none; a pick of a card that is no candidate, or too many, is refused.
+      expect(runPlace(t, undefined, 'ev', unchosenOnThis(1, 'unchosen dilemma'), { ids: [], candidates })).toEqual({ table: t, record: { step: 'unchosenOnThis', cards: [] } });
+      expect(runPlace(t, undefined, 'ev', unchosenOnThis(1, 'unchosen dilemma'), { ids: ['pit'], candidates })).toBeNull();
+      expect(runPlace(t, undefined, 'ev', unchosenOnThis(0, 'unchosen dilemma'), { ids: ['top'], candidates })).toBeNull();
+      expect(runPlace({ ...t, core: [] }, undefined, 'ev', unchosenOnThis(1, 'unchosen dilemma'), { ids: ['top'], candidates })).toBeNull();
+    });
   });
 });
