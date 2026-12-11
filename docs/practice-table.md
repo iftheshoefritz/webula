@@ -346,6 +346,15 @@ the top, so a saved game replays and reads as before. U.S.S. Phoenix's and Kira 
 hand, and Elder T'Pol's cards removed from the game, stay on the kind `fromDiscardToDeck` until #2360;
 Elder T'Pol's record has the shape of Three of Nine's, so it gives `placed` too.
 
+A download into the hand or onto the draw deck is the verb `download` (#2357, `game/download.ts`): the
+picked cards move from the draw deck into the hand through the move primitive, in pick order; one onto the
+top of the draw deck (`drawDeckTop`) waits in the hand while its stage shuffles, then goes on top. The kind
+and its record keep their shape (`placed: 'on top of the draw deck'` for the top), and its event is
+`downloaded`, with the cards and where they went, read from the record: Play and Draw Cards › Important Game
+Terms (p. 9), "you may search your deck for that card and put that card into play (or, if stated, into your
+hand). Then shuffle your deck." A download with `play` writes a hand-shaped record beside its move from the
+draw deck, so it gives none yet; it and the other destinations move to the verb in #2358. No row listens yet.
+
 A shuffle is the verb `shuffle` (#2356, `game/shuffle.ts`): the draw deck, or the dilemma pile with
 `pile`, in the order `withShuffleOrders` rolls and the action carries. With `withHand` the hand joins the
 draw deck first through the move primitive, and with `may` and `unlessHandHolds` it is a stage the player

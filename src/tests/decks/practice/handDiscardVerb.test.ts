@@ -109,9 +109,11 @@ describe('the verb discard on the hand (#2353)', () => {
 
   it('gives a different event from a discard of the top of the draw deck', () => {
     const top = { step: 'download', cards: ['x'], discardedTop: 2 } as EffectStepRecord;
-    // The download shuffled the draw deck (#2356): a download is read as shuffled unless `shuffled` is false.
+    // The download shuffled the draw deck (#2356): a download is read as shuffled unless `shuffled` is false. It took
+    // the card into the hand (#2357), which no longer holds it, so the card is named alone.
     expect(gameEventsOf(orderUsed(top), table())).toEqual([
       { kind: 'discarded', from: 'drawDeckTop', count: 2, step: 'cards.discarded' },
+      { kind: 'downloaded', cards: [{ name: 'x' }], to: 'hand', step: 'cards.downloaded' },
       { kind: 'shuffled', pile: 'drawDeck', withHand: false, step: 'cards.shuffled' },
     ]);
   });

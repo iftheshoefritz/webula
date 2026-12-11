@@ -19,6 +19,7 @@ import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
 import { runDraw } from './draw';
 import { runShuffle } from './shuffle';
+import { downloadIntoHand, downloadOntoDrawDeck, ON_TOP_OF_THE_DRAW_DECK } from './download';
 import { examineRecordName, removedThisWay, revealRecordName, runDrawDeckExamine, runExamineInPlace, runReveal } from './examine';
 import type { EffectStepInput, GameState } from './state';
 import { type EffectSubject, downloadPlaceShipsOf, unchosenCandidatesOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './pending';
@@ -301,10 +302,13 @@ export function runStage(
       const names = ids.map((id) => cardName(start, id));
       downloaded = ids.map((id) => byId.get(id)!);
       if (to.kind === 'hand' || to.kind === 'drawDeckTop') {
-        table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'hand' }), table);
-        // On top of the draw deck (#1811): after the shuffle of its stage.
+        // The verb download (#2357, `game/download.ts`): into the hand; on top of the draw deck (#1811) after the
+        // shuffle of its stage.
+        const next = downloadIntoHand(table, ids);
+        if (!next) return null;
+        table = next;
         if (to.kind === 'drawDeckTop') toTop = ids[0];
-        record = { step: 'download', cards: names, ...(to.kind === 'drawDeckTop' ? { placed: 'on top of the draw deck' } : {}), ...unshuffled };
+        record = { step: 'download', cards: names, ...(to.kind === 'drawDeckTop' ? { placed: ON_TOP_OF_THE_DRAW_DECK } : {}), ...unshuffled };
         continue;
       }
       if (to.kind === 'thisAwayTeam') {
@@ -545,7 +549,11 @@ export function runStage(
       continue;
     }
   }
-  if (toTop) table = tableReducer(table, { type: 'move', id: toTop, to: 'drawDeck', position: 'top' });
+  if (toTop) {
+    const topped = downloadOntoDrawDeck(table, toTop);
+    if (!topped) return null;
+    table = topped;
+  }
   if (!record) return null;
   const shuffledTail = record.step === 'download' ? {} : tail.shuffled ? { shuffled: true } : {};
   return { table, record: {
