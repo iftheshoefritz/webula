@@ -3,7 +3,7 @@
 
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { printedCost } from '../../../../lib/playCost';
-import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, completedMissionSlots, namedDilemmaCopies, unstopCandidates, fromDiscardCandidates } from '../orders';
+import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, completedMissionSlots, namedDilemmaCopies, unstopCandidates } from '../orders';
 import { downloadPlayCost, downloadTakes, downloadMost, EffectStage, EffectStep, examinesDrawDeck, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
@@ -11,9 +11,10 @@ import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, 
 import { cardName, missionName } from './record/entryFor';
 import { exchangeRecordName, runExchange } from './exchange';
 import { shownCardsOf } from './show';
-import { selectedCardsOf, sourceCardsOf } from './select';
+import { selectedCardsOf } from './select';
 import { runStop, runUnstop, stopRecordName } from './stop';
 import { killRecordName, runDestroy, runDiscard, runDiscardFromHand, runKill } from './toDiscardPile';
+import { runTake } from './take';
 import { pickedFromSourceCandidates, placeDownloaded, placeRecordName, runPlace, type PlacePick } from './place';
 import { runRemoveDamage } from './removeDamage';
 import { runRemoveFromGame } from './removeFromGame';
@@ -38,7 +39,7 @@ export const recordStepName = (step: EffectStep): EffectRecordStepName =>
         ? chooseValueRecordName(step.of)
         : step.kind === 'nameCard'
           ? 'name'
-        : step.kind === 'fromDiscardToDeck'
+        : step.kind === 'take'
           ? 'fromDiscard'
         : step.kind === 'destroy'
           ? 'destroy'
@@ -360,27 +361,14 @@ export function runStage(
       record = { step: 'download', cards: names, ...(cost === null ? { placed: `aboard ${cardName(start, ship.id)}` } : {}), ...unshuffled };
       continue;
     }
-    if (step.kind === 'fromDiscardToDeck') {
-      // U.S.S. Phoenix (#2197): into the hand, one of the cards that pass the test while one is there. A pick into the draw
-      // deck is the verb place (#2359).
-      if (!Array.isArray(input.ids)) return null;
-      const ids = [...new Set(input.ids)];
-      const candidates = fromDiscardCandidates(table, step);
-      const allowed = new Set(candidates.map((c) => c.id));
-      // Elder T'Pol (#2282): each card removed from the game of the test, every one of them.
-      if (step.removed ? ids.length !== candidates.length : ids.length > step.upTo) return null;
-      if (ids.length !== input.ids.length || !ids.every((id) => allowed.has(id))) return null;
-      if (step.to === 'hand' && !ids.length && candidates.length) return null;
-      const source = step.orFrom ? sourceCardsOf(table, step.orFrom) : [];
-      const fromBrig = ids.filter((id) => source.some((c) => c.id === id));
-      table = ids.reduce<TableState>((t, id) => tableReducer(t, step.to === 'hand' ? { type: 'move', id, to: 'hand' } : { type: 'move', id, to: 'drawDeck' }), table);
-      record = {
-        step: 'fromDiscard',
-        cards: ids.map((id) => cardName(start, id)),
-        ...(step.to ? { to: step.to } : {}),
-        // Kira Nerys (#2264): the cards taken from the source, the bot's brig (#2318), not the discard pile.
-        ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(start, id)) } : {}),
-      };
+    if (step.kind === 'take') {
+      // The verb take (#2360, `game/take.ts`): U.S.S. Phoenix's (#2197) card of the test into the hand, one while one is
+      // there, revealed to all players; Kira Nerys's (#2264) from the bot's brig too; Elder T'Pol's (#2282) each card
+      // removed from the game of the test into the draw deck.
+      const ran = runTake(table, step, input.ids);
+      if (!ran) return null;
+      table = ran.table;
+      record = ran.record;
       continue;
     }
     if (step.kind === 'chooseValue' && step.of.kind === 'skill') {

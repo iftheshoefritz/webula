@@ -6,7 +6,7 @@ import type { EffectStepRecord, RecordEntry } from '../../../app/decks/practice/
 import { sourceCardsOf } from '../../../app/decks/practice/game/select';
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { fromDiscardCandidates } from '../../../app/decks/practice/orders';
+import { takeCandidates } from '../../../app/decks/practice/game/take';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
 import { cardSourceText, fromBotBrigPerUser, fromDiscardOrBotBrigToHand, isAutomaticStep } from '../../../lib/effectSteps';
 
@@ -49,8 +49,8 @@ describe("the bot's brig as one source (#2318)", () => {
   it("gives the bot's brig, the longest held first, to Kira Nerys's candidates after the discard pile", () => {
     expect(ids(sourceCardsOf(table(), { kind: 'botBrig' }))).toEqual(['p1', 'p2', 'p3']);
     const kira = fromDiscardOrBotBrigToHand(1, 'personnel', [{ types: ['personnel'] }]);
-    expect(kira.orFrom).toEqual({ kind: 'botBrig' });
-    expect(ids(fromDiscardCandidates(table(), kira))).toEqual(['dead', 'p1', 'p2', 'p3']);
+    expect(kira.of).toMatchObject({ source: { kind: 'discardPile' }, orFrom: { kind: 'botBrig' } });
+    expect(ids(takeCandidates(table(), kira.of))).toEqual(['dead', 'p1', 'p2', 'p3']);
     expect(cardSourceText({ kind: 'botBrig' })).toBe("the opponent's brig");
   });
 

@@ -8,7 +8,7 @@
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
 import type { TimingEvent } from '../cards/model';
-import type { DiscardOf, EffectStep, ExamineOf, ExchangePlace, PlaceTo, RemoveOf } from '../effectSteps';
+import type { DiscardOf, EffectStep, ExamineOf, ExchangePlace, PlaceTo, RemoveOf, TakeTo } from '../effectSteps';
 import type { CostTurnPlay } from '../costModels/model';
 import type { Cost } from '../costSteps';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission } from '../tableView';
@@ -108,6 +108,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   with the mission's slot for a place beneath a mission, aboard a ship there or on its ship row (#2347). The cards of
  *   the discard pile into the draw deck or on its top (#2359) are in the draw deck. A placed card is not played, so it gives no `played`. No row
  *   listens yet;
+ * - `taken`: a take of the verb `take` into the hand (#2360), read back from its record (`takenEventsOf` in
+ *   `gameEvents.ts`): the cards, each with its instance id where the hand holds it. A card taken from the discard pile
+ *   is revealed to all players (Glossary › discarding, p. 17), so the event names it. The hand is not in play, so it is
+ *   not `placed`; the take into the draw deck (#2282) wrote the record of a place there, so it gives `placed`. A take of
+ *   no card gives none. No row listens yet;
  * - `cardsExamined`, `cardsRevealed`: a use of the verb `examine` or `reveal` (#2307, Glossary › examine, p. 17, and ›
  *   reveal, p. 19), once per use, read back from its record (`shownEventsOf` in `gameEvents.ts`): the selector's kind
  *   (`from`) and how many cards were shown. An examine is shown to the player alone, so its event carries a count and,
@@ -203,6 +208,7 @@ type GameEventBody =
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'exchanged'; original: GameEventCard[]; replacement: GameEventCard[]; originalPlace: ExchangePlace['kind']; replacementPlace: ExchangePlace['kind'] }
   | { kind: 'placed'; cards: GameEventCard[]; to: PlaceTo['kind']; missionIndex?: number }
+  | { kind: 'taken'; cards: GameEventCard[]; to: TakeTo['kind'] }
   | { kind: 'cardsExamined'; from: ExamineOf['kind']; count: number; ids?: string[] }
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
   | { kind: 'destroyed'; cards: GameEventCard[] }
@@ -288,6 +294,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   shipMoved: 'ship.moved',
   exchanged: 'cards.exchanged',
   placed: 'cards.placed',
+  taken: 'cards.taken',
   cardsExamined: 'cards.examined',
   cardsRevealed: 'cards.revealed',
   destroyed: 'cards.destroyed',
@@ -344,6 +351,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'exchanged':
       return [...event.original, ...event.replacement];
     case 'placed':
+    case 'taken':
       return event.cards;
     case 'cardsRevealed':
     case 'removedFromGame':

@@ -128,7 +128,18 @@ const VOCABULARIES = {
     type: 'CostReturnOf',
     read: 'kinds',
   },
-  // The sources of cards (#2318, #2359): of a take into hand and of the verb place.
+  // The selector and the destination of the verb take (#2360).
+  'take.of': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'TakeOf',
+    read: 'kinds',
+  },
+  'take.to': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'TakeTo',
+    read: 'kinds',
+  },
+  // The sources of cards (#2318, #2359, #2360): of the verbs take and place.
   'card.source': {
     file: 'src/lib/effectSteps.ts',
     type: 'CardSource',
@@ -265,7 +276,12 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
         add('exchange.place', step.replacement.place.kind, user);
         for (const filter of step.filter ?? []) add('exchange.filter', filter.kind, user);
       }
-      if (step.kind === 'fromDiscardToDeck' && step.orFrom) add('card.source', step.orFrom.kind, user);
+      if (step.kind === 'take') {
+        add('take.of', step.of.kind, user);
+        add('take.to', step.to.kind, user);
+        add('card.source', step.of.source.kind, user);
+        if (step.of.kind === 'pickedFromSource' && step.of.orFrom) add('card.source', step.of.orFrom.kind, user);
+      }
       if (step.kind === 'place') {
         add('place.of', step.of.kind, user);
         add('place.to', step.to.kind, user);
@@ -403,6 +419,11 @@ const ALLOWED = new Map<string, string>([
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
+  // The selector, the destination and the source of the verb take (#2360), each with one user today and a card of the
+  // data whose text needs it too.
+  ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
+  ['take.to drawDeck', 'into the draw deck, which a shuffle after it shuffles'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly
+  ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
   ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
   ['kill.of randomAboutToFace', 'one of the personnel about to face a dilemma, at random'], // Empok Nor; Automated Weapons, Command Decisions
