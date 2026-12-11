@@ -58,7 +58,41 @@ const PLAYS_ADDED_SINCE: Record<string, string> = { 'Self-Replicating Roadblock'
 // The rows recomposed since the move, each with the issue that changed its shape and not its behaviour (its own tests
 // keep that): a recorded row of another title still fails on a change.
 const RESOLVES_RECOMPOSED_SINCE: Record<string, string> = { 'Vidiian Organ Bank': '#2302', 'The Crossing': '#2302', 'Second Edition': '#2294' };
-const ORDERS_RECOMPOSED_SINCE: Record<string, string> = { 'Seven of Nine Efficient Analyst 1': '#2302', 'Renewal Scroll 0': '#2295' };
+// #2296 moved every order's cost onto the cost steps (`src/lib/costSteps.ts`): a row recomposed by #2296 alone is
+// compared less its cost, whose own tests keep its behaviour.
+const ORDERS_RECOMPOSED_SINCE: Record<string, string> = {
+  'Damar Ambitious Glinn 0': '#2296',
+  'Finding Our Way 0': '#2296',
+  'Four of Nine Heuristics Drone 0': '#2296',
+  'Indebtedness 0': '#2296',
+  'Henry Archer Trailblazing Engineer 0': '#2296',
+  'Rule of Acquisition #6 0': '#2296',
+  'Charles Tucker III Horse Trader 0': '#2296',
+  'Optimism 0': '#2296',
+  'Revised Doctor Mass Murderer 0': '#2296',
+  'Stewart Rivers Patriotic Engineer 0': '#2296',
+  'Anij Guiding Light 0': '#2296',
+  'Seven of Nine Efficient Analyst 0': '#2296',
+  'Seven of Nine Efficient Analyst 1': '#2302, #2296',
+  'Foresight 0': '#2296',
+  'Borg Nanoprobes 0': '#2296',
+  'Dukat Cardassian Representative 0': '#2296',
+  'Renewal Scroll 0': '#2295, #2296',
+  'Harry Kim Diligent Ensign 0': '#2296',
+  "B'Elanna Torres Straightforward Engineer 0": '#2296',
+  'Furel Resistance Scout 0': '#2296',
+  'Data From the City of Rateg 0': '#2296',
+  'Sulan Chief Surgeon 0': '#2296',
+  'Geordi La Forge Battleship Engineer 0': '#2296',
+  'Geordi La Forge Chief Engineer 0': '#2296',
+  'Brunt FCA Liquidator 0': '#2296',
+  'Starship Defiant Ripe for the Taking 0': '#2296',
+  "They're Still Coming Through! 0": '#2296',
+  'Roger Korby A Shadow of His Former Self 0': '#2296',
+  'Two of Nine Transtator Drone 0': '#2296',
+  'Three of Nine Tactician Drone 0': '#2296',
+};
+const COST_STEPS = '#2296';
 const PLAYS_RECOMPOSED_SINCE: Record<string, string> = {
   'Harry Kim Remorseful Survivor': '#2293',
   'Lenara Kahn Wormhole Theorist': '#2293',
@@ -91,7 +125,11 @@ describe('the registries hold the same rows after their move into the card defin
     expect(added.map(orderKey).sort()).toEqual(Object.keys(ORDERS_ADDED_SINCE).sort());
     const recomposed = (o: Shape) => orderKey(o) in ORDERS_RECOMPOSED_SINCE;
     expect(now.order.filter(recomposed).map(orderKey).sort()).toEqual(Object.keys(ORDERS_RECOMPOSED_SINCE).sort());
-    expectSameRegistry(old.order.filter((o) => !recomposed(o)), now.order.filter((o) => !(orderKey(o) in ORDERS_ADDED_SINCE) && !recomposed(o)), {
+    // A row whose cost alone moved onto the cost steps is compared less its cost.
+    const costOnly = (o: Shape) => ORDERS_RECOMPOSED_SINCE[orderKey(o)] === COST_STEPS;
+    const kept = (o: Shape): Shape => (costOnly(o) ? ({ ...o, cost: undefined } as Shape) : o);
+    const compared = (o: Shape) => !recomposed(o) || costOnly(o);
+    expectSameRegistry(old.order.filter(compared).map(kept), now.order.filter((o) => !(orderKey(o) in ORDERS_ADDED_SINCE) && compared(o)).map(kept), {
       titleOf: orderKey,
       orderFree: '`orderModelOf` reads by title and index',
     });

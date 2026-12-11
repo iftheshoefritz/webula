@@ -111,7 +111,7 @@ export const TITW: CardDefinition[] = [
       clause: 'Order - Place a card from hand on the bottom of your deck.',
       is: 'action',
       opens: { order: true },
-      model: { concern: 'order', row: { text: 'Place a card from hand on the bottom of your deck.', cost: { kind: 'none' }, steps: [bottomFromHand(1)] } },
+      model: { concern: 'order', row: { text: 'Place a card from hand on the bottom of your deck.', cost: [], steps: [bottomFromHand(1)] } },
     },
   ]),
   defineCard('Kira Nerys Ambitious Ally', [
@@ -124,7 +124,7 @@ export const TITW: CardDefinition[] = [
     // "Order - Discard a [Car] ship from hand to draw three cards. You may do this only once each turn."
     ordered({
       text: 'Discard a [Car] ship from hand to draw three cards. You may do this only once each turn.',
-      cost: { kind: 'discardFromHand', count: 1, test: [{ types: ['ship'], affiliations: ['cardassian'] }], text: 'a [Car] ship' },
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['ship'], affiliations: ['cardassian'] }], text: 'a [Car] ship' } }],
       limit: ONCE_EACH_TURN,
       steps: [draw(3)],
     }),

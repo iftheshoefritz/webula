@@ -39,7 +39,7 @@ export const EM: CardDefinition[] = [
         concern: 'order',
         row: {
           text: ORDER,
-          cost: { kind: 'losePoints', count: 5 },
+          cost: [{ kind: 'score', points: -5 }],
           limit: ONCE_EACH_TURN,
           steps: [unstop(2, 'stopped Bajoran Resistance personnel present', [{ types: ['personnel'], keywords: ['bajoran resistance'] }], { present: true })],
         },

@@ -79,7 +79,7 @@ export const Ph: CardDefinition[] = [
         concern: 'order',
         row: {
           text: 'Place two cards from hand on the bottom of your deck to download a Capture or Punishment card for each completed mission you command.',
-          cost: { kind: 'placeFromHandOnBottom', count: 2, text: 'two cards' },
+          cost: [{ kind: 'place', of: { kind: 'fromHand', count: 2, text: 'two cards' }, to: { kind: 'drawDeckBottom' } }],
           steps: [download({ kind: 'perCompletedMission', each: 1 }, 'a Capture or Punishment card', [{ keywords: ['capture', 'punishment'] }]), shuffle()],
         },
       },

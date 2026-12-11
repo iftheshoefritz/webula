@@ -28,7 +28,7 @@ export const WNOHGB: CardDefinition[] = [
   defineCard('Mitena Haro Planted Observer', [
     ordered({
       text: 'If you command three personnel of the same affiliation, this personnel becomes that affiliation. This effect lasts until this order is executed again.',
-      cost: { kind: 'none' },
+      cost: [],
       steps: [chooseAffiliation(3)],
     }),
   ]),

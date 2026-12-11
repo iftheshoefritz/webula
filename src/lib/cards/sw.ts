@@ -85,7 +85,7 @@ export const SW: CardDefinition[] = [
     // "Order - Stop one of your [Fer] personnel to draw a card."
     ordered({
       text: 'Stop one of your [Fer] personnel to draw a card.',
-      cost: { kind: 'stopPersonnel', test: [{ types: ['personnel'], affiliations: ['ferengi'] }], text: 'one of your [Fer] personnel' },
+      cost: [{ kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], affiliations: ['ferengi'] }], text: 'one of your [Fer] personnel' } }],
       steps: [draw(1)],
     }),
   ]),
@@ -103,7 +103,7 @@ export const SW: CardDefinition[] = [
         row: {
           text: BRUNT_ORDER,
           condition: { kind: 'unchecked', needs: "needs the opponent's core", text: 'an opponent commands more events in his or her core than you' },
-          cost: { kind: 'returnThisToHand' },
+          cost: [{ kind: 'return', of: { kind: 'thisCard' } }],
           steps: [destroyEvent()],
         },
       },

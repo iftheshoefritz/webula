@@ -94,7 +94,7 @@ describe('the cost "stop this personnel" (#2026): Krim Thoughtful Tactician', ()
   });
 
   it('is drafted from the text', () => {
-    expect(draftOf('order', 'Order - Stop this personnel to draw a card.')?.row).toMatchObject({ cost: { kind: 'stopThis' } });
+    expect(draftOf('order', 'Order - Stop this personnel to draw a card.')?.row).toMatchObject({ cost: [{ kind: 'stop', of: { kind: 'thisCard' } }] });
   });
 });
 

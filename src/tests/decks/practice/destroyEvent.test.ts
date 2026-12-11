@@ -16,7 +16,7 @@ const ORDER: OrderModel = {
   title: 'Invented Saboteur',
   index: 0,
   text: 'Discard a card from hand to destroy an event.',
-  cost: { kind: 'discardFromHand', count: 1, text: 'a card' },
+  cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
   steps: [destroyEvent()],
 };
 

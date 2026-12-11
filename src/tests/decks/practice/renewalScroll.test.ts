@@ -53,7 +53,7 @@ describe('Renewal Scroll (#1837)', () => {
   const start = () => initialGameState(table([diplomat, person('d2', 'Honor Telepathy')]));
 
   it('is an order row with a cost from the discard pile and a skill choice, and a requirement row', () => {
-    expect(orderModelOf('Renewal Scroll', 0)?.cost).toMatchObject({ kind: 'placeFromDiscardOnThis' });
+    expect(orderModelOf('Renewal Scroll', 0)?.cost).toMatchObject([{ kind: 'place', of: { kind: 'fromDiscardPile' }, to: { kind: 'onThis' } }]);
     expect(orderModelOf('Renewal Scroll', 0)?.steps).toEqual([{ kind: 'chooseValue', of: { kind: 'skill', exclude: ['Acquisition', 'Intelligence', 'Law', 'Telepathy'] } }]);
     expect(cardRequirementRowOf('Renewal Scroll')?.add).toBe('named');
     expect(availableOrdersOf(start()).map((o) => o.instance.id)).toEqual(['scroll']);

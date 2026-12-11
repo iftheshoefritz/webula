@@ -118,7 +118,7 @@ export const RTS: CardDefinition[] = [
             needs: 'a check of his crew and his ship',
             text: 'this personnel is present with your personnel who has a cost of 4 or more and he is aboard your [TNG] ship',
           },
-          cost: { kind: 'returnThisToHand' },
+          cost: [{ kind: 'return', of: { kind: 'thisCard' } }],
           steps: [placeShip('your mission')],
         },
       },

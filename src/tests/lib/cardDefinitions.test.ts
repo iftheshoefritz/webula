@@ -93,7 +93,7 @@ describe('the registries hold the same rows after the Defiant moved (#1997)', ()
   });
 
   it('the order models: its order, written the old way', () => {
-    const old: OrderModel = { title: DEFIANT, index: 0, text: 'Place a card from hand on the bottom of your deck.', cost: { kind: 'none' }, steps: [bottomFromHand(1)] };
+    const old: OrderModel = { title: DEFIANT, index: 0, text: 'Place a card from hand on the bottom of your deck.', cost: [], steps: [bottomFromHand(1)] };
     // Only the Defiant's row is taken out: other cards' orders have moved in since (#2015).
     const derived = indexOf('order').filter((r) => r.title === DEFIANT);
     expectSameRegistry([...handWritten(ORDER_MODELS, derived), old], ORDER_MODELS, {
@@ -104,7 +104,7 @@ describe('the registries hold the same rows after the Defiant moved (#1997)', ()
   it('the readers see the three rows', () => {
     expect(modifierRowsOf(DEFIANT.toLowerCase()).map((r) => [r.source, r.changes])).toEqual([['played', { play: 'forbid' }]]);
     expect(costModelOf(DEFIANT)?.playCost?.({ type: 'ship', printed: 4 }, COST_ARGS[0][1] as never)?.choice).toEqual({ label: 'Destroy an event: +3', cost: 7 });
-    expect(orderModelsOf(DEFIANT).map((m) => [m.index, m.cost])).toEqual([[0, { kind: 'none' }]]);
+    expect(orderModelsOf(DEFIANT).map((m) => [m.index, m.cost])).toEqual([[0, []]]);
   });
 
   it('the harness fails on a changed row, and on a function with other outputs', () => {
@@ -147,8 +147,8 @@ describe('the derived indexes (#1997)', () => {
         { clause: 'Two.', is: 'continuous', opens: { always: true }, model: { concern: 'mission', label: 'Invented', row: { ...missionAbility, text: 'Two.' } } },
       ]),
       defineCard('Invented Ship', [
-        { clause: 'Order - A.', is: 'action', opens: { order: true }, model: { concern: 'order', row: { text: 'A.', cost: { kind: 'none' }, steps: [] } } },
-        { clause: 'Order - B.', is: 'action', opens: { order: true }, model: { concern: 'order', row: { text: 'B.', cost: { kind: 'none' }, steps: [] } } },
+        { clause: 'Order - A.', is: 'action', opens: { order: true }, model: { concern: 'order', row: { text: 'A.', cost: [], steps: [] } } },
+        { clause: 'Order - B.', is: 'action', opens: { order: true }, model: { concern: 'order', row: { text: 'B.', cost: [], steps: [] } } },
       ]),
     ];
     expect(indexOf('order', defs).map((m) => [m.title, m.index, m.text])).toEqual([

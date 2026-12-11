@@ -42,7 +42,7 @@ export const In: CardDefinition[] = [
     // play discount and the prevention of a lost command, are not modelled.
     ordered({
       text: 'Destroy this equipment to choose a dilemma with no cards on it in your core or on your mission and remove it from the game.',
-      cost: { kind: 'destroyThis' },
+      cost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
       steps: [removeDilemmaFromGame()],
     }),
     // "When you play this equipment, if you command a Borg personnel, it is cost -2." The table checks it.

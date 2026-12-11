@@ -26,7 +26,7 @@ export const DS: CardDefinition[] = [
     // only once each turn."
     ordered({
       text: "Place your equipment present on the bottom of its owner's deck to draw two cards. You may do this only once each turn.",
-      cost: { kind: 'placePresentOnBottom', types: ['equipment'], text: 'your equipment present' },
+      cost: [{ kind: 'place', of: { kind: 'present', types: ['equipment'], text: 'your equipment present' }, to: { kind: 'drawDeckBottom' } }],
       limit: ONCE_EACH_TURN,
       steps: [draw(2)],
     }),

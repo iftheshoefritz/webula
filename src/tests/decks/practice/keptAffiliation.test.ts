@@ -73,7 +73,7 @@ const THREE = { kind: 'affiliation', min: 3 } as const;
 
 describe('Mitena Haro Planted Observer has the order (#2025)', () => {
   it('has one order, with no cost, whose step keeps an affiliation of three commanded personnel', () => {
-    expect(orderModelsOf('Mitena Haro Planted Observer').map((m) => [m.index, m.cost, m.steps])).toEqual([[0, { kind: 'none' }, [{ kind: 'chooseValue', of: THREE }]]]);
+    expect(orderModelsOf('Mitena Haro Planted Observer').map((m) => [m.index, m.cost, m.steps])).toEqual([[0, [], [{ kind: 'chooseValue', of: THREE }]]]);
   });
 });
 
