@@ -356,9 +356,10 @@ The terms of a card's game text, as the card definitions of `src/lib/cards/model
 | examine | `examine` (an effect step and an attempt ability step), on its selector `ExamineOf`; the event `cardsExamined` | Glossary › examine, p. 17: "that card is shown only to that player" |
 | reveal (by a card's text) | `reveal`, on the selector `ExamineOf`; the event `cardsRevealed`; the use cost `revealSelf` | Glossary › reveal, p. 19: "that card is shown to all players" |
 | place | the verb `place` (`beneathMission`, `topOnThis`, `unchosenOnThis`), `placeShip`, the costs `placeFromHandOnThis`, `placeFromHandOnBottom` | Glossary › play and place, p. 18: a placed card is not "played" |
-| discard | `discardFromHand`, `discardTop`, the costs `discardSelf`, `discardRandomFromHand` | Glossary › discarding, p. 17 |
+| discard | the verb `discard` (`DiscardStep`, its selector `DiscardOf`, run by `game/toDiscardPile.ts`, #2329; the event `discarded`), `discardFromHand`, the costs `discardTop`, `discardSelf`, `discardRandomFromHand` | Glossary › discarding, p. 17; Play and Draw Cards › Important Game Terms, p. 9: "Discard means that the card comes from a player's hand or deck." |
+| destroy | the verb `destroy` (`DestroyStep`, its selector `DestroyOf`, run by `game/toDiscardPile.ts`, #2329; the event `destroyed`), `destroyEvent`, the costs `destroyThis`, `destroySelf` | Play and Draw Cards › Important Game Terms, p. 9: "Destroy and Kill mean that the card comes from in play." |
 | remove from the game (by a card's text) | the use cost `removeSelf`, `TriggerRow.removeFromGame`, `removeDilemma` | Glossary › remove from the game, p. 19: "do not place it in any discard pile" |
-| kill, stop | `kill`, `killRandom`, `stop` (the record `stopUsers`), the costs `killSelf`, `stopSelf`, `stopThis`; the events `killed`, `stopped` | Glossary › stopped, p. 19 |
+| kill, stop | the verb `kill` on its selector `KillOf` (`picked`, `randomAboutToFace`; the record `killRandom`, #2329), `stop` (the record `stopUsers`), the costs `killSelf`, `stopSelf`, `stopThis`; the events `killed`, `stopped` | Glossary › stopped, p. 19 |
 
 The rulebook win score is 100 points. `SCORE_MAX` is 140, so the counter can show a
 score above the win score. See [section 7](#7-names-kept-and-why).

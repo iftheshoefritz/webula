@@ -68,7 +68,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   // The top of the dilemma pile removed from the game (#2284, Rayva Bureaucratic Ally).
   (stage.lead.kind === 'removeDilemma' && stage.lead.top !== undefined) ||
   // The trigger's own card destroyed (#2190, Sickbay).
-  stage.lead.kind === 'destroyThis' ||
+  stage.lead.kind === 'destroy' ||
   stage.lead.kind === 'changeDraw' ||
   (stage.lead.kind === 'changeSpend' && !stage.lead.may) ||
   // A shuffle of the dilemma pile (#2152, Temporal Delineation) in the order the `useTrigger` action carries.
@@ -80,7 +80,7 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   // "Unstop each of …" (#2197, Savar Alien Pawn): every candidate.
   (stage.lead.kind === 'unstop' && stage.lead.each === true) ||
   // A random kill (#2185, Empok Nor), with the personnel the `useTrigger` action carries.
-  stage.lead.kind === 'killRandom' ||
+  (stage.lead.kind === 'kill' && stage.lead.of.kind === 'randomAboutToFace') ||
   // A step on the dilemma about to be revealed (#2186), a shuffle of the stack in the order the action carries.
   stage.lead.kind === 'unrevealedDilemma' ||
   (stage.lead.kind === 'draw' && (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission' || stage.lead.count.kind === 'perUser'));
@@ -330,7 +330,7 @@ export function triggerUseState(
   for (;;) {
     const pending = pendingTriggerOf(next);
     if (!pending || pending.entry !== next.log.length - 1 || !stageNeedsNoInput(pending.stage)) break;
-    const input = (pending.stage.lead.kind === 'shuffle' || pending.stage.lead.kind === 'unrevealedDilemma') && action.order ? { order: action.order } : pending.stage.lead.kind === 'killRandom' && action.ids ? { ids: action.ids } : {};
+    const input = (pending.stage.lead.kind === 'shuffle' || pending.stage.lead.kind === 'unrevealedDilemma') && action.order ? { order: action.order } : pending.stage.lead.kind === 'kill' && action.ids ? { ids: action.ids } : {};
     const ran = runStage(next, { kind: 'trigger', pending, stage: pending.stage }, input);
     if (!ran) break;
     next = withTriggerSteps(next, pending, [ran.record], ran.table);

@@ -674,14 +674,36 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
 }
 
 /**
- * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its stops (#2315), then
- * its places (#2316).
+ * The destroys, discards and kills of an effect's records (#2329, `game/toDiscardPile.ts`), in the order of the records:
+ * one `destroyed` for each `destroy` record that names a card (Sickbay's own card, and a pick of `destroyEvent`, the
+ * same verb), each found in the discard pile; one `discarded` for each record with a discard of the top of the draw
+ * deck (`discardedTop`, Quintessence), by count; and one `killed` for each random kill (`killRandom`, Empok Nor), not by
+ * a dilemma. A record that moved no card, or skipped, gives none.
+ */
+export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  const inDiscard = (f: Located): boolean => f.place === 'discard';
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s) return [];
+    const cards = names((s as { cards?: unknown }).cards);
+    return [
+      ...(s.step === 'destroy' && cards.length ? [{ kind: 'destroyed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)) }] : []),
+      ...(typeof s.discardedTop === 'number' && s.discardedTop > 0 ? [{ kind: 'discarded' as const, from: 'drawDeckTop' as const, count: s.discardedTop }] : []),
+      ...(s.step === 'killRandom' && cards.length ? [{ kind: 'killed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)), byDilemma: false }] : []),
+    ];
+  });
+}
+
+/**
+ * The events of an effect's records: its exchanges (#2303), its examines and reveals (#2307), its stops (#2315), its
+ * places (#2316), then its destroys, discards and kills (#2329).
  */
 const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => [
   ...exchangedEventsOf(table, effect),
   ...shownEventsOf(table, effect),
   ...stoppedEventsOf(table, effect),
   ...placedEventsOf(table, effect),
+  ...discardPileEventsOf(table, effect),
 ];
 
 // The dilemma a 3.b prevent overcame before it was revealed (#2186, James T. Kirk Original Thinker), beneath the

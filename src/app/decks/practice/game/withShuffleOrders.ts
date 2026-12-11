@@ -323,7 +323,7 @@ export function withShuffleOrders(
 // (`faceKillCandidatesOf`), and the kept roll of the dilemma again over the group the response leaves.
 function withFaceRolls(table: TableState, log: RecordEntry[], action: Extract<GameAction, { type: 'useTrigger' }>, offer: TriggerOffer): GameAction {
   let out = action;
-  if (!out.ids && offer.row.steps.some((s) => s.kind === 'killRandom')) {
+  if (!out.ids && offer.row.steps.some((s) => s.kind === 'kill' && s.of.kind === 'randomAboutToFace')) {
     const candidates = faceKillCandidatesOf(table);
     if (candidates.length) out = { ...out, ids: [candidates[Math.floor(Math.random() * candidates.length)]] };
   }

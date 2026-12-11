@@ -4,6 +4,7 @@ import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleO
 import { GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { nameableCardTitles } from '../../../app/decks/practice/dilemmaTitles';
 import { endOfTurnOffered, offerSkippable, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { personnelAttributesOnTable } from '../../../app/decks/practice/attributeModels';
@@ -94,6 +95,10 @@ describe('Sickbay (#2190)', () => {
     expect(ids(done.table.core)).toEqual([]);
     expect(ids(done.table.discard)).toEqual([SICKBAY]);
     expect(lastText(done)).toBe('Sickbay: destroyed Sickbay');
+    // The verb destroy (#2329) emits its own event, with the card found in the discard pile.
+    expect(gameEventsOf(done.log[done.log.length - 1], done.table).filter((e) => e.kind === 'destroyed')).toEqual([
+      { kind: 'destroyed', cards: [{ id: SICKBAY, name: SICKBAY }], step: 'cards.destroyed' },
+    ]);
     expect(sourcesOf(done)).toEqual([]);
     expect(ids(dispatch(done, { type: 'undo' }).table.core)).toEqual([SICKBAY]);
   });

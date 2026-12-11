@@ -130,11 +130,17 @@ const OLD_ORDER: OrderModel = {
   steps: [chooseSkill(['Acquisition', 'Intelligence', 'Law', 'Telepathy'])],
 };
 
+// The rows recomposed since the move, each with the issue that changed its shape and not its behaviour (its own tests
+// keep that): a recorded row of another title still fails on a change.
+const MISSIONS_RECOMPOSED_SINCE: Record<string, string> = { "Ba'ku Planet Collect Metaphasic Particles": '#2295' };
+
 describe('the registries hold the same rows after their move into the card definitions (#2002)', () => {
   it('the mission registry: the rows recorded before the move', () => {
+    const recomposed = (m: MissionModel) => m.title in MISSIONS_RECOMPOSED_SINCE;
+    expect(MISSION_MODELS.filter(recomposed).map((m) => m.title).sort()).toEqual(Object.keys(MISSIONS_RECOMPOSED_SINCE).sort());
     // Sigma Iotia II's prevent left the registry for a trigger row of its definition (#2140).
-    const recorded = (recordedMissions as MissionModel[]).filter((m) => m.title !== 'Sigma Iotia II Assess Contamination');
-    expectSameRegistry(recorded, MISSION_MODELS, {
+    const recorded = (recordedMissions as MissionModel[]).filter((m) => m.title !== 'Sigma Iotia II Assess Contamination' && !recomposed(m));
+    expectSameRegistry(recorded, MISSION_MODELS.filter((m) => !recomposed(m)), {
       orderFree: '`missionModelOf` reads by title, and the callers of `missionModelsWith` ask about each slot\'s mission',
     });
   });

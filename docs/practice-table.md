@@ -280,6 +280,15 @@ core and discard the other") and Arctus Baran Treasure Seeker ("in your core (if
 with this personnel") need no destination of their own. U.S.S. Enterprise Where She Belongs plays its card
 `aboardThis` with `play: { discount }`. The `download` records do not change.
 
+`destroy`, `discard` and `kill` are verbs on the move primitive to the discard pile (#2329,
+`game/toDiscardPile.ts`). Play and Draw Cards › Important Game Terms (p. 9): "Discard means that the card
+comes from a player's hand or deck. Destroy and Kill mean that the card comes from in play." Each names a
+selector: Sickbay destroys `thisCard` (`DestroyOf`), Quintessence discards the `drawDeckTop`, as many as
+the cost of its download (`DiscardOf`), Ba'ku Planet kills the personnel the player `picked` and Empok
+Nor Deadly Salvage one `randomAboutToFace` (`KillOf`): a random pick is a selector, not a step. Their
+events are `destroyed`, `discarded` (by count) and `killed`, `byDilemma: false`. The records keep the
+shapes of the kinds they replaced, `destroy`, the count `discardedTop` and `killRandom`.
+
 A card whose text needs something no verb does composes it from verbs, a selector and control flow in
 its definition, or adds a verb that is a rulebook term other cards' texts also use.
 

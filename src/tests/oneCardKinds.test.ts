@@ -26,8 +26,8 @@ import type { TriggerRow, TriggerStep } from '../lib/triggers/model';
 const ROOT = join(__dirname, '..', '..');
 
 /**
- * The vocabularies, one per union, since one name means different things in two of them (`discardTop` is an effect
- * step, a trigger use cost and an order cost). Each reads a type of a module: `kinds`, the `kind` literals of its
+ * The vocabularies, one per union, since one name means different things in two of them (`discardTop` is a trigger
+ * use cost and an order cost, `thisCard` a selector of place and of destroy). Each reads a type of a module: `kinds`, the `kind` literals of its
  * members; `optional`, its optional fields; `fields`, its fields less `kind`. A selector or source is counted under
  * the step that holds it.
  */
@@ -137,6 +137,22 @@ const VOCABULARIES = {
     type: 'ExchangeFilter',
     read: 'kinds',
   },
+  // The selectors of the verbs destroy, discard and kill (#2329).
+  'destroy.of': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'DestroyOf',
+    read: 'kinds',
+  },
+  'discard.of': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'DiscardOf',
+    read: 'kinds',
+  },
+  'kill.of': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'KillOf',
+    read: 'kinds',
+  },
 } as const satisfies Record<string, { file: string; type: string; read: 'kinds' | 'optional' | 'fields' }>;
 
 type Vocabulary = keyof typeof VOCABULARIES;
@@ -204,6 +220,9 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'draw') add('draw.count', step.count.kind, user);
       if (step.kind === 'draw' && step.count.kind === 'perUser') add('card.selector', step.count.of.kind, user);
       if (step.kind === 'stop') add('card.selector', step.of.kind, user);
+      if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
+      if (step.kind === 'discard') add('discard.of', step.of.kind, user);
+      if (step.kind === 'kill') add('kill.of', step.of.kind, user);
       if (step.kind === 'score' && step.perSpeciesOf) add('card.selector', step.perSpeciesOf.kind, user);
       if (step.kind === 'download') {
         add('download.of', step.of.kind, user);
@@ -345,6 +364,15 @@ const ALLOWED = new Map<string, string>([
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
+  // The verbs destroy and discard on the move primitive to the discard pile (#2329, Play and Draw Cards › Important Game
+  // Terms, p. 9), and the selectors of destroy, discard and kill, each with one user today and a card of the data whose
+  // text needs it too.
+  ['effectStep destroy', 'destroy, a verb of the rulebook (p. 9), of the cards of a selector'], // Sickbay; Back-Flush Bussard Collectors
+  ['effectStep discard', 'discard, a verb of the rulebook (p. 9), of the cards of a selector'], // Quintessence; The Cost of Freedom
+  ['destroy.of thisCard', 'the card of the ability itself, destroyed'], // Sickbay; Back-Flush Bussard Collectors, Battle Drills
+  ['discard.of drawDeckTop', 'the top cards of the draw deck, discarded'], // Quintessence; The Cost of Freedom, Surprise Snag
+  ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
+  ['kill.of randomAboutToFace', 'one of the personnel about to face a dilemma, at random'], // Empok Nor; Automated Weapons, Command Decisions
   // #2297, the remaining verbs on the primitives.
   ['attemptAbilityStep replace', 'TODO(#2266) #2297: "replace", a verb of the Glossary beside exchange (p. 19)'], // Borg Queen Guardian of the Hive
   // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.
@@ -372,11 +400,7 @@ const ALLOWED = new Map<string, string>([
   ['effectStep chooseAffiliation', 'TODO(#2266) #2295: control flow, a choice of an affiliation'], // Mitena Haro
   ['effectStep chooseOne', 'TODO(#2266) #2295: control flow, "choose one"'], // Two of Nine Transtator Drone
   ['effectStep chooseSkill', 'TODO(#2266) #2295: control flow, a choice of a skill'], // Renewal Scroll
-  ['effectStep destroyThis', 'TODO(#2266) #2295: destroy, a verb'], // Sickbay
-  ['effectStep discardTop', 'TODO(#2266) #2295: discard from the top of the deck, a verb'], // Quintessence
   ['effectStep drawToSpend', 'TODO(#2266) #2295: a draw counted into the spend'], // I Don't Like to Lose
-  ['effectStep kill', 'TODO(#2266) #2295: kill, a verb'], // Ba'ku Planet
-  ['effectStep killRandom', 'TODO(#2266) #2295: kill with a random selector'], // Empok Nor
   ['effectStep replacePick', 'TODO(#2266) #2295: a change of the kept roll'], // Dessert Disaster
   ['effectStep returnRevealedDilemma', 'TODO(#2266) #2295: return the revealed dilemma'], // Self-Replicating Roadblock
   ['effectStep selectAgain', 'TODO(#2266) #2295: a new roll of the kept picks'], // Let's Try That Again, Shall We?
@@ -398,7 +422,7 @@ const ALLOWED = new Map<string, string>([
   ['triggerUseCost stopPersonnelAboard', 'TODO(#2266) #2296: a cost, also the order cost stopPersonnel'], // Donatu Corridor
   ['orderCost destroyThis', 'TODO(#2266) #2296: a cost, also the trigger cost destroySelf'], // Borg Nanoprobes
   ['orderCost discardFromHandChoice', 'TODO(#2266) #2296: a cost, also a trigger cost'], // Dukat Cardassian Representative
-  ['orderCost discardTop', 'TODO(#2266) #2296: a cost, also a trigger cost and an effect step'], // Three of Nine Tactician Drone
+  ['orderCost discardTop', 'TODO(#2266) #2296: a cost, also a trigger cost and the selector drawDeckTop of the verb discard'], // Three of Nine Tactician Drone
   ['orderCost placeFromDiscardOnThis', 'TODO(#2266) #2296: a cost'], // Renewal Scroll
   ['orderCost placeFromHandOnBottom', 'TODO(#2266) #2296: a cost'], // Sulan Chief Surgeon
   ['orderCost placeFromHandOnThis', 'TODO(#2266) #2296: a cost, also a trigger cost'], // Security Drills
