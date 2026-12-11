@@ -47,7 +47,7 @@ export const US: CardDefinition[] = [
         'mission',
         { kind: 'turnStarted' },
         [download(1, '{To Rule in Hell}', [titled('To Rule in Hell')]), shuffle()],
-        { may: true, useCost: { kind: 'discardFromHand', count: 1 }, condition: thisMissionShowsFront() }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }], condition: thisMissionShowsFront() }
       )
     ),
   ]),

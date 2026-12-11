@@ -4,7 +4,7 @@
 
 import { CardInstance, findInstanceAnywhere, TableState, tableReducer } from '../tableReducer';
 import { costPlayOf } from '../../../../lib/playCost';
-import { costOptionsOf, costPickCount, stepNeedsPick, type Cost, type CostPlaceTo, type CostStep } from '../../../../lib/costSteps';
+import { costOptionsOf, costPickCount, stepIsRandom, stepNeedsPick, type Cost, type CostPlaceTo, type CostStep } from '../../../../lib/costSteps';
 import { costCandidates, shipAboardOf } from '../orders';
 import { choiceDiscardTop, isCountedChoice, isDownloadChoice, isPersonnelChoice } from '../../../../lib/costModels/model';
 import { chosenPersonnel, personnelChoiceDelta } from '../personnelChoice';
@@ -276,13 +276,21 @@ export interface CostStepPaid {
   lostPoints?: number;
 }
 
+// What a payment reads beyond the steps (#2341): the candidates of a random step on a table, which only a trigger's
+// cost has, and whether a lost point is paid at a score of 0, losing 0, as a trigger's always was.
+export interface CostPayment {
+  randomOf?: (table: TableState, step: CostStep) => string[];
+  loseAtZero?: true;
+}
+
 // The payment of the cost steps `steps` of the ability of the card `sourceId`, named `sourceName` (#1957, #2296). The
 // steps are paid in their order (#2012), each on the table the steps before it left, its candidates read there with
 // `groupOf` of that table, the source's group. Each step that takes a pick takes the next of `picks`, one per such
-// step, or `ids` for a cost with one; a payment with a wrong pick, a step that cannot be paid, or a step that changes
-// nothing is refused whole (null), so the state stays unchanged: "You cannot play these cards unless you pay all of
-// their costs" (Play and Draw Cards › Paying Costs, p. 8). `action.option` is the option of a step with options
-// (#2016). The new table and what each step did.
+// step, or `ids` for a cost with one; a random step takes the one id the page rolled (`withShuffleOrders`), which must
+// be one of `payment.randomOf`. A payment with a wrong pick, a step that cannot be paid, or a step that changes nothing
+// is refused whole (null), so the state stays unchanged: "You cannot play these cards unless you pay all of their
+// costs" (Play and Draw Cards › Paying Costs, p. 8). `action.option` is the option of a step with options (#2016). The
+// new table and what each step did.
 export function costStepsPaid(
   start: TableState,
   steps: Cost,
@@ -290,16 +298,18 @@ export function costStepsPaid(
   sourceName: string,
   groupOf: (table: TableState) => CardInstance[] | undefined,
   action: { ids?: string[]; picks?: string[][]; option?: number },
+  payment: CostPayment = {},
 ): { table: TableState; paid: CostStepPaid[] } | null {
-  const pickCount = steps.filter(stepNeedsPick).length;
+  const takesIds = (step: CostStep) => stepNeedsPick(step) || stepIsRandom(step);
+  const pickCount = steps.filter(takesIds).length;
   const picks: unknown[] = Array.isArray(action.picks) ? action.picks : action.ids !== undefined ? [action.ids] : [];
   if (pickCount > 0 && picks.length !== pickCount) return null;
   let table = start;
   let next = 0;
   const paid: CostStepPaid[] = [];
   for (const step of steps) {
-    const pick = stepNeedsPick(step) ? picks[next++] : undefined;
-    const one = costStepPaid(table, step, sourceId, sourceName, groupOf(table), Array.isArray(pick) ? pick : undefined, action.option);
+    const pick = takesIds(step) ? picks[next++] : undefined;
+    const one = costStepPaid(table, step, sourceId, sourceName, groupOf(table), Array.isArray(pick) ? pick : undefined, action.option, payment);
     if (!one) return null;
     table = one.table;
     paid.push(one.paid);
@@ -313,10 +323,12 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   if (step.kind === 'discard') {
     return step.of.kind === 'drawDeckTop' ? { discardedTop: names } : { discarded: names, ...(paid.option !== undefined ? { option: paid.option } : {}) };
   }
-  if (step.kind === 'destroy') return { destroyed: names };
+  // A kill and a removal of the card itself are a trigger's costs alone; an order's record would name them destroyed.
+  if (step.kind === 'destroy' || step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
   if (step.kind === 'stop') return { stopped: names };
   if (step.kind === 'place') return step.to.kind === 'onThis' ? { placedOnThis: names } : { placed: names };
   if (step.kind === 'return') return { returned: names, ...(paid.aboard ? { aboard: paid.aboard } : {}) };
+  if (step.kind === 'reveal') return {};
   return { lostPoints: paid.lostPoints ?? 0 };
 }
 
@@ -359,8 +371,17 @@ function costStepPaid(
   group: CardInstance[] | undefined,
   pick: string[] | undefined,
   option: number | undefined,
+  payment: CostPayment,
 ): { table: TableState; paid: CostStepPaid } | null {
   const changed = (table: TableState, paid: Omit<CostStepPaid, 'step'>) => (table === start ? null : { table, paid: { step, ...paid } });
+  if (stepIsRandom(step)) {
+    // The card the page rolled (#2083, #2196); the reducer rolls nothing.
+    const id = Array.isArray(pick) && pick.length === 1 ? pick[0] : undefined;
+    if (typeof id !== 'string' || !(payment.randomOf?.(start, step) ?? []).includes(id)) return null;
+    const names = [cardName(start, id)];
+    if (step.kind === 'discard') return changed(tableReducer(start, { type: 'move', id, to: 'discard' }), { names });
+    return changed(tableReducer(start, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), { names });
+  }
   if (stepNeedsPick(step)) {
     const options = costOptionsOf(step);
     const chosen = options.length ? (isIndex(option) ? options[option] : undefined) : undefined;
@@ -379,12 +400,23 @@ function costStepPaid(
     return null;
   }
   const names = [sourceName];
-  // Borg Nanoprobes (#2013): the source to the discard pile, the core destroy of `CostUseEffect` `'destroy'`.
-  if (step.kind === 'destroy') return changed(tableReducer(start, { type: 'move', id: sourceId, to: 'discard' }), { names });
+  // Borg Nanoprobes (#2013): the source to the discard pile, the core destroy of `CostUseEffect` `'destroy'`. A
+  // trigger's discard and kill of its own card move it there too (#1835, #2148).
+  if (step.kind === 'destroy' || step.kind === 'kill' || (step.kind === 'discard' && step.of.kind === 'thisCard')) {
+    return changed(tableReducer(start, { type: 'move', id: sourceId, to: 'discard' }), { names });
+  }
+  if (step.kind === 'remove') {
+    // Fel Hands-on (#2197): "remove him from the game", to the discard pile and set apart there.
+    const moved = tableReducer(start, { type: 'move', id: sourceId, to: 'discard' });
+    if (moved === start) return null;
+    return changed(tableReducer(moved, { type: 'setRemovedFromGame', ids: [sourceId], removedFromGame: true }), { names });
+  }
+  // U.S.S. Oberth (#2175): "reveal this card from hand". The card stays in the hand; only the record changes.
+  if (step.kind === 'reveal') return start.hand.some((c) => c.id === sourceId) ? { table: start, paid: { step, names } } : null;
   if (step.kind === 'place') return changed(placedTo(start, [sourceId], step.to, sourceId), { names });
   if (step.kind === 'stop') {
-    // Krim Thoughtful Tactician (#2026): "stop this personnel", refused when the card is already stopped, as the
-    // trigger cost `stopSelf` is.
+    // Krim Thoughtful Tactician (#2026): "stop this personnel", refused when the card is already stopped, as a
+    // trigger's stop of its own card is.
     if (findInstanceAnywhere(start, sourceId)?.instance.stopped) return null;
     return changed(tableReducer(start, { type: 'setStopped', ids: [sourceId], stopped: true }), { names });
   }
@@ -404,8 +436,9 @@ function costStepPaid(
   }
   // "Lose 5 points" (#2020): refused at a score of 0, "you must have points to lose to pay this cost" (Play and Draw
   // Cards › Paying Costs, p. 8); a lower score pays it and falls to 0.
-  if (step.points >= 0 || start.score < 1) return null;
+  // A trigger's (#2186, Jean-Luc Picard Bearer of Ill Tidings) is paid at 0 too, losing 0 (`loseAtZero`).
+  if (step.points >= 0 || (start.score < 1 && !payment.loseAtZero)) return null;
   const table = tableReducer(start, { type: 'adjustScore', delta: step.points });
   const lost = start.score - table.score;
-  return lost > 0 ? { table, paid: { step, names: [], lostPoints: lost } } : null;
+  return lost > 0 || payment.loseAtZero ? { table, paid: { step, names: [], lostPoints: lost } } : null;
 }

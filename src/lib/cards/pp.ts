@@ -28,7 +28,7 @@ const NOT_IN_DELPHIC_EXPANSE = {
 export const PP: CardDefinition[] = [
   defineCard("T'Pol Damaged Science Officer", [
     // Step 3.g of a bot attempt (#2185): `faced` counts the dilemmas the attempt faced, this one included. "Stop her"
-    // is the stop of her own card, as the use cost `stopSelf` does it; the row has no step of its own.
+    // is the stop of her own card, as the cost step `stop` of `thisCard` does it; the row has no step of its own.
     triggered(
       { when: 'dilemma.aboutToFace' },
       triggerRow(
@@ -36,7 +36,7 @@ export const PP: CardDefinition[] = [
         'self',
         { kind: 'aboutToFaceDilemma', self: true, where: (event) => event.faced === 3 },
         [],
-        { useCost: { kind: 'stopSelf' }, condition: NOT_IN_DELPHIC_EXPANSE }
+        { useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }], condition: NOT_IN_DELPHIC_EXPANSE }
       )
     ),
   ]),

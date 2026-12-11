@@ -34,7 +34,7 @@ const ENSIGN_ROW: TriggerRow = {
   source: 'self',
   event: { kind: 'aboutTo', self: true, byDilemma: true, where: isStop as never },
   may: true,
-  useCost: { kind: 'discardFromHand', count: 1 },
+  useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
   steps: [],
 };
 const EYE_ROW: TriggerRow = {

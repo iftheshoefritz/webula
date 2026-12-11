@@ -7,7 +7,7 @@ import { pendingTriggerOf } from '../../../app/decks/practice/game/pending';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, CardInstance, TableState, MISSION_SLOTS } from '../../../app/decks/practice/tableReducer';
-import { pendingTriggersOf, stopAboardCandidatesOf } from '../../../app/decks/practice/triggers';
+import { pendingTriggersOf, triggerCostCandidates } from '../../../app/decks/practice/triggers';
 import { triggerUseNeedsPick, triggerUseStepOf } from '../../../app/decks/practice/triggerUsePick';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import { TIMING_EVENTS } from '../../../lib/cards/model';
@@ -133,7 +133,7 @@ describe('Donatu Corridor Cargo Haul (#2153)', () => {
     const moved = moveShip(at([quark, rom]), 's1', 1);
     expect(offered(moved)).toEqual(['Donatu Corridor Cargo Haul@donatu']);
     const offer = pendingTriggersOf(moved)[0];
-    expect(stopAboardCandidatesOf(offer, moved.table).map((c) => c.id)).toEqual(['quark']);
+    expect(triggerCostCandidates(offer, moved.table, offer.row.useCost![0]).map((c) => c.id)).toEqual(['quark']);
     expect(triggerUseNeedsPick(offer, moved.table)).toBe(true);
     let used: GameAction | undefined;
     const step = triggerUseStepOf(offer, moved.table, { target: offer.target }, () => {}, (a) => (used = a));

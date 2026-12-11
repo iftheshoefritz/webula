@@ -6,7 +6,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
 import { downloadTakes, isDamageCard, type DownloadTest, type ChooseValueOf, type FromDiscardToDeckStep, type NameCardOf, type ShipRowTo, type RemoveDamageStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
-import { costOptionsOf, pickStepsOf, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
+import { costOptionsOf, costPickCount, pickStepsOf, stepIsRandom, stepNeedsPick, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
 import { OrderModel, orderModelsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
 import { sourceCardsOf } from './game/select';
@@ -119,6 +119,15 @@ export const payableCostOptions = (table: TableState, step: CostStep, sourceId: 
   costOptionsOf(step).flatMap((o, i) => (o.count > 0 && costCandidates(table, step, sourceId, group, i).length >= o.count ? [i] : []));
 
 /**
+ * What a trigger's offer reads of its cost (#2341): the group of a `present` stop, the moved ship's crew for a ship's
+ * move, and the candidates of a random step.
+ */
+export interface CostCounts {
+  group?: CardInstance[];
+  randomOf: (step: CostStep) => string[];
+}
+
+/**
  * Whether the cost can be paid on this table, before any pick (#2020, #2296), the check of each step in order: a lost
  * point needs a point to lose, "If the cost is losing points, you must have points to lose to pay this cost and play
  * the card." (Play and Draw Cards › Paying Costs, p. 8), and a stop of the card `sourceId` needs it unstopped (#2026).
@@ -126,9 +135,22 @@ export const payableCostOptions = (table: TableState, step: CostStep, sourceId: 
  * candidates: Mardel Overseer's "discard a personnel from hand" is not offered with no personnel in hand. An order's
  * offer leaves the picks to its panel, which says there is none to choose. The offer of an order and of an attempt
  * ability leaves out one that cannot be paid; the payment (`costPaid`) refuses it on its own too.
+ *
+ * With `counts` (a trigger's offer, #2341), the check is the counts of every step instead, as a trigger's offer always
+ * read them: a pick needs its count of candidates (Relam's "discard an event from hand" with no event in it, #2082),
+ * a step with options one option the hand can pay, the top of the draw deck its count of cards (#2083, #2152), and a
+ * random step a candidate (#2083, #2196). A trigger's lost points and its stop of its own card are offered as before.
  */
-export const costPayable = (table: TableState, cost: Cost, sourceId?: string, opts: { handPicks?: boolean } = {}): boolean =>
+export const costPayable = (table: TableState, cost: Cost, sourceId?: string, opts: { handPicks?: boolean; counts?: CostCounts } = {}): boolean =>
   cost.every((step) => {
+    const { counts } = opts;
+    if (counts) {
+      if (stepIsRandom(step)) return counts.randomOf(step).length > 0;
+      if (step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
+      if (costOptionsOf(step).length) return payableCostOptions(table, step, sourceId ?? '', counts.group).length > 0;
+      if (stepNeedsPick(step)) return costCandidates(table, step, sourceId ?? '', counts.group).length >= costPickCount(step);
+      return true;
+    }
     if (step.kind === 'score') return step.points >= 0 || table.score > 0;
     if (step.kind === 'stop' && step.of.kind === 'thisCard') return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand') return costCandidates(table, step, sourceId ?? '').length >= step.of.count;

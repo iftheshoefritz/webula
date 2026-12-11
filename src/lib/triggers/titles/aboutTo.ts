@@ -6,11 +6,11 @@
 // "You cannot use the game text, attributes, icons, or any other characteristic of any of your personnel or ships
 // that are stopped." (Glossary › stopped, p. 20) So no row here listens while its card is stopped.
 
-import type { DownloadTest } from '../../effectSteps';
+import type { Cost } from '../../costSteps';
 import { personnel, type TableView, type ViewTableCard } from '../../tableView';
 import { triggered } from '../../cards/actionAbilities';
 import type { AbilityInput } from '../../cards/model';
-import { triggerRow, type AboutToOp, type GameEventOf, type TriggerContext, type TriggerExtra, type TriggerSource, type TriggerUseCost } from '../model';
+import { triggerRow, type AboutToOp, type GameEventOf, type TriggerContext, type TriggerExtra, type TriggerSource } from '../model';
 
 /** The unstopped personnel `id` on the table, or null when it is stopped or not on the table. */
 export const unstoppedPersonnel = (view: TableView, id: string | undefined): ViewTableCard | null =>
@@ -31,8 +31,8 @@ export function presentWithSource(view: TableView, source: TriggerContext['sourc
 /**
  * "When … is about to be <op> by a dilemma, you may discard <test> from hand to prevent that.": the prevent row of
  * `text`, from `source`, on a pending action of a dilemma of one of `ops` that `where` passes, with no steps of its own.
- * `cost` is the tests of the discard from hand, or another use cost: an interrupt's random discard or the top of the
- * draw deck (#2083). `extra` gives the count of a prevent for some personnel (`preventsUpTo`), the replacement (`instead`)
+ * `cost` is the use cost's steps (#2341): a discard from hand of a card that passes a test, an interrupt's random
+ * discard or the top of the draw deck (#2083). `extra` gives the count of a prevent for some personnel (`preventsUpTo`), the replacement (`instead`)
  * and an interrupt's removal from the game.
  */
 export const preventAboutTo = (
@@ -40,7 +40,7 @@ export const preventAboutTo = (
   source: TriggerSource,
   ops: readonly AboutToOp[],
   where: (event: GameEventOf<'aboutTo'>, context: TriggerContext) => boolean,
-  cost: DownloadTest[] | TriggerUseCost,
+  cost: Cost,
   extra: TriggerExtra & { self?: true } = {}
 ): AbilityInput => {
   const { self, ...rest } = extra;
@@ -51,7 +51,7 @@ export const preventAboutTo = (
       source,
       { kind: 'aboutTo', byDilemma: true, ...(self ? { self } : {}), where: (event, context) => ops.includes(event.op) && where(event, context) },
       [],
-      { may: true, useCost: Array.isArray(cost) ? { kind: 'discardFromHand', count: 1, test: cost } : cost, ...rest }
+      { may: true, useCost: cost, ...rest }
     ),
     'prevent'
   );

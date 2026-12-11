@@ -8,21 +8,21 @@ import { moveCharge } from '../../../../lib/playCost';
 import { playConditionOf } from '../../../../lib/playModels';
 import { orderStagesOf } from '../../../../lib/orderModels';
 import { orderCardOf, triggerUnstopScopeOf } from '../orders';
-import { EffectStage, discardableFromHand, destroyNeedsNoPick, exchangeNeedsNoPick, placeNeedsNoPick, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
+import { EffectStage, destroyNeedsNoPick, exchangeNeedsNoPick, placeNeedsNoPick, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
 import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
-import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, randomDiscardsOf, randomInvolvedOf, preventerOf, preventsRevealedDilemma, stopAboardCandidatesOf, triggerWindowOf } from '../triggers';
+import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, preventerOf, preventsRevealedDilemma, triggerCostGroupOf, triggerRandomCandidatesOf, triggerWindowOf } from '../triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from '../attemptAbilities';
 import { examineStepOf, gainsSkill, killsAtEndOfTurn, replaceStepOf, windowOf } from '../../../../lib/attemptAbilities';
 import type { AmountQuantity } from '../../../../lib/modifiers/model';
 import { costFactsOf } from '../costFacts';
-import { type RecordEntry, type TriggerCostRecord, type TriggerTarget, isIndex, isNames } from './record/entries';
+import { type RecordEntry, type TriggerCostRecord, type TriggerTarget, isNames } from './record/entries';
 import { cardName } from './record/entryFor';
 import type { GameState } from './state';
 import { availableOrdersOf, pendingTriggerOf, triggerPlayerSteps } from './pending';
 import { withDilemmaPart } from './resolve';
 import { runStage } from './runStage';
 import { examinedByAbility } from './examine';
-import { costPaid } from './costs';
+import { costPaid, costStepsPaid, type CostStepPaid } from './costs';
 import { withTriggerSteps } from './effectSteps';
 import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
@@ -85,6 +85,32 @@ const stageNeedsNoInput = (stage: EffectStage): boolean =>
   stage.lead.kind === 'unrevealedDilemma' ||
   (stage.lead.kind === 'draw' && (stage.lead.count.kind === 'fixed' || stage.lead.count.kind === 'perMission' || stage.lead.count.kind === 'perUser'));
 
+// The record of a trigger's paid cost steps (#2341), folded into the flat `TriggerCostRecord` the trigger costs wrote
+// before the steps, so an old save reads the same log lines and derives the same game events. A discard of the card
+// itself is `discarded` for a card of the hand other than an interrupt (#2148, Levin's "discard this card from hand")
+// and for a personnel placed in the discard pile by its own text (#2195, Raakin), and `destroyed` otherwise: an
+// interrupt is destroyed, "which you destroy (place in your discard pile)" (Types of Cards › Interrupt, p. 5). The rule
+// reads where the card was and its type, never the verb's name.
+export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, source: CardInstance | null): TriggerCostRecord {
+  const type = String(source?.card?.type ?? '');
+  return paid.reduce<TriggerCostRecord>((record, { step, names, lostPoints }) => {
+    const discarded = (more: string[]): TriggerCostRecord => ({ ...record, discarded: [...(record.discarded ?? []), ...more] });
+    if (step.kind === 'discard' && step.of.kind === 'thisCard') {
+      const fromHand = !!source && start.hand.some((c) => c.id === source.id) && type !== 'interrupt';
+      return fromHand || type.toLowerCase() === 'personnel' ? discarded(names) : { ...record, destroyed: true };
+    }
+    if (step.kind === 'discard') return step.of.kind === 'drawDeckTop' ? { ...record, discardedTop: names } : discarded(names);
+    if (step.kind === 'destroy') return { ...record, destroyed: true };
+    if (step.kind === 'stop') return step.of.kind === 'thisCard' ? { stopped: true, ...record } : { ...record, stoppedPersonnel: names };
+    if (step.kind === 'kill') return { ...record, killed: true };
+    if (step.kind === 'remove') return { ...record, removed: true };
+    if (step.kind === 'reveal') return { ...record, revealed: names[0] };
+    if (step.kind === 'place') return step.to.kind === 'onThis' ? { ...record, placedOnThis: names } : { ...record, bottomOfDeck: names };
+    if (step.kind === 'score') return { ...record, lostPoints: lostPoints ?? 0 };
+    return record;
+  }, {});
+}
+
 // The take of a trigger offer (#1904): the offer must be one the table lists, and the pick must fit its use cost, or
 // nothing changes. The cost is paid, the `triggerUsed` entry is written, and each stage that needs no input runs at
 // once into that entry, so one undo takes back the cost and those stages.
@@ -119,105 +145,32 @@ export function triggerUseState(
   // The place an `unstop` stage reads (#2197), before a cost that moves the source.
   const unstopStep = triggerPlayerSteps(offer.row).find((st): st is UnstopStep => st.kind === 'unstop');
   const unstopScope = unstopStep ? triggerUnstopScopeOf(start, unstopStep, eventMissionIndex(offer.event), offer.source?.id) : undefined;
-  const useCost = offer.row.useCost;
-  if (useCost) {
-    const source = offer.source;
-    if (useCost.kind === 'discardFromHand' || useCost.kind === 'discardFromHandChoice') {
-      // A choice of discards (#2152) pays the option the action names.
-      const part = useCost.kind === 'discardFromHand' ? useCost : isIndex(action.option) ? useCost.options[action.option] : undefined;
-      if (!part) return state;
-      const ids = Array.isArray(action.ids) ? [...new Set(action.ids)] : [];
-      const allowed = discardableFromHand(part, start.hand);
-      if (ids.length !== part.count || ids.length !== (action.ids?.length ?? 0) || !ids.every((id) => allowed.some((c) => c.id === id))) return state;
-      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
-      cost = { discarded: ids.map((id) => cardName(start, id)) };
-      // "stop him and discard a Prophet card from hand" (#2186, Benjamin Sisko Corporeal Intercessor).
-      if (useCost.kind === 'discardFromHand' && useCost.stopSelf) {
-        if (!source) return state;
-        table = tableReducer(table, { type: 'setStopped', ids: [source.id], stopped: true });
-        cost = { stopped: true, ...cost };
-      }
-    } else if (useCost.kind === 'placeFromHandOnThis') {
-      // Straight and Steady (#2283): the cards of the hand the action names, onto the source in the core.
-      const ids = Array.isArray(action.ids) ? [...new Set(action.ids)] : [];
-      if (!source || !start.core.some((c) => c.id === source.id)) return state;
-      if (ids.length !== useCost.count || ids.length !== (action.ids?.length ?? 0) || !ids.every((id) => start.hand.some((c) => c.id === id))) return state;
-      table = ids.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: { zone: 'on', targetId: source.id } }), table);
-      cost = { placedOnThis: ids.map((id) => cardName(start, id)) };
-    } else if (useCost.kind === 'losePoints') {
-      // "you may lose 5 points to …" (#2186, Jean-Luc Picard Bearer of Ill Tidings): the score's clamp stops it at 0.
-      const lost = tableReducer(table, { type: 'adjustScore', delta: -useCost.points });
-      cost = { lostPoints: table.score - lost.score };
-      table = lost;
-    } else if (useCost.kind === 'discardSelf' && useCost.topOfDeck) {
-      // Surprise Snag (#2152): the interrupt to the discard pile, and the top of the draw deck after it.
-      if (!source || start.drawDeck.length < useCost.topOfDeck) return state;
-      const top = start.drawDeck.slice(0, useCost.topOfDeck);
-      table = [source.id, ...top.map((c) => c.id)].reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'discard' }), table);
-      cost = { destroyed: true, discardedTop: top.map((c) => cardName(start, c.id)) };
-    } else if (useCost.kind === 'discardRandomFromHand') {
-      // The card the page rolled; the reducer rolls nothing.
-      const id = Array.isArray(action.ids) && action.ids.length === 1 ? action.ids[0] : undefined;
-      if (typeof id !== 'string' || !randomDiscardsOf(start, source?.id).includes(id)) return state;
-      table = tableReducer(table, { type: 'move', id, to: 'discard' });
-      cost = { discarded: [cardName(start, id)] };
-    } else if (useCost.kind === 'randomInvolvedToDeckBottom') {
-      // The personnel the page rolled (#2196); the reducer rolls nothing.
-      const id = Array.isArray(action.ids) && action.ids.length === 1 ? action.ids[0] : undefined;
-      if (typeof id !== 'string' || !randomInvolvedOf(start, offer.event).includes(id)) return state;
-      table = tableReducer(table, { type: 'move', id, to: 'drawDeck', position: 'bottom' });
-      cost = { bottomOfDeck: [cardName(start, id)] };
-    } else if (useCost.kind === 'discardTop') {
-      const top = start.drawDeck.slice(0, useCost.count);
-      if (top.length < useCost.count) return state;
-      table = top.reduce<TableState>((t, c) => tableReducer(t, { type: 'move', id: c.id, to: 'discard' }), table);
-      cost = { discardedTop: top.map((c) => cardName(start, c.id)) };
-    } else if (useCost.kind === 'removeSelf') {
-      // Fel Hands-on (#2197): "remove him from the game", to the discard pile and set apart there.
-      if (!source) return state;
-      table = tableReducer(table, { type: 'move', id: source.id, to: 'discard' });
-      table = tableReducer(table, { type: 'setRemovedFromGame', ids: [source.id], removedFromGame: true });
-      cost = { removed: true };
-    } else if (useCost.kind === 'revealSelf') {
-      // U.S.S. Oberth (#2175): "reveal this card from hand". The card stays in the hand; only the entry changes.
-      if (!source || !start.hand.some((c) => c.id === source.id)) return state;
-      cost = { revealed: cardName(start, source.id) };
-    } else if (useCost.kind === 'stopPersonnelAboard') {
-      const ids = Array.isArray(action.ids) ? [...new Set(action.ids)] : [];
-      const allowed = stopAboardCandidatesOf(offer, start);
-      if (ids.length !== 1 || action.ids?.length !== 1 || !allowed.some((c) => c.id === ids[0])) return state;
-      table = tableReducer(table, { type: 'setStopped', ids, stopped: true });
-      cost = { stoppedPersonnel: ids.map((id) => cardName(start, id)) };
-    } else {
-      if (!source) return state;
-      table =
-        useCost.kind === 'stopSelf'
-          ? tableReducer(table, { type: 'setStopped', ids: [source.id], stopped: true })
-          : tableReducer(table, { type: 'move', id: source.id, to: 'discard' });
-      // A card of the hand other than an interrupt is discarded, not destroyed (#2148, Levin's "discard this card from
-      // hand"); an interrupt is destroyed: "which you destroy (place in your discard pile)" (Types of Cards › Interrupt, p. 5).
-      // A personnel placed in the discard pile by its own text (#2195, Raakin) is discarded too, not destroyed.
-      const discardedFromHand =
-        useCost.kind === 'discardSelf' &&
-        ((start.hand.some((c) => c.id === source.id) && String(source.card?.type ?? '') !== 'interrupt') || String(source.card?.type ?? '').toLowerCase() === 'personnel');
-      cost =
-        useCost.kind === 'stopSelf'
-          ? { stopped: true }
-          : useCost.kind === 'killSelf'
-            ? { killed: true }
-            : discardedFromHand
-              ? { discarded: [cardName(start, source.id)] }
-              : { destroyed: true };
-    }
-    if (table === start && useCost.kind !== 'revealSelf' && useCost.kind !== 'losePoints') return state;
+  const useCost = offer.row.useCost ?? [];
+  if (useCost.length) {
+    // The steps of the cost (#2341), paid in order, all or nothing, as an order's: the pick is `ids` (a choice of
+    // discards, #2152, pays the option the action names), or for a random step the id the page rolled. A trigger's
+    // `picks` are the rolls of a prevented dilemma's branch or a bot dilemma's clause, never a cost's.
+    const sourceId = offer.source?.id ?? '';
+    const paid = costStepsPaid(
+      start,
+      useCost,
+      sourceId,
+      offer.source ? cardName(start, sourceId) : '',
+      (t) => triggerCostGroupOf(t, offer.event),
+      { ...(action.ids !== undefined ? { ids: action.ids } : {}), ...(action.option !== undefined ? { option: action.option } : {}) },
+      { randomOf: (t, step) => triggerRandomCandidatesOf(t, step, offer.source?.id, offer.event), loseAtZero: true },
+    );
+    if (!paid) return state;
+    table = paid.table;
+    cost = triggerCostRecordOf(paid.paid, start, offer.source);
   }
   // An interrupt's use plays it from the hand (#2083): "An interrupt is a card representing an important occurrence,
   // which you destroy (place in your discard pile) after you play it. Interrupts have no cost." (Types of Cards ›
   // Interrupt, p. 5) Or it is removed from the game: "do not place it in any discard pile" (Glossary › remove from the
-  // game, p. 19). A cost that already moved it, Dessert Disaster's `discardSelf`, leaves nothing to play.
+  // game, p. 19). A cost that already moved it, Dessert Disaster's discard of itself, leaves nothing to play.
   // A revealed card (#2175, U.S.S. Oberth) is no interrupt, and stays in the hand.
   const interrupt =
-    offer.row.source === 'hand' && useCost?.kind !== 'revealSelf' && offer.source && table.hand.some((c) => c.id === offer.source!.id) ? offer.source : null;
+    offer.row.source === 'hand' && !useCost.some((st) => st.kind === 'reveal') && offer.source && table.hand.some((c) => c.id === offer.source!.id) ? offer.source : null;
   if (interrupt) {
     const charge = moveCharge(table.segment, 'hand', 'discard', interrupt.card);
     table = tableReducer(table, { type: 'move', id: interrupt.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });

@@ -1,25 +1,26 @@
-// The picks of a trigger's use on the page (#2093, part A2 of #2008): the hand cards of a `discardFromHand` use cost,
-// only those that pass its test (`discardableFromHand`), or the personnel of a `stopPersonnelAboard` one (#2153), then, for a `preventsOne` prevent whose action holds more than
-// one personnel it may prevent for (`preventableSubjectsOf`), that personnel, or for a `preventsUpTo` prevent with more
-// candidates than its count, up to that many (#2083). A `discardFromHandChoice` cost (#2152) shows its options as chips,
-// as an order's cost of that name does (#2016), and the pick is of the chosen one. The page shows each pick as the
-// `'orderCost'` step of the attempt abilities' cost, in a `ResolvingPanel` of the offer's source, and dispatches
-// `useTrigger` with `ids` and `subject` (or `subjects`) after the last. A random discard (#2083) is no pick:
-// `withShuffleOrders` rolls it. Page state, not saved.
+// The picks of a trigger's use on the page (#2093, part A2 of #2008): the pick of its cost's pick step (#2341), the
+// cards of the hand to discard that pass its test, the cards of the hand to place on the source (#2283) or the personnel
+// aboard the moved ship to stop (#2153), its candidates read with `triggerCostCandidates`; then, for a `preventsOne`
+// prevent whose action holds more than one personnel it may prevent for (`preventableSubjectsOf`), that personnel, or
+// for a `preventsUpTo` prevent with more candidates than its count, up to that many (#2083). A discard with options
+// (#2152) shows its options as chips, as an order's cost does (#2016), and the pick is of the chosen one. The page shows
+// each pick as the `'orderCost'` step of the attempt abilities' cost, in a `ResolvingPanel` of the offer's source, and
+// dispatches `useTrigger` with `ids` and `subject` (or `subjects`) after the last. A random step (#2083, #2196) is no
+// pick: `withShuffleOrders` rolls it. Page state, not saved.
 
-import { discardableFromHand } from '../../../lib/effectSteps';
+import { costNeedsPick, costOptionsOf, pickStepsOf } from '../../../lib/costSteps';
 import type { GameAction } from './game/state';
 import type { TriggerTarget } from './game/record/entries';
 import type { ResolveStep } from './ResolvingPanel';
 import { preventCountOf } from '../../../lib/triggers';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
-import { preventableSubjectsOf, stopAboardCandidatesOf, type TriggerOffer } from './triggers';
+import { preventableSubjectsOf, triggerCostCandidates, type TriggerOffer } from './triggers';
 
 /** The picks made so far of the offer at `target`: the discarded cards, once picked. */
 export interface TriggerUsePick {
   target: TriggerTarget;
   ids?: string[];
-  /** The option of a `discardFromHandChoice` cost, once chosen. */
+  /** The option of a cost's discard with options, once chosen. */
   option?: number;
 }
 
@@ -31,13 +32,9 @@ const subjectsToPick = (offer: TriggerOffer, table: TableState): string[] => {
   return subjects.length > count ? subjects : [];
 };
 
-/** Whether taking `offer` asks for a pick before the use: a discard from hand, or a personnel to prevent for. */
+/** Whether taking `offer` asks for a pick before the use: a pick step of its cost, or a personnel to prevent for. */
 export const triggerUseNeedsPick = (offer: TriggerOffer, table: TableState): boolean =>
-  offer.row.useCost?.kind === 'discardFromHand' ||
-  offer.row.useCost?.kind === 'discardFromHandChoice' ||
-  offer.row.useCost?.kind === 'stopPersonnelAboard' ||
-  offer.row.useCost?.kind === 'placeFromHandOnThis' ||
-  subjectsToPick(offer, table).length > 0;
+  costNeedsPick(offer.row.useCost ?? []) || subjectsToPick(offer, table).length > 0;
 
 /**
  * The step of the next pick of `pick` for `offer`, or undefined when none is left. `onPick` records a pick that has
@@ -50,7 +47,7 @@ export function triggerUseStepOf(
   onPick: (pick: TriggerUsePick) => void,
   onUse: (action: Extract<GameAction, { type: 'useTrigger' }>) => void,
 ): Extract<ResolveStep, { step: 'orderCost' }> | undefined {
-  const cost = offer.row.useCost;
+  const step = pickStepsOf(offer.row.useCost ?? [])[0];
   const subjects = subjectsToPick(offer, table);
   const finish = (ids: string[] | undefined, subject?: string) =>
     onUse({
@@ -60,54 +57,55 @@ export function triggerUseStepOf(
       ...(subject !== undefined ? { subject } : {}),
       ...(pick.option !== undefined ? { option: pick.option } : {}),
     });
-  if (cost?.kind === 'discardFromHandChoice' && pick.ids === undefined) {
+  const options = step ? costOptionsOf(step) : [];
+  if (step && options.length && pick.ids === undefined) {
     // The options the hand can pay, the first of them chosen at first.
-    const payable = cost.options.flatMap((o, i) => (discardableFromHand(o, table.hand).length >= o.count ? [i] : []));
+    const payable = options.flatMap((o, i) => (triggerCostCandidates(offer, table, step, i).length >= o.count ? [i] : []));
     const chosen = pick.option !== undefined && payable.includes(pick.option) ? pick.option : payable[0];
-    const option = cost.options[chosen ?? 0];
+    const option = options[chosen ?? 0];
     return {
       step: 'orderCost',
       task: `Discard ${option.text} from your hand to use ${offer.name}`,
       action: 'Discard',
       count: option.count,
-      cards: discardableFromHand(option, table.hand),
-      options: payable.map((i) => ({ text: cost.options[i].text, chosen: i === chosen, onChoose: () => onPick({ ...pick, option: i }) })),
+      cards: triggerCostCandidates(offer, table, step, chosen ?? 0),
+      options: payable.map((i) => ({ text: options[i].text, chosen: i === chosen, onChoose: () => onPick({ ...pick, option: i }) })),
       onPay: (ids) =>
         onUse({ type: 'useTrigger', target: offer.target, ids, ...(chosen !== undefined ? { option: chosen } : {}) }),
     };
   }
   const upTo = offer.row.preventsUpTo;
-  if (cost?.kind === 'discardFromHand' && pick.ids === undefined) {
-    const n = cost.count;
+  if (step?.kind === 'discard' && step.of.kind === 'fromHand' && pick.ids === undefined) {
+    const n = step.of.count;
     return {
       step: 'orderCost',
       task: `Discard ${n === 1 ? 'a card' : `${n} cards`} from your hand to use ${offer.name}`,
       action: 'Discard',
       count: n,
-      cards: discardableFromHand(cost, table.hand),
+      cards: triggerCostCandidates(offer, table, step),
       onPay: (ids) => (subjects.length ? onPick({ ...pick, ids }) : finish(ids)),
     };
   }
   // Straight and Steady (#2283): a card of the hand onto the source.
-  if (cost?.kind === 'placeFromHandOnThis' && pick.ids === undefined) {
-    const n = cost.count;
+  if (step?.kind === 'place' && step.of.kind === 'fromHand' && pick.ids === undefined) {
+    const n = step.of.count;
     return {
       step: 'orderCost',
       task: `Place ${n === 1 ? 'a card' : `${n} cards`} from your hand on ${offer.name}`,
       action: 'Place',
       count: n,
-      cards: table.hand,
+      cards: triggerCostCandidates(offer, table, step),
       onPay: (ids) => finish(ids),
     };
   }
-  // Donatu Corridor Cargo Haul (#2153): one personnel aboard the moved ship, as the cost step `stop` of `yourPersonnel` picks it.
-  if (cost?.kind === 'stopPersonnelAboard' && pick.ids === undefined) {
+  // Donatu Corridor Cargo Haul (#2153): one personnel aboard the moved ship, the group of `triggerCostGroupOf`.
+  if (step?.kind === 'stop' && step.of.kind === 'yourPersonnel' && pick.ids === undefined) {
     return {
       step: 'orderCost',
-      task: `Stop ${cost.text} to use ${offer.name}`,
+      task: `Stop ${step.of.text} to use ${offer.name}`,
       action: 'Stop',
       count: 1,
-      cards: stopAboardCandidatesOf(offer, table),
+      cards: triggerCostCandidates(offer, table, step),
       onPay: (ids) => finish(ids),
     };
   }

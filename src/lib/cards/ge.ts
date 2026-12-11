@@ -38,7 +38,7 @@ export const Ge: CardDefinition[] = [
         'self',
         { kind: 'aboutToRevealDilemma', self: true },
         [preventAndOvercomeUnrevealed()],
-        { may: true, useCost: { kind: 'removeSelf' } }
+        { may: true, useCost: [{ kind: 'remove', of: { kind: 'thisCard' } }] }
       ),
       'prevent'
     ),

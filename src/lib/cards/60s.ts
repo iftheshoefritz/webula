@@ -38,7 +38,7 @@ export const SET_60S: CardDefinition[] = [
           },
         },
         [examineCards({ kind: 'dilemmaStack' })],
-        { may: true, useCost: { kind: 'losePoints', points: 5 } }
+        { may: true, useCost: [{ kind: 'score', points: -5 }] }
       )
     ),
   ]),
@@ -82,7 +82,7 @@ export const SET_60S: CardDefinition[] = [
         'core',
         { kind: 'dilemmaRevealed', where: (event) => event.dilemmaType === 'p' && rolled(event) },
         [{ kind: 'selectAgain' }],
-        { may: true, useCost: { kind: 'destroySelf' } }
+        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] }
       )
     ),
   ]),
@@ -95,7 +95,7 @@ export const SET_60S: CardDefinition[] = [
         'hand',
         { kind: 'dilemmaRevealed', where: (event, context) => rolled(event) && replaceable(event, context) },
         [{ kind: 'replacePick' }],
-        { may: true, useCost: { kind: 'discardSelf' } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
       )
     ),
   ]),

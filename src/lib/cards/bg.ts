@@ -48,7 +48,7 @@ export const BG: CardDefinition[] = [
             ),
         },
         [shuffleAndReplaceStack()],
-        { may: true, useCost: { kind: 'losePoints', points: 5 } }
+        { may: true, useCost: [{ kind: 'score', points: -5 }] }
       )
     ),
   ]),
@@ -77,7 +77,7 @@ export const BG: CardDefinition[] = [
         'mission',
         { kind: 'aboutToFail', where: (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex },
         [],
-        { useCost: { kind: 'randomInvolvedToDeckBottom' } }
+        { useCost: [{ kind: 'place', of: { kind: 'randomInvolved' }, to: { kind: 'drawDeckBottom' } }] }
       )
     ),
   ]),
@@ -201,7 +201,7 @@ export const BG: CardDefinition[] = [
           where: (event, { view }) => !!event.dilemma?.id && view.missions.some((m) => m.underMission.some((c) => c.id === event.dilemma!.id)),
         },
         [overcomeDilemmaToPile()],
-        { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] }
       )
     ),
   ]),
@@ -216,7 +216,7 @@ export const BG: CardDefinition[] = [
         'self',
         { kind: 'attemptFailed', self: true },
         [],
-        { useCost: { kind: 'discardSelf' } }
+        { useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
       )
     ),
   ]),
@@ -243,7 +243,7 @@ export const BG: CardDefinition[] = [
           shuffleDilemmaPile(),
           maySpendIfCommands(1, [{ icons: ['[fut]', '[pa]'] }], 'If you command a [Fut] or [Pa] personnel, you may also spend one extra in total cost on dilemmas.'),
         ],
-        { may: true, useCost: { kind: 'discardSelf' } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
       )
     ),
   ]),

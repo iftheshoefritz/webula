@@ -105,14 +105,14 @@ export const MoT: CardDefinition[] = [
         'mission',
         { kind: 'turnStarted' },
         [download(1, 'a Temporal ship', [{ types: ['ship'], keywords: ['temporal'] }]), shuffle()],
-        { may: true, useCost: { kind: 'discardFromHand', count: 4 } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 4, text: 'four cards' } }] }
       )
     ),
     // Its ships, in U.S.S. Relativity's `reportsto:` value (#2107).
     reportsToRule('While you do not command a [H] mission, you may play Temporal ships here.', { name: 'Prevent Historical Disruption Relativity' }, NO_HEADQUARTERS),
   ]),
   // (#2282) A user of the cover at a [DQ] mission. "place him in his owner's discard pile" is the use's cost, a discard
-  // of a personnel by its own text (`discardSelf`, as Raakin's). The text keeps the card data's "owner s".
+  // of a personnel by its own text (a discard of itself, as Raakin's). The text keeps the card data's "owner s".
   defineCard("Telek R'Mor Anachronistic Visitor", [
     triggered(
       { when: 'mission.completed' },
@@ -121,7 +121,7 @@ export const MoT: CardDefinition[] = [
         'table',
         { kind: 'missionCompleted', cover: 'user', mission: { quadrant: 'd' } },
         [score(5)],
-        { may: true, useCost: { kind: 'discardSelf' } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
       )
     ),
   ]),

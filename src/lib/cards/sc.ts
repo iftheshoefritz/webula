@@ -24,7 +24,7 @@ export const SC: CardDefinition[] = [
         [download(1, 'an Assault or Maneuver event', [{ types: ['event'], keywords: ['assault', 'maneuver'] }]), shuffle()],
         {
           may: true,
-          useCost: { kind: 'discardSelf' },
+          useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }],
           condition: commands({ of: 'missions', titled: 'Cardassia Prime', headquarters: true }, '{[HQ] Cardassia Prime}'),
         }
       )

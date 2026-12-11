@@ -59,8 +59,8 @@ export type GameAction =
   // rolls before the dispatch (`withShuffleOrders`, `branchPicksOf`); the prevent writes it to the snapshot.
   // `subject` (#2082): the personnel a `preventsOne` prevent is for, which may be left out when only one can be.
   // `subjects` (#2083): the personnel a `preventsUpTo` prevent is for, left out when they are no more than its count.
-  // `ids` of a `discardRandomFromHand` cost: the card the page rolled (`withShuffleOrders`).
-  // `option` is the option of a `discardFromHandChoice` use cost (#2152); `order` the order of a dilemma-pile shuffle
+  // `ids` of a random cost step: the card the page rolled (`withShuffleOrders`).
+  // `option` is the option of a cost's discard with options (#2152); `order` the order of a dilemma-pile shuffle
   // the use runs at once (#2152, Temporal Delineation), which `withShuffleOrders` chooses.
   | { type: 'useTrigger'; target: TriggerTarget; ids?: string[]; picks?: string[][]; subject?: string; subjects?: string[]; option?: number; order?: string[] }
   // A skip of the trigger offer at `target` (#1904): one `triggerSkipped` entry, undone like any other.

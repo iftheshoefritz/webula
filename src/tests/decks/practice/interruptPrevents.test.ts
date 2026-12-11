@@ -76,9 +76,9 @@ const afterCentralCommand = () => {
 describe('the rows of the interrupts (#2083)', () => {
   it('are optional prevents from the hand', () => {
     const [escape] = triggerRowsOf(ESCAPE);
-    expect(escape).toMatchObject({ source: 'hand', may: true, useCost: { kind: 'discardRandomFromHand' }, instead: 'stop' });
+    expect(escape).toMatchObject({ source: 'hand', may: true, useCost: [{ kind: 'discard', of: { kind: 'randomFromHand' } }], instead: 'stop' });
     const [tcc] = triggerRowsOf(TCC);
-    expect(tcc).toMatchObject({ source: 'hand', may: true, useCost: { kind: 'discardTop', count: 3 }, preventsUpTo: 3, removeFromGame: true });
+    expect(tcc).toMatchObject({ source: 'hand', may: true, useCost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }], preventsUpTo: 3, removeFromGame: true });
   });
 });
 
@@ -190,6 +190,23 @@ describe('Escape (#2083)', () => {
     expect(isPreventedAction(JSON.parse(JSON.stringify(prevented)))).toBe(true);
     // No more response to the prevented kill.
     expect(offerOf(after, ESCAPE)).toBeUndefined();
+  });
+
+  it('pays the same card twice running from the rolled id, with the record of before the cost steps (#2341)', () => {
+    const { s } = afterCentralCommand();
+    const target = offerOf(s, ESCAPE)!.target;
+    const escape = named(s.table.hand, ESCAPE)!.id;
+    const rolled = s.table.hand.find((c) => c.id !== escape)!;
+    // The reducer rolls nothing: the action carries the id, as a replay of the log does.
+    const first = run(s, { type: 'useTrigger', target, ids: [rolled.id] });
+    const second = run(s, { type: 'useTrigger', target, ids: [rolled.id] });
+    expect(second.table).toEqual(first.table);
+    expect(findInstanceAnywhere(first.table, rolled.id)?.zone).toBe('discard');
+    // The use is nested in the dilemma's entry; its cost record keeps the flat shape of before the steps.
+    expect(rolled.card?.originalName).toBe('Tricorder');
+    expect(JSON.stringify(first.log)).toContain('"cost":{"discarded":["Tricorder"],"played":"discarded"}');
+    // The interrupt itself is no candidate of its random discard.
+    expect(run(s, { type: 'useTrigger', target, ids: [escape] })).toBe(s);
   });
 
   it('discards the same card after an undo and a redo, and the save keeps it', () => {

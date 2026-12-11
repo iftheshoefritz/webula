@@ -160,7 +160,7 @@ export const Alg: CardDefinition[] = [
           const p = personnel(view, { unstopped: true }).find((v) => v.id === c.id);
           return !!p && hasAffiliation(p, 'cardassian') && (hasSkill(p, 'officer') || hasSkill(p, 'treachery'));
         }),
-      { kind: 'discardTop', count: 3 },
+      [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }],
       { preventsUpTo: 3, removeFromGame: true }
     ),
   ]),

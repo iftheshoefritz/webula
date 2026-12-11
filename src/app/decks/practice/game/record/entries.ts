@@ -594,22 +594,22 @@ export interface TriggerCostRecord {
   killed?: true;
   stopped?: true;
   discarded?: string[];
-  // The cards sent from the top of the draw deck to the discard pile, top first (#2083), by a `discardTop` cost or a
-  // `discardSelf` cost with `topOfDeck` (#2152, Surprise Snag).
+  // The cards sent from the top of the draw deck to the discard pile, top first (#2083), by a cost step `discard` of
+  // `drawDeckTop`, after a discard of the card itself for Surprise Snag (#2152).
   discardedTop?: string[];
   // An interrupt played from the hand by its use (#2083): to the discard pile, or removed from the game.
   played?: 'discarded' | 'removed';
-  // The personnel a `stopPersonnelAboard` cost stopped (#2153).
+  // The personnel a cost step `stop` of `yourPersonnel` stopped aboard the moved ship (#2153).
   stoppedPersonnel?: string[];
-  // The source a `revealSelf` cost showed from the hand, where it stays (#2175, U.S.S. Oberth).
+  // The source a cost step `reveal` of `thisCard` showed from the hand, where it stays (#2175, U.S.S. Oberth).
   revealed?: string;
-  // The personnel a `randomInvolvedToDeckBottom` use placed on the bottom of the draw deck (#2196, Archer IV).
+  // The personnel a cost step `place` of `randomInvolved` placed on the bottom of the draw deck (#2196, Archer IV).
   bottomOfDeck?: string[];
-  // The source a `removeSelf` cost removed from the game (#2197, Fel Hands-on).
+  // The source a cost step `remove` of `thisCard` removed from the game (#2197, Fel Hands-on).
   removed?: true;
-  // The points a `losePoints` cost took off the score (#2186), after the clamp at 0.
+  // The points a cost step `score` took off the score (#2186), after the clamp at 0; 0 at a score of 0.
   lostPoints?: number;
-  // The cards of the hand a `placeFromHandOnThis` cost placed on the source (#2283, Straight and Steady).
+  // The cards of the hand a cost step `place` of `fromHand` to `onThis` placed on the source (#2283, Straight and Steady).
   placedOnThis?: string[];
 }
 

@@ -37,7 +37,7 @@ const IKATIKA = "Ikat'ika Honorable Warrior";
 
 // The delayed kill that `titles/delayed.ts` derived from each attempt ability with `killAtEndOfTurn`.
 const delayed = (title: string): TriggerRow => ({
-  ...trigger(title, 'If you do this, he is killed at the end of this turn.', 'table', { kind: 'turnEnding' }, [], { useCost: { kind: 'killSelf' } }),
+  ...trigger(title, 'If you do this, he is killed at the end of this turn.', 'table', { kind: 'turnEnding' }, [], { useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }] }),
   afterAbility: 0,
 });
 
@@ -63,7 +63,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'core',
     { kind: 'missionCompleted', where: (event, { view }) => isNebula(view.missions[event.missionIndex]) },
     [score(10)],
-    { may: true, useCost: { kind: 'destroySelf' } }
+    { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] }
   ),
   trigger(
     'Debate Over Dinner',
@@ -159,7 +159,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'core',
     { kind: 'dilemmaRevealed', where: (event) => event.dilemmaType === 'p' && rolled(event) },
     [{ kind: 'selectAgain' }],
-    { may: true, useCost: { kind: 'destroySelf' } }
+    { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] }
   ),
   trigger(
     REPLACE_PICK_TITLE,
@@ -167,7 +167,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'hand',
     { kind: 'dilemmaRevealed', where: (event, context) => rolled(event) && replaceable(event, context) },
     [{ kind: 'replacePick' }],
-    { may: true, useCost: { kind: 'discardSelf' } }
+    { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
   ),
   trigger(
     'Unexpected Difficulties',
@@ -176,7 +176,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     { kind: 'dilemmasDrawn', where: (event) => event.bot === true },
     [{ kind: 'botRedrawDilemmas' }],
     // The once-a-game limit and the bot's policy, on the row since #2113.
-    { may: true, useCost: { kind: 'destroySelf' }, limit: { per: 'game', times: 1 }, botPolicy: { minDrawn: 4, mode: 'cannot-fail' } }
+    { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }], limit: { per: 'game', times: 1 }, botPolicy: { minDrawn: 4, mode: 'cannot-fail' } }
   ),
   delayed(STORIL),
   delayed(WORF),
