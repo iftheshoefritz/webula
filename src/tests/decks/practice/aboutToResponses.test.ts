@@ -109,7 +109,7 @@ describe('the definitions (#2082)', () => {
     expect(ability).toMatchObject({ clause: text, is: 'action', opens: { when: 'dilemma.action' }, response: 'prevent' });
     expect(ability.mandatory).toBeUndefined();
     const [row] = triggerRowsOf(title);
-    expect(row).toMatchObject({ source, may: true, steps: [], useCost: { kind: 'discardFromHand', count: 1, test }, event: { kind: 'aboutTo', byDilemma: true } });
+    expect(row).toMatchObject({ source, may: true, steps: [], useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test } }], event: { kind: 'aboutTo', byDilemma: true } });
   });
 
   it('Relam is a "this personnel" row; Revised Chakotay prevents for one personnel', () => {

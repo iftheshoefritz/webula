@@ -25,7 +25,7 @@ export const FTB: CardDefinition[] = [
           where: (event) => event.dilemmaType === 'd' && (event.underUnfaced ?? []).some((c) => c.dilemmaType === 'd'),
         },
         [exchangeWithDualUnder()],
-        { may: true, useCost: { kind: 'discardFromHand', count: 3 } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 3, text: 'three cards' } }] }
       )
     ),
   ]),

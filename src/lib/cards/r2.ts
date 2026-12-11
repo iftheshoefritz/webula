@@ -259,7 +259,7 @@ export const R2: CardDefinition[] = [
     triggered(
       { when: 'mission.completed' },
       triggerRow('When this personnel uses one of his skills to complete a mission, he is killed.', 'table', { kind: 'missionCompleted', cover: 'user' }, [], {
-        useCost: { kind: 'killSelf' },
+        useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }],
       })
     ),
   ]),

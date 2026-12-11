@@ -25,7 +25,7 @@ export const Sym: CardDefinition[] = [
         'hand',
         { kind: 'turnStarted', where: firstTurn },
         [eachPlayerDraws(1)],
-        { may: true, useCost: { kind: 'revealSelf' }, condition: commands({ of: 'missions', titled: 'Earth' }, 'Earth') }
+        { may: true, useCost: [{ kind: 'reveal', of: { kind: 'thisCard' } }], condition: commands({ of: 'missions', titled: 'Earth' }, 'Earth') }
       )
     ),
   ]),
@@ -39,7 +39,7 @@ export const Sym: CardDefinition[] = [
         'hand',
         { kind: 'turnStarted', where: firstTurn },
         [drawPerMission({ minPoints: 50 })],
-        { may: true, useCost: { kind: 'discardSelf' }, condition: commands({ of: 'missions', titled: 'Unicomplex' }, '{Unicomplex}') }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], condition: commands({ of: 'missions', titled: 'Unicomplex' }, '{Unicomplex}') }
       )
     ),
   ]),
@@ -51,7 +51,7 @@ export const Sym: CardDefinition[] = [
         'hand',
         { kind: 'turnStarted', where: firstTurn },
         [download(1, 'a non-Artifact Commodity event', [{ types: ['event'], keywords: ['commodity'], notKeywords: ['artifact'] }]), shuffle()],
-        { may: true, useCost: { kind: 'discardSelf' }, condition: commands({ of: 'missions', titled: 'Ferenginar' }, '{Ferenginar}') }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], condition: commands({ of: 'missions', titled: 'Ferenginar' }, '{Ferenginar}') }
       )
     ),
   ]),
@@ -63,7 +63,7 @@ export const Sym: CardDefinition[] = [
         'hand',
         { kind: 'turnStarted', where: firstTurn },
         [drawPerMission({ nonHeadquarters: true, requires: 'treachery' })],
-        { may: true, useCost: { kind: 'discardSelf' }, condition: commands({ of: 'missions', titled: "Qo'noS" }, "{Qo'noS}") }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], condition: commands({ of: 'missions', titled: "Qo'noS" }, "{Qo'noS}") }
       )
     ),
   ]),

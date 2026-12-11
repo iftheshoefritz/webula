@@ -66,7 +66,7 @@ export const En: CardDefinition[] = [
         'botDeck',
         { kind: 'dilemmasDrawn', where: (event) => event.bot === true },
         [{ kind: 'botRedrawDilemmas' }],
-        { may: true, useCost: { kind: 'destroySelf' }, limit: ONCE_PER_GAME, botPolicy: { minDrawn: 4, mode: 'cannot-fail' } }
+        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }], limit: ONCE_PER_GAME, botPolicy: { minDrawn: 4, mode: 'cannot-fail' } }
       )
     ),
   ]),
@@ -137,7 +137,7 @@ export const En: CardDefinition[] = [
         'mission',
         { kind: 'turnStarted' },
         [download(1, '{For the Cause}', [titled('For the Cause')]), shuffle()],
-        { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] }
       )
     ),
     printedHeadquartersRule('You may play [Maq] cards, [NA] cards, and equipment at this mission.'),
@@ -163,7 +163,7 @@ export const En: CardDefinition[] = [
         'mission',
         { kind: 'shipMoved', where: allOf(movesToHere, destinationIncomplete) },
         [draw(1)],
-        { may: true, useCost: { kind: 'stopPersonnelAboard', test: [{ types: ['personnel'], skills: ['acquisition'] }], text: 'one of your Acquisition personnel aboard' } }
+        { may: true, useCost: [{ kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], skills: ['acquisition'] }], text: 'one of your Acquisition personnel aboard', present: true } }] }
       )
     ),
   ]),

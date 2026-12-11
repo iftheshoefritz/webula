@@ -237,7 +237,20 @@ what is being discarded."
 
 A card's own wording lives in **selectors** (who chooses, at random or not, the filter, the source, such
 as the bot's brig) and in **control flow** (may, "if you do", "if you cannot", choose one, per-X counts),
-shared building blocks, not new verbs. **Costs are steps**: a list of verbs paid first, all or nothing.
+shared building blocks, not new verbs.
+
+**Costs are steps** (#2296, #2341, `src/lib/costSteps.ts`). An order's, an attempt ability's and a trigger's cost
+is a list of cost steps, paid in order before the effect, all or nothing, each on the table the step before it
+left. A step is a verb of the same closed list (discard, destroy, stop, kill, remove from the game, reveal,
+place, return, and lose points as a `score` below 0) with a selector: the card itself, N cards of the hand that
+pass a test, a choice among such options, the top of the draw deck, one of your personnel, a card present, a
+card of the discard pile, or a card at random, which the page rolls before the dispatch (`withShuffleOrders`)
+and the action carries. The payable check runs on the steps (`costPayable` in `orders.ts`): an ability is
+offered only while each step can be paid in full; a trigger's offer checks the counts alone, so its lost points
+are paid at a score of 0 as before. The payment (`costStepsPaid`, `game/costs.ts`) is one for all three. The
+records keep the shapes they had before the steps, so a save replays the same: an order's `OrderCostRecord`
+(one step flat, a list under `parts`) and a trigger's flat `TriggerCostRecord` (`triggerCostRecordOf`, whose
+discard of the card itself reads `discarded` or `destroyed` by where it was and its type, #2148, #2195).
 
 `exchange` is the first verb on the move primitive (#2302, `moveCards` of `game/move.ts`): a row names two
 places and a filter, and the verb (`game/exchange.ts`) moves both cards and applies the transfer by the
@@ -538,7 +551,7 @@ reads), and, from the drawer's side and so only in a solo game (`event.bot !== t
 Like to Lose, Temporal Delineation and Not Easily Avoided. Their shapes: a `shuffle` with `pile: 'dilemmaPile'`,
 which a use runs at once in the order the `useTrigger` action carries; the builder `drawToSpend`, an `upTo` `changeDraw` (k
 off the draw, capped at the draw) and a `perDrawLost` `changeSpend` (the same k onto the spend, #2333); `searchDilemmaPile` (one dilemma on top of the shuffled rest); a "may" `changeSpend`
-with `ifCommands`; and the use costs `discardSelf` with `topOfDeck` and `discardFromHandChoice`. Argratha
+with `ifCommands`; and the use costs, a discard of the card itself then of the top of the deck, and a discard with options. Argratha
 Rehabilitate Convict and The Manheim Effect are not modelled: Argratha changes the bot's own choice of dilemmas,
 not a response, and The Manheim Effect takes a dilemma from an opponent's completed mission, which neither the bot
 nor a solo game has. `?fixture=bot-damar` deals the bot table with Damar at the end of the crew at Bilana
@@ -559,7 +572,7 @@ entry, prevents first. Attempt done does nothing while one stands, and applies t
 does. With no row to answer, the fail applies at the first press. A prevent of the stop puts its
 personnel on `failing.notStopped`: the fail still involves them and does not stop them. Five of Twelve
 is such a prevent. Archer IV's row places one random involved personnel on the bottom of the draw deck,
-by the use `randomInvolvedToDeckBottom`, whose roll the action keeps.
+by the cost step `place` of `randomInvolved`, whose roll the action keeps.
 
 The attempt layout replaces the mission row: the attempted mission drawn whole, the ships and the
 attempting personnel, then the dilemma stack. The mission grows only while the personnel area keeps

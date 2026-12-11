@@ -26,11 +26,11 @@ import type { TriggerRow, TriggerStep } from '../lib/triggers/model';
 const ROOT = join(__dirname, '..', '..');
 
 /**
- * The vocabularies, one per union, since one name means different things in two of them (`discardTop` is a trigger
- * use cost and an effect step, `thisCard` a selector of place and of destroy). Each reads a type of a module: `kinds`, the `kind` literals of its
+ * The vocabularies, one per union, since one name means different things in two of them (`thisCard` is a selector of
+ * place and of destroy). Each reads a type of a module: `kinds`, the `kind` literals of its
  * members; `optional`, its optional fields; `fields`, its fields less `kind`. A selector or source is counted under
- * the step that holds it. `also` names more types read into the same vocabulary: the cost steps (#2296) are verbs of
- * the effect steps' vocabulary, and their selectors count with the effect verbs' selectors.
+ * the step that holds it. `also` names more types read into the same vocabulary: the cost steps (#2296, #2341) are
+ * verbs of the effect steps' vocabulary, and their selectors count with the effect verbs' selectors.
  */
 const VOCABULARIES = {
   effectStep: {
@@ -38,11 +38,6 @@ const VOCABULARIES = {
     type: 'TriggerStep',
     read: 'kinds',
     also: [{ file: 'src/lib/costSteps.ts', type: 'CostStep' }],
-  },
-  triggerUseCost: {
-    file: 'src/lib/triggers/model.ts',
-    type: 'TriggerUseCost',
-    read: 'kinds',
   },
   attemptAbilityStep: {
     file: 'src/lib/attemptAbilities/index.ts',
@@ -95,6 +90,7 @@ const VOCABULARIES = {
     file: 'src/lib/effectSteps.ts',
     type: 'ExamineOf',
     read: 'kinds',
+    also: [{ file: 'src/lib/costSteps.ts', type: 'CostRevealOf' }],
   },
   'examine.take': {
     file: 'src/lib/effectSteps.ts',
@@ -158,6 +154,13 @@ const VOCABULARIES = {
   'kill.of': {
     file: 'src/lib/effectSteps.ts',
     type: 'KillOf',
+    read: 'kinds',
+    also: [{ file: 'src/lib/costSteps.ts', type: 'CostKillOf' }],
+  },
+  // The selector of the verb remove from the game, a cost's (#2341).
+  'remove.of': {
+    file: 'src/lib/costSteps.ts',
+    type: 'CostRemoveOf',
     read: 'kinds',
   },
   // The selector of the shared "choose a value" (#2330).
@@ -283,6 +286,9 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
       if (step.kind === 'stop') add('card.selector', step.of.kind, user);
       if (step.kind === 'return') add('return.of', step.of.kind, user);
+      if (step.kind === 'kill') add('kill.of', step.of.kind, user);
+      if (step.kind === 'remove') add('remove.of', step.of.kind, user);
+      if (step.kind === 'reveal') add('examine.of', step.of.kind, user);
       if (step.kind === 'place') {
         add('place.of', step.of.kind, user);
         add('place.to', step.to.kind, user);
@@ -291,7 +297,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
   };
   const trigger = (row: TriggerRow, user: string) => {
     steps(row.steps, user);
-    if (row.useCost) add('triggerUseCost', row.useCost.kind, user);
+    cost(row.useCost, user);
     for (const field of presentFields(row)) add('triggerRowField', field, user);
     for (const field of presentFields(row.event)) if (field !== 'kind') add('triggerEventField', field, user);
   };
@@ -446,19 +452,13 @@ const ALLOWED = new Map<string, string>([
   ['triggerRowField preventsUpTo', 'a prevent for up to a count of the personnel of the action, which the use names'], // The Central Command; Benjamin Sisko Preserving History
   ['triggerRowField instead', '"instead": the verb stop done to the prevented personnel in the place of the action'], // Escape; Brutal Experiments
   ['triggerRowField removeFromGame', 'the destination of a used interrupt: removed from the game, not destroyed'], // The Central Command; Knowledge and Experience
-  // The selectors of the cost steps (#2296, Play and Draw Cards › Paying Costs, p. 8), counted with the effect verbs',
-  // each with one user today and a card of the data whose text needs it too. The trigger costs move onto the steps in
-  // #2341, which gives two of them their second user.
-  ['card.selector thisCard', 'the card of the ability itself, stopped as a cost'], // Krim Thoughtful Tactician; Cavit Apprehensive First Officer
-  ['discard.of fromHandChoice', 'one of several picks of the hand, each with its own count and test, discarded'], // Dukat Cardassian Representative; Plasma Storm Depths Search for Missing Vessel
+  // The selectors of the cost steps (#2296, #2341, Play and Draw Cards › Paying Costs, p. 8), counted with the effect
+  // verbs', each with one user today and a card of the data whose text needs it too.
   ['place.of present', 'a card of a type present with the card of the ability, placed'], // Charles Tucker III Horse Trader; Devinoni Ral Hired Gun
   ['place.of fromDiscardPile', 'a card of the discard pile that passes a test, placed'], // Renewal Scroll; Curious Companion
-  // #2296, costs as steps: one vocabulary with the effects.
-  ['triggerUseCost discardRandomFromHand', 'TODO(#2266) #2296: a cost, discard at random'], // Escape
-  ['triggerUseCost placeFromHandOnThis', 'TODO(#2266) #2296: a cost, also an order cost'], // Straight and Steady
-  ['triggerUseCost randomInvolvedToDeckBottom', 'TODO(#2266) #2296: a cost with a random selector'], // Archer IV
-  ['triggerUseCost revealSelf', 'TODO(#2266) #2296: a cost, reveal from hand'], // U.S.S. Oberth
-  ['triggerUseCost stopPersonnelAboard', 'TODO(#2266) #2296: a cost, also the order cost stopPersonnel'], // Donatu Corridor
+  ['discard.of randomFromHand', 'a card of the hand at random, never the card of the ability, discarded'], // Escape; Dimensional Shifting, Lovok Founder Puppet Master
+  ['place.of randomInvolved', 'a personnel involved in the failing attempt at random, placed'], // Archer IV Survey New World; Implant Neural Interface
+  ['examine.of thisCard', 'the card of the ability, revealed from the hand as a cost'], // U.S.S. Oberth: no second card in the data yet
 ]);
 
 /** The sub-issues of #2266 that decide a `TODO(#2266)` entry. */
@@ -471,9 +471,9 @@ describe('one-card step kinds (#2291)', () => {
 
   it('reads the kinds of each vocabulary from its type', () => {
     expect(kinds.effectStep).toEqual(expect.arrayContaining(['draw', 'chooseOne', 'selectAgain', 'replacePick', 'botRedrawDilemmas']));
-    expect(kinds.triggerUseCost).toEqual(expect.arrayContaining(['discardTop', 'stopSelf']));
+    expect(kinds).not.toHaveProperty('triggerUseCost');
     expect(kinds.effectStep).toEqual(expect.arrayContaining(['discard', 'return']));
-    expect(kinds['discard.of']).toEqual(expect.arrayContaining(['drawDeckTop', 'fromHand', 'fromHandChoice']));
+    expect(kinds['discard.of']).toEqual(expect.arrayContaining(['drawDeckTop', 'fromHand', 'fromHandChoice', 'thisCard', 'randomFromHand']));
     expect(kinds.attemptAbilityField).toEqual(expect.arrayContaining(['presentWith', 'cost']));
     expect(kinds.attemptAbilityField).not.toContain('steps');
     expect(kinds.triggerEventField).toEqual(['byDilemma', 'cover', 'mission', 'self', 'where']);
@@ -581,7 +581,7 @@ describe('one-card step kinds (#2291)', () => {
       ]);
     });
 
-    it('counts a cost step as the verb of an effect step, its selector with the effect verbs\' (#2296), apart from the trigger cost of one name', () => {
+    it('counts a cost step of an order and of a trigger as the verb of an effect step, its selector with the effect verbs\' (#2296, #2341)', () => {
       const discarder = defineCard('Invented Discarder', [
         {
           clause: 'Order - Invented.',
@@ -597,10 +597,18 @@ describe('one-card step kinds (#2291)', () => {
           },
         },
       ]);
-      const uses = usesOf([discarder]);
-      expect(uses.get('effectStep discard')).toEqual(new Set(['Invented Discarder']));
-      expect(uses.get('discard.of drawDeckTop')).toEqual(new Set(['Invented Discarder']));
-      expect(uses.has('triggerUseCost discardTop')).toBe(false);
+      const rule = {
+        title: 'Invented Rule',
+        text: '',
+        source: 'core',
+        event: { kind: 'turnEnding' },
+        may: true,
+        steps: [],
+        useCost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }],
+      } as TriggerRow;
+      const uses = usesOf([discarder], [rule]);
+      expect(uses.get('effectStep discard')).toEqual(new Set(['Invented Discarder', 'rule:Invented Rule']));
+      expect(uses.get('discard.of drawDeckTop')).toEqual(new Set(['Invented Discarder', 'rule:Invented Rule']));
     });
 
     it('reports a selector of a cost that one card uses (#2296)', () => {

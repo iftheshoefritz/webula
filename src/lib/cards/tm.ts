@@ -35,7 +35,7 @@ export const TM: CardDefinition[] = [
         'self',
         { kind: 'aboutToRevealDilemma', self: true },
         [unrevealedToStackBottom()],
-        { may: true, useCost: { kind: 'discardFromHand', count: 1, test: [{ keywords: ['prophet'] }], stopSelf: true } }
+        { may: true, useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }, { kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ keywords: ['prophet'] }], text: 'a Prophet card' } }] }
       )
     ),
   ]),

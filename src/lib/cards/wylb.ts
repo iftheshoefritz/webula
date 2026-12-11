@@ -32,7 +32,7 @@ export const WYLB: CardDefinition[] = [
         'mission',
         { kind: 'turnStarted' },
         [draw(5)],
-        { may: true, useCost: { kind: 'discardFromHand', count: 6 } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 6, text: 'six cards' } }] }
       )
     ),
   ]),
@@ -85,7 +85,7 @@ export const WYLB: CardDefinition[] = [
     ),
   ]),
   // (#2283) A user of the cover (`cover: 'any'`) aboard a [SF] ship, at a mission worth 40 or more. The placement is the
-  // use's cost (`placeFromHandOnThis`), which the player may skip. The order is not modelled.
+  // use's cost (a `place` of `fromHand` to `onThis`), which the player may skip. The order is not modelled.
   defineCard('Straight and Steady', [
     mustCommand('event', 3, '[SF]'),
     triggered(
@@ -100,7 +100,7 @@ export const WYLB: CardDefinition[] = [
             (view.missions[event.missionIndex]?.points ?? 0) >= 40 && coverUsersOf(event, view).some(({ ship }) => !!ship?.icons.includes('[sf]')),
         },
         [],
-        { may: true, useCost: { kind: 'placeFromHandOnThis', count: 1 } }
+        { may: true, useCost: [{ kind: 'place', of: { kind: 'fromHand', count: 1, text: 'a card' }, to: { kind: 'onThis' } }] }
       )
     ),
   ]),

@@ -8,8 +8,9 @@
 // (`pendingTriggersOf` in `src/app/decks/practice/triggers.ts`). It imports no React and no reducer.
 
 import type { TimingEvent } from '../cards/model';
-import type { DiscardOf, DownloadTest, EffectStep, ExamineOf, ExchangePlace, PlaceTo } from '../effectSteps';
+import type { DiscardOf, EffectStep, ExamineOf, ExchangePlace, PlaceTo } from '../effectSteps';
 import type { CostTurnPlay } from '../costModels/model';
+import type { Cost } from '../costSteps';
 import type { Condition, MissionQuery, TableView, ViewCard, ViewMission } from '../tableView';
 import type { UseLimit } from '../useLimit';
 
@@ -399,53 +400,6 @@ export interface TriggerEvent<K extends GameEventKind = GameEventKind> {
 }
 
 /**
- * What using the trigger costs: destroy or discard the source, discard N cards from hand, stop the source, or stop a
- * personnel aboard the moved ship. A discard
- * with a `test` takes only a card of the hand that passes it (`discardableFromHand`, #2082): Relam's "discard an event
- * from hand", Revised Chakotay's "discard a card titled {Chakotay} or Revised Chakotay from hand".
- * - `discardSelf` with `topOfDeck` (#2152) also discards that many cards from the top of the draw deck, and is not
- *   offered while the deck holds fewer: Surprise Snag's "To play this interrupt, you must discard the top three cards
- *   of your deck."
- * - `discardFromHandChoice` (#2152) is one of several discards, each with its own count, test and text, as the order
- *   cost of that name (#2016): Not Easily Avoided's "discard two cards (or an equipment) from hand".
- */
-export type TriggerUseCost =
-  | { kind: 'destroySelf' }
-  | { kind: 'discardSelf'; topOfDeck?: number }
-  // `stopSelf` (#2186): the source is stopped with the discard, Benjamin Sisko Corporeal Intercessor's "stop him and
-  // discard a Prophet card from hand".
-  | { kind: 'discardFromHand'; count: number; test?: DownloadTest[]; stopSelf?: true }
-  | { kind: 'discardFromHandChoice'; options: { count: number; test?: DownloadTest[]; text: string }[] }
-  | { kind: 'stopSelf' }
-  // One of the player's unstopped personnel that passes `test`, aboard the ship of a `shipMoved` event (#2153): Donatu
-  // Corridor Cargo Haul's "stop one of your Acquisition personnel aboard". The pick is the cost step `stop` of `yourPersonnel`'s.
-  | { kind: 'stopPersonnelAboard'; test: DownloadTest[]; text: string }
-  // The source is killed: to the discard pile (#1835).
-  | { kind: 'killSelf' }
-  // The source is removed from the game (#2197, Fel Hands-on's "you may remove him from the game"): to the discard
-  // pile, set apart there, "do not place it in any discard pile" (Glossary › remove from the game, p. 19).
-  | { kind: 'removeSelf' }
-  // One card of the hand at random, never the source itself (#2083, Escape). The page rolls it before the dispatch
-  // (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload discard the same card.
-  | { kind: 'discardRandomFromHand' }
-  // The top `count` cards of the draw deck to the discard pile, paid in full or not at all (#2083, The Central Command).
-  | { kind: 'discardTop'; count: number }
-  // The source shown from the hand, where it stays (#2175, U.S.S. Oberth's "reveal this card from hand"); the
-  // `triggerUsed` entry records the reveal.
-  | { kind: 'revealSelf' }
-  // One personnel involved in the failing attempt at random, to the bottom of its owner's draw deck (#2196, Archer IV's
-  // "randomly select a personnel involved to be placed on the bottom of their owner's deck"): the `involved` of an
-  // `aboutToFail` event that are still in the attempting row. The page rolls it before the dispatch
-  // (`withShuffleOrders`) and the use carries it, as `discardRandomFromHand`'s. Not offered with none involved.
-  | { kind: 'randomInvolvedToDeckBottom' }
-  // Points lost (#2186, Jean-Luc Picard Bearer of Ill Tidings' "you may lose 5 points to …"), as a score of minus
-  // `points`, which the score's clamp stops at 0.
-  | { kind: 'losePoints'; points: number }
-  // `count` cards of the hand placed on the source, an event of the core (#2283, Straight and Steady's "you may place a
-  // card from hand on this event"), as the attempt ability cost of that name (Security Drills). Not offered with fewer.
-  | { kind: 'placeFromHandOnThis'; count: number };
-
-/**
  * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face
  * up, and draw as many". `botRedraws` in `useBotAttemptStart.ts` decides it by the row's `botPolicy` and the
  * `redrawn` of `botAttempt` applies it; no effect subject of the player ever runs it. It stays a kind of its own
@@ -509,7 +463,11 @@ export interface TriggerRow {
   condition?: Condition;
   /** "You may": the player may skip it. The table never forces an offer either way. */
   may: boolean;
-  useCost?: TriggerUseCost;
+  /**
+   * What using the trigger costs (#2341): cost steps, paid in order before the effect, all or nothing
+   * (`src/lib/costSteps.ts`). The offer stands only while the table can pay their counts (`triggerCostPayable`).
+   */
+  useCost?: Cost;
   /**
    * "You may do this only once each turn" (#1834): at most `times` uses of the card's row each turn. Every row is
    * offered once per event in any case.

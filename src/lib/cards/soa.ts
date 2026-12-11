@@ -37,7 +37,7 @@ export const SOA: CardDefinition[] = [
           where: (event, { view }) => (view.missions[event.missionIndex]?.underMission ?? []).filter((c) => c.type === 'dilemma').length <= 1,
         },
         [unstop(0, 'stopped Bluegill personnel present', [{ types: ['personnel'], keywords: ['bluegill'] }], { present: true, each: true })],
-        { may: true, useCost: { kind: 'killSelf' } }
+        { may: true, useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }] }
       )
     ),
   ]),

@@ -39,7 +39,7 @@ export const NE: CardDefinition[] = [
         'self',
         ['stop'],
         (_event, { view, source }) => !!unstoppedPersonnel(view, source?.id),
-        [{ types: ['event'] }],
+        [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['event'] }], text: 'an event' } }],
         { self: true }
       ),
       rank: 10,

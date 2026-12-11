@@ -3,7 +3,7 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf, rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { discardableFromHand, isDamageCard } from '../../../lib/effectSteps';
+import { isDamageCard } from '../../../lib/effectSteps';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
 import { missions, type TableView, type ViewCard } from '../../../lib/tableView';
 import {
@@ -19,7 +19,7 @@ import {
   triggerRowsOf,
 } from '../../../lib/triggers';
 import type { GameEvent, TriggerContext, TriggerRow } from '../../../lib/triggers';
-import type { TriggerUseCost } from '../../../lib/triggers/model';
+import type { CostStep } from '../../../lib/costSteps';
 import {
   aboutToDrawEventOf,
   aboutToEventOf,
@@ -41,7 +41,7 @@ import { abilityUsable, attemptAbilityUsesOf, effectiveRecord, turnMissionFactsO
 import { attemptAbilitiesOfTitle, bansAboutToReveal } from '../../../lib/attemptAbilities';
 import { ONCE_PER_DILEMMA } from '../../../lib/useLimit';
 import { responseWindowOf, type ResponseWindow } from './responseWindow';
-import { costCandidates } from './orders';
+import { costCandidates, costPayable } from './orders';
 import { playPlacesOf } from './playPlaces';
 import { placedTurnEndActs, placedTurnEndDilemmasOf } from './placedTurnEnd';
 import { attemptingCards, findInstanceAnywhere, type CardInstance, type TableAction, type TableState } from './tableReducer';
@@ -277,16 +277,9 @@ function eventOffers(
       const sourceCard: ViewCard | null = instance ? viewCardOf(instance) : null;
       const context: TriggerContext = { view: viewOf(), source: sourceCard, ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}) };
       if (!eventPasses(row, event, context, instance?.id)) continue;
-      // A discard from hand that the hand cannot pay (#2082): Relam's "discard an event from hand" with no event in it.
-      if (!triggerCostPayable(row.useCost, table)) continue;
-      // A random discard needs a card of the hand beside the interrupt itself, and a discard from the top of the draw
-      // deck is paid in full or not at all (#2083).
-      if (row.useCost?.kind === 'discardRandomFromHand' && !randomDiscardsOf(table, instance?.id).length) continue;
-      if (row.useCost?.kind === 'discardTop' && table.drawDeck.length < row.useCost.count) continue;
-      // A random personnel involved with none left to roll (#2196).
-      if (row.useCost?.kind === 'randomInvolvedToDeckBottom' && !randomInvolvedOf(table, event).length) continue;
-      // A stop of a personnel aboard the moved ship with none to stop (#2153).
-      if (row.useCost?.kind === 'stopPersonnelAboard' && !stopAboardCandidatesOf({ row, event }, table).length) continue;
+      // A cost the table cannot pay in full (#2082, #2083, #2152, #2153, #2196): Relam's "discard an event from hand"
+      // with no event in it, a random pick with none to roll.
+      if (!triggerCostPayable({ row, event, source: instance }, table)) continue;
       if (row.afterAbility !== undefined && !(instance && delayedOffered(log, at, instance.id, row.afterAbility, event))) continue;
       // A row of an event with no mission, such as `turnStarted`, reads the source's own slot (#2149): a mission row
       // tests "this mission".
@@ -311,7 +304,7 @@ export const randomDiscardsOf = (table: TableState, sourceId: string | undefined
   table.hand.flatMap((c) => (c.id !== sourceId ? [c.id] : []));
 
 /**
- * The personnel a `randomInvolvedToDeckBottom` use may roll (#2196, Archer IV): the involved of an `aboutToFail` event
+ * The personnel a cost step `place` of `randomInvolved` may roll (#2196, Archer IV): the involved of an `aboutToFail` event
  * still in the attempting row. None for any other event.
  */
 export function randomInvolvedOf(table: TableState, event: GameEvent): string[] {
@@ -322,31 +315,38 @@ export function randomInvolvedOf(table: TableState, event: GameEvent): string[] 
 }
 
 /**
- * Whether the table can pay a trigger's use cost: a discard from hand needs its cards (#2082, Relam's "discard an event
- * from hand" with no event in it), a choice of discards one option the hand can pay, and a discard of the top of the
- * draw deck (#2152, Surprise Snag) that many cards in it.
+ * The group a trigger's cost reads as present (#2153): the crew of the moved ship of a `shipMoved` event, Donatu
+ * Corridor Cargo Haul's "stop one of your Acquisition personnel aboard". None for any other event.
  */
-export function triggerCostPayable(cost: TriggerUseCost | undefined, table: TableState): boolean {
-  if (cost?.kind === 'discardFromHand') return discardableFromHand(cost, table.hand).length >= cost.count;
-  if (cost?.kind === 'discardFromHandChoice') return cost.options.some((o) => discardableFromHand(o, table.hand).length >= o.count);
-  if (cost?.kind === 'discardSelf' && cost.topOfDeck) return table.drawDeck.length >= cost.topOfDeck;
-  if (cost?.kind === 'placeFromHandOnThis') return table.hand.length >= cost.count;
-  return true;
+export function triggerCostGroupOf(table: TableState, event: GameEvent): CardInstance[] | undefined {
+  if (event.kind !== 'shipMoved' || !event.ship.id) return undefined;
+  const ship = findInstanceAnywhere(table, event.ship.id)?.instance;
+  return ship ? (ship.crew ?? []) : undefined;
 }
 
 /**
- * The personnel a `stopPersonnelAboard` use cost may stop (#2153): the unstopped personnel of the moved ship's crew
- * that pass its test, the candidates of the cost step that stops one of your personnel, with that crew as the group present. None for
- * any other row or event.
+ * The cards a random step of a trigger's cost may roll, by id: for a discard of a card of the hand, every card but the
+ * source itself (#2083, `randomDiscardsOf`); for a personnel involved, the involved of the failing attempt
+ * (#2196, `randomInvolvedOf`). None for any other step.
  */
-export function stopAboardCandidatesOf(offer: Pick<TriggerOffer, 'row' | 'event'>, table: TableState): CardInstance[] {
-  const cost = offer.row.useCost;
-  const { event } = offer;
-  if (cost?.kind !== 'stopPersonnelAboard' || event.kind !== 'shipMoved' || !event.ship.id) return [];
-  const ship = findInstanceAnywhere(table, event.ship.id)?.instance;
-  if (!ship) return [];
-  return costCandidates(table, { kind: 'stop', of: { kind: 'yourPersonnel', test: cost.test, text: cost.text, present: true } }, ship.id, ship.crew ?? []);
+export function triggerRandomCandidatesOf(table: TableState, step: CostStep, sourceId: string | undefined, event: GameEvent): string[] {
+  if (step.kind === 'discard' && step.of.kind === 'randomFromHand') return randomDiscardsOf(table, sourceId);
+  if (step.kind === 'place' && step.of.kind === 'randomInvolved') return randomInvolvedOf(table, event);
+  return [];
 }
+
+/** Whether the table can pay a trigger's use cost in full (#2341): the counts of its steps (`costPayable`). */
+export const triggerCostPayable = (offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): boolean =>
+  costPayable(table, offer.row.useCost ?? [], offer.source?.id, {
+    counts: { group: triggerCostGroupOf(table, offer.event), randomOf: (step) => triggerRandomCandidatesOf(table, step, offer.source?.id, offer.event) },
+  });
+
+/**
+ * The cards the pick step `step` of a trigger's cost may take: its candidates (`costCandidates`), with the group of
+ * `triggerCostGroupOf`. For a step with options (#2152), those of the option `option`.
+ */
+export const triggerCostCandidates = (offer: Pick<TriggerOffer, 'event' | 'source'>, table: TableState, step: CostStep, option?: number): CardInstance[] =>
+  costCandidates(table, step, offer.source?.id ?? '', triggerCostGroupOf(table, offer.event), option);
 
 /**
  * The personnel a `preventsOne` or `preventsUpTo` offer (#2082, #2083) may prevent its "about to" action for: each card of the action whose

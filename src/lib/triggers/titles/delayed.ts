@@ -15,5 +15,5 @@ import { triggerRow } from '../model';
 export const killedAtEndOfTurn = (afterAbility: number): AbilityInput =>
   triggered(
     { when: 'turn.end' },
-    { ...triggerRow('If you do this, he is killed at the end of this turn.', 'table', { kind: 'turnEnding' }, [], { useCost: { kind: 'killSelf' } }), afterAbility }
+    { ...triggerRow('If you do this, he is killed at the end of this turn.', 'table', { kind: 'turnEnding' }, [], { useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }] }), afterAbility }
   );

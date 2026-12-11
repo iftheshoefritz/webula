@@ -33,7 +33,7 @@ export const TITW: CardDefinition[] = [
         'table',
         { kind: 'attemptFailed', mission: { type: 's' }, where: (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex },
         [fromDiscardToHand(1, '[TNG] card', [{ icons: ['[tng]'] }])],
-        { may: true, useCost: { kind: 'discardTop', count: 3 }, limit: ONCE_EACH_TURN }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }], limit: ONCE_EACH_TURN }
       )
     ),
   ]),

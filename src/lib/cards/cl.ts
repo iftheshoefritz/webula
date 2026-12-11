@@ -43,11 +43,11 @@ export const CL: CardDefinition[] = [
     // (`afterAbility`). The fail's event comes after the stop of 5.c (Glossary › attempting missions, p. 16).
     triggered(
       { when: 'attempt.failed' },
-      { ...triggerRow('If you do this and fail this mission attempt, kill this personnel.', 'table', { kind: 'attemptFailed' }, [], { useCost: { kind: 'killSelf' } }), afterAbility: 0 }
+      { ...triggerRow('If you do this and fail this mission attempt, kill this personnel.', 'table', { kind: 'attemptFailed' }, [], { useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }] }), afterAbility: 0 }
     ),
     triggered(
       { when: 'mission.completed' },
-      { ...triggerRow('Otherwise he is stopped.', 'table', { kind: 'missionCompleted' }, [], { useCost: { kind: 'stopSelf' } }), afterAbility: 0 }
+      { ...triggerRow('Otherwise he is stopped.', 'table', { kind: 'missionCompleted' }, [], { useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }] }), afterAbility: 0 }
     ),
   ]),
   defineCard("Caretaker's Array Protect Ocampa", [
@@ -63,7 +63,7 @@ export const CL: CardDefinition[] = [
           'mission',
           { kind: 'turnStarted' },
           [download(1, '{Finding Our Way}', [titled('Finding Our Way')]), shuffle()],
-          { may: true, useCost: { kind: 'discardFromHand', count: 1 } }
+          { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] }
         )
       ),
       clause: 'you may discard a card from hand to download {Finding Our Way}.',
@@ -193,7 +193,7 @@ export const CL: CardDefinition[] = [
         'hand',
         { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
         [changeDraw(1), changeSpend(1)],
-        { may: true, useCost: { kind: 'discardSelf', topOfDeck: 3 } }
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }] }
       )
     ),
   ]),

@@ -225,8 +225,8 @@ describe('the reveal trigger rows (#1905)', () => {
     const replace = triggerRowsOf(REPLACE_PICK_TITLE);
     expect(select).toHaveLength(1);
     expect(replace).toHaveLength(1);
-    expect(select[0]).toMatchObject({ source: 'core', may: true, useCost: { kind: 'destroySelf' }, event: { kind: 'dilemmaRevealed' } });
-    expect(replace[0]).toMatchObject({ source: 'hand', may: true, useCost: { kind: 'discardSelf' }, event: { kind: 'dilemmaRevealed' } });
+    expect(select[0]).toMatchObject({ source: 'core', may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }], event: { kind: 'dilemmaRevealed' } });
+    expect(replace[0]).toMatchObject({ source: 'hand', may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }], event: { kind: 'dilemmaRevealed' } });
     expect(onRevealedCard(select[0])).toBe(true);
     expect(onRevealedCard(replace[0])).toBe(true);
     expect(TRIGGER_TITLES).toEqual(expect.arrayContaining([SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]));

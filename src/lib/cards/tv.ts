@@ -78,7 +78,7 @@ export const TV: CardDefinition[] = [
         'core',
         { where: (event, { view }) => isNebula(view.missions[event.missionIndex]) },
         10,
-        { may: true, useCost: { kind: 'destroySelf' } }
+        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] }
       ),
       rank: 10,
     },
@@ -346,13 +346,18 @@ export const TV: CardDefinition[] = [
         [searchDilemmaPile()],
         {
           may: true,
-          useCost: {
-            kind: 'discardFromHandChoice',
-            options: [
-              { count: 2, text: 'two cards' },
-              { count: 1, test: [{ types: ['equipment'] }], text: 'an equipment' },
-            ],
-          },
+          useCost: [
+            {
+              kind: 'discard',
+              of: {
+                kind: 'fromHandChoice',
+                options: [
+                  { count: 2, text: 'two cards' },
+                  { count: 1, test: [{ types: ['equipment'] }], text: 'an equipment' },
+                ],
+              },
+            },
+          ],
         }
       )
     ),

@@ -1,40 +1,60 @@
 // The cost steps (#2296, part of #2266): a cost is a list of steps paid before the effect, in their order, all or
 // nothing. Each step is a verb of the shared vocabulary, a term of the rulebook, with a selector: discard, destroy,
-// stop, place, return and the counter change "lose points" (`score` with negative points). The selectors are the
-// effect verbs' (`effectSteps.ts`) where those fit, and the variants only a cost takes: N cards of the hand that pass
-// a test, a choice among such options, one of your personnel, a card present, a card of the discard pile.
+// stop, kill, remove from the game, reveal, place, return and the counter change "lose points" (`score` with negative
+// points). The selectors are the effect verbs' (`effectSteps.ts`) where those fit, and the variants only a cost takes:
+// N cards of the hand that pass a test, a choice among such options, one of your personnel, a card present, a card of
+// the discard pile, and the two random picks.
 //
 // A cost step is its own union, not an `EffectStep`: an effect step with the same verb takes other selectors (an
 // effect's discard of the top of the deck may count the downloaded card's cost), and an effect's interpreter cannot
 // run a cost's pick. So no cost step is accepted as an effect.
 //
-// The costs of today, an order's (`OrderModel.cost`) and an attempt ability's (`AttemptAbility.cost`):
-// - `discard` of `fromHand`: N cards of the hand that pass a test, "Discard a [Car] ship from hand".
+// The costs of today, an order's (`OrderModel.cost`), an attempt ability's (`AttemptAbility.cost`) and a trigger's
+// (`TriggerRow.useCost`, #2341):
+// - `discard` of `fromHand`: N cards of the hand that pass a test, "Discard a [Car] ship from hand", Relam's "discard
+//   an event from hand" (#2082). With a `stop` of `thisCard` before it, Benjamin Sisko Corporeal Intercessor's "stop
+//   him and discard a Prophet card from hand" (#2186).
 // - `discard` of `fromHandChoice`: one of several `fromHand` options, each with its own count, test and text, "Discard
 //   three non-personnel cards (or two [TN] cards) from hand" (#2016). The player chooses the option, then the cards; an
 //   option the hand cannot pay is not offered, and a pick must be all of the chosen option's.
 // - `discard` of `drawDeckTop`: the top N cards of the draw deck, top first, with no pick, "discard four cards from
 //   the top of your deck" (#2012). It cannot be paid with fewer than N cards: "You cannot play these cards unless you
-//   pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8).
+//   pay all of their costs" (Play and Draw Cards › Paying Costs, p. 8). After a `discard` of `thisCard`, Surprise
+//   Snag's "you must discard the top three cards of your deck" (#2152).
+// - `discard` of `thisCard`: the card itself to the discard pile, "discard this card from hand" (#2148). A trigger's
+//   record names it discarded or destroyed by where it was and its type, not by the verb (`triggerCostRecordOf`).
+// - `discard` of `randomFromHand`: one card of the hand at random, never the source (#2083, Escape). The page rolls it
+//   before the dispatch (`withShuffleOrders`) and the use carries it, so an undo, a redo and a reload discard the same.
 // - `destroy` of `thisCard`: the card itself to the discard pile, "Destroy this equipment" (#2013).
 // - `stop` of `yourPersonnel`: one of the player's unstopped personnel that passes a test, "Stop one of your [Fer]
-//   personnel"; with `present`, only one in the card's own group, "Stop one of your personnel present" (#1960).
+//   personnel"; with `present`, only one in the card's own group, "Stop one of your personnel present" (#1960). A
+//   trigger of a ship's move reads the moved ship's crew as the group, Donatu Corridor Cargo Haul's "stop one of your
+//   Acquisition personnel aboard" (#2153).
 // - `stop` of `thisCard`: "stop this personnel" (#2026, Krim Thoughtful Tactician), refused when the card is stopped.
+// - `kill` of `thisCard`: the card itself killed, to the discard pile (#1835).
+// - `remove` of `thisCard`: the card itself removed from the game (#2197, Fel Hands-on), to the discard pile and set
+//   apart there, "do not place it in any discard pile" (Glossary › remove from the game, p. 19).
+// - `reveal` of `thisCard`: the card shown from the hand, where it stays (#2175, U.S.S. Oberth's "reveal this card
+//   from hand"). It changes no table, and the record names it.
 // - `place` of `thisCard`, `fromHand` (never the source), `present` (a card of a type in the source's own group) or
 //   `fromDiscardPile`, to `drawDeckBottom` or `onThis` (the ability's own card). Cards from the hand go to the bottom
 //   one after another in the order picked, the last picked at the very bottom (#2022). A card placed on this card
-//   from outside play is not in play (#1943).
+//   from outside play is not in play (#1943). `randomInvolved` (#2196, Archer IV) is one personnel involved in the
+//   failing attempt at random, rolled as `randomFromHand` is.
 // - `return` of `thisCard`: the card itself to its owner's hand, "return this personnel to his owner's hand" (#2021).
 //   The payment records the ship the card was aboard, for a `placeShip` step after it ("that ship").
 // - `score` with negative points: "Lose 5 points" (#2020). It cannot be paid at a score of 0: "If the cost is losing
 //   points, you must have points to lose to pay this cost and play the card." (Play and Draw Cards › Paying Costs, p.
-//   8). A score from 1 to N−1 pays it and falls to 0.
+//   8). A score from 1 to N−1 pays it and falls to 0. A trigger's (#2186, Jean-Luc Picard Bearer of Ill Tidings) is
+//   still offered and paid at 0, losing 0, as before the steps.
 // "No cost" is the empty list.
 //
 // Each step is paid on the table the steps before it left (#2012), so a later step never takes a card an earlier one
-// moved, and each step that takes a pick keeps its own pick. The payment (`costPaid`, `game/costs.ts`) refuses the
-// whole cost when a step cannot be paid or changes nothing. Its record keeps the shape the costs had before the steps
-// (`OrderCostRecord`): a one-step cost flat, a list under `parts`, so an old save reads the same.
+// moved, and each step that takes a pick keeps its own pick. The payment (`costStepsPaid`, `game/costs.ts`) refuses
+// the whole cost when a step cannot be paid or changes nothing, save a reveal and a trigger's lost points. Each caller
+// folds what the steps did into the record the costs had before the steps, so an old save reads the same: an order's
+// and an attempt ability's `OrderCostRecord`, a one-step cost flat and a list under `parts` (`costPaid`), and a
+// trigger's flat `TriggerCostRecord` (`triggerCostRecordOf`, `game/uses.ts`).
 //
 // It imports no React and no reducer.
 
@@ -55,18 +75,27 @@ export interface DiscardOption {
   text: string;
 }
 
-/** What a cost discards: cards of the hand, one option of several, or the top of the draw deck. */
-export type CostDiscardOf = HandPick | { kind: 'fromHandChoice'; options: DiscardOption[] } | { kind: 'drawDeckTop'; count: number };
+/** What a cost discards: cards of the hand, one option of several, the top of the draw deck, the card itself, or a card of the hand at random. */
+export type CostDiscardOf =
+  | HandPick
+  | { kind: 'fromHandChoice'; options: DiscardOption[] }
+  | { kind: 'drawDeckTop'; count: number }
+  | { kind: 'thisCard' }
+  | { kind: 'randomFromHand' };
 
 /** Whom a cost stops: the ability's own card, or one of the player's personnel that passes `test`. */
 export type CostStopOf = { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: DownloadTest[]; text: string; present?: true };
 
-/** What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile. */
+/**
+ * What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile,
+ * or a personnel involved in the failing attempt at random.
+ */
 export type CostPlaceOf =
   | Extract<PlaceOf, { kind: 'thisCard' }>
   | HandPick
   | { kind: 'present'; types: string[]; text: string }
-  | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string };
+  | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string }
+  | { kind: 'randomInvolved' };
 
 /** Where a cost places: the bottom of the draw deck, or on the ability's own card. */
 export type CostPlaceTo = { kind: 'drawDeckBottom' } | Extract<PlaceTo, { kind: 'onThis' }>;
@@ -74,21 +103,37 @@ export type CostPlaceTo = { kind: 'drawDeckBottom' } | Extract<PlaceTo, { kind: 
 /** What a cost returns to its owner's hand: the ability's own card. */
 export type CostReturnOf = { kind: 'thisCard' };
 
+/** Whom a cost kills: the ability's own card. */
+export type CostKillOf = { kind: 'thisCard' };
+
+/** What a cost removes from the game: the ability's own card. */
+export type CostRemoveOf = { kind: 'thisCard' };
+
+/** What a cost reveals: the ability's own card, from the hand. */
+export type CostRevealOf = { kind: 'thisCard' };
+
 export type CostStep =
   | { kind: 'discard'; of: CostDiscardOf }
   | { kind: 'destroy'; of: DestroyOf }
   | { kind: 'stop'; of: CostStopOf }
   | { kind: 'place'; of: CostPlaceOf; to: CostPlaceTo }
   | { kind: 'return'; of: CostReturnOf }
+  | { kind: 'kill'; of: CostKillOf }
+  | { kind: 'remove'; of: CostRemoveOf }
+  | { kind: 'reveal'; of: CostRevealOf }
   /** A counter change of the score: a cost only loses points, `points` below 0. */
   | { kind: 'score'; points: number };
 
 /** A cost: its steps, paid in their order; none for no cost. */
 export type Cost = CostStep[];
 
+/** Whether the step takes a card at random, which the page rolls before the dispatch (`withShuffleOrders`). */
+export const stepIsRandom = (step: CostStep): boolean =>
+  (step.kind === 'discard' && step.of.kind === 'randomFromHand') || (step.kind === 'place' && step.of.kind === 'randomInvolved');
+
 /** Whether the step asks the player for cards: a discard from hand, a personnel to stop, a card to place. */
 export const stepNeedsPick = (step: CostStep): boolean =>
-  ((step.kind === 'discard' || step.kind === 'place') && step.of.kind !== 'thisCard' && step.of.kind !== 'drawDeckTop') ||
+  ((step.kind === 'discard' || step.kind === 'place') && step.of.kind !== 'thisCard' && step.of.kind !== 'drawDeckTop' && !stepIsRandom(step)) ||
   (step.kind === 'stop' && step.of.kind === 'yourPersonnel');
 
 /** The steps of a cost that ask the player for cards, in the order they are paid. */
@@ -122,7 +167,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     return { task: `Discard ${chosen ? chosen.text : step.of.options.map((o) => o.text).join(' or ')} from your hand`, action: 'Discard' };
   }
   if (step.kind === 'stop' && step.of.kind === 'yourPersonnel') return { task: `Stop ${step.of.text}`, action: 'Stop' };
-  if (step.kind === 'place' && step.of.kind !== 'thisCard') {
+  if (step.kind === 'place' && step.of.kind !== 'thisCard' && step.of.kind !== 'randomInvolved') {
     if (step.to.kind === 'onThis') return { task: `Place ${step.of.text} on this card`, action: 'Place' };
     const from = step.of.kind === 'fromHand' ? ' from your hand' : '';
     return { task: `Place ${step.of.text}${from} on the bottom of your draw deck`, action: 'Place on bottom' };
