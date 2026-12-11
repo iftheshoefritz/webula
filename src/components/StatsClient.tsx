@@ -7,7 +7,7 @@ import { Bar, Line } from 'react-chartjs-2';
 import {
   BarController, BarElement, Chart, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip,
 } from 'chart.js';
-import { CYCLE_TIME_CAP_SECONDS, DEFAULT_CYCLE_TIME_PERIOD, WEEKLY_MIN_RUNS, formatDuration, formatTokens, isoWeek } from '../lib/stats';
+import { CYCLE_TIME_CAP_SECONDS, DEFAULT_CYCLE_TIME_PERIOD, TOKEN_TREND_DAYS, WEEKLY_MIN_RUNS, formatDuration, formatTokens, isoWeek } from '../lib/stats';
 import type { CycleTimeHistogram, StatsSummary } from '../lib/stats';
 import { STATS_FIXTURE, statsFixtureAllowed } from '../lib/statsFixture';
 
@@ -34,11 +34,14 @@ const date = (iso: string | null) => (iso ? iso.slice(0, 10) : '–');
  * series, so every series has an entry at any width. The Chart.js legend drops the rows it has no
  * room for, with no sign that it did. A hidden series is kept by its label, which stays stable when
  * the data changes.
+ *
+ * A series with a `trend` gets a second, dashed line in its colour (#2368), with no points and no
+ * tooltip, hidden with the series by its toggle. One more toggle hides and shows every trend line.
  */
 function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabel, legendTestId, spanGaps = true, xTick, formatTitle }: {
   labels: string[];
   /** `counts`, with `countLabel`, adds the count behind each point to its tooltip. */
-  series: { label: string; data: (number | null)[]; counts?: number[] }[];
+  series: { label: string; data: (number | null)[]; counts?: number[]; trend?: (number | null)[] }[];
   yTitle: string;
   /** The seconds in one unit of y, for a tooltip that reads as a duration. */
   unitSeconds?: number;
@@ -54,6 +57,8 @@ function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabe
   formatTitle?: (label: string) => string;
 }) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const [trendsShown, setTrendsShown] = useState(true);
+  const hasTrends = series.some((s) => s.trend);
   const toggle = (label: string) =>
     setHidden((prev) => {
       const next = new Set(prev);
@@ -75,7 +80,22 @@ function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabe
               spanGaps,
               tension: 0.2,
               hidden: hidden.has(s.label),
-            })),
+            })).concat(series.flatMap((s, i) => (s.trend
+              ? [{
+                  label: `${s.label} trend`,
+                  data: s.trend,
+                  borderColor: seriesColor(i, series.length),
+                  backgroundColor: seriesColor(i, series.length),
+                  spanGaps,
+                  tension: 0.2,
+                  hidden: hidden.has(s.label) || !trendsShown,
+                  borderDash: [6, 4],
+                  borderWidth: 2,
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  pointHitRadius: 0,
+                }]
+              : []))),
           }}
           options={{
             maintainAspectRatio: false,
@@ -107,6 +127,8 @@ function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabe
               legend: { display: false },
               tooltip: unitSeconds || formatPoint
                 ? {
+                    // The trend lines come after the series and have no tooltip of their own.
+                    filter: (item: { datasetIndex: number }) => item.datasetIndex < series.length,
                     callbacks: {
                       ...(formatTitle ? { title: (items: { label: string }[]) => formatTitle(items[0]?.label ?? '') } : {}),
                       label: (ctx) => {
@@ -146,6 +168,19 @@ function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabe
             </li>
           );
         })}
+        {hasTrends && (
+          <li>
+            <button
+              type="button"
+              aria-pressed={trendsShown}
+              onClick={() => setTrendsShown((v) => !v)}
+              className={`flex items-center gap-1 rounded px-1 py-0.5 hover:bg-white/10 ${trendsShown ? 'text-gray-200' : 'text-gray-500 line-through'}`}
+            >
+              <span aria-hidden="true" className="inline-block w-4 border-t-2 border-dashed border-gray-300" style={{ opacity: trendsShown ? 1 : 0.3 }} />
+              Trend lines
+            </button>
+          </li>
+        )}
       </ul>
     </>
   );
@@ -280,6 +315,7 @@ function DailyTokensChart({ tokens }: { tokens: StatsSummary['dailyTokens'] }) {
           label: s.workflow,
           data: s.medianTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100)),
           counts: s.counts,
+          trend: s.trendTokens.map((v) => (v === null ? null : Math.round(v / 1e4) / 100)),
         }))}
         yTitle="million tokens"
         formatPoint={(i, j) => {
@@ -294,7 +330,8 @@ function DailyTokensChart({ tokens }: { tokens: StatsSummary['dailyTokens'] }) {
       <p className="mt-2 text-xs text-gray-400" data-testid="stats-daily-tokens-caption">
         Input, cache and output tokens together, by the UTC day the run was created; a tick marks the
         Monday of each ISO week. A workflow needs {WEEKLY_MIN_RUNS} runs with tokens for a line, and the
-        line joins the days with a run across the days with none.{' '}
+        line joins the days with a run across the days with none. A dashed line in the same colour is the
+        trend: the median per run of the {TOKEN_TREND_DAYS} days that end on the day.{' '}
         {tokens.leftOut} Claude {tokens.leftOut === 1 ? 'run is' : 'runs are'} left out for no token
         counts: Claude stopped at once, the log printed a short result record, or the run is older than the
         90 days of log retention and was filed before the cache counts were kept.
