@@ -2,7 +2,7 @@ import { shownCardsOf } from './game/show';
 import { revealedThisWayOf } from './game/examine';
 import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
 import { useState } from 'react';
-import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadTakes, exchangeAffiliationOf, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
+import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadPlaceText, downloadTakes, exchangeAffiliationOf, pairedPickFits, type NameCardOf } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
@@ -130,8 +130,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // A download "with that skill" (#2284) reads the skills the trigger's use recorded.
         const of = usedSkillDownloadOf(game.log, pendingTrigger, step.of);
         const to = step.to;
-        const max =
-          to.kind === 'hand' || to.kind === 'coreAndDiscard' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
+        const max = to.kind === 'hand' || to.kind === 'each' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
         return {
           step: 'downloadCards',
           cards: table.drawDeck.filter((c) => downloadTakes(of, c.card)),
@@ -139,29 +138,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           testText: of.testText,
           // A counted download with nothing to count (#2022): no card may be taken, and the player ends the stage.
           ...(max === 0 ? { noneText: 'You command no completed mission: nothing to download.' } : {}),
-          ...(to.kind === 'hand'
-            ? {}
-            : {
-                placeText:
-                  to.kind === 'drawDeckTop'
-                    ? 'then place it on top of your draw deck'
-                    : to.kind === 'playAboardThis'
-                      ? `and play it at cost −${to.discount} aboard this ship`
-                      : to.kind === 'thisAwayTeam'
-                        ? 'and place it on this planet'
-                        : to.kind === 'onThis'
-                          ? 'and place it on this card'
-                        : to.kind === 'coreAndDiscard'
-                          ? 'then place the first you pick in your core and discard the other'
-                        : to.kind === 'coreOrPresent'
-                          ? 'and place it in your core (if it is an event) or present with this personnel'
-                        : to.kind === 'discard'
-                          ? 'and place it in your discard pile'
-                        : `and place it aboard ${to.text}`,
-              }),
-          ...(to.kind === 'hand' || to.kind === 'drawDeckTop' || to.kind === 'thisAwayTeam' || to.kind === 'onThis' || to.kind === 'coreAndDiscard' || to.kind === 'coreOrPresent' || to.kind === 'discard' || !played
-            ? {}
-            : { ships: downloadPlaceShipsOf(table, played, to) }),
+          ...(to.kind === 'hand' ? {} : { placeText: downloadPlaceText(step) }),
+          ...((to.kind === 'aboardShip' || to.kind === 'aboardThis') && played ? { ships: downloadPlaceShipsOf(table, played, to) } : {}),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
         };
       }

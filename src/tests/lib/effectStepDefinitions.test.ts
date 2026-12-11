@@ -63,6 +63,7 @@ const PLAYS_RECOMPOSED_SINCE: Record<string, string> = {
   'Harry Kim Remorseful Survivor': '#2293',
   'Lenara Kahn Wormhole Theorist': '#2293',
   "Keiko O'Brien Botanist": '#2293',
+  'U.S.S. Enterprise Where She Belongs': '#2294',
 };
 
 describe('the registries hold the same rows after their move into the card definitions (#1998)', () => {

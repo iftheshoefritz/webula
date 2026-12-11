@@ -265,6 +265,14 @@ card or no destination it has no effect. Its event is `placed`, the cards and th
 `played`. The records keep the names of the kinds they replaced, `beneath`, `overcomeToPile`, `topOnThis`
 and `unchosenOnThis`, so a saved game reads as before.
 
+A download puts its card at a destination of `PlaceTo` too (#2320, `placeDownloaded`): `drawDeckTop`,
+`onThis` (for a download, the trigger's own card wherever it is), `core`, `discardPile`, `presentWithThis`,
+`aboardShip` and `aboardThis`. It keeps only the hand and a mission's away team (`thisAwayTeam`) of its own.
+`each` sends each picked card to the first route whose card test it passes, so Kreetassa ("Place one in your
+core and discard the other") and Arctus Baran Treasure Seeker ("in your core (if it is an event) or present
+with this personnel") need no destination of their own. U.S.S. Enterprise Where She Belongs plays its card
+`aboardThis` with `play: { discount }`. The `download` records do not change.
+
 A card whose text needs something no verb does composes it from verbs, a selector and control flow in
 its definition, or adds a verb that is a rulebook term other cards' texts also use.
 

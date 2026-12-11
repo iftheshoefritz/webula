@@ -82,9 +82,10 @@ const VOCABULARIES = {
     type: 'DownloadCount',
     read: 'kinds',
   },
+  // A download's own destinations; one of the verb place counts under `place.to` (#2320).
   'download.to': {
     file: 'src/lib/effectSteps.ts',
-    type: 'DownloadTo',
+    type: 'DownloadOwnTo',
     read: 'kinds',
   },
   'nameCard.of': {
@@ -201,7 +202,10 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'download') {
         add('download.of', step.of.kind, user);
         if (typeof step.upTo === 'object') add('download.upTo', step.upTo.kind, user);
-        add('download.to', step.to.kind, user);
+        // A place destination, or each route's (#2320), counts under `place.to`, as the verb place's does.
+        if (step.to.kind === 'hand' || step.to.kind === 'thisAwayTeam' || step.to.kind === 'each') add('download.to', step.to.kind, user);
+        else add('place.to', step.to.kind, user);
+        if (step.to.kind === 'each') for (const route of step.to.to) add('place.to', route.to.kind, user);
       }
       if (step.kind === 'nameCard') add('nameCard.of', step.of.kind, user);
       if (step.kind === 'examine') {
@@ -339,14 +343,13 @@ const ALLOWED = new Map<string, string>([
   ['draw.count personnelCost', 'a count equal to the cost of a personnel you command'], // These Are The Voyages; Damar Cardassian Liberator
   ['download.of copyOfCommanded', 'a download of a copy of a personnel you command'], // Second Edition; Mariposa Aid Clone Colony
   ['download.upTo perCompletedMission', 'a count for each completed mission you command'], // Sulan Chief Surgeon; After Action Report, Tam Elbrun Prodigal Telepath
-  ['download.to aboardShip', 'TODO(#2266) #2294: a download destination'], // Gelnon Aloof Tactician
-  ['download.to coreAndDiscard', 'TODO(#2266) #2294: a download destination'], // Kreetassa
-  ['download.to coreOrPresent', 'TODO(#2266) #2294: a download destination'], // Arctus Baran Treasure Seeker
-  ['download.to discard', 'TODO(#2266) #2294: a download destination'], // Paxton Reese Stellar Cartographer
-  ['download.to drawDeckTop', 'TODO(#2266) #2294: a download destination'], // Reconnaissance Drone
-  ['download.to onThis', 'TODO(#2266) #2294: a download destination'], // NX-Prototype
-  ['download.to playAboardThis', 'TODO(#2266) #2294: a download destination with a play'], // U.S.S. Enterprise Where She Belongs
-  ['download.to thisAwayTeam', 'TODO(#2266) #2294: a download destination'], // Nimbus III
+  // The destinations of download (#2320): the place destinations a download shares with the verb place, and one of its
+  // own, each with one user today and a card of the data whose text needs it too.
+  ['place.to aboardShip', "aboard the player's ship of an affiliation"], // Gelnon Aloof Tactician; Good Shepherd
+  ['place.to aboardThis', 'aboard this ship, a download played there'], // U.S.S. Enterprise Where She Belongs; U.S.S. Bellerophon Conference Host, I.K.S. T'Ong Sleeper Ship
+  ['place.to drawDeckTop', 'on top of the draw deck'], // Reconnaissance Drone; Conscription, Maxwell Burke Arrogant First Officer
+  ['place.to presentWithThis', 'present with the card of the ability'], // Arctus Baran Treasure Seeker; Laavros Kreetassan Civil Servant
+  ['download.to thisAwayTeam', 'a download onto the planet of the mission whose text it is'], // Nimbus III; Bellum II Retrieve Materiel
   // The selectors of naming a card (#2321, Glossary › naming cards, p. 18), each with a card of the data whose text
   // needs it too. "Name a card", "a personnel" and "a dilemma or an event" are the one `cardTitle` selector.
   ['nameCard.of commandedPersonnel', 'the card title of a personnel the player commands that passes a test'], // Roger Korby; Personal Forcefield
