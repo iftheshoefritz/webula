@@ -22,6 +22,7 @@ import {
 import { involvedPersonnel } from './completionEffects';
 import type { ExchangePlace, RemoveOf } from '../../../lib/effectSteps';
 import { costRecordStopped, entrySegment, isIndex, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
+import { ON_TOP_OF_THE_DRAW_DECK } from './game/download';
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
 import { tableViewOf } from './tableView';
@@ -787,6 +788,26 @@ export function damageRemovedEventsOf(table: TableState, effect: PlayEffectRecor
 }
 
 /**
+ * The downloads into the hand and onto the draw deck of an effect's records (#2357, the verb download,
+ * `game/download.ts`), in the order of the records, read from the shape the kind wrote: a `download` that names its
+ * cards with `placed: 'on top of the draw deck'` went onto the draw deck, each card found there; one with no `placed`
+ * and no `copyOf` into the hand, each found there. A download with `play` (#1811) writes that shape too, with the move
+ * of its play from the draw deck in the same entry: `played` names those cards, and they give none here (7b2, #2358).
+ * A download of no card, to another place, or skipped, gives none.
+ */
+export function downloadedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined, played: ReadonlySet<string> = new Set()): GameEvent[] {
+  const steps = Array.isArray(effect?.steps) ? effect.steps : [];
+  return steps.flatMap((s): GameEvent[] => {
+    if (!s || 'skipped' in s || s.step !== 'download' || typeof s.copyOf === 'string') return [];
+    const cards = names(s.cards);
+    if (!cards.length) return [];
+    if (s.placed === ON_TOP_OF_THE_DRAW_DECK) return [{ kind: 'downloaded', cards: cards.map((n) => heldCard(table.drawDeck, n)), to: 'drawDeckTop' }];
+    if (s.placed !== undefined || cards.some((n) => played.has(n))) return [];
+    return [{ kind: 'downloaded', cards: cards.map((n) => heldCard(table.hand, n)), to: 'hand' }];
+  });
+}
+
+/**
  * The shuffles of an effect's records (#2356, the verb shuffle, `game/shuffle.ts`), in the order of the records, read
  * from the shape the kind wrote: a `shuffle` with `hand` shuffled the hand into the draw deck; the tail `shuffled` the
  * draw deck alone, read on a `download` as the log reads it (shuffled unless `shuffled` is false, as every download
@@ -810,9 +831,10 @@ export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): G
 /**
  * The events of an effect's records: its draws (#2355), its exchanges (#2303), its examines and reveals (#2307), its
  * stops and unstops (#2315, #2347), its places (#2316), its takes into the hand (#2360), its destroys, discards and
- * kills (#2329), its removals from the game and of damage (#2297), then its shuffles (#2356).
+ * kills (#2329), its removals from the game and of damage (#2297), its downloads (#2357), then its shuffles (#2356).
+ * `played` names the cards the entry played from the draw deck, a download with `play`.
  */
-const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] => [
+const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined, played?: ReadonlySet<string>): GameEvent[] => [
   ...drewEventsOf(effect),
   ...exchangedEventsOf(table, effect),
   ...shownEventsOf(table, effect),
@@ -822,6 +844,7 @@ const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null
   ...discardPileEventsOf(table, effect),
   ...removedFromGameEventsOf(table, effect),
   ...damageRemovedEventsOf(table, effect),
+  ...downloadedEventsOf(table, effect, played),
   ...shuffledEventsOf(effect),
 ];
 
@@ -1000,18 +1023,22 @@ const stoppedByPlayer = (table: TableState, cards: string[]): GameEvent[] =>
 // The events of the entry itself, before those of a change of segment.
 function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
   switch (entry.kind) {
-    case 'move':
+    case 'move': {
+      const moves = Array.isArray(entry.moves) ? entry.moves : [];
+      // The cards the entry played from the draw deck: a download with `play` (#1811).
+      const fromDeck = new Set(moves.flatMap((m) => (m?.from?.kind === 'drawDeck' ? names(m.cards) : [])));
       return [
-        ...(Array.isArray(entry.moves) ? entry.moves : []).flatMap((m) => [
+        ...moves.flatMap((m) => [
           ...playedEvents(table, m),
           ...shipMovedEvents(table, m, entrySegment(entry)),
           ...movedOvercomeEvents(table, m),
           // A "when you play" effect's exchange (#2303), examine or reveal (#2307).
-          ...(Array.isArray(m?.cards) ? moveEffects(m) : []).flatMap((e) => effectRecordEventsOf(table, e)),
+          ...(Array.isArray(m?.cards) ? moveEffects(m) : []).flatMap((e) => effectRecordEventsOf(table, e, fromDeck)),
         ]),
         // A resolve's step that is one entry with the play after it (#2303).
-        ...effectRecordEventsOf(table, entry.effectOf?.effect),
+        ...effectRecordEventsOf(table, entry.effectOf?.effect, fromDeck),
       ];
+    }
     case 'draw':
       if (entry.from === 'dilemmaPile') return [{ kind: 'dilemmasDrawn', count: 1 }];
       return entry.to === 'hand' ? [{ kind: 'drew', count: 1 }] : [];
