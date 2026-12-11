@@ -355,7 +355,7 @@ The terms of a card's game text, as the card definitions of `src/lib/cards/model
 | replace | the attempt ability step `replace` (`attemptAbilities/index.ts`) | Glossary › replace, p. 19 |
 | examine | `examine` (an effect step and an attempt ability step), on its selector `ExamineOf`; the event `cardsExamined` | Glossary › examine, p. 17: "that card is shown only to that player" |
 | reveal (by a card's text) | `reveal`, on the selector `ExamineOf`; the event `cardsRevealed`; the use cost `revealSelf` | Glossary › reveal, p. 19: "that card is shown to all players" |
-| place | `beneathMission`, `topOnThis`, `placeShip`, the costs `placeFromHandOnThis`, `placeFromHandOnBottom` | Glossary › play and place, p. 18: a placed card is not "played" |
+| place | the verb `place` (`beneathMission`, `topOnThis`, `unchosenOnThis`), `placeShip`, the costs `placeFromHandOnThis`, `placeFromHandOnBottom` | Glossary › play and place, p. 18: a placed card is not "played" |
 | discard | `discardFromHand`, `discardTop`, the costs `discardSelf`, `discardRandomFromHand` | Glossary › discarding, p. 17 |
 | remove from the game (by a card's text) | the use cost `removeSelf`, `TriggerRow.removeFromGame`, `removeDilemma` | Glossary › remove from the game, p. 19: "do not place it in any discard pile" |
 | kill, stop | `kill`, `killRandom`, `stop` (the record `stopUsers`), the costs `killSelf`, `stopSelf`, `stopThis`; the events `killed`, `stopped` | Glossary › stopped, p. 19 |

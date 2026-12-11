@@ -206,12 +206,14 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           missions: completedMissionSlots(table).map((index) => ({ index, mission: table.missions[index].mission! })),
           onTake: (name, missionIndex) => send({ name, ...(missionIndex === undefined ? {} : { missionIndex }) }),
         };
-      case 'unchosenOnThis': {
-        // Storage Compartment, Heightened Perception (#2177): the event's unchosen dilemmas still on the pile.
-        if (!pendingTrigger) return undefined;
+      case 'place': {
+        // The verb place of the player's pick (#2317): Storage Compartment, Heightened Perception (#2177), the event's
+        // unchosen dilemmas still on the pile, the panel's words the selector's. Every other place needs no input.
+        const of = step.of;
+        if (of.kind !== 'unchosenDilemmas' || !pendingTrigger) return undefined;
         const cards = unchosenCandidatesOf(game, pendingTrigger);
-        const count = step.upTo === 'any' ? cards.length : step.upTo;
-        const task = step.upTo === 'any' ? `Place any ${step.testText} on this event` : `Place up to ${step.upTo} ${step.testText} on this event`;
+        const count = of.upTo === 'any' ? cards.length : of.upTo;
+        const task = of.upTo === 'any' ? `Place any ${of.testText} on this event` : `Place up to ${of.upTo} ${of.testText} on this event`;
         return { step: 'orderCost', task, action: 'Place', count, upTo: true, cards, onPay: (ids) => send({ ids }) };
       }
       case 'fromDiscardToDeck': {

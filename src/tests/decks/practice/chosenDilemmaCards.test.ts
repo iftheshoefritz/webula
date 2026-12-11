@@ -82,7 +82,7 @@ describe('Storage Compartment (#2177)', () => {
     expect(offer?.event).toMatchObject({ kind: 'dilemmasChosen', step: 'attempt.chosenDilemmas', unchosen: [{ id: 'wall' }, { id: 'gap' }] });
     expect(offer?.row.may).toBe(true);
     const taken = use(game, 'Storage Compartment');
-    expect(pendingTriggerOf(taken)?.stage.lead).toMatchObject({ kind: 'unchosenOnThis', upTo: 1 });
+    expect(pendingTriggerOf(taken)?.stage.lead).toMatchObject({ kind: 'place', of: { kind: 'unchosenDilemmas', upTo: 1 }, to: { kind: 'onThis' } });
     // Two picks are one too many; a card that is not unchosen is none of them.
     expect(send(taken, { type: 'effectStep', ids: ['wall', 'gap'] } as GameAction)).toBe(taken);
     expect(send(taken, { type: 'effectStep', ids: ['deep'] } as GameAction)).toBe(taken);
