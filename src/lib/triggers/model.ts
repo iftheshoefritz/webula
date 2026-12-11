@@ -442,7 +442,9 @@ export type TriggerUseCost =
 /**
  * A step only the bot takes (#1906), from a `botDeck` row: "return the drawn dilemmas to the bottom of the pile, face
  * up, and draw as many". `botRedraws` in `useBotAttemptStart.ts` decides it by the row's `botPolicy` and the
- * `redrawn` of `botAttempt` applies it; no effect subject of the player ever runs it.
+ * `redrawn` of `botAttempt` applies it; no effect subject of the player ever runs it. It stays a kind of its own
+ * (#2332), not a verb on the dilemma pile: it runs inside the draw of the attempt, at "When . . . drawn dilemmas"
+ * (Glossary › attempting missions, 2.c, p. 16), before the stack is formed, and the bot's search answers it.
  */
 export interface BotRedrawDilemmasStep {
   kind: 'botRedrawDilemmas';
@@ -463,7 +465,10 @@ export interface RevealedCardStep {
  * "Return it to its owner's dilemma pile" (#1789): the revealed dilemma has no effect and goes to the bottom of the
  * dilemma pile, face up. The bot's Resolve of the revealed dilemma takes it (`revealedDilemmaReturnOf` in
  * `src/app/decks/practice/triggers.ts`), and the bot's search plays the dilemma that way (`PileTable.returnedHere`),
- * so it is never an offer chip. A game by hand applies nothing.
+ * so it is never an offer chip. A game by hand applies nothing. It stays a kind of its own (#2332), not the verb place
+ * with the revealed dilemma as its selector: the return is the move of the dilemma's Resolve, "returned face up to the
+ * bottom of its owner's dilemma pile" (Other Important Rules › Damage, p. 14; Facing Dilemmas, p. 11), in place of its
+ * effect, and no stage runs it.
  */
 export interface ReturnRevealedDilemmaStep {
   kind: 'returnRevealedDilemma';
@@ -530,7 +535,9 @@ export interface TriggerRow {
   removeFromGame?: true;
   /**
    * When the bot uses a `botDeck` row of a `botRedrawDilemmas` step (#2113): it drew at least `minDrawn` dilemmas
-   * and the search of its stack ended in `mode` ('cannot-fail': no stack can end the attempt). Absent: never.
+   * and the search of its stack ended in `mode` ('cannot-fail': no stack can end the attempt). Absent: never. A
+   * reasoned entry of the row (#2332), not a general bot rule: the rulebook leaves the use of a "you may" to its player,
+   * and each card's row says when the bot takes it.
    */
   botPolicy?: { minDrawn: number; mode: 'cannot-fail' };
   steps: TriggerStep[];
