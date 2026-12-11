@@ -624,7 +624,9 @@ for the away team, Flip, but no Shuffle or Download; a stopped card is greyed th
 The carousel's choice mode (`choice`, #2380) serves a resolution's choice of cards not in the hand: the top bar
 holds the task, the count of the picks, the caller's Confirm and an optional Cancel; a line under the middle card
 shows the caller's label of it; an unavailable card is greyed and cannot be picked; a single pick is replaced by
-the next, a larger count toggles; and the middle card does not drag.
+the next, a larger count toggles; and the middle card does not drag. An optional choice (#2365), whose `min` is 0
+because the card definition's step says "may" or "up to", shows "Choose none" in Confirm's place while no card is
+picked; it confirms no pick, and the log says that no card was chosen.
 
 **The mission card.** Its art has two drop halves, under (top, over the slivers of the dilemmas
 under it) and on (bottom). They differ only for a dilemma: under the mission or placed on its card.

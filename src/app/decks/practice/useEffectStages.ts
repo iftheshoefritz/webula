@@ -77,6 +77,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           return {
             step: 'draw',
             groups: personnelCandidateGroups(table),
+            ...(step.may ? { may: true as const } : {}),
             onDraw: (personnelId) => send(personnelId ? { personnelId } : {}),
           };
         return { step: 'draw', groups: [], fixed: drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0, onDraw: () => send({}) };

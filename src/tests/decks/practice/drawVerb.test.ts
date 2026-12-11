@@ -89,4 +89,18 @@ describe('the verb draw (#2355)', () => {
     expect(logEntryText(orderUsed(old))).toContain('drew 2 cards');
     expect(drews(orderUsed(old), ran.table)).toEqual([{ kind: 'drew', count: 2, step: 'cards.drawn' }]);
   });
+
+  it('draws nothing and logs that no card was chosen for "Choose none" of a "may" personnel cost (#2365)', () => {
+    const t = table();
+    const may: DrawStep = { kind: 'draw', count: { kind: 'personnelCost' }, may: true };
+    const ran = runDraw(t, may, {}, context(t))!;
+    expect(ran).toEqual({ table: t, count: 0, wanted: 0, noneChosen: true });
+    const staged = runStage(initialGameState(t), spend(may), {})!;
+    expect(staged.record).toEqual({ step: 'draw', count: 0, noneChosen: true });
+    expect(isPlayEffectRecord(effect(staged.record))).toBe(true);
+    expect(logEntryText(orderUsed(staged.record))).toContain('chose no card');
+    expect(drews(orderUsed(staged.record), staged.table)).toEqual([]);
+    // A required choice keeps refusing no personnel.
+    expect(runDraw(t, { kind: 'draw', count: { kind: 'personnelCost' } }, {}, context(t))).toBeNull();
+  });
 });

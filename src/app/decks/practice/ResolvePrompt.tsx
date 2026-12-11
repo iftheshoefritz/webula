@@ -8,7 +8,8 @@
 // `PileCarousel` instead (`ResolveChoiceCarousel`), each labelled with its place and cost, and its top bar holds the
 // task, the count, "Draw N" and Cancel, since the carousel covers the prompt bar. Close, the backdrop and Escape
 // collapse it to the small card with the pick kept. The bottom step stays in the hand arc with the prompt bar. With
-// the setting off, the candidate row and the prompt bar stay as they were.
+// the setting off, the candidate row and the prompt bar stay as they were. A draw step that the definition makes a
+// "may" (`may`) has "Choose none" in that bar (#2365), which draws nothing and logs that no card was chosen.
 //
 // The picks are the page's `resolveChoice`, in tap order, never `selectedCardIds`. The prompt and the carousel
 // dispatch the step's own `onDraw` and `onPlace`, the actions the panel dispatches, so the models, the log and the
@@ -350,6 +351,8 @@ export function ResolveChoiceCarousel({
       choice={{
         task: DRAW_TASK,
         count: 1,
+        // "Choose none" (#2365) for the step of a definition that says "may".
+        min: step.may ? 0 : 1,
         confirm: (ids) => {
           const cost = costOf(ids[0]);
           return cost === undefined ? 'Draw' : `Draw ${cost}`;
