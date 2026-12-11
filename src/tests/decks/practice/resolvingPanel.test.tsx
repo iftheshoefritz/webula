@@ -177,12 +177,16 @@ describe('?fixture=resolving (#1728, #1870)', () => {
     expect(pickNumberOf(y)).toHaveTextContent('2');
     expect(pickNumberOf(z)).toHaveTextContent('3');
     expect(pickNumberOf(x)!.className).toMatch(/left-0\.5 top-0\.5/);
+    // #2366: a picked card has the green ring of a selected card as well as its number.
+    for (const id of [x, y, z]) expect(arcCard(id).className).toMatch(/ring-2 ring-accent/);
+    expect(arcCard(w).className).not.toMatch(/ring-accent/);
     expect(screen.queryByTestId('hand-controls')).toBeNull();
     // A fourth tap adds nothing; a tap on #2 removes it, and the rest renumber.
     fireEvent.click(arcCard(w));
     expect(pickNumberOf(w)).toBeNull();
     fireEvent.click(arcCard(y));
     expect(pickNumberOf(y)).toBeNull();
+    expect(arcCard(y).className).not.toMatch(/ring-accent/);
     expect(pickNumberOf(z)).toHaveTextContent('2');
     expect(screen.getByTestId('resolve-prompt-done')).toBeDisabled();
     fireEvent.click(arcCard(y));
