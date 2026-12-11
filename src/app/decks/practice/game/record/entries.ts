@@ -496,7 +496,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
   // An attempt ability the player used (#1835): the card's id and name, the ability's index, the name of the card it
   // changed and the change, for the rest of the attempt, and whether it set up the kill at the end of the turn, which
   // the delayed trigger rows read (`afterAbility`). A use in the `facingDilemma` window (#1956) also records the faced
-  // dilemma, its id and its name: its change lasts until the end of that dilemma. A `gainSkill` use (#1958) records
+  // dilemma, its id and its name: its change lasts until the end of that dilemma. A `gain` use (#1958, #2331) records
   // the skill the target gained.
   | {
       kind: 'attemptAbilityUsed';

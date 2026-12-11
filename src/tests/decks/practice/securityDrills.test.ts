@@ -4,6 +4,7 @@ import { attemptAbilitiesOf, gainSkillOptionsOf } from '../../../app/decks/pract
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
+import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { type TableAction } from '../../../app/decks/practice/tableReducer';
 import { ATTEMPT_ABILITIES, attemptAbilitiesOfTitle, attemptAbilityRowValid } from '../../../lib/attemptAbilities';
 import { PRACTICE_BOT_DRILLS_TSV, SECURITY_DRILLS_TITLE } from '../../../lib/practiceDeck';
@@ -25,7 +26,7 @@ describe('the Security Drills row (#1959)', () => {
       window: 'facingDilemma',
       source: 'core',
       cost: { kind: 'placeFromHandOnThis', test: [{ affiliations: ['federation'] }] },
-      steps: [{ kind: 'gainSkill', target: 'chosenPersonnel' }],
+      steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillItHas' } }],
     });
     expect(row.limit).toBeUndefined();
     expect(attemptAbilityRowValid(row)).toBe(true);
@@ -81,6 +82,15 @@ describe('?fixture=bot-drills (#1959)', () => {
     const resolved = run(used, resolve);
     expect(resolved.table.attempt?.timed).toBeUndefined();
     expect(attemptAbilitiesOf(resolved).filter((o) => o.id === drills.id)).toEqual([]);
+  });
+
+  // The verb gain (#2331) emits its own event, as stop and place do: the personnel by its id, and the skill.
+  it('gives the event skillGained, at the step skill.gained', () => {
+    const s = deal();
+    const offer = seven(s);
+    const used = run(s, { type: 'useAttemptAbility', id: drillsOf(s).id, index: 0, targetId: offer.targetId, skill: 'Engineer', ids: [fedOf(s)] });
+    const events = gameEventsOf(used.log.at(-1)!, used.table).filter((e) => e.kind === 'skillGained');
+    expect(events).toEqual([{ kind: 'skillGained', cards: [{ id: offer.targetId, name: offer.targetName }], skill: 'Engineer', step: 'skill.gained' }]);
   });
 
   it('is not usable without a [Fed] card', () => {

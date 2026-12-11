@@ -279,6 +279,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     for (const step of row.steps) {
       add('attemptAbilityStep', step.kind, user);
       if (step.kind === 'examine') add('examine.of', step.of.kind, user);
+      if (step.kind === 'gain') add('chooseValue.of', step.of.kind, user);
     }
     orderCost(row.cost, user);
     for (const field of presentFields(row)) add('attemptAbilityField', field, user);
@@ -417,11 +418,14 @@ const ALLOWED = new Map<string, string>([
   ['effectStep chooseOne', 'control flow, "choose one" of the options, and only its steps run'], // Two of Nine Transtator Drone; Benjamin Sisko Outlaw
   ['chooseValue.of skill', 'a skill of the player\'s choice'], // Renewal Scroll; Vina Orion Slave Girl, Gav Diplomat
   ['chooseValue.of affiliation', 'an affiliation of which the player commands N personnel'], // Mitena Haro Planted Observer; U.S.S. Dauntless False Hope
+  // The verb gain on the set primitive (#2331, Play and Draw Cards › Skills, p. 9), its value, and an ability used
+  // from the core, each with one user today and a card of the data whose text needs it too.
+  ['attemptAbilityStep gain', 'gain, a set of a characteristic until an end, of a value the player picks'], // Security Drills; Aamin Marritza Honorable Patriot, Elim Garak Crafty Underling
+  ['chooseValue.of skillItHas', 'a skill the target personnel already has, gained again'], // Security Drills; Leeta Dabo Girl
+  ['attemptAbilityField source', "an ability of a card in the core, for the player's personnel attempting or facing a dilemma"], // Security Drills; Confessions in the Pale Moonlight, Maquis Raid
   ['effectStep drawToSpend', 'TODO(#2266) #2295: a draw counted into the spend'], // I Don't Like to Lose
   ['effectStep replacePick', 'TODO(#2266) #2295: a change of the kept roll'], // Dessert Disaster
   ['effectStep selectAgain', 'TODO(#2266) #2295: a new roll of the kept picks'], // Let's Try That Again, Shall We?
-  ['attemptAbilityStep gainSkill', 'TODO(#2266) #2295: gain a skill, a set of a characteristic'], // Security Drills
-  ['attemptAbilityField source', 'TODO(#2266) #2295: an ability used from the core'], // Security Drills
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
   ['triggerRowField preventsOne', 'a prevent for the one personnel of the action that the use names'], // Revised Chakotay Imposturous First Officer; Chakotay Bridge Between Two Crews, Crell Moset Notorious Exobiologist
