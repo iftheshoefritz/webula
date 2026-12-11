@@ -139,7 +139,7 @@ describe('a save from before #1863 (#1863)', () => {
     const { effect: _none, ...saved } = played.table;
     const log = [...played.log.slice(0, -1), { ...last, moves: [{ ...last.moves[0], effects: [{ steps: [{ step: 'draw' as const, count: 0 }] }] }] }];
     const old: GameState = withSavedEffects({ ...played, table: saved, log }, 4);
-    expect(pendingPlayEffectOf(old)?.stage.lead.kind).toBe('discardFromHand');
+    expect(pendingPlayEffectOf(old)?.stage.lead.kind).toBe('discard');
     const discarded = dispatch(old, { type: 'effectStep', ids: ['h1', 'h2'] });
     expect(pendingPlayEffectOf(discarded)).toBeNull();
     expect(lastText(discarded)).toMatch(/; drew 0 cards, then discarded Tricorder and Phaser$/);
@@ -150,7 +150,7 @@ describe('a new order of existing steps is a data row (#1863)', () => {
   it('plays a "when you play" row of a discard, then a draw, in one stage that amends the play', () => {
     const t = table(null, [TRICORDER, PHASER, person('inv', 'Invented Discarder', 2)]);
     const played = dispatch(initialGameState(t), { type: 'move', id: 'inv', to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } });
-    expect(pendingPlayEffectOf(played)?.stage.steps.map((s) => s.kind)).toEqual(['discardFromHand', 'draw']);
+    expect(pendingPlayEffectOf(played)?.stage.steps.map((s) => s.kind)).toEqual(['discard', 'draw']);
     // No Skip of a first stage that is no "may" while the hand holds a card.
     expect(dispatch(played, { type: 'effectSkip' })).toBe(played);
     const after = dispatch(played, { type: 'effectStep', ids: ['h2'] });

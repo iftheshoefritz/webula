@@ -57,20 +57,30 @@ const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 const PLAYS_ADDED_SINCE: Record<string, string> = { 'Self-Replicating Roadblock': '#2114' };
 // The rows recomposed since the move, each with the issue that changed its shape and not its behaviour (its own tests
 // keep that): a recorded row of another title still fails on a change.
-const RESOLVES_RECOMPOSED_SINCE: Record<string, string> = { 'Vidiian Organ Bank': '#2302', 'The Crossing': '#2302', 'Second Edition': '#2294', 'These Are The Voyages': '#2297', 'Miracle Working': '#2297' };
+const RESOLVES_RECOMPOSED_SINCE: Record<string, string> = {
+  'Vidiian Organ Bank': '#2302',
+  'The Crossing': '#2302',
+  'Second Edition': '#2294',
+  'Days of Atonement': '#2297',
+  "Order of the Bat'leth": '#2297',
+  "That's the Last Time": '#2297',
+  'Downfallen Civilization': '#2297',
+  'These Are The Voyages': '#2297',
+  'Miracle Working': '#2297',
+};
 // #2296 moved every order's cost onto the cost steps (`src/lib/costSteps.ts`): a row recomposed by #2296 alone is
 // compared less its cost, whose own tests keep its behaviour.
 const ORDERS_RECOMPOSED_SINCE: Record<string, string> = {
-  'Damar Ambitious Glinn 0': '#2296',
-  'Finding Our Way 0': '#2296',
+  'Damar Ambitious Glinn 0': '#2296, #2297',
+  'Finding Our Way 0': '#2296, #2297',
   'Four of Nine Heuristics Drone 0': '#2296',
-  'Indebtedness 0': '#2296',
-  'Henry Archer Trailblazing Engineer 0': '#2296',
+  'Indebtedness 0': '#2296, #2297',
+  'Henry Archer Trailblazing Engineer 0': '#2296, #2297',
   'Rule of Acquisition #6 0': '#2296',
   'Charles Tucker III Horse Trader 0': '#2296',
   'Optimism 0': '#2296, #2297',
-  'Revised Doctor Mass Murderer 0': '#2296',
-  'Stewart Rivers Patriotic Engineer 0': '#2296',
+  'Revised Doctor Mass Murderer 0': '#2296, #2297',
+  'Stewart Rivers Patriotic Engineer 0': '#2296, #2297',
   'Anij Guiding Light 0': '#2296',
   'Seven of Nine Efficient Analyst 0': '#2296',
   'Seven of Nine Efficient Analyst 1': '#2302, #2296',
@@ -79,12 +89,12 @@ const ORDERS_RECOMPOSED_SINCE: Record<string, string> = {
   'Dukat Cardassian Representative 0': '#2296, #2297',
   'Renewal Scroll 0': '#2295, #2296',
   'Harry Kim Diligent Ensign 0': '#2296, #2297',
-  "B'Elanna Torres Straightforward Engineer 0": '#2296',
+  "B'Elanna Torres Straightforward Engineer 0": '#2296, #2297',
   'Furel Resistance Scout 0': '#2296',
   'Data From the City of Rateg 0': '#2296',
   'Sulan Chief Surgeon 0': '#2296',
   'Geordi La Forge Battleship Engineer 0': '#2296, #2297',
-  'Geordi La Forge Chief Engineer 0': '#2296',
+  'Geordi La Forge Chief Engineer 0': '#2296, #2297',
   'Brunt FCA Liquidator 0': '#2296, #2297',
   'Starship Defiant Ripe for the Taking 0': '#2296, #2297',
   "They're Still Coming Through! 0": '#2296',
@@ -98,6 +108,23 @@ const PLAYS_RECOMPOSED_SINCE: Record<string, string> = {
   'Lenara Kahn Wormhole Theorist': '#2293',
   "Keiko O'Brien Botanist": '#2293',
   'U.S.S. Enterprise Where She Belongs': '#2294',
+  'Enabran Tain "Retired" Spymaster': '#2297',
+  'Borven': '#2297',
+  'Damar Martyred Outlaw': '#2297',
+  'Elim Garak Imposing Patriot': '#2297',
+  'Jake Sisko Reporter Behind the Lines': '#2297',
+  'Kira Nerys Reformed Collaborator': '#2297',
+  'Leeta Rebel Supporter': '#2297',
+  'Marris': '#2297',
+  'Natima Lang Professor of Political Ethics': '#2297',
+  'Odo Wayward Link': '#2297',
+  'Quark Resistance Informant': '#2297',
+  'Rekelen': '#2297',
+  'Rom Undercover Spy': '#2297',
+  'Tekeny Ghemor Prominent Official': '#2297',
+  'Tora Ziyal Beloved Daughter': '#2297',
+  'Yassim Vocal Martyr': '#2297',
+  'Niala Intelligence Asset': '#2297',
 };
 
 describe('the registries hold the same rows after their move into the card definitions (#1998)', () => {

@@ -11,8 +11,6 @@
 //   Briori Sector's hand (#2175), named in the log. The solo table has no opponent to see them. Or (#2308, Joachim
 //   Sensible Challenger) the top of the dilemma pile, one card for each completed planet mission of the player, which
 //   the `removeFromGame` and the dilemma pile's `shuffle` after it act on.
-// - `discardFromHand`: N cards of the hand, or the whole hand when it holds fewer; with a test (#1904, Six of Ten), only
-//   the cards of the hand that pass it.
 // - `examine` (#2307): the verb of Glossary › examine (p. 17), "that card is shown only to that player. … If you are
 //   not told where to place the card afterward, return it to where it came from." Which cards is its selector
 //   (`ExamineOf`), shared with `reveal` and the attempt ability step `examine`. With no `of`, the top N of the draw
@@ -36,8 +34,9 @@
 //   of the type `unlessHandHolds` (#2175, Briori Sector's "If you do not reveal an interrupt").
 // - `discard` (#2329): the verb of Play and Draw Cards › Important Game Terms (p. 9), "Discard means that the card comes
 //   from a player's hand or deck." The cards of a selector (`DiscardOf`) to the discard pile: the top of the draw deck,
-//   as many as the printed cost of the card the download before it took (#1904, Quintessence). Each discard of a card
-//   is a game event of its own, `discarded`.
+//   as many as the printed cost of the card the download before it took (#1904, Quintessence); or (#2353) N cards of
+//   the hand the player picks, or the whole hand when it holds fewer, with a test (#1904, Six of Ten) only those that
+//   pass it, the cost steps' `fromHand`. Each discard of a card is a game event of its own, `discarded`.
 // - `score`: N points; or N for each different species of a selector's cards (#2262, Risa Shore Leave).
 // - `stop` (#2315): the verb of Glossary › stopped (p. 19), the cards of a selector (`CardSelector`) stopped through the
 //   interpreter's set primitive (`game/stop.ts`), which no row names. Each stop is a game event, `stopped`.
@@ -308,14 +307,6 @@ export interface RevealStep {
   of: ExamineOf;
 }
 
-export interface DiscardFromHandStep {
-  kind: 'discardFromHand';
-  count: number;
-  may?: boolean;
-  /** Only the cards of the hand that pass it (#1904): "a card from hand that has a cost of 4 or more". */
-  test?: DownloadTest[];
-}
-
 export type ExamineRest = 'bottomOrdered' | 'topOrdered' | 'topOrBottom';
 
 /** An examine of the top of the draw deck, the default selector: the player takes some and places the rest. */
@@ -392,18 +383,32 @@ export interface ShuffleStep {
 }
 
 /**
- * Which cards a discard takes (#2329, `DiscardStep`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
- * many as the printed cost of the card the download before it took (#1904, Quintessence), as many as the deck holds.
+ * N cards of the hand the player picks (#2340, #2353), or the whole hand when it holds fewer; with a test only those
+ * that pass it (#1904): "a card from hand that has a cost of 4 or more". The selector of a discard step and of a cost's
+ * discard or place (`HandPick`, `costSteps.ts`, which adds its panel words).
  */
-export type DiscardOf = { kind: 'drawDeckTop'; count: number | { kind: 'downloadedCost' } };
+export interface FromHand {
+  kind: 'fromHand';
+  count: number;
+  test?: DownloadTest[];
+}
+
+/**
+ * Which cards a discard takes (#2329, `DiscardStep`): `drawDeckTop`, the top of the draw deck, a fixed `count` or as
+ * many as the printed cost of the card the download before it took (#1904, Quintessence), as many as the deck holds;
+ * or `fromHand` (#2353), the cards of the hand the player picks.
+ */
+export type DiscardOf = { kind: 'drawDeckTop'; count: number | { kind: 'downloadedCost' } } | FromHand;
 
 /**
  * The verb discard (#2329, Play and Draw Cards › Important Game Terms, p. 9): "Discard means that the card comes from
- * a player's hand or deck." The cards of `of` to the discard pile. It needs no input, so it runs with the step before.
+ * a player's hand or deck." The cards of `of` to the discard pile. The top of the draw deck needs no input, so it runs
+ * with the step before; cards of the hand are the player's pick, a stage of their own, a "may" with `may`.
  */
 export interface DiscardStep {
   kind: 'discard';
   of: DiscardOf;
+  may?: boolean;
 }
 
 export interface ScoreStep {
@@ -947,7 +952,6 @@ export type EffectStep =
   | RemoveFromGameStep
   | DrawStep
   | RevealStep
-  | DiscardFromHandStep
   | ExamineStep
   | DownloadStep
   | ShuffleStep
@@ -969,11 +973,11 @@ export const draw = (count: number, opts: { withoutCompleted?: number; may?: boo
 export const drawUpTo = (count: number, may = true): DrawStep => ({ kind: 'draw', count: { kind: 'upTo', count }, ...(may ? { may } : {}) });
 export const drawPersonnelCost = (): DrawStep => ({ kind: 'draw', count: { kind: 'personnelCost' } });
 export const drawIfPicked = (test: DownloadTest[], count: number): DrawStep => ({ kind: 'draw', count: { kind: 'ifPicked', test, count } });
-export const discardFromHand = (count: number, may = false, test?: DownloadTest[]): DiscardFromHandStep => ({
-  kind: 'discardFromHand',
-  count,
+/** The verb discard on cards of the hand the player picks (#2353): the step the one-card kind `discardFromHand` was. */
+export const discardFromHand = (count: number, may = false, test?: DownloadTest[]): DiscardStep & { of: FromHand } => ({
+  kind: 'discard',
+  of: { kind: 'fromHand', count, ...(test ? { test } : {}) },
   ...(may ? { may } : {}),
-  ...(test ? { test } : {}),
 });
 /** The verb place of `count` cards of the hand the player picks, to the bottom of the draw deck in pick order (#2354). */
 export const bottomFromHand = (count: number): PlaceStep => ({
@@ -1232,7 +1236,7 @@ export const destroyNeedsNoPick = (step: DestroyStep): boolean => step.of.kind =
 /** Whether a step runs on its own, with no input of the player, so it joins the stage of the step before it. */
 export const isAutomaticStep = (step: EffectStep): boolean =>
   (step.kind === 'shuffle' && !step.may) ||
-  step.kind === 'discard' ||
+  (step.kind === 'discard' && step.of.kind === 'drawDeckTop') ||
   (step.kind === 'changeDraw' && !step.upTo) ||
   (step.kind === 'changeSpend' && !step.may) ||
   (step.kind === 'place' && placeNeedsNoPick(step)) ||
@@ -1307,8 +1311,12 @@ export const drawUpToCount = (most: number, wanted: number, deck: number): numbe
 export const handCount = (step: { count: number }, hand: number): number => Math.min(step.count, hand);
 
 /** The cards of the hand a discard step may take (#1904): those that pass its test, or every card. */
-export const discardableFromHand = <C extends { card?: DownloadedCard | null }>(step: Pick<DiscardFromHandStep, 'test'>, hand: C[]): C[] =>
-  step.test ? hand.filter((c) => downloadTakes({ test: step.test! }, c.card)) : hand;
+export const discardableFromHand = <C extends { card?: DownloadedCard | null }>(of: Pick<FromHand, 'test'>, hand: C[]): C[] =>
+  of.test ? hand.filter((c) => downloadTakes({ test: of.test! }, c.card)) : hand;
+
+/** The discard selector of a step that discards cards of the hand the player picks (#2353), or undefined. */
+export const discardFromHandOf = (step: EffectStep | undefined): FromHand | undefined =>
+  step?.kind === 'discard' && step.of.kind === 'fromHand' ? step.of : undefined;
 
 /** The cards an examine looks at: the step's number, or the whole draw deck when it holds fewer. */
 export const examineCount = (step: Pick<ExamineDrawDeckStep, 'count'>, deck: number): number => Math.max(0, Math.min(step.count, deck));

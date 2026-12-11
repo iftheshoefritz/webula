@@ -311,6 +311,15 @@ Engineer's "place that ship at your mission" is `place` of the cost's ship (`cos
 `shipRow`, which keeps the ship's used Range, and emits `placed`. The records stay `destroy`, the
 completion's `effect.killed`, `unstop` and `place`.
 
+The cards into and out of the hand are verbs too (#2297). A discard of cards of the hand the player picks
+is the verb `discard` with the selector `fromHand` (#2353), the same selector a cost's discard reads
+(`HandPick` in `costSteps.ts` adds only its panel words). The builder `discardFromHand(…)` builds it, so no
+card definition changed. With `test` it takes only the cards that pass it (Six of Ten), and with `may` it
+is a stage the player may skip. A discard of no card, where it is the cost of the steps after it, is
+refused. The record keeps the shape of the kind it replaced, `discard` with the cards by name, and its
+event is `discarded` from the `hand`, naming the cards: Glossary › discarding (p. 17), "cards are discarded
+one at a time so all players can see what is being discarded".
+
 The cards into and out of the hand (#2345) left their one-card kinds. "Place three cards from hand on
 the bottom of your deck" (Miracle Working, These Are The Voyages, Optimism) is `place` of the cards of
 the hand the player picks (`fromHand`, the selector the cost steps' place shares) to the
@@ -373,7 +382,7 @@ family (`scoreOnCompletion`, `drawOnPlay`, `killedAtEndOfTurn`). An attempt abil
 `{ while: 'selfAttempting' }` or `{ while: 'personnelFacing' }`, and the delayed kill it sets up is a
 trigger row beside it in the card's definition. A "prevent" response passes `'prevent'` to `triggered`;
 `preventAboutTo` (`src/lib/triggers/titles/aboutTo.ts`, #2082) builds an "about to be stopped or killed by a
-dilemma" prevent with a `discardFromHand` use cost whose `test` filters the hand, and `preventsOne` makes it
+dilemma" prevent with a use cost that discards from hand (`fromHand`) whose `test` filters the hand, and `preventsOne` makes it
 prevent the action for the one personnel the use names (`useTrigger`'s `subject`), not the whole action.
 A `returnRevealedDilemma` step (#2114) returns the revealed dilemma of a bot attempt to the bottom of the dilemma
 pile with no effect: its row is no offer chip (`onRevealedCard`), and the bot's Resolve reads it

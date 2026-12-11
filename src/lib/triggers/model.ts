@@ -115,8 +115,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `destroyed`, `discarded`: a use of the verb `destroy` or `discard` (#2329, Play and Draw Cards › Important Game
  *   Terms, p. 9), read back from its record (`destroyedEventsOf`, `discardedEventsOf` in `gameEvents.ts`): the cards
  *   destroyed, each with its instance id where the discard pile holds it, and the count of the cards discarded with
- *   the `DiscardOf` kind they came from, as the record names none. The kill of the verb `kill` is `killed`. No row
- *   listens yet;
+ *   the `DiscardOf` kind they came from, as the record names none; or (#2353) from the `hand`, the player's pick,
+ *   named as its record names them: Glossary › discarding (p. 17), "cards are discarded one at a time so all players
+ *   can see what is being discarded". The kill of the verb `kill` is `killed`. No row listens yet;
  * - `removedFromGame`: a use of the verb `removeFromGame` (#2297, Glossary › remove from the game, p. 19), read back
  *   from its record (`removedFromGameEventsOf` in `gameEvents.ts`): the cards removed, each with its instance id where
  *   the discard pile holds it flagged, and the `RemoveOf` kind they came from. A card removed from the game is placed in
@@ -204,7 +205,8 @@ type GameEventBody =
   | { kind: 'cardsExamined'; from: ExamineOf['kind']; count: number; ids?: string[] }
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
   | { kind: 'destroyed'; cards: GameEventCard[] }
-  | { kind: 'discarded'; from: DiscardOf['kind']; count: number }
+  | { kind: 'discarded'; from: Exclude<DiscardOf['kind'], 'fromHand'>; count: number }
+  | { kind: 'discarded'; from: 'hand'; cards: GameEventCard[]; count: number }
   | { kind: 'removedFromGame'; from: RemoveOf['kind']; cards: GameEventCard[] }
   | { kind: 'damageRemoved'; cards: GameEventCard[]; ship?: GameEventCard; to: 'discard' | 'dilemmaPileBottom' }
   | { kind: 'skillGained'; cards: GameEventCard[]; skill: string }

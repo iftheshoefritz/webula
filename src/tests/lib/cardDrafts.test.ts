@@ -34,9 +34,9 @@ describe('chainSteps', () => {
   it('chains the steps of the vocabulary, the first a "may"', () => {
     expect(chainSteps('draw a card. If you do, discard a card from hand', true)).toEqual([
       { kind: 'draw', count: { kind: 'fixed', count: 1 }, may: true },
-      { kind: 'discardFromHand', count: 1 },
+      { kind: 'discard', of: { kind: 'fromHand', count: 1 } },
     ]);
-    expect(chainSteps('Discard a card from hand to draw two cards')?.map((s) => s.kind)).toEqual(['discardFromHand', 'draw']);
+    expect(chainSteps('Discard a card from hand to draw two cards')?.map((s) => s.kind)).toEqual(['discard', 'draw']);
     expect(chainSteps('draw three cards, then place three cards from hand on the bottom of your deck in any order')?.map((s) => s.kind)).toEqual([
       'draw',
       'place',
