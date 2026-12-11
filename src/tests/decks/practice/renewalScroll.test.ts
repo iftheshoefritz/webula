@@ -54,7 +54,7 @@ describe('Renewal Scroll (#1837)', () => {
 
   it('is an order row with a cost from the discard pile and a skill choice, and a requirement row', () => {
     expect(orderModelOf('Renewal Scroll', 0)?.cost).toMatchObject({ kind: 'placeFromDiscardOnThis' });
-    expect(orderModelOf('Renewal Scroll', 0)?.steps).toEqual([{ kind: 'chooseSkill', exclude: ['Acquisition', 'Intelligence', 'Law', 'Telepathy'] }]);
+    expect(orderModelOf('Renewal Scroll', 0)?.steps).toEqual([{ kind: 'chooseValue', of: { kind: 'skill', exclude: ['Acquisition', 'Intelligence', 'Law', 'Telepathy'] } }]);
     expect(cardRequirementRowOf('Renewal Scroll')?.add).toBe('named');
     expect(availableOrdersOf(start()).map((o) => o.instance.id)).toEqual(['scroll']);
   });
@@ -64,8 +64,8 @@ describe('Renewal Scroll (#1837)', () => {
     const used = run(before, use('d1'));
     expect(used.table.discard.map((c) => c.id)).toEqual(['d2']);
     expect(scrollOf(used)?.placedOn?.map((c) => c.id)).toEqual(['d1']);
-    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('chooseSkill');
-    expect(chooseSkillOptions(used.table, 'scroll', { kind: 'chooseSkill', exclude: ['Acquisition', 'Intelligence', 'Law', 'Telepathy'] })).toEqual([
+    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('chooseValue');
+    expect(chooseSkillOptions(used.table, 'scroll', { kind: 'skill', exclude: ['Acquisition', 'Intelligence', 'Law', 'Telepathy'] })).toEqual([
       'Diplomacy',
       'Leadership',
     ]);

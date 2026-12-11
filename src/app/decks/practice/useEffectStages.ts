@@ -145,19 +145,18 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       }
       case 'score':
         return { step: 'score', points: step.points, onScore: () => send({}) };
-      case 'chooseSkill': {
-        // Renewal Scroll (#1837): a skill of the card the order placed on its card.
+      case 'chooseValue': {
         if (!sourceId) return undefined;
-        const card = chooseSkillCardOf(table, sourceId);
-        return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step), onChoose: (skill) => send({ skill }) };
-      }
-      case 'chooseAffiliation': {
+        if (step.of.kind === 'skill') {
+          // Renewal Scroll (#1837): a skill of the card the order placed on its card.
+          const card = chooseSkillCardOf(table, sourceId);
+          return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step.of), onChoose: (skill) => send({ skill }) };
+        }
         // Mitena Haro Planted Observer (#2025): the affiliations of which the player commands three personnel.
-        if (!sourceId) return undefined;
         const current = findInstanceAnywhere(table, sourceId)?.instance.keptAffiliation;
         return {
           step: 'chooseAffiliation',
-          affiliations: chooseAffiliationOptions(table, step),
+          affiliations: chooseAffiliationOptions(table, step.of),
           ...(current ? { current } : {}),
           onChoose: (affiliation) => send(affiliation ? { affiliation } : {}),
         };

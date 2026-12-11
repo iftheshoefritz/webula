@@ -16,7 +16,6 @@ import { tableViewOf } from '../../../app/decks/practice/tableView';
 import { fromSavedGame, toSavedGame } from '../../../app/decks/practice/savedGame';
 import { hasAffiliation } from '../../../lib/modifiers/words';
 import { personnel } from '../../../lib/tableView';
-import { chooseAffiliation } from '../../../lib/effectSteps';
 import { orderModelsOf } from '../../../lib/orderModels';
 import type { DeckList } from '../../../types';
 
@@ -69,32 +68,35 @@ const keptOf = (t: TableState, id = 'mitena') =>
 const becomes = (game: GameState, affiliation?: string) =>
   dispatch(dispatch(game, { type: 'useOrder', id: 'mitena', order: 0 }), { type: 'effectStep', ...(affiliation ? { affiliation } : {}) });
 
+// The selector of Mitena's `chooseValue` (#2330).
+const THREE = { kind: 'affiliation', min: 3 } as const;
+
 describe('Mitena Haro Planted Observer has the order (#2025)', () => {
   it('has one order, with no cost, whose step keeps an affiliation of three commanded personnel', () => {
-    expect(orderModelsOf('Mitena Haro Planted Observer').map((m) => [m.index, m.cost, m.steps])).toEqual([[0, { kind: 'none' }, [chooseAffiliation(3)]]]);
+    expect(orderModelsOf('Mitena Haro Planted Observer').map((m) => [m.index, m.cost, m.steps])).toEqual([[0, { kind: 'none' }, [{ kind: 'chooseValue', of: THREE }]]]);
   });
 });
 
 describe('the affiliations the step offers (#2025)', () => {
   it('offers an affiliation of three unstopped personnel the player commands, crews too, and not one of two', () => {
-    expect(chooseAffiliationOptions(table([MITENA, ...bajorans(), ...borg()]), chooseAffiliation(3))).toEqual(['bajoran']);
+    expect(chooseAffiliationOptions(table([MITENA, ...bajorans(), ...borg()]), THREE)).toEqual(['bajoran']);
     // Two Bajorans in the away team and one in a crew are three.
     const [b1, b2, b3] = bajorans();
-    expect(chooseAffiliationOptions(table([MITENA, b1, b2], { crew: [b3] }), chooseAffiliation(3))).toEqual(['bajoran']);
+    expect(chooseAffiliationOptions(table([MITENA, b1, b2], { crew: [b3] }), THREE)).toEqual(['bajoran']);
   });
 
   it('does not count a stopped personnel nor one in the brig', () => {
     const [b1, b2, b3] = bajorans();
-    expect(chooseAffiliationOptions(table([MITENA, b1, b2, { ...b3, stopped: true }]), chooseAffiliation(3))).toEqual([]);
-    expect(chooseAffiliationOptions(table([MITENA, b1, b2], { brig: [b3] }), chooseAffiliation(3))).toEqual([]);
+    expect(chooseAffiliationOptions(table([MITENA, b1, b2, { ...b3, stopped: true }]), THREE)).toEqual([]);
+    expect(chooseAffiliationOptions(table([MITENA, b1, b2], { brig: [b3] }), THREE)).toEqual([]);
   });
 
   it('counts her own kept affiliation', () => {
     const [b1, b2] = bajorans();
-    expect(chooseAffiliationOptions(table([{ ...MITENA, keptAffiliation: 'bajoran' }, b1, b2]), chooseAffiliation(3))).toEqual(['bajoran']);
+    expect(chooseAffiliationOptions(table([{ ...MITENA, keptAffiliation: 'bajoran' }, b1, b2]), THREE)).toEqual(['bajoran']);
     // Three Non-Aligned: Mitena printed, and two more.
     const na = [person('n1', 'Invented Trader', 'non-aligned'), person('n2', 'Invented Smuggler', 'non-aligned')];
-    expect(chooseAffiliationOptions(table([MITENA, ...na]), chooseAffiliation(3))).toEqual(['non-aligned']);
+    expect(chooseAffiliationOptions(table([MITENA, ...na]), THREE)).toEqual(['non-aligned']);
   });
 });
 
@@ -105,7 +107,7 @@ describe('the order keeps the affiliation on her card (#2025)', () => {
     const game = start();
     expect(availableOrdersOf(game).map((o) => o.name)).toEqual(['Mitena Haro Planted Observer']);
     const used = dispatch(game, { type: 'useOrder', id: 'mitena', order: 0 });
-    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('chooseAffiliation');
+    expect(pendingOrderOf(used)?.stage.lead.kind).toBe('chooseValue');
     // A pick outside the candidates, or none while some qualify, changes nothing.
     expect(dispatch(used, { type: 'effectStep', affiliation: 'romulan' })).toBe(used);
     expect(dispatch(used, { type: 'effectStep' })).toBe(used);

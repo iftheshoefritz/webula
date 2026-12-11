@@ -153,6 +153,12 @@ const VOCABULARIES = {
     type: 'KillOf',
     read: 'kinds',
   },
+  // The selector of the shared "choose a value" (#2330).
+  'chooseValue.of': {
+    file: 'src/lib/effectSteps.ts',
+    type: 'ChooseValueOf',
+    read: 'kinds',
+  },
 } as const satisfies Record<string, { file: string; type: string; read: 'kinds' | 'optional' | 'fields' }>;
 
 type Vocabulary = keyof typeof VOCABULARIES;
@@ -223,6 +229,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
       if (step.kind === 'discard') add('discard.of', step.of.kind, user);
       if (step.kind === 'kill') add('kill.of', step.of.kind, user);
+      if (step.kind === 'chooseValue') add('chooseValue.of', step.of.kind, user);
       if (step.kind === 'score' && step.perSpeciesOf) add('card.selector', step.perSpeciesOf.kind, user);
       if (step.kind === 'download') {
         add('download.of', step.of.kind, user);
@@ -397,9 +404,11 @@ const ALLOWED = new Map<string, string>([
   ['nameCard.of dilemma', 'a dilemma title, the bot\'s in a bot game'], // Data From the City of Rateg; Tristan Adams Deranged Psychiatrist
   // #2295, the remaining effect and attempt kinds, the control flow and the trigger row fields.
   ['effectStep botRedrawDilemmas', "TODO(#2266) #2295: the bot's redraw"], // Unexpected Difficulties
-  ['effectStep chooseAffiliation', 'TODO(#2266) #2295: control flow, a choice of an affiliation'], // Mitena Haro
-  ['effectStep chooseOne', 'TODO(#2266) #2295: control flow, "choose one"'], // Two of Nine Transtator Drone
-  ['effectStep chooseSkill', 'TODO(#2266) #2295: control flow, a choice of a skill'], // Renewal Scroll
+  // Control flow (#2330): "choose one", beside "may", "if you do" and "if you cannot", and the values of the shared
+  // "choose a value", each with one user today and a card of the data whose text needs it too.
+  ['effectStep chooseOne', 'control flow, "choose one" of the options, and only its steps run'], // Two of Nine Transtator Drone; Benjamin Sisko Outlaw
+  ['chooseValue.of skill', 'a skill of the player\'s choice'], // Renewal Scroll; Vina Orion Slave Girl, Gav Diplomat
+  ['chooseValue.of affiliation', 'an affiliation of which the player commands N personnel'], // Mitena Haro Planted Observer; U.S.S. Dauntless False Hope
   ['effectStep drawToSpend', 'TODO(#2266) #2295: a draw counted into the spend'], // I Don't Like to Lose
   ['effectStep replacePick', 'TODO(#2266) #2295: a change of the kept roll'], // Dessert Disaster
   ['effectStep returnRevealedDilemma', 'TODO(#2266) #2295: return the revealed dilemma'], // Self-Replicating Roadblock
