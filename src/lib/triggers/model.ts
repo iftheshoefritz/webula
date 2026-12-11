@@ -115,6 +115,9 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  *   destroyed, each with its instance id where the discard pile holds it, and the count of the cards discarded with
  *   the `DiscardOf` kind they came from, as the record names none. The kill of the verb `kill` is `killed`. No row
  *   listens yet;
+ * - `skillGained`: a use of the verb `gain` of an attempt ability (#2331, Play and Draw Cards › Skills, p. 9), read
+ *   back from its `attemptAbilityUsed` entry: the personnel, with its instance id where the table still holds it, and
+ *   the skill it gained. No row listens yet;
  * - `turnStarted` (the first turn too, at Draw 7), `segmentStarted`, `segmentEnded`;
  * - `turnEnding`: the turn `turn` came to its discard segment, where "at the end of this turn" actions are done
  *   before the turn ends and stopped cards unstop (#1946; rulebook v4, "3. Discard Excess Cards", p. 13).
@@ -190,6 +193,7 @@ type GameEventBody =
   | { kind: 'cardsRevealed'; from: ExamineOf['kind']; cards: GameEventCard[] }
   | { kind: 'destroyed'; cards: GameEventCard[] }
   | { kind: 'discarded'; from: DiscardOf['kind']; count: number }
+  | { kind: 'skillGained'; cards: GameEventCard[]; skill: string }
   | { kind: 'turnStarted'; turn: number; first?: true }
   | { kind: 'turnEnding'; turn: number }
   | { kind: 'segmentStarted' | 'segmentEnded'; segment: GameEventSegment };
@@ -270,6 +274,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   cardsRevealed: 'cards.revealed',
   destroyed: 'cards.destroyed',
   discarded: 'cards.discarded',
+  skillGained: 'skill.gained',
   stopped: 'stopped',
   killed: 'killed',
   brigged: 'brigged',
@@ -320,6 +325,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'placed':
       return event.cards;
     case 'cardsRevealed':
+    case 'skillGained':
       return event.cards;
     default:
       return [];

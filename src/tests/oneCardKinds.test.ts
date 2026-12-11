@@ -279,6 +279,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     for (const step of row.steps) {
       add('attemptAbilityStep', step.kind, user);
       if (step.kind === 'examine') add('examine.of', step.of.kind, user);
+      if (step.kind === 'gain') add('chooseValue.of', step.of.kind, user);
     }
     orderCost(row.cost, user);
     for (const field of presentFields(row)) add('attemptAbilityField', field, user);
@@ -423,8 +424,11 @@ const ALLOWED = new Map<string, string>([
   // p. 19). Each has one user today and a card of the data whose text needs it too.
   ['effectStep selectAgain', '"ignore its results and select again": the kept random selection made again'], // Let's Try That Again, Shall We?; Change of Heart, Alien Gambling Device
   ['effectStep replacePick', '"replace him or her with" a personnel present: one pick of the kept selection replaced'], // Dessert Disaster; Nasin Following Orders, Weyoun "Defective" Clone
-  ['attemptAbilityStep gainSkill', 'TODO(#2266) #2295: gain a skill, a set of a characteristic'], // Security Drills
-  ['attemptAbilityField source', 'TODO(#2266) #2295: an ability used from the core'], // Security Drills
+  // The verb gain on the set primitive (#2331, Play and Draw Cards › Skills, p. 9), its value, and an ability used
+  // from the core, each with one user today and a card of the data whose text needs it too.
+  ['attemptAbilityStep gain', 'gain, a set of a characteristic until an end, of a value the player picks'], // Security Drills; Aamin Marritza Honorable Patriot, Elim Garak Crafty Underling
+  ['chooseValue.of skillItHas', 'a skill the target personnel already has, gained again'], // Security Drills; Leeta Dabo Girl
+  ['attemptAbilityField source', "an ability of a card in the core, for the player's personnel attempting or facing a dilemma"], // Security Drills; Confessions in the Pale Moonlight, Maquis Raid
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
   ['triggerRowField preventsOne', 'a prevent for the one personnel of the action that the use names'], // Revised Chakotay Imposturous First Officer; Chakotay Bridge Between Two Crews, Crell Moset Notorious Exobiologist

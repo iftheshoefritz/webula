@@ -568,6 +568,10 @@ export interface ExchangeStep {
  * Cards › Important Game Terms, p. 9; a stopped personnel's characteristics cannot be used, Glossary › stopped, p. 20).
  * The pick replaces the card's affiliation (`CardInstance.keptAffiliation`); a second use replaces the pick, and a use
  * with no affiliation to pick ends the earlier effect, so the card is its printed affiliation again.
+ *
+ * `skillItHas`, the value of the verb gain of an attempt ability (#2331): "gain a skill he or she already has". The
+ * player picks one skill the target personnel has now (`gainSkillOptionsOf`), kept on the gain's `TimedChange`, not on
+ * a card. An effect step has no target personnel, so the effect stages offer it nowhere.
  */
 export type ChooseValueOf =
   | {
@@ -579,7 +583,8 @@ export type ChooseValueOf =
       kind: 'affiliation';
       /** How many unstopped personnel of one affiliation the player must command for it to be offered. */
       min: number;
-    };
+    }
+  | { kind: 'skillItHas' };
 
 /** The shared "choose a value" (#2330): the player picks one value of `of`, kept for a later step or rule to read. */
 export interface ChooseValueStep {

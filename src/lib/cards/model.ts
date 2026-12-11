@@ -59,6 +59,7 @@ export const TIMING_EVENTS = [
   'cards.revealed', // Glossary › reveal (p. 19): "that card is shown to all players"
   'cards.destroyed', // Play and Draw Cards › Important Game Terms (p. 9): "Destroy … means that the card comes from in play"
   'cards.discarded', // the same entry: "Discard means that the card comes from a player's hand or deck"
+  'skill.gained', // the same entry › Skills (p. 9): "Some cards allow personnel to gain skills"
   'stopped',
   'killed',
   'brigged',

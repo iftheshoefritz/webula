@@ -152,6 +152,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           const card = chooseSkillCardOf(table, sourceId);
           return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step.of), onChoose: (skill) => send({ skill }) };
         }
+        // A skill the target has (#2331) is the value of an attempt ability's gain: an effect has no target.
+        if (step.of.kind === 'skillItHas') return undefined;
         // Mitena Haro Planted Observer (#2025): the affiliations of which the player commands three personnel.
         const current = findInstanceAnywhere(table, sourceId)?.instance.keptAffiliation;
         return {

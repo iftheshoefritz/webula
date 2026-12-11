@@ -26,7 +26,7 @@ import { costPaid } from './costs';
 import { withTriggerSteps } from './effectSteps';
 import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
-import { setStatus } from './stop';
+import { setStatus, setUntil } from './stop';
 
 // The use of an order (#1866): the order must be one the table offers, and the pick must fit its cost, or nothing
 // changes. The cost is paid at once, and the order's one `orderUsed` entry is written, with no step yet. It is no
@@ -386,7 +386,7 @@ export function triggersPassState(state: GameState): GameState {
 // The use of an attempt ability (#1835): its change goes on `Attempt.timed`, for the rest of the attempt, in one
 // `attemptAbilityUsed` entry, which one undo takes back. Refused unless the table offers it. A use in the
 // `facingDilemma` window (#1956) keys its change to the faced dilemma, so the change ends with that dilemma. A
-// `gainSkill` use (#1958) needs a skill among `gainSkillOptionsOf` of its target, and its change holds that skill.
+// `gain` use (#1958, #2331) needs a skill among `gainSkillOptionsOf` of its target, and its change holds that skill.
 // A `modify` step `by: 'discardedCost'` (#2085) multiplies its numbers by the printed cost of the cards the cost moved
 // from the hand to the discard pile. A `replace` use (#2085) needs a `replacementId` among `replaceOptionsOf`, and
 // changes the table with `replacedTable`, after the cost. An `examine` use (#2194, #2307) changes nothing on the
@@ -420,21 +420,18 @@ export function attemptAbilityUseState(
   const step = modifyStepOf(offer.ability);
   const changes = step?.by === 'discardedCost' ? timesDiscardedCost(step.changes, state.table, paid.table) : (step?.changes ?? {});
   const skills = gains ? [action.skill!] : [];
-  const timed =
+  // The change and the gain (#2331) on the set primitive.
+  const changed: TableState =
     Object.keys(changes).length || skills.length
-      ? [
-          ...(paid.table.attempt.timed ?? []),
-          {
-            title: offer.ability.title,
-            sourceId: offer.id,
-            targetId: offer.targetId,
-            changes: { ...changes },
-            ...(skills.length ? { skills } : {}),
-            ...(faced ? { untilDilemma: faced.id } : {}),
-          },
-        ]
-      : paid.table.attempt.timed;
-  const changed: TableState = { ...paid.table, attempt: { ...paid.table.attempt, ...(timed ? { timed } : {}) } };
+      ? setUntil(paid.table, {
+          title: offer.ability.title,
+          sourceId: offer.id,
+          targetId: offer.targetId,
+          changes: { ...changes },
+          ...(skills.length ? { skills } : {}),
+          ...(faced ? { untilDilemma: faced.id } : {}),
+        })
+      : paid.table;
   const table = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
   if (!table) return state;
   const entry: Extract<RecordEntry, { kind: 'attemptAbilityUsed' }> = {
