@@ -289,6 +289,17 @@ Nor Deadly Salvage one `randomAboutToFace` (`KillOf`): a random pick is a select
 events are `destroyed`, `discarded` (by count) and `killed`, `byDilemma: false`. The records keep the
 shapes of the kinds they replaced, `destroy`, the count `discardedTop` and `killRandom`.
 
+The dilemma pile's verbs are `removeFromGame` and `removeDamage`, both on the move primitive (#2297,
+`game/removeFromGame.ts` and `game/removeDamage.ts`). Glossary › remove from the game (p. 19): "do not
+place it in any discard pile. Instead, separate it from all other cards in the game." The table keeps
+such a card in the discard pile, flagged, and the same helper removes a bot dilemma placed on the table.
+Its selector is `RemoveOf`: Borg Nanoprobes' `pickedDilemma`, Rayva Bureaucratic Ally's `dilemmaPileTop`
+and Joachim Sensible Challenger's `revealedThisWay`. Its event is `removedFromGame`, never `discarded`.
+Remove damage is its own verb, not a discard plus a place. Other Important Rules › Damage (p. 14): "When
+you remove a damage card, place it in its owner's discard pile. Exception: Any dilemma is returned face
+up to the bottom of its owner's dilemma pile." Its event is `damageRemoved`. The records keep their
+shapes, `remove`, the `removed` of `revealDilemmas`, and `removeDamage`.
+
 A card whose text needs something no verb does composes it from verbs, a selector and control flow in
 its definition, or adds a verb that is a rulebook term other cards' texts also use.
 
