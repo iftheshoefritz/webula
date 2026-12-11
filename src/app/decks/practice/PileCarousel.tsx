@@ -29,8 +29,8 @@
 // card; a larger count toggles, never past the count. The middle card does not drag: the candidates are cards of
 // the table. Close, the backdrop and Escape call `onClose`, which collapses the resolution to its small card and
 // keeps the picks; none of them cancels. The picks are the caller's state, never `selectedCardIds`.
-// The steps of the resolving panel that pick cards of a pile or examined cards (#2382, `StepChoiceCarousel` in
-// ResolvingPanel.tsx) and the download choice of a play (`DownloadChoiceCarousel`) use the same mode; their Close
+// The steps of the resolving panel that pick cards of a pile, examined cards (#2382) or cards in play (#2383),
+// `StepChoiceCarousel` in ResolvingPanel.tsx, and the download choice of a play (`DownloadChoiceCarousel`) use the same mode; their Close
 // goes back to the panel, or cancels the download, as `closeHint` says.
 //
 // An optional choice (#2365), one whose `min` is 0 because the card definition's step says "may" or "up to": while no
