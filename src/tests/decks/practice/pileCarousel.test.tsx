@@ -34,6 +34,8 @@ import React from 'react';
 import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 import { pileSizeLabel } from '../../../app/decks/practice/PileCarousel';
+import { carouselDragStep } from '../../../app/decks/practice/pileCarouselLayout';
+import { HOLD_DELAY_MS } from '../../../app/decks/practice/useCardHold';
 import { drawOpeningHand } from '../../fixtures/drawOpeningHand';
 import useDataFetching from '../../../hooks/useDataFetching';
 import { extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
@@ -380,6 +382,169 @@ describe('Practice table: search the draw deck in a carousel (#1899)', () => {
       await tap(middleCard());
       expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
       expect(screen.getByTestId('pile-carousel-count')).toHaveTextContent('1 selected');
+    });
+  });
+
+  describe('a drag across the cards (#2367)', () => {
+    const touch = { pointerId: 7, pointerType: 'touch', button: 0, buttons: 1 };
+    // jsdom has no PointerEvent, so `fireEvent.pointerMove` would drop `clientX`/`clientY`.
+    const hadPointerEvent = 'PointerEvent' in window;
+    beforeAll(() => {
+      if (hadPointerEvent) return;
+      class PointerEventPolyfill extends MouseEvent {
+        pointerId: number;
+        pointerType: string;
+        constructor(type: string, init: PointerEventInit = {}) {
+          super(type, init);
+          this.pointerId = init.pointerId ?? 1;
+          this.pointerType = init.pointerType ?? 'mouse';
+        }
+      }
+      (window as unknown as { PointerEvent: unknown }).PointerEvent = PointerEventPolyfill;
+    });
+    afterAll(() => {
+      if (!hadPointerEvent) delete (window as unknown as { PointerEvent?: unknown }).PointerEvent;
+    });
+    let now = 0;
+    let nowSpy: jest.SpyInstance;
+    beforeEach(() => {
+      now = 0;
+      nowSpy = jest.spyOn(performance, 'now').mockImplementation(() => now);
+    });
+    afterEach(() => nowSpy.mockRestore());
+
+    // The px of drag that move the carousel by one card, from the middle card's laid out width.
+    const step = () => {
+      const card = document.querySelector('[data-testid="pile-carousel-card"]') as HTMLElement;
+      return carouselDragStep(parseFloat(card.style.width));
+    };
+
+    // Presses `element` at (300, 200), moves by each [dx, dy, ms later] in turn, releases where the
+    // last move ended, and sends the click a browser sends for the release: on the press's element,
+    // or on the row when the scroll took that card out of view.
+    const dragFrom = async (element: Element, moves: [number, number, number][]) => {
+      await act(async () => {
+        fireEvent.pointerDown(element, { ...touch, clientX: 300, clientY: 200 });
+      });
+      let x = 300;
+      let y = 200;
+      for (const [dx, dy, ms] of moves) {
+        now += ms;
+        x = 300 + dx;
+        y = 200 + dy;
+        await act(async () => {
+          fireEvent.pointerMove(window, { ...touch, clientX: x, clientY: y });
+        });
+      }
+      await act(async () => {
+        fireEvent.pointerUp(window, { ...touch, buttons: 0, clientX: x, clientY: y });
+        fireEvent.click(element.isConnected ? element : screen.getByTestId('card-list-panel-drawDeck'), { clientX: x, clientY: y });
+      });
+    };
+
+    it('scrolls by a number of cards in proportion to a sideways drag on a side card, both ways', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      const s = step();
+      await dragFrom(screen.getByRole('button', { name: 'Show Personnel 9' }), [
+        [-5, 0, 0],
+        [-3 * s, 0, 0],
+      ]);
+      expect(middleName()).toBe('Personnel 11');
+      expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
+      await dragFrom(screen.getByRole('button', { name: 'Show Personnel 10' }), [[2 * s, 4, 0]]);
+      expect(middleName()).toBe('Personnel 9');
+    });
+
+    it('follows the drag while it moves, before the release', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      const s = step();
+      await act(async () => {
+        fireEvent.pointerDown(screen.getByRole('button', { name: 'Show Personnel 9' }), { ...touch, clientX: 300, clientY: 200 });
+      });
+      await act(async () => {
+        fireEvent.pointerMove(window, { ...touch, clientX: 300 - 2 * s, clientY: 200 });
+      });
+      expect(middleName()).toBe('Personnel 10');
+      await act(async () => {
+        fireEvent.pointerUp(window, { ...touch, buttons: 0, clientX: 300 - 2 * s, clientY: 200 });
+        fireEvent.click(screen.getByTestId('card-list-panel-drawDeck'));
+      });
+      expect(middleName()).toBe('Personnel 10');
+    });
+
+    it('flings on at the release in proportion to the speed, and snaps to a card', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      const s = step();
+      // One step in 50 ms: the fling carries on for 200 ms at that speed, four more cards.
+      await dragFrom(screen.getByRole('button', { name: 'Show Personnel 9' }), [[-s, 0, 50]]);
+      expect(middleName()).toBe('Personnel 13');
+    });
+
+    it('keeps the scroll inside the pile', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      await dragFrom(screen.getByRole('button', { name: 'Show Personnel 9' }), [[-50 * step(), 0, 0]]);
+      expect(middleName()).toBe('Personnel 15');
+    });
+
+    it('does nothing on a mostly vertical drag on a side card, not even the tap', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      await dragFrom(screen.getByRole('button', { name: 'Show Personnel 9' }), [[10, 60, 0]]);
+      expect(middleName()).toBe('Personnel 8');
+      expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
+    });
+
+    it('does not scroll on a drag of the middle card, which keeps its drag out onto the table', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      await act(async () => {
+        fireEvent.pointerDown(middleCard(), { ...touch, clientX: 300, clientY: 200 });
+      });
+      await act(async () => {
+        fireEvent.pointerMove(window, { ...touch, clientX: 300 - 3 * step(), clientY: 200 });
+      });
+      expect(middleName()).toBe('Personnel 8');
+      expect(middleCard()).toHaveAttribute('data-card-id');
+      await act(async () => {
+        fireEvent.pointerUp(window, { ...touch, buttons: 0, clientX: 300 - 3 * step(), clientY: 200 });
+      });
+      expect(middleName()).toBe('Personnel 8');
+    });
+
+    it('does not count a release beside the outer cards as a tap that closes (#2364)', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      const row = screen.getByTestId('card-list-panel-drawDeck');
+      await act(async () => {
+        fireEvent.pointerDown(screen.getByRole('button', { name: 'Show Personnel 9' }), { ...touch, clientX: 300, clientY: 200 });
+      });
+      await act(async () => {
+        fireEvent.pointerMove(window, { ...touch, clientX: 5000, clientY: 200 });
+        fireEvent.pointerUp(window, { ...touch, buttons: 0, clientX: 5000, clientY: 200 });
+        fireEvent.click(row, { clientX: 5000, clientY: 200 });
+      });
+      expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
+    });
+
+    it('ends the hold preview once the press moves sideways past 8 px', async () => {
+      await renderWithDeck(true);
+      await openSearch();
+      jest.useFakeTimers();
+      try {
+        const side = screen.getByRole('button', { name: 'Show Personnel 9' });
+        fireEvent.pointerDown(side, { ...touch, clientX: 300, clientY: 200 });
+        act(() => void jest.advanceTimersByTime(HOLD_DELAY_MS));
+        expect(screen.getByTestId('card-preview')).toBeInTheDocument();
+        act(() => void fireEvent.pointerMove(window, { ...touch, clientX: 312, clientY: 200 }));
+        expect(screen.queryByTestId('card-preview')).not.toBeInTheDocument();
+        act(() => void fireEvent.pointerUp(window, { ...touch, buttons: 0, clientX: 312, clientY: 200 }));
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 

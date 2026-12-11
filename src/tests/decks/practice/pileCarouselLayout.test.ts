@@ -1,6 +1,10 @@
 import {
   MAX_CAROUSEL_NEIGHBOURS,
+  MAX_CAROUSEL_FLING,
   carouselCardSize,
+  carouselDragIndex,
+  carouselDragStep,
+  carouselReleaseIndex,
   carouselLayout,
   carouselNeighbours,
   isBeyondOuterCards,
@@ -71,5 +75,36 @@ describe('isBeyondOuterCards', () => {
 
   it('is true anywhere on a row with no card', () => {
     expect(isBeyondOuterCards(640, [])).toBe(true);
+  });
+});
+
+// #2367: a sideways drag on a side card scrolls the carousel.
+describe('carouselDragIndex and carouselReleaseIndex', () => {
+  const width = 200;
+  const step = carouselDragStep(width);
+
+  it('moves one card for each step of drag, a drag to the left bringing the cards on the right', () => {
+    expect(step).toBe(100);
+    expect(carouselDragIndex(5, -3 * step, width, 20)).toBe(8);
+    expect(carouselDragIndex(5, 2 * step, width, 20)).toBe(3);
+    expect(carouselDragIndex(5, -0.4 * step, width, 20)).toBe(5);
+    expect(carouselDragIndex(5, -0.6 * step, width, 20)).toBe(6);
+  });
+
+  it('keeps the index inside the pile', () => {
+    expect(carouselDragIndex(2, 10 * step, width, 20)).toBe(0);
+    expect(carouselDragIndex(18, -10 * step, width, 20)).toBe(19);
+    expect(carouselDragIndex(0, -step, width, 0)).toBe(0);
+  });
+
+  it('flings on in proportion to the speed at the release, snapped to a card', () => {
+    expect(carouselReleaseIndex(5, -step, 0, width, 20)).toBe(6);
+    // 1 px per ms for 200 ms carries on two steps.
+    expect(carouselReleaseIndex(5, -step, -1, width, 20)).toBe(8);
+    expect(carouselReleaseIndex(5, step, 1, width, 20)).toBe(2);
+  });
+
+  it('caps the fling', () => {
+    expect(carouselReleaseIndex(5, 0, -100, width, 100)).toBe(5 + MAX_CAROUSEL_FLING);
   });
 });
