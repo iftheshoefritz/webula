@@ -219,6 +219,9 @@ export interface TableState {
   // (`moveSpanTotal`, #1635) of every move of the ship from one mission's ship row to another's. Only
   // that `move` adds to it, and `nextTurn` clears it. Absent when no ship has used range.
   rangeUsed?: Record<string, number>;
+  // The changes an ability made "until the end of the turn" (#2398, Neural Transceiver), `TimedChange`s as the attempt's
+  // `timed` holds them, which outlast the attempt; `nextTurn` clears them. Absent when there is none.
+  turnTimed?: TimedChange[];
   // A new game waits for its opening hand (#1736): the turn controls show only "Draw 7" until
   // `drawOpeningHand` (or `nextTurn`) clears it. Only `reset` sets it, so absent means drawn: a
   // fixture that deals its own hand and a save from before it never show the button.
@@ -1586,6 +1589,8 @@ function reduceTable(state: TableState, action: TableAction): TableState {
       };
       // Every ship has its full range again (#1634).
       delete nextTurn.rangeUsed;
+      // A change "until the end of the turn" ends with it (#2398).
+      delete nextTurn.turnTimed;
       // The first turn is over, so its opening hand is no longer offered (#1736).
       delete nextTurn.openingHand;
       return nextTurn;

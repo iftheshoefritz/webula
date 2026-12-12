@@ -462,14 +462,17 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |
 | `effectStep takeNamedDilemmas` | Krim Thoughtful Tactician | Aceton Assimilators, My Patience Has Limits |
 | `effectStep chooseOne` | Two of Nine Transtator Drone | Benjamin Sisko Outlaw |
-| `chooseValue.of skill` | Renewal Scroll | Vina Orion Slave Girl, Gav Diplomat |
 | `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
 | `effectStep selectAgain` | Let's Try That Again, Shall We? | Change of Heart, Alien Gambling Device |
 | `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
+| `gain.from commanded` | Neural Transceiver | Long-Distance Assistance |
+| `gain.from costCard` | Covenant | Jaro Essa Leader of the Circle |
+| `gain.from atMission` | Comfort Women | Protection of the Tal Shiar, Shady Resources |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
+| `remove.of fromDiscardPile` | Covenant | Dukat Anjohl Tennan, Jaro Essa Leader of the Circle |
 | `discard.of randomFromHand` | Escape | Dimensional Shifting, Lovok Founder Puppet Master |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
@@ -524,7 +527,15 @@ The trigger rows and the attempt abilities are all in the definitions too (#1999
 `cards/actionAbilities.ts` wrap one row; the files of `src/lib/triggers/titles/` hold the helpers of a
 family (`scoreOnCompletion`, `drawOnPlay`, `killedAtEndOfTurn`). An attempt ability opens
 `{ while: 'selfAttempting' }` or `{ while: 'personnelFacing' }`, and the delayed kill it sets up is a
-trigger row beside it in the card's definition. A "prevent" response passes `'prevent'` to `triggered`;
+trigger row beside it in the card's definition. An interrupt played from the hand while a personnel faces a dilemma (#2398) is an attempt ability of `source: 'hand'`:
+its use plays the card to the discard pile ("which you destroy (place in your discard pile) after you play it", Types of
+Cards › Interrupt, p. 5), and `who` tests the personnel it may go to ("your [Kli] personnel"). Its "When … is facing a
+dilemma" opens `{ when: 'dilemma.action' }`, an optional response offered at the moments of the facing a "While" row
+uses. The verb gain takes a `GainOf`: a value of "choose a value", or `copy`, the skills, attributes or keywords of a
+personnel that a `GainSource` selects (`discardPile`, `present`, `commanded`, or `costCard`, the card the cost took), all
+of them or one the player picks (`gainOptionsOf`). A gain lasts `until` the end of the dilemma, the attempt or the turn
+(the table's `turnTimed`), and a `condition` skips it ("if you do not command a completed mission").
+A "prevent" response passes `'prevent'` to `triggered`;
 `preventAboutTo` (`src/lib/triggers/titles/aboutTo.ts`, #2082) builds an "about to be stopped or killed by a
 dilemma" prevent with a use cost that discards from hand (`fromHand`) whose `test` filters the hand, and `preventsOne` makes it
 prevent the action for the one personnel the use names (`useTrigger`'s `subject`), not the whole action.

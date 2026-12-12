@@ -185,6 +185,18 @@ const VOCABULARIES = {
     type: 'ChooseValueOf',
     read: 'kinds',
   },
+  // The value of the verb gain that is no "choose a value" (#2398): a copy of another personnel's characteristics, and
+  // the selector of the personnel it copies.
+  'gain.of': {
+    file: 'src/lib/attemptAbilities/index.ts',
+    type: 'CopyOf',
+    read: 'kinds',
+  },
+  'gain.from': {
+    file: 'src/lib/attemptAbilities/index.ts',
+    type: 'GainSource',
+    read: 'kinds',
+  },
 } as const satisfies Record<string, { file: string; type: string; read: 'kinds' | 'optional' | 'fields'; also?: readonly { file: string; type: string }[] }>;
 
 type Vocabulary = keyof typeof VOCABULARIES;
@@ -332,7 +344,14 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     for (const step of row.steps) {
       add('attemptAbilityStep', step.kind, user);
       if (step.kind === 'examine') add('examine.of', step.of.kind, user);
-      if (step.kind === 'gain') add('chooseValue.of', step.of.kind, user);
+      if (step.kind === 'gain' && step.of.kind === 'copy') {
+        add('gain.of', step.of.kind, user);
+        for (const from of step.of.from) add('gain.from', from.of.kind, user);
+      } else if (step.kind === 'gain') {
+        add('chooseValue.of', step.of.kind, user);
+        // A skill of another personnel (#2401) reads its personnel as a copy's source of its `where` does.
+        if (step.of.kind === 'skillOfPersonnel') add('gain.from', step.of.where, user);
+      }
     }
     cost(row.cost, user);
     for (const field of presentFields(row)) add('attemptAbilityField', field, user);
@@ -474,7 +493,6 @@ const ALLOWED = new Map<string, string>([
   // Control flow (#2330): "choose one", beside "may", "if you do" and "if you cannot", and the values of the shared
   // "choose a value", each with one user today and a card of the data whose text needs it too.
   ['effectStep chooseOne', 'control flow, "choose one" of the options, and only its steps run'], // Two of Nine Transtator Drone; Benjamin Sisko Outlaw
-  ['chooseValue.of skill', 'a skill of the player\'s choice'], // Renewal Scroll; Vina Orion Slave Girl, Gav Diplomat
   ['chooseValue.of affiliation', 'an affiliation of which the player commands N personnel'], // Mitena Haro Planted Observer; U.S.S. Dauntless False Hope
   // The two changes of the kept random selection of a revealed dilemma (#2333), two verbs of the Glossary and not one
   // verb with the picks as a selector: "select again" redoes the whole selection (Glossary › selections, p. 19), and
@@ -482,9 +500,12 @@ const ALLOWED = new Map<string, string>([
   // p. 19). Each has one user today and a card of the data whose text needs it too.
   ['effectStep selectAgain', '"ignore its results and select again": the kept random selection made again'], // Let's Try That Again, Shall We?; Change of Heart, Alien Gambling Device
   ['effectStep replacePick', '"replace him or her with" a personnel present: one pick of the kept selection replaced'], // Dessert Disaster; Nasin Following Orders, Weyoun "Defective" Clone
-  // The verb gain on the set primitive (#2331, Play and Draw Cards › Skills, p. 9), its value, and an ability used
-  // from the core, each with one user today and a card of the data whose text needs it too.
+  // The verb gain on the set primitive (#2331, Play and Draw Cards › Skills, p. 9), its values and the personnel a copy
+  // reads (#2398), each with one user today and a card of the data whose text needs it too.
   ['chooseValue.of skillItHas', 'a skill the target personnel already has, gained again'], // Security Drills; Leeta Dabo Girl
+  ['gain.from commanded', 'a personnel the player commands anywhere in play, whose characteristics a gain copies'], // Neural Transceiver; Long-Distance Assistance
+  ['gain.from costCard', "the card the use's cost took, whose characteristics a gain copies"], // Covenant; Jaro Essa Leader of the Circle
+  ['gain.from atMission', 'a personnel of any away team or crew at the attempted mission, whose characteristics a gain reads'], // Comfort Women; Protection of the Tal Shiar, Shady Resources
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
   ['triggerRowField preventsUpTo', 'a prevent for up to a count of the personnel of the action, which the use names'], // The Central Command; Benjamin Sisko Preserving History
@@ -492,6 +513,7 @@ const ALLOWED = new Map<string, string>([
   // verbs', each with one user today and a card of the data whose text needs it too.
   ['place.of present', 'a card of a type present with the card of the ability, placed'], // Charles Tucker III Horse Trader; Devinoni Ral Hired Gun
   ['place.of fromDiscardPile', 'a card of the discard pile that passes a test, placed'], // Renewal Scroll; Curious Companion
+  ['remove.of fromDiscardPile', 'a card of the discard pile that passes a test, removed from the game'], // Covenant; Dukat Anjohl Tennan, Jaro Essa Leader of the Circle
   ['discard.of randomFromHand', 'a card of the hand at random, never the card of the ability, discarded'], // Escape; Dimensional Shifting, Lovok Founder Puppet Master
   ['place.of randomInvolved', 'a personnel involved in the failing attempt at random, placed'], // Archer IV Survey New World; Implant Neural Interface
   ['examine.of thisCard', 'the card of the ability, revealed from the hand as a cost'], // U.S.S. Oberth: no second card in the data yet

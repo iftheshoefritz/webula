@@ -16,6 +16,8 @@
 //   change ends. Rulebook v4, Play and Draw Cards › Skills, p. 9: "New skills that are gained are not "listed skills".
 //   If a personnel gains a skill he or she already has, it increases his or her level of that skill." The use's log
 //   entry keeps the name `skill` of the kind it replaced, and gives the event `skillGained`.
+//   Since #2398 the value may be a copy of another personnel's skills, attributes or keywords (`CopyOf`, read by
+//   `gainOptionsOf` of the page), and a gain lasts `until` the end of the dilemma, the attempt or the turn.
 // - `modify` with `by: 'discardedCost'` (#2085): each number of `changes` is multiplied by the printed cost of the
 //   cards the use's cost discarded, read before the payment, so Mardel Overseer's "discard a personnel from hand to add
 //   his or her cost to this personnel's attributes" is `PERSONNEL_PLUS(1)` by that cost. The use stores the resolved
@@ -61,6 +63,8 @@
 // use plays the interrupt to the discard pile: "An interrupt is a card representing an important occurrence, which you
 // destroy (place in your discard pile) after you play it. Interrupts have no cost." (Types of Cards › Interrupt, p. 5).
 // Its change goes to a chosen personnel of the group, or to each one it names (`involved`), never to the card itself.
+// A `hand` row "When your personnel is facing a dilemma, …" (#2398) has the `facingDilemma` window instead: it is offered
+// at the moments of the facing, a "When" of `dilemma.action`.
 //
 // The window (#1956), as the Glossary times both in step 3h of "attempting missions" (p. 17): `attempting`, the whole
 // attempt, the default; or `facingDilemma`, "While your personnel is facing a dilemma, you may …", from the reveal of
@@ -76,9 +80,10 @@
 import { cardTitleOf } from '../cardTitle';
 import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
+import { SKILLS } from '../missionRequirements';
 import type { ChooseValueOf, DownloadTest, ExamineOf } from '../effectSteps';
 import type { AmountQuantity } from '../modifiers/model';
-import type { MissionQuery } from '../tableView';
+import type { Condition, MissionQuery } from '../tableView';
 import type { UseLimit } from '../useLimit';
 
 /** A change of numbers for the rest of the attempt, to the card itself, the ship it is aboard, or a chosen personnel. */
@@ -112,17 +117,76 @@ export interface ReplaceStep {
 
 /**
  * The verb gain (#2331, Play and Draw Cards › Skills, p. 9): "make that personnel gain a skill he or she already has",
- * one more level of the value `of` picks for the target.
+ * one more level of the value `of` picks for the target. "New skills that are gained are not "listed skills". If a
+ * personnel gains a skill he or she already has, it increases his or her level of that skill."
  */
 export interface GainStep {
   kind: 'gain';
   target: 'self' | 'chosenPersonnel';
+  /** The value gained (`GainOf`): a value of the shared "choose a value", or a copy of another personnel's (#2398). */
+  of: GainOf;
   /**
-   * The value gained, a selector of the shared "choose a value": a skill the target has (`skillItHas`), or (#2401) a
-   * skill of another of the player's personnel that passes a test (`skillOfPersonnel`).
+   * How long it lasts (#2398): `dilemma`, "until the end of that dilemma"; `attempt`, "until the end of this mission
+   * attempt"; `turn`, "until the end of the turn". Absent: the end of the row's window, the faced dilemma for a
+   * `facingDilemma` row, the attempt otherwise.
    */
-  of: Extract<ChooseValueOf, { kind: 'skillItHas' | 'skillOfPersonnel' }>;
+  until?: GainUntil;
+  /** The gain happens only while this holds when the ability is used (#2398): "if you do not command a completed mission". */
+  condition?: Condition;
 }
+
+export type GainUntil = 'dilemma' | 'attempt' | 'turn';
+
+/**
+ * The value of a gain (#2398): a skill the target has (`skillItHas`), any skill but the excluded (`skill`), or (#2401) one
+ * skill of another personnel that passes a test (`skillOfPersonnel`), the shared "choose a value" (`ChooseValueOf`); or
+ * `copy`, the skills, attributes or keywords of another personnel, "he or she gains all skills and attributes on a [Kli]
+ * personnel in your discard pile". A `skillOfPersonnel` reads its personnel as a copy's `GainSource` of its `where`.
+ */
+export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'skillOfPersonnel' }> | CopyOf;
+
+/**
+ * A copy of another personnel's characteristics (#2398): the player picks one of the options of any of `from`, so
+ * Fitting In's "choose one …: an attribute from a [Fut] personnel present; or a skill from a [Pa] personnel present" is
+ * two entries, and The Promise's "all skills and attributes on a [Kli] personnel in your discard pile" one.
+ */
+export interface CopyOf {
+  kind: 'copy';
+  from: CopyFrom[];
+}
+
+/** One source of a copy: whose characteristics (`of`, a `GainSource`), and what of them (`take`). */
+export interface CopyFrom {
+  of: GainSource;
+  take: CopyTake;
+}
+
+/**
+ * What a copy takes of its source: `all` of the listed characteristics ("all skills, attributes, and keywords"), each
+ * skill at its level, each attribute added to the target's; or `one` skill or attribute the player picks ("an attribute
+ * from …", "a skill that one of your personnel has").
+ */
+export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one: 'skill' | 'attribute' };
+
+/**
+ * The personnel a copy reads (#2398), each passing `test` (`DownloadTest`, OR-ed), never the target itself:
+ * - `discardPile`: a personnel of the player's discard pile, never one removed from the game, read on its printed card;
+ * - `present`: an unstopped personnel of the attempting group, present with the target (Other Important Rules ›
+ *   Present, p. 13), as the table reads it;
+ * - `atMission` (#2401): an unstopped personnel of any away team or crew at the attempted mission, "your personnel at
+ *   that mission", as the table reads it;
+ * - `commanded`: an unstopped personnel the player commands anywhere in play, "one of your personnel", as the table
+ *   reads it;
+ * - `costCard`: the card the use's cost took ("that [Baj] personnel removed from the game"), read on its printed card.
+ * A stopped personnel is never a source: "Stopped personnel … cannot use their skills or attributes" (Glossary ›
+ * stopped, p. 19).
+ */
+export type GainSource =
+  | { kind: 'discardPile'; test: DownloadTest[]; text: string }
+  | { kind: 'present'; test: DownloadTest[]; text: string }
+  | { kind: 'atMission'; test: DownloadTest[]; text: string }
+  | { kind: 'commanded'; test: DownloadTest[]; text: string }
+  | { kind: 'costCard'; text: string };
 
 /** "He is killed at the end of this turn": a delayed trigger the use sets up. */
 export interface KillAtEndOfTurnStep {
@@ -218,11 +282,30 @@ export const attemptAbilitiesOfTitle = (name: string): AttemptAbility[] => BY_TI
 /** The titles of the registry, in the case of the card data, each once: the model backlog's. */
 export const ATTEMPT_ABILITY_TITLES: readonly string[] = [...new Set(ATTEMPT_ABILITIES.map((a) => a.title))];
 
-/** Whether an ability makes a personnel gain a skill (#1958, #2331, #2401): one the player picks. */
+/** Whether an ability makes a personnel gain something (#1958, #2331, #2398, #2401): each gain step takes a pick of the player. */
 export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'gain');
 
-/** The `gain` step of an ability, if any. */
-export const gainStepOf = (a: AttemptAbility): GainStep | undefined => a.steps.find((s): s is GainStep => s.kind === 'gain');
+/** The `gain` steps of an ability (#2331, #2398), in order. */
+export const gainStepsOf = (a: AttemptAbility): GainStep[] => a.steps.filter((s): s is GainStep => s.kind === 'gain');
+
+
+/** How long a gain step lasts (#2398): its own `until`, else the end of its row's window. */
+export const gainUntilOf = (a: AttemptAbility, step: GainStep): GainUntil => step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');
+
+/**
+ * The skills of a printed skills cell (#2398), each spelled as `SKILLS` spells it, once per level: "2 Honor Officer" is
+ * Honor, Honor, Officer, the shape of `TimedChange.skills`.
+ */
+export function skillLevelsOf(cell: string | number | undefined): string[] {
+  const out: string[] = [];
+  const pattern = /(\d+\s+)?([A-Za-z]+)/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(String(cell ?? ''))) !== null) {
+    const skill = SKILLS.find((k) => k.toLowerCase() === match![2].toLowerCase());
+    if (skill) for (let i = 0; i < (match[1] ? parseInt(match[1], 10) : 1); i++) out.push(skill);
+  }
+  return out;
+}
 
 /** The `replace` step of an ability (#2085), if any. */
 export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined => a.steps.find((s): s is ReplaceStep => s.kind === 'replace');

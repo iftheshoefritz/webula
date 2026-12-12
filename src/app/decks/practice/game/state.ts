@@ -72,7 +72,8 @@ export type GameAction =
   // offer's target (#1956): a row that changes a chosen personnel is offered once per personnel and needs it.
   // `ids` is the pick of the row's cost (#1957), and `option` its option (#2016), as `useOrder`'s. `replacementId` is
   // the pick of a `replace` row (#2085), a card of the discard pile among `replaceOptionsOf`.
-  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number; replacementId?: string }
+  // `gains` (#2398) holds the keys of the gain steps' picks (`gainOptionsOf`), one per step that gains, in order.
+  | { type: 'useAttemptAbility'; id: string; index: number; targetId?: string; skill?: string; gains?: string[]; ids?: string[]; picks?: string[][]; option?: number; replacementId?: string }
   // A spend of counters a mission allows (#1754, #2098), one entry that one undo takes back: the steps of the
   // `spend` row of the mission at `slot`, `ids` the card a download of it picks, and `order` the shuffle of the
   // draw deck, which `withShuffleOrders` chooses.

@@ -823,6 +823,7 @@ function costPartRecordParts(record: OrderCostRecord | undefined): string[] {
     ...(isNames(cost.placed) && cost.placed.length ? [`placed ${cardsText(cost.placed)} on the bottom of the draw deck`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
     ...(isNames(cost.destroyed) && cost.destroyed.length ? [`destroyed ${cardsText(cost.destroyed)}`] : []),
+    ...(isNames(cost.removed) && cost.removed.length ? [`removed ${cardsText(cost.removed)} from the game`] : []),
     ...(isNames(cost.returned) && cost.returned.length ? [`returned ${cardsText(cost.returned)} to hand`] : []),
     ...(isNames(cost.discardedTop) && cost.discardedTop.length ? [`discarded ${cardsText(cost.discardedTop)} from the top of the draw deck`] : []),
     ...(isIndex(cost.lostPoints) && cost.lostPoints > 0 ? [`lost ${cost.lostPoints} ${cost.lostPoints === 1 ? 'point' : 'points'}`] : []),
@@ -852,21 +853,36 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const card = typeof entry.card === 'string' && entry.card ? entry.card : 'a card';
   const target = typeof entry.target === 'string' && entry.target ? entry.target : 'a card';
   const changes = entry.changes && typeof entry.changes === 'object' ? changesText(entry.changes) : '';
-  const gain = typeof entry.skill === 'string' && entry.skill ? `gain ${entry.skill}` : '';
-  const until = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'this mission attempt';
+  // A gain of several skills or keywords (#2398): "gain 2 Honor, Officer and Pah-wraith", each skill once with its level.
+  const skills = typeof entry.skill === 'string' && entry.skill ? [entry.skill] : isNames(entry.skills) ? entry.skills : [];
+  const levels = [...new Set(skills)].map((k) => {
+    const n = skills.filter((x) => x === k).length;
+    return n > 1 ? `${n} ${k}` : k;
+  });
+  const gained = [...levels, ...(isNames(entry.keywords) ? entry.keywords : [])];
+  const gain = gained.length ? `gain ${gained.length > 1 ? `${gained.slice(0, -1).join(', ')} and ${gained[gained.length - 1]}` : gained[0]}` : '';
+  const from = isNames(entry.from) && entry.from.length ? ` (from ${cardsText(entry.from)})` : '';
+  const until =
+    entry.untilTurnEnd === true
+      ? 'the turn'
+      : entry.untilAttempt !== true && typeof entry.dilemma === 'string' && entry.dilemma
+        ? entry.dilemma
+        : 'this mission attempt';
   const replaced = typeof entry.replacement === 'string' && entry.replacement ? `replaced ${target} with ${entry.replacement}` : '';
   // "Julian Bashir Displaced Doctor: examined the top card of the dilemma stack" (#2194), never naming it.
   const examined = entry.examinedTop === true ? 'examined the top card of the dilemma stack' : '';
   const who = (name: string) => (name === card ? 'itself' : name);
+  const both = [changes, gain].filter(Boolean).join(' and ');
   // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target.
   const made = isNames(entry.changed)
-    ? [gain ? `made ${who(target)} ${gain}` : '', changes ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${changes}` : '']
+    ? [gain ? `made ${who(target)} ${gain}${from}` : '', changes ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${changes}` : '']
         .filter(Boolean)
         .join(' and ')
-    : [changes, gain].filter(Boolean).length
-      ? `made ${who(target)} ${[changes, gain].filter(Boolean).join(' and ')}`
+    : both
+      ? `made ${who(target)} ${both}${from}`
       : '';
   const what = made ? `${made} until the end of ${until}` : replaced || examined || 'used';
+  // An interrupt of the hand (#2398, #2401): "played it" before its cost's words.
   const paid = [...(entry.played === 'discarded' ? ['played it'] : []), ...costRecordParts(entry.cost)].join(', ');
   return `${card}: ${paid ? `${paid}, ` : ''}${what}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }

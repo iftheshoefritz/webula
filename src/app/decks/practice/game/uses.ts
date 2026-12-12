@@ -11,8 +11,8 @@ import { orderCardOf, triggerUnstopScopeOf } from '../orders';
 import { EffectStage, destroyNeedsNoPick, exchangeNeedsNoPick, placeNeedsNoPick, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
 import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
 import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, preventerOf, preventsRevealedDilemma, triggerCostGroupOf, triggerRandomCandidatesOf, triggerWindowOf } from '../triggers';
-import { attemptAbilitiesOf, attemptingGroupOf, gainOptionsOfOffer, involvedOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from '../attemptAbilities';
-import { examineStepOf, gainsSkill, killsAtEndOfTurn, replaceStepOf, sourceOf, windowOf, type ModifyStep } from '../../../../lib/attemptAbilities';
+import { attemptAbilitiesOf, attemptingGroupOf, gainOptionsOf, gainStepActive, involvedOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel, type GainOption } from '../attemptAbilities';
+import { examineStepOf, gainStepsOf, gainUntilOf, killsAtEndOfTurn, replaceStepOf, sourceOf, windowOf, type GainUntil, type ModifyStep } from '../../../../lib/attemptAbilities';
 import { downloadTakes } from '../../../../lib/effectSteps';
 import type { AmountQuantity } from '../../../../lib/modifiers/model';
 import { costFactsOf } from '../costFacts';
@@ -355,7 +355,7 @@ export function triggersPassState(state: GameState): GameState {
 // table: it records the id of the face-down top card, never its name, for the page's examine and the 3.b ban.
 export function attemptAbilityUseState(
   state: GameState,
-  action: { id: string; index: number; targetId?: string; skill?: string; ids?: string[]; picks?: string[][]; option?: number; replacementId?: string },
+  action: { id: string; index: number; targetId?: string; skill?: string; gains?: string[]; ids?: string[]; picks?: string[][]; option?: number; replacementId?: string },
 ): GameState {
   const offer = attemptAbilitiesOf(state).find(
     (o) =>
@@ -365,9 +365,12 @@ export function attemptAbilityUseState(
   );
   const attempt = state.table.attempt;
   if (!offer || !attempt) return state;
-  const gains = gainsSkill(offer.ability);
-  if (gains !== (action.skill !== undefined)) return state;
-  if (gains && !gainOptionsOfOffer(state.table, offer).includes(action.skill!)) return state;
+  // The picks of the gain steps that gain on this table (#2331, #2398), one key each, in order; `skill` is the one key
+  // of an action from before #2398.
+  const gainSteps = gainStepsOf(offer.ability).filter((st) => gainStepActive(state.table, st));
+  const keys: unknown[] = Array.isArray(action.gains) ? action.gains : action.skill !== undefined ? [action.skill] : [];
+  if (keys.length !== gainSteps.length) return state;
+  if (!gainSteps.every((st, i) => gainOptionsOf(state.table, st, offer.targetId).some((o) => o.key === keys[i]))) return state;
   const replace = replaceStepOf(offer.ability);
   if (!!replace !== (action.replacementId !== undefined)) return state;
   const replacement = replace ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId) : undefined;
@@ -376,35 +379,63 @@ export function attemptAbilityUseState(
   const cost = offer.ability.cost ?? [];
   const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action);
   if (!paid || !paid.table.attempt) return state;
+  // An interrupt's use plays it from the hand (#2398), as a trigger's does (#2083): "An interrupt is a card representing
+  // an important occurrence, which you destroy (place in your discard pile) after you play it." (Types of Cards ›
+  // Interrupt, p. 5)
+  let afterCost = paid.table;
+  const played = sourceOf(offer.ability) === 'hand' && afterCost.hand.some((c) => c.id === offer.id);
+  if (played) {
+    const card = afterCost.hand.find((c) => c.id === offer.id)!;
+    const charge = moveCharge(afterCost.segment, 'hand', 'discard', card.card);
+    afterCost = tableReducer(afterCost, { type: 'move', id: offer.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
+  }
   const faced = windowOf(offer.ability) === 'facingDilemma' ? facedDilemmaOf(state.table) : undefined;
   const examine = examineStepOf(offer.ability);
   const examined = examine ? examinedByAbility(state.table, examine) : undefined;
   const step = modifyStepOf(offer.ability);
-  const changes = step ? resolvedChanges(step, state.table, paid.table) : {};
-  const skills = gains ? [action.skill!] : [];
+  const modified = step ? resolvedChanges(step, state.table, paid.table) : {};
   // An `involved` change (#2401) goes to each personnel the ability names, read before the use; any other to the target.
   const involved = step?.target === 'involved' ? involvedOf(state.table, offer.ability).map((c) => c.id) : undefined;
-  const timed = (targetId: string, withChanges: boolean, withSkills: boolean) => ({
-    title: offer.ability.title,
-    sourceId: offer.id,
-    targetId,
-    changes: withChanges ? { ...changes } : {},
-    ...(withSkills && skills.length ? { skills } : {}),
-    ...(faced ? { untilDilemma: faced.id } : {}),
-  });
-  // The change and the gain (#2331) on the set primitive.
-  let changed: TableState = paid.table;
-  if (involved) {
-    if (skills.length) changed = setUntil(changed, timed(offer.targetId, false, true));
-    for (const id of involved) changed = setUntil(changed, timed(id, true, false));
-  } else if (Object.keys(changes).length || skills.length) changed = setUntil(changed, timed(offer.targetId, true, true));
-  // An interrupt's use plays it from the hand (#2401), as a trigger's does (#2083): "which you destroy (place in your
-  // discard pile) after you play it" (Types of Cards › Interrupt, p. 5).
-  const interrupt = sourceOf(offer.ability) === 'hand' ? changed.hand.find((c) => c.id === offer.id) : undefined;
-  if (interrupt) {
-    const charge = moveCharge(changed.segment, 'hand', 'discard', interrupt.card);
-    changed = tableReducer(changed, { type: 'move', id: interrupt.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
+  // Each gain's value, read on the table the cost left (#2398): a copy of the cost's card reads the card it took.
+  const costIds = Array.isArray(action.picks) ? action.picks.flat() : (action.ids ?? []);
+  const gained: { option: GainOption; until: GainUntil }[] = [];
+  for (const [i, st] of gainSteps.entries()) {
+    const option = gainOptionsOf(afterCost, st, offer.targetId, costIds).find((o) => o.key === keys[i]);
+    if (!option) return state;
+    gained.push({ option, until: gainUntilOf(offer.ability, st) });
   }
+  // The change and each gain (#2331, #2398) on the set primitive, each until its end.
+  let changed: TableState = afterCost;
+  const set = (changes: Partial<Record<AmountQuantity, number>>, more: { skills?: string[]; keywords?: string[] }, until: GainUntil, targetId = offer.targetId) => {
+    if (!Object.keys(changes).length && !more.skills?.length && !more.keywords?.length) return;
+    changed = setUntil(
+      changed,
+      {
+        title: offer.ability.title,
+        sourceId: offer.id,
+        targetId,
+        changes: { ...changes },
+        ...(more.skills?.length ? { skills: [...more.skills] } : {}),
+        ...(more.keywords?.length ? { keywords: [...more.keywords] } : {}),
+        ...(until === 'dilemma' && faced ? { untilDilemma: faced.id } : {}),
+      },
+      until === 'turn',
+    );
+  };
+  // The gains first, then the change, to each personnel it names for an `involved` one (#2401).
+  for (const { option, until } of gained) set(option.changes, { skills: option.skills, keywords: option.keywords }, until);
+  if (involved) for (const id of involved) set(modified, {}, faced ? 'dilemma' : 'attempt', id);
+  else set(modified, {}, faced ? 'dilemma' : 'attempt');
+  const changes = [modified, ...gained.map((g) => g.option.changes)].reduce<Partial<Record<AmountQuantity, number>>>((sum, c) => {
+    for (const [q, n] of Object.entries(c) as [AmountQuantity, number][]) sum[q] = (sum[q] ?? 0) + n;
+    return sum;
+  }, {});
+  const skills = gained.flatMap((g) => g.option.skills);
+  const keywords = gained.flatMap((g) => g.option.keywords);
+  const from = gained.flatMap((g) => (g.option.from ? [g.option.from] : []));
+  // One skill and nothing more keeps the record of a `skillItHas` gain from before #2398.
+  const oneSkill = skills.length === 1 && !keywords.length && !from.length && gained.every((g) => !Object.keys(g.option.changes).length);
+  const untils = new Set(gained.map((g) => g.until));
   const table = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
   if (!table) return state;
   const entry: Extract<RecordEntry, { kind: 'attemptAbilityUsed' }> = {
@@ -415,8 +446,11 @@ export function attemptAbilityUseState(
     target: offer.targetName,
     changes: { ...changes },
     ...(involved ? { changed: involved.map((id) => cardName(state.table, id)) } : {}),
-    ...(interrupt ? { played: 'discarded' as const } : {}),
-    ...(gains ? { skill: action.skill! } : {}),
+    ...(played ? { played: 'discarded' as const } : {}),
+    ...(oneSkill ? { skill: skills[0] } : skills.length ? { skills } : {}),
+    ...(keywords.length ? { keywords } : {}),
+    ...(from.length ? { from } : {}),
+    ...(untils.has('turn') ? { untilTurnEnd: true as const } : untils.has('attempt') && faced ? { untilAttempt: true as const } : {}),
     ...(killsAtEndOfTurn(offer.ability) ? { killAtEndOfTurn: true as const } : {}),
     ...(faced ? { dilemmaId: faced.id, dilemma: faced.card ? cardDisplayName(faced.card) : faced.id } : {}),
     ...(examined ? { dilemmaId: examined.id, examinedTop: true as const } : {}),

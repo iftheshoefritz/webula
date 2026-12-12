@@ -6,9 +6,9 @@ import { ResolveStep } from './ResolvingPanel';
 import { availableOrdersOf } from './game/pending';
 import { pickStepsOf, costPickCount, costNeedsPick, costStepWords, costOptionsOf, type CostStep } from '../../../lib/costSteps';
 import { payableCostOptions, orderCostCandidates, costCandidates } from './orders';
-import { attemptAbilitiesOf, type AttemptAbilityOffer, gainOptionsOfOffer, attemptingGroupOf, facingDilemmaOffersOf, replaceOptionsOf } from './attemptAbilities';
+import { attemptAbilitiesOf, type AttemptAbilityOffer, attemptingGroupOf, facingDilemmaOffersOf, gainOptionsOf, gainOptionsOfOffer, gainStepActive, replaceOptionsOf } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
-import { examinesTopDilemma, replaceStepOf, gainsSkill } from '../../../lib/attemptAbilities';
+import { examinesTopDilemma, gainStepsOf, gainsSkill, replaceStepOf } from '../../../lib/attemptAbilities';
 import { effectiveRecord } from './game/record/facts';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { GameAction } from './game/state';
@@ -83,7 +83,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   // the revealed dilemma, not on the strip: one pick per personnel, and per skill it has for a `gain` step. A
   // pick whose cost takes a card shows that pick in the panel first, as an order's does; page state, not saved.
   const abilityOffers = attemptAbilitiesOf(game);
-  type AbilityUse = { id: string; index: number; targetId: string; skill?: string; replacementId?: string };
+  type AbilityUse = { id: string; index: number; targetId: string; gains?: string[]; replacementId?: string };
   const [abilityChoice, setAbilityChoice] = useState<AbilityUse | null>(null);
   // The picks made of an ability's cost of several steps (#2012), and the option of a step with options (#2016), as an
   // order's.
@@ -94,8 +94,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       (o) =>
         o.id === use.id &&
         o.ability.index === use.index &&
-        o.targetId === use.targetId &&
-        (use.skill === undefined || gainOptionsOfOffer(table, o).includes(use.skill)),
+        o.targetId === use.targetId,
     );
   const choosingAbility = abilityChoice ? (offerOf(abilityChoice) ?? null) : null;
   const choosingAbilityInstance = choosingAbility ? findInstanceAnywhere(table, choosingAbility.id)?.instance : undefined;
@@ -115,13 +114,13 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   // A gain of the attempt strip (#2401, an interrupt's "he or she gains a skill from your [TNG] personnel present"): the
   // player picks the skill in the panel first, then the use goes on as the revealed dilemma's picks do.
   const abilitySkillStep: ResolveStep | undefined =
-    abilityChoice && choosingAbility && abilityChoice.skill === undefined && gainsSkill(choosingAbility.ability)
+    abilityChoice && choosingAbility && abilityChoice.gains === undefined && gainsSkill(choosingAbility.ability)
       ? {
           step: 'chooseSkill',
           prompt: `Choose a skill for ${choosingAbility.targetName}`,
           skills: gainOptionsOfOffer(table, choosingAbility),
           onChoose: (skill) => {
-            const use = { ...abilityChoice, skill };
+            const use = { ...abilityChoice, gains: [skill] };
             if (choosingAbility.ability.cost && costNeedsPick(choosingAbility.ability.cost)) setAbilityChoice(use);
             else {
               setAbilityChoice(null);
@@ -171,24 +170,49 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
     const top = table.dilemmaStack[0];
     if (examinesTopDilemma(o.ability) && top) setExamining({ sourceId: o.id, dilemmaId: top.id, text: o.ability.text });
   };
+  // The picks of the gain steps of an ability made so far (#2398), page state: Honatta's skills of a Medical personnel,
+  // then a skill of the player's choice. The next step's picks replace the card's list until the last is picked.
+  const [gainChoice, setGainChoice] = useState<{ id: string; index: number; targetId: string; keys: string[] } | null>(null);
   const facingAbilities = (() => {
     const byCard = new Map<string, { key: string; name: string; title: string; picks: { key: string; text: string; onPick: () => void }[] }>();
-    for (const o of facingDilemmaOffersOf(game)) {
+    const offers = facingDilemmaOffersOf(game);
+    const choice = gainChoice && offers.some((o) => o.id === gainChoice.id && o.ability.index === gainChoice.index && o.targetId === gainChoice.targetId) ? gainChoice : null;
+    for (const o of offers) {
       const key = `${o.id}:${o.ability.index}`;
       const entry = byCard.get(key) ?? { key, name: o.name, title: `${o.name}: ${o.ability.text}`, picks: [] };
       byCard.set(key, entry);
       const base = { id: o.id, index: o.ability.index, targetId: o.targetId };
+      const chosen = choice && choice.id === o.id && choice.index === o.ability.index;
+      // While a gain of this card is half picked, only its target's next picks show.
+      if (chosen && choice.targetId !== o.targetId) continue;
       // A `replace` (#2085): one pick per card of the discard pile that may take the target's place.
       const replace = replaceStepOf(o.ability);
-      const uses: { use: AbilityUse; text: string }[] = gainsSkill(o.ability)
-        ? gainOptionsOfOffer(table, o).map((skill) => ({ use: { ...base, skill }, text: `${o.targetName} gains ${skill}` }))
+      const steps = gainStepsOf(o.ability).filter((st) => gainStepActive(table, st));
+      const made = chosen ? choice.keys : [];
+      const uses: { use: AbilityUse; text: string; more: boolean }[] = steps.length
+        ? gainOptionsOf(table, steps[made.length], o.targetId).map((g) => ({
+            use: { ...base, gains: [...made, g.key] },
+            text: `${o.targetName} ${g.text}`,
+            more: made.length + 1 < steps.length,
+          }))
         : replace
           ? replaceOptionsOf(table, replace).map((r) => ({
               use: { ...base, replacementId: r.id },
               text: `Replace ${o.targetName} with ${r.card ? cardDisplayName(r.card) : r.id}`,
+              more: false,
             }))
-          : [{ use: base, text: `${o.targetName}: ${o.ability.label}` }];
-      for (const { use, text } of uses) entry.picks.push({ key: `${o.targetId}:${use.skill ?? ''}:${use.replacementId ?? ''}`, text, onPick: () => startAbility(o, use) });
+          : [{ use: base, text: `${o.targetName}: ${o.ability.label}`, more: false }];
+      for (const { use, text, more } of uses) {
+        entry.picks.push({
+          key: `${o.targetId}:${(use.gains ?? []).join(',')}:${use.replacementId ?? ''}`,
+          text,
+          onPick: () => {
+            if (more) return setGainChoice({ ...base, keys: use.gains ?? [] });
+            setGainChoice(null);
+            startAbility(o, use);
+          },
+        });
+      }
     }
     return [...byCard.values()].filter((a) => a.picks.length > 0);
   })();

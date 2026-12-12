@@ -227,7 +227,10 @@ describe('the tags of the card definitions (#1997)', () => {
     if (m.concern === 'cost') expect(kind).toBe(a.is === 'action' ? 'when' : kind === 'always' ? 'always' : 'while');
     if (m.concern === 'mission') expect(CONTINUOUS_MISSION.includes(m.row.trigger)).toBe(a.is === 'continuous');
     if (m.concern === 'modifier' && m.row.source === 'played') expect(a.opens).toEqual({ while: 'played' });
-    if (m.concern === 'attemptAbility') expect(a.opens).toMatchObject({ while: expect.anything(), during: DURING[windowOf(m.row)] });
+    // A "When … is facing a dilemma" interrupt of the hand (#2398) opens at `dilemma.action`, an optional response.
+    if (m.concern === 'attemptAbility' && kind === 'when') {
+      expect([a.opens, a.response, a.mandatory, windowOf(m.row)]).toEqual([{ when: 'dilemma.action' }, 'other', undefined, 'facingDilemma']);
+    } else if (m.concern === 'attemptAbility') expect(a.opens).toMatchObject({ while: expect.anything(), during: DURING[windowOf(m.row)] });
     if (m.concern === 'order') expect(squash(clause).replace(/^Order( -)? /, '')).toBe(squash(m.row.text));
 
     const def = cardDefinitionOf(title)!;
