@@ -43,6 +43,7 @@ import {
 import { dilemmaList, D } from '../../../lib/dilemmaBot/pile/define';
 import type { PlayState } from '../../../lib/dilemmaBot/pile/play';
 import { REGISTRY } from '../../../lib/dilemmaBot/pile/registry';
+import { pileActionsText } from '../../../lib/dilemmaBot/pile/resolve';
 import { triggerRowsOf } from '../../../lib/triggers';
 import { cardData, dealRevealFixtureWithDeck } from '../../fixtures/botFixtureTables';
 
@@ -224,6 +225,11 @@ describe('Relentless (#2397)', () => {
     expect(stoppedOf(r, martok)).toBe(false);
     const others = crewOf(s).filter((c) => c.card?.type === 'personnel' && c.id !== martok);
     for (const c of others) expect(stoppedOf(r, c.id)).toBe(true);
+  });
+
+  it("labels a stop whose only personnel was prevented with no leading comma: Command Decisions' stop of Martok", () => {
+    const text = pileActionsText([{ kind: 'stop', op: 'stop', ids: [], prevented: ['m'] }], () => MARTOK, false, 'Bilana System');
+    expect(text).toBe(`${MARTOK} not stopped (prevented)`);
   });
 
   it('is not offered with no other interrupt in the hand, nor with no Honor Klingon', () => {
