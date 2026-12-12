@@ -68,14 +68,15 @@ export const dealBotFixture = (extras: BotFixtureExtras = {}): TableState => dea
 // of a dilemma whose selection comes before the player's choice (#1594). The attempt is at the fixture's
 // `awayTeamSlot` when it has one, and its mission takes that slot's place.
 export function dealRevealFixtureWithDeck(fixture: string | BotRevealFixture, roll = false, extras: BotFixtureExtras = {}) {
-  const { title, collectorsInfo, next, placed, mission, spend, awayTeamSlot } = typeof fixture === 'string' ? BOT_REVEAL_FIXTURES[fixture] : fixture;
+  const { title, collectorsInfo, next, placed, mission, spend, awayTeamSlot, beneath } = typeof fixture === 'string' ? BOT_REVEAL_FIXTURES[fixture] : fixture;
   const botDeck = botDeckOf();
-  const rowOf = (info: string) => {
+  const rowOf = (info: string, count = 1) => {
     const row = data.find((r) => r.collectorsinfo === collectorsKey(info));
     expect(row).toBeDefined();
-    return { [row.collectorsinfo]: { count: 1, row: { ...row, count: 1, pile: 'dilemmaPile' } } };
+    return { [row.collectorsinfo]: { count, row: { ...row, count, pile: 'dilemmaPile' } } };
   };
-  const withDilemmas = { ...botDeck, ...rowOf(collectorsInfo), ...(next ? rowOf(next.collectorsInfo) : {}), ...(placed ? rowOf(placed.collectorsInfo) : {}) };
+  // A second copy of the revealed dilemma for a fixture that places one beneath the attempted mission (#2397).
+  const withDilemmas = { ...botDeck, ...rowOf(collectorsInfo, beneath ? 2 : 1), ...(next ? rowOf(next.collectorsInfo) : {}), ...(placed ? rowOf(placed.collectorsInfo) : {}) };
   // The fixture's mission takes the place of the attempted slot's, Bilana System, the third (#1760), as the page's deck does.
   const missionRow = mission ? data.find((r) => r.collectorsinfo === collectorsKey(mission)) : undefined;
   let slot = 0;

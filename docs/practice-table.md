@@ -440,7 +440,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `take.to drawDeck` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
 | `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |
-| `kill.of randomAboutToFace` | Empok Nor | Automated Weapons, Command Decisions |
 | `remove.of pickedDilemma` | Borg Nanoprobes | Inferiority, Technique of a Desperate Man |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
 | `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
@@ -469,9 +468,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `attemptAbilityStep gain` | Security Drills | Aamin Marritza Honorable Patriot, Elim Garak Crafty Underling |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
 | `attemptAbilityField source` | Security Drills | Confessions in the Pale Moonlight, Maquis Raid |
-| `triggerRowField preventsOne` | Revised Chakotay Imposturous First Officer | Chakotay Bridge Between Two Crews, Crell Moset Notorious Exobiologist |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
-| `triggerRowField instead` | Escape | Brutal Experiments |
 | `triggerRowField removeFromGame` | The Central Command | Knowledge and Experience |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
@@ -500,6 +497,7 @@ The kinds the sub-issues recomposed, by issue (and pull request), and what they 
 | #2340 (#2344) | `orderCost destroyThis`, `orderCost discardFromHandChoice`, `orderCost discardTop`, `orderCost placeFromDiscardOnThis`, `orderCost placeFromHandOnBottom`, `orderCost placeFromHandOnThis`, `orderCost placePresentOnBottom`, `orderCost stopThis`, `effectStep destroy`, `effectStep discard`, `effectStep stop`, `destroy.of thisCard`, `discard.of drawDeckTop`, `place.of thisCard` | the cost steps of #2296: the orders' and attempt abilities' costs on the verbs, which gave these verbs and selectors a second user |
 | #2341 (#2352) | `triggerUseCost discardRandomFromHand`, `triggerUseCost placeFromHandOnThis`, `triggerUseCost randomInvolvedToDeckBottom`, `triggerUseCost revealSelf`, `triggerUseCost stopPersonnelAboard`, `card.selector thisCard`, `discard.of fromHandChoice` | the trigger costs on the cost steps, with the selectors kept above |
 | #2359 (#2371) | `place.to drawDeckTop` | a second user, Duranja |
+| #2397 | `kill.of randomAboutToFace`, `triggerRowField instead`, `triggerRowField preventsOne` | second users: Bridge Officer's Test's cost kills one facing the dilemma at random, and its prevent overcomes the dilemma (`instead: 'overcome'`); Relentless prevents the stop of one Honor Klingon |
 
 The modifier rows (attributes, Range, span, skills and permissions) are all in the definitions
 (#2000), and `MODIFIER_ROWS` is `indexOf('modifier')`. A modifier ability is one call of

@@ -478,7 +478,7 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       cost?: TriggerCostRecord;
       effect: PlayEffectRecord;
       dilemmaId?: string;
-      prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' };
+      prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' };
       eventDilemma?: string;
       eventUnchosen?: string[];
       eventUsers?: string[];
@@ -606,6 +606,9 @@ export interface TriggerCostRecord {
   revealed?: string;
   // The personnel a cost step `place` of `randomInvolved` placed on the bottom of the draw deck (#2196, Archer IV).
   bottomOfDeck?: string[];
+  // The personnel a cost step `kill` of `randomAboutToFace` killed, the one the page rolled among those facing the
+  // dilemma (#2397, Bridge Officer's Test).
+  killedPersonnel?: string[];
   // The source a cost step `remove` of `thisCard` removed from the game (#2197, Fel Hands-on).
   removed?: true;
   // The points a cost step `score` took off the score (#2186), after the clamp at 0; 0 at a score of 0.

@@ -542,7 +542,8 @@ export function pileActionsText(actions: ReadonlyArray<PileAction>, nameOf: (id:
       const immune = a.cannotBeStopped?.length ? `${a.cannotBeStopped.map(nameOf).join(', ')} cannot be stopped` : '';
       const untouched = [prevented, immune].filter(Boolean);
       const done = a.ids.length || !untouched.length ? `${verb.toLowerCase()} ${rolled ? a.ids.length : a.ids.map(nameOf).join(', ')}${tail}` : '';
-      push([done, ...untouched].join(', '));
+      // A stop of one that a response prevented has no `done` (#2397): "Martok not stopped (prevented)", no leading comma.
+      push([done, ...untouched].filter(Boolean).join(', '));
     } else if (a.fetched) push(`adds ${a.fetched} on top of the stack`);
     else if (a.kind === 'overcome') push(`overcome; it goes under ${mission}`);
     else if (a.kind === 'return') push(a.endsStack ? 'returns to the dilemma pile with the rest of the stack' : 'returns to the dilemma pile');

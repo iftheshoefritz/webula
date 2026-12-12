@@ -327,11 +327,14 @@ export function triggerCostGroupOf(table: TableState, event: GameEvent): CardIns
 /**
  * The cards a random step of a trigger's cost may roll, by id: for a discard of a card of the hand, every card but the
  * source itself (#2083, `randomDiscardsOf`); for a personnel involved, the involved of the failing attempt
- * (#2196, `randomInvolvedOf`). None for any other step.
+ * (#2196, `randomInvolvedOf`); for a kill of one facing the dilemma, the unstopped attempting personnel (#2397,
+ * `faceKillCandidatesOf`). None for any other step.
  */
 export function triggerRandomCandidatesOf(table: TableState, step: CostStep, sourceId: string | undefined, event: GameEvent): string[] {
   if (step.kind === 'discard' && step.of.kind === 'randomFromHand') return randomDiscardsOf(table, sourceId);
   if (step.kind === 'place' && step.of.kind === 'randomInvolved') return randomInvolvedOf(table, event);
+  // Bridge Officer's Test's kill of a personnel present (#2397): one of the unstopped attempting personnel, Empok Nor's group.
+  if (step.kind === 'kill' && step.of.kind === 'randomAboutToFace') return faceKillCandidatesOf(table);
   return [];
 }
 

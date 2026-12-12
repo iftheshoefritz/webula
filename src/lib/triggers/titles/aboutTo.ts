@@ -29,6 +29,21 @@ export function presentWithSource(view: TableView, source: TriggerContext['sourc
 }
 
 /**
+ * "That dilemma is about to stop all of your personnel" (#2397, Bridge Officer's Test): the pending action takes every
+ * unstopped personnel of the group of its first card, the away team or the crew that faces the dilemma. "Each of your
+ * personnel involved in a mission attempt is "facing" a dilemma" (Glossary › dilemmas, p. 17); a stopped personnel
+ * faces no more of it.
+ */
+export function takesAllFacing(event: GameEventOf<'aboutTo'>, view: TableView): boolean {
+  const first = unstoppedPersonnel(view, event.cards[0]?.id);
+  if (!first) return false;
+  const ids = new Set(event.cards.map((c) => c.id));
+  return personnel(view, { unstopped: true })
+    .filter((p) => p.missionIndex === first.missionIndex && p.shipId === first.shipId)
+    .every((p) => ids.has(p.id));
+}
+
+/**
  * "When … is about to be <op> by a dilemma, you may discard <test> from hand to prevent that.": the prevent row of
  * `text`, from `source`, on a pending action of a dilemma of one of `ops` that `where` passes, with no steps of its own.
  * `cost` is the use cost's steps (#2341): a discard from hand of a card that passes a test, an interrupt's random
