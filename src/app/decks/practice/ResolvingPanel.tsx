@@ -138,7 +138,8 @@ export type ResolveStep =
   // With `deck` (#2282, Observation Drone), as many cards of the draw deck go to the discard pile: an exchange.
   | { step: 'fromDiscard'; max: number; cards: CardInstance[]; deck?: CardInstance[]; onTake: (ids: string[], deckIds?: string[]) => void }
   // A recorded choice (#1837, Renewal Scroll): one of the `skills` of the `card` the order placed on its card.
-  | { step: 'chooseSkill'; card?: CardInstance; skills: string[]; onChoose: (skill: string) => void }
+  // `prompt` (#2401): the words above the skills, for a gain of an attempt ability, whose skills are of no one card.
+  | { step: 'chooseSkill'; card?: CardInstance; prompt?: string; skills: string[]; onChoose: (skill: string) => void }
   // A kept change of affiliation (#2025): the affiliations offered, lowercased, and the one the card is now, if any.
   | { step: 'chooseAffiliation'; affiliations: string[]; current?: string; onChoose: (affiliation?: string) => void }
   // "choose one: …" (#2018): one of the `options`, by its place, "draw three cards".
@@ -1228,7 +1229,7 @@ function ChooseSkillStep({ step }: { step: Extract<ResolveStep, { step: 'chooseS
   const of = step.card ? cardDisplayName(step.card.card) : 'the placed card';
   return (
     <div data-testid="resolve-step-choose-skill" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">{step.skills.length ? `Choose a skill of ${of}` : `${of} has no skill to choose.`}</p>
+      <p className="text-sm text-text-primary">{step.skills.length ? (step.prompt ?? `Choose a skill of ${of}`) : `${step.prompt ? 'There is' : `${of} has`} no skill to choose.`}</p>
       <div className="flex flex-wrap gap-1">
         {step.skills.map((skill) => (
           <button

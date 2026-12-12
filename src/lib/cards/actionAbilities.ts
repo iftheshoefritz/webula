@@ -26,11 +26,14 @@ const WHILE_OF: Record<AttemptAbilityWindow, Opener> = {
   facingDilemma: { while: 'personnelFacing', during: 'facingDilemma' },
 };
 
-/** The attempt ability `row`, of the clause its text quotes, opened during its window. */
+/**
+ * The attempt ability `row`, of the clause its text quotes, opened during its window. An interrupt of the hand (#2401)
+ * opens on "your personnel is attempting a mission", a span the Glossary times by 3.h and 5.a (`personnelAttempting`).
+ */
 export const usedInAttempt = (row: Omit<AttemptAbility, 'title' | 'index'>): AbilityInput => ({
   clause: row.text,
   is: 'action',
-  opens: WHILE_OF[row.window ?? 'attempting'],
+  opens: row.source === 'hand' ? { while: 'personnelAttempting', during: 'attemptingMission' } : WHILE_OF[row.window ?? 'attempting'],
   ...(row.limit ? { limit: row.limit } : {}),
   model: { concern: 'attemptAbility', row },
 });

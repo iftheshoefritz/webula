@@ -51,6 +51,13 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Krim Thoughtful Tactician 0': '#2026',
   'Joachim Sensible Challenger 0': '#2026',
   'Mitena Haro Planted Observer 0': '#2025',
+  // The interrupts' orders (#2402), used from the hand: `interruptOrders.test.ts` tests them.
+  'Alternate Identity 0': '#2402',
+  'Defend It and Hope 0': '#2402',
+  'Homeward Bound 0': '#2402',
+  'Old Feelings 0': '#2402',
+  'Signs of Sentience 0': '#2402',
+  'Stunning Reversal 0': '#2402',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.

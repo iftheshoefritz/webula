@@ -247,6 +247,9 @@ export const PRACTICE_BOT_SELECT_AGAIN_TSV = `1\t${SELECT_AGAIN_FIXTURE_TITLE}
 // U.S.S. Relativity of the hand pays.
 export const SECURITY_DRILLS_TITLE = 'Security Drills';
 export const PRACTICE_BOT_DRILLS_TSV = `1\t${SECURITY_DRILLS_TITLE}`;
+// The interrupt the page's `?fixture=bot-drills` adds at the end of the hand (#2401): I Need A Little Counseling, used
+// while the crew attempts the mission, to give one of them a skill of a [TNG] personnel present.
+export const PRACTICE_BOT_DRILLS_HAND_TSV = '1\tI Need A Little Counseling';
 
 // The cards `?fixture=bot-responses` (#2093) adds to the `?fixture=bot` table, for the "about to" prevents of #2082:
 // Relam and Revised Chakotay Imposturous First Officer at the end of the crew of the ship at Bilana System, Security
@@ -286,6 +289,18 @@ export const PRACTICE_BOT_REPLACE_TSV = `1\tMardel Overseer
 1\tAllocation Drone
 1\tSelveth Tal Shiar Pilot
 1\tAcclimation Drone`;
+
+// The cards the page's `?fixture=bot-responses` adds after those (#2397), for the interrupts of batch 1 of #2361:
+// Martok Soldier of the Empire, an Honor Klingon with 2 Leadership and Officer, at the end of the crew (Command Decisions
+// can choose him, which offers Relentless before his stop); then Bridge Officer's Test, Relentless and Adapt at the end of
+// the hand. The fixture places a second copy of Command Decisions beneath Bilana System (`beneath`), so Adapt is offered
+// at the reveal while Allocation Drone, a [Bor] personnel, faces it. With Martok the only unstopped personnel, his stop
+// stops all of them, which offers Bridge Officer's Test. Escape and The Central Command pay Relentless's discard.
+export const BOT_INTERRUPT_PREVENTS_CREW = ['Martok Soldier of the Empire'];
+export const PRACTICE_BOT_INTERRUPT_PREVENTS_TSV = `1\tMartok Soldier of the Empire
+1\tBridge Officer's Test
+1\tRelentless
+1\tAdapt`;
 
 // The card `?fixture=bot-damar` (#2152) adds to the `?fixture=bot` table, for step 2.a, "about to draw dilemmas": Damar
 // Useful Adjutant at the end of the crew of the ship at Bilana System. An attempt there offers his discard before the
@@ -497,7 +512,10 @@ export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 // stay those of the piles deal.
 export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 1\tPierce Their Defenses`;
-export const PRACTICE_ORDERS_HAND = ['Galor', 'Leeta Rebel Supporter', 'Modern Galor'];
+// Defend It and Hope and Old Feelings (#2402), interrupts with an order, end the hand: in the orders segment the open hand
+// shows an Order badge on each. Aaron Conor's Leadership pays Defend It and Hope; Old Feelings' options are Limited
+// Welcome in the core and Kira Nerys in the discard pile.
+export const PRACTICE_ORDERS_HAND = ['Galor', 'Leeta Rebel Supporter', 'Modern Galor', 'Defend It and Hope', 'Old Feelings'];
 // Sulan Chief Surgeon (#2022) ends the crew, and Arrest Order, a Capture interrupt, and Torture,
 // a Punishment interrupt, are on top of the draw deck in that order: the order places two hand cards on the bottom of
 // the draw deck and downloads one of them for each completed mission, none until a mission is marked completed.

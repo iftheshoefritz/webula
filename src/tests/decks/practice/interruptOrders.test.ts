@@ -7,6 +7,9 @@ import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { orderModelsOf } from '../../../lib/orderModels';
 import { clauseUseLimit, ONE_COPY_EACH_TURN } from '../../../lib/useLimit';
 import { cardDefinitionOf } from '../../../lib/cards';
+import { MODIFIER_ROWS } from '../../../lib/modifiers';
+import { costFactsSource } from '../../../lib/costModels/factsSource';
+import { costFactsOf } from '../../../app/decks/practice/costFacts';
 
 // Issue #2402 (batch 6 of #2361): the interrupts whose clause is an Order on the player's own table. An interrupt's
 // order is used from the hand, and its use plays it: "You may execute only one order at a time. This includes playing
@@ -171,7 +174,7 @@ describe('Signs of Sentience (#2402): "To play this interrupt, stop your Android
 
   it('offers the first order only: the second, a destroy by a count of the revealed hand, is not modelled', () => {
     expect(offered(start())).toEqual([['ss', 0]]);
-    expect(cardDefinitionOf('Signs of Sentience')?.abilities.map((a) => !!a.model)).toEqual([true, false]);
+    expect(cardDefinitionOf('Signs of Sentience')?.abilities.map((a) => a.model?.concern ?? null)).toEqual(['modifier', 'order', null]);
   });
 
   it('stops an Android and a non-Android, then places an Android of the discard pile on the bottom of the deck', () => {
@@ -242,5 +245,17 @@ describe('Homeward Bound (#2402)', () => {
     expect(pendingOrderOf(done)).toBeNull();
     expect(offered(done)).toEqual([]);
     expect(offered({ ...done, table: { ...done.table, turn: done.table.turn + 1 } })).toEqual([['hb2', 0]]);
+  });
+
+  it('warns on a play without its play requirement, as Signs of Sentience does', () => {
+    const met = start().table;
+    const unmet = { ...met, missions: met.missions.map((m, i) => (i === 0 ? { ...m, completed: false } : m)) };
+    for (const title of ['Homeward Bound', 'Signs of Sentience']) {
+      const [row] = MODIFIER_ROWS.filter((r) => r.title === title);
+      expect(row.changes.play).toBe('forbid');
+    }
+    const [row] = MODIFIER_ROWS.filter((r) => r.title === 'Homeward Bound');
+    const holds = (t: TableState) => row.condition!.holds(costFactsSource(costFactsOf(t, [])));
+    expect([holds(met), holds(unmet)]).toEqual([true, false]);
   });
 });

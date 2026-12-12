@@ -54,7 +54,13 @@
 //
 // The source: by default (`self`) the card is an unstopped personnel of the attempting group (the away team at a
 // planet mission, the crew of the attempting ship at a space mission); a `core` row's card is in the core, and its
-// change goes to a chosen personnel of the group, "your personnel" facing the dilemma (#1956).
+// change goes to a chosen personnel of the group, "your personnel" facing the dilemma (#1956). A `hand` row (#2401) is
+// an interrupt in the hand, "When your personnel is attempting a mission, …": "Interrupts will indicate when they can be
+// used by using the word "when" (meaning the interrupt can only be played when the indicated trigger occurs)" (Play and
+// Draw Cards, p. 8), and the trigger here is a state, so it is offered for the whole attempt, as a `self` row is. Its
+// use plays the interrupt to the discard pile: "An interrupt is a card representing an important occurrence, which you
+// destroy (place in your discard pile) after you play it. Interrupts have no cost." (Types of Cards › Interrupt, p. 5).
+// Its change goes to a chosen personnel of the group, or to each one it names (`involved`), never to the card itself.
 //
 // The window (#1956), as the Glossary times both in step 3h of "attempting missions" (p. 17): `attempting`, the whole
 // attempt, the default; or `facingDilemma`, "While your personnel is facing a dilemma, you may …", from the reveal of
@@ -78,10 +84,24 @@ import type { UseLimit } from '../useLimit';
 /** A change of numbers for the rest of the attempt, to the card itself, the ship it is aboard, or a chosen personnel. */
 export interface ModifyStep {
   kind: 'modify';
-  target: 'self' | 'itsShip' | 'chosenPersonnel';
+  /**
+   * The card itself, the ship it is aboard, a chosen personnel, or (#2401) `involved`: each unstopped personnel of the
+   * attempting group that passes the ability's `who`, "each of your [AU][Pa] personnel".
+   */
+  target: 'self' | 'itsShip' | 'chosenPersonnel' | 'involved';
   changes: Partial<Record<AmountQuantity, number>>;
-  /** Each number of `changes` times the printed cost of the cards the use's cost discarded (#2085); absent: as written. */
-  by?: 'discardedCost';
+  /**
+   * Each number of `changes` times the printed cost of the cards the use's cost discarded (#2085); or (#2401) times the
+   * cards of the core that pass `perCoreCard`, at most `max`: "+1 for each Assault or Maneuver event in your core
+   * (limit +5)". Absent: as written.
+   */
+  by?: 'discardedCost' | PerCoreCard;
+}
+
+/** "For each Assault or Maneuver event in your core (limit +5)" (#2401): the cards of the core that pass `test`, at most `max`. */
+export interface PerCoreCard {
+  perCoreCard: DownloadTest[];
+  max?: number;
 }
 
 /** "Replace your Drone present with a Drone from your discard pile" (#2085): a personnel with `keyword`, both. */
@@ -97,8 +117,11 @@ export interface ReplaceStep {
 export interface GainStep {
   kind: 'gain';
   target: 'self' | 'chosenPersonnel';
-  /** The value gained, a selector of the shared "choose a value"; a skill the target has is the one a use offers. */
-  of: Extract<ChooseValueOf, { kind: 'skillItHas' }>;
+  /**
+   * The value gained, a selector of the shared "choose a value": a skill the target has (`skillItHas`), or (#2401) a
+   * skill of another of the player's personnel that passes a test (`skillOfPersonnel`).
+   */
+  of: Extract<ChooseValueOf, { kind: 'skillItHas' | 'skillOfPersonnel' }>;
 }
 
 /** "He is killed at the end of this turn": a delayed trigger the use sets up. */
@@ -149,6 +172,11 @@ export interface AttemptAbility {
   window?: AttemptAbilityWindow;
   /** Where its card must be (#1956); absent: `self`, the card is an attempting personnel. */
   source?: AttemptAbilitySource;
+  /**
+   * The personnel of the attempting group the ability names (#2401), by their printed cards: "your Gul or Legate",
+   * "your [Kli] personnel". A `chosenPersonnel` target is one of them, an `involved` target each of them. Absent: any.
+   */
+  who?: DownloadTest[];
   limit?: UseLimit;
   /** What the use costs (#1957), as an order's cost; absent: nothing. */
   cost?: Cost;
@@ -156,7 +184,7 @@ export interface AttemptAbility {
 }
 
 export type AttemptAbilityWindow = 'attempting' | 'facingDilemma';
-export type AttemptAbilitySource = 'self' | 'core';
+export type AttemptAbilitySource = 'self' | 'core' | 'hand';
 
 export const windowOf = (a: AttemptAbility): AttemptAbilityWindow => a.window ?? 'attempting';
 export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ?? 'self';
@@ -168,7 +196,8 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
  */
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' ? [s.target] : []));
-  return sourceOf(a) === 'core' ? targets.every((t) => t === 'chosenPersonnel') : !targets.includes('chosenPersonnel');
+  if (sourceOf(a) === 'hand') return targets.length > 0 && targets.every((t) => t === 'chosenPersonnel' || t === 'involved');
+  return sourceOf(a) === 'core' ? targets.every((t) => t === 'chosenPersonnel') : !targets.includes('chosenPersonnel') && !targets.includes('involved');
 }
 
 /**
@@ -189,8 +218,11 @@ export const attemptAbilitiesOfTitle = (name: string): AttemptAbility[] => BY_TI
 /** The titles of the registry, in the case of the card data, each once: the model backlog's. */
 export const ATTEMPT_ABILITY_TITLES: readonly string[] = [...new Set(ATTEMPT_ABILITIES.map((a) => a.title))];
 
-/** Whether an ability makes a personnel gain a skill it has (#1958, #2331). */
-export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'gain' && s.of.kind === 'skillItHas');
+/** Whether an ability makes a personnel gain a skill (#1958, #2331, #2401): one the player picks. */
+export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'gain');
+
+/** The `gain` step of an ability, if any. */
+export const gainStepOf = (a: AttemptAbility): GainStep | undefined => a.steps.find((s): s is GainStep => s.kind === 'gain');
 
 /** The `replace` step of an ability (#2085), if any. */
 export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined => a.steps.find((s): s is ReplaceStep => s.kind === 'replace');

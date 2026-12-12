@@ -256,12 +256,12 @@ function botResolveWithActionsOf(
   const play = snapshot && revealedPlayOf(table, snapshot);
   if (!snapshot || !play || play.top.id !== snapshot.dilemmaId) return { resolve: { resolvable: false, reason: 'the snapshot is not for the revealed dilemma' } };
   // A dilemma prevented and overcome (#1761, `revealedPreventionOf` in `triggers.ts`): no effect, whatever its model, and it goes
-  // beneath the mission.
+  // beneath the mission. A prevent between its actions (#2397, Bridge Officer's Test) keeps the actions it applied before.
   if (prevented) {
     const move = resolveMoveOf(table, 'under');
     return {
       resolve: { resolvable: true, preview: `Prevented and overcome (${prevented})`, changes: [], notes: [], prevented, ...(move ? { move } : {}) },
-      actions: [{ kind: 'overcome', ids: [] }],
+      actions: [...(snapshot.applied ?? []), { kind: 'overcome', ids: [] }],
     };
   }
   // A dilemma a mandatory `returnRevealedDilemma` row returns (#1789, `revealedDilemmaReturnOf`), "When the named
@@ -913,6 +913,8 @@ export interface BotRevealFixture {
   awayTeamSlot?: number;
   /** The attempt applies card text to attributes (#1668), whatever the setting, so the bot reads an ability's gain (#1959). */
   cardText?: true;
+  /** A second copy of the revealed dilemma it adds and places beneath the attempted mission, overcome there (#2397). */
+  beneath?: true;
 }
 
 // Each is a `?fixture=<key>` of the page, on the `?fixture=bot` table, in `'face'` with no search: the stack
@@ -973,8 +975,10 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // the stop, and its prevent's random kill offers Escape. Shran In Archer's Debt follows Revised Chakotay in the crew
   // (#2166): choosing him overcomes the dilemma with his stop, which offers to discard a card from hand to put Command
   // Decisions from beneath Bilana System on the bottom of the dilemma pile. Lore The One follows Shran (#2167): he
-  // cannot be stopped while he faces a dilemma, so the choice does not offer him.
-  'bot-responses': { title: 'Command Decisions', collectorsInfo: '1S017' },
+  // cannot be stopped while he faces a dilemma, so the choice does not offer him. A second Command Decisions lies beneath
+  // Bilana System (#2397), and the page adds Martok Soldier of the Empire at the end of the crew and Bridge Officer's Test,
+  // Relentless and Adapt at the end of the hand (`PRACTICE_BOT_INTERRUPT_PREVENTS_TSV` says what each offers).
+  'bot-responses': { title: 'Command Decisions', collectorsInfo: '1S017', beneath: true },
   // The Needs of the Many, "Randomly select a personnel who has [Cmd] or Science to be killed", at Bilana System's
   // crew, with Tragic Turn placed on Bilana System (#2169): the preview reads "Kills 1; overcome; kills 1", and the
   // Resolve kills the one of the kept roll, overcomes it, then kills a second, Tragic Turn's, also of the kept roll.
@@ -1008,13 +1012,16 @@ export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTUR
   // The fixture's dilemma on the attempted mission (#2169), if it has one.
   const placedTitle = fixture?.placed?.title;
   const placed = placedTitle ? table.dilemmaPile.find((c) => c.id !== labelled.id && c.card?.originalName?.includes(placedTitle)) : undefined;
+  // The fixture's copy of the revealed dilemma beneath the attempted mission (#2397), if it has one.
+  const copy = fixture?.beneath ? table.dilemmaPile.find((c) => c.id !== labelled.id && c.card?.originalName?.includes(title)) : undefined;
   const mission = table.missions[start.missionIndex]?.mission;
-  const rest = table.dilemmaPile.filter((c) => c.id !== labelled.id && c.id !== next?.id && c.id !== placed?.id);
+  const rest = table.dilemmaPile.filter((c) => c.id !== labelled.id && c.id !== next?.id && c.id !== placed?.id && c.id !== copy?.id);
   const under = [...(next ? [next] : []), ...rest].slice(0, FIXTURE_DILEMMA_STACK - 1);
   return {
     start: { ...start, botDraw: n, botSpend: spend ?? n, ...(fixture?.cardText ? { cardText: true as const } : {}) },
     stack: [
       ...(placed && mission ? [{ type: 'move' as const, id: placed.id, to: { zone: 'on' as const, targetId: mission.id } }] : []),
+      ...(copy ? [{ type: 'move' as const, id: copy.id, to: { zone: 'missionPile' as const, missionIndex: start.missionIndex, pile: 'underMission' as const } }] : []),
       ...[labelled, ...under].map((c) => ({ type: 'move' as const, id: c.id, to: 'dilemmaStack' as const })),
     ],
     revealId: labelled.id,

@@ -76,6 +76,7 @@ import { TriggerOffers } from './TriggerOffers';
 import { playConditionLine, playModelOf } from '../../../lib/playModels';
 import { costNeedsPick } from '../../../lib/costSteps';
 import { windowOf } from '../../../lib/attemptAbilities';
+import { targetsChosenPersonnel } from './attemptAbilities';
 import { nameCardTitles, OrderCard, orderCardsOf } from './orders';
 import { type NameCardOf, type NameCardStep } from '../../../lib/effectSteps';
 import { CardHoldProvider, PreviewSide, previewCardSelector, swallowClickOf } from './useCardHold';
@@ -1118,7 +1119,8 @@ function PracticeDrawContent() {
     abilities: abilityOffers.filter((o) => windowOf(o.ability) !== 'facingDilemma').map((o) => ({
       key: `${o.id}:${o.ability.index}:${o.targetId}`,
       cardId: o.id,
-      label: `${o.name.split(' ')[0]}: ${o.ability.label}`,
+      // A chosen personnel (#2401, an interrupt's): one button each, which names it.
+      label: `${o.name.split(' ')[0]}: ${o.ability.label}${o.targetId !== o.id && targetsChosenPersonnel(o.ability) ? ` (${o.targetName.split(' ')[0]})` : ''}`,
       title: `${o.name}: ${o.ability.text}`,
       onUse: () => takeStripAbility(o),
     })),

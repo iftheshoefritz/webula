@@ -6,7 +6,7 @@ import { ResolveStep } from './ResolvingPanel';
 import { availableOrdersOf } from './game/pending';
 import { pickStepsOf, costPickCount, costNeedsPick, costStepWords, costOptionsOf, type CostStep } from '../../../lib/costSteps';
 import { payableCostOptions, orderCostCandidates, costCandidates } from './orders';
-import { attemptAbilitiesOf, type AttemptAbilityOffer, gainSkillOptionsOf, attemptingGroupOf, facingDilemmaOffersOf, replaceOptionsOf } from './attemptAbilities';
+import { attemptAbilitiesOf, type AttemptAbilityOffer, gainOptionsOfOffer, attemptingGroupOf, facingDilemmaOffersOf, replaceOptionsOf } from './attemptAbilities';
 import { findInstanceAnywhere, CardInstance } from './tableReducer';
 import { examinesTopDilemma, replaceStepOf, gainsSkill } from '../../../lib/attemptAbilities';
 import { effectiveRecord } from './game/record/facts';
@@ -95,7 +95,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
         o.id === use.id &&
         o.ability.index === use.index &&
         o.targetId === use.targetId &&
-        (use.skill === undefined || gainSkillOptionsOf(table, o.targetId).includes(use.skill)),
+        (use.skill === undefined || gainOptionsOfOffer(table, o).includes(use.skill)),
     );
   const choosingAbility = abilityChoice ? (offerOf(abilityChoice) ?? null) : null;
   const choosingAbilityInstance = choosingAbility ? findInstanceAnywhere(table, choosingAbility.id)?.instance : undefined;
@@ -112,8 +112,26 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
   const abilityGroup = attemptingGroupOf(table)?.cards;
   const abilityOffered = choosingAbility && abilityPickStep ? payableCostOptions(table, abilityPickStep, choosingAbility.id, abilityGroup) : [];
   const abilityCostOption = offeredOption(abilityOffered, abilityOption);
-  const abilityCostStep: ResolveStep | undefined =
-    abilityChoice && choosingAbility && abilityCost && abilityPickStep
+  // A gain of the attempt strip (#2401, an interrupt's "he or she gains a skill from your [TNG] personnel present"): the
+  // player picks the skill in the panel first, then the use goes on as the revealed dilemma's picks do.
+  const abilitySkillStep: ResolveStep | undefined =
+    abilityChoice && choosingAbility && abilityChoice.skill === undefined && gainsSkill(choosingAbility.ability)
+      ? {
+          step: 'chooseSkill',
+          prompt: `Choose a skill for ${choosingAbility.targetName}`,
+          skills: gainOptionsOfOffer(table, choosingAbility),
+          onChoose: (skill) => {
+            const use = { ...abilityChoice, skill };
+            if (choosingAbility.ability.cost && costNeedsPick(choosingAbility.ability.cost)) setAbilityChoice(use);
+            else {
+              setAbilityChoice(null);
+              dispatchAbility(use);
+            }
+          },
+        }
+      : undefined;
+  const abilityCostStep: ResolveStep | undefined = abilitySkillStep ??
+    (abilityChoice && choosingAbility && abilityCost && abilityPickStep
       ? {
           step: 'orderCost',
           ...costStepWords(abilityPickStep, abilityCostOption),
@@ -134,7 +152,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
             });
           },
         }
-      : undefined;
+      : undefined);
   // The examine of the top card of the dilemma stack (#2194): page state, the card shown to the player once, read from
   // the live table by the id its use recorded, until the player closes it. An undo of the use closes it too.
   const [examining, setExamining] = useState<{ sourceId: string; dilemmaId: string; text: string } | null>(null);
@@ -147,6 +165,8 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
     examinedCard && examineSource ? { step: 'examineDilemmas', cards: [examinedCard], top: true, onContinue: () => setExamining(null) } : undefined;
   /** A use of an ability of the attempt strip: an examine of the top dilemma opens its panel on the card it examines. */
   const takeStripAbility = (o: AttemptAbilityOffer) => {
+    // A gain needs the player's pick of a skill first (#2401).
+    if (gainsSkill(o.ability)) return setAbilityChoice({ id: o.id, index: o.ability.index, targetId: o.targetId });
     dispatch({ type: 'useAttemptAbility', id: o.id, index: o.ability.index, targetId: o.targetId });
     const top = table.dilemmaStack[0];
     if (examinesTopDilemma(o.ability) && top) setExamining({ sourceId: o.id, dilemmaId: top.id, text: o.ability.text });
@@ -161,7 +181,7 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
       // A `replace` (#2085): one pick per card of the discard pile that may take the target's place.
       const replace = replaceStepOf(o.ability);
       const uses: { use: AbilityUse; text: string }[] = gainsSkill(o.ability)
-        ? gainSkillOptionsOf(table, o.targetId).map((skill) => ({ use: { ...base, skill }, text: `${o.targetName} gains ${skill}` }))
+        ? gainOptionsOfOffer(table, o).map((skill) => ({ use: { ...base, skill }, text: `${o.targetName} gains ${skill}` }))
         : replace
           ? replaceOptionsOf(table, replace).map((r) => ({
               use: { ...base, replacementId: r.id },

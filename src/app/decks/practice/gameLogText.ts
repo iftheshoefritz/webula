@@ -681,6 +681,7 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
       case 'fromDiscard':
         if (s.fromDeck) return [s.cards.length ? `exchanged ${cardsText(s.cards)} of the discard pile with ${cardsText(s.fromDeck)} of the draw deck` : 'exchanged no card'];
         if (s.fromBotBrig?.length) return [`took ${cardsText(s.fromBotBrig)} from the opponent's brig into hand`];
+        if (s.to === 'attempt') return [s.cards.length ? `placed ${cardsText(s.cards)} from the discard pile in the mission attempt` : 'placed no card from the discard pile'];
         return [`took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile ${s.to === 'hand' ? 'into hand' : s.to === 'deckTop' ? 'onto the top of the draw deck' : s.to === 'deckBottom' ? 'onto the bottom of the draw deck' : 'into the draw deck'}`];
       case 'topOnThis':
         return [s.cards.length ? `placed ${cardsText(s.cards)} from the top of the draw deck on this card` : 'placed no card from the draw deck'];
@@ -854,14 +855,22 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   const target = typeof entry.target === 'string' && entry.target ? entry.target : 'a card';
   const changes = entry.changes && typeof entry.changes === 'object' ? changesText(entry.changes) : '';
   const gain = typeof entry.skill === 'string' && entry.skill ? `gain ${entry.skill}` : '';
-  const what = [changes, gain].filter(Boolean).join(' and ');
   const until = typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'this mission attempt';
   const replaced = typeof entry.replacement === 'string' && entry.replacement ? `replaced ${target} with ${entry.replacement}` : '';
   // "Julian Bashir Displaced Doctor: examined the top card of the dilemma stack" (#2194), never naming it.
   const examined = entry.examinedTop === true ? 'examined the top card of the dilemma stack' : '';
-  const made = what ? `made ${target === card ? 'itself' : target} ${what} until the end of ${until}` : replaced || examined || 'used';
-  const paid = costRecordParts(entry.cost).join(', ');
-  return `${card}: ${paid ? `${paid}, ` : ''}${made}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
+  const who = (name: string) => (name === card ? 'itself' : name);
+  // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target.
+  const made = isNames(entry.changed)
+    ? [gain ? `made ${who(target)} ${gain}` : '', changes ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${changes}` : '']
+        .filter(Boolean)
+        .join(' and ')
+    : [changes, gain].filter(Boolean).length
+      ? `made ${who(target)} ${[changes, gain].filter(Boolean).join(' and ')}`
+      : '';
+  const what = made ? `${made} until the end of ${until}` : replaced || examined || 'used';
+  const paid = [...(entry.played === 'discarded' ? ['played it'] : []), ...costRecordParts(entry.cost)].join(', ');
+  return `${card}: ${paid ? `${paid}, ` : ''}${what}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
 }
 
 // "Distant Exploration: scored 5 points", "Hurried Departure: destroyed it, then scored 10 points" (#1904).
@@ -879,13 +888,16 @@ function triggerUsedText(entry: TriggerUse): string {
     ...(isNames(cost.stoppedPersonnel) && cost.stoppedPersonnel.length ? [`stopped ${cardsText(cost.stoppedPersonnel)}`] : []),
     ...(typeof cost.revealed === 'string' && cost.revealed ? [`revealed ${cost.revealed} from the hand`] : []),
     ...(isNames(cost.bottomOfDeck) && cost.bottomOfDeck.length ? [`placed ${cardsText(cost.bottomOfDeck)} on the bottom of the draw deck`] : []),
+    ...(isNames(cost.killedPersonnel) && cost.killedPersonnel.length ? [`killed ${cardsText(cost.killedPersonnel)}`] : []),
     ...(isNames(cost.placedOnThis) && cost.placedOnThis.length ? [`placed ${cardsText(cost.placedOnThis)} on it`] : []),
   ];
   const steps = isPlayEffectRecord(entry.effect) && entry.effect.steps.length ? playEffectText(entry.effect) : '';
   // A prevent of a dilemma's pending action (#2076): "prevented Data from being stopped".
   const prevented =
     entry.prevented && isNames(entry.prevented.cards) && Object.hasOwn(RESOLVE_OP_TEXT, entry.prevented.op)
-      ? `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}${entry.prevented.instead === 'stop' ? ', stopped instead' : ''}`
+      ? entry.prevented.instead === 'overcome'
+        ? 'prevented and overcame the dilemma'
+        : `prevented ${cardsText(entry.prevented.cards)} from being ${RESOLVE_OP_TEXT[entry.prevented.op]}${entry.prevented.instead === 'stop' ? ', stopped instead' : ''}`
       : '';
   // A bot dilemma's end-of-turn clause (#2191): "Nanite Attack: killed Data", "Instigate Dissension: revealed …, then
   // removed it from the game".
