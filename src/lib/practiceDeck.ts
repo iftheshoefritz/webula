@@ -472,7 +472,9 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tRoger Korby A Shadow of His Former Self
 1\tGeordi La Forge Battleship Engineer
 1\tBrunt FCA Liquidator
-1\tMitena Haro Planted Observer`;
+1\tMitena Haro Planted Observer
+1\tDefend It and Hope
+1\tOld Feelings`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
