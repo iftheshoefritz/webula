@@ -93,10 +93,13 @@ export type Span = 'facingDilemma' | 'attemptingMission' | 'checkingRequirements
  * ("While an opponent does not command a ship …") (#2000); `inCost`, the condition a mission's standing cost row
  * reads itself, in the mission's cost model ("While this mission is complete, …") (#2002, #2001); `selfAttempting`,
  * "While this personnel is attempting a mission", and `personnelFacing`, "While your personnel is facing a dilemma",
- * the conditions of an attempt ability, which `attemptAbilitiesOf` checks itself (#1999). Lifting those into
- * `Condition`s is #2004's.
+ * the conditions of an attempt ability, which `attemptAbilitiesOf` checks itself (#1999); and `personnelAttempting`
+ * (#2401), "When your personnel is attempting a mission", an interrupt of the hand: the Glossary times it as a span, not
+ * an instant, "(When/While) . . . is attempting a mission" triggers process and may be used at any time until the end
+ * of step 4.a (3.h), and until the end of the mission attempt (5.a) (Glossary › attempting missions, p. 16). Lifting
+ * those into `Condition`s is #2004's.
  */
-export type WhileState = 'played' | 'inChange' | 'inCost' | 'selfAttempting' | 'personnelFacing';
+export type WhileState = 'played' | 'inChange' | 'inCost' | 'selfAttempting' | 'personnelFacing' | 'personnelAttempting';
 
 /** What opens an ability. A `while` with no `during` holds whenever its condition does. */
 export type Opener =

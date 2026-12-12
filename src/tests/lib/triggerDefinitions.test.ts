@@ -297,6 +297,10 @@ const ARGS: unknown[][] = [...EVENTS.flatMap((e) => CONTEXTS.map((c) => [e, c]))
 
 // The rows of cards modelled after the move, which no old row matches: the "about to" prevents of #2082 and #2083.
 const ADDED_SINCE = ['Relam', 'Revised Chakotay Imposturous First Officer', 'Escape', 'The Central Command'];
+// The interrupt of the hand at the start of an attempt (#2401).
+const ATTEMPT_STARTED_SINCE = ['Accession'];
+// The interrupts of the hand used while attempting a mission (#2401), modelled after the move.
+const HAND_INTERRUPTS_SINCE = ['Standard Punishment', 'Comfort Women', 'I Need A Little Counseling', 'A Day Long Remembered'];
 // The "When … moves" responses of #2153, modelled after the move too.
 const MOVED_SINCE = ['Donatu Corridor Cargo Haul', 'NX-Prototype', 'The Stars Are Made of Latinum'];
 // The start-of-turn missions modelled after the move (#2149).
@@ -430,7 +434,7 @@ const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instig
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...MOVED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE, ...ABOUT_TO_DRAW_SINCE, ...OVERCOME_SINCE, ...CHOSEN_SINCE, ...ABOUT_TO_FACE_SINCE, ...ABOUT_TO_REVEAL_SINCE, ...FAILED_SINCE, ...TURN_END_SINCE, ...COVER_SINCE].includes(r.title)), {
+    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...ATTEMPT_STARTED_SINCE, ...MOVED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE, ...ABOUT_TO_DRAW_SINCE, ...OVERCOME_SINCE, ...CHOSEN_SINCE, ...ABOUT_TO_FACE_SINCE, ...ABOUT_TO_REVEAL_SINCE, ...FAILED_SINCE, ...TURN_END_SINCE, ...COVER_SINCE].includes(r.title)), {
       args: ARGS,
       orderFree:
         'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',
@@ -439,7 +443,7 @@ describe('the registries hold the same rows after their move into the card defin
 
   it('the attempt abilities', () => {
     // Cavit's ability (#2197) and Bashir's examine (#2194) came after the move.
-    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES.filter((a) => ![...FAILED_SINCE, 'Julian Bashir Displaced Doctor'].includes(a.title)), {
+    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES.filter((a) => ![...FAILED_SINCE, ...HAND_INTERRUPTS_SINCE, 'Julian Bashir Displaced Doctor'].includes(a.title)), {
       orderFree:
         'every reader looks an ability up by title (`attemptAbilitiesOfTitle`), in `index` order, and the model backlog reads `ATTEMPT_ABILITY_TITLES` as a set',
     });
@@ -556,6 +560,7 @@ describe('the order of the trigger chips (#1999)', () => {
       ...PLACED_DILEMMAS_SINCE,
     ]],
     ['aboutTo', ADDED_SINCE],
+    ['attemptStarted', ATTEMPT_STARTED_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     ['aboutToRevealDilemma', ABOUT_TO_REVEAL_SINCE],
     // In definition order: En, RTS, Sym.

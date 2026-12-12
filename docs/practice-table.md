@@ -436,6 +436,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.to dilemmaPileBottom` | Shran In Archer's Debt | Overburdened |
 | `place.of fromSource` | Akritirian Detention Facility | Rescue Captives, Cardassia IV Rescue Prisoners |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
+| `place.to joinsAttempt` | Accession | Warp Speed Transfer, Lending a Hand |
 | `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
 | `take.to drawDeck` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
@@ -466,13 +467,10 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
 | `effectStep selectAgain` | Let's Try That Again, Shall We? | Change of Heart, Alien Gambling Device |
 | `effectStep replacePick` | Dessert Disaster | Nasin Following Orders, Weyoun "Defective" Clone |
-| `attemptAbilityStep gain` | Security Drills | Aamin Marritza Honorable Patriot, Elim Garak Crafty Underling |
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
-| `attemptAbilityField source` | Security Drills | Confessions in the Pale Moonlight, Maquis Raid |
 | `triggerRowField preventsOne` | Revised Chakotay Imposturous First Officer | Chakotay Bridge Between Two Crews, Crell Moset Notorious Exobiologist |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
 | `triggerRowField instead` | Escape | Brutal Experiments |
-| `triggerRowField removeFromGame` | The Central Command | Knowledge and Experience |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `discard.of randomFromHand` | Escape | Dimensional Shifting, Lovok Founder Puppet Master |

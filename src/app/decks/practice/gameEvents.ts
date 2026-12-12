@@ -706,6 +706,11 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         // Elder T'Pol's cards removed from the game (#2360) wrote the same shape into the draw deck, so it gives it too. A
         // pick of 0 gives none.
         const cards = names(s.cards);
+        // Accession (#2401): into the attempting group, found in the away teams and crews.
+        if (s.to === 'attempt') {
+          const groups = table.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((sh) => sh.crew ?? [])]);
+          return cards.length ? [{ kind: 'placed', cards: cards.map((n) => heldCard(groups, n)), to: 'joinsAttempt' }] : [];
+        }
         return s.fromDeck === undefined && s.to !== 'hand' && cards.length
           ? [{ kind: 'placed', cards: cards.map((n) => heldCard(table.drawDeck, n)), to: s.to === 'deckTop' ? 'drawDeckTop' : 'drawDeck' }]
           : [];

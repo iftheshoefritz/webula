@@ -191,7 +191,11 @@ describe('the tags of the card definitions (#1997)', () => {
   it.each(abilities)('%s: ability %#', (title, a, i) => {
     const kind = openerKindOf(a.opens);
     const clause = a.clause;
-    if (/^When\b/.test(clause)) expect(kind).toBe('when');
+    // "When your personnel is attempting a mission" (#2401) is a span, not an instant: "(When/While) . . . is attempting a
+    // mission" triggers process and may be used at any time until the end of step 4.a, and until the end of the mission
+    // attempt (Glossary › attempting missions, 3.h and 5.a, p. 16).
+    if (/^When [^.,]* is attempting a /.test(clause) && a.model?.concern === 'attemptAbility') expect(a.opens).toMatchObject({ while: 'personnelAttempting' });
+    else if (/^When\b/.test(clause)) expect(kind).toBe('when');
     if (/^While\b/.test(clause)) expect(kind).toBe('while');
     // Roger Korby's text has no dash after "Order" (#2024): "Order  Name a unique personnel …".
     if (/^Order\b/.test(clause)) expect(kind).toBe('order');
