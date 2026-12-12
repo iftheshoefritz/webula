@@ -1,23 +1,35 @@
 // The card definitions of LD, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, rowAt } from '../modifiers/builders';
+import { attributes, rowAt, toPlay } from '../modifiers/builders';
 import { hereAt, isPersonnel } from '../modifiers/words';
 import { missionAttributes, standingCost, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { ALWAYS, modifier, selfGain } from './modifierAbilities';
+import { ALWAYS, modifier, PLAYED, selfGain } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
-import { whenPlayed } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 import { aboardKlingonOutsideAlpha } from '../costModels/titles/ownCostPlace';
 import { costAction, costRule } from './costAbilities';
 import { costFactsSource } from '../costModels/factsSource';
 import { firstDeltaPersonnel, isCompleted, isPersonnelPlay, landingQuadrant, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { isSpace, ownModel, perMission, plural, plusTwoPerPlanet } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
-import { draw, examineCards, mayShuffleHandIntoDeckUnless, revealCards } from '../effectSteps';
+import { draw, examineCards, mayShuffleHandIntoDeckUnless, revealCards, unstop } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { firstTurn } from '../triggers/titles/turnStart';
-import { commands } from '../tableView';
+import { allConditions, commands, completedMissions, type Condition } from '../tableView';
+import { commandedPersonnel } from '../costModels/titles/commanded';
+import { ONE_COPY_EACH_TURN } from '../useLimit';
+
+// Homeward Bound's play requirement (#2402); a stopped personnel's icons cannot be used (Glossary › stopped, p. 20).
+const HOMEWARD_BOUND_HOLDS = allConditions(
+  completedMissions({ query: { quadrant: 'd', type: 's' } }),
+  commands(commandedPersonnel({ icon: '[voy]' }), '[Voy] personnel', { min: 3 })
+).holds;
+const HOMEWARD_BOUND_REQUIREMENT: Condition = {
+  holds: HOMEWARD_BOUND_HOLDS,
+  text: () => 'you must command a completed [DQ] space mission and three [Voy] personnel',
+};
 
 export const LD: CardDefinition[] = [
   defineCard('Briori Sector Investigate Corrosion', [
@@ -159,5 +171,37 @@ export const LD: CardDefinition[] = [
         }
       )
     ),
+  ]),
+  defineCard('Homeward Bound', [
+    // The play requirement (#2402): the rule check warns on a play without it, and the order shows it as its
+    // condition. "Only one copy … each turn" is a limit of every copy, on the order.
+    {
+      ...modifier(
+        'To play this interrupt, you must command a completed [DQ] space mission and three [Voy] personnel. You may only play one copy of this interrupt each turn.',
+        PLAYED,
+        toPlay(HOMEWARD_BOUND_REQUIREMENT)
+      ),
+      limit: ONE_COPY_EACH_TURN,
+    },
+    // An interrupt's order (#2402), used from the hand: its use plays it (Rulebook v4, 2. Execute Orders, p. 10: "This
+    // includes playing interrupts") and removes it from the game. Its first step is the "When you play this interrupt,
+    // if you command a planet mission, lose 5 points.": a loss of points only with a planet mission, at the play. That
+    // clause has no ability of its own, since the order's ability quotes only its "Order - " clause; then the unstop of
+    // each stopped personnel at a [DQ] space mission.
+    {
+      ...ordered({
+        text: 'Unstop each of your stopped personnel at a [DQ] space mission. Remove this interrupt from the game.',
+        cost: [],
+        condition: { kind: 'table', ...HOMEWARD_BOUND_REQUIREMENT },
+        limit: ONE_COPY_EACH_TURN,
+        removeFromGame: true,
+        steps: [
+          { kind: 'score', points: -5, ifCommandsMission: 'planet' },
+          unstop(0, 'stopped personnel at a [DQ] space mission', [{ types: ['personnel'] }], { each: true, atMissions: { quadrant: 'd', missionType: 'space' } }),
+        ],
+      }),
+      // The clause of the order states no limit: the play requirement's does.
+      limit: undefined,
+    },
   ]),
 ];

@@ -403,7 +403,6 @@ const ALLOWED = new Map<string, string>([
   ['exchange.place drawDeckTop', 'the top of the deck, exchanged with another card'], // Seven of Nine Efficient Analyst; Khazara, Ishka Moogie
   ['exchange.place discardPile', 'cards of the discard pile, exchanged with other cards'], // Observation Drone; Ke Hovath The Sirah, Borum Selfless Hero
   ['exchange.place drawDeck', 'cards of the deck, exchanged with other cards'], // Observation Drone; Quark Cordial Host
-  ['exchange.filter affiliation', 'an affiliation of the personnel exchanged'], // Vidiian Organ Bank; Akorem Laan Misguided Mystic
   ['exchange.filter sameAffiliation', 'two personnel of the same affiliation'], // The Crossing; Orb of Prophecy and Change
   ['exchange.filter dual', 'a dual dilemma, the filter of an exchange of dilemmas'], // Telle Macet's Aide: no second card in the data yet
   ['exchange.filter notFacedThisTurn', 'a dilemma not faced this turn'], // Telle Macet's Aide: no second card in the data yet
@@ -435,13 +434,12 @@ const ALLOWED = new Map<string, string>([
   ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
   // today and a card of the data whose text needs it too.
-  ['remove.of pickedDilemma', 'a dilemma in play with no card on it, the player\'s pick'], // Borg Nanoprobes; Inferiority, Technique of a Desperate Man
   ['remove.of dilemmaPileTop', 'the top cards of the dilemma pile, with no pick'], // Rayva Bureaucratic Ally; War of Attrition, Weyoun Shrewd Strategist
   ['remove.of revealedThisWay', 'the cards a reveal revealed that pass a filter, with no pick'], // Joachim Sensible Challenger; Helen Noel Enterprise Psychiatrist
   // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about
   // to happen to the original card are transferred to the replacement." A verb of its own beside exchange, not one
   // card's wording, with one user today and a card of the data whose text needs it too.
-  ['attemptAbilityStep replace', '"replace", a verb of the Glossary (p. 19): a personnel in play replaced by another, which takes over its pending effects'], // Borg Queen Guardian of the Hive; Steeled By Loss, Alternate Identity
+  ['attemptAbilityStep replace', '"replace", a verb of the Glossary (p. 19): a personnel in play replaced by another, which takes over its pending effects'], // Borg Queen Guardian of the Hive; Steeled By Loss
   // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.
   ['attemptAbilityStep cannotUseAbilities', '"your cards cannot use their abilities" for a scope'], // Julian Bashir Displaced Doctor; Isabella, Upstaged, Dereliction of Duty
   ['attemptAbilityField presentWith', 'an ability whose card is present with others that pass a card test'], // Julian Bashir Displaced Doctor; Surmak Ren Resistance Doctor, Talak'talan Keen Third
@@ -473,7 +471,6 @@ const ALLOWED = new Map<string, string>([
   // #2295, the remaining effect and attempt kinds, the control flow and the trigger row fields.
   // Control flow (#2330): "choose one", beside "may", "if you do" and "if you cannot", and the values of the shared
   // "choose a value", each with one user today and a card of the data whose text needs it too.
-  ['effectStep chooseOne', 'control flow, "choose one" of the options, and only its steps run'], // Two of Nine Transtator Drone; Benjamin Sisko Outlaw
   ['chooseValue.of skill', 'a skill of the player\'s choice'], // Renewal Scroll; Vina Orion Slave Girl, Gav Diplomat
   ['chooseValue.of affiliation', 'an affiliation of which the player commands N personnel'], // Mitena Haro Planted Observer; U.S.S. Dauntless False Hope
   // The two changes of the kept random selection of a revealed dilemma (#2333), two verbs of the Glossary and not one

@@ -148,7 +148,11 @@ so the next turn and an undo give a use back. The registries:
 - Effect steps (`src/lib/effectSteps.ts`): the steps that play, resolve, order and trigger models
   share. Steps that need no input of their own join the step before them in one stage: one panel,
   one action, one log entry.
-- Order models (`src/lib/orderModels/`): the "Order - …" clauses, used in the orders segment.
+- Order models (`src/lib/orderModels/`): the "Order - …" clauses, used in the orders segment. An interrupt's
+  order is used from the open hand, by the badge on the card, and its use plays the interrupt to the discard pile, or
+  out of the game with the row's `removeFromGame` (#2402): "You may execute only one order at a time. This includes
+  playing interrupts" (2. Execute Orders, p. 10). A play requirement is the row's `condition`, shown and not enforced,
+  and "only one copy of this interrupt each turn" a `UseLimit` of `allCopies`, counted by title.
 - Trigger rows (`src/lib/triggers/`): abilities that answer a game event. The offers are derived
   from the log, never stored.
 - Attempt abilities (`src/lib/attemptAbilities/`): "While this personnel is attempting a mission".
@@ -407,8 +411,10 @@ of an exchange of dilemmas, and the card itself revealed from the hand as a cost
 
 `attemptAbilityStep replace` stays its own kind (#2335). Glossary › replace (p. 19): "When one card
 replaces another, any effects that were about to happen to the original card are transferred to the
-replacement." Replace is a verb of the Glossary beside exchange, and Steeled By Loss and Alternate Identity
-replace a personnel in play as Borg Queen Guardian of the Hive does.
+replacement." Replace is a verb of the Glossary beside exchange, and Steeled By Loss replaces a personnel in
+play while it faces a dilemma as Borg Queen Guardian of the Hive does. Alternate Identity's order (#2402) replaces
+one outside an attempt and places the replaced one in the discard pile, as The Crossing does: the verb exchange with
+`originalTo: 'discard'`, which an order's steps can name and an attempt ability's cannot.
 
 The kept entries, each with the card that uses it today and the cards of the data whose text needs it too.
 A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the row with the entry.
@@ -420,7 +426,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `exchange.place drawDeckTop` | Seven of Nine Efficient Analyst | Khazara, Ishka Moogie |
 | `exchange.place discardPile` | Observation Drone | Ke Hovath The Sirah, Borum Selfless Hero |
 | `exchange.place drawDeck` | Observation Drone | Quark Cordial Host |
-| `exchange.filter affiliation` | Vidiian Organ Bank | Akorem Laan Misguided Mystic |
 | `exchange.filter sameAffiliation` | The Crossing | Orb of Prophecy and Change |
 | `exchange.filter dual` | Telle Macet's Aide | none in the data yet |
 | `exchange.filter notFacedThisTurn` | Telle Macet's Aide | none in the data yet |
@@ -441,10 +446,9 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `take.to drawDeck` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
 | `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |
-| `remove.of pickedDilemma` | Borg Nanoprobes | Inferiority, Technique of a Desperate Man |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
 | `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
-| `attemptAbilityStep replace` | Borg Queen Guardian of the Hive | Steeled By Loss, Alternate Identity |
+| `attemptAbilityStep replace` | Borg Queen Guardian of the Hive | Steeled By Loss |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `attemptAbilityField presentWith` | Julian Bashir Displaced Doctor | Surmak Ren Resistance Doctor, Talak'talan Keen Third |
 | `draw.count ifPicked` | Second Edition | Vian Test |
@@ -461,7 +465,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `triggerRowField botPolicy` | Unexpected Difficulties | Second Breakfast |
 | `effectStep returnRevealedDilemma` | Self-Replicating Roadblock | Tormented Dreams |
 | `effectStep takeNamedDilemmas` | Krim Thoughtful Tactician | Aceton Assimilators, My Patience Has Limits |
-| `effectStep chooseOne` | Two of Nine Transtator Drone | Benjamin Sisko Outlaw |
 | `chooseValue.of skill` | Renewal Scroll | Vina Orion Slave Girl, Gav Diplomat |
 | `chooseValue.of affiliation` | Mitena Haro Planted Observer | U.S.S. Dauntless False Hope |
 | `effectStep selectAgain` | Let's Try That Again, Shall We? | Change of Heart, Alien Gambling Device |
@@ -473,6 +476,10 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `discard.of randomFromHand` | Escape | Dimensional Shifting, Lovok Founder Puppet Master |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
+
+The interrupts of #2361 gave three kept entries their second user and took them off the list (#2402): Old Feelings
+uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and Alternate Identity
+`exchange.filter affiliation`.
 
 The kinds the sub-issues recomposed, by issue (and pull request), and what they became:
 

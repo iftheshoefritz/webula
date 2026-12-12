@@ -259,7 +259,8 @@ export function availableOrdersOf(state: { table: TableState; log: RecordEntry[]
   return orderCardsOf(table).filter(
     (o) =>
       !o.instance.stopped &&
-      abilityUsable(log, table.turn, { kind: 'order', id: o.instance.id, index: o.model.index }, o.model.limit) &&
+      // A limit of every copy (#2402, "only one copy of this interrupt each turn") counts the uses of the card's title.
+      abilityUsable(log, table.turn, { kind: 'order', id: o.instance.id, index: o.model.index, ...(o.model.limit?.allCopies ? { title: o.model.title } : {}) }, o.model.limit) &&
       costPayable(table, o.model.cost, o.instance.id),
   );
 }

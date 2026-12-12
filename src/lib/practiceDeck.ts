@@ -472,7 +472,9 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tRoger Korby A Shadow of His Former Self
 1\tGeordi La Forge Battleship Engineer
 1\tBrunt FCA Liquidator
-1\tMitena Haro Planted Observer`;
+1\tMitena Haro Planted Observer
+1\tDefend It and Hope
+1\tOld Feelings`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
@@ -512,7 +514,10 @@ export const PRACTICE_ORDERS_CORE_DILEMMA = 'Limited Welcome';
 // stay those of the piles deal.
 export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 1\tPierce Their Defenses`;
-export const PRACTICE_ORDERS_HAND = ['Galor', 'Leeta Rebel Supporter', 'Modern Galor'];
+// Defend It and Hope and Old Feelings (#2402), interrupts with an order, end the hand: in the orders segment the open hand
+// shows an Order badge on each. Aaron Conor's Leadership pays Defend It and Hope; Old Feelings' options are Limited
+// Welcome in the core and Kira Nerys in the discard pile.
+export const PRACTICE_ORDERS_HAND = ['Galor', 'Leeta Rebel Supporter', 'Modern Galor', 'Defend It and Hope', 'Old Feelings'];
 // Sulan Chief Surgeon (#2022) ends the crew, and Arrest Order, a Capture interrupt, and Torture,
 // a Punishment interrupt, are on top of the draw deck in that order: the order places two hand cards on the bottom of
 // the draw deck and downloads one of them for each completed mission, none until a mission is marked completed.

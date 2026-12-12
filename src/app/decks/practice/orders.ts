@@ -1,10 +1,11 @@
 // The cards of the table that may use an order (#1866), each from its own place: a personnel or an equipment in
-// an away team or a crew, a ship on a ship row, an event in the core or placed on a mission card. The order
+// an away team or a crew, a ship on a ship row, an event in the core or placed on a mission card, and an interrupt in
+// the hand (#2402), whose use plays it. The order
 // registry is `src/lib/orderModels/`; the record is in `game/record/`, the reducer in `game/gameReducer.ts` and the pending order in `game/pending.ts`.
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { downloadTakes, isDamageCard, type DownloadTest, type ChooseValueOf, type NameCardOf, type ShipRowTo, type RemoveDamageStep, type UnstopStep } from '../../../lib/effectSteps';
+import { downloadTakes, isDamageCard, type DownloadTest, type ChooseValueOf, type NameCardOf, type ShipRowTo, type RemoveDamageStep, type ScoreStep, type UnstopStep } from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
 import { costOptionsOf, costPickCount, pickStepsOf, stepIsRandom, stepNeedsPick, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
 import { OrderModel, orderModelsOf } from '../../../lib/orderModels';
@@ -46,6 +47,9 @@ export function orderCardsOf(table: TableState): OrderCard[] {
     for (const c of slot.mission?.placedOn ?? []) add(c, ['event']);
   }
   for (const c of table.core) add(c, ['event']);
+  // An interrupt's order is used from the hand (#2402): "You may execute only one order at a time. This includes playing
+  // interrupts" (Rulebook v4, 2. Execute Orders, p. 10). Its use plays it (`orderUseState`).
+  for (const c of table.hand) add(c, ['interrupt']);
   return out;
 }
 
@@ -155,10 +159,27 @@ export const costPayable = (table: TableState, cost: Cost, sourceId?: string, op
 export function unstopCandidates(table: TableState, step: UnstopStep, sourceId: string): CardInstance[] {
   const group = step.present ? orderCardsOf(table).find((o) => o.instance.id === sourceId)?.group : undefined;
   const present = step.present ? new Set((group ?? []).map((c) => c.id)) : null;
+  // `atMissions` (#2402, Homeward Bound): only the personnel at a mission of that quadrant and type.
+  const at = step.atMissions ? new Set(personnelAtMissions(table, step.atMissions)) : null;
   return personnelCandidateGroups(table, true)
     .flatMap((g) => g.cards.map((c) => c.card))
-    .filter((c) => c.id !== sourceId && (!present || present.has(c.id)) && downloadTakes({ test: step.test }, c.card));
+    .filter((c) => c.id !== sourceId && (!present || present.has(c.id)) && (!at || at.has(c.id)) && downloadTakes({ test: step.test }, c.card));
 }
+
+/** The ids of the personnel in the away teams and the crews at the missions that pass `at` (#2402), in slot order. */
+function personnelAtMissions(table: TableState, at: NonNullable<ShipRowTo['at']>): string[] {
+  const ids = (cards: CardInstance[]) => cards.filter((c) => typeOf(c) === 'personnel').map((c) => c.id);
+  return table.missions.flatMap((slot) =>
+    slot.mission && missionPasses(slot.mission.card, at) ? [...ids(slot.awayTeam), ...slot.ships.flatMap((sh) => ids(sh.crew ?? []))] : []
+  );
+}
+
+/**
+ * The points of a score step on this table (#2402): none while a step of `ifCommandsMission` finds no mission of that
+ * type among the player's, Homeward Bound's "if you command a planet mission, lose 5 points".
+ */
+export const scoreStepPoints = (table: TableState, step: Pick<ScoreStep, 'points' | 'ifCommandsMission'>): number =>
+  !step.ifCommandsMission || table.missions.some((slot) => !!slot.mission && missionPasses(slot.mission.card, { missionType: step.ifCommandsMission })) ? step.points : 0;
 
 /**
  * The personnel a trigger's `unstop` stage may pick from (#2197), read when the use is taken, before its cost moves
@@ -194,9 +215,10 @@ export function scopedUnstopCandidates(table: TableState, step: UnstopStep, scop
  * The dilemmas the `pickedDilemma` selector of `removeFromGame` may take (#2013, Borg Nanoprobes): the dilemmas of the core, then those placed
  * on a mission card of any slot, with no card placed on them. A dilemma under a mission is beneath it, not on it.
  */
-export function removableDilemmasOf(table: TableState): CardInstance[] {
+export function removableDilemmasOf(table: TableState, of: { inCore?: true } = {}): CardInstance[] {
   const free = (c: CardInstance) => typeOf(c) === 'dilemma' && !(c.placedOn?.length);
-  return [...table.core.filter(free), ...table.missions.flatMap((s) => (s.mission?.placedOn ?? []).filter(free))];
+  // `inCore` (#2402, Old Feelings): "a dilemma that has no cards on it in your core", none on a mission card.
+  return [...table.core.filter(free), ...(of.inCore ? [] : table.missions.flatMap((s) => (s.mission?.placedOn ?? []).filter(free)))];
 }
 
 /** The card a `chooseValue` of a skill reads (#1837): the card placed last on the order's card `sourceId`, or undefined. */
@@ -312,13 +334,15 @@ const lower = (value: unknown): string => String(value ?? '').trim().toLowerCase
 export function placeShipMissionsOf(table: TableState, to: ShipRowTo, shipId: string | undefined): number[] {
   const at = table.missions.findIndex((s) => s.ships.some((c) => c.id === shipId));
   if (at === -1) return [];
-  const passes = (card: Record<string, unknown> | null | undefined): boolean => {
-    if (!card) return false;
-    if (to.at?.quadrant && lower(card.quadrant) !== to.at.quadrant) return false;
-    // The card data's mission type is `S`, `P` or `H`.
-    return !to.at?.missionType || lower(card.missiontype ?? card.mission) === to.at.missionType[0];
-  };
-  return table.missions.flatMap((slot, i) => (i !== at && slot.mission && passes(slot.mission.card) ? [i] : []));
+  return table.missions.flatMap((slot, i) => (i !== at && slot.mission && missionPasses(slot.mission.card, to.at ?? {}) ? [i] : []));
+}
+
+/** Whether a mission card has the quadrant letter and the type of `at` (#2021, #2402); any when `at` names neither. */
+function missionPasses(card: Record<string, unknown> | null | undefined, at: NonNullable<ShipRowTo['at']>): boolean {
+  if (!card) return false;
+  if (at.quadrant && lower(card.quadrant) !== at.quadrant) return false;
+  // The card data's mission type is `S`, `P` or `H`.
+  return !at.missionType || lower(card.missiontype ?? card.mission) === at.missionType[0];
 }
 
 /** The slots of the player's completed missions (#2026, Krim's "your completed mission"), in slot order. */
