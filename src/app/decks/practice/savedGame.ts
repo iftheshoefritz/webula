@@ -293,6 +293,7 @@ const isValidTimed = (value: unknown): boolean =>
       typeof t.targetId === 'string' &&
       (t.untilDilemma === undefined || typeof t.untilDilemma === 'string') &&
       (t.skills === undefined || (Array.isArray(t.skills) && t.skills.every((k: unknown) => typeof k === 'string' && SKILLS.includes(k)))) &&
+      (t.keywords === undefined || (Array.isArray(t.keywords) && t.keywords.every((k: unknown) => typeof k === 'string' && k !== ''))) &&
       isObject(t.changes) &&
       Object.entries(t.changes).every(([q, n]) => TIMED_QUANTITIES.includes(q) && typeof n === 'number' && Number.isFinite(n))
   );
@@ -473,6 +474,8 @@ function repairTable(table: TableState): TableState {
   if (!TURN_SEGMENTS.includes(table.segment)) table.segment = 'playAndDraw';
   // The range the ships used this turn (#1634) loads only as a map of whole numbers of 0 or more.
   if (!isValidRangeUsed(table.rangeUsed)) delete table.rangeUsed;
+  // Malformed changes until the end of the turn (#2398) drop alone.
+  if (table.turnTimed !== undefined && !isValidTimed(table.turnTimed)) delete table.turnTimed;
   // The dilemma stack holds cards only during an attempt (#1170). A save with stack cards and no
   // attempt, such as one from before #1170, sends them to the bottom of the dilemma pile, face down.
   if (!table.attempt && table.dilemmaStack.length) {

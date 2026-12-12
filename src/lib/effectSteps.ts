@@ -171,6 +171,8 @@ export interface DownloadTest {
   notKeywords?: string[];
   /** Species the card must not have (#2282): "each non-Human [SF] personnel", a species of `species` read whole. */
   notSpecies?: string[];
+  /** Skills the card must not have printed (#2398), lowercased as `skills`: "your non-Medical [Vid] personnel". */
+  notSkills?: string[];
   /** The least printed cost (#1811): "who has a cost of 4 or more". */
   costAtLeast?: number;
   /** The printed cost exactly (#2312): "who each have a cost of 2". */
@@ -1424,6 +1426,7 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     (!t.skills || t.skills.some((sk) => skills.includes(sk))) &&
     (!t.notKeywords || !t.notKeywords.some((k) => keywords.includes(k))) &&
     (!t.notSpecies || !t.notSpecies.some((sp) => species.includes(sp))) &&
+    (!t.notSkills || !t.notSkills.some((sk) => skills.includes(sk))) &&
     (t.costAtLeast === undefined || (Number(card.cost) || 0) >= t.costAtLeast) &&
     (t.cost === undefined || (Number(card.cost) || 0) === t.cost) &&
     (!t.unique || String(card.unique ?? '').toLowerCase() === 'y') &&

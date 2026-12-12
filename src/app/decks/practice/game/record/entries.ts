@@ -507,6 +507,16 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       target: string;
       changes: Partial<Record<AmountQuantity, number>>;
       skill?: string;
+      // A gain of more than one skill, or of a copy (#2398): each skill gained, once per level, the keywords gained, and
+      // the personnel copied, by name. `changes` holds the copied attributes too.
+      skills?: string[];
+      keywords?: string[];
+      from?: string[];
+      // A gain "until the end of the turn" (#2398), or one of a facing row "until the end of this mission attempt".
+      untilTurnEnd?: true;
+      untilAttempt?: true;
+      // An interrupt of the hand (#2398), played to the discard pile by the use.
+      played?: true;
       killAtEndOfTurn?: true;
       dilemmaId?: string;
       dilemma?: string;
@@ -624,6 +634,8 @@ export interface OrderCostRecord {
   placedOnThis?: string[];
   // The ability's own card, destroyed (#2013, Borg Nanoprobes).
   destroyed?: string[];
+  // The cards of the discard pile a `remove` part removed from the game (#2398, Covenant).
+  removed?: string[];
   // The cards a `discardTop` part sent from the top of the draw deck to the discard pile, top first (#2012).
   discardedTop?: string[];
   // The points a `losePoints` part took off the score (#2020), after the clamp at 0: 3 for "Lose 5 points" at a score of 3.

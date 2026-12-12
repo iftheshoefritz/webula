@@ -90,6 +90,11 @@ export function costCandidates(table: TableState, step: CostStep, sourceId: stri
       .flatMap((g) => g.cards.map((c) => c.card))
       .filter((c) => (!members || members.has(c.id)) && downloadTakes({ test }, c.card));
   }
+  // Covenant (#2398): the cards of the discard pile that pass the test, never one removed from the game already.
+  if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') {
+    const { test } = step.of;
+    return discardPileCards(table).filter((c) => downloadTakes({ test }, c.card));
+  }
   if (step.kind !== 'place') return [];
   const of = step.of;
   if (of.kind === 'fromHand') return handPicks(table, of, sourceId);
@@ -143,6 +148,9 @@ export const costPayable = (table: TableState, cost: Cost, sourceId?: string, op
     if (step.kind === 'score') return step.points >= 0 || table.score > 0;
     if (step.kind === 'stop' && step.of.kind === 'thisCard') return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand') return costCandidates(table, step, sourceId ?? '').length >= step.of.count;
+    // A pick of the discard pile (#2398, Covenant) needs a card to pick; so does the top of the deck its count of cards.
+    if (opts.handPicks && step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return costCandidates(table, step, sourceId ?? '').length > 0;
+    if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
     return true;
   });
 

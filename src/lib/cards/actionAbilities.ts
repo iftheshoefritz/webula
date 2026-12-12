@@ -26,11 +26,19 @@ const WHILE_OF: Record<AttemptAbilityWindow, Opener> = {
   facingDilemma: { while: 'personnelFacing', during: 'facingDilemma' },
 };
 
-/** The attempt ability `row`, of the clause its text quotes, opened during its window. */
+/**
+ * The attempt ability `row`, of the clause its text quotes, opened during its window. A "When … is facing a dilemma"
+ * row (#2398), the interrupts of the hand, opens at `dilemma.action`, a response of no special type and never mandatory:
+ * "All interrupt response actions are optional." (Glossary › actions › Response actions, p. 15). Its card may be played
+ * at any moment of the facing, "only before or after any of these actions, not in the middle of one" ("2. Execute
+ * Orders" › "Facing Dilemmas", p. 11), the same moments as a "While" row's.
+ */
 export const usedInAttempt = (row: Omit<AttemptAbility, 'title' | 'index'>): AbilityInput => ({
   clause: row.text,
   is: 'action',
-  opens: WHILE_OF[row.window ?? 'attempting'],
+  ...(/^When\b/.test(row.text) && row.window === 'facingDilemma'
+    ? { opens: { when: 'dilemma.action' } as Opener, response: 'other' as const }
+    : { opens: WHILE_OF[row.window ?? 'attempting'] }),
   ...(row.limit ? { limit: row.limit } : {}),
   model: { concern: 'attemptAbility', row },
 });

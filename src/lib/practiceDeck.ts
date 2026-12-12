@@ -247,6 +247,9 @@ export const PRACTICE_BOT_SELECT_AGAIN_TSV = `1\t${SELECT_AGAIN_FIXTURE_TITLE}
 // U.S.S. Relativity of the hand pays.
 export const SECURITY_DRILLS_TITLE = 'Security Drills';
 export const PRACTICE_BOT_DRILLS_TSV = `1\t${SECURITY_DRILLS_TITLE}`;
+// And Fitting In at the end of the hand (#2398), an interrupt played from the hand on the revealed dilemma: every
+// personnel of the crew is [Fut], so it offers their attributes.
+export const PRACTICE_BOT_DRILLS_HAND_TSV = '1\tFitting In';
 
 // The cards `?fixture=bot-responses` (#2093) adds to the `?fixture=bot` table, for the "about to" prevents of #2082:
 // Relam and Revised Chakotay Imposturous First Officer at the end of the crew of the ship at Bilana System, Security

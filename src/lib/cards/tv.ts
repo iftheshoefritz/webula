@@ -1,7 +1,7 @@
 // The card definitions of TV, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { triggerRow } from '../triggers/model';
-import { triggered } from './actionAbilities';
+import { triggered, usedInAttempt } from './actionAbilities';
 import { bottomFromHand, chooseOne, destroyEvent, download, draw, examineReplace, exchangeWithTop, fromDiscardToDeck, searchDilemmaPile, shuffle } from '../effectSteps';
 import { attributes, others, rowAt, when } from '../modifiers/builders';
 import { each } from '../modifiers/model';
@@ -361,5 +361,26 @@ export const TV: CardDefinition[] = [
         }
       )
     ),
+  ]),
+  defineCard('Neural Transceiver', [
+    // An interrupt of the hand (#2398). The skill is one that an unstopped personnel the player commands has, as the
+    // table reads it, anywhere in play. It outlasts the attempt: the table keeps it on `turnTimed` until the end of the
+    // turn.
+    usedInAttempt({
+      text: 'When one of your unique [Bor] personnel is facing a dilemma, discard a card from the top of your deck to give him or her a skill that one of your personnel has until the end of the turn.',
+      label: 'Gain a skill',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: { test: [{ affiliations: ['borg'], unique: true }], text: 'one of your unique [Bor] personnel' },
+      cost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 1 } }],
+      steps: [
+        {
+          kind: 'gain',
+          target: 'chosenPersonnel',
+          of: { kind: 'copy', from: [{ of: { kind: 'commanded', test: [{ types: ['personnel'] }], text: 'one of your personnel' }, take: { one: 'skill' } }] },
+          until: 'turn',
+        },
+      ],
+    }),
   ]),
 ];

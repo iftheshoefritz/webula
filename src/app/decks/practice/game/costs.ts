@@ -324,6 +324,7 @@ function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
     return step.of.kind === 'drawDeckTop' ? { discardedTop: names } : { discarded: names, ...(paid.option !== undefined ? { option: paid.option } : {}) };
   }
   // A kill and a removal of the card itself are a trigger's costs alone; an order's record would name them destroyed.
+  if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return { removed: names };
   if (step.kind === 'destroy' || step.kind === 'kill' || step.kind === 'remove') return { destroyed: names };
   if (step.kind === 'stop') return { stopped: names };
   if (step.kind === 'place') return step.to.kind === 'onThis' ? { placedOnThis: names } : { placed: names };
@@ -397,6 +398,8 @@ function costStepPaid(
     }
     if (step.kind === 'stop') return changed(tableReducer(start, { type: 'setStopped', ids, stopped: true }), { names });
     if (step.kind === 'place') return changed(placedTo(start, ids, step.to, sourceId), { names });
+    // Covenant (#2398): the picked cards of the discard pile set apart there, removed from the game.
+    if (step.kind === 'remove') return changed(tableReducer(start, { type: 'setRemovedFromGame', ids, removedFromGame: true }), { names });
     return null;
   }
   const names = [sourceName];

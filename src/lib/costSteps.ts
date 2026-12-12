@@ -33,7 +33,9 @@
 // - `stop` of `thisCard`: "stop this personnel" (#2026, Krim Thoughtful Tactician), refused when the card is stopped.
 // - `kill` of `thisCard`: the card itself killed, to the discard pile (#1835).
 // - `remove` of `thisCard`: the card itself removed from the game (#2197, Fel Hands-on), to the discard pile and set
-//   apart there, "do not place it in any discard pile" (Glossary › remove from the game, p. 19).
+//   apart there, "do not place it in any discard pile" (Glossary › remove from the game, p. 19). Of `fromDiscardPile`,
+//   a card of the discard pile that passes a test, the player's pick, set apart where it is (#2398, Covenant's "remove
+//   a [Baj] personnel in your discard pile from the game").
 // - `reveal` of `thisCard`: the card shown from the hand, where it stays (#2175, U.S.S. Oberth's "reveal this card
 //   from hand"). It changes no table, and the record names it.
 // - `place` of `thisCard`, `fromHand` (never the source), `present` (a card of a type in the source's own group) or
@@ -101,7 +103,7 @@ export type CostReturnOf = { kind: 'thisCard' };
 export type CostKillOf = { kind: 'thisCard' };
 
 /** What a cost removes from the game: the ability's own card. */
-export type CostRemoveOf = { kind: 'thisCard' };
+export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string };
 
 /** What a cost reveals: the ability's own card, from the hand. */
 export type CostRevealOf = { kind: 'thisCard' };
@@ -128,6 +130,7 @@ export const stepIsRandom = (step: CostStep): boolean =>
 /** Whether the step asks the player for cards: a discard from hand, a personnel to stop, a card to place. */
 export const stepNeedsPick = (step: CostStep): boolean =>
   ((step.kind === 'discard' || step.kind === 'place') && step.of.kind !== 'thisCard' && step.of.kind !== 'drawDeckTop' && !stepIsRandom(step)) ||
+  (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') ||
   (step.kind === 'stop' && step.of.kind === 'yourPersonnel');
 
 /** The steps of a cost that ask the player for cards, in the order they are paid. */
@@ -166,6 +169,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     const from = step.of.kind === 'fromHand' ? ' from your hand' : '';
     return { task: `Place ${step.of.text}${from} on the bottom of your draw deck`, action: 'Place on bottom' };
   }
+  if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return { task: `Remove ${step.of.text} in your discard pile from the game`, action: 'Remove' };
   if (step.kind === 'destroy') return { task: 'Destroy this card', action: 'Destroy' };
   return { task: '', action: 'Use' };
 }

@@ -55,11 +55,17 @@ describe('the attempt ability registry (#1835)', () => {
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'Borg Queen Guardian of the Hive',
       'Cavit Apprehensive First Officer',
+      'Covenant',
+      'Fitting In',
+      'Honatta',
       "Ikat'ika Honorable Warrior",
       'Julian Bashir Displaced Doctor',
       'Mardel Overseer',
+      'Neural Transceiver',
       'Security Drills',
       'Storil Courageous Captain',
+      'The Enemy of My Enemy',
+      'The Promise',
       'Worf Honorable Explorer',
     ]);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {
