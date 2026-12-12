@@ -32,6 +32,10 @@
 //   Acquisition personnel aboard" (#2153).
 // - `stop` of `thisCard`: "stop this personnel" (#2026, Krim Thoughtful Tactician), refused when the card is stopped.
 // - `kill` of `thisCard`: the card itself killed, to the discard pile (#1835).
+// - `kill` of `randomAboutToFace`: one of the unstopped personnel facing the dilemma, at random, killed (#2397, Bridge
+//   Officer's Test's "the opponent on your left chooses a personnel present. Kill that personnel"): the effect kill's
+//   selector of Empok Nor (#2185), over the same group. The opponent of the solo table is the bot, which chooses at
+//   random, as its dilemmas select; the page rolls it as `randomFromHand` is.
 // - `remove` of `thisCard`: the card itself removed from the game (#2197, Fel Hands-on), to the discard pile and set
 //   apart there, "do not place it in any discard pile" (Glossary › remove from the game, p. 19). Of `fromDiscardPile`,
 //   a card of the discard pile that passes a test, the player's pick, set apart where it is (#2398, Covenant's "remove
@@ -99,8 +103,8 @@ export type CostPlaceTo = Extract<PlaceTo, { kind: 'drawDeckBottom' | 'onThis' }
 /** What a cost returns to its owner's hand: the ability's own card. */
 export type CostReturnOf = { kind: 'thisCard' };
 
-/** Whom a cost kills: the ability's own card. */
-export type CostKillOf = { kind: 'thisCard' };
+/** Whom a cost kills: the ability's own card, or one of the personnel facing the dilemma at random. */
+export type CostKillOf = { kind: 'thisCard' } | { kind: 'randomAboutToFace' };
 
 /** What a cost removes from the game: the ability's own card. */
 export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string };
@@ -125,7 +129,9 @@ export type Cost = CostStep[];
 
 /** Whether the step takes a card at random, which the page rolls before the dispatch (`withShuffleOrders`). */
 export const stepIsRandom = (step: CostStep): boolean =>
-  (step.kind === 'discard' && step.of.kind === 'randomFromHand') || (step.kind === 'place' && step.of.kind === 'randomInvolved');
+  (step.kind === 'discard' && step.of.kind === 'randomFromHand') ||
+  (step.kind === 'place' && step.of.kind === 'randomInvolved') ||
+  (step.kind === 'kill' && step.of.kind === 'randomAboutToFace');
 
 /** Whether the step asks the player for cards: a discard from hand, a personnel to stop, a card to place. */
 export const stepNeedsPick = (step: CostStep): boolean =>

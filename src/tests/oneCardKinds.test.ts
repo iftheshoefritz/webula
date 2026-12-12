@@ -447,7 +447,6 @@ const ALLOWED = new Map<string, string>([
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
   ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
-  ['kill.of randomAboutToFace', 'one of the personnel about to face a dilemma, at random'], // Empok Nor; Automated Weapons, Command Decisions
   // The selectors of the verb remove from the game (#2297, Glossary › remove from the game, p. 19), each with one user
   // today and a card of the data whose text needs it too.
   ['remove.of pickedDilemma', 'a dilemma in play with no card on it, the player\'s pick'], // Borg Nanoprobes; Inferiority, Technique of a Desperate Man
@@ -503,9 +502,7 @@ const ALLOWED = new Map<string, string>([
   ['gain.from costCard', "the card the use's cost took, whose characteristics a gain copies"], // Covenant; Jaro Essa Leader of the Circle
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
-  ['triggerRowField preventsOne', 'a prevent for the one personnel of the action that the use names'], // Revised Chakotay Imposturous First Officer; Chakotay Bridge Between Two Crews, Crell Moset Notorious Exobiologist
   ['triggerRowField preventsUpTo', 'a prevent for up to a count of the personnel of the action, which the use names'], // The Central Command; Benjamin Sisko Preserving History
-  ['triggerRowField instead', '"instead": the verb stop done to the prevented personnel in the place of the action'], // Escape; Brutal Experiments
   ['triggerRowField removeFromGame', 'the destination of a used interrupt: removed from the game, not destroyed'], // The Central Command; Knowledge and Experience
   // The selectors of the cost steps (#2296, #2341, Play and Draw Cards › Paying Costs, p. 8), counted with the effect
   // verbs', each with one user today and a card of the data whose text needs it too.

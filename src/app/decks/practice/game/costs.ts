@@ -6,6 +6,7 @@ import { CardInstance, findInstanceAnywhere, TableState, tableReducer } from '..
 import { costPlayOf } from '../../../../lib/playCost';
 import { costOptionsOf, costPickCount, stepIsRandom, stepNeedsPick, type Cost, type CostPlaceTo, type CostStep } from '../../../../lib/costSteps';
 import { costCandidates, shipAboardOf } from '../orders';
+import { killMoves } from './toDiscardPile';
 import { choiceDiscardTop, isCountedChoice, isDownloadChoice, isPersonnelChoice } from '../../../../lib/costModels/model';
 import { chosenPersonnel, personnelChoiceDelta } from '../personnelChoice';
 import type { CostUse } from '../../../../lib/costModels/model';
@@ -381,6 +382,8 @@ function costStepPaid(
     if (typeof id !== 'string' || !(payment.randomOf?.(start, step) ?? []).includes(id)) return null;
     const names = [cardName(start, id)];
     if (step.kind === 'discard') return changed(tableReducer(start, { type: 'move', id, to: 'discard' }), { names });
+    // Bridge Officer's Test (#2397): the verb kill's moves, to the discard pile.
+    if (step.kind === 'kill') return changed(killMoves([id]).reduce(tableReducer, start), { names });
     return changed(tableReducer(start, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), { names });
   }
   if (stepNeedsPick(step)) {
