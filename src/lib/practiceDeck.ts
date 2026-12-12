@@ -247,6 +247,9 @@ export const PRACTICE_BOT_SELECT_AGAIN_TSV = `1\t${SELECT_AGAIN_FIXTURE_TITLE}
 // U.S.S. Relativity of the hand pays.
 export const SECURITY_DRILLS_TITLE = 'Security Drills';
 export const PRACTICE_BOT_DRILLS_TSV = `1\t${SECURITY_DRILLS_TITLE}`;
+// The interrupt the page's `?fixture=bot-drills` adds at the end of the hand (#2401): I Need A Little Counseling, used
+// while the crew attempts the mission, to give one of them a skill of a [TNG] personnel present.
+export const PRACTICE_BOT_DRILLS_HAND_TSV = '1\tI Need A Little Counseling';
 
 // The cards `?fixture=bot-responses` (#2093) adds to the `?fixture=bot` table, for the "about to" prevents of #2082:
 // Relam and Revised Chakotay Imposturous First Officer at the end of the crew of the ship at Bilana System, Security
