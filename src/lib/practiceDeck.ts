@@ -287,6 +287,18 @@ export const PRACTICE_BOT_REPLACE_TSV = `1\tMardel Overseer
 1\tSelveth Tal Shiar Pilot
 1\tAcclimation Drone`;
 
+// The cards the page's `?fixture=bot-responses` adds after those (#2397), for the interrupts of batch 1 of #2361:
+// Martok Soldier of the Empire, an Honor Klingon with 2 Leadership and Officer, at the end of the crew (Command Decisions
+// can choose him, which offers Relentless before his stop); then Bridge Officer's Test, Relentless and Adapt at the end of
+// the hand. The fixture places a second copy of Command Decisions beneath Bilana System (`beneath`), so Adapt is offered
+// at the reveal while Allocation Drone, a [Bor] personnel, faces it. With Martok the only unstopped personnel, his stop
+// stops all of them, which offers Bridge Officer's Test. Escape and The Central Command pay Relentless's discard.
+export const BOT_INTERRUPT_PREVENTS_CREW = ['Martok Soldier of the Empire'];
+export const PRACTICE_BOT_INTERRUPT_PREVENTS_TSV = `1\tMartok Soldier of the Empire
+1\tBridge Officer's Test
+1\tRelentless
+1\tAdapt`;
+
 // The card `?fixture=bot-damar` (#2152) adds to the `?fixture=bot` table, for step 2.a, "about to draw dilemmas": Damar
 // Useful Adjutant at the end of the crew of the ship at Bilana System. An attempt there offers his discard before the
 // bot draws, so the Start waits; the hand pays the discard, and the bot then draws one fewer.

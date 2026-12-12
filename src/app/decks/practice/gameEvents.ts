@@ -1153,6 +1153,10 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
       ];
     case 'triggerUsed':
       return [
+        // The kill of a cost (#2397, Bridge Officer's Test): the verb kill's event, by the player, not by the dilemma.
+        ...(names(entry.cost?.killedPersonnel).length
+          ? [{ kind: 'killed' as const, cards: names(entry.cost?.killedPersonnel).map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: false }]
+          : []),
         ...stoppedByPlayer(table, insteadStopped(entry.prevented)),
         // The exchange, then the overcome it transferred (#2303); an examine or a reveal (#2307).
         ...effectRecordEventsOf(table, entry.effect),

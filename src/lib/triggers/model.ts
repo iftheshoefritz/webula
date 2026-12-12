@@ -543,10 +543,15 @@ export interface TriggerRow {
    */
   preventsUpTo?: number;
   /**
-   * The action a prevent does in place of the prevented one, to the same personnel (#2083): Escape's "Those personnel
-   * are stopped instead." It is the card's effect, not the dilemma's (Glossary › instead, p. 17).
+   * The action a prevent does in place of the prevented one (#2083): `stop`, to the same personnel, Escape's "Those
+   * personnel are stopped instead.", the card's effect, not the dilemma's (Glossary › instead, p. 17); `overcome`, to the
+   * dilemma (#2397), Bridge Officer's Test's "to prevent and overcome that dilemma" (Analyze's "overcome that dilemma
+   * instead" is a second card of the data): the use prevents the whole dilemma from that action on, which the Resolve
+   * then overcomes with no further effect and puts beneath the mission (`RevealSnapshot.preventedBy`), as a prevent of
+   * the revealed dilemma does (`preventRevealed`). "If a card, action, or effect is prevented, no further response
+   * actions to that card, action, or effect may be taken" (Glossary › actions › Response actions, p. 15).
    */
-  instead?: 'stop';
+  instead?: 'stop' | 'overcome';
   /**
    * An interrupt's use plays it from the hand (#2083): the card then goes to the discard pile, "destroyed after you
    * follow their instructions" (Types of Cards › Interrupt, p. 5), or, with this, is removed from the game.

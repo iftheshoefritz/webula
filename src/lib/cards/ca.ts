@@ -4,7 +4,7 @@ import { changeDraw, draw, drawPerUser, drawToSpend, exchangeWithPileTop, nameCa
 import { triggerRow } from '../triggers/model';
 import { attributes, completedCount, others, rowAt, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
 import { counted, type AmountContext } from '../modifiers/model';
-import { hasWord, isPersonnel } from '../modifiers/words';
+import { hasAffiliation, hasWord, isPersonnel } from '../modifiers/words';
 import { missionAbility, scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, selfGain, ABOUT_TO_MOVE } from './modifierAbilities';
@@ -18,11 +18,27 @@ import { minusPerEvent } from '../costModels/titles/commanded';
 import { withRows } from '../costModels/rows';
 import { printedHeadquartersRule } from './placeAbilities';
 import { coverUserPasses } from '../triggers/titles/completion';
+import { preventRevealed } from '../triggers/titles/aboutTo';
+import { copyOvercomeAtYourMission, facingPasses } from '../triggers/titles/reveal';
 
 // The non-Bajorans present with Tahna Los.
 const nonBajorans = (c: AmountContext) => others(c, (p) => !hasWord(p.row?.species, 'bajoran'));
 
 export const CA: CardDefinition[] = [
+  defineCard('Adapt', [
+    // An interrupt (#2397, batch 1 of #2361): a prevent of the whole revealed dilemma (`preventRevealed`), offered from
+    // the hand while an unstopped [Bor] personnel (of the Borg affiliation, as `mustCommand` reads the icon) faces it and a card with its card title is beneath one of the player's
+    // missions. "Response actions triggered "when" personnel are "facing a dilemma" can only be used once per dilemma."
+    // (Glossary › actions, p. 15) Optional, as every interrupt: "All interrupt response actions are optional." (p. 15)
+    // The use plays Adapt to the discard pile and records the prevention on the reveal, so the bot's Resolve overcomes
+    // the dilemma with no effect and puts it beneath the mission.
+    preventRevealed(
+      'When your [Bor] personnel is facing a dilemma, if a copy of that dilemma is overcome at a mission you command, prevent and overcome that dilemma.',
+      'hand',
+      (event, context) => facingPasses((p) => hasAffiliation(p, 'borg'))(event, context) && copyOvercomeAtYourMission(event, context),
+      { may: true }
+    ),
+  ]),
   // "At the end of each of your turns" (#2190), mandatory: the name is kept on the event (`named`), and a second end of
   // the turn replaces it. "When an opponent plays that card, score 10 points." does nothing here: the solo table has no
   // opponent who plays a card, and the bot plays none. The play requirement is not modelled.
