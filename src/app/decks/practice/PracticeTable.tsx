@@ -804,6 +804,8 @@ function PracticeDrawContent() {
   // (#2038): a card list panel stands above the resolving panel (z-150 against z-147), so its cards would cover the
   // order's cost pick and its steps. The panel holds no part of the order: its cost and steps show their own cards.
   const startOrder = (o: OrderCard) => {
+    // An interrupt's order is used from the open hand (#2402): the fan closes, so it covers neither the pick nor the steps.
+    setOpenHand(null);
     setOpenPile(null);
     setOpenFlatLocation(null);
     setOpenCrewShipId(null);

@@ -193,6 +193,8 @@ export type ResolveStep =
       options?: { text: string; chosen: boolean; onChoose: () => void }[];
       // Whether the pick may be paid, beyond its count (#2197, Fel Hands-on's two groups of one size).
       accepts?: (ids: string[]) => boolean;
+      // Every card is taken, with no pick (#2402, "Unstop each of …"): the cards are shown chosen, and a tap changes nothing.
+      each?: true;
       onPay: (ids: string[]) => void;
     }
   // The examine of the top of the draw deck of a played card (#1809): the `examined` cards, of which the player
@@ -980,9 +982,11 @@ function DiscardFromHandStep({ step }: { step: Extract<ResolveStep, { step: 'dis
 function OrderCostStep({ step }: { step: Extract<ResolveStep, { step: 'orderCost' }> }) {
   const [order, setOrder] = useState<string[]>([]);
   const shown = new Set(step.cards.map((c) => c.id));
-  const picked = order.filter((id) => shown.has(id));
-  const toggle = (id: string) =>
+  const picked = step.each ? step.cards.map((c) => c.id) : order.filter((id) => shown.has(id));
+  const toggle = (id: string) => {
+    if (step.each) return;
     setOrder((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : ids.filter((i) => shown.has(i)).length < step.count ? [...ids, id] : ids));
+  };
   return (
     <div data-testid="resolve-step-order-cost" className="flex min-h-0 min-w-0 flex-col gap-2">
       <p className="text-sm text-text-primary">
@@ -1761,9 +1765,10 @@ function PlaceShipStep({ step }: { step: Extract<ResolveStep, { step: 'placeShip
 function ScoreStep({ step }: { step: Extract<ResolveStep, { step: 'score' }> }) {
   return (
     <div data-testid="resolve-step-score" className="flex min-h-0 flex-col gap-2">
-      <p className="text-sm text-text-primary">Score {step.points} points</p>
+      {/* A loss of points (#2402, Homeward Bound's "lose 5 points") reads as one. */}
+      <p className="text-sm text-text-primary">{step.points < 0 ? `Lose ${-step.points} points` : `Score ${step.points} points`}</p>
       <button type="button" data-testid="resolve-score" className="btn-primary w-full whitespace-nowrap text-sm" onClick={step.onScore}>
-        Score {step.points}
+        {step.points < 0 ? `Lose ${-step.points}` : `Score ${step.points}`}
       </button>
     </div>
   );

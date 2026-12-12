@@ -5,6 +5,7 @@
 
 import { TableState } from '../../tableReducer';
 import { withinUseLimit, type UseLimit } from '../../../../../lib/useLimit';
+import { cardTitleOf } from '../../../../../lib/cardTitle';
 import { botDeckRowsOf } from '../../../../../lib/triggers';
 import { isCostUse, isCountedChoice, isDownloadChoice } from '../../../../../lib/costModels/model';
 import type { CostSource, CostTurnPlay, CostUse, LimitCap, LimitGrant, PendingDiscount, TurnLimitChoice } from '../../../../../lib/costModels/model';
@@ -423,7 +424,8 @@ export const missionSpendLabel = (entry: Extract<RecordEntry, { kind: 'missionSp
  * preventing card for a reveal's prevention (`dilemmaResolved` with `prevented`), since those entries name no instance.
  */
 export type AbilityKey =
-  | { kind: 'order'; id: string; index: number }
+  // With `title` (#2402, a `UseLimit` of `allCopies`), the uses of every card of that title count, not of `id` alone.
+  | { kind: 'order'; id: string; index: number; title?: string }
   // A `botDeck` row (#2113), which has no card instance: by its card title and its index among the card's `botDeck` rows.
   | { kind: 'botDeck'; title: string; index: number }
   // A trigger row; `rule` (#2188) for a rule of the table's, whose `id` is the card it acts on, not a card of its title.
@@ -473,7 +475,11 @@ function usesOf(entry: RecordEntry, key: AbilityKey, dilemmaId?: string): number
 function isUseOf(entry: RecordEntry, key: AbilityKey): boolean {
   switch (key.kind) {
     case 'order':
-      return entry.kind === 'orderUsed' && entry.id === key.id && entry.order === key.index;
+      return (
+        entry.kind === 'orderUsed' &&
+        entry.order === key.index &&
+        (key.title !== undefined ? typeof entry.card === 'string' && cardTitleOf(entry.card).toLowerCase() === key.title.toLowerCase() : entry.id === key.id)
+      );
     case 'trigger':
       return entry.kind === 'triggerUsed' && !!entry.target && sameTriggerKey(entry.target, key);
     case 'tableUse':

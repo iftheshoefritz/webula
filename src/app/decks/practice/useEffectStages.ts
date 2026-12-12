@@ -10,7 +10,7 @@ import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, HAND_LIMIT } from './tableReducer';
-import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, discardPileCards, destroyEventCandidates, removableDilemmasOf, inPlayPlaceOf, placeShipMissionsOf, unstopCandidates } from './orders';
+import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, discardPileCards, destroyEventCandidates, removableDilemmasOf, inPlayPlaceOf, placeShipMissionsOf, scoreStepPoints, unstopCandidates } from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
 import { resolveModelOf } from '../../../lib/resolveModels';
@@ -149,7 +149,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         };
       }
       case 'score':
-        return { step: 'score', points: step.points, onScore: () => send({}) };
+        return { step: 'score', points: scoreStepPoints(table, step), onScore: () => send({}) };
       case 'chooseValue': {
         if (!sourceId) return undefined;
         if (step.of.kind === 'skill') {
@@ -218,9 +218,11 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // from your discard pile and place it on top of your deck", or none.
           const cards = pickedFromSourceCandidates(table, from);
           if (to.kind === 'drawDeck') return { step: 'fromDiscard', max: from.upTo, cards, onTake: (ids) => send({ ids }) };
+          // Old Feelings, Signs of Sentience (#2402): a card of the test, on the bottom of the deck.
+          const end = to.kind === 'drawDeckBottom' ? 'on the bottom of' : 'on top of';
           return {
             step: 'orderCost',
-            task: `Take a card from ${cardSourceText(from.source)} and place it on top of your deck`,
+            task: `Take ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} and place it ${end} your deck`,
             action: 'Place',
             count: from.upTo,
             upTo: true,
@@ -286,7 +288,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // The verb remove from the game (#2297): its pick, Borg Nanoprobes' (#2013) dilemma with no card on it, in the
         // core or on a mission card. The top of the dilemma pile and the cards revealed this way take no input.
         if (step.of.kind !== 'pickedDilemma') return undefined;
-        return { step: 'removeDilemma', cards: removableDilemmasOf(table), placeOf: (id) => inPlayPlaceOf(table, id), onRemove: (id) => send({ ids: [id] }) };
+        return { step: 'removeDilemma', cards: removableDilemmasOf(table, step.of), placeOf: (id) => inPlayPlaceOf(table, id), onRemove: (id) => send({ ids: [id] }) };
       case 'exchange': {
         // The verb exchange (#2302) owns its prompt, by its places.
         const affiliation = exchangeAffiliationOf(step);
@@ -339,6 +341,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const cards = sourceId ? unstopCandidates(table, step, sourceId) : pendingTrigger ? triggerUnstopCandidatesOf(game, pendingTrigger, step) : null;
         if (!cards) return undefined;
         const byId = new Map(cards.map((c) => [c.id, c]));
+        // "Unstop each of …" (#2402, Homeward Bound's order): every candidate, shown, with no pick.
+        if (step.each) return { step: 'orderCost', task: `Unstop each ${step.testText}`, action: 'Unstop', count: cards.length, upTo: true, each: true, cards, onPay: () => send({}) };
         return {
           step: 'orderCost',
           task: step.pairedWith ? `Unstop up to ${step.upTo} ${step.testText} and as many ${step.pairedWith.testText}` : `Unstop up to ${step.upTo} ${step.testText}`,

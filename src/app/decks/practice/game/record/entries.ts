@@ -139,10 +139,10 @@ export type EffectStepRecord = EffectStepTail &
     // A random kill of the personnel about to face a dilemma (#2185, Empok Nor): the name of the one it killed.
     | { step: 'killRandom'; cards: string[] }
     // The cards of the discard pile a place of `pickedFromSource` put into the draw deck (#2015, #2359), none for a pick of 0.
-    // `to: 'deckTop'` (#2190, Duranja): on top of the draw deck, unshuffled.
+    // `to: 'deckTop'` (#2190, Duranja): on top of the draw deck, unshuffled; `to: 'deckBottom'` (#2402): on its bottom.
     // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
     // (#2264, Kira Nerys): those of `cards` taken from the bot's brig instead.
-    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' | 'deckTop'; fromDeck?: string[]; fromBotBrig?: string[] }
+    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' | 'deckTop' | 'deckBottom'; fromDeck?: string[]; fromBotBrig?: string[] }
     // The cards a place of the top of the draw deck (#2190, #2317) put on the trigger's card, top first.
     | { step: 'topOnThis'; cards: string[] }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
@@ -451,7 +451,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
   // An order of a card on the table (#1866): the card's instance id and name, which of its orders, what the cost
   // did, and the record of its steps. Each stage of the order amends this entry while it is the last of the log,
   // so the cost and every step are one entry and one undo.
-  | { kind: 'orderUsed'; id: string; card: string; order: number; cost?: OrderCostRecord; effect: PlayEffectRecord }
+  // `played`: the order of an interrupt in the hand (#2402) played it, to the discard pile or out of the game.
+  | { kind: 'orderUsed'; id: string; card: string; order: number; cost?: OrderCostRecord; played?: 'discarded' | 'removed'; effect: PlayEffectRecord }
   // Stages of an order that could not amend its entry, because another entry came after it: the order's entry
   // `target`, its card, and the stages of this entry. Its undo takes back those stages only.
   | { kind: 'orderEffect'; target: number; card: string; effect: PlayEffectRecord }

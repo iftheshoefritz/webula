@@ -428,6 +428,12 @@ export interface ScoreStep {
    * each personnel's whole `species` value, as Cheron counts.
    */
   perSpeciesOf?: CardSelector;
+  /**
+   * Only while the player commands a mission of this type, else no points (#2402, Homeward Bound: "if you command a
+   * planet mission, lose 5 points"). "You command each card you have in play" (Play and Draw Cards › Important Game
+   * Terms, p. 9), the missions too.
+   */
+  ifCommandsMission?: 'planet' | 'space';
   may?: boolean;
 }
 
@@ -496,6 +502,11 @@ export interface UnstopStep {
   at?: 'eventMission';
   /** "Unstop each of …" (#2197, Savar Alien Pawn): every candidate, with no pick. */
   each?: true;
+  /**
+   * Only the personnel at the player's missions of this quadrant letter and type, in their away teams and crews (#2402,
+   * Homeward Bound's "each of your stopped personnel at a [DQ] space mission").
+   */
+  atMissions?: ShipRowTo['at'];
   /**
    * "Up to two stopped Breen and an equal number of stopped [Dom] personnel" (#2197, Fel Hands-on): the pick is two
    * groups of the same size, up to `upTo` each, the first of `test` and the second of this test, no card in both.
@@ -697,7 +708,8 @@ export interface TakeStep {
  * The cards a `removeFromGame` takes (#2297), a selector of the verb remove from the game:
  * - `pickedDilemma`: "choose a dilemma with no cards on it in your core or on your mission and remove it from the game"
  *   (#2013, Borg Nanoprobes). The player picks one dilemma of the core or placed on any of their mission cards whose own
- *   `placedOn` is empty, never one under a mission. With no such dilemma the step has no effect, and the player ends it
+ *   `placedOn` is empty, never one under a mission. With `inCore` (#2402, Old Feelings' "a dilemma that has no cards on it in
+ *   your core"), only those of the core. With no such dilemma the step has no effect, and the player ends it
  *   (Glossary › actions › Effects, p. 15).
  * - `dilemmaPileTop`: the top `count` cards of the player's own dilemma pile, with no pick (#2284, Rayva Bureaucratic
  *   Ally's "each player removes the top two cards of his or her dilemma pile from the game"). In a bot game the dilemma
@@ -707,7 +719,7 @@ export interface TakeStep {
  *   title, completed or not, with no pick: Joachim Sensible Challenger's "Remove each revealed dilemma that has a copy
  *   beneath your planet mission from the game."
  */
-export type RemoveOf = { kind: 'pickedDilemma' } | { kind: 'dilemmaPileTop'; count: number } | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' };
+export type RemoveOf = { kind: 'pickedDilemma'; inCore?: true } | { kind: 'dilemmaPileTop'; count: number } | { kind: 'revealedThisWay'; withCopyBeneath: 'planet' };
 
 /**
  * The verb remove from the game (#2297, `game/removeFromGame.ts`), of the cards of its selector (`RemoveOf`). Glossary ›
@@ -891,6 +903,10 @@ export interface PickedFromSourceOf {
   source: CardSource;
   upTo: number;
   orFrom?: CardSource;
+  /** Only the cards that pass the test (#2402): "take a personnel from your discard pile", "an Android". */
+  test?: DownloadTest[];
+  /** The words of the test, for the panel: "a personnel". */
+  testText?: string;
 }
 
 /** The unchosen dilemmas a place picks (#2177, #2317, `PlaceOf`). */
@@ -1173,6 +1189,16 @@ export const fromDiscardToDeckTop = (): PlaceStep => ({
   of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 1 },
   to: { kind: 'drawDeckTop' },
 });
+/**
+ * "take a personnel from your discard pile and place him or her on the bottom of his or her owner's deck" (#2402, Old
+ * Feelings, Signs of Sentience): the verb place, one card of the discard pile that passes `test` to the bottom of the
+ * draw deck.
+ */
+export const fromDiscardToDeckBottom = (testText: string, test: DownloadTest[]): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 1, test, testText },
+  to: { kind: 'drawDeckBottom' },
+});
 export const chooseOne = (...options: ChooseOneOption[]): ChooseOneStep => ({ kind: 'chooseOne', options });
 /** "Exchange a card in hand with the top card of your deck." (#2023, #2302). */
 export const exchangeWithTop = (): ExchangeStep => ({
@@ -1226,7 +1252,7 @@ export const unstop = (
   upTo: number,
   testText: string,
   test: DownloadTest[],
-  opts: Partial<Pick<UnstopStep, 'present' | 'at' | 'each' | 'pairedWith'>> = {}
+  opts: Partial<Pick<UnstopStep, 'present' | 'at' | 'each' | 'pairedWith' | 'atMissions'>> = {}
 ): UnstopStep => ({
   kind: 'unstop',
   upTo,
@@ -1236,6 +1262,7 @@ export const unstop = (
   ...(opts.at ? { at: opts.at } : {}),
   ...(opts.each ? { each: true as const } : {}),
   ...(opts.pairedWith ? { pairedWith: opts.pairedWith } : {}),
+  ...(opts.atMissions ? { atMissions: opts.atMissions } : {}),
   may: true,
 });
 

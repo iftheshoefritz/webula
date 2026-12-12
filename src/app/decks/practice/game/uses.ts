@@ -38,7 +38,18 @@ export function orderUseState(state: GameState, action: { id: string; order: num
   const start = state.table;
   const paid = costPaid(start, cost, action.id, order.name, (t) => orderCardOf(t, action.id, action.order)?.group ?? order.group, action);
   if (!paid) return state;
-  const { table, record } = paid;
+  const { record } = paid;
+  let { table } = paid;
+  // An interrupt's order plays it from the hand (#2402), once its cost is paid: "An interrupt is a card representing an
+  // important occurrence, which you destroy (place in your discard pile) after you play it." (Types of Cards ›
+  // Interrupt, p. 5) Or it is removed from the game (Glossary › remove from the game, p. 19). It leaves the hand before
+  // the order's steps, so no pick of the hand offers it.
+  const interrupt = start.hand.some((c) => c.id === action.id) && table.hand.some((c) => c.id === action.id);
+  if (interrupt) {
+    const charge = moveCharge(table.segment, 'hand', 'discard', order.instance.card);
+    table = tableReducer(table, { type: 'move', id: action.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
+    if (order.model.removeFromGame) table = tableReducer(table, { type: 'setRemovedFromGame', ids: [action.id], removedFromGame: true });
+  }
   const condition = playConditionOf(order.model, costFactsOf(start, []), { id: action.id });
   const entry: RecordEntry = {
     kind: 'orderUsed',
@@ -46,6 +57,7 @@ export function orderUseState(state: GameState, action: { id: string; order: num
     card: order.name,
     order: action.order,
     ...(record ? { cost: record } : {}),
+    ...(interrupt ? { played: order.model.removeFromGame ? ('removed' as const) : ('discarded' as const) } : {}),
     effect: { ...(condition ? { condition: condition.status } : {}), steps: [] },
     turn: table.turn,
     segment: table.segment,

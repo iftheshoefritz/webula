@@ -6,18 +6,24 @@ import { missionAttributes, standingCost, WHILE_COST } from './missionAbilities'
 import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, selfGain } from './modifierAbilities';
 import { playDownload } from '../playModels/rows';
-import { whenPlayed } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 import { aboardKlingonOutsideAlpha } from '../costModels/titles/ownCostPlace';
 import { costAction, costRule } from './costAbilities';
 import { costFactsSource } from '../costModels/factsSource';
 import { firstDeltaPersonnel, isCompleted, isPersonnelPlay, landingQuadrant, minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { isSpace, ownModel, perMission, plural, plusTwoPerPlanet } from '../costModels/titles/missionCount';
 import { own, withRows } from '../costModels/rows';
-import { draw, examineCards, mayShuffleHandIntoDeckUnless, revealCards } from '../effectSteps';
+import { draw, examineCards, mayShuffleHandIntoDeckUnless, revealCards, unstop } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { firstTurn } from '../triggers/titles/turnStart';
-import { commands } from '../tableView';
+import { commands, completedMissions } from '../tableView';
+import { commandedPersonnel } from '../costModels/titles/commanded';
+import { ONE_COPY_EACH_TURN } from '../useLimit';
+
+// Homeward Bound's whole text (#2402), one order.
+const HOMEWARD_BOUND =
+  'To play this interrupt, you must command a completed [DQ] space mission and three [Voy] personnel. You may only play one copy of this interrupt each turn. When you play this interrupt, if you command a planet mission, lose 5 points. Order - Unstop each of your stopped personnel at a [DQ] space mission. Remove this interrupt from the game.';
 
 export const LD: CardDefinition[] = [
   defineCard('Briori Sector Investigate Corrosion', [
@@ -159,5 +165,27 @@ export const LD: CardDefinition[] = [
         }
       )
     ),
+  ]),
+  defineCard('Homeward Bound', [
+    // An interrupt's order (#2402), used from the hand: its use plays it (Rulebook v4, 2. Execute Orders, p. 10: "This
+    // includes playing interrupts") and removes it from the game. The whole text is one ability: the play requirement is
+    // the order's condition, shown and not enforced; "only one copy … each turn" a limit of every copy; "When you play
+    // this interrupt, if you command a planet mission, lose 5 points" the first step, a loss of points only with a
+    // planet mission; then the unstop of each stopped personnel at a [DQ] space mission.
+    ordered({
+      text: HOMEWARD_BOUND,
+      cost: [],
+      condition: {
+        kind: 'table',
+        holds: (r) => completedMissions({ query: { quadrant: 'd', type: 's' } }).holds(r) && commands(commandedPersonnel({ icon: '[voy]' }), '[Voy] personnel', { min: 3 }).holds(r),
+        text: () => 'you command a completed [DQ] space mission and three [Voy] personnel',
+      },
+      limit: ONE_COPY_EACH_TURN,
+      removeFromGame: true,
+      steps: [
+        { kind: 'score', points: -5, ifCommandsMission: 'planet' },
+        unstop(0, 'stopped personnel at a [DQ] space mission', [{ types: ['personnel'] }], { each: true, atMissions: { quadrant: 'd', missionType: 'space' } }),
+      ],
+    }, HOMEWARD_BOUND),
   ]),
 ];

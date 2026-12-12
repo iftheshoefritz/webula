@@ -1,7 +1,7 @@
 // The card definitions of SE, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { isCommanderOf } from '../commander';
-import { discardFromHand, draw, removeDamage } from '../effectSteps';
+import { discardFromHand, draw, exchangePersonnelFromHand, removeDamage } from '../effectSteps';
 import { attributes, others, rowAt, shipAttributes, when } from '../modifiers/builders';
 import { counted, type MoveContext } from '../modifiers/model';
 import { crewPersonnel, hasAffiliation, hasSkill, hasWord, isPersonnel, rowIsNamed, rowQuadrant } from '../modifiers/words';
@@ -15,7 +15,7 @@ import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion'
 import { triggered } from './actionAbilities';
 import { preventAboutTo } from '../triggers/titles/aboutTo';
 import { playDownload, titled } from '../playModels/rows';
-import { resolvedAs, whenPlayed } from './effectAbilities';
+import { ordered, resolvedAs, whenPlayed } from './effectAbilities';
 import { atThisMission } from '../costModels/titles/ownCostPlace';
 import { costAction } from './costAbilities';
 import { own, withRows } from '../costModels/rows';
@@ -351,5 +351,16 @@ export const SE: CardDefinition[] = [
       [{ kind: 'discard', of: { kind: 'randomFromHand' } }],
       { instead: 'stop' }
     ),
+  ]),
+  defineCard('Alternate Identity', [
+    // "Replace" (#2402) is the verb exchange (Glossary › replace, p. 19: "any effects that were about to happen to the
+    // original card are transferred to the replacement"), a [Rom] personnel the player commands with a [Rom] personnel
+    // of the hand, the replaced one to the discard pile, as The Crossing's. The order is used from the hand, and its
+    // use plays the interrupt (Rulebook v4, 2. Execute Orders, p. 10: "This includes playing interrupts").
+    ordered({
+      text: 'Replace a [Rom] personnel you command with a [Rom] personnel from your hand. Place the personnel you replaced in your discard pile.',
+      cost: [],
+      steps: [exchangePersonnelFromHand({ affiliation: 'romulan', toDiscard: true })],
+    }),
   ]),
 ];
