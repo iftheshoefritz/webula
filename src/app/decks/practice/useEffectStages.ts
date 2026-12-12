@@ -157,8 +157,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           const card = chooseSkillCardOf(table, sourceId);
           return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step.of), onChoose: (skill) => send({ skill }) };
         }
-        // A skill the target has (#2331) is the value of an attempt ability's gain: an effect has no target.
-        if (step.of.kind === 'skillItHas') return undefined;
+        // A skill the target has (#2331), or another personnel's (#2401), is the value of an attempt ability's gain: an
+        // effect has no target.
+        if (step.of.kind === 'skillItHas' || step.of.kind === 'skillOfPersonnel') return undefined;
         // Mitena Haro Planted Observer (#2025): the affiliations of which the player commands three personnel.
         const current = findInstanceAnywhere(table, sourceId)?.instance.keptAffiliation;
         return {
@@ -218,6 +219,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // from your discard pile and place it on top of your deck", or none.
           const cards = pickedFromSourceCandidates(table, from);
           if (to.kind === 'drawDeck') return { step: 'fromDiscard', max: from.upTo, cards, onTake: (ids) => send({ ids }) };
+          // Accession (#2401): the pick joins the mission attempt.
+          if (to.kind === 'joinsAttempt')
+            return {
+              step: 'orderCost',
+              task: `Take ${from.testText ?? 'a card'} from ${cardSourceText(from.source)} and place it in the mission attempt`,
+              action: 'Place',
+              count: from.upTo,
+              upTo: true,
+              cards,
+              onPay: (ids) => send({ ids }),
+            };
           return {
             step: 'orderCost',
             task: `Take a card from ${cardSourceText(from.source)} and place it on top of your deck`,

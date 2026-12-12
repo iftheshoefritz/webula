@@ -177,7 +177,7 @@ export const Ph: CardDefinition[] = [
       label: 'Gain skills',
       window: 'facingDilemma',
       source: 'hand',
-      who: { test: [{ affiliations: ['vidiian'], notSkills: ['medical'] }], text: 'your non-Medical [Vid] personnel' },
+      who: [{ affiliations: ['vidiian'], notSkills: ['medical'] }],
       steps: [
         {
           kind: 'gain',

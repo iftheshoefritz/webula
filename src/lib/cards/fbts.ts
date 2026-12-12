@@ -36,7 +36,7 @@ export const FBtS: CardDefinition[
       label: 'Gain skills, attributes and keywords',
       window: 'facingDilemma',
       source: 'hand',
-      who: { test: [{ affiliations: ['cardassian'] }], text: 'your [Car] personnel' },
+      who: [{ affiliations: ['cardassian'] }],
       cost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }],
       steps: [
         {

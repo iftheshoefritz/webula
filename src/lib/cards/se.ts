@@ -12,7 +12,7 @@ import { defineCard, type CardDefinition } from './model';
 import { ABOUT_TO_MOVE, ALWAYS, modifier, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { atThatMission, scoreOnCompletion } from '../triggers/titles/completion';
-import { triggered, usedInAttempt } from './actionAbilities';
+import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { preventAboutTo } from '../triggers/titles/aboutTo';
 import { playDownload, titled } from '../playModels/rows';
 import { resolvedAs, whenPlayed } from './effectAbilities';
@@ -24,6 +24,21 @@ import { printedHeadquartersRule } from './placeAbilities';
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
 export const SE: CardDefinition[] = [
+  defineCard('Comfort Women', [
+    // An interrupt of the hand (#2401), offered for the whole attempt, one offer per Gul or Legate of the attempting
+    // group with a skill to gain. "At that mission" is every away team and crew there; the gained skill and the +1 of
+    // each Gul and Legate involved last until the end of the attempt.
+    usedInAttempt({
+      text: 'When your Gul or Legate is attempting a mission, he or she gains one skill from your non-[Car] personnel at that mission. Also, each of your Guls and Legates involved is attributes +1. These effects last until the end of that mission attempt.',
+      label: 'Gain a skill, attributes +1',
+      source: 'hand',
+      who: [{ types: ['personnel'], keywords: ['gul', 'legate'] }],
+      steps: [
+        { kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillOfPersonnel', test: [{ types: ['personnel'], notAffiliations: ['cardassian'] }], where: 'atMission' } },
+        { kind: 'modify', target: 'involved', changes: PERSONNEL_PLUS(1) },
+      ],
+    }),
+  ]),
   defineCard('Bareil Antos Esteemed Vedek', [
     // The "facing a dilemma" part is not modelled.
     modifier(
@@ -362,7 +377,7 @@ export const SE: CardDefinition[] = [
       label: 'Gain skills and attributes',
       window: 'facingDilemma',
       source: 'hand',
-      who: { test: [{ affiliations: ['klingon'] }], text: 'your [Kli] personnel' },
+      who: [{ affiliations: ['klingon'] }],
       steps: [
         {
           kind: 'gain',

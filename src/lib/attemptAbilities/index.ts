@@ -56,9 +56,15 @@
 //
 // The source: by default (`self`) the card is an unstopped personnel of the attempting group (the away team at a
 // planet mission, the crew of the attempting ship at a space mission); a `core` row's card is in the core, and its
-// change goes to a chosen personnel of the group, "your personnel" facing the dilemma (#1956).
-// A `hand` row's card is an interrupt in the hand (#2398), played to the discard pile by the use; `who` limits the
-// personnel its change may go to.
+// change goes to a chosen personnel of the group, "your personnel" facing the dilemma (#1956). A `hand` row (#2401) is
+// an interrupt in the hand, "When your personnel is attempting a mission, …": "Interrupts will indicate when they can be
+// used by using the word "when" (meaning the interrupt can only be played when the indicated trigger occurs)" (Play and
+// Draw Cards, p. 8), and the trigger here is a state, so it is offered for the whole attempt, as a `self` row is. Its
+// use plays the interrupt to the discard pile: "An interrupt is a card representing an important occurrence, which you
+// destroy (place in your discard pile) after you play it. Interrupts have no cost." (Types of Cards › Interrupt, p. 5).
+// Its change goes to a chosen personnel of the group, or to each one it names (`involved`), never to the card itself.
+// A `hand` row "When your personnel is facing a dilemma, …" (#2398) has the `facingDilemma` window instead: it is offered
+// at the moments of the facing, a "When" of `dilemma.action`.
 //
 // The window (#1956), as the Glossary times both in step 3h of "attempting missions" (p. 17): `attempting`, the whole
 // attempt, the default; or `facingDilemma`, "While your personnel is facing a dilemma, you may …", from the reveal of
@@ -83,10 +89,24 @@ import type { UseLimit } from '../useLimit';
 /** A change of numbers for the rest of the attempt, to the card itself, the ship it is aboard, or a chosen personnel. */
 export interface ModifyStep {
   kind: 'modify';
-  target: 'self' | 'itsShip' | 'chosenPersonnel';
+  /**
+   * The card itself, the ship it is aboard, a chosen personnel, or (#2401) `involved`: each unstopped personnel of the
+   * attempting group that passes the ability's `who`, "each of your [AU][Pa] personnel".
+   */
+  target: 'self' | 'itsShip' | 'chosenPersonnel' | 'involved';
   changes: Partial<Record<AmountQuantity, number>>;
-  /** Each number of `changes` times the printed cost of the cards the use's cost discarded (#2085); absent: as written. */
-  by?: 'discardedCost';
+  /**
+   * Each number of `changes` times the printed cost of the cards the use's cost discarded (#2085); or (#2401) times the
+   * cards of the core that pass `perCoreCard`, at most `max`: "+1 for each Assault or Maneuver event in your core
+   * (limit +5)". Absent: as written.
+   */
+  by?: 'discardedCost' | PerCoreCard;
+}
+
+/** "For each Assault or Maneuver event in your core (limit +5)" (#2401): the cards of the core that pass `test`, at most `max`. */
+export interface PerCoreCard {
+  perCoreCard: DownloadTest[];
+  max?: number;
 }
 
 /** "Replace your Drone present with a Drone from your discard pile" (#2085): a personnel with `keyword`, both. */
@@ -118,11 +138,12 @@ export interface GainStep {
 export type GainUntil = 'dilemma' | 'attempt' | 'turn';
 
 /**
- * The value of a gain (#2398): a skill the target has (`skillItHas`) or any skill but the excluded (`skill`), the shared
- * "choose a value" (`ChooseValueOf`); or `copy`, the skills, attributes or keywords of another personnel, "he or she
- * gains all skills and attributes on a [Kli] personnel in your discard pile".
+ * The value of a gain (#2398): a skill the target has (`skillItHas`), any skill but the excluded (`skill`), or (#2401) one
+ * skill of another personnel that passes a test (`skillOfPersonnel`), the shared "choose a value" (`ChooseValueOf`); or
+ * `copy`, the skills, attributes or keywords of another personnel, "he or she gains all skills and attributes on a [Kli]
+ * personnel in your discard pile". A `skillOfPersonnel` reads its personnel as a copy's `GainSource` of its `where`.
  */
-export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' }> | CopyOf;
+export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'skillOfPersonnel' }> | CopyOf;
 
 /**
  * A copy of another personnel's characteristics (#2398): the player picks one of the options of any of `from`, so
@@ -152,6 +173,8 @@ export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one
  * - `discardPile`: a personnel of the player's discard pile, never one removed from the game, read on its printed card;
  * - `present`: an unstopped personnel of the attempting group, present with the target (Other Important Rules ›
  *   Present, p. 13), as the table reads it;
+ * - `atMission` (#2401): an unstopped personnel of any away team or crew at the attempted mission, "your personnel at
+ *   that mission", as the table reads it;
  * - `commanded`: an unstopped personnel the player commands anywhere in play, "one of your personnel", as the table
  *   reads it;
  * - `costCard`: the card the use's cost took ("that [Baj] personnel removed from the game"), read on its printed card.
@@ -161,6 +184,7 @@ export type CopyTake = { all: ('skills' | 'attributes' | 'keywords')[] } | { one
 export type GainSource =
   | { kind: 'discardPile'; test: DownloadTest[]; text: string }
   | { kind: 'present'; test: DownloadTest[]; text: string }
+  | { kind: 'atMission'; test: DownloadTest[]; text: string }
   | { kind: 'commanded'; test: DownloadTest[]; text: string }
   | { kind: 'costCard'; text: string };
 
@@ -213,10 +237,10 @@ export interface AttemptAbility {
   /** Where its card must be (#1956); absent: `self`, the card is an attempting personnel. */
   source?: AttemptAbilitySource;
   /**
-   * The personnel facing the dilemma its change may go to (#2398), a card test on the printed card and its words:
-   * "your [Kli] personnel", "one of your unique [Bor] personnel". Absent: any personnel of the group.
+   * The personnel of the attempting group the ability names (#2401), by their printed cards: "your Gul or Legate",
+   * "your [Kli] personnel". A `chosenPersonnel` target is one of them, an `involved` target each of them. Absent: any.
    */
-  who?: { test: DownloadTest[]; text: string };
+  who?: DownloadTest[];
   limit?: UseLimit;
   /** What the use costs (#1957), as an order's cost; absent: nothing. */
   cost?: Cost;
@@ -236,7 +260,8 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
  */
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' ? [s.target] : []));
-  return sourceOf(a) !== 'self' ? targets.every((t) => t === 'chosenPersonnel') : !targets.includes('chosenPersonnel');
+  if (sourceOf(a) === 'hand') return targets.length > 0 && targets.every((t) => t === 'chosenPersonnel' || t === 'involved');
+  return sourceOf(a) === 'core' ? targets.every((t) => t === 'chosenPersonnel') : !targets.includes('chosenPersonnel') && !targets.includes('involved');
 }
 
 /**
@@ -257,14 +282,12 @@ export const attemptAbilitiesOfTitle = (name: string): AttemptAbility[] => BY_TI
 /** The titles of the registry, in the case of the card data, each once: the model backlog's. */
 export const ATTEMPT_ABILITY_TITLES: readonly string[] = [...new Set(ATTEMPT_ABILITIES.map((a) => a.title))];
 
-/** Whether an ability makes a personnel gain a skill it has (#1958, #2331). */
-export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'gain' && s.of.kind === 'skillItHas');
+/** Whether an ability makes a personnel gain something (#1958, #2331, #2398, #2401): each gain step takes a pick of the player. */
+export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'gain');
 
 /** The `gain` steps of an ability (#2331, #2398), in order. */
 export const gainStepsOf = (a: AttemptAbility): GainStep[] => a.steps.filter((s): s is GainStep => s.kind === 'gain');
 
-/** Whether an ability gains anything (#2331, #2398): each of its gain steps takes a pick of the player. */
-export const gains = (a: AttemptAbility): boolean => gainStepsOf(a).length > 0;
 
 /** How long a gain step lasts (#2398): its own `until`, else the end of its row's window. */
 export const gainUntilOf = (a: AttemptAbility, step: GainStep): GainUntil => step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');

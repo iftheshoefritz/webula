@@ -3,14 +3,16 @@
 // while the attempted mission passes the row's condition and the row's use limit allows another use this turn. Derived
 // from the table and the log, never stored. The attempt strip shows one button each (`attempt-ability`).
 //
-// Since #2398 a row of source `hand` is an interrupt, offered from a card of its title in the hand, played to the discard
-// pile by its use; a row's `who` limits the personnel its change may go to, and a gain's values are `gainOptionsOf`.
-//
 // Since #1956 a row of source `core` is offered from a card of its title in the core, once per unstopped personnel of
 // the attempting group, each offer with its own `targetId`. Since #2005 each row is a "While" action of its card's
 // definition, offered while the span its ability opens `during` holds (`spansOf` of `timing.ts`): `attemptingMission`
 // for the whole attempt, `facingDilemma` while a dilemma is faced (`facedDilemmaOf`). The rules limit a "While" action
 // to no number of uses: only its own `limit` applies.
+//
+// Since #2401 a row of source `hand` is an interrupt, offered from one card of its title in the hand at steps 3.h and
+// 5.a of the attempt only, to the personnel its `who` names; its use plays it to the discard pile. A "When … is facing a
+// dilemma" one (#2398) only while a dilemma is faced. A gain's values (#2398) are `gainOptionsOf`: a skill, or a copy of
+// another personnel's skills, attributes or keywords.
 //
 // A `gain` row (#1958, #2331) needs the player's pick of a skill too: `gainSkillOptionsOf` lists the skills its target
 // has on the table now, which the reducer checks the pick against. A `replace` row (#2085) is offered once per
@@ -22,6 +24,7 @@
 // needs that many other unstopped personnel of the group whose printed cards pass its card test (#2312).
 
 import { cardDisplayName } from '../../../lib/cardCount';
+import { cardTitleOf } from '../../../lib/cardTitle';
 import {
   attemptAbilitiesOfTitle,
   examineStepOf,
@@ -85,6 +88,9 @@ export const modifyStepOf = (a: AttemptAbility): ModifyStep | undefined => a.ste
 export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
   a.steps.some((s) => s.kind === 'replace' || ((s.kind === 'modify' || s.kind === 'gain') && s.target === 'chosenPersonnel'));
 
+/** Whether an ability changes each personnel it names (#2401), `involved`. */
+export const targetsInvolved = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'modify' && s.target === 'involved');
+
 /**
  * Whether the card `id` of the table has the keyword of a `replace` step (#2085), as the table reads it: its printed
  * keywords after the keyword changes in force (`keywordsOf`), so a Drone that lost the keyword is not one. Never its name.
@@ -102,18 +108,52 @@ function hasKeywordOnTable(table: TableState, id: string, keyword: string): bool
 export const replaceOptionsOf = (table: TableState, step: ReplaceStep): CardInstance[] =>
   discardPileCards(table).filter((c) => downloadTakes({ test: [{ types: ['personnel'], keywords: [step.keyword.toLowerCase()] }] }, c.card));
 
+const isPersonnelCard = (c: CardInstance): boolean => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel';
+
 /**
- * The skills a `gain` step of `skillItHas` may give the personnel `targetId` of the attempting group (#1958): the skills it has
- * on the table now, its printed ones, those the table gives it (`skillsGainedOf`, #1836) and those an earlier use
- * gave it (`timedSkillsOf`), each once, in `SKILLS` order. Empty for a card that is not an unstopped personnel of the
- * group: "a skill he or she already has", so a skill it lacks is never offered.
+ * The skills of a personnel on the table, lowercased: its printed ones, those the table gives it (`skillsGainedOf`,
+ * #1836) and those an earlier use gave it (`timedSkillsOf`).
  */
-export function gainSkillOptionsOf(table: TableState, targetId: string): string[] {
-  const card = attemptingGroupOf(table)?.cards.find((c) => c.id === targetId);
-  if (!card?.card || card.stopped || String(card.card.type ?? '').toLowerCase() !== 'personnel') return [];
+function skillTextOf(table: TableState, card: CardInstance): string {
   const { view } = tableReadOf(table);
-  const has = [String(card.card.skills ?? ''), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)].join(' ').toLowerCase();
-  return SKILLS.filter((s) => new RegExp(`\\b${s.toLowerCase()}\\b`).test(has));
+  return [String(card.card?.skills ?? ''), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)].join(' ').toLowerCase();
+}
+
+const skillsIn = (text: string): string[] => SKILLS.filter((s) => new RegExp(`\\b${s.toLowerCase()}\\b`).test(text));
+
+/**
+ * The skills a `gain` step may give the personnel `targetId` of the attempting group (#1958, #2401), each once, in
+ * `SKILLS` order. For `skillItHas`, the skills it has on the table now: "a skill he or she already has", so a skill it
+ * lacks is never offered. For `skillOfPersonnel`, the skills of the personnel it may take one from (`skillSourcesOf`).
+ * Empty for a card that is not an unstopped personnel of the group. The reducer checks the player's pick against it.
+ */
+export function gainSkillOptionsOf(
+  table: TableState,
+  targetId: string,
+  of: Extract<GainStep['of'], { kind: 'skillItHas' | 'skillOfPersonnel' }> = { kind: 'skillItHas' },
+): string[] {
+  const card = attemptingGroupOf(table)?.cards.find((c) => c.id === targetId);
+  if (!card?.card || card.stopped || !isPersonnelCard(card)) return [];
+  if (of.kind === 'skillItHas') return skillsIn(skillTextOf(table, card));
+  // The personnel it takes one from are those a copy's source of the same `where` reads (`gainSourceCards`, #2398).
+  const sources = gainSourceCards(table, { kind: of.where, test: of.test, text: '' }, targetId, []);
+  return skillsIn(sources.map(({ card: c }) => skillTextOf(table, c)).join(' '));
+}
+
+/** The keys of the values the first gain step of an offer's ability may give its target (a skill's key is its name); none for no gain. */
+export const gainOptionsOfOffer = (table: TableState, o: AttemptAbilityOffer): string[] => {
+  const step = gainStepsOf(o.ability)[0];
+  return step ? gainOptionsOf(table, step, o.targetId).map((g) => g.key) : [];
+};
+
+/**
+ * The personnel of the attempting group an `involved` change goes to (#2401): each unstopped one that passes the
+ * ability's `who`, "each of your [AU][Pa] personnel", "each of your Guls and Legates involved". A stopped personnel no
+ * longer attempts, so it is not involved.
+ */
+export function involvedOf(table: TableState, a: AttemptAbility): CardInstance[] {
+  const cards = attemptingGroupOf(table)?.cards ?? [];
+  return cards.filter((c) => !c.stopped && isPersonnelCard(c) && (!a.who || downloadTakes({ test: a.who }, c.card)));
 }
 
 /**
@@ -131,8 +171,6 @@ export interface GainOption {
 
 const QUANTITY_NAME: Record<PersonnelQuantity, string> = { integrity: 'Integrity', cunning: 'Cunning', strength: 'Strength' };
 
-const isPersonnelCard = (c: CardInstance): boolean => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel';
-
 /** The printed keywords of a card row (#2398), lowercased, as the keyword readers write them. */
 const printedKeywordsOf = (c: CardInstance): string[] =>
   String(c.card?.keywords ?? '')
@@ -148,7 +186,15 @@ function gainSourceCards(table: TableState, of: GainSource, targetId: string, co
   const passes = (c: CardInstance) => c.id !== targetId && isPersonnelCard(c) && !c.stopped && ('test' in of ? downloadTakes({ test: of.test }, c.card) : true);
   if (of.kind === 'discardPile') return discardPileCards(table).filter(passes).map((card) => ({ card, inPlay: false }));
   if (of.kind === 'costCard') return table.discard.filter((c) => costIds.includes(c.id) && isPersonnelCard(c)).map((card) => ({ card, inPlay: false }));
-  const cards = of.kind === 'present' ? (attemptingGroupOf(table)?.cards ?? []) : personnelCandidateGroups(table).flatMap((g) => g.cards.map((c) => c.card));
+  const slot = table.attempt ? table.missions[table.attempt.missionIndex] : undefined;
+  const cards =
+    of.kind === 'present'
+      ? (attemptingGroupOf(table)?.cards ?? [])
+      : of.kind === 'atMission'
+        ? slot
+          ? [...slot.awayTeam, ...slot.ships.flatMap((sh) => sh.crew ?? [])]
+          : []
+        : personnelCandidateGroups(table).flatMap((g) => g.cards.map((c) => c.card));
   return cards.filter(passes).map((card) => ({ card, inPlay: true }));
 }
 
@@ -231,7 +277,7 @@ export function gainOptionsOf(table: TableState, step: GainStep, targetId: strin
   if (!gainStepActive(table, step)) return [];
   const of = step.of;
   const skill = (s: string): GainOption => ({ key: s, text: `gains ${s}`, changes: {}, skills: [s], keywords: [] });
-  if (of.kind === 'skillItHas') return gainSkillOptionsOf(table, targetId).map(skill);
+  if (of.kind === 'skillItHas' || of.kind === 'skillOfPersonnel') return gainSkillOptionsOf(table, targetId, of).map(skill);
   if (of.kind === 'skill') return SKILLS.filter((s) => !of.exclude.includes(s)).map(skill);
   const seen = new Set<string>();
   return of.from.flatMap((from) => copyOptionsOf(table, from, targetId, costIds)).filter((o) => !seen.has(o.key) && !!seen.add(o.key));
@@ -317,7 +363,7 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     }
   }
   // "Your [Kli] personnel" (#2398): the target of a row of the core or the hand passes the row's card test, if any.
-  const may = (a: AttemptAbility, target: CardInstance) => !a.who || downloadTakes({ test: a.who.test }, target.card);
+  const may = (a: AttemptAbility, target: CardInstance) => !a.who || downloadTakes({ test: a.who }, target.card);
   for (const card of table.core) {
     if (!card.card) continue;
     for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {
@@ -325,13 +371,28 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       for (const target of personnel) if (may(ability, target)) offer(card, ability, target);
     }
   }
-  // An interrupt of the hand (#2398), played to the discard pile by its use: "When your [Kli] personnel is facing a
-  // dilemma, …". One offer per personnel of the group its test takes.
+  // An interrupt of the hand (#2401), one copy of each title: the copies offer the same. A chosen target is one of the
+  // personnel the ability names (`who`), and a gain needs a skill to give it; an `involved` change is one offer, its
+  // target the interrupt itself, while one personnel it names is involved.
+  // A "When … is facing a dilemma" row (#2398) is offered within these steps while its span, the facing, holds (`open`).
+  // "(When/While) . . . is attempting a mission" triggers process and may be used at any time until the end of step
+  // 4.a (3.h), and until the end of the mission attempt (5.a) (Glossary › attempting missions, p. 16): while a dilemma
+  // is faced, and once the stack is empty, never while the dilemmas are drawn and chosen.
+  const inAttemptingSteps = spanHolds(spans, 'facingDilemma') || spanHolds(spans, 'checkingRequirements');
+  const titles = new Set<string>();
   for (const card of table.hand) {
     if (!card.card) continue;
+    const title = cardTitleOf(nameOf(card)).toLowerCase();
+    if (titles.has(title)) continue;
+    titles.add(title);
     for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {
-      if (sourceOf(ability) !== 'hand' || !open(card, ability)) continue;
-      for (const target of personnel) if (may(ability, target)) offer(card, ability, target);
+      if (sourceOf(ability) !== 'hand' || !inAttemptingSteps || !open(card, ability)) continue;
+      if (!targetsChosenPersonnel(ability)) {
+        if (involvedOf(table, ability).length) offer(card, ability, card);
+        continue;
+      }
+      // A gain needs a value to give the target (`gainPickable`), a skill or a personnel to copy (#2398).
+      for (const target of personnel) if (may(ability, target) && gainPickable(table, ability, target.id)) offer(card, ability, target);
     }
   }
   return offers;

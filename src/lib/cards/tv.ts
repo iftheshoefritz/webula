@@ -371,7 +371,7 @@ export const TV: CardDefinition[] = [
       label: 'Gain a skill',
       window: 'facingDilemma',
       source: 'hand',
-      who: { test: [{ affiliations: ['borg'], unique: true }], text: 'one of your unique [Bor] personnel' },
+      who: [{ affiliations: ['borg'], unique: true }],
       cost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 1 } }],
       steps: [
         {

@@ -347,7 +347,11 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       if (step.kind === 'gain' && step.of.kind === 'copy') {
         add('gain.of', step.of.kind, user);
         for (const from of step.of.from) add('gain.from', from.of.kind, user);
-      } else if (step.kind === 'gain') add('chooseValue.of', step.of.kind, user);
+      } else if (step.kind === 'gain') {
+        add('chooseValue.of', step.of.kind, user);
+        // A skill of another personnel (#2401) reads its personnel as a copy's source of its `where` does.
+        if (step.of.kind === 'skillOfPersonnel') add('gain.from', step.of.where, user);
+      }
     }
     cost(row.cost, user);
     for (const field of presentFields(row)) add('attemptAbilityField', field, user);
@@ -440,6 +444,7 @@ const ALLOWED = new Map<string, string>([
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
+  ['place.to joinsAttempt', 'into the attempting group, joining the mission attempt (#2401)'], // Accession; Warp Speed Transfer, Lending a Hand
   // The selector, the destination and the source of the verb take (#2360), each with one user today and a card of the
   // data whose text needs it too.
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
@@ -500,10 +505,10 @@ const ALLOWED = new Map<string, string>([
   ['chooseValue.of skillItHas', 'a skill the target personnel already has, gained again'], // Security Drills; Leeta Dabo Girl
   ['gain.from commanded', 'a personnel the player commands anywhere in play, whose characteristics a gain copies'], // Neural Transceiver; Long-Distance Assistance
   ['gain.from costCard', "the card the use's cost took, whose characteristics a gain copies"], // Covenant; Jaro Essa Leader of the Circle
+  ['gain.from atMission', 'a personnel of any away team or crew at the attempted mission, whose characteristics a gain reads'], // Comfort Women; Protection of the Tal Shiar, Shady Resources
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
   ['triggerRowField preventsUpTo', 'a prevent for up to a count of the personnel of the action, which the use names'], // The Central Command; Benjamin Sisko Preserving History
-  ['triggerRowField removeFromGame', 'the destination of a used interrupt: removed from the game, not destroyed'], // The Central Command; Knowledge and Experience
   // The selectors of the cost steps (#2296, #2341, Play and Draw Cards › Paying Costs, p. 8), counted with the effect
   // verbs', each with one user today and a card of the data whose text needs it too.
   ['place.of present', 'a card of a type present with the card of the ability, placed'], // Charles Tucker III Horse Trader; Devinoni Ral Hired Gun

@@ -436,6 +436,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.to dilemmaPileBottom` | Shran In Archer's Debt | Overburdened |
 | `place.of fromSource` | Akritirian Detention Facility | Rescue Captives, Cardassia IV Rescue Prisoners |
 | `place.to aboardShipHere` | Akritirian Detention Facility | Lambda Oros Runabout Search |
+| `place.to joinsAttempt` | Accession | Warp Speed Transfer, Lending a Hand |
 | `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
 | `take.to drawDeck` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
@@ -467,8 +468,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `chooseValue.of skillItHas` | Security Drills | Leeta Dabo Girl |
 | `gain.from commanded` | Neural Transceiver | Long-Distance Assistance |
 | `gain.from costCard` | Covenant | Jaro Essa Leader of the Circle |
+| `gain.from atMission` | Comfort Women | Protection of the Tal Shiar, Shady Resources |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
-| `triggerRowField removeFromGame` | The Central Command | Knowledge and Experience |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
 | `remove.of fromDiscardPile` | Covenant | Dukat Anjohl Tennan, Jaro Essa Leader of the Circle |

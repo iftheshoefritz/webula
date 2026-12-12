@@ -201,7 +201,7 @@ export const WYLB: CardDefinition[] = [
       label: 'Gain skills and attributes',
       window: 'facingDilemma',
       source: 'hand',
-      who: { test: [{ affiliations: ['bajoran'], skills: ['treachery'] }], text: 'your [Baj] Treachery personnel' },
+      who: [{ affiliations: ['bajoran'], skills: ['treachery'] }],
       cost: [{ kind: 'remove', of: { kind: 'fromDiscardPile', test: [{ types: ['personnel'], affiliations: ['bajoran'] }], text: 'a [Baj] personnel' } }],
       steps: [
         {
