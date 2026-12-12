@@ -17,6 +17,7 @@
 // Telepathic Deception: "Unless you have Biology, Exobiology, and Security or Telepathy and Cunning>28, all your personnel
 // are stopped and this dilemma returns to its owner's dilemma pile." The crew at Bilana System has no Biology.
 import { deckFromTsv, extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
+import { cardDisplayName } from '../../../lib/cardCount';
 import { botResolveOf } from '../../../app/decks/practice/attempt';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
@@ -156,7 +157,8 @@ describe("Bridge Officer's Test (#2397)", () => {
     expect(revealedPreventionOf(used)?.by).toBe(BOT);
     expect(botResolveOf(used.table, undefined, [], BOT)).toMatchObject({ preview: `Prevented and overcome (${BOT})` });
     const entry = used.log.at(-1)!;
-    expect(logEntryText(entry)).toBe(`${BOT}: killed ${findInstanceAnywhere(s.table, killed)!.instance.card!.originalName}, then prevented and overcame the dilemma, then discarded ${BOT}`);
+    // The log names a card by its display name, with no version suffix: the random pick may be Data Lucasian Chair *VP.
+    expect(logEntryText(entry)).toBe(`${BOT}: killed ${cardDisplayName(findInstanceAnywhere(s.table, killed)!.instance.card)}, then prevented and overcame the dilemma, then discarded ${BOT}`);
     // The kill is the verb's event, by the player.
     expect(gameEventsOf(entry, used.table)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'killed', byDilemma: false })]));
     // No more response to the prevented dilemma.
