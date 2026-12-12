@@ -103,7 +103,7 @@ export function triggerCostRecordOf(paid: CostStepPaid[], start: TableState, sou
     if (step.kind === 'discard') return step.of.kind === 'drawDeckTop' ? { ...record, discardedTop: names } : discarded(names);
     if (step.kind === 'destroy') return { ...record, destroyed: true };
     if (step.kind === 'stop') return step.of.kind === 'thisCard' ? { stopped: true, ...record } : { ...record, stoppedPersonnel: names };
-    if (step.kind === 'kill') return { ...record, killed: true };
+    if (step.kind === 'kill') return step.of.kind === 'randomAboutToFace' ? { ...record, killedPersonnel: names } : { ...record, killed: true };
     if (step.kind === 'remove') return { ...record, removed: true };
     if (step.kind === 'reveal') return { ...record, revealed: names[0] };
     if (step.kind === 'place') return step.to.kind === 'onThis' ? { ...record, placedOnThis: names } : { ...record, bottomOfDeck: names };
@@ -194,8 +194,16 @@ export function triggerUseState(
   // prevents the action for its own card, a `preventsOne` row for the personnel it names (#2082); any other prevents it
   // whole.
   const preventing = offer.event.kind === 'aboutTo' && responseOfRow(offer.row).kind === 'prevent' ? offer.event : null;
-  let prevented: { op: ResolveOp; cards: string[]; instead?: 'stop' } | undefined;
-  if (preventing && table.attempt?.revealSnapshot) {
+  let prevented: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' } | undefined;
+  if (preventing && offer.row.instead === 'overcome' && table.attempt?.revealSnapshot) {
+    // "… to prevent and overcome that dilemma" (#2397, Bridge Officer's Test): the whole dilemma is prevented from its
+    // pending action on, as a prevent of the revealed dilemma records it (`preventedBy`), so the Resolve overcomes it with
+    // no further effect and puts it beneath the mission (`revealedPreventionOf`). The actions it already applied stay
+    // applied: "any costs of the prevented action remain paid" (Glossary › actions › Response actions, p. 15).
+    const snapshot = table.attempt.revealSnapshot;
+    table = { ...table, attempt: { ...table.attempt, revealSnapshot: { ...snapshot, preventedBy: preventerOf(offer.source, offer.row) } } };
+    prevented = { op: preventing.op, cards: preventing.cards.map((c) => c.name), instead: 'overcome' };
+  } else if (preventing && table.attempt?.revealSnapshot) {
     const ids =
       subjects !== undefined
         ? subjects
@@ -203,7 +211,7 @@ export function triggerUseState(
           ? [offer.source.id]
           : preventing.cards.flatMap((c) => (c.id ? [c.id] : []));
     const snapshot = table.attempt.revealSnapshot;
-    const instead = offer.row.instead ? { instead: offer.row.instead } : {};
+    const instead = offer.row.instead === 'stop' ? { instead: 'stop' as const } : {};
     const record = { index: preventing.action, op: preventing.op, ids, ...instead };
     // The roll of the "if you cannot" branch the prevent reaches (#2077), which the action carries.
     const picks = Array.isArray(action.picks) && action.picks.every(isNames) ? { picks: action.picks.map((p) => [...p]) } : {};

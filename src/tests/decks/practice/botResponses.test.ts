@@ -47,7 +47,7 @@ const offerOf = (s: GameState, name: string): TriggerOffer => triggerWindowOf(s)
 
 describe('?fixture=bot-responses (#2093)', () => {
   it('reveals Command Decisions at Bilana System', () => {
-    expect(BOT_REVEAL_FIXTURES['bot-responses']).toEqual({ title: 'Command Decisions', collectorsInfo: '1S017' });
+    expect(BOT_REVEAL_FIXTURES['bot-responses']).toEqual({ title: 'Command Decisions', collectorsInfo: '1S017', beneath: true });
     const s = deal();
     expect(s.table.dilemmaStack[0].card?.collectorsinfo).toBe('1s17');
     expect(s.table.attempt?.missionIndex).toBe(2);

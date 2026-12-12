@@ -8,7 +8,8 @@
 // It also holds the condition of a row that returns a named dilemma when it is revealed (#1789, `namedHere`), and of
 // a row that prevents a dilemma its source named this turn and faces (#2141, `namedFacedThisTurn`).
 
-import { cardTitleOf } from '../../cardTitle';
+import { cardTitleOf, rowCardTitleOf } from '../../cardTitle';
+import { personnel, type ViewTableCard } from '../../tableView';
 import type { GameEventOf, TriggerContext } from '../model';
 
 export const rolled = (event: GameEventOf<'dilemmaRevealed'>): boolean => event.picks.some((p) => p.length > 0);
@@ -74,3 +75,25 @@ export const namedFacedThisTurn = (event: GameEventOf<'dilemmaRevealed'>, contex
     isTheNamedCard(event, context)
   );
 };
+
+/**
+ * "If a copy of that dilemma is overcome at a mission you command" (#2397, Adapt): a card beneath one of the player's
+ * missions, other than the revealed dilemma, with its card title. "Each dilemma beneath a mission is an overcome
+ * dilemma." (Glossary › dilemmas, p. 17) Every mission of the solo table is the player's.
+ */
+export const copyOvercomeAtYourMission = (event: GameEventOf<'dilemmaRevealed'>, { view }: TriggerContext): boolean => {
+  const title = revealedTitleOf(event);
+  return view.missions.some((m) => m.underMission.some((c) => c.id !== event.dilemma.id && (c.cardTitle ?? rowCardTitleOf(c.row)) === title));
+};
+
+/**
+ * "When your <personnel> is facing a dilemma" (#2397, Adapt's "[Bor] personnel"): an unstopped personnel facing the
+ * revealed dilemma (the event's `facing`) passes `test`. "Each of your personnel involved in a mission attempt is
+ * "facing" a dilemma" (Glossary › dilemmas, p. 17).
+ */
+export const facingPasses =
+  (test: (p: ViewTableCard) => boolean) =>
+  (event: GameEventOf<'dilemmaRevealed'>, { view }: TriggerContext): boolean => {
+    const facing = new Set((event.facing ?? []).map((p) => p.id));
+    return personnel(view, { unstopped: true }).some((p) => facing.has(p.id) && test(p));
+  };
