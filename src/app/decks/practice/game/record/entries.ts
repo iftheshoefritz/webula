@@ -142,7 +142,8 @@ export type EffectStepRecord = EffectStepTail &
     // `to: 'deckTop'` (#2190, Duranja): on top of the draw deck, unshuffled.
     // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
     // (#2264, Kira Nerys): those of `cards` taken from the bot's brig instead.
-    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' | 'deckTop'; fromDeck?: string[]; fromBotBrig?: string[] }
+    // `to: 'attempt'` (#2401, Accession): into the attempting group, joining the attempt.
+    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' | 'deckTop' | 'attempt'; fromDeck?: string[]; fromBotBrig?: string[] }
     // The cards a place of the top of the draw deck (#2190, #2317) put on the trigger's card, top first.
     | { step: 'topOnThis'; cards: string[] }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
@@ -506,6 +507,10 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       ability: number;
       target: string;
       changes: Partial<Record<AmountQuantity, number>>;
+      // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`.
+      changed?: string[];
+      // An interrupt of the hand played by its use (#2401): to the discard pile.
+      played?: 'discarded';
       skill?: string;
       killAtEndOfTurn?: true;
       dilemmaId?: string;

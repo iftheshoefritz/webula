@@ -8,7 +8,7 @@ import { defineCard, type CardDefinition } from './model';
 import { ALWAYS, modifier, mustCommand, selfGain } from './modifierAbilities';
 import { discardFromHand, discardTopByDownloadedCost, download, drawUpTo, examineReplace, score, shuffle } from '../effectSteps';
 import { triggerRow } from '../triggers/model';
-import { triggered } from './actionAbilities';
+import { triggered, usedInAttempt } from './actionAbilities';
 import { scoreOnCompletion } from '../triggers/titles/completion';
 import { downloadSteps, nonHeadquartersInAlpha, nonHeadquartersRequire } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
@@ -24,6 +24,16 @@ import { missionRequires } from '../costModels/titles/completedMission';
 const discardedWith = ({ discard }: TableView, skill: string) => discard.filter((c) => c.type === 'personnel' && hasSkill(c, skill)).length;
 
 export const R2: CardDefinition[] = [
+  defineCard('I Need A Little Counseling', [
+    // An interrupt of the hand (#2401), offered for the whole attempt, one offer per personnel of the attempting group
+    // that has a [TNG] personnel present other than itself to take a skill from.
+    usedInAttempt({
+      text: 'When your personnel is attempting a mission, he or she gains a skill from your [TNG] personnel present until the end of that mission attempt.',
+      label: 'Gain a skill',
+      source: 'hand',
+      steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillOfPersonnel', test: [{ types: ['personnel'], icons: ['[tng]'] }], where: 'present' } }],
+    }),
+  ]),
   defineCard('Odo Curzon Odo', [
     modifier(
       'This personnel is Cunning +1 for each Diplomacy personnel in your discard pile (limit +4). This personnel is Strength +1 for each Security personnel in your discard pile (limit +4).',

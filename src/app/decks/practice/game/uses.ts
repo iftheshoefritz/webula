@@ -11,8 +11,9 @@ import { orderCardOf, triggerUnstopScopeOf } from '../orders';
 import { EffectStage, destroyNeedsNoPick, exchangeNeedsNoPick, placeNeedsNoPick, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
 import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
 import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, preventerOf, preventsRevealedDilemma, triggerCostGroupOf, triggerRandomCandidatesOf, triggerWindowOf } from '../triggers';
-import { attemptAbilitiesOf, attemptingGroupOf, gainSkillOptionsOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from '../attemptAbilities';
-import { examineStepOf, gainsSkill, killsAtEndOfTurn, replaceStepOf, windowOf } from '../../../../lib/attemptAbilities';
+import { attemptAbilitiesOf, attemptingGroupOf, gainOptionsOfOffer, involvedOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel } from '../attemptAbilities';
+import { examineStepOf, gainsSkill, killsAtEndOfTurn, replaceStepOf, sourceOf, windowOf, type ModifyStep } from '../../../../lib/attemptAbilities';
+import { downloadTakes } from '../../../../lib/effectSteps';
 import type { AmountQuantity } from '../../../../lib/modifiers/model';
 import { costFactsOf } from '../costFacts';
 import { type RecordEntry, type TriggerCostRecord, type TriggerTarget, isNames } from './record/entries';
@@ -366,7 +367,7 @@ export function attemptAbilityUseState(
   if (!offer || !attempt) return state;
   const gains = gainsSkill(offer.ability);
   if (gains !== (action.skill !== undefined)) return state;
-  if (gains && !gainSkillOptionsOf(state.table, offer.targetId).includes(action.skill!)) return state;
+  if (gains && !gainOptionsOfOffer(state.table, offer).includes(action.skill!)) return state;
   const replace = replaceStepOf(offer.ability);
   if (!!replace !== (action.replacementId !== undefined)) return state;
   const replacement = replace ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId) : undefined;
@@ -379,20 +380,31 @@ export function attemptAbilityUseState(
   const examine = examineStepOf(offer.ability);
   const examined = examine ? examinedByAbility(state.table, examine) : undefined;
   const step = modifyStepOf(offer.ability);
-  const changes = step?.by === 'discardedCost' ? timesDiscardedCost(step.changes, state.table, paid.table) : (step?.changes ?? {});
+  const changes = step ? resolvedChanges(step, state.table, paid.table) : {};
   const skills = gains ? [action.skill!] : [];
+  // An `involved` change (#2401) goes to each personnel the ability names, read before the use; any other to the target.
+  const involved = step?.target === 'involved' ? involvedOf(state.table, offer.ability).map((c) => c.id) : undefined;
+  const timed = (targetId: string, withChanges: boolean, withSkills: boolean) => ({
+    title: offer.ability.title,
+    sourceId: offer.id,
+    targetId,
+    changes: withChanges ? { ...changes } : {},
+    ...(withSkills && skills.length ? { skills } : {}),
+    ...(faced ? { untilDilemma: faced.id } : {}),
+  });
   // The change and the gain (#2331) on the set primitive.
-  const changed: TableState =
-    Object.keys(changes).length || skills.length
-      ? setUntil(paid.table, {
-          title: offer.ability.title,
-          sourceId: offer.id,
-          targetId: offer.targetId,
-          changes: { ...changes },
-          ...(skills.length ? { skills } : {}),
-          ...(faced ? { untilDilemma: faced.id } : {}),
-        })
-      : paid.table;
+  let changed: TableState = paid.table;
+  if (involved) {
+    if (skills.length) changed = setUntil(changed, timed(offer.targetId, false, true));
+    for (const id of involved) changed = setUntil(changed, timed(id, true, false));
+  } else if (Object.keys(changes).length || skills.length) changed = setUntil(changed, timed(offer.targetId, true, true));
+  // An interrupt's use plays it from the hand (#2401), as a trigger's does (#2083): "which you destroy (place in your
+  // discard pile) after you play it" (Types of Cards › Interrupt, p. 5).
+  const interrupt = sourceOf(offer.ability) === 'hand' ? changed.hand.find((c) => c.id === offer.id) : undefined;
+  if (interrupt) {
+    const charge = moveCharge(changed.segment, 'hand', 'discard', interrupt.card);
+    changed = tableReducer(changed, { type: 'move', id: interrupt.id, to: 'discard', ...(charge?.kind === 'play' ? { cost: charge.cost } : {}) });
+  }
   const table = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
   if (!table) return state;
   const entry: Extract<RecordEntry, { kind: 'attemptAbilityUsed' }> = {
@@ -402,6 +414,8 @@ export function attemptAbilityUseState(
     ability: offer.ability.index,
     target: offer.targetName,
     changes: { ...changes },
+    ...(involved ? { changed: involved.map((id) => cardName(state.table, id)) } : {}),
+    ...(interrupt ? { played: 'discarded' as const } : {}),
     ...(gains ? { skill: action.skill! } : {}),
     ...(killsAtEndOfTurn(offer.ability) ? { killAtEndOfTurn: true as const } : {}),
     ...(faced ? { dilemmaId: faced.id, dilemma: faced.card ? cardDisplayName(faced.card) : faced.id } : {}),
@@ -426,6 +440,17 @@ export function attemptAbilityUseState(
     if (nested) return nested;
   }
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
+}
+
+// The numbers of a `modify` step as the use applies them: as written, times the cost the use's cost discarded (#2085),
+// or times the cards of the core that pass its test, at most its `max` (#2401), read on the table before the use.
+function resolvedChanges(step: ModifyStep, before: TableState, after: TableState): Partial<Record<AmountQuantity, number>> {
+  const by = step.by;
+  if (by === undefined) return { ...step.changes };
+  if (by === 'discardedCost') return timesDiscardedCost(step.changes, before, after);
+  const n = before.core.filter((c) => downloadTakes({ test: by.perCoreCard }, c.card)).length;
+  const times = by.max === undefined ? n : Math.min(n, by.max);
+  return Object.fromEntries(Object.entries(step.changes).map(([q, d]) => [q, (d ?? 0) * times]));
 }
 
 // The numbers of `changes` times the printed cost of the cards that went from the hand of `before` to the discard pile

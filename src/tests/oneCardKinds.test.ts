@@ -425,6 +425,7 @@ const ALLOWED = new Map<string, string>([
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
   ['place.to aboardShipHere', 'aboard your ship at the mission of the ability'], // Akritirian Detention Facility; Lambda Oros Runabout Search
+  ['place.to joinsAttempt', 'into the attempting group, joining the mission attempt (#2401)'], // Accession; Warp Speed Transfer, Lending a Hand
   // The selector, the destination and the source of the verb take (#2360), each with one user today and a card of the
   // data whose text needs it too.
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
@@ -483,13 +484,10 @@ const ALLOWED = new Map<string, string>([
   ['effectStep replacePick', '"replace him or her with" a personnel present: one pick of the kept selection replaced'], // Dessert Disaster; Nasin Following Orders, Weyoun "Defective" Clone
   // The verb gain on the set primitive (#2331, Play and Draw Cards › Skills, p. 9), its value, and an ability used
   // from the core, each with one user today and a card of the data whose text needs it too.
-  ['attemptAbilityStep gain', 'gain, a set of a characteristic until an end, of a value the player picks'], // Security Drills; Aamin Marritza Honorable Patriot, Elim Garak Crafty Underling
   ['chooseValue.of skillItHas', 'a skill the target personnel already has, gained again'], // Security Drills; Leeta Dabo Girl
-  ['attemptAbilityField source', "an ability of a card in the core, for the player's personnel attempting or facing a dilemma"], // Security Drills; Confessions in the Pale Moonlight, Maquis Raid
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.
   ['triggerRowField preventsUpTo', 'a prevent for up to a count of the personnel of the action, which the use names'], // The Central Command; Benjamin Sisko Preserving History
-  ['triggerRowField removeFromGame', 'the destination of a used interrupt: removed from the game, not destroyed'], // The Central Command; Knowledge and Experience
   // The selectors of the cost steps (#2296, #2341, Play and Draw Cards › Paying Costs, p. 8), counted with the effect
   // verbs', each with one user today and a card of the data whose text needs it too.
   ['place.of present', 'a card of a type present with the card of the ability, placed'], // Charles Tucker III Horse Trader; Devinoni Ral Hired Gun

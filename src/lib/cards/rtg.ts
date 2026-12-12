@@ -1,6 +1,9 @@
 // The card definitions of RtG, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { COMPLETED, missionAbility } from './missionAbilities';
+import { mustCommand } from './modifierAbilities';
+import { mustCommandPersonnel } from '../modifiers/builders';
+import { personnel } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
 import { DISCARDS } from '../costModels/titles/deckDiscard';
 import { MINUS } from '../costModels/titles/common';
@@ -18,6 +21,40 @@ import { atThatMission, coverUsersOf } from '../triggers/titles/completion';
 import { score } from '../effectSteps';
 
 export const RtG: CardDefinition[] = [
+  defineCard('Accession', [
+    mustCommand('interrupt', 6, '[Baj]'),
+    // An interrupt of the hand (#2401) at step 1.b of the attempt, "When … begins a mission attempt" (`attemptStarted`,
+    // Glossary › attempting missions, p. 16), while an unstopped Anthropology personnel is among the attempting
+    // personnel and the player commands six [Baj] personnel (its play requirement). The place puts the pick into the
+    // attempting group, present with that personnel, so "that personnel joins the mission attempt"; the player commands
+    // it. Its use removes the interrupt from the game instead of placing it in the discard pile.
+    triggered(
+      { when: 'attempt.begins' },
+      triggerRow(
+        'When your Anthropology personnel begins a mission attempt, take a [Baj] personnel you do not command from your discard pile and place him or her present with that Anthropology personnel. (You now command him or her.) That personnel joins the mission attempt. Remove this interrupt from the game.',
+        'hand',
+        {
+          kind: 'attemptStarted',
+          where: (event, { view }) => personnel(view, { unstopped: true, skill: 'anthropology', where: (p) => p.id !== undefined && event.personnel.includes(p.id) }).length > 0,
+        },
+        [
+          {
+            kind: 'place',
+            of: {
+              kind: 'pickedFromSource',
+              source: { kind: 'discardPile' },
+              upTo: 1,
+              test: [{ types: ['personnel'], affiliations: ['bajoran'] }],
+              testText: 'a [Baj] personnel you do not command',
+              notCommanded: true,
+            },
+            to: { kind: 'joinsAttempt' },
+          },
+        ],
+        { may: true, removeFromGame: true, condition: mustCommandPersonnel(6, '[Baj]') }
+      )
+    ),
+  ]),
   defineCard('Kreetassa Perform Intricate Ritual', [
     // A download goes to the hand (Play and Draw Cards › Important Game Terms, p. 9), and the card text then places
     // one Ritual in the core and discards the other: the first card the player picks goes into the core (`each`, #2320).

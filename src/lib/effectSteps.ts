@@ -163,7 +163,11 @@ export interface DownloadTest {
   titles?: string[];
   types?: string[];
   affiliations?: string[];
+  /** Affiliations the card must not have (#2401): "your non-[Car] personnel". */
+  notAffiliations?: string[];
   icons?: string[];
+  /** Icons the card must have each of (#2401): "[AU][Pa] personnel". */
+  allIcons?: string[];
   keywords?: string[];
   species?: string[];
   skills?: string[];
@@ -589,7 +593,20 @@ export type ChooseValueOf =
       /** How many unstopped personnel of one affiliation the player must command for it to be offered. */
       min: number;
     }
-  | { kind: 'skillItHas' };
+  | { kind: 'skillItHas' }
+  | SkillOfPersonnel;
+
+/**
+ * A skill of another of the player's personnel (#2401), for an attempt ability's gain: "he or she gains a skill from your
+ * [TNG] personnel present", "one skill from your non-[Car] personnel at that mission". The personnel pass `test` on
+ * their printed cards, and are unstopped, other than the target, and `present` with it (its away team or crew) or `at`
+ * its mission (any away team or crew there). The player picks one skill among theirs, as the table reads it.
+ */
+export interface SkillOfPersonnel {
+  kind: 'skillOfPersonnel';
+  test: DownloadTest[];
+  where: 'present' | 'atMission';
+}
 
 /** The shared "choose a value" (#2330): the player picks one value of `of`, kept for a later step or rule to read. */
 export interface ChooseValueStep {
@@ -891,6 +908,16 @@ export interface PickedFromSourceOf {
   source: CardSource;
   upTo: number;
   orFrom?: CardSource;
+  /** Only the cards that pass it (#2401), by their printed cards, "a [Baj] personnel"; absent: any. */
+  test?: DownloadTest[];
+  /** Its words for the panel: "a [Baj] personnel you do not command". */
+  testText?: string;
+  /**
+   * "You do not command" (#2401): never a card of the card title of a personnel the player commands on the table, so
+   * the place gives no second copy of a unique personnel ("When you name a card, you do so by card title only",
+   * Glossary › naming cards, p. 18).
+   */
+  notCommanded?: true;
 }
 
 /** The unchosen dilemmas a place picks (#2177, #2317, `PlaceOf`). */
@@ -915,6 +942,9 @@ export interface UnchosenDilemmasOf {
  *   Detention Facility's "place him or her aboard your ship here"): the first ship there that a card of `prefer` is
  *   aboard, else the first ship there. With no ship there the place has no effect;
  * - `drawDeckTop` (#2320): on top of the draw deck, with no shuffle (#2359, Duranja);
+ * - `joinsAttempt` (#2401): into the attempting group of the attempt in progress, the away team at a planet mission or
+ *   the crew of the attempting ship, so the card "joins the mission attempt" (Accession; Warp Speed Transfer and Lending
+ *   a Hand need it too). With no attempt the place has no effect;
  * - `drawDeckBottom` (#2354): on the bottom of the draw deck, one card after another, the last at the very bottom;
  * - `drawDeck` (#2359): into the draw deck, at its top, for the row's `shuffle` after it to shuffle in (Three of Nine
  *   Tactician Drone);
@@ -936,6 +966,7 @@ export type PlaceTo =
   | { kind: 'dilemmaPileBottom' }
   | { kind: 'onThis' }
   | { kind: 'drawDeckTop' }
+  | { kind: 'joinsAttempt' }
   | { kind: 'drawDeckBottom' }
   | { kind: 'drawDeck' }
   | { kind: 'discardPile' }
@@ -1418,7 +1449,9 @@ export function downloadTakes(of: { test: DownloadTest[] }, card: DownloadedCard
     (!t.titles || t.titles.includes(title)) &&
     (!t.types || t.types.includes(type)) &&
     (!t.affiliations || t.affiliations.some((a) => affiliation.includes(a))) &&
+    (!t.notAffiliations || !t.notAffiliations.some((a) => affiliation.includes(a))) &&
     (!t.icons || t.icons.some((i) => icons.includes(i))) &&
+    (!t.allIcons || t.allIcons.every((i) => icons.includes(i))) &&
     (!t.keywords || t.keywords.some((k) => keywords.includes(k))) &&
     (!t.species || t.species.some((sp) => species.includes(sp))) &&
     (!t.skills || t.skills.some((sk) => skills.includes(sk))) &&
@@ -1495,6 +1528,8 @@ export function downloadPlaceText(step: Pick<DownloadStep, 'to' | 'play'>): stri
       return 'and place it on the bottom of your dilemma pile';
     case 'aboardShipHere':
       return 'and place it aboard your ship here';
+    case 'joinsAttempt':
+      return 'and place it in the mission attempt';
     case 'shipRow':
       return `and place it at ${to.atText}`;
   }

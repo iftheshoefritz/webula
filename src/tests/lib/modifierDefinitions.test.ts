@@ -36,8 +36,9 @@ const LATER_MOVE_ROWS = new Set([
 ]);
 const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) => LATER_MOVE_ROWS.has(r.title) && (!!r.changes.span || !!r.changes.quadrantWaiver);
 // Oo-mox's "Each of your [Fer] personnel is attributes +1." came with its end-of-turn clause (#2190), later than the move:
-// `endOfTurnEvents.test.tsx` tests it.
-const LATER_ROWS = new Set(['Oo-mox']);
+// `endOfTurnEvents.test.tsx` tests it. Accession's play requirement came with its interrupt (#2401):
+// `attemptingInterrupts.test.ts` tests it.
+const LATER_ROWS = new Set(['Oo-mox', 'Accession']);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
   (r) => !r.changes.selfGain && !r.changes.skillLoss && !r.changes.keywords && !r.changes.stop && !isLaterMoveRow(r) && !LATER_ROWS.has(r.title)
 );

@@ -22,7 +22,7 @@
 // one of them, and the download's own record names where it went.
 
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
-import { discardableFromHand, handCount, type PickedFromSourceOf, type PlaceStep, type PlaceTo } from '../../../../lib/effectSteps';
+import { discardableFromHand, downloadTakes, handCount, type PickedFromSourceOf, type PlaceStep, type PlaceTo } from '../../../../lib/effectSteps';
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
@@ -53,10 +53,25 @@ export const placeRecordName = (
 export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardInstance[] =>
   step.of.kind === 'fromHand' ? discardableFromHand(step.of, table.hand) : [];
 /** The cards a place of `pickedFromSource` may take (#2359): those of its source, then those of `orFrom`. */
-export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSourceOf): CardInstance[] => [
-  ...sourceCardsOf(table, of.source),
-  ...(of.orFrom ? sourceCardsOf(table, of.orFrom) : []),
-];
+export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSourceOf): CardInstance[] => {
+  const cards = [...sourceCardsOf(table, of.source), ...(of.orFrom ? sourceCardsOf(table, of.orFrom) : [])];
+  // A test (#2401) reads the printed card, and "you do not command" the card titles of the player's personnel.
+  const commanded = of.notCommanded ? new Set(commandedPersonnelOf(table).map((c) => rowCardTitleOf(c.card!))) : null;
+  return cards.filter((c) => (!of.test || downloadTakes({ test: of.test }, c.card)) && (!commanded || !c.card || !commanded.has(rowCardTitleOf(c.card))));
+};
+
+/** The player's personnel on the table: of the away teams and the crews. */
+const commandedPersonnelOf = (table: TableState): CardInstance[] =>
+  table.missions
+    .flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew ?? [])])
+    .filter((c) => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
+
+/** Where a card joins the attempt in progress (#2401): the attempting ship's crew, or the attempted mission's away team. */
+function attemptGroupZone(table: TableState): { zone: 'crew'; shipId: string } | { zone: 'missionPile'; missionIndex: number; pile: 'awayTeam' } | null {
+  const attempt = table.attempt;
+  if (!attempt || !table.missions[attempt.missionIndex]) return null;
+  return attempt.shipId !== undefined ? { zone: 'crew', shipId: attempt.shipId } : { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'awayTeam' };
+}
 
 /**
  * The player's pick of a place whose selector waits for one (`placeNeedsNoPick`): the ids sent, and the cards it may
@@ -172,6 +187,18 @@ export function runPlace(
         ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(table, id)) } : {}),
       },
     };
+  }
+  if (pair === 'pickedFromSource>joinsAttempt' && step.of.kind === 'pickedFromSource') {
+    // Accession (#2401): 0 to `upTo` picked cards of the discard pile into the attempting group, so they join the
+    // attempt in progress. With no attempt nothing moves. A pick of 0 places none.
+    if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
+    const ids = [...new Set(pick.ids as unknown[])];
+    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    const zone = attemptGroupZone(table);
+    const picked = zone ? (ids as string[]) : [];
+    const moved = picked.length ? moveCards(table, picked, { to: zone! }) : table;
+    if (!moved) return null;
+    return { table: moved, record: { step: 'fromDiscard', cards: picked.map((id) => cardName(table, id)), to: 'attempt' } };
   }
   if (pair === 'unchosenDilemmas>onThis' && step.of.kind === 'unchosenDilemmas') {
     // Storage Compartment, Heightened Perception: the picked unchosen dilemmas, from the dilemma pile onto the trigger's
