@@ -35,6 +35,8 @@
 //   would have been." So every pending reference of the revealed dilemma's snapshot to the replaced card names the
 //   replacement. A change already on `Attempt.timed` stays with the replaced card: it took effect, it was not "about to
 //   happen". "Exchange" (Glossary, p. 18) is another rule, and no row models it.
+// - `replace` of a requirement (#2400): "replace all levels of any one skill in that dilemma's requirements with 2
+//   Programming", the verb replace on the faced dilemma's requirements (`ReplaceRequirementStep`), not on a card.
 // - `killAtEndOfTurn`: a delayed trigger, "he is killed at the end of this turn". The use's log entry sets it up;
 //   the card's delayed trigger row, next to the ability in its definition (`killedAtEndOfTurn` of
 //   `src/lib/triggers/titles/delayed.ts`), offers the kill at the end of the turn, from that entry (`afterAbility`),
@@ -134,6 +136,25 @@ export interface ReplaceStep {
 }
 
 /**
+ * The verb replace on the requirements of the faced dilemma (#2400): "replace all levels of any one skill in that
+ * dilemma's requirements with 2 Programming". The player picks the skill among those the dilemma's requirements name
+ * (its bold runs, Glossary › dilemmas, p. 17: "A dilemma's requirements are any skills, attributes, or characteristics
+ * that appear in **boldface** in its game text"), and every level of it in every branch becomes `level` of `with`,
+ * until the end of that dilemma. The use sets a `TimedChange` on the dilemma with `requirement`, which the bot's play
+ * of that dilemma reads (`PileAttempt.faceRequirementChanges`). Ascertain, Rule of Acquisition #33; Charles Tucker III
+ * Chief Engineer, Dimitri Valtane Science Officer, Perilous Proposal and The Big Picture print it too.
+ */
+export interface ReplaceRequirementStep {
+  kind: 'replace';
+  of: ReplaceOf;
+  /** The skill that takes its place, as `SKILLS` spells it, and its level. */
+  with: { skill: string; level: number };
+}
+
+/** What a requirement replace replaces (#2400): one skill of the faced dilemma's requirements, the player's pick. */
+export type ReplaceOf = { kind: 'dilemmaRequirementSkill' };
+
+/**
  * The verb gain (#2331, Play and Draw Cards › Skills, p. 9): "make that personnel gain a skill he or she already has",
  * one more level of the value `of` picks for the target. "New skills that are gained are not "listed skills". If a
  * personnel gains a skill he or she already has, it increases his or her level of that skill."
@@ -168,9 +189,10 @@ export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'sk
  * - `everySkillItHas`: "one level of every skill he or she already has", each skill the target has on the table once,
  *   with no pick (Infinite Combinations, Strength for Our Struggle; Naomi Wildman Obliging Assistant).
  * - `attributes`: a change of numbers as one value of a pick, "he or she is attributes +5", for a `oneOf` (Driven;
- *   Rule of Acquisition #33, Melora Pazlar Independent Personality).
+ *   Melora Pazlar Independent Personality).
  * - `oneOf`: "choose one", the values of each of `of` in one pick (Driven: "he or she is attributes +5 …; or he or she
- *   gains a skill of your choice"; Melora Pazlar Independent Personality, Rule of Acquisition #33).
+ *   gains a skill of your choice"; Melora Pazlar Independent Personality). Rule of Acquisition #33's "choose one" is
+ *   between two verbs, so it is two rows (#2400).
  */
 export type GainValue =
   | { kind: 'everySkillItHas' }
@@ -252,7 +274,15 @@ export interface LoseStep {
   until?: GainUntil;
 }
 
-export type AttemptAbilityStep = ModifyStep | GainStep | LoseStep | KillAtEndOfTurnStep | ReplaceStep | AttemptExamineStep | CannotUseAbilitiesStep;
+export type AttemptAbilityStep =
+  | ModifyStep
+  | GainStep
+  | LoseStep
+  | KillAtEndOfTurnStep
+  | ReplaceStep
+  | ReplaceRequirementStep
+  | AttemptExamineStep
+  | CannotUseAbilitiesStep;
 
 /**
  * "Present with three of your personnel who each have a cost of 2" (#2194, #2312): `count` others of the attempting
@@ -304,7 +334,8 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
  */
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : []));
-  if (sourceOf(a) === 'hand') return targets.length > 0 && targets.every((t) => t === 'chosenPersonnel' || t === 'involved');
+  // A change of the faced dilemma's requirements (#2400) goes to no personnel: the row's `who` names the personnel facing it.
+  if (sourceOf(a) === 'hand') return (targets.length > 0 || !!requirementReplaceOf(a)) && targets.every((t) => t === 'chosenPersonnel' || t === 'involved');
   return sourceOf(a) === 'core' ? targets.every((t) => t === 'chosenPersonnel') : !targets.includes('chosenPersonnel') && !targets.includes('involved');
 }
 
@@ -357,8 +388,12 @@ export const loseStepOf = (a: AttemptAbility): LoseStep | undefined => a.steps.f
 /** How long a modify or lose step lasts (#2399): its own `until`, else the end of its row's window. */
 export const stepUntilOf = (a: AttemptAbility, step: ModifyStep | LoseStep): GainUntil => step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');
 
-/** The `replace` step of an ability (#2085), if any. */
-export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined => a.steps.find((s): s is ReplaceStep => s.kind === 'replace');
+/** The `replace` step of an ability that replaces a personnel (#2085), if any. */
+export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined => a.steps.find((s): s is ReplaceStep => s.kind === 'replace' && 'keyword' in s);
+
+/** The `replace` step of an ability that replaces a skill of the faced dilemma's requirements (#2400), if any. */
+export const requirementReplaceOf = (a: AttemptAbility): ReplaceRequirementStep | undefined =>
+  a.steps.find((s): s is ReplaceRequirementStep => s.kind === 'replace' && 'of' in s);
 
 /** The `examine` step of an ability (#2194, #2307), if any. */
 export const examineStepOf = (a: AttemptAbility): AttemptExamineStep | undefined => a.steps.find((s): s is AttemptExamineStep => s.kind === 'examine');

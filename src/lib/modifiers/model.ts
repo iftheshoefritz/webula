@@ -341,6 +341,12 @@ export interface TimedChange {
    */
   losesSkills?: true;
   /**
+   * A change of the requirements of the dilemma `targetId` (#2400): every level of `skill` replaced with `level` of
+   * `with`, both spelled as `SKILLS` spells them, keyed to that dilemma (`untilDilemma`). No reader of a card's numbers
+   * or skills reads it; the bot's play of that dilemma does (`PileAttempt.faceRequirementChanges`). Absent: none.
+   */
+  requirement?: { skill: string; with: string; level: number };
+  /**
    * The card id of the dilemma it lasts for (#1956), "until the end of that dilemma": the table drops the change as
    * soon as that dilemma is no longer the one being faced (`pruneDilemmaTimed`), before `endAttempt`, and it does not
    * come back when the card returns to the top. Absent: until the end of the attempt, as in a save from before #1956.

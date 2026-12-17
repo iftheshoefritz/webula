@@ -2,7 +2,7 @@ import { BOT_SKILLS, RequirementBranch, RequirementPersonnel } from '../requirem
 import { LivePartnerProfile, Rand, requirementProfileOf } from '../simulator';
 import { coverOf, metBranch, metBranchCovered } from '../cover';
 import { modelOf } from './define';
-import { DilemmaModel, DilemmaPlacement, PersonnelOp, PileAttempt, PilePersonnel, PileResult, PlayContext, PlayEffect, PlayModifiers, lastingDamage, revealCostOf } from './model';
+import { DilemmaModel, DilemmaPlacement, PersonnelOp, PileAttempt, PilePersonnel, PileResult, PlayContext, PlayEffect, PlayModifiers, RequirementChange, lastingDamage, revealCostOf } from './model';
 
 // The state of one play of a stack (#1320, the pilot). A family of the registry acts on it through
 // these verbs: select, stop, kill, place in the brig, ask the player or the bot to choose, test skills.
@@ -145,6 +145,14 @@ export class PlayState {
   private dirty = false;
   /** Called on each skill the dilemma's own play reads (#1761); absent outside `modelRequiresSkill`. */
   private readonly skillRead?: () => void;
+  /** The changes of the faced dilemma's requirements (#2400), or null with none: only the first dilemma's checks read them. */
+  private readonly faceChanges: RequirementChange[] | null = null;
+  /** Called on a skill of `faceChanges` the first dilemma reads outside its checks of branches (#2400). */
+  private readonly requirementsUnread?: () => void;
+  /** Set while the first dilemma of the play is played and `faceChanges` holds changes (#2400). */
+  private facingFirst = false;
+  /** Set once that play checks its requirements as branches (#2400): a skill read after it is no requirement read. */
+  private branchChecked = false;
   /** Set while a check sums whole profiles, whose skill reads `passes` judges by its branches (#1761). */
   private summing = false;
   /** Buffers the requirement checks reuse, so a play allocates no array per check. */
@@ -168,6 +176,8 @@ export class PlayState {
     this.checks = context.checks;
     this.prevented = context.prevented;
     this.skillRead = context.skillRead;
+    this.faceChanges = context.attempt.faceRequirementChanges?.length ? context.attempt.faceRequirementChanges : null;
+    this.requirementsUnread = context.requirementsUnread;
     this.reportModifiers = context.modifiers;
     this.alive = new Uint8Array(this.group.length).fill(1);
     this.present = new Uint8Array(this.group.length).fill(1);
@@ -244,6 +254,9 @@ export class PlayState {
   /** The level of skill `i` of personnel `k` while facing a dilemma. */
   skill(k: number, i: number): number {
     if (this.skillRead && !this.summing) this.skillRead();
+    // A skill of the faced dilemma's changed requirements read one personnel at a time, before any check of branches
+    // (#2400): the model reads its requirements this way, and the change does not reach it.
+    if (this.facingFirst && !this.summing && !this.branchChecked && this.faceChanges!.some((c) => c.skill === i)) this.requirementsUnread?.();
     if (this.blockedSkills.has(i)) return 0;
     const p = this.group[k];
     if (p.cost <= this.skillsOffCostAtMost) return 0;
@@ -283,6 +296,11 @@ export class PlayState {
     for (const [model, copies] of this.placed) {
       const change = model.placed?.['dilemma.revealed'];
       if (change) checked = change(checked, copies);
+    }
+    // The player's changes of the faced dilemma's requirements (#2400), on its own checks only.
+    if (this.facingFirst) {
+      this.branchChecked = true;
+      checked = changedRequirements(checked, this.faceChanges!);
     }
     const passed = this.oneSkillEach() ? metBranchCovered(checked, attrs, pool(), (k, i) => this.skill(k, i), ONE_SKILL_EACH) : metBranch(checked, skills, attrs);
     if (passed && this.stopsSkillUsers) this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
@@ -732,7 +750,11 @@ export class PlayState {
       this.facedKilled = [];
       this.facedStopped = [];
       const notUnder = (this.result.notUnder ?? 0) + (this.result.backToPile ?? 0);
+      // The faced dilemma's changed requirements (#2400) are those of the first dilemma of the play alone.
+      this.facingFirst = first && this.faceChanges !== null;
+      this.branchChecked = false;
       model.play(this);
+      this.facingFirst = false;
       // Beneath the mission once its play is done, unless it went elsewhere or ended the stack (#2087).
       if (model.goesUnder && !this.stackEnded && (this.result.notUnder ?? 0) + (this.result.backToPile ?? 0) === notUnder) {
         this.overcome(model, this.facedKilled.slice(), this.facedStopped.slice());
@@ -875,6 +897,24 @@ export class PlayState {
   }
 }
 
+/**
+ * The branches of a dilemma's requirements with the changes of #2400, in order: in each branch that requires `skill`,
+ * every level of it is replaced with `level` of `with` ("replace all levels of any one skill in that dilemma's
+ * requirements with 2 Programming"); a branch that does not require it stays as it is.
+ */
+export function changedRequirements(branches: RequirementBranch[], changes: ReadonlyArray<RequirementChange>): RequirementBranch[] {
+  return branches.map((b) => {
+    let skills = b.skills;
+    for (const c of changes) {
+      if (!skills[c.skill]) continue;
+      skills = skills.slice();
+      skills[c.skill] = 0;
+      skills[c.with] += c.level;
+    }
+    return skills === b.skills ? b : { ...b, skills };
+  });
+}
+
 /** Do the summed skills and attributes meet one branch? */
 const meets = (branches: RequirementBranch[], skills: number[], attrs: number[]) => metBranch(branches, skills, attrs) !== undefined;
 
@@ -893,7 +933,7 @@ export function playPileStack(
   rand: Rand,
   trace?: (line: string) => void,
   notInStack = 0,
-  options: Pick<PlayContext, 'effects' | 'picks' | 'chooses' | 'checks' | 'prevented' | 'modifiers' | 'skillRead'> = {},
+  options: Pick<PlayContext, 'effects' | 'picks' | 'chooses' | 'checks' | 'prevented' | 'modifiers' | 'skillRead' | 'requirementsUnread'> = {},
 ): PileResult {
   const state = new PlayState(
     {
@@ -907,6 +947,7 @@ export function playPileStack(
       prevented: options.prevented,
       modifiers: options.modifiers,
       skillRead: options.skillRead,
+      requirementsUnread: options.requirementsUnread,
     },
     notInStack,
   );

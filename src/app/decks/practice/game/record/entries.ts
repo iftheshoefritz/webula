@@ -519,6 +519,9 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       keywords?: string[];
       // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
       lostSkills?: true;
+      // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
+      // `with`, in the requirements of `dilemma`, until its end.
+      requirement?: { skill: string; with: string; level: number };
       from?: string[];
       // A gain "until the end of the turn" (#2398), or one of a facing row "until the end of this mission attempt".
       untilTurnEnd?: true;

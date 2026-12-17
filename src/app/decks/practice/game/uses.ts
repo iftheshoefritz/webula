@@ -11,8 +11,32 @@ import { orderCardOf, triggerUnstopScopeOf } from '../orders';
 import { EffectStage, destroyNeedsNoPick, exchangeNeedsNoPick, placeNeedsNoPick, stagesOf, type UnstopStep } from '../../../../lib/effectSteps';
 import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
 import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, preventerOf, preventsRevealedDilemma, triggerCostGroupOf, triggerRandomCandidatesOf, triggerWindowOf } from '../triggers';
-import { attemptAbilitiesOf, attemptingGroupOf, gainOptionsOf, gainStepActive, involvedOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel, type GainOption } from '../attemptAbilities';
-import { examineStepOf, gainStepsOf, gainUntilOf, killsAtEndOfTurn, loseStepOf, replaceStepOf, sourceOf, stepUntilOf, windowOf, type GainUntil, type ModifyStep } from '../../../../lib/attemptAbilities';
+import {
+  attemptAbilitiesOf,
+  attemptingGroupOf,
+  gainOptionsOf,
+  gainStepActive,
+  involvedOf,
+  modifyStepOf,
+  replaceOptionsOf,
+  requirementSkillOptionsOf,
+  targetsChosenPersonnel,
+  type GainOption,
+} from '../attemptAbilities';
+import {
+  examineStepOf,
+  gainStepsOf,
+  gainUntilOf,
+  killsAtEndOfTurn,
+  loseStepOf,
+  replaceStepOf,
+  requirementReplaceOf,
+  sourceOf,
+  stepUntilOf,
+  windowOf,
+  type GainUntil,
+  type ModifyStep,
+} from '../../../../lib/attemptAbilities';
 import { downloadTakes } from '../../../../lib/effectSteps';
 import type { AmountQuantity } from '../../../../lib/modifiers/model';
 import { costFactsOf } from '../costFacts';
@@ -369,7 +393,18 @@ export function triggersPassState(state: GameState): GameState {
 // table: it records the id of the face-down top card, never its name, for the page's examine and the 3.b ban.
 export function attemptAbilityUseState(
   state: GameState,
-  action: { id: string; index: number; targetId?: string; skill?: string; gains?: string[]; ids?: string[]; picks?: string[][]; option?: number; replacementId?: string },
+  action: {
+    id: string;
+    index: number;
+    targetId?: string;
+    skill?: string;
+    gains?: string[];
+    ids?: string[];
+    picks?: string[][];
+    option?: number;
+    replacementId?: string;
+    requirementSkill?: string;
+  },
 ): GameState {
   const offer = attemptAbilitiesOf(state).find(
     (o) =>
@@ -389,6 +424,11 @@ export function attemptAbilityUseState(
   if (!!replace !== (action.replacementId !== undefined)) return state;
   const replacement = replace ? replaceOptionsOf(state.table, replace).find((c) => c.id === action.replacementId) : undefined;
   if (replace && !replacement) return state;
+  // A change of the faced dilemma's requirements (#2400) needs the player's pick of a skill they name.
+  const requirement = requirementReplaceOf(offer.ability);
+  const facedNow = facedDilemmaOf(state.table);
+  if (!!requirement !== (action.requirementSkill !== undefined)) return state;
+  if (requirement && (!facedNow || !requirementSkillOptionsOf(state.table).includes(action.requirementSkill!))) return state;
   // The cost (#1957) is paid first, on the table the entry's one undo snapshot covers.
   const cost = offer.ability.cost ?? [];
   const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action, { targetId: offer.targetId });
@@ -446,6 +486,11 @@ export function attemptAbilityUseState(
   // The verb lose (#2399, Stricken Dumb): all the target's skills, until its end.
   const lose = loseStepOf(offer.ability);
   if (lose) set({}, { losesSkills: true }, stepUntilOf(offer.ability, lose));
+  // The verb replace on the faced dilemma's requirements (#2400): a change keyed to that dilemma, until its end.
+  const replaced = requirement && facedNow ? { skill: action.requirementSkill!, with: requirement.with.skill, level: requirement.with.level } : undefined;
+  if (replaced && facedNow) {
+    changed = setUntil(changed, { title: offer.ability.title, sourceId: offer.id, targetId: facedNow.id, changes: {}, requirement: replaced, untilDilemma: facedNow.id });
+  }
   const changes = [modified, ...gained.map((g) => g.option.changes)].reduce<Partial<Record<AmountQuantity, number>>>((sum, c) => {
     for (const [q, n] of Object.entries(c) as [AmountQuantity, number][]) sum[q] = (sum[q] ?? 0) + n;
     return sum;
@@ -470,6 +515,7 @@ export function attemptAbilityUseState(
     ...(oneSkill ? { skill: skills[0] } : skills.length ? { skills } : {}),
     ...(keywords.length ? { keywords } : {}),
     ...(lose ? { lostSkills: true as const } : {}),
+    ...(replaced ? { requirement: { ...replaced } } : {}),
     ...(from.length ? { from } : {}),
     ...(untils.has('turn') ? { untilTurnEnd: true as const } : untils.has('attempt') && faced ? { untilAttempt: true as const } : {}),
     ...(killsAtEndOfTurn(offer.ability) ? { killAtEndOfTurn: true as const } : {}),

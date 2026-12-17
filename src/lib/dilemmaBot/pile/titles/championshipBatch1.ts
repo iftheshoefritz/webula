@@ -208,10 +208,13 @@ dilemma('Bread and Circuses', D, 4, 'own', (() => {
   };
 })());
 
-// No family fits: the bot's choice is among the Engineer or Programming personnel, and with none, all are stopped.
+// No family fits: the bot's choice is among the Engineer or Programming personnel, and with none, all are stopped. Its
+// requirements, "a personnel who has 2 Engineer or a personnel who has 2 Programming", are a check of branches on one
+// personnel at a time (`hasAmong`), so a change of them reaches it (#2400); "who has Engineer or Programming" is plain type.
+const BYNARS_PASSWORD = req('2 Engineer or 2 Programming');
 dilemma('Bynars\' Password', D, 3, 'own', (s) => {
   const ks = s.unstopped();
-  if (ks.some((k) => s.skill(k, sk('engineer')) >= 2 || s.skill(k, sk('programming')) >= 2)) {
+  if (ks.some((k) => s.hasAmong(BYNARS_PASSWORD, [k]))) {
     s.trace?.('  a personnel has 2 Engineer or 2 Programming: no effect');
     return;
   }
