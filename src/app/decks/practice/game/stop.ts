@@ -29,9 +29,17 @@ export type CardStatus = { stopped: boolean };
 export const setStatus = (table: TableState, ids: readonly string[], status: CardStatus): TableState =>
   ids.length ? tableReducer(table, { type: 'setStopped', ids: [...ids], stopped: status.stopped }) : table;
 
-/** Sets `change` on the attempt until its end (the set primitive of a characteristic); no attempt changes nothing. */
-export const setUntil = (table: TableState, change: TimedChange): TableState =>
-  table.attempt ? { ...table, attempt: { ...table.attempt, timed: [...(table.attempt.timed ?? []), change] } } : table;
+/**
+ * Sets `change` on the attempt until its end (the set primitive of a characteristic); no attempt changes nothing. With
+ * `untilTurnEnd` (#2398) it is set on the table's `turnTimed` instead, "until the end of the turn", which outlasts the
+ * attempt.
+ */
+export const setUntil = (table: TableState, change: TimedChange, untilTurnEnd = false): TableState =>
+  untilTurnEnd
+    ? { ...table, turnTimed: [...(table.turnTimed ?? []), change] }
+    : table.attempt
+      ? { ...table, attempt: { ...table.attempt, timed: [...(table.attempt.timed ?? []), change] } }
+      : table;
 
 /** The name of a stop's record, by its selector: the record name of the one-card kind it replaced. */
 export const stopRecordName = (of: CardSelector): Extract<EffectRecordStepName, 'stopUsers'> => {

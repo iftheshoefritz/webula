@@ -359,6 +359,11 @@ export const timedOf = (view: TableView, id: string, quantity: AmountQuantity): 
 export const timedSkillsOf = (view: TableView, id: string): string[] =>
   (view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.skills ?? []) : []));
 
+/** The keywords the timed changes gave the card `id` (#2398), lowercased, each once. */
+export const timedKeywordsOf = (view: TableView, id: string): string[] => [
+  ...new Set((view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.keywords ?? []) : []))),
+];
+
 /**
  * The skills `target`, a personnel of an away team or a crew, gains on the table (#1836): the `skills` rows of each
  * unstopped personnel and equipment of its group, of its ship for a crew when it is unstopped (#1942), and of each
@@ -404,14 +409,19 @@ export function keywordChangesOn(view: TableView, target: ModifierCard): Keyword
   const place = groupOf(view, target.id);
   if (!place || !isPersonnel(place.card)) return [];
   const missions = missionsOfView(view);
-  return view.missions.flatMap((slot) =>
-    slot.ships.flatMap((ship) =>
-      rowsAt(view, ship, 'shipRow', 'commanded', 'keywords').flatMap((r) => {
-        const k = r.changes.keywords!;
-        return keywordChangeHolds(k, missions) && cardHasTraits(k.who, place.card) ? [k] : [];
-      })
-    )
-  );
+  // The keywords a timed change gave it (#2398, The Enemy of My Enemy) follow the rows' changes.
+  const timed = timedKeywordsOf(view, target.id);
+  return [
+    ...view.missions.flatMap((slot) =>
+      slot.ships.flatMap((ship) =>
+        rowsAt(view, ship, 'shipRow', 'commanded', 'keywords').flatMap((r) => {
+          const k = r.changes.keywords!;
+          return keywordChangeHolds(k, missions) && cardHasTraits(k.who, place.card) ? [k] : [];
+        })
+      )
+    ),
+    ...(timed.length ? [{ who: {}, gain: timed }] : []),
+  ];
 }
 
 /** The facts of the view that the dilemma bot's table conditions read (`botTableFactsOfView`), the keyword changes in force (#2111). */

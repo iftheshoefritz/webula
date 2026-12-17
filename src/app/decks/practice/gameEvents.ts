@@ -1151,9 +1151,13 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
         ...(entry.examinedTop === true && typeof entry.dilemmaId === 'string'
           ? [{ kind: 'cardsExamined' as const, from: 'dilemmaStack' as const, count: 1, ids: [entry.dilemmaId] }]
           : []),
-        // The verb gain (#2331): the target and the skill it gained.
-        ...(typeof entry.skill === 'string' && entry.skill && typeof entry.target === 'string'
-          ? [{ kind: 'skillGained' as const, cards: [namedCard(table, entry.target, onTable)], skill: entry.skill }]
+        // The verb gain (#2331): the target and each skill it gained, once (#2398).
+        ...(typeof entry.target === 'string'
+          ? [...new Set(typeof entry.skill === 'string' && entry.skill ? [entry.skill] : names(entry.skills))].map((skill) => ({
+              kind: 'skillGained' as const,
+              cards: [namedCard(table, entry.target, onTable)],
+              skill,
+            }))
           : []),
       ];
     case 'triggerUsed':

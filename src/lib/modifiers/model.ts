@@ -333,6 +333,8 @@ export interface TimedChange {
    * skill he or she already has, it increases his or her level of that skill.").
    */
   skills?: string[];
+  /** The keywords it gains (#2398), lowercased, as `keywordsOf` reads them; absent: none. */
+  keywords?: string[];
   /**
    * The card id of the dilemma it lasts for (#1956), "until the end of that dilemma": the table drops the change as
    * soon as that dilemma is no longer the one being faced (`pruneDilemmaTimed`), before `endAttempt`, and it does not

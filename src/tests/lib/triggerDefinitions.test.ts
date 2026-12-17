@@ -374,6 +374,9 @@ const ABOUT_TO_FACE_SINCE = ["T'Pol Damaged Science Officer", 'Empok Nor Deadly 
 // The rows of step 3.b, "about to be revealed" (#2186), in definition order: Ge, BG, TM.
 const ABOUT_TO_REVEAL_SINCE = ['James T. Kirk Original Thinker', 'Jean-Luc Picard Bearer of Ill Tidings', 'Benjamin Sisko Corporeal Intercessor'];
 // The rows of step 5.c, "when … fail a mission attempt" (#2195), and "about to fail" (#2196).
+// The interrupts of the hand that copy another personnel while facing a dilemma (#2398).
+const COPY_SINCE = ['The Promise', 'Covenant', 'The Enemy of My Enemy', 'Fitting In', 'Honatta', 'Neural Transceiver'];
+
 const FAILED_SINCE = [
   'Raakin Dominant Augment',
   'Five of Twelve Secondary Adjunct of Trimatrix 942',
@@ -444,8 +447,8 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the attempt abilities', () => {
-    // Cavit's ability (#2197) and Bashir's examine (#2194) came after the move.
-    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES.filter((a) => ![...FAILED_SINCE, ...HAND_INTERRUPTS_SINCE, 'Julian Bashir Displaced Doctor'].includes(a.title)), {
+    // Cavit's ability (#2197), Bashir's examine (#2194) and the interrupts of #2398 and #2401 came after the move.
+    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES.filter((a) => ![...FAILED_SINCE, ...COPY_SINCE, ...HAND_INTERRUPTS_SINCE, 'Julian Bashir Displaced Doctor'].includes(a.title)), {
       orderFree:
         'every reader looks an ability up by title (`attemptAbilitiesOfTitle`), in `index` order, and the model backlog reads `ATTEMPT_ABILITY_TITLES` as a set',
     });
