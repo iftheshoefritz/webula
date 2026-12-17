@@ -472,6 +472,9 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `gain.from commanded` | Neural Transceiver | Long-Distance Assistance |
 | `gain.from costCard` | Covenant | Jaro Essa Leader of the Circle |
 | `gain.from atMission` | Comfort Women | Protection of the Tal Shiar, Shady Resources |
+| `gain.of attributes` | Driven | Rule of Acquisition #33, Melora Pazlar Independent Personality |
+| `gain.of oneOf` | Driven | Melora Pazlar Independent Personality, Rule of Acquisition #33 |
+| `attemptAbilityStep lose` | Stricken Dumb | Hanok Trade Minister |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
 | `place.of fromDiscardPile` | Renewal Scroll | Curious Companion |
@@ -542,6 +545,13 @@ uses. The verb gain takes a `GainOf`: a value of "choose a value", or `copy`, th
 personnel that a `GainSource` selects (`discardPile`, `present`, `commanded`, or `costCard`, the card the cost took), all
 of them or one the player picks (`gainOptionsOf`). A gain lasts `until` the end of the dilemma, the attempt or the turn
 (the table's `turnTimed`), and a `condition` skips it ("if you do not command a completed mission").
+Since #2399 a `GainOf` may also be a `GainValue`: `everySkillItHas` ("one level of every skill he or she already has", no
+pick), `attributes` (a change of numbers as a value of a pick) and `oneOf` ("choose one" of several values, Driven); a
+`skill` with `noneFacingHas` leaves out the skills of the facing personnel (Natural Instincts). A `modify` lasts its own
+`until`, and its `by` may be a `ModifyCount`: the different affiliations present (Common Enemy) or an attribute of the
+ship the group is aboard (Relative Dimensions). The verb `lose` sets a `TimedChange` with `losesSkills`: the target has
+no skill while it lasts (Stricken Dumb). A cost's `fromHand` with `notSpeciesOfTarget` picks only a card that shares no
+species with the use's target (Infinite Combinations).
 A "prevent" response passes `'prevent'` to `triggered`;
 `preventAboutTo` (`src/lib/triggers/titles/aboutTo.ts`, #2082) builds an "about to be stopped or killed by a
 dilemma" prevent with a use cost that discards from hand (`fromHand`) whose `test` filters the hand, and `preventsOne` makes it

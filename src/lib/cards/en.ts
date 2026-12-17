@@ -7,7 +7,7 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
-import { triggered } from './actionAbilities';
+import { triggered, usedInAttempt } from './actionAbilities';
 import { destroyThis, download, draw, fromDiscardOrBotBrigToHand, shuffle } from '../effectSteps';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
@@ -188,5 +188,16 @@ export const En: CardDefinition[] = [
         { may: true, useCost: [{ kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], skills: ['acquisition'] }], text: 'one of your Acquisition personnel aboard', present: true } }] }
       )
     ),
+  ]),
+  defineCard('Stricken Dumb', [
+    // An interrupt of the hand (#2399): the verb lose, all the target's skills, until the end of that dilemma.
+    usedInAttempt({
+      text: 'When your personnel is facing a dilemma, discard a card from hand to make that personnel lose all his or her skills until the end of that dilemma.',
+      label: 'Lose all skills',
+      window: 'facingDilemma',
+      source: 'hand',
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      steps: [{ kind: 'lose', target: 'chosenPersonnel', of: 'allSkills', until: 'dilemma' }],
+    }),
   ]),
 ];

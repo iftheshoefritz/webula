@@ -53,23 +53,31 @@ describe('the attempt ability registry (#1835)', () => {
   it('holds Storil and the two shipped-deck rows, each with a delayed kill row, and Security Drills (#1959)', () => {
     // In definition order since #1999, the order of the set files; every reader looks the abilities up by title.
     // The interrupts of the hand of #2401: A Day Long Remembered, Comfort Women, I Need A Little Counseling, Standard
-    // Punishment.
+    // Punishment. The interrupts of #2399: Common Enemy, Driven, Infinite Combinations, Natural Instincts, Relative
+    // Dimensions, Strength for Our Struggle, Stricken Dumb.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
       'Borg Queen Guardian of the Hive',
       'Cavit Apprehensive First Officer',
       'Comfort Women',
+      'Common Enemy',
       'Covenant',
+      'Driven',
       'Fitting In',
       'Honatta',
       'I Need A Little Counseling',
       "Ikat'ika Honorable Warrior",
+      'Infinite Combinations',
       'Julian Bashir Displaced Doctor',
       'Mardel Overseer',
+      'Natural Instincts',
       'Neural Transceiver',
+      'Relative Dimensions',
       'Security Drills',
       'Standard Punishment',
       'Storil Courageous Captain',
+      'Strength for Our Struggle',
+      'Stricken Dumb',
       'The Enemy of My Enemy',
       'The Promise',
       'Worf Honorable Explorer',

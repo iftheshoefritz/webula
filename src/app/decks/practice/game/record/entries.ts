@@ -517,6 +517,8 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } & (
       // the personnel copied, by name. `changes` holds the copied attributes too.
       skills?: string[];
       keywords?: string[];
+      // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
+      lostSkills?: true;
       from?: string[];
       // A gain "until the end of the turn" (#2398), or one of a facing row "until the end of this mission attempt".
       untilTurnEnd?: true;

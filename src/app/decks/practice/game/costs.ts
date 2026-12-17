@@ -282,6 +282,8 @@ export interface CostStepPaid {
 export interface CostPayment {
   randomOf?: (table: TableState, step: CostStep) => string[];
   loseAtZero?: true;
+  /** The personnel an attempt ability's use changes (#2399), for a pick relative to it (`HandPick.notSpeciesOfTarget`). */
+  targetId?: string;
 }
 
 // The payment of the cost steps `steps` of the ability of the card `sourceId`, named `sourceName` (#1957, #2296). The
@@ -344,8 +346,9 @@ export function costPaid(
   sourceName: string,
   groupOf: (table: TableState) => CardInstance[] | undefined,
   action: { ids?: string[]; picks?: string[][]; option?: number },
+  payment: CostPayment = {},
 ): { table: TableState; record?: OrderCostRecord } | null {
-  const done = costStepsPaid(start, cost, sourceId, sourceName, groupOf, action);
+  const done = costStepsPaid(start, cost, sourceId, sourceName, groupOf, action, payment);
   if (!done) return null;
   const records = done.paid.map(orderCostRecordOf);
   const record = records.length > 1 ? { parts: records } : records[0];
@@ -391,7 +394,7 @@ function costStepPaid(
     const chosen = options.length ? (isIndex(option) ? options[option] : undefined) : undefined;
     if (options.length && !chosen) return null;
     const ids = Array.isArray(pick) ? [...new Set(pick)] : [];
-    const allowed = new Set(costCandidates(start, step, sourceId, group, option).map((c) => c.id));
+    const allowed = new Set(costCandidates(start, step, sourceId, group, option, payment.targetId).map((c) => c.id));
     const count = costPickCount(step, option);
     if (count < 1 || ids.length !== count || ids.length !== (pick?.length ?? 0) || !ids.every((id) => allowed.has(id))) return null;
     const names = ids.map((id) => cardName(start, id));

@@ -71,8 +71,24 @@ export const discardPileCards = (table: TableState): CardInstance[] => table.dis
 
 // The cards of the hand that pass the test of a pick of the hand, never the source itself (Sulan Chief Surgeon #2022,
 // Security Drills #1957).
-const handPicks = (table: TableState, of: Pick<HandPick, 'test'>, sourceId: string): CardInstance[] =>
-  table.hand.filter((c) => c.id !== sourceId && (!of.test || downloadTakes({ test: of.test }, c.card)));
+const handPicks = (table: TableState, of: Pick<HandPick, 'test' | 'notSpeciesOfTarget'>, sourceId: string, targetId?: string): CardInstance[] =>
+  table.hand.filter(
+    (c) => c.id !== sourceId && (!of.test || downloadTakes({ test: of.test }, c.card)) && (!of.notSpeciesOfTarget || targetId === undefined || !sharesSpecies(table, c, targetId)),
+  );
+
+/** The species of a card row, lowercased, each of a "Human/Vulcan" cell. */
+const speciesOf = (c: CardInstance | undefined): string[] =>
+  String(c?.card?.species ?? '')
+    .toLowerCase()
+    .split('/')
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+/** Whether the card `c` shares a printed species with the card `targetId` of the table (#2399). */
+function sharesSpecies(table: TableState, c: CardInstance, targetId: string): boolean {
+  const target = speciesOf(findInstanceAnywhere(table, targetId)?.instance);
+  return speciesOf(c).some((sp) => target.includes(sp));
+}
 
 /**
  * The cards the cost step `step` of the ability of the card `sourceId` may take, for an order or an attempt ability
@@ -80,9 +96,10 @@ const handPicks = (table: TableState, of: Pick<HandPick, 'test'>, sourceId: stri
  * with no pick, such as a discard of the top of the deck (#2012). For a step with options (#2016), the cards of the
  * option `option`, none with no option chosen.
  */
-export function costCandidates(table: TableState, step: CostStep, sourceId: string, group?: CardInstance[], option?: number): CardInstance[] {
+export function costCandidates(table: TableState, step: CostStep, sourceId: string, group?: CardInstance[], option?: number, targetId?: string): CardInstance[] {
   if (step.kind === 'discard') {
-    if (step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId);
+    // A pick relative to the use's target (#2399, Infinite Combinations) reads `targetId`; with none, every card.
+    if (step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId, targetId);
     const chosen = step.of.kind === 'fromHandChoice' && option !== undefined ? step.of.options[option] : undefined;
     return chosen ? handPicks(table, chosen, sourceId) : [];
   }
@@ -139,7 +156,7 @@ export interface CostCounts {
  * a step with options one option the hand can pay, the top of the draw deck its count of cards (#2083, #2152), and a
  * random step a candidate (#2083, #2196). A trigger's lost points and its stop of its own card are offered as before.
  */
-export const costPayable = (table: TableState, cost: Cost, sourceId?: string, opts: { handPicks?: boolean; counts?: CostCounts } = {}): boolean =>
+export const costPayable = (table: TableState, cost: Cost, sourceId?: string, opts: { handPicks?: boolean; counts?: CostCounts; targetId?: string } = {}): boolean =>
   cost.every((step) => {
     const { counts } = opts;
     if (counts) {
@@ -151,7 +168,8 @@ export const costPayable = (table: TableState, cost: Cost, sourceId?: string, op
     }
     if (step.kind === 'score') return step.points >= 0 || table.score > 0;
     if (step.kind === 'stop' && step.of.kind === 'thisCard') return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
-    if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand') return costCandidates(table, step, sourceId ?? '').length >= step.of.count;
+    if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand')
+      return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
     // A pick of the discard pile (#2398, Covenant) needs a card to pick; so does the top of the deck its count of cards.
     if (opts.handPicks && step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;

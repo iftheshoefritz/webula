@@ -336,6 +336,11 @@ export interface TimedChange {
   /** The keywords it gains (#2398), lowercased, as `keywordsOf` reads them; absent: none. */
   keywords?: string[];
   /**
+   * The target loses all of its skills while it lasts (#2399, Stricken Dumb): printed, given by the table and gained, so
+   * the readers of its skills read none. Absent: none lost.
+   */
+  losesSkills?: true;
+  /**
    * The card id of the dilemma it lasts for (#1956), "until the end of that dilemma": the table drops the change as
    * soon as that dilemma is no longer the one being faced (`pruneDilemmaTimed`), before `endAttempt`, and it does not
    * come back when the card returns to the top. Absent: until the end of the attempt, as in a save from before #1956.

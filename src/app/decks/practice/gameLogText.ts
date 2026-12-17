@@ -874,7 +874,8 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
   // "Julian Bashir Displaced Doctor: examined the top card of the dilemma stack" (#2194), never naming it.
   const examined = entry.examinedTop === true ? 'examined the top card of the dilemma stack' : '';
   const who = (name: string) => (name === card ? 'itself' : name);
-  const both = [changes, gain].filter(Boolean).join(' and ');
+  // The verb lose (#2399): "made Data lose all skills".
+  const both = [changes, gain, entry.lostSkills === true ? 'lose all skills' : ''].filter(Boolean).join(' and ');
   // An `involved` change (#2401) names the personnel it went to, and a gain then names its own target.
   const made = isNames(entry.changed)
     ? [gain ? `made ${who(target)} ${gain}${from}` : '', changes ? `made ${entry.changed.length ? cardsText(entry.changed) : 'no one'} ${changes}` : '']

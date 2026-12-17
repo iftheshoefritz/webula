@@ -359,6 +359,9 @@ export const timedOf = (view: TableView, id: string, quantity: AmountQuantity): 
 export const timedSkillsOf = (view: TableView, id: string): string[] =>
   (view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.skills ?? []) : []));
 
+/** Whether a timed change made the card `id` lose all of its skills (#2399, Stricken Dumb): it then has none. */
+export const timedSkillLossOf = (view: TableView, id: string): boolean => (view.timed ?? []).some((t) => t.targetId === id && t.losesSkills === true);
+
 /** The keywords the timed changes gave the card `id` (#2398), lowercased, each once. */
 export const timedKeywordsOf = (view: TableView, id: string): string[] => [
   ...new Set((view.timed ?? []).flatMap((t) => (t.targetId === id ? (t.keywords ?? []) : []))),
