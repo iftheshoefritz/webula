@@ -31,6 +31,7 @@ import { CardInstance } from './tableReducer';
 import OverlapRow from './OverlapRow';
 import { fullCardHeight, viewerCardSize, VIEWER_TOP_INSET } from './viewerCardSize';
 import CountBadge from './CountBadge';
+import { TableCardUseBadge } from './TableCardUseContext';
 import { useDraggedCardType } from './DraggedCardTypeContext';
 import { highlightClassName, highlightState } from './zoneAccepts';
 import { LandedRing, useLandedNonce } from './LandedZoneContext';
@@ -279,6 +280,8 @@ function DraggableFanCard({
           {pick + 1}
         </span>
       )}
+      {/* #2402: the order of an interrupt in the hand, a badge of its own, as a card on the table shows one. */}
+      {!choosing && <TableCardUseBadge id={instance.id} />}
       {/* #1015: shown only while the card is selected, as in a card list panel. */}
       {ringed && (
         <button

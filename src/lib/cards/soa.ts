@@ -4,7 +4,9 @@ import { rowAt, shipAttributes, weaponsAndShields } from '../modifiers/builders'
 import type { AmountContext } from '../modifiers/model';
 import { commanded, hasIcon, hasWord, isPersonnel, isShip } from '../modifiers/words';
 import { atHeadquartersMission, commandsKeywordCard, ships } from '../tableView';
-import { losePoints, unstop } from '../effectSteps';
+import { draw, losePoints, unstop } from '../effectSteps';
+import type { CostStep } from '../costSteps';
+import { ordered } from './effectAbilities';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
@@ -20,6 +22,9 @@ const tnPersonnel = ({ view, target }: AmountContext) => hasIcon(target, 'tn') &
 
 // "While you command a Maneuver event" (I.K.S. Chontay).
 const MANEUVER_EVENT = commandsKeywordCard({ keyword: 'maneuver', type: 'event' });
+
+// "Stop your Leadership personnel" (#2402): one Leadership personnel the player commands, unstopped.
+const LEADERSHIP_STOP: CostStep = { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], skills: ['leadership'] }], text: 'one of your Leadership personnel' } };
 
 export const SOA: CardDefinition[] = [
   defineCard('Savar Alien Pawn', [
@@ -103,5 +108,14 @@ export const SOA: CardDefinition[] = [
         { condition: atHeadquartersMission() }
       )
     ),
+  ]),
+  // Defend It and Hope and Stunning Reversal (#2402): only their Order clause. An interrupt's order is used from the hand,
+  // and its use plays it: "You may execute only one order at a time. This includes playing interrupts" (Rulebook v4, 2.
+  // Execute Orders, p. 10). Their "When … combat" clauses wait for a model of combat, which the table has not.
+  defineCard('Defend It and Hope', [
+    ordered({ text: 'Stop your Leadership personnel to draw two cards.', cost: [LEADERSHIP_STOP], steps: [draw(2)] }),
+  ]),
+  defineCard('Stunning Reversal', [
+    ordered({ text: 'Stop your Leadership personnel to draw two cards.', cost: [LEADERSHIP_STOP], steps: [draw(2)] }),
   ]),
 ];

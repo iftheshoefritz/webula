@@ -37,7 +37,7 @@ export function removedCardsOf(table: TableState, step: RemoveFromGameStep, ids:
   switch (step.of.kind) {
     case 'pickedDilemma': {
       if (!ids || ids.length !== 1) return null;
-      const card = removableDilemmasOf(table).find((c) => c.id === ids[0]);
+      const card = removableDilemmasOf(table, step.of).find((c) => c.id === ids[0]);
       return card ? [card] : null;
     }
     case 'dilemmaPileTop':

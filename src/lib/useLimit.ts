@@ -18,6 +18,11 @@
 export interface UseLimit {
   per: 'turn' | 'dilemma' | 'game';
   times: number;
+  /**
+   * The uses of every copy of the card count together (#2402), not those of one card in play: "You may only play one
+   * copy of this interrupt each turn." (Homeward Bound, For Cardassia!, Torture). The uses are counted by card title.
+   */
+  allCopies?: true;
 }
 
 /** At most `times` uses each turn, "(limit two per turn)". */
@@ -31,6 +36,9 @@ export const limitPerDilemma = (times: number): UseLimit => ({ per: 'dilemma', t
 
 /** "Once per dilemma": the rule's limit of a "When … facing a dilemma" response (Glossary › actions, p. 15). */
 export const ONCE_PER_DILEMMA: UseLimit = limitPerDilemma(1);
+
+/** "You may only play one copy of this interrupt each turn." (#2402): one use each turn of all the copies together. */
+export const ONE_COPY_EACH_TURN: UseLimit = { per: 'turn', times: 1, allCopies: true };
 
 /** "Once a game" (#2113): at most one use in the whole game. */
 export const ONCE_PER_GAME: UseLimit = { per: 'game', times: 1 };
@@ -54,6 +62,8 @@ const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, fiv
  */
 export function clauseUseLimit(text: string): UseLimit | null {
   const t = text.toLowerCase();
+  // "You may only play one copy of this interrupt each turn." and "You may play only one copy of …" (#2402).
+  if (/\b(?:only play|play only) one copy of this \w+ each turn\b/.test(t)) return ONE_COPY_EACH_TURN;
   if (/\bonly (?:do this )?once (each|per) turn\b/.test(t) || /\bthe first\b[^.]*\beach turn\b/.test(t)) return ONCE_EACH_TURN;
   // "You may do this only once each dilemma" (#2085, Borg Queen Guardian of the Hive).
   if (/\bonly (?:do this )?once (each|per) dilemma\b/.test(t)) return ONCE_PER_DILEMMA;
