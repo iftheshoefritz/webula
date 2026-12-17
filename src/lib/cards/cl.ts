@@ -2,7 +2,7 @@
 
 import { triggerRow } from '../triggers/model';
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
-import { changeDraw, changeSpend, download, losePoints, removeDamage, shuffle } from '../effectSteps';
+import { changeDraw, changeSpend, download, drawPerCommanded, losePoints, removeDamage, shuffle } from '../effectSteps';
 import { attributes, rowAt, shipAttributes, toPlay, when, isHeadquartersCard, movesBetween, otherEnd, quadrantOf, subtractWhen } from '../modifiers/builders';
 import { rowIsNamed } from '../modifiers/words';
 import { commandsNone, missions as viewMissions, scoreAtLeast } from '../tableView';
@@ -196,5 +196,19 @@ export const CL: CardDefinition[] = [
         { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }] }
       )
     ),
+  ]),
+  defineCard("Fajo's Menagerie", [
+    // An interrupt's order (#2403), used from the hand: its use plays it (Rulebook v4, 2. Execute Orders, p. 10). The
+    // download goes into the hand, as every download of the table, then the shuffle; the draw counts the equipment the
+    // player commands as it runs, the downloaded one too (the card selector `commanded`). A Hand Weapon is a keyword.
+    ordered({
+      text: 'Download an equipment card, then draw a card for each non-Hand Weapon equipment you command.',
+      cost: [],
+      steps: [
+        download(1, 'an equipment card', [{ types: ['equipment'] }]),
+        shuffle(),
+        drawPerCommanded([{ types: ['equipment'], notKeywords: ['hand weapon'] }]),
+      ],
+    }),
   ]),
 ];

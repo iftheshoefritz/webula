@@ -58,6 +58,11 @@ const ORDERS_ADDED_SINCE: Record<string, string> = {
   'Old Feelings 0': '#2402',
   'Signs of Sentience 0': '#2402',
   'Stunning Reversal 0': '#2402',
+  // The interrupts' orders that download, draw or destroy (#2403): `interruptOrderVerbs.test.ts` tests them.
+  'Coordinated Attack 0': '#2403',
+  "Fajo's Menagerie 0": '#2403',
+  'Grav-Plating Trap 0': '#2403',
+  'Lustful Distraction 0': '#2403',
 };
 const orderKey = (o: Shape) => `${o.title} ${o.index}`;
 // The play models since the move, each with the issue that added it: a card whose `module` path became a row.

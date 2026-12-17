@@ -111,7 +111,10 @@ const VOCABULARIES = {
     file: 'src/lib/effectSteps.ts',
     type: 'CardSelector',
     read: 'kinds',
-    also: [{ file: 'src/lib/costSteps.ts', type: 'CostStopOf' }],
+    also: [
+      { file: 'src/lib/costSteps.ts', type: 'CostStopOf' },
+      { file: 'src/lib/costSteps.ts', type: 'CostDestroyOf' },
+    ],
   },
   // The selector and the destination of the verb place (#2316).
   'place.of': {
@@ -324,7 +327,8 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     for (const step of list ?? []) {
       add('effectStep', step.kind, user);
       if (step.kind === 'discard') add('discard.of', step.of.kind, user);
-      if (step.kind === 'destroy') add('destroy.of', step.of.kind, user);
+      // A cost's destroy of a card the player commands (#2403) reads the card selector `commanded`.
+      if (step.kind === 'destroy') add(step.of.kind === 'commanded' ? 'card.selector' : 'destroy.of', step.of.kind, user);
       if (step.kind === 'stop') add('card.selector', step.of.kind, user);
       if (step.kind === 'return') add('return.of', step.of.kind, user);
       if (step.kind === 'kill') add('kill.of', step.of.kind, user);
@@ -444,11 +448,9 @@ const ALLOWED = new Map<string, string>([
   ['attemptAbilityStep examine', 'examine, a verb of the Glossary (p. 17), while attempting or facing a dilemma'], // Julian Bashir Displaced Doctor; Triquadric Algorithms
   ['examine.take differentCoreKeyword', 'a count of each different card you command with a keyword'], // Sobi Felicium Dealer; Historical Monitor, Tessa Omond Temporal Conspirator
   // A draw count over a card selector (#2315), with one user today and a card of the data whose text needs it too.
-  ['draw.count perUser', 'a draw of one card for each card of a selector that passes a test'], // Building a Bridge; Darok Martok's Aide, Callaghan
   // The selectors and destinations of the verb place on the move primitive (#2316, #2318, Glossary › play and place, p. 18),
   // each with one user today and a card of the data whose text needs it too.
   ['place.of overcomeDilemma', 'an overcome dilemma, a dilemma beneath a mission (Glossary › dilemma)'], // Shran In Archer's Debt; U.S.S. Defiant Commandeered Warship
-  ['place.to drawDeck', 'into the draw deck, which a shuffle after it shuffles (#2359)'], // Three of Nine Tactician Drone; Uhura Skilled Technician, Tapestry
   ['place.to beneathMission', 'beneath the mission of a card title'], // Oo-mox; Ferengi Whip, Rule of Acquisition #34
   ['place.to dilemmaPileBottom', 'the bottom of a dilemma pile'], // Shran In Archer's Debt; Overburdened
   ['place.of fromSource', 'the first cards of a source, one for each card of a selector'], // Akritirian Detention Facility; Rescue Captives, Cardassia IV Rescue Prisoners
@@ -458,6 +460,7 @@ const ALLOWED = new Map<string, string>([
   // data whose text needs it too.
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
   ['take.to drawDeck', 'into the draw deck, which a shuffle after it shuffles'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly
+  ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.
   ['kill.of picked', "up to N of the player's personnel that pass a test, the player's pick"], // Ba'ku Planet; Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind
