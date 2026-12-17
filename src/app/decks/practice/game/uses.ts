@@ -12,7 +12,7 @@ import { EffectStage, destroyNeedsNoPick, exchangeNeedsNoPick, placeNeedsNoPick,
 import { preventCountOf, responseOfRow, eventMissionIndex } from '../../../../lib/triggers';
 import { offerCardOf, offerInWindow, offerSkippable, preventableSubjectsOf, preventerOf, preventsRevealedDilemma, triggerCostGroupOf, triggerRandomCandidatesOf, triggerWindowOf } from '../triggers';
 import { attemptAbilitiesOf, attemptingGroupOf, gainOptionsOf, gainStepActive, involvedOf, modifyStepOf, replaceOptionsOf, targetsChosenPersonnel, type GainOption } from '../attemptAbilities';
-import { examineStepOf, gainStepsOf, gainUntilOf, killsAtEndOfTurn, replaceStepOf, sourceOf, windowOf, type GainUntil, type ModifyStep } from '../../../../lib/attemptAbilities';
+import { examineStepOf, gainStepsOf, gainUntilOf, killsAtEndOfTurn, loseStepOf, replaceStepOf, sourceOf, stepUntilOf, windowOf, type GainUntil, type ModifyStep } from '../../../../lib/attemptAbilities';
 import { downloadTakes } from '../../../../lib/effectSteps';
 import type { AmountQuantity } from '../../../../lib/modifiers/model';
 import { costFactsOf } from '../costFacts';
@@ -28,6 +28,8 @@ import { withTriggerSteps } from './effectSteps';
 import { applyPlacedTurnEnd, type PlacedTurnEndRecord } from '../placedTurnEnd';
 import { withOrderInProgress, withTriggerInProgress } from './effectInProgress';
 import { setStatus, setUntil } from './stop';
+import { shipRangeOnTable } from '../shipRange';
+import { shipAttributesOnTable } from '../attributeModels';
 
 // The use of an order (#1866): the order must be one the table offers, and the pick must fit its cost, or nothing
 // changes. The cost is paid at once, and the order's one `orderUsed` entry is written, with no step yet. It is no
@@ -377,7 +379,7 @@ export function attemptAbilityUseState(
   if (replace && !replacement) return state;
   // The cost (#1957) is paid first, on the table the entry's one undo snapshot covers.
   const cost = offer.ability.cost ?? [];
-  const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action);
+  const paid = costPaid(state.table, cost, offer.id, offer.name, (t) => attemptingGroupOf(t)?.cards, action, { targetId: offer.targetId });
   if (!paid || !paid.table.attempt) return state;
   // An interrupt's use plays it from the hand (#2398), as a trigger's does (#2083): "An interrupt is a card representing
   // an important occurrence, which you destroy (place in your discard pile) after you play it." (Types of Cards ›
@@ -406,8 +408,8 @@ export function attemptAbilityUseState(
   }
   // The change and each gain (#2331, #2398) on the set primitive, each until its end.
   let changed: TableState = afterCost;
-  const set = (changes: Partial<Record<AmountQuantity, number>>, more: { skills?: string[]; keywords?: string[] }, until: GainUntil, targetId = offer.targetId) => {
-    if (!Object.keys(changes).length && !more.skills?.length && !more.keywords?.length) return;
+  const set = (changes: Partial<Record<AmountQuantity, number>>, more: { skills?: string[]; keywords?: string[]; losesSkills?: true }, until: GainUntil, targetId = offer.targetId) => {
+    if (!Object.keys(changes).length && !more.skills?.length && !more.keywords?.length && !more.losesSkills) return;
     changed = setUntil(
       changed,
       {
@@ -417,6 +419,7 @@ export function attemptAbilityUseState(
         changes: { ...changes },
         ...(more.skills?.length ? { skills: [...more.skills] } : {}),
         ...(more.keywords?.length ? { keywords: [...more.keywords] } : {}),
+        ...(more.losesSkills ? { losesSkills: true as const } : {}),
         ...(until === 'dilemma' && faced ? { untilDilemma: faced.id } : {}),
       },
       until === 'turn',
@@ -424,8 +427,13 @@ export function attemptAbilityUseState(
   };
   // The gains first, then the change, to each personnel it names for an `involved` one (#2401).
   for (const { option, until } of gained) set(option.changes, { skills: option.skills, keywords: option.keywords }, until);
-  if (involved) for (const id of involved) set(modified, {}, faced ? 'dilemma' : 'attempt', id);
-  else set(modified, {}, faced ? 'dilemma' : 'attempt');
+  // A change lasts its own `until` (#2399, Common Enemy's "until the end of this mission attempt"), else its window's.
+  const modifiedUntil = step ? stepUntilOf(offer.ability, step) : 'attempt';
+  if (involved) for (const id of involved) set(modified, {}, modifiedUntil, id);
+  else set(modified, {}, modifiedUntil);
+  // The verb lose (#2399, Stricken Dumb): all the target's skills, until its end.
+  const lose = loseStepOf(offer.ability);
+  if (lose) set({}, { losesSkills: true }, stepUntilOf(offer.ability, lose));
   const changes = [modified, ...gained.map((g) => g.option.changes)].reduce<Partial<Record<AmountQuantity, number>>>((sum, c) => {
     for (const [q, n] of Object.entries(c) as [AmountQuantity, number][]) sum[q] = (sum[q] ?? 0) + n;
     return sum;
@@ -435,7 +443,7 @@ export function attemptAbilityUseState(
   const from = gained.flatMap((g) => (g.option.from ? [g.option.from] : []));
   // One skill and nothing more keeps the record of a `skillItHas` gain from before #2398.
   const oneSkill = skills.length === 1 && !keywords.length && !from.length && gained.every((g) => !Object.keys(g.option.changes).length);
-  const untils = new Set(gained.map((g) => g.until));
+  const untils = new Set([...gained.map((g) => g.until), ...(step && Object.keys(modified).length ? [modifiedUntil] : []), ...(lose ? [stepUntilOf(offer.ability, lose)] : [])]);
   const table = replacement ? replacedTable(changed, offer.targetId, replacement.id) : changed;
   if (!table) return state;
   const entry: Extract<RecordEntry, { kind: 'attemptAbilityUsed' }> = {
@@ -449,6 +457,7 @@ export function attemptAbilityUseState(
     ...(played ? { played: 'discarded' as const } : {}),
     ...(oneSkill ? { skill: skills[0] } : skills.length ? { skills } : {}),
     ...(keywords.length ? { keywords } : {}),
+    ...(lose ? { lostSkills: true as const } : {}),
     ...(from.length ? { from } : {}),
     ...(untils.has('turn') ? { untilTurnEnd: true as const } : untils.has('attempt') && faced ? { untilAttempt: true as const } : {}),
     ...(killsAtEndOfTurn(offer.ability) ? { killAtEndOfTurn: true as const } : {}),
@@ -482,9 +491,30 @@ function resolvedChanges(step: ModifyStep, before: TableState, after: TableState
   const by = step.by;
   if (by === undefined) return { ...step.changes };
   if (by === 'discardedCost') return timesDiscardedCost(step.changes, before, after);
-  const n = before.core.filter((c) => downloadTakes({ test: by.perCoreCard }, c.card)).length;
-  const times = by.max === undefined ? n : Math.min(n, by.max);
+  const [n, max] =
+    'perCoreCard' in by
+      ? [before.core.filter((c) => downloadTakes({ test: by.perCoreCard }, c.card)).length, by.max]
+      : 'differentAffiliations' in by
+        ? [differentAffiliationsPresent(before), by.max]
+        : [shipAttributeOf(before, by.shipAttribute), undefined];
+  const times = max === undefined ? n : Math.min(n, max);
   return Object.fromEntries(Object.entries(step.changes).map(([q, d]) => [q, (d ?? 0) * times]));
+}
+
+// The different affiliations among the personnel of the attempting group (#2399, Common Enemy's "count the number of
+// different affiliations among your personnel present"), each of a multi-affiliation cell, by the printed cards. A
+// stopped personnel is still present (Other Important Rules › Present, p. 13), so it counts.
+function differentAffiliationsPresent(table: TableState): number {
+  const cards = (attemptingGroupOf(table)?.cards ?? []).filter((c) => String(c.card?.type ?? '').toLowerCase() === 'personnel');
+  return new Set(cards.flatMap((c) => String(c.card?.affiliation ?? '').toLowerCase().split('/').map((a) => a.trim()).filter(Boolean))).size;
+}
+
+// An attribute of the ship the attempting group is aboard, as the table reads it (#2399, Relative Dimensions' "add that
+// ship's Shields to his or her attributes"); 0 at a planet mission.
+function shipAttributeOf(table: TableState, q: 'range' | 'weapons' | 'shields'): number {
+  const ship = attemptingGroupOf(table)?.ship;
+  if (!ship) return 0;
+  return q === 'range' ? shipRangeOnTable(table, ship, true) : shipAttributesOnTable(table, ship, true)[q];
 }
 
 // The numbers of `changes` times the printed cost of the cards that went from the hand of `before` to the discard pile

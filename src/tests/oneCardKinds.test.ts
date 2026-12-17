@@ -17,7 +17,7 @@ import { join } from 'path';
 import ts from 'typescript';
 import { CARD_DEFINITIONS } from '../lib/cards';
 import { defineCard, type CardDefinition } from '../lib/cards/model';
-import type { AttemptAbility } from '../lib/attemptAbilities';
+import type { AttemptAbility, GainOf } from '../lib/attemptAbilities';
 import { changeDraw, drawUpTo, examineCards, examineOf, examinesDrawDeck, revealCards, type EffectStep } from '../lib/effectSteps';
 import type { Cost } from '../lib/costSteps';
 import type { MissionAbility } from '../lib/missionModels';
@@ -186,11 +186,13 @@ const VOCABULARIES = {
     read: 'kinds',
   },
   // The value of the verb gain that is no "choose a value" (#2398): a copy of another personnel's characteristics, and
-  // the selector of the personnel it copies.
+  // the selector of the personnel it copies; and (#2399) every skill the target has, a change of numbers as a value of
+  // a pick, and "choose one" of several values.
   'gain.of': {
     file: 'src/lib/attemptAbilities/index.ts',
     type: 'CopyOf',
     read: 'kinds',
+    also: [{ file: 'src/lib/attemptAbilities/index.ts', type: 'GainValue' }],
   },
   'gain.from': {
     file: 'src/lib/attemptAbilities/index.ts',
@@ -340,18 +342,26 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
     for (const field of presentFields(row)) add('triggerRowField', field, user);
     for (const field of presentFields(row.event)) if (field !== 'kind') add('triggerEventField', field, user);
   };
+  // The value of a gain (#2398, #2399): a copy and its sources, a value of `GainValue`, each value of a "choose one" in
+  // turn, or a value of the shared "choose a value".
+  const gainOf = (of: GainOf, user: string): void => {
+    if (of.kind === 'copy') {
+      add('gain.of', of.kind, user);
+      for (const from of of.from) add('gain.from', from.of.kind, user);
+    } else if (of.kind === 'everySkillItHas' || of.kind === 'attributes' || of.kind === 'oneOf') {
+      add('gain.of', of.kind, user);
+      if (of.kind === 'oneOf') for (const value of of.of) gainOf(value, user);
+    } else {
+      add('chooseValue.of', of.kind, user);
+      // A skill of another personnel (#2401) reads its personnel as a copy's source of its `where` does.
+      if (of.kind === 'skillOfPersonnel') add('gain.from', of.where, user);
+    }
+  };
   const attemptAbility = (row: AttemptAbility, user: string) => {
     for (const step of row.steps) {
       add('attemptAbilityStep', step.kind, user);
       if (step.kind === 'examine') add('examine.of', step.of.kind, user);
-      if (step.kind === 'gain' && step.of.kind === 'copy') {
-        add('gain.of', step.of.kind, user);
-        for (const from of step.of.from) add('gain.from', from.of.kind, user);
-      } else if (step.kind === 'gain') {
-        add('chooseValue.of', step.of.kind, user);
-        // A skill of another personnel (#2401) reads its personnel as a copy's source of its `where` does.
-        if (step.of.kind === 'skillOfPersonnel') add('gain.from', step.of.where, user);
-      }
+      if (step.kind === 'gain') gainOf(step.of, user);
     }
     cost(row.cost, user);
     for (const field of presentFields(row)) add('attemptAbilityField', field, user);
@@ -505,6 +515,10 @@ const ALLOWED = new Map<string, string>([
   ['chooseValue.of skillItHas', 'a skill the target personnel already has, gained again'], // Security Drills; Leeta Dabo Girl
   ['gain.from commanded', 'a personnel the player commands anywhere in play, whose characteristics a gain copies'], // Neural Transceiver; Long-Distance Assistance
   ['gain.from costCard', "the card the use's cost took, whose characteristics a gain copies"], // Covenant; Jaro Essa Leader of the Circle
+  // The values of a gain of #2399 and the verb lose, each with one user today and a card of the data whose text needs it too.
+  ['gain.of attributes', 'a change of numbers as one value of a gain\'s pick, "he or she is attributes +5"'], // Driven; Rule of Acquisition #33, Melora Pazlar Independent Personality
+  ['gain.of oneOf', '"choose one" of several values of a gain, in one pick'], // Driven; Melora Pazlar Independent Personality, Rule of Acquisition #33
+  ['attemptAbilityStep lose', 'the verb lose: all the skills of a personnel, until an end'], // Stricken Dumb; Hanok Trade Minister
   ['gain.from atMission', 'a personnel of any away team or crew at the attempted mission, whose characteristics a gain reads'], // Comfort Women; Protection of the Tal Shiar, Shady Resources
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,
   // p. 17, › remove from the game, p. 19), each with one user today and a card of the data whose text needs it too.

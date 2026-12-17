@@ -135,7 +135,8 @@ export function useEffectOffers({ table, game, dispatch }: EffectOffersArgs) {
           step: 'orderCost',
           ...costStepWords(abilityPickStep, abilityCostOption),
           count: costPickCount(abilityPickStep, abilityCostOption),
-          cards: withoutPicked(costCandidates(table, abilityPickStep, choosingAbility.id, abilityGroup, abilityCostOption), abilityPicks),
+          // A pick relative to the use's target (#2399, Infinite Combinations) reads it.
+          cards: withoutPicked(costCandidates(table, abilityPickStep, choosingAbility.id, abilityGroup, abilityCostOption, choosingAbility.targetId), abilityPicks),
           ...costOptionChips(abilityPickStep, abilityOffered, abilityCostOption, setAbilityOption),
           onPay: (ids) => {
             const picks = [...abilityPicks, ids];

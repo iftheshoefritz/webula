@@ -27,6 +27,7 @@ import { cardDisplayName } from '../../../lib/cardCount';
 import { cardTitleOf } from '../../../lib/cardTitle';
 import {
   attemptAbilitiesOfTitle,
+  changesText,
   examineStepOf,
   examinesTopDilemma,
   gainStepsOf,
@@ -43,7 +44,7 @@ import {
 } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
 import { downloadTakes } from '../../../lib/effectSteps';
-import { attributeOf, groupOf, keywordsOf, skillsGainedOf, timedSkillsOf } from '../../../lib/modifiers';
+import { attributeOf, groupOf, keywordsOf, skillsGainedOf, timedSkillLossOf, timedSkillsOf } from '../../../lib/modifiers';
 import { PERSONNEL_QUANTITIES, type AmountQuantity, type PersonnelQuantity } from '../../../lib/modifiers/model';
 import { personnelCandidateGroups } from './personnelChoice';
 import { SKILLS } from '../../../lib/missionRequirements';
@@ -86,7 +87,7 @@ export const modifyStepOf = (a: AttemptAbility): ModifyStep | undefined => a.ste
 
 /** Whether an ability's change goes to a personnel of the group the player chooses, one offer each. */
 export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
-  a.steps.some((s) => s.kind === 'replace' || ((s.kind === 'modify' || s.kind === 'gain') && s.target === 'chosenPersonnel'));
+  a.steps.some((s) => s.kind === 'replace' || ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel'));
 
 /** Whether an ability changes each personnel it names (#2401), `involved`. */
 export const targetsInvolved = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'modify' && s.target === 'involved');
@@ -116,6 +117,8 @@ const isPersonnelCard = (c: CardInstance): boolean => !!c.card && String(c.card.
  */
 function skillTextOf(table: TableState, card: CardInstance): string {
   const { view } = tableReadOf(table);
+  // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none.
+  if (timedSkillLossOf(view, card.id)) return '';
   return [String(card.card?.skills ?? ''), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)].join(' ').toLowerCase();
 }
 
@@ -215,7 +218,7 @@ function characteristicsOf(table: TableState, card: CardInstance, inPlay: boolea
   const place = groupOf(view, card.id);
   return {
     attributes,
-    skills: [...printed, ...skillsGainedOf(view, target), ...timedSkillsOf(view, card.id)],
+    skills: timedSkillLossOf(view, card.id) ? [] : [...printed, ...skillsGainedOf(view, target), ...timedSkillsOf(view, card.id)],
     keywords: place ? keywordsOf(view, place.card) : printedKeywordsOf(card),
   };
 }
@@ -275,12 +278,35 @@ function copyWords(from: CopyFrom): string {
  */
 export function gainOptionsOf(table: TableState, step: GainStep, targetId: string, costIds?: readonly string[]): GainOption[] {
   if (!gainStepActive(table, step)) return [];
-  const of = step.of;
+  return valueOptionsOf(table, step.of, targetId, costIds);
+}
+
+/**
+ * The options of one value of a gain (#2398, #2399), each once by its `key`. `everySkillItHas` is one option, each skill
+ * the target has on the table once, and none when it has no skill; `attributes` one option, its numbers; `oneOf` the
+ * options of each of its values in turn, "choose one".
+ */
+function valueOptionsOf(table: TableState, of: GainStep['of'], targetId: string, costIds?: readonly string[]): GainOption[] {
   const skill = (s: string): GainOption => ({ key: s, text: `gains ${s}`, changes: {}, skills: [s], keywords: [] });
   if (of.kind === 'skillItHas' || of.kind === 'skillOfPersonnel') return gainSkillOptionsOf(table, targetId, of).map(skill);
-  if (of.kind === 'skill') return SKILLS.filter((s) => !of.exclude.includes(s)).map(skill);
+  if (of.kind === 'skill') {
+    // "Name a skill that none of your personnel facing that dilemma has" (#2399): the unstopped attempting personnel.
+    const held = of.noneFacingHas
+      ? new Set(skillsIn((attemptingGroupOf(table)?.cards ?? []).filter((c) => !c.stopped && isPersonnelCard(c)).map((c) => skillTextOf(table, c)).join(' ')))
+      : new Set<string>();
+    return SKILLS.filter((s) => !of.exclude.includes(s) && !held.has(s)).map(skill);
+  }
+  if (of.kind === 'everySkillItHas') {
+    const has = gainSkillOptionsOf(table, targetId);
+    return has.length ? [{ key: 'every', text: `gains ${has.join(', ')}`, changes: {}, skills: has, keywords: [] }] : [];
+  }
+  if (of.kind === 'attributes') {
+    const changes = { ...of.changes };
+    return [{ key: 'attributes', text: `is ${changesText(changes)}`, changes, skills: [], keywords: [] }];
+  }
   const seen = new Set<string>();
-  return of.from.flatMap((from) => copyOptionsOf(table, from, targetId, costIds)).filter((o) => !seen.has(o.key) && !!seen.add(o.key));
+  const options = of.kind === 'oneOf' ? of.of.flatMap((v) => valueOptionsOf(table, v, targetId, costIds)) : of.from.flatMap((from) => copyOptionsOf(table, from, targetId, costIds));
+  return options.filter((o) => !seen.has(o.key) && !!seen.add(o.key));
 }
 
 /** Whether a gain step gains at all on this table (#2398): its `condition` holds, or it has none. */
@@ -391,8 +417,11 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
         if (involvedOf(table, ability).length) offer(card, ability, card);
         continue;
       }
-      // A gain needs a value to give the target (`gainPickable`), a skill or a personnel to copy (#2398).
-      for (const target of personnel) if (may(ability, target) && gainPickable(table, ability, target.id)) offer(card, ability, target);
+      // A gain needs a value to give the target (`gainPickable`), a skill or a personnel to copy (#2398); a cost relative
+      // to the target, a card to pay it with for that target (#2399, Infinite Combinations' "a personnel of a different
+      // species").
+      const payableFor = (target: CardInstance) => !ability.cost || costPayable(table, ability.cost, card.id, { handPicks: true, targetId: target.id });
+      for (const target of personnel) if (may(ability, target) && gainPickable(table, ability, target.id) && payableFor(target)) offer(card, ability, target);
     }
   }
   return offers;

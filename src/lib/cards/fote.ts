@@ -10,6 +10,7 @@ import { bottomFromHand, draw } from '../effectSteps';
 import { costAction } from './costAbilities';
 import { minusFor, missionRuleModel } from '../costModels/titles/missionRule';
 import { printedHeadquartersRule } from './placeAbilities';
+import { PERSONNEL_PLUS, usedInAttempt } from './actionAbilities';
 
 export const FotE: CardDefinition[] = [
   defineCard('Martinez', [
@@ -47,5 +48,19 @@ export const FotE: CardDefinition[] = [
   defineCard('Miracle Working', [
     // "Draw four cards, then place three cards from hand on the bottom of your deck. Destroy this event."
     resolvedAs('To play this event, you must command a ship with four or more staffing icons. Draw four cards, then place three cards from hand on the bottom of your deck. Destroy this event.', [draw(4), bottomFromHand(3)]),
+  ]),
+  defineCard('Relative Dimensions', [
+    // An interrupt of the hand (#2399), a "While" one. At a space mission the attempting group is the crew of the
+    // attempting ship, "aboard your ship". The ship's Shields are read on the table at the use.
+    usedInAttempt({
+      text: "While your [SF] Engineer aboard your ship is facing a dilemma at a space mission, discard a card from hand to add that ship's Shields to his or her attributes until the end of the mission attempt.",
+      label: "Add the ship's Shields",
+      window: 'facingDilemma',
+      source: 'hand',
+      mission: { type: 's' },
+      who: [{ affiliations: ['starfleet'], skills: ['engineer'] }],
+      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
+      steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(1), by: { shipAttribute: 'shields' }, until: 'attempt' }],
+    }),
   ]),
 ];

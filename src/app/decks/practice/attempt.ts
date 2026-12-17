@@ -55,7 +55,7 @@ import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
-import { PERSONNEL_QUANTITIES, attributeOf, skillsGainedOf, tableFactsOf, timedSkillsOf, type OwnGains } from '../../../lib/modifiers';
+import { PERSONNEL_QUANTITIES, attributeOf, skillsGainedOf, tableFactsOf, timedSkillLossOf, timedSkillsOf, type OwnGains } from '../../../lib/modifiers';
 import type { TableView, ViewMission, ViewTableCard } from '../../../lib/tableView';
 
 // The panel the Attempt button would sit in: a mission's away team, or a ship's crew.
@@ -606,7 +606,9 @@ function personnelRowOnTable(table: TableState, card: CardInstance | undefined, 
   const target = modifierCardOf(card);
   const gained = [...skillsGainedOf(view, target, NO_OWN_GAINS), ...timedSkillsOf(view, card.id)];
   const printed = String(row.skills ?? '').trim();
-  const skills = gained.length ? { skills: [printed, ...gained].filter(Boolean).join(' '), listedSkills: printed } : {};
+  // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none, printed or gained.
+  const lost = timedSkillLossOf(view, card.id);
+  const skills = lost ? { skills: '', listedSkills: '' } : gained.length ? { skills: [printed, ...gained].filter(Boolean).join(' '), listedSkills: printed } : {};
   const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, attributeOf(view, target, q, NO_OWN_GAINS)]));
   return { ...row, ...attributes, ...skills };
 }

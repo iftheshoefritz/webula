@@ -589,6 +589,11 @@ export type ChooseValueOf =
       kind: 'skill';
       /** The skills that may not be chosen, as `SKILLS` writes them ("Acquisition"). */
       exclude: string[];
+      /**
+       * Only a skill that none of the player's personnel facing the dilemma has, as the table reads them (#2399):
+       * Natural Instincts' and Secret Agenda's "name a skill that none of your personnel facing that dilemma has".
+       */
+      noneFacingHas?: true;
     }
   | {
       kind: 'affiliation';
@@ -902,6 +907,11 @@ export interface HandPick {
   count: number;
   test?: DownloadTest[];
   text: string;
+  /**
+   * An attempt ability's cost (#2399): only a card that shares no species with the personnel the use changes, Infinite
+   * Combinations' "discard a personnel of a different species from hand". Read where the target is known.
+   */
+  notSpeciesOfTarget?: true;
 }
 
 /** The cards of a source a place picks (#2359, `PlaceOf`): 0 to `upTo`, those of `orFrom` after `source`'s. */

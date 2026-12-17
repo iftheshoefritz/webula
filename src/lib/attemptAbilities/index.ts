@@ -18,6 +18,8 @@
 //   entry keeps the name `skill` of the kind it replaced, and gives the event `skillGained`.
 //   Since #2398 the value may be a copy of another personnel's skills, attributes or keywords (`CopyOf`, read by
 //   `gainOptionsOf` of the page), and a gain lasts `until` the end of the dilemma, the attempt or the turn.
+//   Since #2399 it may be a `GainValue`: every skill the target has, a change of numbers, or "choose one" of several.
+// - `lose` (#2399): the verb lose, all the skills of a chosen personnel until an end (`TimedChange.losesSkills`).
 // - `modify` with `by: 'discardedCost'` (#2085): each number of `changes` is multiplied by the printed cost of the
 //   cards the use's cost discarded, read before the payment, so Mardel Overseer's "discard a personnel from hand to add
 //   his or her cost to this personnel's attributes" is `PERSONNEL_PLUS(1)` by that cost. The use stores the resolved
@@ -82,7 +84,7 @@ import type { Cost } from '../costSteps';
 import { indexOf } from '../cards';
 import { SKILLS } from '../missionRequirements';
 import type { ChooseValueOf, DownloadTest, ExamineOf } from '../effectSteps';
-import type { AmountQuantity } from '../modifiers/model';
+import type { AmountQuantity, PersonnelQuantity } from '../modifiers/model';
 import type { Condition, MissionQuery } from '../tableView';
 import type { UseLimit } from '../useLimit';
 
@@ -98,10 +100,26 @@ export interface ModifyStep {
   /**
    * Each number of `changes` times the printed cost of the cards the use's cost discarded (#2085); or (#2401) times the
    * cards of the core that pass `perCoreCard`, at most `max`: "+1 for each Assault or Maneuver event in your core
-   * (limit +5)". Absent: as written.
+   * (limit +5)"; or (#2399) a count of the table, `ModifyCount`. Absent: as written.
    */
-  by?: 'discardedCost' | PerCoreCard;
+  by?: 'discardedCost' | PerCoreCard | ModifyCount;
+  /**
+   * How long it lasts (#2399), as a gain's `until`: Common Enemy's "until the end of this mission attempt" from a
+   * `facingDilemma` row. Absent: the end of the row's window, the faced dilemma for a `facingDilemma` row.
+   */
+  until?: GainUntil;
 }
+
+/**
+ * A count of the table a change is multiplied by (#2399), read when the ability is used, so the change keeps that
+ * number for its whole span:
+ * - `differentAffiliations`: the different affiliations among the personnel of the attempting group, the target's
+ *   "personnel present" (Other Important Rules › Present, p. 13), at most `max`: Common Enemy's "attributes +1 for each
+ *   affiliation counted … (limit +8)", Manuele Atoa's "for each different affiliation among your personnel present";
+ * - `shipAttribute`: an attribute of the ship the group is aboard, as the table reads it: Relative Dimensions' "add that
+ *   ship's Shields to his or her attributes", I.K.S. Lukara's "add this ship's Weapons".
+ */
+export type ModifyCount = { differentAffiliations: 'present'; max?: number } | { shipAttribute: 'range' | 'weapons' | 'shields' };
 
 /** "For each Assault or Maneuver event in your core (limit +5)" (#2401): the cards of the core that pass `test`, at most `max`. */
 export interface PerCoreCard {
@@ -143,7 +161,21 @@ export type GainUntil = 'dilemma' | 'attempt' | 'turn';
  * `copy`, the skills, attributes or keywords of another personnel, "he or she gains all skills and attributes on a [Kli]
  * personnel in your discard pile". A `skillOfPersonnel` reads its personnel as a copy's `GainSource` of its `where`.
  */
-export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'skillOfPersonnel' }> | CopyOf;
+export type GainOf = Extract<ChooseValueOf, { kind: 'skillItHas' | 'skill' | 'skillOfPersonnel' }> | CopyOf | GainValue;
+
+/**
+ * The values of a gain that are no "choose a value" and no copy (#2399):
+ * - `everySkillItHas`: "one level of every skill he or she already has", each skill the target has on the table once,
+ *   with no pick (Infinite Combinations, Strength for Our Struggle; Naomi Wildman Obliging Assistant).
+ * - `attributes`: a change of numbers as one value of a pick, "he or she is attributes +5", for a `oneOf` (Driven;
+ *   Rule of Acquisition #33, Melora Pazlar Independent Personality).
+ * - `oneOf`: "choose one", the values of each of `of` in one pick (Driven: "he or she is attributes +5 …; or he or she
+ *   gains a skill of your choice"; Melora Pazlar Independent Personality, Rule of Acquisition #33).
+ */
+export type GainValue =
+  | { kind: 'everySkillItHas' }
+  | { kind: 'attributes'; changes: Partial<Record<PersonnelQuantity, number>> }
+  | { kind: 'oneOf'; of: GainOf[] };
 
 /**
  * A copy of another personnel's characteristics (#2398): the player picks one of the options of any of `from`, so
@@ -208,7 +240,19 @@ export interface CannotUseAbilitiesStep {
   scope: 'examinedAboutToBeRevealed';
 }
 
-export type AttemptAbilityStep = ModifyStep | GainStep | KillAtEndOfTurnStep | ReplaceStep | AttemptExamineStep | CannotUseAbilitiesStep;
+/**
+ * The verb lose (#2399): "make that personnel lose all his or her skills until the end of that dilemma" (Stricken Dumb,
+ * Hanok Trade Minister). While it lasts the target has no skill, printed or gained, as the table reads it: the
+ * `TimedChange` it sets has `losesSkills`. `until` as a gain's; absent, the end of the row's window.
+ */
+export interface LoseStep {
+  kind: 'lose';
+  target: 'chosenPersonnel';
+  of: 'allSkills';
+  until?: GainUntil;
+}
+
+export type AttemptAbilityStep = ModifyStep | GainStep | LoseStep | KillAtEndOfTurnStep | ReplaceStep | AttemptExamineStep | CannotUseAbilitiesStep;
 
 /**
  * "Present with three of your personnel who each have a cost of 2" (#2194, #2312): `count` others of the attempting
@@ -259,7 +303,7 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
  * (#2085) chooses its card by its keyword, so it has no target here.
  */
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
-  const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' ? [s.target] : []));
+  const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : []));
   if (sourceOf(a) === 'hand') return targets.length > 0 && targets.every((t) => t === 'chosenPersonnel' || t === 'involved');
   return sourceOf(a) === 'core' ? targets.every((t) => t === 'chosenPersonnel') : !targets.includes('chosenPersonnel') && !targets.includes('involved');
 }
@@ -306,6 +350,12 @@ export function skillLevelsOf(cell: string | number | undefined): string[] {
   }
   return out;
 }
+
+/** The `lose` step of an ability (#2399), if any. */
+export const loseStepOf = (a: AttemptAbility): LoseStep | undefined => a.steps.find((s): s is LoseStep => s.kind === 'lose');
+
+/** How long a modify or lose step lasts (#2399): its own `until`, else the end of its row's window. */
+export const stepUntilOf = (a: AttemptAbility, step: ModifyStep | LoseStep): GainUntil => step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');
 
 /** The `replace` step of an ability (#2085), if any. */
 export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined => a.steps.find((s): s is ReplaceStep => s.kind === 'replace');
