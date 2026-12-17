@@ -38,7 +38,7 @@ import {
   reconcile,
   stepsOf,
 } from '../../../lib/dilemmaBot/pile/resolve';
-import type { PileModifiers } from '../../../lib/dilemmaBot/pile/model';
+import type { PileModifiers, RequirementChange } from '../../../lib/dilemmaBot/pile/model';
 import { PileTableInput, pileAttemptOf } from '../../../lib/dilemmaBot/pile/tableAttempt';
 import { coverOf, metBranch, metBranchCovered, type CoverOptions } from '../../../lib/dilemmaBot/cover';
 import { BOT_SKILLS, type RequirementBranch } from '../../../lib/dilemmaBot/requirements';
@@ -115,7 +115,10 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
   const missionCost = attempt.botSpend !== undefined ? missionCostOf(table.missions[attempt.missionIndex]?.mission?.card) : undefined;
   const priced = missionCost ? { ...built, missionCost } : built;
   // The reveal applied the placed dilemmas' 3.g hooks (#2185): the play does not run them again for the top card.
-  const costed = snapshot?.dilemmaId === top.id && snapshot.hooks ? { ...priced, hooksDone: true as const } : priced;
+  const hooked = snapshot?.dilemmaId === top.id && snapshot.hooks ? { ...priced, hooksDone: true as const } : priced;
+  // The player's changes of the top card's requirements (#2400), which its own checks read.
+  const faceRequirementChanges = faceRequirementChangesOf(table, top.id);
+  const costed = faceRequirementChanges.length ? { ...hooked, faceRequirementChanges } : hooked;
   const revealedIds = attempt.botRevealed ?? [];
   const at = revealedIds.indexOf(top.id);
   return {
@@ -126,6 +129,17 @@ function revealedPlayOf(table: TableState, snapshot: RevealSnapshot | undefined 
     revealed: (at === -1 ? revealedIds : revealedIds.slice(0, at)).map((id) => findInstanceAnywhere(table, id)?.instance.card),
     rest: dilemmaStack.slice(1).map((c) => c.card),
   };
+}
+
+// The changes of the requirements of the dilemma `dilemmaId` the player's abilities made (#2400), in the order of use:
+// the `requirement` of each timed change keyed to it, as `BOT_SKILLS` indexes. A skill the bot does not know is left out.
+export function faceRequirementChangesOf(table: TableState, dilemmaId: string): RequirementChange[] {
+  return (table.attempt?.timed ?? []).flatMap((t) => {
+    const r = t.targetId === dilemmaId ? t.requirement : undefined;
+    const skill = r ? BOT_SKILLS.indexOf(r.skill.toLowerCase()) : -1;
+    const by = r ? BOT_SKILLS.indexOf(r.with.toLowerCase()) : -1;
+    return r && skill !== -1 && by !== -1 ? [{ skill, with: by, level: r.level }] : [];
+  });
 }
 
 // The bot's label on the revealed top card of the dilemma stack (#1519), or null. It reads the group of

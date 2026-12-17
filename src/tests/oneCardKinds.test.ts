@@ -197,6 +197,12 @@ const VOCABULARIES = {
     read: 'kinds',
     also: [{ file: 'src/lib/attemptAbilities/index.ts', type: 'GainValue' }],
   },
+  // What the verb replace replaces when it is no personnel (#2400): a skill of the faced dilemma's requirements.
+  'replace.of': {
+    file: 'src/lib/attemptAbilities/index.ts',
+    type: 'ReplaceOf',
+    read: 'kinds',
+  },
   'gain.from': {
     file: 'src/lib/attemptAbilities/index.ts',
     type: 'GainSource',
@@ -366,6 +372,7 @@ function usesOf(definitions: readonly CardDefinition[], ruleRows: readonly Trigg
       add('attemptAbilityStep', step.kind, user);
       if (step.kind === 'examine') add('examine.of', step.of.kind, user);
       if (step.kind === 'gain') gainOf(step.of, user);
+      if (step.kind === 'replace' && 'of' in step) add('replace.of', step.of.kind, user);
     }
     cost(row.cost, user);
     for (const field of presentFields(row)) add('attemptAbilityField', field, user);
@@ -471,7 +478,6 @@ const ALLOWED = new Map<string, string>([
   // The verb replace (#2335, Glossary › replace, p. 19): "When one card replaces another, any effects that were about
   // to happen to the original card are transferred to the replacement." A verb of its own beside exchange, not one
   // card's wording, with one user today and a card of the data whose text needs it too.
-  ['attemptAbilityStep replace', '"replace", a verb of the Glossary (p. 19): a personnel in play replaced by another, which takes over its pending effects'], // Borg Queen Guardian of the Hive; Steeled By Loss
   // Julian Bashir Displaced Doctor's ban and his "present with" (#2312), each with a card of the data whose text needs it too.
   ['attemptAbilityStep cannotUseAbilities', '"your cards cannot use their abilities" for a scope'], // Julian Bashir Displaced Doctor; Isabella, Upstaged, Dereliction of Duty
   ['attemptAbilityField presentWith', 'an ability whose card is present with others that pass a card test'], // Julian Bashir Displaced Doctor; Surmak Ren Resistance Doctor, Talak'talan Keen Third
@@ -516,8 +522,8 @@ const ALLOWED = new Map<string, string>([
   ['gain.from commanded', 'a personnel the player commands anywhere in play, whose characteristics a gain copies'], // Neural Transceiver; Long-Distance Assistance
   ['gain.from costCard', "the card the use's cost took, whose characteristics a gain copies"], // Covenant; Jaro Essa Leader of the Circle
   // The values of a gain of #2399 and the verb lose, each with one user today and a card of the data whose text needs it too.
-  ['gain.of attributes', 'a change of numbers as one value of a gain\'s pick, "he or she is attributes +5"'], // Driven; Rule of Acquisition #33, Melora Pazlar Independent Personality
-  ['gain.of oneOf', '"choose one" of several values of a gain, in one pick'], // Driven; Melora Pazlar Independent Personality, Rule of Acquisition #33
+  ['gain.of attributes', 'a change of numbers as one value of a gain\'s pick, "he or she is attributes +5"'], // Driven; Melora Pazlar Independent Personality
+  ['gain.of oneOf', '"choose one" of several values of a gain, in one pick'], // Driven; Melora Pazlar Independent Personality
   ['attemptAbilityStep lose', 'the verb lose: all the skills of a personnel, until an end'], // Stricken Dumb; Hanok Trade Minister
   ['gain.from atMission', 'a personnel of any away team or crew at the attempted mission, whose characteristics a gain reads'], // Comfort Women; Protection of the Tal Shiar, Shady Resources
   // The prevents of an "about to" action, "instead", and an interrupt removed from the game (#2334, Glossary › instead,

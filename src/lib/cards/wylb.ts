@@ -1,6 +1,6 @@
 // The card definitions of WYLB, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { triggered, usedInAttempt } from './actionAbilities';
+import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
 import { attributes, others, qelPohCaptive, qelPohRange, rowAt, weaponsAndShields, when, inRegion, subtractWhen } from '../modifiers/builders';
 import { crewPersonnel, hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel } from '../modifiers/words';
@@ -21,6 +21,9 @@ import { own, ownWhen, withRows } from '../costModels/rows';
 import { shipOf } from '../costModels/titles/ownCostPlace';
 
 const points = (mission: ViewMission | undefined) => Number(mission?.card?.row?.points) || 0;
+
+const RULE_OF_ACQUISITION_33 =
+  'When your [Fer] personnel is facing a dilemma, say "It never hurts to suck up to the boss" to choose one - make that personnel attributes +2 until the end of the turn; or replace all levels of any one skill in that dilemma\'s requirements with 3 Acquisition.';
 
 export const WYLB: CardDefinition[] = [
   defineCard('Ceti Alpha V Find Lifeless World', [
@@ -211,6 +214,28 @@ export const WYLB: CardDefinition[] = [
           until: 'attempt',
         },
       ],
+    }),
+  ]),
+  defineCard('Rule of Acquisition #33', [
+    // An interrupt of the hand (#2400) with no cost: "say …" costs nothing. "Choose one" is a choice between two verbs,
+    // modify and replace, so it is two rows of the same clause: the use of either plays the interrupt to the discard
+    // pile, and the other goes with it. The first makes the chosen [Fer] personnel attributes +2 until the end of the
+    // turn (the table's `turnTimed`); the second is the verb replace on the faced dilemma's requirements, as Ascertain's.
+    usedInAttempt({
+      text: RULE_OF_ACQUISITION_33,
+      label: 'Attributes +2',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ types: ['personnel'], affiliations: ['ferengi'] }],
+      steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: PERSONNEL_PLUS(2), until: 'turn' }],
+    }),
+    usedInAttempt({
+      text: RULE_OF_ACQUISITION_33,
+      label: 'Replace a skill with 3 Acquisition',
+      window: 'facingDilemma',
+      source: 'hand',
+      who: [{ types: ['personnel'], affiliations: ['ferengi'] }],
+      steps: [{ kind: 'replace', of: { kind: 'dilemmaRequirementSkill' }, with: { skill: 'Acquisition', level: 3 } }],
     }),
   ]),
 ];

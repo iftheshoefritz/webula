@@ -252,6 +252,12 @@ export const PRACTICE_BOT_DRILLS_TSV = `1\t${SECURITY_DRILLS_TITLE}`;
 // played on the revealed dilemma: every personnel of the crew is [Fut], so it offers their attributes; then Common Enemy
 // (#2399), played on the revealed dilemma to make one of the crew attributes +1 for each affiliation present.
 export const PRACTICE_BOT_DRILLS_HAND_TSV = '1\tI Need A Little Counseling\n1\tFitting In\n1\tCommon Enemy';
+// The cards of #2400 the page's `?fixture=bot-drills` adds: Defragmentation Drone and Ishka Moogie at the end of the crew,
+// neither with Engineer or Programming, so Bynars' Password's preview stays "Stops Data Lucasian Chair *VP"; then
+// Ascertain and Rule of Acquisition #33 at the end of the hand. Security Drills on Ishka's Acquisition makes it 3, and Rule
+// of Acquisition #33's "replace … Engineer with 3 Acquisition" then previews "No effect"; Ascertain stops the Drone.
+export const BOT_DRILLS_CREW = ['Defragmentation Drone', 'Ishka Moogie'];
+export const PRACTICE_BOT_REQUIREMENTS_TSV = '1\tDefragmentation Drone\n1\tIshka Moogie\n1\tAscertain\n1\tRule of Acquisition #33';
 
 // The cards `?fixture=bot-responses` (#2093) adds to the `?fixture=bot` table, for the "about to" prevents of #2082:
 // Relam and Revised Chakotay Imposturous First Officer at the end of the crew of the ship at Bilana System, Security

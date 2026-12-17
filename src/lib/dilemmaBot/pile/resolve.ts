@@ -368,7 +368,12 @@ function isDone(op: PileResolveOp, where: PileResolveWhere): boolean {
  * with a `why`, which is not the dilemma's own effect, but for the stops of a modifier (#1598, `modifier`),
  * such as Overwhelmed's: those a passing check of this dilemma makes are part of its effect.
  */
-function recordPlay(attempt: PileAttempt, model: DilemmaModel, rest: DilemmaModel[], options: Pick<PlayContext, 'picks' | 'chooses' | 'checks' | 'prevented'> = {}) {
+function recordPlay(
+  attempt: PileAttempt,
+  model: DilemmaModel,
+  rest: DilemmaModel[],
+  options: Pick<PlayContext, 'picks' | 'chooses' | 'checks' | 'prevented' | 'requirementsUnread'> = {},
+) {
   const all: PlayEffect[] = [];
   let modifiers: PlayModifiers | undefined;
   playPileStack(attempt, [model, ...rest], seededRandom(LABEL_SEED), undefined, 0, {
@@ -384,6 +389,12 @@ function recordPlay(attempt: PileAttempt, model: DilemmaModel, rest: DilemmaMode
 type ChoiceEffect = Extract<PlayEffect, { op: 'playerChooses' }>;
 /** A `playerChooses` call of personnel (#1593), which the player makes with the row selection. */
 const isChoice = (e: PlayEffect): e is ChoiceEffect & { count: number; pool: number[]; ks: number[] } => e.op === 'playerChooses' && !!e.pool;
+
+/**
+ * The reason of a dilemma whose requirements the player's cards changed (#2400), when its model reads them skill by
+ * skill rather than as a check of branches: the bot cannot apply the change, so the player resolves it by hand.
+ */
+export const REQUIREMENTS_UNREAD = "the bot's model of this dilemma cannot read its changed requirements";
 
 /** The reason of a random select with no roll the reveal kept (#1628). */
 export const NOT_ROLLED = 'the random selection is not rolled yet';
@@ -831,7 +842,10 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
       ? { prevented: (op: PersonnelOp, k: number) => prevented.some((p) => p.op === op && p.ids.includes(input.personnelIds[k] ?? '')) }
       : {}),
   });
-  const modelPlay = recordPlay(played, model, rest, kept());
+  // A model that reads its requirements skill by skill does not see the player's change of them (#2400).
+  let unread = false;
+  const modelPlay = recordPlay(played, model, rest, { ...kept(), requirementsUnread: () => (unread = true) });
+  if (unread) return { resolvable: false, reason: REQUIREMENTS_UNREAD };
   // A mission that raised the cost past the spend (#1760): the dilemma and the rest are overcome.
   if (played.missionCost && modelPlay.own.some((e) => e.op === 'overcome')) return overcomeResolve(played.missionCost.source, input);
   if (model.noChoice) return { resolvable: false, reason: model.noChoice };

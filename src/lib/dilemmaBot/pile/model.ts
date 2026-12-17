@@ -209,6 +209,20 @@ export interface PileAttempt {
    * table's label and Resolve set it.
    */
   hooksDone?: true;
+  /**
+   * The changes the player's cards made to the requirements of the first dilemma of the play, the faced one (#2400):
+   * "replace all levels of any one skill in that dilemma's requirements with 2 Programming". Each check of that
+   * dilemma's own play that reads its requirements as branches (`PlayState.has`, `hasAmong`) reads them changed, in
+   * order; a check of a later dilemma and the mission check do not. Only the table's label and Resolve set it.
+   */
+  faceRequirementChanges?: RequirementChange[];
+}
+
+/** Every level of the skill `skill` of a dilemma's requirements replaced with `level` of `with` (#2400), as `BOT_SKILLS` indexes. */
+export interface RequirementChange {
+  skill: number;
+  with: number;
+  level: number;
 }
 
 /** A mission's change of the cost of a dilemma revealed there (#1760), named by the mission, "Stakoron II". */
@@ -398,6 +412,12 @@ export interface PlayContext {
    * of a requirement that names a skill. `modelRequiresSkill` sets it; every other play leaves it absent.
    */
   skillRead?: () => void;
+  /**
+   * Called when the first dilemma's own play reads a skill that `faceRequirementChanges` replaces, outside a check of
+   * branches, before its first such check (#2400): its model reads its requirements skill by skill, so the changed
+   * requirements do not reach it. `pileResolveOf` sets it and gives no Resolve then.
+   */
+  requirementsUnread?: () => void;
 }
 
 /** A title of the registry. */

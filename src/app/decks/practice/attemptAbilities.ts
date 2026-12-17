@@ -32,6 +32,7 @@ import {
   examinesTopDilemma,
   gainStepsOf,
   replaceStepOf,
+  requirementReplaceOf,
   skillLevelsOf,
   sourceOf,
   windowOf,
@@ -44,6 +45,7 @@ import {
 } from '../../../lib/attemptAbilities';
 import { cardDefinitionOf, type Span } from '../../../lib/cards';
 import { downloadTakes } from '../../../lib/effectSteps';
+import { dilemmaRequirementsOf } from '../../../lib/dilemmaRequirements';
 import { attributeOf, groupOf, keywordsOf, skillsGainedOf, timedSkillLossOf, timedSkillsOf } from '../../../lib/modifiers';
 import { PERSONNEL_QUANTITIES, type AmountQuantity, type PersonnelQuantity } from '../../../lib/modifiers/model';
 import { personnelCandidateGroups } from './personnelChoice';
@@ -87,7 +89,7 @@ export const modifyStepOf = (a: AttemptAbility): ModifyStep | undefined => a.ste
 
 /** Whether an ability's change goes to a personnel of the group the player chooses, one offer each. */
 export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
-  a.steps.some((s) => s.kind === 'replace' || ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel'));
+  a.steps.some((s) => (s.kind === 'replace' && 'keyword' in s) || ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel'));
 
 /** Whether an ability changes each personnel it names (#2401), `involved`. */
 export const targetsInvolved = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'modify' && s.target === 'involved');
@@ -320,12 +322,36 @@ export const gainPickable = (table: TableState, a: AttemptAbility, targetId: str
   gainStepsOf(a).every((step) => !gainStepActive(table, step) || gainOptionsOf(table, step, targetId).length > 0);
 
 /**
+ * The skills of the faced dilemma's requirements a requirement replace may pick (#2400), each once, in `SKILLS` order:
+ * those its requirements name, the bold runs of its game text (`dilemmaRequirementsOf`; its game text when the card
+ * data has none, as `textRequiresSkill` reads it), as the earlier replaces of this dilemma left them, "any one skill in
+ * that dilemma's requirements". None with no faced dilemma. The reducer checks the player's pick against it.
+ */
+export function requirementSkillOptionsOf(table: TableState): string[] {
+  const faced = facedDilemmaOf(table);
+  if (!faced?.card) return [];
+  const runs = dilemmaRequirementsOf(faced.card);
+  const named = new Set(skillsIn((runs ? runs.join(' ') : String(faced.card.gametext ?? '')).toLowerCase()));
+  for (const t of table.attempt?.timed ?? []) {
+    if (t.targetId !== faced.id || !t.requirement) continue;
+    named.delete(t.requirement.skill);
+    named.add(t.requirement.with);
+  }
+  return SKILLS.filter((k) => named.has(k));
+}
+
+/** Whether an ability's requirement replace (#2400), if any, has a skill of the faced dilemma's requirements to pick. */
+export const requirementPickable = (table: TableState, a: AttemptAbility): boolean => !requirementReplaceOf(a) || requirementSkillOptionsOf(table).length > 0;
+
+/**
  * The "While ... facing a dilemma" offers of the table (#2070), as the revealed dilemma shows them: a `gain` one
- * only when its target has a value to gain (`gainPickable`). A Resolve stops at a moment between a dilemma's actions
- * where one exists.
+ * only when its target has a value to gain (`gainPickable`), a requirement replace (#2400) only when the dilemma's
+ * requirements name a skill. A Resolve stops at a moment between a dilemma's actions where one exists.
  */
 export function facingDilemmaOffersOf(state: { table: TableState; log: RecordEntry[] }): AttemptAbilityOffer[] {
-  return attemptAbilitiesOf(state).filter((o) => windowOf(o.ability) === 'facingDilemma' && gainPickable(state.table, o.ability, o.targetId));
+  return attemptAbilitiesOf(state).filter(
+    (o) => windowOf(o.ability) === 'facingDilemma' && gainPickable(state.table, o.ability, o.targetId) && requirementPickable(state.table, o.ability),
+  );
 }
 
 /**
@@ -414,7 +440,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
     for (const ability of attemptAbilitiesOfTitle(nameOf(card))) {
       if (sourceOf(ability) !== 'hand' || !inAttemptingSteps || !open(card, ability)) continue;
       if (!targetsChosenPersonnel(ability)) {
-        if (involvedOf(table, ability).length) offer(card, ability, card);
+        // A change of the faced dilemma's requirements (#2400) needs a skill there to replace.
+        if (involvedOf(table, ability).length && requirementPickable(table, ability)) offer(card, ability, card);
         continue;
       }
       // A gain needs a value to give the target (`gainPickable`), a skill or a personnel to copy (#2398); a cost relative

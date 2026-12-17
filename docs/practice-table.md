@@ -414,7 +414,9 @@ replaces another, any effects that were about to happen to the original card are
 replacement." Replace is a verb of the Glossary beside exchange, and Steeled By Loss replaces a personnel in
 play while it faces a dilemma as Borg Queen Guardian of the Hive does. Alternate Identity's order (#2402) replaces
 one outside an attempt and places the replaced one in the discard pile, as The Crossing does: the verb exchange with
-`originalTo: 'discard'`, which an order's steps can name and an attempt ability's cannot.
+`originalTo: 'discard'`, which an order's steps can name and an attempt ability's cannot. Since #2400 Ascertain and
+Rule of Acquisition #33 use the same verb on the faced dilemma's requirements (`replace.of dilemmaRequirementSkill`), so
+the kind has three users and left the list.
 
 The kept entries, each with the card that uses it today and the cards of the data whose text needs it too.
 A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the row with the entry.
@@ -447,7 +449,6 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
 | `remove.of revealedThisWay` | Joachim Sensible Challenger | Helen Noel Enterprise Psychiatrist |
-| `attemptAbilityStep replace` | Borg Queen Guardian of the Hive | Steeled By Loss |
 | `attemptAbilityStep cannotUseAbilities` | Julian Bashir Displaced Doctor | Isabella, Upstaged, Dereliction of Duty |
 | `attemptAbilityField presentWith` | Julian Bashir Displaced Doctor | Surmak Ren Resistance Doctor, Talak'talan Keen Third |
 | `draw.count ifPicked` | Second Edition | Vian Test |
@@ -471,8 +472,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `gain.from commanded` | Neural Transceiver | Long-Distance Assistance |
 | `gain.from costCard` | Covenant | Jaro Essa Leader of the Circle |
 | `gain.from atMission` | Comfort Women | Protection of the Tal Shiar, Shady Resources |
-| `gain.of attributes` | Driven | Rule of Acquisition #33, Melora Pazlar Independent Personality |
-| `gain.of oneOf` | Driven | Melora Pazlar Independent Personality, Rule of Acquisition #33 |
+| `gain.of attributes` | Driven | Melora Pazlar Independent Personality |
+| `gain.of oneOf` | Driven | Melora Pazlar Independent Personality |
 | `attemptAbilityStep lose` | Stricken Dumb | Hanok Trade Minister |
 | `triggerRowField preventsUpTo` | The Central Command | Benjamin Sisko Preserving History |
 | `place.of present` | Charles Tucker III Horse Trader | Devinoni Ral Hired Gun |
@@ -554,6 +555,12 @@ pick), `attributes` (a change of numbers as a value of a pick) and `oneOf` ("cho
 ship the group is aboard (Relative Dimensions). The verb `lose` sets a `TimedChange` with `losesSkills`: the target has
 no skill while it lasts (Stricken Dumb). A cost's `fromHand` with `notSpeciesOfTarget` picks only a card that shares no
 species with the use's target (Infinite Combinations).
+Since #2400 the verb replace also takes a skill of the faced dilemma's requirements (`ReplaceRequirementStep`, Ascertain,
+Rule of Acquisition #33): the player picks a skill its bold runs name (`requirementSkillOptionsOf`), and the use sets a
+`TimedChange` on the dilemma with `requirement`, until its end. The bot's play of that dilemma reads it
+(`PileAttempt.faceRequirementChanges`) in each check of branches (`has`, `hasAmong`); a model that reads a replaced skill
+one personnel at a time before such a check gets no Resolve (`REQUIREMENTS_UNREAD`), and the player resolves it by hand.
+A "choose one" between two verbs is two rows of the same clause (Rule of Acquisition #33): the use of one plays the card.
 A "prevent" response passes `'prevent'` to `triggered`;
 `preventAboutTo` (`src/lib/triggers/titles/aboutTo.ts`, #2082) builds an "about to be stopped or killed by a
 dilemma" prevent with a use cost that discards from hand (`fromHand`) whose `test` filters the hand, and `preventsOne` makes it

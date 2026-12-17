@@ -886,7 +886,13 @@ function attemptAbilityUsedText(entry: AttemptAbilityUse): string {
     : both
       ? `made ${who(target)} ${both}${from}`
       : '';
-  const what = made ? `${made} until the end of ${until}` : replaced || examined || 'used';
+  // "replaced Engineer in the requirements of Bynars' Password with 2 Programming" (#2400).
+  const r = entry.requirement;
+  const requirement =
+    r && typeof r === 'object' && typeof r.skill === 'string' && typeof r.with === 'string' && typeof r.level === 'number'
+      ? `replaced ${r.skill} in the requirements of ${typeof entry.dilemma === 'string' && entry.dilemma ? entry.dilemma : 'the dilemma'} with ${r.level > 1 ? `${r.level} ` : ''}${r.with}`
+      : '';
+  const what = made ? `${made} until the end of ${until}` : replaced || examined || requirement || 'used';
   // An interrupt of the hand (#2398, #2401): "played it" before its cost's words.
   const paid = [...(entry.played === 'discarded' ? ['played it'] : []), ...costRecordParts(entry.cost)].join(', ');
   return `${card}: ${paid ? `${paid}, ` : ''}${what}${entry.killAtEndOfTurn === true ? '; it is killed at the end of this turn' : ''}`;
