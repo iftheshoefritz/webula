@@ -378,6 +378,8 @@ const ABOUT_TO_REVEAL_SINCE = ['James T. Kirk Original Thinker', 'Jean-Luc Picar
 const COPY_SINCE = ['The Promise', 'Covenant', 'The Enemy of My Enemy', 'Fitting In', 'Honatta', 'Neural Transceiver'];
 // The interrupts of #2399, a named skill, a counted change or a loss while facing a dilemma.
 const NAMED_GAIN_SINCE = ['Natural Instincts', 'Driven', 'Infinite Combinations', 'Common Enemy', 'Relative Dimensions', 'Stricken Dumb', 'Strength for Our Struggle'];
+// The interrupts that replace a skill in a dilemma's requirements (#2400).
+const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];
 
 const FAILED_SINCE = [
   'Raakin Dominant Augment',
@@ -449,8 +451,8 @@ describe('the registries hold the same rows after their move into the card defin
   });
 
   it('the attempt abilities', () => {
-    // Cavit's ability (#2197), Bashir's examine (#2194) and the interrupts of #2398, #2399 and #2401 came after the move.
-    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES.filter((a) => ![...FAILED_SINCE, ...COPY_SINCE, ...NAMED_GAIN_SINCE, ...HAND_INTERRUPTS_SINCE, 'Julian Bashir Displaced Doctor'].includes(a.title)), {
+    // Cavit's ability (#2197), Bashir's examine (#2194) and the interrupts of #2398, #2399, #2400 and #2401 came after the move.
+    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES.filter((a) => ![...FAILED_SINCE, ...COPY_SINCE, ...NAMED_GAIN_SINCE, ...REQUIREMENT_SINCE, ...HAND_INTERRUPTS_SINCE, 'Julian Bashir Displaced Doctor'].includes(a.title)), {
       orderFree:
         'every reader looks an ability up by title (`attemptAbilitiesOfTitle`), in `index` order, and the model backlog reads `ATTEMPT_ABILITY_TITLES` as a set',
     });
