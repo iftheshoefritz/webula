@@ -7,6 +7,7 @@ import { costPlayOf } from '../../../../lib/playCost';
 import { costOptionsOf, costPickCount, stepIsRandom, stepNeedsPick, type Cost, type CostPlaceTo, type CostStep } from '../../../../lib/costSteps';
 import { costCandidates, shipAboardOf } from '../orders';
 import { killMoves } from './toDiscardPile';
+import { moveCards } from './move';
 import { choiceDiscardTop, isCountedChoice, isDownloadChoice, isPersonnelChoice } from '../../../../lib/costModels/model';
 import { chosenPersonnel, personnelChoiceDelta } from '../personnelChoice';
 import type { CostUse } from '../../../../lib/costModels/model';
@@ -406,6 +407,11 @@ function costStepPaid(
     if (step.kind === 'place') return changed(placedTo(start, ids, step.to, sourceId), { names });
     // Covenant (#2398): the picked cards of the discard pile set apart there, removed from the game.
     if (step.kind === 'remove') return changed(tableReducer(start, { type: 'setRemovedFromGame', ids, removedFromGame: true }), { names });
+    // Grav-Plating Trap (#2403): the picked card the player commands, destroyed: from in play to the discard pile.
+    if (step.kind === 'destroy') {
+      const moved = moveCards(start, ids, { to: 'discard' });
+      return moved ? changed(moved, { names }) : null;
+    }
     return null;
   }
   const names = [sourceName];

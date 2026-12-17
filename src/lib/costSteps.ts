@@ -109,12 +109,20 @@ export type CostKillOf = { kind: 'thisCard' } | { kind: 'randomAboutToFace' };
 /** What a cost removes from the game: the ability's own card. */
 export type CostRemoveOf = { kind: 'thisCard' } | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string };
 
+/**
+ * What a cost destroys besides a selector of the verb destroy (`DestroyOf`): one card the player commands that passes
+ * `test` (#2403), of the card selector `commanded` (`commandedCardsOf`). Grav-Plating Trap's "Destroy one of your
+ * non-Hand Weapon equipment to destroy an event."; Four of Twelve Standardization Drone's "Destroy one of your equipment
+ * present" needs it too.
+ */
+export type CostDestroyOf = { kind: 'commanded'; test: DownloadTest[]; text: string };
+
 /** What a cost reveals: the ability's own card, from the hand. */
 export type CostRevealOf = { kind: 'thisCard' };
 
 export type CostStep =
   | { kind: 'discard'; of: CostDiscardOf }
-  | { kind: 'destroy'; of: DestroyOf }
+  | { kind: 'destroy'; of: DestroyOf | CostDestroyOf }
   | { kind: 'stop'; of: CostStopOf }
   | { kind: 'place'; of: CostPlaceOf; to: CostPlaceTo }
   | { kind: 'return'; of: CostReturnOf }
@@ -137,6 +145,7 @@ export const stepIsRandom = (step: CostStep): boolean =>
 export const stepNeedsPick = (step: CostStep): boolean =>
   ((step.kind === 'discard' || step.kind === 'place') && step.of.kind !== 'thisCard' && step.of.kind !== 'drawDeckTop' && !stepIsRandom(step)) ||
   (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') ||
+  (step.kind === 'destroy' && step.of.kind === 'commanded') ||
   (step.kind === 'stop' && step.of.kind === 'yourPersonnel');
 
 /** The steps of a cost that ask the player for cards, in the order they are paid. */
@@ -176,6 +185,7 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     return { task: `Place ${step.of.text}${from} on the bottom of your draw deck`, action: 'Place on bottom' };
   }
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return { task: `Remove ${step.of.text} in your discard pile from the game`, action: 'Remove' };
+  if (step.kind === 'destroy' && step.of.kind === 'commanded') return { task: `Destroy ${step.of.text}`, action: 'Destroy' };
   if (step.kind === 'destroy') return { task: 'Destroy this card', action: 'Destroy' };
   return { task: '', action: 'Use' };
 }

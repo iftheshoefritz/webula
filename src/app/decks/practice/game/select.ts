@@ -4,6 +4,7 @@
 // all read the users of the cover here. The sources of cards (`CardSource`, #2318) are read here too.
 
 import type { CardSelector, CardSource } from '../../../../lib/effectSteps';
+import { destroyEventCandidates } from '../orders';
 import type { CardInstance, TableState } from '../tableReducer';
 import type { RecordEntry } from './record/entries';
 
@@ -22,6 +23,9 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
     case 'removedFromGame':
       // The cards removed from the game, kept in the discard pile, flagged (#2360).
       return table.discard.filter((c) => c.removedFromGame);
+    case 'eventsInPlay':
+      // Lustful Distraction (#2403): the events a destroy of an event picks from too.
+      return destroyEventCandidates(table);
   }
 }
 
@@ -30,9 +34,27 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
  * cover of its `missionCompleted` event (#2262), as the use recorded them, whether or not they are still on the table. A
  * stage of another subject, and an entry from before the cover, give none.
  */
-export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined): string[] {
+export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined, table: TableState, downloaded: readonly CardInstance[] = []): string[] {
   switch (of.kind) {
     case 'coverUsers':
       return used?.kind === 'triggerUsed' && Array.isArray(used.eventUsers) ? used.eventUsers : [];
+    case 'commanded':
+      // Fajo's Menagerie (#2403): the cards in play, then the cards the stage downloaded into the hand (`CardSelector`).
+      return [...commandedCardsOf(table), ...downloaded.filter((c) => table.hand.some((h) => h.id === c.id))].map((c) => c.id);
   }
+}
+
+/**
+ * The cards in play the player commands (#2403): the away teams, the ships and their crews, the core and the cards
+ * placed on the mission cards, never the brig, which holds the opponent's cards, and never a card placed from outside
+ * play (`notInPlay`). A stopped card is left out, as "you command" counts the unstopped personnel (#1751): "You cannot
+ * use the game text, attributes, icons, or any other characteristic of any of your personnel or ships that are stopped"
+ * (Glossary › stopped, p. 20).
+ */
+export function commandedCardsOf(table: TableState): CardInstance[] {
+  const cards = [
+    ...table.missions.flatMap((m) => [...(m.mission?.placedOn ?? []), ...m.awayTeam, ...m.ships.flatMap((ship) => [ship, ...(ship.crew ?? [])])]),
+    ...table.core,
+  ];
+  return cards.filter((c) => !c.notInPlay && !c.stopped);
 }

@@ -1,15 +1,20 @@
 // The card definitions of PP, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
-import { attributes, rowAt, when } from '../modifiers/builders';
+import { attributes, rowAt, toPlay, when } from '../modifiers/builders';
 import { hasAffiliation } from '../modifiers/words';
-import { commandsKeywordCard, missionAt, type TableReader } from '../tableView';
+import { commands, commandsKeywordCard, missionAt, type TableReader } from '../tableView';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, mustCommand, WHILE } from './modifierAbilities';
+import { modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
+
+// Lustful Distraction's "stop two of your [AU][SF] personnel" (#2403): one stop step for each.
+const STOP_AU_SF: CostStep = { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], allIcons: ['[au]', '[sf]'] }], text: 'one of your [AU][SF] personnel' } };
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
-import { destroyEvent } from '../effectSteps';
+import { destroyEvent, eventInPlayToDeck, shuffle } from '../effectSteps';
+import type { CostStep } from '../costSteps';
+import { commandedPersonnel } from '../costModels/titles/commanded';
 import { costAction } from './costAbilities';
 import { inRegion, ownModel, perMission, plural } from '../costModels/titles/missionCount';
 import { mayCostModel } from '../costModels/titles/mayCost';
@@ -112,5 +117,24 @@ export const PP: CardDefinition[] = [
         perMission(-1, inRegion('delphic expanse'), (n) => `you command ${plural(n, 'Delphic Expanse mission', 'Delphic Expanse missions')}`)
       )
     ),
+  ]),
+  defineCard('Lustful Distraction', [
+    // "To play this interrupt, stop two of your [AU][SF] personnel." (#2403) is the cost of its order, which the order
+    // pays. As a play requirement the rule check warns while the player commands fewer than two unstopped [AU][SF]
+    // personnel to stop.
+    modifier(
+      'To play this interrupt, stop two of your [AU][SF] personnel.',
+      PLAYED,
+      toPlay(commands(commandedPersonnel({ where: (p) => p.icons.includes('[au]') && p.icons.includes('[sf]') }), '[AU][SF] personnel', { min: 2, text: 'you command two unstopped [AU][SF] personnel' }))
+    ),
+    // Only the Order clause. Its play from {Watch Dog} and its "When an interrupt is played, prevent that interrupt" wait
+    // for a play from a card in play and a prevent of a play (#2057, #1758). An interrupt's order is used from the hand:
+    // its use plays it (Rulebook v4, 2. Execute Orders, p. 10). A game by hand holds only the player's own events, so the
+    // owner's deck is the draw deck.
+    ordered({
+      text: 'Choose an event. The owner of that event shuffles it into his or her deck.',
+      cost: [STOP_AU_SF, STOP_AU_SF],
+      steps: [eventInPlayToDeck(), shuffle()],
+    }),
   ]),
 ];

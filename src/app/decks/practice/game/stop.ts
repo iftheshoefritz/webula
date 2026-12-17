@@ -45,6 +45,7 @@ export const setUntil = (table: TableState, change: TimedChange, untilTurnEnd = 
 export const stopRecordName = (of: CardSelector): Extract<EffectRecordStepName, 'stopUsers'> => {
   switch (of.kind) {
     case 'coverUsers':
+    case 'commanded':
       return 'stopUsers';
   }
 };
@@ -54,7 +55,7 @@ export const stopRecordName = (of: CardSelector): Extract<EffectRecordStepName, 
  * is not stopped again. None to stop stops no one, and the record says so.
  */
 export function runStop(table: TableState, used: RecordEntry | undefined, step: StopStep): { table: TableState; record: EffectStepRecord } {
-  const ids = selectedCardsOf(step.of, used).filter((id) => {
+  const ids = selectedCardsOf(step.of, used, table).filter((id) => {
     const found = findInstanceAnywhere(table, id)?.instance;
     return !!found && found.card?.type === 'personnel' && !found.stopped;
   });

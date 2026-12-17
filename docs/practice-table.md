@@ -436,9 +436,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `effectStep searchDilemmaPile` | Not Easily Avoided | Bre'el IV Restore Errant Moon |
 | `attemptAbilityStep examine` | Julian Bashir Displaced Doctor | Triquadric Algorithms |
 | `examine.take differentCoreKeyword` | Sobi Felicium Dealer | Historical Monitor, Tessa Omond Temporal Conspirator |
-| `draw.count perUser` | Building a Bridge | Darok Martok's Aide, Callaghan |
 | `place.of overcomeDilemma` | Shran In Archer's Debt | U.S.S. Defiant Commandeered Warship |
-| `place.to drawDeck` | Three of Nine Tactician Drone | Uhura Skilled Technician, Tapestry |
 | `place.to beneathMission` | Oo-mox | Ferengi Whip, Rule of Acquisition #34 |
 | `place.to dilemmaPileBottom` | Shran In Archer's Debt | Overburdened |
 | `place.of fromSource` | Akritirian Detention Facility | Rescue Captives, Cardassia IV Rescue Prisoners |
@@ -446,6 +444,7 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.to joinsAttempt` | Accession | Warp Speed Transfer, Lending a Hand |
 | `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
 | `take.to drawDeck` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly |
+| `card.source eventsInPlay` | Lustful Distraction | Firestorm |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
 | `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |
 | `remove.of dilemmaPileTop` | Rayva Bureaucratic Ally | War of Attrition, Weyoun Shrewd Strategist |
@@ -487,6 +486,9 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 The interrupts of #2361 gave three kept entries their second user and took them off the list (#2402): Old Feelings
 uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and Alternate Identity
 `exchange.filter affiliation`.
+Fajo's Menagerie (#2403) gave `draw.count perUser` its second user, with the card selector `commanded`, the cards
+the player commands, which Grav-Plating Trap's cost destroys one of; Lustful Distraction gave `place.to drawDeck`
+its second user.
 
 The kinds the sub-issues recomposed, by issue (and pull request), and what they became:
 

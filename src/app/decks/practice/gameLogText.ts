@@ -682,6 +682,8 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
         if (s.fromDeck) return [s.cards.length ? `exchanged ${cardsText(s.cards)} of the discard pile with ${cardsText(s.fromDeck)} of the draw deck` : 'exchanged no card'];
         if (s.fromBotBrig?.length) return [`took ${cardsText(s.fromBotBrig)} from the opponent's brig into hand`];
         if (s.to === 'attempt') return [s.cards.length ? `placed ${cardsText(s.cards)} from the discard pile in the mission attempt` : 'placed no card from the discard pile'];
+        // Lustful Distraction (#2403): an event in play into the draw deck, which the shuffle after it shuffles.
+        if (s.fromPlay) return [s.cards.length ? `placed ${cardsText(s.cards)} from play into the draw deck` : 'placed no event into the draw deck'];
         return [`took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile ${s.to === 'hand' ? 'into hand' : s.to === 'deckTop' ? 'onto the top of the draw deck' : s.to === 'deckBottom' ? 'onto the bottom of the draw deck' : 'into the draw deck'}`];
       case 'topOnThis':
         return [s.cards.length ? `placed ${cardsText(s.cards)} from the top of the draw deck on this card` : 'placed no card from the draw deck'];

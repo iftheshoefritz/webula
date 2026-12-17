@@ -203,7 +203,8 @@ export type DrawCount =
   // that requires Treachery".
   | ({ kind: 'perMission' } & PerMissionTest)
   // One for each card of the selector `of` that passes the test (#2283, #2315): Building a Bridge's "for each Vorta that
-  // used any of his or her skills to complete that mission, … you may draw a card", the users of the cover.
+  // used any of his or her skills to complete that mission, … you may draw a card", the users of the cover; Fajo's
+  // Menagerie's "draw a card for each non-Hand Weapon equipment you command" (#2403), the cards the player commands.
   | { kind: 'perUser'; of: CardSelector; test: DownloadTest[] };
 
 /**
@@ -211,8 +212,14 @@ export type DrawCount =
  * `game/stop.ts`):
  * - `coverUsers`: the users of a completion's cover, the personnel who used a skill to complete the mission, as the
  *   trigger's use recorded them (`eventUsers`). None for another subject, and for an entry from before the cover (#2262).
+ * - `commanded` (#2403): the cards in play the player commands, read from the table when the stage runs
+ *   (`commandedCardsOf`), and the cards the stage downloaded. "Download: … put that card into play (or, if stated, into
+ *   your hand)" (Play and Draw Cards › Important Game Terms, p. 9): this table puts a downloaded card into the hand for
+ *   the player to put down, so a count after the download counts it as in play. Fajo's Menagerie's "for each non-Hand
+ *   Weapon equipment you command", and a cost's destroy of "one of your non-Hand Weapon equipment" (Grav-Plating Trap,
+ *   `CostDestroyOf`).
  */
-export type CardSelector = { kind: 'coverUsers' };
+export type CardSelector = { kind: 'coverUsers' } | { kind: 'commanded' };
 
 /** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
 export interface PerMissionTest {
@@ -859,8 +866,11 @@ export interface SearchDilemmaPileStep {
  * Kira Nerys Impassioned Major's take into hand (`TakeOf`'s `orFrom`) and Akritirian Detention Facility's place read the
  * bot's brig; Three of Nine Tactician Drone's and Duranja's place (`pickedFromSource`) and U.S.S. Phoenix's take the
  * discard pile; Elder T'Pol's take the cards removed from the game.
+ * - `eventsInPlay` (#2403): the events in play, those of the core first and then those placed on each mission card
+ *   (`destroyEventCandidates`), the cards a destroy of an event picks too. Lustful Distraction's "Choose an event. The
+ *   owner of that event shuffles it into his or her deck."; a game by hand holds only the player's own events.
  */
-export type CardSource = { kind: 'botBrig' } | { kind: 'discardPile' } | { kind: 'removedFromGame' };
+export type CardSource = { kind: 'botBrig' } | { kind: 'discardPile' } | { kind: 'removedFromGame' } | { kind: 'eventsInPlay' };
 
 /** The words of a source, for a panel: "the opponent's brig". */
 export const cardSourceText = (source: CardSource): string => {
@@ -871,6 +881,8 @@ export const cardSourceText = (source: CardSource): string => {
       return 'your discard pile';
     case 'removedFromGame':
       return 'the cards removed from the game';
+    case 'eventsInPlay':
+      return 'play';
   }
 };
 
@@ -1168,6 +1180,17 @@ export const fromBotBrigPerUser = (): PlaceStep => ({
 });
 /** "for each Vorta that used any of his or her skills to complete that mission, … draw a card" (#2283). */
 export const drawPerUser = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', of: coverUsers(), test } });
+/** "Draw a card for each non-Hand Weapon equipment you command" (#2403): one per card the player commands that passes `test`. */
+export const drawPerCommanded = (test: DownloadTest[]): DrawStep => ({ kind: 'draw', count: { kind: 'perUser', of: { kind: 'commanded' }, test } });
+/**
+ * "Choose an event. The owner of that event shuffles it into his or her deck." (#2403, Lustful Distraction): the verb
+ * place of one event in play the player picks into the draw deck, which the `shuffle` after it shuffles.
+ */
+export const eventInPlayToDeck = (): PlaceStep => ({
+  kind: 'place',
+  of: { kind: 'pickedFromSource', source: { kind: 'eventsInPlay' }, upTo: 1, testText: 'an event' },
+  to: { kind: 'drawDeck' },
+});
 /** A score of `points` for each card the step before picked, which runs with that step. */
 export const scorePerPick = (points: number): ScoreStep => ({ kind: 'score', points, perPick: true });
 /** "score 5 points for each different species of personnel who uses his or her skills to complete this mission" (#2262). */
@@ -1406,6 +1429,15 @@ export function stagesOf(steps: EffectStep[], choices: number[] = []): EffectSta
   add(steps);
   return stages;
 }
+
+/**
+ * Whether the stage's "may" download into the hand may take no card and still run the steps after it (#2403): a step
+ * other than the download's own shuffle follows it, which does not wait on the download. Fajo's Menagerie's "Download an
+ * equipment card, then draw a card for each non-Hand Weapon equipment you command." draws for the equipment in play
+ * when the player downloads none. Any other "may" download is skipped whole, as before.
+ */
+export const downloadMayTakeNone = (stage: Pick<EffectStage, 'lead' | 'steps'>): boolean =>
+  stage.lead.kind === 'download' && stage.lead.may === true && stage.lead.to.kind === 'hand' && stage.steps.slice(1).some((s) => s.kind !== 'shuffle');
 
 /** The first step of `kind` of a list of steps, or undefined. */
 export function stepOf<K extends EffectStepKind>(steps: EffectStep[], kind: K): Extract<EffectStep, { kind: K }> | undefined {

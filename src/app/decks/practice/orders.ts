@@ -13,6 +13,7 @@ import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
+import { commandedCardsOf } from './game/select';
 
 /** A card on the table with an order: the card, its name, the order, and the group it stands in, when any. */
 export interface OrderCard {
@@ -110,6 +111,11 @@ export function costCandidates(table: TableState, step: CostStep, sourceId: stri
     return personnelCandidateGroups(table)
       .flatMap((g) => g.cards.map((c) => c.card))
       .filter((c) => (!members || members.has(c.id)) && downloadTakes({ test }, c.card));
+  }
+  // Grav-Plating Trap (#2403): a card the player commands that passes the test, "one of your non-Hand Weapon equipment".
+  if (step.kind === 'destroy' && step.of.kind === 'commanded') {
+    const { test } = step.of;
+    return commandedCardsOf(table).filter((c) => downloadTakes({ test }, c.card));
   }
   // Covenant (#2398): the cards of the discard pile that pass the test, never one removed from the game already.
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') {

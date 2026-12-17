@@ -4,7 +4,7 @@
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { printedCost } from '../../../../lib/playCost';
 import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, completedMissionSlots, namedDilemmaCopies, scoreStepPoints, unstopCandidates } from '../orders';
-import { downloadPlayCost, downloadTakes, downloadMost, EffectStage, EffectStep, examinesDrawDeck, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
+import { downloadMayTakeNone, downloadPlayCost, downloadTakes, downloadMost, EffectStage, EffectStep, examinesDrawDeck, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
 import { type EffectRecordStepName, type EffectStepRecord, type EffectStepTail, isIndex } from './record/entries';
@@ -100,7 +100,7 @@ export function runStage(
     const lead = i === 0;
     if (step.kind === 'draw') {
       // The verb draw (#2355, `game/draw.ts`), on the move primitive.
-      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry });
+      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, downloaded });
       if (!drawn) return null;
       table = drawn.table;
       picked = drawn.picked;
@@ -295,6 +295,12 @@ export function runStage(
         continue;
       }
       if (!Array.isArray(input.ids)) return null;
+      // A download of no card that the steps after it go on from (#2403, `downloadMayTakeNone`): the deck is searched
+      // and shuffled all the same ("Then shuffle your deck", Play and Draw Cards › Important Game Terms, p. 9).
+      if (input.ids.length === 0 && lead && downloadMayTakeNone(subject.stage)) {
+        record = { step: 'download', cards: [], ...unshuffled };
+        continue;
+      }
       const ids = [...new Set(input.ids)];
       const to = step.to;
       const most = to.kind === 'hand' || to.kind === 'each' ? downloadMost(step.upTo, { completed: completedMissions }) : 1;
@@ -533,7 +539,7 @@ export function runStage(
     }
     if (step.kind === 'score') {
       // Risa Shore Leave (#2262): the points for each different species of the selector's cards, the users of the cover.
-      const users = step.perSpeciesOf ? selectedCardsOf(step.perSpeciesOf, triggerEntry) : [];
+      const users = step.perSpeciesOf ? selectedCardsOf(step.perSpeciesOf, triggerEntry, start) : [];
       const species = new Set(
         users.map((id) => String(findInstanceAnywhere(start, id)?.instance.card?.species ?? '').trim().toLowerCase()).filter(Boolean)
       );

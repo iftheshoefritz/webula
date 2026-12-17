@@ -116,10 +116,10 @@ export function runPlace(
     // Akritirian Detention Facility: the first cards of the bot's brig, one for each user of the cover, aboard the ship a
     // preferred card is aboard at the trigger's mission, its own mission card, else the first ship there.
     if (source === undefined) return null;
-    const prefer = selectedCardsOf(step.to.prefer, used);
+    const prefer = selectedCardsOf(step.to.prefer, used, table);
     const ships = table.missions.find((m) => m.mission?.id === source)?.ships ?? [];
     const ship = ships.find((sh) => prefer.some((id) => sh.crew?.some((c) => c.id === id))) ?? ships[0];
-    const ids = ship ? sourceCardsOf(table, step.of.source).slice(0, selectedCardsOf(step.of.onePer, used).length).map((c) => c.id) : [];
+    const ids = ship ? sourceCardsOf(table, step.of.source).slice(0, selectedCardsOf(step.of.onePer, used, table).length).map((c) => c.id) : [];
     const moved = ids.length ? moveCards(table, ids, { to: { zone: 'crew', shipId: ship!.id } }) : null;
     return {
       table: moved ?? table,
@@ -187,6 +187,8 @@ export function runPlace(
         cards: picked.map((id) => cardName(table, id)),
         ...(step.to.kind === 'drawDeckTop' ? { to: 'deckTop' as const } : step.to.kind === 'drawDeckBottom' ? { to: 'deckBottom' as const } : {}),
         ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(table, id)) } : {}),
+        // Lustful Distraction (#2403): an event from play, not from the discard pile.
+        ...(step.of.source.kind === 'eventsInPlay' ? { fromPlay: true as const } : {}),
       },
     };
   }

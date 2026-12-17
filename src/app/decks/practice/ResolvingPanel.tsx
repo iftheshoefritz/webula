@@ -226,6 +226,9 @@ export type ResolveStep =
       placeText?: string;
       ships?: CardInstance[];
       onDownload: (ids: string[], shipId?: string) => void;
+      // A download with steps after it that do not depend on it (#2403, Fajo's Menagerie's "then draw a card for each
+      // …"): "Download none" runs those steps, where the panel's Skip would skip them too.
+      onNone?: () => void;
     };
 
 /** The played card of a pending "when you play" effect (#1800), the panel's other subject. */
@@ -1936,12 +1939,14 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
             task: `Download ${step.testText} from your draw deck${step.placeText ? `, ${step.placeText}` : ''}`,
             count: step.max,
             // A "may" download (#2365): "Choose none" is the panel's Skip, which logs the effect as skipped.
-            min: carousel.skip ? 0 : 1,
+            min: carousel.skip || step.onNone ? 0 : 1,
             labelOf: costLabel,
             confirm: (picks) => (choosesShip ? 'Choose the ship' : `Download ${picks.length || ''}`.trim()),
             onConfirm: (picks) =>
               picks.length === 0
-                ? carousel.skip?.()
+                ? step.onNone
+                  ? step.onNone()
+                  : carousel.skip?.()
                 : choosesShip
                   ? carousel.setOpen(false)
                   : ship
@@ -2015,6 +2020,11 @@ function DownloadCardsStep({ step, carousel }: { step: Extract<ResolveStep, { st
             Download {picked.length || ''}
           </button>
         </>
+      )}
+      {step.onNone && (
+        <button type="button" data-testid="resolve-download-none" className="min-h-11 w-full rounded border border-white/10 px-2 text-sm text-text-primary" onClick={step.onNone}>
+          Download none
+        </button>
       )}
     </div>
   );

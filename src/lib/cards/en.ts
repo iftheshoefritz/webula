@@ -4,23 +4,29 @@ import { rowAt } from '../modifiers/builders';
 import { hasAffiliation, hasSkill } from '../modifiers/words';
 import { scoreOnComplete } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
-import { modifier, WHILE, selfGain } from './modifierAbilities';
+import { modifier, PLAYED, WHILE, selfGain } from './modifierAbilities';
 import { triggerRow } from '../triggers/model';
 import { ONCE_PER_GAME } from '../useLimit';
 import { triggered, usedInAttempt } from './actionAbilities';
 import { destroyThis, download, draw, fromDiscardOrBotBrigToHand, shuffle } from '../effectSteps';
 import { allOf, destinationIncomplete, movesToHere } from '../triggers/titles/move';
 import { discardACard, playDownload, titled } from '../playModels/rows';
-import { whenPlayed } from './effectAbilities';
+import { ordered, whenPlayed } from './effectAbilities';
 import { commandedPersonnel } from '../costModels/titles/commanded';
-import { commands } from '../tableView';
+import { commands, type Condition } from '../tableView';
 import { costAction } from './costAbilities';
 import { ownWhen, withRows } from '../costModels/rows';
 import { titledPersonnel } from '../costModels/titles/namedGroup';
 import { printedHeadquartersRule } from './placeAbilities';
 import { SKILL_INDEX } from '../dilemmaBot/requirements';
 import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
-import { hasTrait } from '../modifiers/builders';
+import { hasTrait, toPlay } from '../modifiers/builders';
+
+// Coordinated Attack's play requirement (#2403): three unstopped [Kli] personnel with the skill Officer.
+const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(commandedPersonnel({ icon: '[kli]', skill: 'officer' }), '[Kli] Officer personnel', {
+  min: 3,
+  text: 'you must command three [Kli] Officer personnel',
+});
 
 export const En: CardDefinition[] = [
   defineCard('Relentless', [
@@ -198,6 +204,19 @@ export const En: CardDefinition[] = [
       source: 'hand',
       cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }],
       steps: [{ kind: 'lose', target: 'chosenPersonnel', of: 'allSkills', until: 'dilemma' }],
+    }),
+  ]),
+  defineCard('Coordinated Attack', [
+    // The play requirement (#2403): the rule check warns on a play without it, and the order shows it as its condition.
+    // "Officer" is a skill of the card data.
+    modifier('To play this interrupt, you must command three [Kli] Officer personnel.', PLAYED, toPlay(COORDINATED_ATTACK_REQUIREMENT)),
+    // An interrupt's order (#2403), used from the hand: its use plays it (Rulebook v4, 2. Execute Orders, p. 10: "This
+    // includes playing interrupts"), then the download, into the hand as every download of the table, and its shuffle.
+    ordered({
+      text: 'Download an Assault or Maneuver card.',
+      cost: [],
+      condition: { kind: 'table', ...COORDINATED_ATTACK_REQUIREMENT },
+      steps: [download(1, 'an Assault or Maneuver card', [{ keywords: ['assault', 'maneuver'] }]), shuffle()],
     }),
   ]),
 ];

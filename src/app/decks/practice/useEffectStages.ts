@@ -4,7 +4,7 @@ import { handPlaceCandidates, pickedFromSourceCandidates } from './game/place';
 import { takeCandidates } from './game/take';
 import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
 import { useState } from 'react';
-import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMost, downloadPlaceText, downloadTakes, exchangeAffiliationOf, pairedPickFits, cardSourceText, type NameCardOf } from '../../../lib/effectSteps';
+import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMayTakeNone, downloadMost, downloadPlaceText, downloadTakes, exchangeAffiliationOf, pairedPickFits, cardSourceText, type NameCardOf } from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
@@ -146,6 +146,7 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           ...(to.kind === 'hand' ? {} : { placeText: downloadPlaceText(step) }),
           ...((to.kind === 'aboardShip' || to.kind === 'aboardThis') && played ? { ships: downloadPlaceShipsOf(table, played, to) } : {}),
           onDownload: (ids: string[], shipId?: string) => send({ ids, ...(shipId ? { shipId } : {}) }),
+          ...(downloadMayTakeNone(stage) ? { onNone: () => send({ ids: [] }) } : {}),
         };
       }
       case 'score':
@@ -218,6 +219,17 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           // Tactician Drone's (#2015) up to four, shuffled into the draw deck, and Duranja's (#2190) "you may take a card
           // from your discard pile and place it on top of your deck", or none.
           const cards = pickedFromSourceCandidates(table, from);
+          // Lustful Distraction (#2403): an event in play into the draw deck, shuffled in; none while none is in play.
+          if (from.source.kind === 'eventsInPlay' && to.kind === 'drawDeck')
+            return {
+              step: 'orderCost',
+              task: `Choose ${from.testText ?? 'an event'} to shuffle into its owner's deck`,
+              action: 'Shuffle into deck',
+              count: from.upTo,
+              ...(cards.length ? {} : { upTo: true as const }),
+              cards,
+              onPay: (ids) => send({ ids }),
+            };
           if (to.kind === 'drawDeck') return { step: 'fromDiscard', max: from.upTo, cards, onTake: (ids) => send({ ids }) };
           // Accession (#2401): the pick joins the mission attempt.
           if (to.kind === 'joinsAttempt')
