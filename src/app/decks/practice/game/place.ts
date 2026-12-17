@@ -14,7 +14,7 @@
 // one-card kind `placeShip`), `bottom` (the cards of the hand the player picks to the bottom of the draw deck, #2354,
 // Miracle Working, Optimism, the one-card kind `bottomFromHand`) and `fromDiscard` (the cards of the discard pile the
 // player picks into the draw deck, #2015, Three of Nine Tactician Drone, or on its top with `to: 'deckTop'`, #2190,
-// Duranja, #2359, the kind `fromDiscardToDeck` wrote). A pair with no record shape is not modelled yet, and its stage is
+// Duranja, #2359, the kind `fromDiscardToDeck` wrote, or on its bottom with `to: 'deckBottom'`, #2402, Old Feelings). A pair with no record shape is not modelled yet, and its stage is
 // refused.
 // `placedEventsOf` (`gameEvents.ts`) reads these records back as the place event.
 //
@@ -167,14 +167,16 @@ export function runPlace(
     if (!moved) return null;
     return { table: moved, record: { step: 'bottom', count: n } };
   }
-  if ((pair === 'pickedFromSource>drawDeck' || pair === 'pickedFromSource>drawDeckTop') && step.of.kind === 'pickedFromSource') {
+  if ((pair === 'pickedFromSource>drawDeck' || pair === 'pickedFromSource>drawDeckTop' || pair === 'pickedFromSource>drawDeckBottom') && step.of.kind === 'pickedFromSource') {
     // Three of Nine Tactician Drone (#2015): 0 to `upTo` picked cards into the draw deck, which the row's `shuffle` after
     // it shuffles. Duranja (#2190): on top of the draw deck, with no shuffle. A pick of 0 places none.
     if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
     const ids = [...new Set(pick.ids as unknown[])];
     if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
     const picked = ids as string[];
-    const moved = moveCards(table, picked, { to: 'drawDeck', ...(step.to.kind === 'drawDeckTop' ? { position: 'top' as const } : {}) });
+    // Old Feelings, Signs of Sentience (#2402): on the bottom of the draw deck.
+    const position = step.to.kind === 'drawDeckTop' ? { position: 'top' as const } : step.to.kind === 'drawDeckBottom' ? { position: 'bottom' as const } : {};
+    const moved = moveCards(table, picked, { to: 'drawDeck', ...position });
     if (!moved) return null;
     // Kira Nerys's source (#2264, #2318), the bot's brig, is named apart from the discard pile's cards.
     const fromBrig = picked.filter((id) => table.botBrig.some((c) => c.id === id));
@@ -183,7 +185,7 @@ export function runPlace(
       record: {
         step: 'fromDiscard',
         cards: picked.map((id) => cardName(table, id)),
-        ...(step.to.kind === 'drawDeckTop' ? { to: 'deckTop' as const } : {}),
+        ...(step.to.kind === 'drawDeckTop' ? { to: 'deckTop' as const } : step.to.kind === 'drawDeckBottom' ? { to: 'deckBottom' as const } : {}),
         ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(table, id)) } : {}),
       },
     };

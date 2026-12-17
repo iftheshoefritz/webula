@@ -1,8 +1,9 @@
 // The card definitions of US, by the set of each card's first row in `public/cards_with_processed_columns.txt`.
 
 import { toPlay } from '../modifiers/builders';
-import { commandsNone, thisMissionShowsFront } from '../tableView';
-import { changeDraw, changeSpend, download, draw, shuffle } from '../effectSteps';
+import { allConditions, commands, commandsNone, thisMissionShowsFront } from '../tableView';
+import { changeDraw, changeSpend, download, draw, fromDiscardToDeckBottom, shuffle } from '../effectSteps';
+import type { Cost } from '../costSteps';
 import { triggerRow } from '../triggers/model';
 import { triggered } from './actionAbilities';
 import { titled } from '../playModels/rows';
@@ -10,7 +11,7 @@ import { ATTEMPT_BEGINS, missionAbility, WHILE_COST } from './missionAbilities';
 import { defineCard, type CardDefinition } from './model';
 import { reportsToRule } from './placeAbilities';
 import { modifier, PLAYED } from './modifierAbilities';
-import { whenPlayed } from './effectAbilities';
+import { ordered, unmodelledOrder, whenPlayed } from './effectAbilities';
 import { costAction, costRule } from './costAbilities';
 import { commandingTitled, commandingTitledAt } from '../costModels/titles/namedGroup';
 import { withRows } from '../costModels/rows';
@@ -18,6 +19,12 @@ import { withRows } from '../costModels/rows';
 // The `{…}` references of the Khan clauses below.
 const KHAN = 'Khan Noonien Singh';
 const CETI_ALPHA_V = 'Ceti Alpha V';
+
+// Signs of Sentience (#2402): "stop your Android and your non-Android present together".
+const SENTIENCE_COST: Cost = [
+  { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], species: ['android'] }], text: 'your Android' } },
+  { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], notSpecies: ['android'] }], text: 'your non-Android' } },
+];
 
 export const US: CardDefinition[] = [
   defineCard('To Rule in Hell', [
@@ -93,5 +100,31 @@ export const US: CardDefinition[] = [
       withRows({ title: 'Marla McGivers Superior Woman', label: 'Marla McGivers', family: 'ownCost' }, commandingTitledAt(KHAN, CETI_ALPHA_V, (printed) => printed - 1)),
       WHILE_COST
     ),
+  ]),
+  defineCard('Signs of Sentience', [
+    // "To play this interrupt, stop your Android and your non-Android present together." (#2402) is the cost of each of
+    // its orders, before "to" (Glossary › actions, p. 15), which the orders below pay. As a play requirement the rule
+    // check warns while the player commands no unstopped Android and unstopped non-Android to stop; that the two are
+    // present together is not checked.
+    modifier(
+      'To play this interrupt, stop your Android and your non-Android present together.',
+      PLAYED,
+      toPlay(
+        allConditions(
+          commands({ of: 'personnel', unstopped: true, species: 'android' }, 'an Android', { text: 'you command an unstopped Android' }),
+          commands({ of: 'personnel', unstopped: true, where: (p) => !p.species.includes('android') }, 'a non-Android', { text: 'you command an unstopped non-Android' })
+        )
+      )
+    ),
+    // An interrupt's orders (#2402), used from the hand: either use plays it (Rulebook v4, 2. Execute Orders, p. 10:
+    // "This includes playing interrupts"), and pays the two stops of the play.
+    ordered({
+      text: "Take an Android from your discard pile and place it on the bottom of its owner's deck.",
+      cost: SENTIENCE_COST,
+      steps: [fromDiscardToDeckBottom('an Android', [{ types: ['personnel'], species: ['android'] }])],
+    }),
+    // The second order destroys "an event that costs less than the number of Androids revealed": no test of a destroy
+    // reads a count of the revealed hand, so it stays unmodelled.
+    unmodelledOrder('Order - Reveal your hand to destroy an event that costs less than the number of Androids revealed.'),
   ]),
 ];

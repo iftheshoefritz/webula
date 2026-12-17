@@ -3,7 +3,7 @@
 
 import { CardInstance, findInstanceAnywhere, TableAction, TableState, tableReducer } from '../tableReducer';
 import { printedCost } from '../../../../lib/playCost';
-import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, completedMissionSlots, namedDilemmaCopies, unstopCandidates } from '../orders';
+import { chooseAffiliationOptions, chooseSkillOptions, nameCardTitles, discardPileCards, destroyEventCandidates, placeShipMissionsOf, completedMissionSlots, namedDilemmaCopies, scoreStepPoints, unstopCandidates } from '../orders';
 import { downloadPlayCost, downloadTakes, downloadMost, EffectStage, EffectStep, examinesDrawDeck, handCount, drawToSpendCount, type ChooseValueOf, type DownloadTest, pairedPickFits, coverUsers, placeNeedsNoPick } from '../../../../lib/effectSteps';
 import { downloadCopyOf, personnelCandidateGroups } from '../personnelChoice';
 import { costFactsOf } from '../costFacts';
@@ -537,7 +537,8 @@ export function runStage(
       const species = new Set(
         users.map((id) => String(findInstanceAnywhere(start, id)?.instance.card?.species ?? '').trim().toLowerCase()).filter(Boolean)
       );
-      const delta = step.perSpeciesOf ? step.points * species.size : step.points;
+      // Homeward Bound (#2402): none without a mission of `ifCommandsMission`.
+      const delta = step.perSpeciesOf ? step.points * species.size : scoreStepPoints(start, step);
       const next = tableReducer(table, { type: 'adjustScore', delta });
       record = { step: 'score', points: next.score - table.score };
       table = next;

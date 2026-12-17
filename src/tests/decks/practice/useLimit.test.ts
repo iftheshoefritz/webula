@@ -185,8 +185,13 @@ describe('the use limits of the registries (#1834)', () => {
   it('gives every order row the limit its clause states, and none where it states none', () => {
     for (const model of ORDER_MODELS) {
       const data = textOf(model.title);
-      const clause = clausesOf({ name: model.title, type: data.type, gametext: data.text }).filter((c) => c.concern === 'order')[model.index];
-      expect([model.title, model.limit ?? null]).toEqual([model.title, clauseUseLimit(clause.text)]);
+      // An interrupt's clauses are all of the concern `interrupt`: its orders are read as a personnel's would be (#2402).
+      const type = data.type === 'Interrupt' ? 'Personnel' : data.type;
+      const clause = clausesOf({ name: model.title, type, gametext: data.text }).filter((c) => c.concern === 'order')[model.index];
+      // "You may only play one copy of this interrupt each turn." (#2402) limits every order of the card, from its play
+      // requirement's clause: the limit of every copy the whole text states.
+      const whole = clauseUseLimit(data.text);
+      expect([model.title, model.limit ?? null]).toEqual([model.title, clauseUseLimit(clause.text) ?? (whole?.allCopies ? whole : null)]);
     }
   });
 

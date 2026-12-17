@@ -1,5 +1,6 @@
 // The order models of the practice table (#1866): what the table automates of an "Order - …" clause, an action
-// the player takes in the orders segment from a card of theirs on the table. One row per order, by whole title
+// the player takes in the orders segment from a card of theirs on the table, or from an interrupt in the hand (#2402):
+// "You may execute only one order at a time. This includes playing interrupts" (Rulebook v4, 2. Execute Orders, p. 10). One row per order, by whole title
 // (`cardTitleOf`), so a card with several orders (Optimism) has a row for each one modelled, `index` its place
 // among the card's orders. A row is the order's text, a cost (what the text puts before "to"), a condition, a
 // limit and a list of effect steps (`src/lib/effectSteps.ts`, #1863).
@@ -43,6 +44,12 @@ export interface OrderModel {
    * `condition`, this is enforced.
    */
   needsOpponentDilemmaPile?: true;
+  /**
+   * An interrupt's order (#2402): its use plays the interrupt from the hand and removes it from the game, "Remove this
+   * interrupt from the game." (Homeward Bound), instead of the discard pile. Glossary › remove from the game (p. 19):
+   * "do not place it in any discard pile".
+   */
+  removeFromGame?: true;
 }
 
 /**
