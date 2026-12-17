@@ -295,6 +295,13 @@ const isValidTimed = (value: unknown): boolean =>
       (t.skills === undefined || (Array.isArray(t.skills) && t.skills.every((k: unknown) => typeof k === 'string' && SKILLS.includes(k)))) &&
       (t.keywords === undefined || (Array.isArray(t.keywords) && t.keywords.every((k: unknown) => typeof k === 'string' && k !== ''))) &&
       (t.losesSkills === undefined || t.losesSkills === true) &&
+      (t.requirement === undefined ||
+        (isObject(t.requirement) &&
+          SKILLS.includes(t.requirement.skill as string) &&
+          SKILLS.includes(t.requirement.with as string) &&
+          typeof t.requirement.level === 'number' &&
+          Number.isInteger(t.requirement.level) &&
+          t.requirement.level > 0)) &&
       isObject(t.changes) &&
       Object.entries(t.changes).every(([q, n]) => TIMED_QUANTITIES.includes(q) && typeof n === 'number' && Number.isFinite(n))
   );

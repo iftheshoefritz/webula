@@ -54,9 +54,10 @@ describe('the attempt ability registry (#1835)', () => {
     // In definition order since #1999, the order of the set files; every reader looks the abilities up by title.
     // The interrupts of the hand of #2401: A Day Long Remembered, Comfort Women, I Need A Little Counseling, Standard
     // Punishment. The interrupts of #2399: Common Enemy, Driven, Infinite Combinations, Natural Instincts, Relative
-    // Dimensions, Strength for Our Struggle, Stricken Dumb.
+    // Dimensions, Strength for Our Struggle, Stricken Dumb. The interrupts of #2400: Ascertain, Rule of Acquisition #33.
     expect([...ATTEMPT_ABILITY_TITLES].sort()).toEqual([
       'A Day Long Remembered',
+      'Ascertain',
       'Borg Queen Guardian of the Hive',
       'Cavit Apprehensive First Officer',
       'Comfort Women',
@@ -73,6 +74,7 @@ describe('the attempt ability registry (#1835)', () => {
       'Natural Instincts',
       'Neural Transceiver',
       'Relative Dimensions',
+      'Rule of Acquisition #33',
       'Security Drills',
       'Standard Punishment',
       'Storil Courageous Captain',
