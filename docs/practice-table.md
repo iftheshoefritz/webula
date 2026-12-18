@@ -558,8 +558,10 @@ species with the use's target (Infinite Combinations).
 Since #2400 the verb replace also takes a skill of the faced dilemma's requirements (`ReplaceRequirementStep`, Ascertain,
 Rule of Acquisition #33): the player picks a skill its bold runs name (`requirementSkillOptionsOf`), and the use sets a
 `TimedChange` on the dilemma with `requirement`, until its end. The bot's play of that dilemma reads it
-(`PileAttempt.faceRequirementChanges`) in each check of branches (`has`, `hasAmong`); a model that reads a replaced skill
-one personnel at a time before such a check gets no Resolve (`REQUIREMENTS_UNREAD`), and the player resolves it by hand.
+(`PileAttempt.faceRequirementChanges`) in each check of branches (`has`, `hasAmong`), and in each bold "who has" filter
+of one personnel (`whoHas`, `PlayState.meetsAlone`, #2413). A model that reads a replaced skill one personnel at a time
+before such a check gets no Resolve (`REQUIREMENTS_UNREAD`), and the player resolves it by hand: only the models listed
+by the sweep test of `faceRequirementChanges.test.ts` (`UNREAD`) still do.
 A "choose one" between two verbs is two rows of the same clause (Rule of Acquisition #33): the use of one plays the card.
 A "prevent" response passes `'prevent'` to `triggered`;
 `preventAboutTo` (`src/lib/triggers/titles/aboutTo.ts`, #2082) builds an "about to be stopped or killed by a

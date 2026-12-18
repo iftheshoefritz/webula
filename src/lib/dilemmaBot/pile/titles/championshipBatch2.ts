@@ -105,7 +105,10 @@ dilemma('Local Trouble', S, 4, 'unless', (() => {
   );
 })());
 
-// No family fits: the bot names the skill, and the check pairs it with Anthropology or Science.
+// No family fits: the bot names the skill, and the check pairs it with Anthropology or Science. Its check is a check of
+// branches (`has`), but "**Anthropology and that skill** or **Science and that skill**" has no "that skill" until the
+// bot names one, and the bot finds the skill to name by reading the group's skills one personnel at a time, Anthropology
+// and Science among them: a change of requirements does not reach that read, so it stays `REQUIREMENTS_UNREAD` (#2416).
 dilemma('Infinite Diversity', D, 2, 'bot-names', (s) => {
   const ks = s.unstopped();
   const groupHas = (i: number) => ks.some((k) => s.skill(k, i) > 0);

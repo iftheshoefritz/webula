@@ -1,9 +1,12 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { parseDilemmaRequirementsTsv } from '../../../../lib/dilemmaRequirementsRule.js';
 import { BOT_SKILLS, parseRequirementBranches } from '../../../../lib/dilemmaBot/requirements';
 import { seededRandom } from '../../../../lib/dilemmaBot/simulator';
 import type { DilemmaModel, PileAttempt, PilePersonnel, RequirementChange } from '../../../../lib/dilemmaBot/pile/model';
 import { changedRequirements, playPileStack } from '../../../../lib/dilemmaBot/pile/play';
 import { REQUIREMENTS_UNREAD, pileResolveOf } from '../../../../lib/dilemmaBot/pile/resolve';
-import { modelOf } from '../../../../lib/dilemmaBot/pile/registry';
+import { REGISTRY, modelOf } from '../../../../lib/dilemmaBot/pile/registry';
 
 // Issue #2400: the player's change of the faced dilemma's requirements, "replace all levels of any one skill in that
 // dilemma's requirements with 2 Programming" (Ascertain), as the bot's play of that dilemma reads it. A dilemma's
@@ -250,5 +253,125 @@ describe('the all-but-one, select-each-without and random-select models read the
     expect(playPileStack(attemptOf(pair), [model], seededRandom(1)).killed).toBe(0);
     const twoIds = { personnelIds: ['a', 'b'], snapshotIds: ['a', 'b'], where: () => ({ at: 'row' as const, stopped: false }), rand: seededRandom(1) };
     expect(pileResolveOf({ originalName: 'Hard of Heart' }, attemptOf(pair, [change]), twoIds).resolvable).toBe(true);
+  });
+});
+
+describe('the hand-written models read the changed requirements (#2416)', () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(97 + i));
+  const input = (n: number) => ({ personnelIds: ids(n), snapshotIds: ids(n), where: () => ({ at: 'row' as const, stopped: false }), rand: seededRandom(1) });
+  const toProgramming = (skill: string): RequirementChange => ({ skill: sk(skill), with: sk('programming'), level: 2 });
+  const play = (title: string, attempt: PileAttempt, seed = 1) => {
+    let unread = 0;
+    const r = playPileStack(attempt, [modelOf(title)!], seededRandom(seed), undefined, 0, { requirementsUnread: () => unread++ });
+    return { ...r, unread };
+  };
+  // The Resolve with the change: offered, or refused for a reason that has nothing to do with the change (a move, a roll
+  // that decides how many), never for REQUIREMENTS_UNREAD.
+  const resolveOf = (title: string, attempt: PileAttempt) => {
+    const r = pileResolveOf({ originalName: title }, attempt, input(attempt.personnel.length));
+    return r.resolvable ? 'resolvable' : r.reason;
+  };
+  const MOVES = 'the dilemma moves personnel, which the table cannot apply yet';
+  const ROLL = 'the number of personnel depends on the roll';
+
+  it('Hippocratic Oath: Medical → 2 Programming, the Medical personnel is no personnel to place', () => {
+    // A second personnel, so that the group meets the mission's Cunning>0 without the one placed.
+    const medic = [person('Medic', { medical: 2 }), person('Other', {})];
+    expect(play('Hippocratic Oath', attemptOf(medic, [toProgramming('medical')]))).toMatchObject({ unread: 0, moved: 0, stopped: 2 });
+    expect(play('Hippocratic Oath', attemptOf(medic))).toMatchObject({ moved: 1, stopped: 0 });
+    expect(play('Hippocratic Oath', attemptOf([person('Programmer', { programming: 2 }), person('Other', {})], [toProgramming('medical')]))).toMatchObject({ moved: 1 });
+    expect(resolveOf('Hippocratic Oath', attemptOf(medic, [toProgramming('medical')]))).toBe('resolvable');
+  });
+
+  it('Ominous Presence: Diplomacy → 2 Programming, no personnel is selected', () => {
+    const diplomat = [person('Diplomat', { diplomacy: 2 })];
+    expect(play('Ominous Presence', attemptOf(diplomat, [toProgramming('diplomacy')]))).toMatchObject({ unread: 0, stopped: 0 });
+    expect(play('Ominous Presence', attemptOf(diplomat))).toMatchObject({ stopped: 1 });
+    expect(resolveOf('Ominous Presence', attemptOf(diplomat, [toProgramming('diplomacy')]))).toBe('resolvable');
+  });
+
+  it('Alternatives to Fighting: Navigation → 2 Programming, Weapons>7 alone does not meet it, and two 1 Programming do', () => {
+    const armed = (personnel: PilePersonnel[], changes?: RequirementChange[]): PileAttempt => ({
+      ...attemptOf(personnel, changes),
+      ship: { name: 'Ship', range: 8, weapons: 8, shields: 8 },
+    });
+    const navigator = [person('Navigator', { navigation: 2 })];
+    expect(play('Alternatives to Fighting', armed(navigator, [toProgramming('navigation')]))).toMatchObject({ unread: 0, moved: 1 });
+    expect(play('Alternatives to Fighting', armed(navigator))).toMatchObject({ moved: 0, stopped: 0 });
+    // "you have": the group's levels add up.
+    const pair = [person('A', { programming: 1 }), person('B', { programming: 1 })];
+    expect(play('Alternatives to Fighting', armed(pair, [toProgramming('navigation')]))).toMatchObject({ moved: 0, stopped: 0 });
+    expect(resolveOf('Alternatives to Fighting', armed(navigator, [toProgramming('navigation')]))).toBe(MOVES);
+  });
+
+  it('Nothing to Lose: Acquisition → 2 Programming, the Acquisition personnel with Integrity<4 no longer meets it', () => {
+    const ferengi = [{ ...person('Ferengi', { acquisition: 2 }), attrs: [3, 5, 5] as [number, number, number] }];
+    expect(play('Nothing to Lose', attemptOf(ferengi, [toProgramming('acquisition')]))).toMatchObject({ unread: 0, stopped: 1 });
+    expect(play('Nothing to Lose', attemptOf(ferengi))).toMatchObject({ stopped: 0 });
+    expect(resolveOf('Nothing to Lose', attemptOf(ferengi, [toProgramming('acquisition')]))).toBe('resolvable');
+  });
+
+  it("Covert Ambush: Engineer → 3 Acquisition, as Bynars' Password", () => {
+    const ferengi = [person('Ferengi', { acquisition: 3 })];
+    const changed = pileResolveOf({ originalName: 'Covert Ambush' }, attemptOf(ferengi, [ENGINEER_TO_3_ACQUISITION]), input(1));
+    expect(changed.resolvable && changed.preview).toBe('No effect');
+    const unchanged = pileResolveOf({ originalName: 'Covert Ambush' }, attemptOf(ferengi), input(1));
+    expect(unchanged.resolvable && unchanged.preview).not.toBe('No effect');
+    expect(play('Covert Ambush', attemptOf(ferengi, [ENGINEER_TO_3_ACQUISITION])).unread).toBe(0);
+  });
+
+  it('Ghosts of Reality: Telepathy → 2 Programming, the Telepathy personnel ends no selection', () => {
+    // Four personnel of Cunning 5: the selected never have any attribute>20, so only a Telepathy personnel ends it.
+    const group = [person('Telepath', { telepathy: 1 }), person('B', {}), person('C', {}), person('D', {})];
+    expect(play('Ghosts of Reality', attemptOf(group, [toProgramming('telepathy')]), 2)).toMatchObject({ unread: 0, killed: 4 });
+    expect(play('Ghosts of Reality', attemptOf(group), 2).killed).toBe(3);
+    expect(resolveOf('Ghosts of Reality', attemptOf(group, [toProgramming('telepathy')]))).toBe(ROLL);
+  });
+
+  it('Chula: The Precipice: Leadership → 2 Programming, no half has the personnel with it', () => {
+    // Six personnel, each with Leadership, Honor and Cunning 6: every half of three meets it.
+    const group = ids(6).map((id) => ({ ...person(id, { leadership: 1, honor: 1 }), attrs: [5, 6, 5] as [number, number, number] }));
+    expect(play('Chula: The Precipice', attemptOf(group, [toProgramming('leadership')]))).toMatchObject({ unread: 0, stopped: 3 });
+    expect(play('Chula: The Precipice', attemptOf(group))).toMatchObject({ stopped: 0 });
+    expect(resolveOf('Chula: The Precipice', attemptOf(group, [toProgramming('leadership')]))).toBe(ROLL);
+  });
+});
+
+describe('every model of the registry reads the changed requirements, but those listed (#2416)', () => {
+  // The models a change of requirements does not reach, each with its reason.
+  const UNREAD: Record<string, string> = {
+    'Infinite Diversity': 'the bot names "that skill" by reading the group\'s skills one personnel at a time',
+  };
+
+  const group = (name: string, level: (i: number, k: number) => number): PilePersonnel[] =>
+    [0, 1, 2, 3].map((k) => {
+      const skills = BOT_SKILLS.map((_, i) => level(i, k));
+      return { ...person(`${name}${k}`, {}), skills, skillDots: skills.filter((n) => n > 0).length, printed: { skills: skills.slice(), attrs: [5, 5, 5] } };
+    });
+  // No skills; levels 0–2; every skill at 3.
+  const GROUPS = [group('none', () => 0), group('mixed', (i, k) => (i + k) % 3), group('all', () => 3)];
+  const root = join(__dirname, '..', '..', '..', '..', '..');
+  const rows = parseDilemmaRequirementsTsv(readFileSync(join(root, 'data', 'dilemma_requirements.tsv'), 'utf8'));
+
+  it('each skill of its row in data/dilemma_requirements.tsv, replaced by another skill at level 2', () => {
+    const unread = new Set<string>();
+    let played = 0;
+    for (const row of rows) {
+      const model = modelOf(row.Name);
+      if (!model || !REGISTRY.has(model.title)) continue;
+      const text = row.Requirements.toLowerCase();
+      for (const i of BOT_SKILLS.keys()) {
+        if (!new RegExp(`\\b${BOT_SKILLS[i]}\\b`).test(text)) continue;
+        const change: RequirementChange = { skill: i, with: sk(BOT_SKILLS[i] === 'programming' ? 'engineer' : 'programming'), level: 2 };
+        for (const personnel of GROUPS) {
+          for (let seed = 1; seed <= 4; seed++) {
+            played++;
+            playPileStack(attemptOf(personnel, [change]), [model], seededRandom(seed), undefined, 0, { requirementsUnread: () => unread.add(model.title) });
+          }
+        }
+      }
+    }
+    expect(played).toBeGreaterThan(1000);
+    expect([...unread].sort()).toEqual(Object.keys(UNREAD).sort());
   });
 });
