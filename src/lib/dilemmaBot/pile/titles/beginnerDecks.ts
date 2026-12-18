@@ -1,5 +1,5 @@
 import { BOT_SKILLS } from '../../requirements';
-import { botChooses, chooseOrElse, either, hasAny, killRandom, killRandomThenStopAll, noEffect, revealOrElse, selectRandom, selectUntil, sk, speciesIs, stopAll, unless } from '../families';
+import { botChooses, chooseOrElse, either, hasAny, killRandom, killRandomThenStopAll, noEffect, revealOrElse, selectRandom, selectUntil, sk, speciesIs, stopAll, unless, whoHas } from '../families';
 import { Attr, skillName } from '../play';
 import { D, P, PLAYER_AHEAD_RULE, ROLL_THEN_CHOOSE, S, dilemmaList, mostHeldSkill, names, playerAhead } from '../define';
 
@@ -62,7 +62,9 @@ dilemma('Casualties', D, 3, 'own', (s) => {
 
 dilemma('Compassionate Interference', P, 2, 'reveal-or-else', revealOrElse('biology', 'geology'));
 
-dilemma('Dark Page', D, 2, 'choose-or-else', chooseOrElse(hasAny('anthropology', 'exobiology'), killRandom(1)));
+// "Choose a personnel who has **Anthropology** or **Exobiology** to be stopped. If you cannot, randomly select a
+// personnel to be killed." (#2414: `whoHas`)
+dilemma('Dark Page', D, 2, 'choose-or-else', chooseOrElse(whoHas('Anthropology or Exobiology'), killRandom(1)));
 
 dilemma('Entanglement', D, 1, 'changes-cost', (s) => s.trace?.('  the bot may spend 3 more on this stack'), { extraBudget: 3 });
 
@@ -79,11 +81,15 @@ dilemma('Hard of Heart', P, 2, 'random-select', selectRandom(2, (s, sel) => {
   else s.kill(sel);
 }));
 
-dilemma('Healing Hand', D, 2, 'choose-or-else', chooseOrElse(hasAny('medical'), null), {
+// "Choose a **Medical** personnel to be stopped. Unless the personnel stopped by this dilemma has **2 Medical**, …"
+// (#2414: `whoHas`)
+dilemma('Healing Hand', D, 2, 'choose-or-else', chooseOrElse(whoHas('Medical'), null), {
   gap: 'the return to the dilemma pile is not modelled; it always goes under',
 });
 
-dilemma('Honorable Pursuit', D, 2, 'choose-or-else', chooseOrElse(hasAny('honor'), null), {
+// "Choose an **Honor** personnel to be stopped. Unless the personnel stopped by this dilemma has **2 Honor**, …"
+// (#2414: `whoHas`)
+dilemma('Honorable Pursuit', D, 2, 'choose-or-else', chooseOrElse(whoHas('Honor'), null), {
   gap: 'the return to the dilemma pile is not modelled; it always goes under',
 });
 
@@ -115,16 +121,19 @@ dilemma('No Kill I', P, 2, 'stop-all', stopAll);
 
 dilemma('Overburdened', D, 3, 'no-effect', noEffect, { gap: 'it reads the top of your own dilemma pile, which the bot does not know' });
 
+// "Choose a personnel who has **Biology** to be stopped. …" (#2414: `whoHas`)
 dilemma('Peremptory Plea', D, 1, 'choose-or-else', (s) => {
   s.label(`${geneticallyEnhanced(s.attempt.table.turn)} Genetically Enhanced personnel`);
-  chooseOrElse(hasAny('biology'), null)(s);
+  chooseOrElse(whoHas('Biology'), null)(s);
 }, {
   category: '5b',
   assumption: 'the bot commands 3 Genetically Enhanced personnel per turn, so the next dilemma costs that much less',
   discountsNext: (a) => geneticallyEnhanced(a.table.turn),
 });
 
-dilemma('Pillage and Plunder', P, 1, 'choose-or-else', chooseOrElse(hasAny('archaeology', 'treachery'), killRandom(1)));
+// "Choose a personnel who has **Archaeology** or **Treachery** to be stopped. If you cannot, randomly select a personnel
+// to be killed." (#2414: `whoHas`)
+dilemma('Pillage and Plunder', P, 1, 'choose-or-else', chooseOrElse(whoHas('Archaeology or Treachery'), killRandom(1)));
 
 dilemma('Security Weapons', D, 3, 'random-select', selectRandom(1, (s, sel) => {
   if (s.group[sel[0]].cost <= 2) s.kill(sel);
@@ -181,8 +190,10 @@ dilemma('The Clown: Guillotine', D, 2, 'bot-names', (s) => {
 dilemma('The Needs of the Few', S, 2, 'bot-chooses', (s) =>
   botChooses(1, s.attempt.table.completedPlanetMission ? 'kill' : 'stop', hasAny('engineer', 'security'))(s));
 
+// "Choose a **personnel who has [Cmd] and Officer** or an **Android** or a **Hologram** to be stopped. …" Officer is read
+// as a requirement (#2414: `whoHas`); a change of requirements replaces only skills, so the rest stays as it is.
 dilemma('The Phase', D, 2, 'choose-or-else', chooseOrElse(
-  either(hasAny('officer'), isAndroid, (s, k) => s.group[k].hologram),
+  either(whoHas('Officer'), isAndroid, (s, k) => s.group[k].hologram),
   selectUntil((s, sel) => sel.reduce((t, k) => t + s.group[k].cost, 0) >= 4, (s, sel) => s.move(sel)),
 ), { gap: 'the [Cmd] icon is not read, so any Officer qualifies; the personnel placed on the deck count as moved' });
 
