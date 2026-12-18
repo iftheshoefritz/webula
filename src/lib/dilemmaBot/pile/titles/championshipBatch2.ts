@@ -162,9 +162,12 @@ dilemma(OVERWHELMED, D, 4, 'changes-later', (s) => {
   gap: 'the personnel who use their skills are the fewest, chosen greedily, who cover the skills of the branch that passes',
 });
 
+// "Choose a **Law** personnel to be stopped, then randomly select an additional personnel to be stopped for each
+// headquarters mission the opponent on your left commands." (#2415: `whoHas`)
+const law = whoHas('Law');
 dilemma('Interstellar Exigence', D, 2, 'choose', (s) => {
   s.label('2 headquarters');
-  both(chooseOrElse(hasAny('law'), null), stopRandom(2))(s);
+  both(chooseOrElse(law, null), stopRandom(2))(s);
 }, { category: '3', assumption: 'the bot commands 2 headquarters missions' });
 
 // No family fits: the turn sets the number of cards revealed, and each event or interrupt among them a stop.
@@ -187,7 +190,9 @@ dilemma('Reflections', S, 2, 'own', (s) => {
   s.stop(s.botChoice(s.stoppable(), hits));
 }, { category: '5b', assumption: 'the bot commands 3 [AU] cards for each turn of the game' });
 
-dilemma('Picking Up the Pieces', P, 2, 'all-but-one', allButOne(hasAny('geology', 'programming')));
+// "Unless you have **Geology or Programming**, all your personnel are stopped. If you have two or more personnel who have Geology or Programming, randomly
+// select all but one of those personnel to be stopped." (#2415: `whoHas`)
+dilemma('Picking Up the Pieces', P, 2, 'all-but-one', allButOne(whoHas('Geology or Programming')));
 
 dilemma('Psychokinetic Control', D, 0, 'changes-later', (s) => {
   s.abilitiesOff = true;

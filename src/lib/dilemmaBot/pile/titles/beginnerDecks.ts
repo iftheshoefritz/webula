@@ -1,5 +1,5 @@
 import { BOT_SKILLS } from '../../requirements';
-import { botChooses, chooseOrElse, either, hasAny, killRandom, killRandomThenStopAll, noEffect, revealOrElse, selectRandom, selectUntil, sk, speciesIs, stopAll, unless, whoHas } from '../families';
+import { botChooses, chooseOrElse, either, hasAny, killRandom, killRandomThenStopAll, noEffect, revealOrElse, selectRandom, selectUntil, sk, speciesIs, stopAll, unless, unlessSelected, whoHas } from '../families';
 import { Attr, skillName } from '../play';
 import { D, P, PLAYER_AHEAD_RULE, ROLL_THEN_CHOOSE, S, dilemmaList, mostHeldSkill, names, playerAhead } from '../define';
 
@@ -74,12 +74,9 @@ dilemma('Environmental Contaminants', P, 4, 'unless', unless('Biology, 2 Diploma
   assumption: `${PLAYER_AHEAD_RULE}, so it costs 1 while you are ahead and 4 at 0 points`,
 });
 
-dilemma('Hard of Heart', P, 2, 'random-select', selectRandom(2, (s, sel) => {
-  const geology = sel.some((k) => s.hasSkill(k, sk('geology')));
-  const sum = (a: Attr) => sel.reduce((t, k) => t + s.attr(k, a), 0);
-  if ((geology && sum(1) > 11) || sum(2) > 13) s.trace?.('  Geology and Cunning>11 or Strength>13: no effect');
-  else s.kill(sel);
-}));
+// "Randomly select two personnel. Unless those personnel have **Geology and Cunning>11** or **Strength>13**, those
+// personnel are killed." The requirements are read on the two together (#2415: `unlessSelected`).
+dilemma('Hard of Heart', P, 2, 'random-select', unlessSelected(2, 'Geology and Cunning>11 or Strength>13', (s, sel) => s.kill(sel)));
 
 // "Choose a **Medical** personnel to be stopped. Unless the personnel stopped by this dilemma has **2 Medical**, …"
 // (#2414: `whoHas`)
@@ -140,8 +137,10 @@ dilemma('Security Weapons', D, 3, 'random-select', selectRandom(1, (s, sel) => {
   else s.stop(sel);
 }));
 
+// "Randomly select a personnel who has **Leadership** or **Medical** to be stopped. …" (#2415: `whoHas`)
+const leadershipOrMedical = whoHas('Leadership or Medical');
 dilemma('Show Trial', D, 2, 'random-select', (s) => {
-  s.stop(s.select(1, s.unstopped().filter((k) => s.hasSkill(k, sk('leadership'), sk('medical')))));
+  s.stop(s.select(1, s.unstopped().filter((k) => leadershipOrMedical(s, k))));
   if (!s.live || !playerAhead(s.attempt)) return;
   s.label('You have more points');
   s.stop(s.select(1));
@@ -187,8 +186,11 @@ dilemma('The Clown: Guillotine', D, 2, 'bot-names', (s) => {
   s.kill(selected);
 }, { goesUnder: false, placement: 'pileBottom' });
 
+// "Your opponent chooses an **Engineer** or **Security** personnel to be stopped. If you command a completed planet
+// mission, that personnel is killed." (#2415: `whoHas`)
+const engineerOrSecurity = whoHas('Engineer or Security');
 dilemma('The Needs of the Few', S, 2, 'bot-chooses', (s) =>
-  botChooses(1, s.attempt.table.completedPlanetMission ? 'kill' : 'stop', hasAny('engineer', 'security'))(s));
+  botChooses(1, s.attempt.table.completedPlanetMission ? 'kill' : 'stop', engineerOrSecurity)(s));
 
 // "Choose a **personnel who has [Cmd] and Officer** or an **Android** or a **Hologram** to be stopped. …" Officer is read
 // as a requirement (#2414: `whoHas`); a change of requirements replaces only skills, so the rest stays as it is.

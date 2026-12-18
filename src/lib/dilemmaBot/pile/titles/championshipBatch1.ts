@@ -70,7 +70,9 @@ dilemma('Flare of Rage', P, 5, 'unless', unless('Anthropology, Medical, 2 Securi
 
 dilemma('A Bad Case of par\'Mach', D, 3, 'choose', playerStops(2), { gap: 'the two cards you may draw are dropped' });
 
-dilemma('Blended', P, 2, 'all-but-one', allButOne(hasAny('diplomacy', 'telepathy')));
+// "Unless you have **Diplomacy or Telepathy**, all your personnel are stopped. If you have two or more personnel who have Diplomacy or Telepathy, randomly
+// select all but one of those personnel to be stopped." (#2415: `whoHas`)
+dilemma('Blended', P, 2, 'all-but-one', allButOne(whoHas('Diplomacy or Telepathy')));
 
 dilemma('Arresting Display', D, 3, 'unless', unless('Anthropology, Security, and Telepathy or 2 Exobiology, Medical, and Cunning>38', stopAll), {
   gap: 'the interrupt that places it in your core is not modelled',
@@ -91,7 +93,8 @@ dilemma('Ardent Predator', S, 2, 'unless-selected', unlessSelected(2, 'Exobiolog
 
 dilemma('Divergent Goals', P, 2, 'unless-selected', unlessSelected(3, 'Anthropology, Geology, and Integrity>17', stopAll, 'Biology, Officer, and 2 Transporters'));
 
-dilemma('Assassination Attempt', P, 4, 'select-each-without', selectEachWithout(2, hasAny('treachery'), 'kill'));
+// "Randomly select two personnel. Each of those personnel who does not have **Treachery** is killed." (#2415: `whoHas`)
+dilemma('Assassination Attempt', P, 4, 'select-each-without', selectEachWithout(2, whoHas('Treachery'), 'kill'));
 
 dilemma('Compromised Experiment', D, 1, 'random-select', (s) => {
   const title = s.attempt.table.eventDecayTitle;
@@ -133,8 +136,10 @@ dilemma('A Pattern of Lies', D, 2, 'own', selectRandom(3, (s, sel) => {
   else s.stop(s.playerChooses(s.stoppable(sel)));
 }));
 
+// "Randomly select a personnel who has **Anthropology** or **Programming** to be stopped. …" (#2415: `whoHas`)
+const anthropologyOrProgramming = whoHas('Anthropology or Programming');
 dilemma('Adversarial Trial', S, 2, 'random-select', (s) => {
-  s.stop(s.select(1, s.unstopped().filter((k) => s.hasSkill(k, sk('anthropology'), sk('programming')))));
+  s.stop(s.select(1, s.unstopped().filter((k) => anthropologyOrProgramming(s, k))));
   if (!s.live || !playerAhead(s.attempt)) return;
   s.label('You have more points');
   s.returnToHand(s.select(1));
@@ -156,7 +161,9 @@ dilemma('Artificial Wormhole', S, 3, 'own', (() => {
   };
 })(), { gap: 'the branch of this ship\'s Commander aboard is not read; the bot always moves the attempting ship' });
 
-dilemma('Clashing Values', P, 2, 'select-each-without', selectEachWithout(3, hasAny('anthropology', 'science'), 'stop'));
+// "Randomly select three personnel. Each of those personnel that does not have **Anthropology** or **Science** is
+// stopped." (#2415: `whoHas`)
+dilemma('Clashing Values', P, 2, 'select-each-without', selectEachWithout(3, whoHas('Anthropology or Science'), 'stop'));
 
 dilemma('Code Forty-Seven', D, 2, 'choose', (s) => {
   const chosen = s.playerChooses(s.stoppable().filter((k) => isCommand(s, k)));
@@ -247,7 +254,9 @@ dilemma('Covert Ambush', S, 3, 'no-effect', unlessGroup(
 // personnel to be killed." (#2414: `whoHas`)
 dilemma('Cultural Differences', P, 1, 'choose-or-else', chooseOrElse(whoHas('Acquisition or Anthropology'), killRandom(1)));
 
-dilemma('Derelict Robot', D, 3, 'select-each-without', selectEachWithout(3, hasAny('diplomacy', 'engineer'), 'stop'));
+// "Randomly select three personnel. Each of those personnel that does not have **Diplomacy** or **Engineer** is
+// stopped." (#2415: `whoHas`)
+dilemma('Derelict Robot', D, 3, 'select-each-without', selectEachWithout(3, whoHas('Diplomacy or Engineer'), 'stop'));
 
 // No family fits: a second check decides whether the selected personnel is stopped or killed.
 dilemma('Disgraceful Assault', S, 3, 'own', (() => {
