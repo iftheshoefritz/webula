@@ -18,7 +18,9 @@ dilemma('Alternatives to Fighting', S, 3, 'own', (s) => {
   else s.stopAll(); // no Nebula mission to go to; the Damage on the ship is dropped (#1478)
 });
 
-dilemma('An Issue of Trust', D, 4, 'all-but-one', allButOne(hasAny('honor', 'treachery')));
+// "Unless you have **Honor or Treachery**, all your personnel are stopped. If you have two or more personnel who have Honor or Treachery, randomly
+// select all but one of those personnel to be stopped." (#2415: `whoHas`)
+dilemma('An Issue of Trust', D, 4, 'all-but-one', allButOne(whoHas('Honor or Treachery')));
 
 dilemma('Archaic Snare', S, 4, 'unless', unless('Archaeology, 2 Security, and Cunning>32 or 3 Engineer, Navigation, and Physics', stopAll));
 
@@ -137,9 +139,13 @@ dilemma('Ominous Presence', D, 4, 'own', (s) => {
   },
 });
 
+// "Choose a **Leadership** or **Security** personnel to be stopped. Then choose an **Engineer** or **Programming**
+// personnel to be stopped." (#2415: `whoHas`)
+const leadershipOrSecurity = whoHas('Leadership or Security');
+const engineerOrProgramming = whoHas('Engineer or Programming');
 dilemma('Pitching In', D, 4, 'choose', (s) => {
-  s.stop(s.playerChooses(s.stoppable().filter((k) => s.hasSkill(k, sk('leadership'), sk('security')))));
-  s.stop(s.playerChooses(s.stoppable().filter((k) => s.hasSkill(k, sk('engineer'), sk('programming')))));
+  s.stop(s.playerChooses(s.stoppable().filter((k) => leadershipOrSecurity(s, k))));
+  s.stop(s.playerChooses(s.stoppable().filter((k) => engineerOrProgramming(s, k))));
 }, { cost: (a) => (lowCost(a) >= 4 ? 1 : 4) });
 
 dilemma('Racial Tension', D, 0, 'random-select', selectRandom(2, (s, sel) => {

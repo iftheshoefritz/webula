@@ -1,5 +1,5 @@
 import { BOT_SKILLS } from '../../requirements';
-import { Play, sk } from '../families';
+import { Play, req, sk } from '../families';
 import { Attr, ATTR_NAMES } from '../play';
 import { D, dilemmaList, modelOf, names } from '../define';
 
@@ -33,12 +33,16 @@ dilemma('Chula: Unfortunate Roll', D, 1, 'random-select', (s) => {
   else s.trace?.(`  ${label}: even, no effect`);
 });
 
+// "Randomly select three personnel. Unless those personnel have **2 Officer** or **twelve different skills**, all three
+// are stopped." 2 Officer is read on the three together as a requirement (#2415: `hasAmong`), first, so that a change of
+// requirements reaches it; the parser reads no count of skills, so the twelve stay a plain count.
+const twoOfficer = req('2 Officer');
 dilemma('Chula: Trickery', D, 2, 'random-select', (s) => {
   const ks = s.select(3);
-  const officer = ks.reduce((t, k) => t + s.skill(k, sk('officer')), 0);
+  const officer = s.hasAmong(twoOfficer, ks);
   const different = BOT_SKILLS.filter((_, i) => ks.some((k) => s.skill(k, i) > 0)).length;
-  const label = `selects ${names(s, ks)}, ${officer} Officer, ${different} different skills`;
-  if (officer >= 2 || different >= 12) s.trace?.(`  ${label}: no effect`);
+  const label = `selects ${names(s, ks)}, ${officer ? '' : 'no '}2 Officer, ${different} different skills`;
+  if (officer || different >= 12) s.trace?.(`  ${label}: no effect`);
   else s.stop(ks, label);
 });
 

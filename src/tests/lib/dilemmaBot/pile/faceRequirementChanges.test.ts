@@ -191,3 +191,64 @@ describe('the choose-or-else models read the changed requirements of their "who 
     expect(playPileStack(onMission, [jury], seededRandom(1))).toMatchObject({ stopped: 1, killed: 0 });
   });
 });
+
+describe('the all-but-one, select-each-without and random-select models read the changed requirements (#2415)', () => {
+  const ids = ['a', 'b', 'c'];
+  // A kept roll, so that the random models give a Resolve (#2059).
+  const input = () => ({ personnelIds: ids, snapshotIds: ids, where: () => ({ at: 'row' as const, stopped: false }), rand: seededRandom(1) });
+  const holders = (skill: string) => ids.map((id) => person(id, { [skill]: 2 }));
+  const hit = (r: { stopped: number; killed: number }) => r.stopped + r.killed;
+
+  // Three personnel with 2 of the skill the model's requirements name, that skill replaced by 2 Programming: the
+  // personnel hit with the change, and with no change. Nobody has Programming, so nobody meets the changed requirement.
+  const FAMILY: [string, string, number, number][] = [
+    // "Unless you have <it>, all your personnel are stopped. If you have two or more …, all but one …"
+    ['Personal Duty', 'officer', 3, 2],
+    ['An Issue of Trust', 'honor', 3, 2],
+    ['Blended', 'telepathy', 3, 2],
+    ['Picking Up the Pieces', 'geology', 3, 2],
+    // "Each of those personnel who does not have <it> is …"
+    ['Assassination Attempt', 'treachery', 2, 0],
+    ['Clashing Values', 'science', 3, 0],
+    ['Derelict Robot', 'engineer', 3, 0],
+    ['Temptation', 'honor', 3, 0],
+    // "Randomly select a personnel who has <it> to be stopped."
+    ['Show Trial', 'medical', 0, 1],
+    ['Adversarial Trial', 'anthropology', 0, 1],
+    ['Standing Trial', 'transporters', 0, 1],
+    // "If that personnel has <it>, randomly select an additional personnel to be stopped."
+    ['Shields Up!', 'navigation', 1, 2],
+    ['Weight of Command', 'officer', 0, 3],
+    ['The Needs of the Many', 'science', 0, 1],
+    ['The Needs of the Few', 'engineer', 0, 1],
+    ['Interstellar Exigence', 'law', 2, 3],
+    ['Pitching In', 'security', 0, 1],
+    // "Unless those personnel have 2 Officer or twelve different skills, all three are stopped."
+    ['Chula: Trickery', 'officer', 3, 0],
+  ];
+
+  it.each(FAMILY)('%s: the play reads the change of %s', (title, skill, changedHit, unchangedHit) => {
+    const change: RequirementChange = { skill: sk(skill), with: sk('programming'), level: 2 };
+    const model = modelOf(title)!;
+    let unread = 0;
+    const changed = playPileStack(attemptOf(holders(skill), [change]), [model], seededRandom(1), undefined, 0, { requirementsUnread: () => unread++ });
+    expect(unread).toBe(0);
+    expect(hit(changed)).toBe(changedHit);
+    expect(hit(playPileStack(attemptOf(holders(skill)), [model], seededRandom(1)))).toBe(unchangedHit);
+    expect(pileResolveOf({ originalName: title }, attemptOf(holders(skill), [change]), input()).resolvable).toBe(true);
+  });
+
+  it('Hard of Heart: Geology → 2 Programming, the two selected no longer have Geology and Cunning>11', () => {
+    const geologist = (name: string): PilePersonnel => ({ ...person(name, { geology: 1 }), attrs: [5, 7, 5] });
+    const pair = [geologist('a'), geologist('b')];
+    const change: RequirementChange = { skill: sk('geology'), with: sk('programming'), level: 2 };
+    const model = modelOf('Hard of Heart')!;
+    let unread = 0;
+    const changed = playPileStack(attemptOf(pair, [change]), [model], seededRandom(1), undefined, 0, { requirementsUnread: () => unread++ });
+    expect(unread).toBe(0);
+    expect(changed.killed).toBe(2);
+    expect(playPileStack(attemptOf(pair), [model], seededRandom(1)).killed).toBe(0);
+    const twoIds = { personnelIds: ['a', 'b'], snapshotIds: ['a', 'b'], where: () => ({ at: 'row' as const, stopped: false }), rand: seededRandom(1) };
+    expect(pileResolveOf({ originalName: 'Hard of Heart' }, attemptOf(pair, [change]), twoIds).resolvable).toBe(true);
+  });
+});

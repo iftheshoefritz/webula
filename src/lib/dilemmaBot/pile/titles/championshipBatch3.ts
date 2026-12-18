@@ -110,8 +110,10 @@ dilemma('The Clown: Cloaking Device', D, 2, 'changes-later', (s) => {
   s.trace?.('  each attribute requirement is 9 more');
 }, { category: '5b', assumption: 'the bot commands 3 different equipment, so each attribute requirement is 9 more' });
 
+// "Randomly select a personnel who has **Honor** or **Transporters** to be stopped. …" (#2415: `whoHas`)
+const honorOrTransporters = whoHas('Honor or Transporters');
 dilemma('Standing Trial', P, 2, 'random-select', (s) => {
-  s.stop(s.select(1, s.unstopped().filter((k) => s.hasSkill(k, sk('honor'), sk('transporters')))));
+  s.stop(s.select(1, s.unstopped().filter((k) => honorOrTransporters(s, k))));
   if (!s.live || !playerAhead(s.attempt)) return;
   s.label('You have more points');
   s.returnToHand(s.select(1));
@@ -279,17 +281,25 @@ dilemma('Suspected Minority', D, 3, 'random-select', (s) => {
   s.stop(s.select(species.size < 4 ? 1 : 3));
 });
 
-dilemma('Temptation', D, 3, 'select-each-without', selectEachWithout(3, hasAny('honor', 'treachery'), 'stop'));
+// "Randomly select three personnel. Each of those personnel that does not have **Honor** or **Treachery** is stopped."
+// (#2415: `whoHas`)
+dilemma('Temptation', D, 3, 'select-each-without', selectEachWithout(3, whoHas('Honor or Treachery'), 'stop'));
 
+// "Randomly select a personnel to be stopped. If that personnel has **Astrometrics** or **Navigation**, randomly select an
+// additional personnel to be stopped." (#2415: `whoHas`)
+const astrometricsOrNavigation = whoHas('Astrometrics or Navigation');
 dilemma('Shields Up!', S, 3, 'random-select', selectRandom(1, (s, sel) => {
   s.stop(sel);
-  if (s.hasSkill(sel[0], sk('astrometrics'), sk('navigation'))) s.stop(s.select(1));
+  if (astrometricsOrNavigation(s, sel[0])) s.stop(s.select(1));
 }));
 
 dilemma('So Many Enemies', D, 3, 'any-of-three', anyOfThree(hasAny('treachery'), 'random'));
 
+// "Randomly select three personnel. Each **Officer** personnel selected is stopped. Then place each unstopped [Rom]
+// selected at your headquarters mission." (#2415: `whoHas`)
+const officer = whoHas('Officer');
 dilemma('Weight of Command', D, 3, 'random-select', selectRandom(3, (s, sel) => {
-  s.stop(sel.filter((k) => s.hasSkill(k, sk('officer'))));
+  s.stop(sel.filter((k) => officer(s, k)));
   s.move(sel.filter((k) => s.alive[k] && isRomulan(s, k)));
 }));
 
@@ -304,7 +314,9 @@ dilemma('The Big Goodbye', S, 2, 'random-select', (() => {
   });
 })());
 
-dilemma('The Needs of the Many', D, 4, 'random-select', killRandom(1, either(iconIs('[cmd]'), hasAny('science'))), {
+// "Randomly select a personnel who has [Cmd] or **Science** to be killed. …" Science is read as a requirement (#2415:
+// `whoHas`); a change of requirements replaces only skills, so the icon stays as it is.
+dilemma('The Needs of the Many', D, 4, 'random-select', killRandom(1, either(iconIs('[cmd]'), whoHas('Science'))), {
   gap: 'the interrupts of your hand are not read, so no personnel is stopped for them',
 });
 

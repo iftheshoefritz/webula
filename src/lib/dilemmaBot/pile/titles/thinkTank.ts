@@ -165,7 +165,9 @@ dilemma('Outmatched', P, 1, 'bot-consumes', (s) => {
   s.stopAll();
 }, { assumption: 'the bot consumes from the top of its pile, as many as make Cunning>15 fail (#1518)' });
 
-dilemma('Personal Duty', S, 2, 'all-but-one', allButOne(hasAny('leadership', 'officer')));
+// "Unless you have **Leadership or Officer**, all your personnel are stopped. If you have two or more personnel who have Leadership or Officer, randomly
+// select all but one of those personnel to be stopped." (#2415: `whoHas`)
+dilemma('Personal Duty', S, 2, 'all-but-one', allButOne(whoHas('Leadership or Officer')));
 
 // goesUnder: false, never beneath this mission: it returns to the dilemma pile once played.
 dilemma('Polywater Intoxication', D, 0, 'choose', playerStops(1), {
