@@ -19,7 +19,8 @@ export interface RunRecord {
   completed_at: string | null;
   jobs?: RunJob[];
   claude?: {
-    num_turns?: number;
+    /** Null for a run before #2385's cutoff whose log had expired (`docs/stats.md`). */
+    num_turns?: number | null;
     total_cost_usd_estimate?: number;
     models?: Record<string, ModelTokens>;
   } | null;
