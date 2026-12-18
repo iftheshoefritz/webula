@@ -626,5 +626,11 @@ describe('?fixture=bot-resolve-jailbreak (#1846)', () => {
     expect(game.log).toHaveLength(start.log.length + 1);
     expect(logEntryText(game.log[game.log.length - 1])).toContain('put on top of the draw deck Simmons');
     expect(gameReducer(game, { type: 'undo' }).table).toEqual(table);
+
+    // Distraction lies under it (#2412): its flip gives no Resolve, for a reason the chip shows.
+    const next = game.table.dilemmaStack[0];
+    expect(next.card.originalName).toContain('Distraction');
+    const flipped = tableReducer(game.table, { type: 'flip', id: next.id });
+    expect(botResolveOf(flipped)).toEqual({ resolvable: false, reason: 'the player stops personnel until their costs total 4' });
   });
 });

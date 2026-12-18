@@ -910,7 +910,8 @@ export function fixtureAttemptStack(table: TableState): Extract<TableAction, { t
 // `?fixture=bot-resolve-prevent` (#1761) attempts Sigma Iotia II in place of Bilana System and reveals
 // Well-Prepared Defenses, which the mission prevents and overcomes.
 // `?fixture=bot-resolve-60s` (#1845) reveals Urgent Search, a dual dilemma of 60S whose label names an attribute.
-// `?fixture=bot-resolve-jailbreak` (#1846) reveals Jailbreak, whose Resolve puts personnel on top of the draw deck.
+// `?fixture=bot-resolve-jailbreak` (#1846) reveals Jailbreak, whose Resolve puts personnel on top of the draw deck,
+// over a Distraction the bot cannot resolve (#2412).
 export const FIXTURE_BOT_LABEL_DILEMMA = 'Well-Prepared Defenses';
 
 // The dilemma each revealing bot fixture adds to the bot's pile and reveals, by title and collector's info.
@@ -970,7 +971,9 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   'bot-resolve-60s': { title: 'Urgent Search', collectorsInfo: '67V020' },
   // Jailbreak, a dual dilemma of 60S, whose kept roll of 2, when neither has Physics or Cunning>13, previews
   // "… places 2 on top of the draw deck" and goes there, logged "put on top of the draw deck …" (#1846).
-  'bot-resolve-jailbreak': { title: 'Jailbreak', collectorsInfo: '67V009' },
+  // Distraction lies right under it (#2412): the player stops personnel until their costs total 4, which the bot
+  // cannot choose, so a flip of it shows "Resolve by hand: …" and the reason in place of the preview and Resolve.
+  'bot-resolve-jailbreak': { title: 'Jailbreak', collectorsInfo: '67V009', next: { title: 'Distraction', collectorsInfo: '13C008' } },
   // Hard of Heart, a planet dilemma that selects 2 at random, at Moab IV's away team, with Let's Try That
   // Again in the core and Dessert Disaster in the hand (#1847, `PRACTICE_BOT_SELECT_AGAIN_TSV`), so the preview
   // shows the controls of the kept roll.
