@@ -242,8 +242,12 @@ dilemma('Contaminating a Culture', D, 3, 'random-select', killRandom(1), {
   gap: 'your discard pile is not on the table, so you never prevent the kill',
 });
 
+// "Unless you have **a personnel with 2 Engineer** or **a personnel with 2 Programming**, place this dilemma in your
+// core." As Bynars' Password, a check of branches on one personnel at a time (#2416: `hasAmong`), so a change of
+// requirements reaches it.
+const COVERT_AMBUSH = req('2 Engineer or 2 Programming');
 dilemma('Covert Ambush', S, 3, 'no-effect', unlessGroup(
-  (s) => s.unstopped().some((k) => s.skill(k, sk('engineer')) >= 2 || s.skill(k, sk('programming')) >= 2),
+  (s) => s.unstopped().some((k) => s.hasAmong(COVERT_AMBUSH, [k])),
   (s) => s.notPlacedUnder('to your core'),
   'a personnel with 2 Engineer or a personnel with 2 Programming',
 ), {

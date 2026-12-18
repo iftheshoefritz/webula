@@ -10,10 +10,14 @@ const { models, dilemma } = dilemmaList();
 
 const isCardassian = affiliationIs('cardassian');
 
+// "Unless you have **Navigation and Weapons>7** or **this mission is a [Nebula] mission**, place your ship at a Nebula
+// mission." Navigation is the group's, checked as a branch (#2416: `has`), so a change of requirements reaches it; the
+// ship's Weapons is no personnel's attribute, so it stays a plain test, read first: without it, no skill meets the
+// requirement, and Overwhelmed stops no Navigation personnel.
+const navigation = req('Navigation');
 dilemma('Alternatives to Fighting', S, 3, 'own', (s) => {
   if (s.attempt.mission.nebula) return;
-  const navigation = s.unstopped().some((k) => s.hasSkill(k, sk('navigation')));
-  if (navigation && (s.attempt.ship?.weapons ?? 0) > 7) return;
+  if ((s.attempt.ship?.weapons ?? 0) > 7 && s.has(navigation)) return;
   if (s.attempt.table.nebulaMission ?? true) s.move(s.unstopped()); // the ship goes to a Nebula mission, with its crew
   else s.stopAll(); // no Nebula mission to go to; the Damage on the ship is dropped (#1478)
 });
@@ -118,16 +122,23 @@ dilemma('Miner Revolt', P, 3, 'select-until', selectUntil(
   (s, sel) => s.stop(sel),
 ));
 
+// "Unless you have **an Acquisition personnel who has Integrity<4** or **choose a Hologram to be placed in your discard
+// pile**, all your personnel are stopped." Acquisition is read on that one personnel as a requirement (#2416: `whoHas`);
+// the parser reads no "<", and a change of requirements replaces only skills, so the Integrity stays a plain test.
+const acquisition = whoHas('Acquisition');
 dilemma('Nothing to Lose', D, 4, 'own', (s) => {
   const ks = s.unstopped();
-  if (ks.some((k) => s.hasSkill(k, sk('acquisition')) && s.attr(k, 0) < 4)) return;
+  if (ks.some((k) => s.attr(k, 0) < 4 && acquisition(s, k))) return;
   const hologram = ks.find((k) => s.group[k].hologram && s.meetsWithout([k]));
   if (hologram !== undefined) s.kill([hologram]);
   else s.stopAll();
 });
 
+// "Randomly select a personnel with **Diplomacy** or **Security**. Then choose a different personnel of the same
+// species. Those personnel are stopped." (#2416: `whoHas`)
+const diplomacyOrSecurity = whoHas('Diplomacy or Security');
 dilemma('Ominous Presence', D, 4, 'own', (s) => {
-  const [k] = s.select(1, s.unstopped().filter((j) => s.hasSkill(j, sk('diplomacy'), sk('security'))));
+  const [k] = s.select(1, s.unstopped().filter((j) => diplomacyOrSecurity(s, j)));
   if (k === undefined) return;
   const same = s.unstopped().filter((j) => j !== k && speciesKey(s, j) === speciesKey(s, k));
   s.stop([k, ...s.playerChooses(same)]);

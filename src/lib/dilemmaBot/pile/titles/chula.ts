@@ -1,5 +1,5 @@
 import { BOT_SKILLS } from '../../requirements';
-import { Play, req, sk } from '../families';
+import { Play, req, whoHas } from '../families';
 import { Attr, ATTR_NAMES } from '../play';
 import { D, dilemmaList, modelOf, names } from '../define';
 
@@ -46,6 +46,12 @@ dilemma('Chula: Trickery', D, 2, 'random-select', (s) => {
   else s.stop(ks, label);
 });
 
+// "Unless **one half has a personnel with Leadership, a second personnel with Cunning>5, and a third personnel with
+// Honor**, randomly select one half to be stopped." Each role is one personnel: Leadership and Honor are read on that
+// personnel as requirements (#2416: `whoHas`), and Cunning>5 stays a plain test, since a change of requirements replaces
+// only skills.
+const leadership = whoHas('Leadership');
+const honor = whoHas('Honor');
 dilemma('Chula: The Precipice', D, 2, 'own', (s) => {
   if (s.live % 2 === 1) {
     s.trace?.(`  ${s.live} personnel, an odd number: no effect`);
@@ -54,8 +60,8 @@ dilemma('Chula: The Precipice', D, 2, 'own', (s) => {
   const order = s.select(s.live, undefined, { order: true });
   const halves = [order.slice(0, s.live / 2), order.slice(s.live / 2)];
   const met = (half: number[]) =>
-    half.some((a) => s.hasSkill(a, sk('leadership')) &&
-      half.some((b) => b !== a && s.attr(b, 1) > 5 && half.some((c) => c !== a && c !== b && s.hasSkill(c, sk('honor')))));
+    half.some((a) => leadership(s, a) &&
+      half.some((b) => b !== a && s.attr(b, 1) > 5 && half.some((c) => c !== a && c !== b && honor(s, c))));
   if (halves.some(met)) s.trace?.('  one half has Leadership, Cunning>5 and Honor: no effect');
   else s.stop(halves[s.roll() < 0.5 ? 0 : 1], 'no half has Leadership, Cunning>5 and Honor');
 });

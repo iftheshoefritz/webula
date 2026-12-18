@@ -65,8 +65,12 @@ dilemma('Dragon\'s Teeth', D, 3, 'random-select', selectRandom(2, (s, sel) => {
 
 dilemma('Equipment Malfunction', D, 1, 'no-effect', noEffect, { gap: 'equipment is not part of the attempt the bot reads' });
 
+// "Randomly select personnel until you select a **Telepathy** personnel or the selected personnel have **any
+// attribute>20**." A Telepathy personnel is one personnel who has it, read as a requirement (#2416: `whoHas`); the
+// attributes stay a plain sum, since a change of requirements replaces only skills.
+const telepathy = whoHas('Telepathy');
 dilemma('Ghosts of Reality', P, 5, 'select-until', selectUntil(
-  (s, sel) => sel.some((k) => s.hasSkill(k, sk('telepathy'))) || ([0, 1, 2] as Attr[]).some((a) => sel.reduce((t, k) => t + s.attr(k, a), 0) > 20),
+  (s, sel) => sel.some((k) => telepathy(s, k)) || ([0, 1, 2] as Attr[]).some((a) => sel.reduce((t, k) => t + s.attr(k, a), 0) > 20),
   (s, sel) => s.kill(sel),
 ));
 
@@ -90,8 +94,11 @@ dilemma('He Wasn\'t Nice', D, 0, 'bot-chooses', (s) => {
   s.kill(s.unstopped().filter((j) => s.name(j) === title));
 }, { cost: () => 5 });
 
+// "Unless you **place a personnel with Exobiology or Medical on that planet**, all your personnel are stopped." The
+// personnel placed is one personnel who has the skill, read as a requirement (#2416: `whoHas`).
+const exobiologyOrMedical = whoHas('Exobiology or Medical');
 dilemma('Hippocratic Oath', D, 3, 'own', (s) => {
-  const candidates = s.unstopped().filter((k) => s.hasSkill(k, sk('exobiology'), sk('medical')));
+  const candidates = s.unstopped().filter((k) => exobiologyOrMedical(s, k));
   const keeps = candidates.find((k) => s.meetsWithout([k]));
   if (keeps !== undefined) s.move([keeps]);
   else s.stopAll(); // a placed personnel cannot save the attempt: stopping all does no lasting damage
