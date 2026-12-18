@@ -20,7 +20,7 @@ import { cardTitleOf } from '../../../lib/cardTitle';
 import { LAYER_LOAD_WARNING } from '../../../lib/layers';
 import { PracticeDeckPicker } from './PracticeDeckPicker';
 import { OfflineDeckList, OfflineDeckPicker } from './OfflineDeckPicker';
-import { Attempt, AttemptPhase, nextSegmentOf, CardInstance, TableAction, TableZone, findInstanceAnywhere, replacePickOptionsOf, selectAgainEventOf, initialTableState, tableReducer } from './tableReducer';
+import { Attempt, AttemptPhase, nextSegmentOf, CardInstance, TableAction, TableZone, findInstanceAnywhere, replacePickOptionsOf, resolvableSnapshot, selectAgainEventOf, initialTableState, tableReducer } from './tableReducer';
 import CardHand from './CardHand';
 import MissionRow, { missionSlotWidth, underMissionHeadroom } from './MissionRow';
 import CardPreview from './CardPreview';
@@ -600,7 +600,8 @@ function PracticeDrawContent() {
   // Issue #1589: the Resolve of the same revealed card, from the reveal snapshot and the live table, so
   // its preview follows what the player does by hand. A press plays the roll the reveal kept (#1628), so it
   // does what the preview names, and dispatches one `resolveDilemma`, even with no changes, so the
-  // snapshot turns resolved. No Resolve, no preview and no button: the player resolves by hand.
+  // snapshot turns resolved. No Resolve, no preview and no button: the player resolves by hand, and since
+  // #2412 a chip says so and why, while the snapshot is the top card's and unresolved. A stale snapshot shows nothing.
   // Issue #1593: where the player chooses, the row selection is the choice, so the Resolve follows it too,
   // and stays pending, its button disabled, until the choice is made. A selection triggers nothing else.
   // Issue #1761: a whole-dilemma prevent row may prevent and overcome the revealed card, from the
@@ -618,6 +619,8 @@ function PracticeDrawContent() {
     [botLabelCardId, game, selectedCardIds, prevented],
   );
   const botResolvePreview = botResolve?.resolvable ? (botResolveStep?.preview ?? botResolve.preview) : null;
+  const botResolveByHand =
+    botLabelCardId && botResolve && !botResolve.resolvable && resolvableSnapshot(table, botLabelCardId) ? botResolve.reason : null;
   // Issue #2185: the Resolve waits while a "When … about to face" offer of step 3.g stands, as its first action ends them.
   const aboutToFaceWaiting = useMemo(() => !!botLabelCardId && aboutToFaceTriggersOf(game).length > 0, [botLabelCardId, game]);
   const botResolvePending = !!(botResolve?.resolvable && botResolve.pending) || aboutToFaceWaiting;
@@ -1172,6 +1175,7 @@ function PracticeDrawContent() {
           if (botLabel) setDismissedBotLabels((ids) => new Set(ids).add(botLabel.id));
         }}
         resolvePreview={botResolvePreview}
+        resolveByHand={botResolveByHand}
         resolved={botResolved}
         resolvePending={botResolvePending}
         onResolve={resolveRevealedDilemma}

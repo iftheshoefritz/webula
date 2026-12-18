@@ -386,6 +386,8 @@ describe('Practice table: the Resolve of the dilemma faced (#1589)', () => {
   };
   const preview = () => screen.queryByTestId('dilemma-resolve-preview');
   const resolve = () => screen.queryByTestId('dilemma-resolve');
+  // Issue #2412: a dilemma the bot cannot resolve shows why, and that the player resolves it by hand.
+  const byHand = () => screen.queryByTestId('dilemma-resolve-by-hand');
   const alphaStopped = () => !!JSON.parse(localStorage.getItem('practiceGame')!).table.missions[0].awayTeam[0].stopped;
   const logLength = () => JSON.parse(localStorage.getItem('practiceGame')!).log.length;
 
@@ -456,5 +458,42 @@ describe('Practice table: the Resolve of the dilemma faced (#1589)', () => {
     await setup({ botDraw: undefined, botSpend: undefined });
     expect(preview()).toBeNull();
     expect(resolve()).toBeNull();
+    expect(byHand()).toBeNull();
+  });
+
+  it('shows no "Resolve by hand" chip on a dilemma the bot resolves', async () => {
+    await setup();
+    expect(preview()).toHaveTextContent('Stops Alpha');
+    expect(byHand()).toBeNull();
+  });
+
+  it('shows a "Resolve by hand" chip with the reason, and no Resolve, on a dilemma the bot cannot resolve', async () => {
+    localStorage.setItem('currentDeck', JSON.stringify(mockDeck));
+    await act(async () => {
+      render(<PracticeDrawPage />);
+    });
+    const save = JSON.parse(localStorage.getItem('practiceGame')!);
+    const pile: { id: string; key: string }[] = save.table.dilemmaPile;
+    // Cardassian Trap, which the bot has no model of, revealed on top.
+    const unmodelled = pile.find((c) => c.key === mockOther.collectorsinfo)!;
+    const labelled = pile.find((c) => c !== unmodelled)!;
+    save.table.dilemmaPile = [];
+    save.table.missions[0].awayTeam = save.table.drawDeck;
+    save.table.drawDeck = [];
+    save.table.dilemmaStack = [
+      { ...unmodelled, face: 'up' },
+      { ...labelled, face: 'down' },
+    ];
+    localStorage.setItem('practiceGame', JSON.stringify(save));
+    await enterAttempt(<PracticeDrawPage />, 0, { drawn: 0, phase: 'face', botDraw: 2, botSpend: 2 });
+
+    expect(byHand()).toHaveTextContent('Resolve by hand: the bot has no model of this dilemma');
+    expect(preview()).toBeNull();
+    expect(resolve()).toBeNull();
+    // The preview's guards: a tap never reaches the stack.
+    const down = new MouseEvent('pointerdown', { bubbles: true });
+    const stop = jest.spyOn(down, 'stopPropagation');
+    byHand()!.dispatchEvent(down);
+    expect(stop).toHaveBeenCalled();
   });
 });
