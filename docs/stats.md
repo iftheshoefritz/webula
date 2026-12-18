@@ -20,6 +20,9 @@ file is not fetched again. It asks for no log of a run older than 90 days, the l
 GitHub: such a run has no `claude` field. The first run of the repository is from 2026-03-07. The
 script prints what it fetched and what it skipped.
 
+The `GITHUB_TOKEN` allows 1,000 REST requests an hour, so slice a backfill in Actions. A user token
+allows 5,000 an hour, and a local run waits for the reset, so one local run can backfill everything.
+
 The parser, the counting and the merge are in `scripts/stats/*.mjs`, which use no network, and
 `src/tests/scripts/collectStats.test.ts` tests them.
 
