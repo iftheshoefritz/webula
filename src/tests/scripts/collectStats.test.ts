@@ -5,7 +5,16 @@ import { days, monthWindows, rateLimitWait } from '../../../scripts/stats/backfi
 import { countIssues, openIssueStatus } from '../../../scripts/stats/issueStatus.mjs';
 import { closedWithin, isMisfiledItem, itemKindOf, itemRecord } from '../../../scripts/stats/items.mjs';
 import { groupByMonth, mergeLines, monthOf, parseLines } from '../../../scripts/stats/records.mjs';
-import { claudeFromLog, claudeFromRecord, findResultRecord, needsCacheTokens, targetFromLog } from '../../../scripts/stats/resultRecord.mjs';
+import {
+  claudeFromLog,
+  claudeFromRecord,
+  findResultRecord,
+  findResultRecords,
+  needsCacheTokens,
+  needsSessionTotals,
+  targetFromLog,
+  withoutSessionTotals,
+} from '../../../scripts/stats/resultRecord.mjs';
 import { needsPrLookup, prForRun } from '../../../scripts/stats/runPr.mjs';
 
 const fixtures = path.join(__dirname, 'fixtures');
@@ -30,11 +39,15 @@ describe('the result record parser', () => {
   };
 
   it('reads a record whose is_error follows "type": "result"', () => {
-    expect(claudeFromLog(log('result-type-first.log'))).toEqual(expected);
+    expect(claudeFromLog(log('result-type-first.log'))).toEqual({ ...expected, result_records: 1 });
   });
 
   it('reads a record whose is_error comes before "type": "result"', () => {
-    expect(claudeFromLog(log('result-is-error-first.log'))).toEqual(expected);
+    expect(claudeFromLog(log('result-is-error-first.log'))).toEqual({ ...expected, result_records: 1 });
+  });
+
+  it('finds one record in a log whose result text holds a "{" line', () => {
+    expect(findResultRecords(log('result-type-first.log'))).toHaveLength(1);
   });
 
   it('keeps the whole multi-line result, past a line that is "}" alone', () => {
@@ -79,6 +92,66 @@ describe('the result record parser', () => {
     expect(needsCacheTokens({ claude: claudeFromLog(log('result-type-first.log')) })).toBe(false);
     expect(needsCacheTokens({ claude: { models: {} } })).toBe(false);
     expect(needsCacheTokens({})).toBe(false);
+  });
+
+  describe('a session with follow-up queries (#2385)', () => {
+    it('sums the turns and durations and takes the session totals from the last record', () => {
+      expect(findResultRecords(log('result-follow-ups.log'))).toHaveLength(3);
+      expect(claudeFromLog(log('result-follow-ups.log'))).toEqual({
+        subtype: 'success',
+        is_error: false,
+        num_turns: 75,
+        duration_ms: 666973 + 2105 + 1972,
+        duration_api_ms: 379853,
+        total_cost_usd_estimate: 4.98,
+        models: {
+          'claude-opus-5-5': {
+            input_tokens: 120, cache_creation_input_tokens: 50000, cache_read_input_tokens: 900000, output_tokens: 20200,
+          },
+        },
+        result_records: 3,
+      });
+    });
+
+    it('keeps the error of a main query that hit the turn limit before a success follow-up', () => {
+      const claude = claudeFromLog(log('result-follow-ups-max-turns.log'));
+      expect(claude?.subtype).toBe('error_max_turns');
+      expect(claude?.is_error).toBe(true);
+    });
+
+    it('combines only the session of the last record', () => {
+      const other = log('result-type-first.log');
+      const claude = claudeFromLog(`${log('result-follow-ups.log')}${other}`);
+      expect(claude?.result_records).toBe(1);
+      expect(claude?.num_turns).toBe(14);
+    });
+
+    it('reads a filed record again only before the cutoff and without the marker', () => {
+      const before = '2026-09-19T10:00:00Z';
+      expect(needsSessionTotals({ created_at: before, claude: { num_turns: 1 } })).toBe(true);
+      expect(needsSessionTotals({ created_at: before, claude: { num_turns: 75, result_records: 3 } })).toBe(false);
+      expect(needsSessionTotals({ created_at: before, claude: { num_turns: null, result_records: null } })).toBe(false);
+      expect(needsSessionTotals({ created_at: '2026-09-25T16:31:12Z', claude: { num_turns: 1 } })).toBe(false);
+      expect(needsSessionTotals({ created_at: before })).toBe(false);
+    });
+
+    it('nulls the turns and duration of an expired record and keeps the rest', () => {
+      const models = { 'claude-opus-5-5': { input_tokens: 1, cache_creation_input_tokens: 2, cache_read_input_tokens: 3, output_tokens: 4 } };
+      const filed = {
+        run_id: 7,
+        created_at: '2026-08-30T10:00:00Z',
+        claude: {
+          subtype: 'success', is_error: false, num_turns: 1, duration_ms: 1972, duration_api_ms: 379853,
+          total_cost_usd_estimate: 4.98, models,
+        },
+      };
+      const nulled = withoutSessionTotals(filed);
+      expect(nulled).toEqual({
+        ...filed,
+        claude: { ...filed.claude, num_turns: null, duration_ms: null, result_records: null },
+      });
+      expect(needsSessionTotals(nulled)).toBe(false);
+    });
   });
 
   it('finds the target as the classifier does', () => {

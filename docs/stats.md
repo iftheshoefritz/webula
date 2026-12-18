@@ -20,6 +20,9 @@ file is not fetched again. It asks for no log of a run older than 90 days, the l
 GitHub: such a run has no `claude` field. The first run of the repository is from 2026-03-07. The
 script prints what it fetched and what it skipped.
 
+The `GITHUB_TOKEN` allows 1,000 REST requests an hour, so slice a backfill in Actions. A user token
+allows 5,000 an hour, and a local run waits for the reset, so one local run can backfill everything.
+
 The parser, the counting and the merge are in `scripts/stats/*.mjs`, which use no network, and
 `src/tests/scripts/collectStats.test.ts` tests them.
 
@@ -38,13 +41,21 @@ run over the same window changes no byte.
   branch at the next run of the collector over its day (#2122). A
   `claude` field, `{subtype, is_error, num_turns, duration_ms, duration_api_ms,
   total_cost_usd_estimate, models: {<model>: {input_tokens, cache_creation_input_tokens,
-  cache_read_input_tokens, output_tokens}}}`, is there only when the log holds a result record, and
+  cache_read_input_tokens, output_tokens}}, result_records}`, is there only when the log holds a result record, and
   that is what "Claude ran" means. The cost is the API-price estimate: the workflows run on a
   subscription token. A run whose log expired has no `claude`. `input_tokens` is the uncached input
   only; the cache reads are most of a run's tokens. A record filed before #2116 lacks the two cache
   keys: the collector reads the log of such a run again while GitHub keeps it (`needsCacheTokens`),
   so a record older than the 90 days keeps the old format. A short result record, which a workflow
   without `show_full_output` prints, gives null for all four counts.
+  Before claude-code-action #768 (merged 2026-09-25T16:31:11Z, `SESSION_TOTALS_CUTOFF`) a log often
+  holds the run's result record and then one-turn follow-ups with the same `session_id` (#2385). The
+  collector combines the records of the session of the last one: `duration_api_ms`, the cost and
+  the models are running totals, so they come from the last record; `num_turns` and `duration_ms`
+  are per query, so they are summed; `is_error` is true when any record is, and `subtype` is the
+  first error subtype. `result_records` counts the records combined. A record from before the
+  cutoff without that key is read again while its log exists (`needsSessionTotals`); when its log
+  has expired, its `num_turns`, `duration_ms` and `result_records` become null and the rest stays.
 - `stats/issues/<YYYY-MM>.jsonl`: one snapshot per UTC date, `{repository, date, counts, open_prs:
   {draft, ready}}`. An open issue counts once, under the status label added last
   (`STATUS_LABELS` and `agent-error:*` in `scripts/stats/issueStatus.mjs`), or as `open-with-pr` or
