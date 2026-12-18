@@ -23,6 +23,9 @@ import { fileURLToPath } from 'node:url';
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(SCRIPTS);
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+// The recording runs in an agent-browser session of its own, which every child inherits, so its
+// close and its open never touch the page of an agent in another session (#2396).
+process.env.AGENT_BROWSER_SESSION ||= 'record-bot-attempt';
 const MODE = process.argv[2] || 'mouse';
 const OUT_DIR = path.resolve(process.argv[3] || path.join(ROOT, 'public/videos'));
 if (MODE !== 'mouse' && MODE !== 'touch') {
@@ -180,7 +183,7 @@ async function main() {
   if (MODE === 'mouse') {
     await run('bash', [path.join(SCRIPTS, 'agent_browser_desktop.sh'), url]);
   } else {
-    await run('npx', ['agent-browser', 'close', '--all'], { allowFail: true });
+    await run('npx', ['agent-browser', 'close'], { allowFail: true });
     await run('npx', ['agent-browser', 'open', url]);
   }
   await run('npx', ['agent-browser', 'set', 'viewport', String(WIDTH), String(HEIGHT)]);
