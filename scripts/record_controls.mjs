@@ -27,6 +27,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(SCRIPTS);
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
+// The recording runs in an agent-browser session of its own, which every child inherits, so its
+// close and its open never touch the page of an agent in another session (#2396).
+process.env.AGENT_BROWSER_SESSION ||= 'record-controls';
 const CALL_TIMEOUT_MS = 10000;
 
 // A clip over this size makes the panel slow on a phone (#1089).
@@ -337,7 +340,7 @@ async function openPage(mode, url) {
   if (mode === 'mouse') {
     await run('bash', [path.join(SCRIPTS, 'agent_browser_desktop.sh'), url]);
   } else {
-    await run('npx', ['agent-browser', 'close', '--all'], { allowFail: true });
+    await run('npx', ['agent-browser', 'close'], { allowFail: true });
     await run('npx', ['agent-browser', 'open', url]);
     await run('npx', ['agent-browser', 'wait', '--load', 'load'], { allowFail: true });
   }
@@ -473,7 +476,7 @@ async function main() {
   const outDir = path.join(ROOT, 'public/controls');
   await mkdir(outDir, { recursive: true });
   for (const [rowId, gesture, mode] of jobs) await record(rowId, gesture, mode, outDir);
-  await run('npx', ['agent-browser', 'close', '--all'], { allowFail: true });
+  await run('npx', ['agent-browser', 'close'], { allowFail: true });
 }
 
 main().catch((error) => fail(error.message));
