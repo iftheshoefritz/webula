@@ -421,7 +421,8 @@ turn controls, the turn and its counters, or a card-text model.
 
 Start the dev server with `NEXT_PUBLIC_AGENT_BROWSER=1 yarn dev`, which hides the consent banner and
 the Next.js dev tools button. `agent-browser` is a devDependency pinned to `0.39.1`, which needs
-Node 24, so `npx agent-browser` runs the copy in `node_modules`. Do not run `yarn install`.
+Node 24, so `npx agent-browser` runs the copy in `node_modules`. Do not run `yarn install`. Parallel
+agents each set their own `AGENT_BROWSER_SESSION`, or one replaces the other's page.
 
 The practice table saves its game in localStorage, and a fixture keeps its game under
 `practiceGame:fixture=<value>`, so a reload shows the game of the last visit. `reset=1` deals the
@@ -584,8 +585,7 @@ bash scripts/agent_browser_desktop.sh 'http://localhost:3000/decks/practice?fixt
 
 Quote the URL. It prints `pointer: fine = true` and `hover: hover = true` and exits 0, or `false`
 and exits 1. Do not patch `window.matchMedia` with `--init-script`: CSS still sees no pointer. The
-script closes every session first, because `--args` applies only when the daemon starts; later
-`npx agent-browser` commands stay in desktop mode until `npx agent-browser close`.
+script restarts only your session; it stays in desktop mode until `npx agent-browser close`.
 
 ### Touch, modifier keys, and screen size
 
@@ -609,7 +609,7 @@ upward, which a scrolling grid takes as a pan: in a panel use `--first` with a s
 
 For a screen size, `bash scripts/agent_browser_desktop.sh --screen 1920x1080 '<url>'`, then
 `cdp_input.sh click '[data-testid="fullscreen-button"]'`; fullscreen needs a trusted click. With no
-fine pointer: `npx agent-browser close --all`, then
+fine pointer: `npx agent-browser close`, then
 `npx agent-browser --args "--screen-info={1920x1080}" open '<url>'`.
 
 ### The service worker and offline checks

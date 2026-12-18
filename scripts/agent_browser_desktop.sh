@@ -43,14 +43,18 @@
 # Tailwind 4 applies a `hover:` class only under `@media (hover: hover)`
 # (#375), so without the hover settings no hover state of the page shows.
 #
-# agent-browser runs a daemon, and launch options such as `--args` apply only
-# when the daemon starts. With a daemon already running, they are ignored. So
-# this script first closes every agent-browser session. Any earlier page state
-# in the browser is gone.
+# agent-browser runs a daemon and a browser for each session, and launch
+# options such as `--args` apply only when the session's browser starts. With a
+# browser already running, they are ignored. So this script first closes the
+# caller's session: `$AGENT_BROWSER_SESSION`, or `default` when it is unset.
+# Any earlier page state of that session is gone. Other sessions stay open, so
+# agents that run at the same time, each in its own session, do not close each
+# other's page (#2396). The wrapper below is one file per session too.
 #
-# Every later `npx agent-browser ...` command, `practice_drag.sh` too, talks to
-# the same daemon and stays in desktop mode. To go back to the touch layout,
-# run `npx agent-browser close` and open the page again without this script.
+# Every later `npx agent-browser ...` command in the same session,
+# `practice_drag.sh` too, talks to the same daemon and stays in desktop mode.
+# To go back to the touch layout, run `npx agent-browser close` in that session
+# and open the page again without this script.
 #
 # After the load the script prints `pointer: fine = <true|false>` and
 # `hover: hover = <true|false>`, and exits 1 when either is false.
@@ -79,7 +83,8 @@ if [ -z "$BROWSER" ]; then
   echo "No Chrome found. Set AGENT_BROWSER_EXECUTABLE_PATH to the browser agent-browser uses." >&2
   exit 1
 fi
-WRAPPER="${TMPDIR:-/tmp}/agent-browser-desktop-chrome"
+SESSION="${AGENT_BROWSER_SESSION:-default}"
+WRAPPER="${TMPDIR:-/tmp}/agent-browser-desktop-chrome-$(printf '%s' "$SESSION" | tr -c 'A-Za-z0-9_.-' '_')"
 cat > "$WRAPPER" <<WRAPPER_EOF
 #!/usr/bin/env bash
 exec "$BROWSER" '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2' "\$@"
@@ -93,7 +98,7 @@ if [ -n "$SCREEN" ]; then
   ARGS=(--args "--screen-info={$SCREEN}")
 fi
 
-npx agent-browser close --all >/dev/null 2>&1
+npx agent-browser close >/dev/null 2>&1
 
 if ! npx agent-browser --executable-path "$WRAPPER" "${ARGS[@]}" open "$URL"; then
   echo "agent-browser could not open $URL" >&2
