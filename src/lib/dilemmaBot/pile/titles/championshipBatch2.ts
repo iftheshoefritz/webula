@@ -22,6 +22,7 @@ import {
   unless,
   unlessGroup,
   unlessSelected,
+  whoHas,
 } from '../families';
 import { DEFAULT_STAFFING, PileAttempt } from '../model';
 import { Attr, PlayState, skillName } from '../play';
@@ -85,11 +86,15 @@ dilemma('Prisoner of the Exile', P, 4, 'player-brigs', playerBrigs(1));
 
 dilemma('New Face', D, 2, 'any-of-three', anyOfThree(described('Integrity, Cunning or Strength > 7', (s, k) => ATTRS.some((a) => s.attr(k, a) > 7)), 'player'));
 
-dilemma('Neurogenic Field', P, 1, 'choose-or-else', chooseOrElse(hasAny('anthropology', 'medical'), killRandom(1)));
+// "Choose a personnel who has **Anthropology** or **Medical** to be stopped. If you cannot, randomly select a personnel
+// to be killed." (#2414: `whoHas`)
+dilemma('Neurogenic Field', P, 1, 'choose-or-else', chooseOrElse(whoHas('Anthropology or Medical'), killRandom(1)));
 
 dilemma('If Shoe Fits, Wear It!', S, 4, 'player-brigs', playerBrigs(1));
 
-dilemma('Night Terrors', S, 1, 'choose-or-else', chooseOrElse(hasAny('medical', 'science'), killRandom(1)));
+// "Choose a personnel who has **Medical** or **Science** to be stopped. If you cannot, randomly select a personnel to be
+// killed." (#2414: `whoHas`)
+dilemma('Night Terrors', S, 1, 'choose-or-else', chooseOrElse(whoHas('Medical or Science'), killRandom(1)));
 
 dilemma('Local Trouble', S, 4, 'unless', (() => {
   const branches = req('Engineer, Leadership, 2 Security, and Cunning>38');

@@ -297,14 +297,33 @@ export class PlayState {
       const change = model.placed?.['dilemma.revealed'];
       if (change) checked = change(checked, copies);
     }
-    // The player's changes of the faced dilemma's requirements (#2400), on its own checks only.
-    if (this.facingFirst) {
-      this.branchChecked = true;
-      checked = changedRequirements(checked, this.faceChanges!);
-    }
+    checked = this.facedRequirements(checked);
     const passed = this.oneSkillEach() ? metBranchCovered(checked, attrs, pool(), (k, i) => this.skill(k, i), ONE_SKILL_EACH) : metBranch(checked, skills, attrs);
     if (passed && this.stopsSkillUsers) this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
     return passed !== undefined;
+  }
+
+  /** The player's changes of the faced dilemma's requirements (#2400), on its own checks only. */
+  private facedRequirements(branches: RequirementBranch[]): RequirementBranch[] {
+    if (!this.facingFirst) return branches;
+    this.branchChecked = true;
+    return changedRequirements(branches, this.faceChanges!);
+  }
+
+  /**
+   * Does personnel `k` alone meet one branch of a dilemma's "who has" filter (#2414), such as Command Decisions'
+   * "Choose a personnel who has **Leadership** or **Officer**"? The bold skills are requirements (Rulebook v4, Glossary ›
+   * dilemmas, p. 17), so the player's changes of the faced dilemma's requirements apply. Unlike `has`, it is not run
+   * through `passes`: a filter tried on each candidate is not a check met by the group, so Overwhelmed's stop of the
+   * skill users and the placed dilemmas' `dilemma.revealed` hooks (Pattern Loss) do not apply, and the skill levels are
+   * those `skill` gives.
+   */
+  meetsAlone(branches: RequirementBranch[], k: number): boolean {
+    if (this.skillRead && branches.some((b) => b.skills.some((n) => n > 0))) this.skillRead();
+    const skills = this.skillSums.fill(0);
+    const attrs = this.attrSums.fill(0);
+    this.addProfile(k, skills, attrs, false);
+    return meets(this.facedRequirements(branches), skills, attrs);
   }
 
   /** The copies of `model` placed on the attempted mission (#2102): those there before the attempt, and those this stack placed. */

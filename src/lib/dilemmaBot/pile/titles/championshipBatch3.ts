@@ -25,6 +25,7 @@ import {
   stopRandom,
   unless,
   unlessGroup,
+  whoHas,
 } from '../families';
 import { Attr, ATTR_NAMES, PlayState, skillName } from '../play';
 import { D, P, PLAYER_AHEAD_RULE, ROLL_THEN_CHOOSE, S, dilemmaList, mostHeldSkill, playerAhead } from '../define';
@@ -310,9 +311,13 @@ dilemma('The Needs of the Many', D, 4, 'random-select', killRandom(1, either(ico
 // goesUnder: false, never beneath this mission: it is placed in your core, and later beneath another mission, not this one.
 dilemma('Soul Searching', S, 3, 'random-select', (s) => s.holdInCore(s.select(1)), { goesUnder: false, placement: 'core' });
 
-dilemma('The First Duty', S, 1, 'choose-or-else', chooseOrElse(hasAny('honor', 'law'), killRandom(1)));
+// "Choose a personnel who has **Honor** or **Law** to be stopped. If you cannot, randomly select a personnel to be
+// killed." (#2414: `whoHas`)
+dilemma('The First Duty', S, 1, 'choose-or-else', chooseOrElse(whoHas('Honor or Law'), killRandom(1)));
 
-dilemma('Two-Dimensional Creatures', S, 1, 'choose-or-else', chooseOrElse((s, k) => s.skill(k, sk('science')) >= 2 || s.hasSkill(k, sk('telepathy')), null), {
+// "Choose a personnel who has **2 Science** or **Telepathy** to be stopped. If you cannot, your opponent places this
+// dilemma on your non-[HQ] mission." (#2414: `whoHas`)
+dilemma('Two-Dimensional Creatures', S, 1, 'choose-or-else', chooseOrElse(whoHas('2 Science or Telepathy'), null), {
   gap: 'the placement on your mission when you cannot is not modelled',
 });
 

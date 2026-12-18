@@ -1,5 +1,5 @@
 import { BOT_SKILLS } from '../../requirements';
-import { allButOne, anyOfAffiliation, botChooses, brigRandom, chooseOrElse, hasAny, killRandom, loseShip, noEffect, playerStops, selectRandom, selectUntil, sk, stopAll, stopRandom, thenReturns, unless, unlessGroup } from '../families';
+import { allButOne, anyOfAffiliation, botChooses, brigRandom, chooseOrElse, hasAny, killRandom, loseShip, noEffect, playerStops, selectRandom, selectUntil, sk, stopAll, stopRandom, thenReturns, unless, unlessGroup, whoHas } from '../families';
 import { Attr, ATTR_NAMES, skillName } from '../play';
 import { DilemmaModel } from '../model';
 import { CORE_EVENTS, D, NAMEABLE, P, S, UNNAMEABLE, addableModels, dilemmaList, lowCost, mostHeldSkill, speciesKey } from '../define';
@@ -120,8 +120,9 @@ dilemma('Inequitable Exchange', D, 6, 'bot-chooses', botChooses(1, 'brig'), {
 // goesUnder: false, never beneath this mission: it is placed in your core.
 dilemma('Inferiority', D, 3, 'no-effect', noEffect, { goesUnder: false, placement: 'core', gap: 'the extra dilemmas of a later attempt are dropped (#1478)' });
 
+// "Choose a personnel who has **Transporters** to be stopped, then place this dilemma in your core." (#2414: `whoHas`)
 // goesUnder: false, never beneath this mission: it is placed in your core, whether or not a personnel is stopped.
-dilemma('Ingenious Jury-rig', D, 3, 'choose-or-else', chooseOrElse(hasAny('transporters'), null), { goesUnder: false, placement: 'core' });
+dilemma('Ingenious Jury-rig', D, 3, 'choose-or-else', chooseOrElse(whoHas('Transporters'), null), { goesUnder: false, placement: 'core' });
 
 dilemma('Intimidation', D, 4, 'select-until', selectUntil(
   (s, sel) => sel.length > 1 && speciesKey(s, sel[sel.length - 1]) !== speciesKey(s, sel[0]),
@@ -227,7 +228,9 @@ dilemma('Tsiolkovsky Infection', S, 8, 'unless', unless('2 Anthropology, 2 Progr
   assumption: 'the bot\'s core holds 6 events',
 });
 
-dilemma('Unconventional Consideration', D, 2, 'choose-or-else', chooseOrElse(hasAny('acquisition', 'intelligence', 'law', 'telepathy'), stopAll));
+// "Choose a personnel who has **Acquisition** or **Intelligence** or **Law** or **Telepathy** to be stopped. If you
+// cannot, all your personnel are stopped." (#2414: `whoHas`)
+dilemma('Unconventional Consideration', D, 2, 'choose-or-else', chooseOrElse(whoHas('Acquisition or Intelligence or Law or Telepathy'), stopAll));
 
 // No family fits: at reveal, the bot takes the dilemma of cost 2 or less from its pile that does the
 // attempt most harm, and faces it next (#1518).
