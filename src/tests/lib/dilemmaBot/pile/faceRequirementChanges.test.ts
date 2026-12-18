@@ -89,10 +89,6 @@ describe("a dilemma's own checks read the changed requirements (#2400)", () => {
     expect(r.resolvable && r.preview).toBe('No effect');
     const unchanged = pileResolveOf({ originalName: "Bynars' Password" }, attemptOf([ferengi]), input);
     expect(unchanged.resolvable && unchanged.preview).not.toBe('No effect');
-    // Command Decisions reads "a personnel who has Leadership or Officer" one personnel at a time: no Resolve.
-    const leadership: RequirementChange = { skill: sk('leadership'), with: sk('programming'), level: 2 };
-    const command = pileResolveOf({ originalName: 'Command Decisions' }, attemptOf([person('Leader', { leadership: 1 })], [leadership]), input);
-    expect(command).toEqual({ resolvable: false, reason: REQUIREMENTS_UNREAD });
   });
 
   it('gives no Resolve for a model that reads a replaced skill one personnel at a time before a check of branches', () => {
@@ -119,5 +115,79 @@ describe("a dilemma's own checks read the changed requirements (#2400)", () => {
     playPileStack(attemptOf([person('Lone', { engineer: 1 })], [ENGINEER_TO_2_PROGRAMMING]), [bynars], seededRandom(1), undefined, 0, { requirementsUnread: () => unread++ });
     expect(unread).toBe(0);
     expect(REQUIREMENTS_UNREAD).toMatch(/cannot read its changed requirements/);
+  });
+});
+
+describe('the choose-or-else models read the changed requirements of their "who has" filter (#2414)', () => {
+  const LEADERSHIP_TO_2_PROGRAMMING: RequirementChange = { skill: sk('leadership'), with: sk('programming'), level: 2 };
+  const input = { personnelIds: ['a', 'b'], snapshotIds: ['a', 'b'], where: () => ({ at: 'row' as const, stopped: false }) };
+
+  it('Command Decisions: Leadership → 2 Programming, the choice is among the 2 Programming or Officer personnel', () => {
+    const group = [person('Leader', { leadership: 1 }), person('Programmer', { programming: 2 })];
+    const changed = pileResolveOf({ originalName: 'Command Decisions' }, attemptOf(group, [LEADERSHIP_TO_2_PROGRAMMING]), input);
+    expect(changed.resolvable && changed.pending).toEqual({ candidates: ['b'] });
+    const unchanged = pileResolveOf({ originalName: 'Command Decisions' }, attemptOf(group), input);
+    expect(unchanged.resolvable && unchanged.pending).toEqual({ candidates: ['a'] });
+    // The player chooses the Programmer: it is stopped.
+    const chosen = pileResolveOf({ originalName: 'Command Decisions' }, attemptOf(group, [LEADERSHIP_TO_2_PROGRAMMING]), { ...input, selected: ['b'] });
+    expect(chosen.resolvable && chosen.pending).toBeFalsy();
+    expect(chosen.resolvable && chosen.preview).toMatch(/stop/i);
+  });
+
+  it('Command Decisions: with nobody qualifying after the change, the kill runs', () => {
+    const leader = [person('Leader', { leadership: 1 }), person('Other', { science: 1 })];
+    let unread = 0;
+    const changed = playPileStack(attemptOf(leader, [LEADERSHIP_TO_2_PROGRAMMING]), [modelOf('Command Decisions')!], seededRandom(1), undefined, 0, {
+      requirementsUnread: () => unread++,
+    });
+    expect(unread).toBe(0);
+    expect(changed).toMatchObject({ killed: 1, stopped: 0 });
+    expect(playPileStack(attemptOf(leader), [modelOf('Command Decisions')!], seededRandom(1))).toMatchObject({ killed: 0, stopped: 1 });
+  });
+
+  // Each model with the skill of its filter replaced by 2 Programming: the one who had it is no candidate any more, and
+  // a 2 Programming personnel is. Two-Dimensional Creatures' "2 Science" needs the level 2.
+  const FAMILY: [string, string][] = [
+    ['Command Decisions', 'officer'],
+    ['Ingenious Jury-rig', 'transporters'],
+    ['Unconventional Consideration', 'law'],
+    ['Back Room Dealings', 'treachery'],
+    ['Covert Extraction', 'intelligence'],
+    ["Guess Who's Coming to Dinner?", 'diplomacy'],
+    ['Magnetic Field Disruptions', 'navigation'],
+    ['Triage', 'medical'],
+    ['Dark Page', 'exobiology'],
+    ['Healing Hand', 'medical'],
+    ['Honorable Pursuit', 'honor'],
+    ['Peremptory Plea', 'biology'],
+    ['Pillage and Plunder', 'archaeology'],
+    ['The Phase', 'officer'],
+    ['Cultural Differences', 'anthropology'],
+    ['Neurogenic Field', 'medical'],
+    ['Night Terrors', 'science'],
+    ['The First Duty', 'law'],
+    ['Two-Dimensional Creatures', 'science'],
+  ];
+
+  it.each(FAMILY)('%s: the Resolve reads the change of %s', (title, skill) => {
+    const change: RequirementChange = { skill: sk(skill), with: sk('programming'), level: 2 };
+    const group = [person('Holder', { [skill]: 2 }), person('Programmer', { programming: 2 })];
+    const changed = pileResolveOf({ originalName: title }, attemptOf(group, [change]), input);
+    expect(changed.resolvable && changed.pending).toEqual({ candidates: ['b'] });
+    const unchanged = pileResolveOf({ originalName: title }, attemptOf(group), input);
+    expect(unchanged.resolvable && unchanged.pending).toEqual({ candidates: ['a'] });
+  });
+
+  it('with no change, gives the same result under Overwhelmed and under Pattern Loss placed on the mission', () => {
+    // Overwhelmed stops the personnel whose skills pass a later check: a filter tried on each candidate is no such check,
+    // so only the chosen one is stopped.
+    const transporters = [person('A', { transporters: 1 }), person('B', { transporters: 1 }), person('C', { transporters: 1 })];
+    const jury = modelOf('Ingenious Jury-rig')!;
+    expect(playPileStack(attemptOf(transporters), [modelOf('Overwhelmed')!, jury], seededRandom(1))).toMatchObject({ stopped: 1, killed: 0 });
+    // Pattern Loss, "one more level" of each skill of a requirement naming Transporters, acts on a dilemma's check of
+    // branches, not on its filter: 1 Transporters still qualifies.
+    const placed = attemptOf(transporters.slice(0, 1));
+    const onMission = { ...placed, table: { ...placed.table, onMission: ['Pattern Loss'] } };
+    expect(playPileStack(onMission, [jury], seededRandom(1))).toMatchObject({ stopped: 1, killed: 0 });
   });
 });
