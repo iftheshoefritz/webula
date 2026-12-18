@@ -71,27 +71,36 @@ function escapeRawControls(json) {
   return out;
 }
 
-/** The last top-level JSON object of the log whose `type` is `result`, or null. */
-export function findResultRecord(logText) {
+/**
+ * Every top-level JSON object of the log whose `type` is `result`, in log order. An object that
+ * parses is taken whole, so a `{` line inside its `result` text starts no other object.
+ */
+export function findResultRecords(logText) {
   const text = stripTimestamps(logText);
-  const starts = [];
+  const records = [];
   const re = /^\{[ \t]*$/gm;
   let match;
-  while ((match = re.exec(text))) starts.push(match.index);
-  for (let s = starts.length - 1; s >= 0; s--) {
-    const end = objectEnd(text, starts[s]);
+  let parsedUntil = -1;
+  while ((match = re.exec(text))) {
+    if (match.index <= parsedUntil) continue;
+    const end = objectEnd(text, match.index);
     if (end < 0) continue;
-    const body = text.slice(starts[s], end + 1);
-    if (!/"type"\s*:\s*"result"/.test(body)) continue;
     let record;
     try {
-      record = JSON.parse(escapeRawControls(body));
+      record = JSON.parse(escapeRawControls(text.slice(match.index, end + 1)));
     } catch {
       continue;
     }
-    if (record && record.type === 'result') return record;
+    parsedUntil = end;
+    if (record && record.type === 'result') records.push(record);
   }
-  return null;
+  return records;
+}
+
+/** The last top-level JSON object of the log whose `type` is `result`, or null. */
+export function findResultRecord(logText) {
+  const records = findResultRecords(logText);
+  return records.length > 0 ? records[records.length - 1] : null;
 }
 
 const orNull = (value) => (value === undefined ? null : value);
@@ -137,9 +146,71 @@ export function needsCacheTokens(record) {
   return Object.values(models).some((model) => !model || !('cache_read_input_tokens' in model));
 }
 
-/** The `claude` field of a run whose log text this is, or undefined. */
+/**
+ * The result records of the session of the last one (#2385). Before claude-code-action #768 a log
+ * often holds the run's record and then one-turn follow-ups with the same `session_id`. A record
+ * with no `session_id` stands alone.
+ */
+function lastSession(records) {
+  const last = records[records.length - 1];
+  if (!last) return [];
+  if (last.session_id === undefined || last.session_id === null) return [last];
+  return records.filter((record) => record.session_id === last.session_id);
+}
+
+const sumOrNull = (values) => {
+  const present = values.filter((value) => typeof value === 'number');
+  return present.length > 0 ? present.reduce((a, b) => a + b, 0) : null;
+};
+
+/**
+ * The `claude` field of a run whose log text this is, or undefined. The cost, `duration_api_ms`
+ * and `modelUsage` of a result record are running totals of the session, so they come from its
+ * last record; `num_turns` and `duration_ms` count one query, so they are summed (#2385). The run is
+ * an error when any record is, and its subtype is the first error subtype: a main query that hit
+ * the turn limit and a `success` follow-up is a run that hit the turn limit. `result_records`
+ * counts the records combined.
+ */
 export function claudeFromLog(logText) {
-  return claudeFromRecord(findResultRecord(logText));
+  const session = lastSession(findResultRecords(logText));
+  if (session.length === 0) return undefined;
+  const claude = claudeFromRecord(session[session.length - 1]);
+  const error = session.find((record) => record.is_error === true || /^error/.test(record.subtype ?? ''));
+  return {
+    ...claude,
+    subtype: error && error.subtype !== undefined ? error.subtype : claude.subtype,
+    is_error: session.some((record) => record.is_error === true) ? true : claude.is_error,
+    num_turns: sumOrNull(session.map((record) => record.num_turns)),
+    duration_ms: sumOrNull(session.map((record) => record.duration_ms)),
+    result_records: session.length,
+  };
+}
+
+/**
+ * The merge of claude-code-action #768, the last time a log could hold follow-up result records
+ * (#2385).
+ */
+export const SESSION_TOTALS_CUTOFF = '2026-09-25T16:31:11Z';
+
+/**
+ * Whether a filed run record has a `claude` field read before #2385 from a log that can hold
+ * follow-ups, so its `num_turns` and `duration_ms` may be the last follow-up's. A record with the
+ * key `result_records`, null too, is read already.
+ */
+export function needsSessionTotals(record) {
+  const claude = record?.claude;
+  if (!claude || typeof claude !== 'object') return false;
+  if ('result_records' in claude) return false;
+  return Date.parse(record.created_at) < Date.parse(SESSION_TOTALS_CUTOFF);
+}
+
+/**
+ * A record of `needsSessionTotals` whose log expired: its `num_turns` and `duration_ms` cannot be
+ * told from a follow-up's, so they become null, and `result_records` null marks it done. The
+ * cost, tokens and `duration_api_ms` were session totals already, so they stay.
+ */
+export function withoutSessionTotals(record) {
+  return { ...record, claude: { ...record.claude, num_turns: null, duration_ms: null, result_records: null } };
 }
 
 /**
