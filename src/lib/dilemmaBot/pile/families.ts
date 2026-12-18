@@ -67,7 +67,16 @@ export const personnelIs = (q: Omit<TraitQuery, 'at'>): Test => traitTest(q, PLA
 
 export const hasAny = (...skills: string[]): Test =>
   described(skills.map((n) => skillName(sk(n))).join(' or '), personnelIs({ anySkill: skills }));
-export const attrAbove = (a: Attr, n: number): Test => described(`${ATTR_NAMES[a]} > ${n}`, (s, k) => s.attr(k, a) > n);
+/**
+ * "A personnel who has <requirements>", in bold (#2414): the requirement text, such as "2 Science or Telepathy", met by
+ * the personnel alone (`PlayState.meetsAlone`), so a change of the faced dilemma's requirements (#2400) reaches it. A
+ * "who has" in plain type is no requirement, and stays a `hasAny`.
+ */
+export const whoHas = (requirements: string): Test => {
+  const branches = req(requirements);
+  return described(requirements, (s, k) => s.meetsAlone(branches, k));
+};
+export const attrAbove =(a: Attr, n: number): Test => described(`${ATTR_NAMES[a]} > ${n}`, (s, k) => s.attr(k, a) > n);
 export const attrBelow = (a: Attr, n: number): Test => described(`${ATTR_NAMES[a]} < ${n}`, (s, k) => s.attr(k, a) < n);
 export const costAtMost = (n: number): Test => (s, k) => s.group[k].cost <= n;
 export const either = (...tests: Test[]): Test => (s, k) => tests.some((t) => t(s, k));

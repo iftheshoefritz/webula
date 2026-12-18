@@ -23,6 +23,7 @@ import {
   unless,
   unlessGroup,
   unlessSelected,
+  whoHas,
 } from '../families';
 import { PileAttempt } from '../model';
 import { Attr, PlayState } from '../play';
@@ -242,7 +243,9 @@ dilemma('Covert Ambush', S, 3, 'no-effect', unlessGroup(
   gap: 'placed in your core, it acts past the attempt (#1478)',
 });
 
-dilemma('Cultural Differences', P, 1, 'choose-or-else', chooseOrElse(hasAny('acquisition', 'anthropology'), killRandom(1)));
+// "Choose a personnel who has **Acquisition** or **Anthropology** to be stopped. If you cannot, randomly select a
+// personnel to be killed." (#2414: `whoHas`)
+dilemma('Cultural Differences', P, 1, 'choose-or-else', chooseOrElse(whoHas('Acquisition or Anthropology'), killRandom(1)));
 
 dilemma('Derelict Robot', D, 3, 'select-each-without', selectEachWithout(3, hasAny('diplomacy', 'engineer'), 'stop'));
 

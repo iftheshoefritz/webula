@@ -1,4 +1,4 @@
-import { affiliationIs, allButOne, attrAbove, attrBelow, botChooses, chooseOrElse, either, described, handWeapons, hasAny, killRandom, killRandomThenStopAll, noEffect, playerStops, req, selectEachWith, selectRandom, selectUntil, sk, stopAll, stopRandom, unless, unlessGroup } from '../families';
+import { affiliationIs, allButOne, attrAbove, attrBelow, botChooses, chooseOrElse, either, described, handWeapons, hasAny, killRandom, killRandomThenStopAll, noEffect, playerStops, req, selectEachWith, selectRandom, selectUntil, sk, stopAll, stopRandom, unless, unlessGroup, whoHas } from '../families';
 import { Attr, skillName } from '../play';
 import { DilemmaModel } from '../model';
 import { D, NAMEABLE, P, S, addableModels, dilemmaList, discardToRaise, lowCost, mostHeldSkill, speciesKey } from '../define';
@@ -28,7 +28,10 @@ dilemma('Artistic License', D, 2, 'choose', playerStops((s) => {
   return under.size;
 }), { assumption: 'every dilemma faced before it in this stack counts as beneath the mission (#1518)' });
 
-dilemma('Back Room Dealings', D, 2, 'choose-or-else', chooseOrElse(either(hasAny('treachery'), attrBelow(0, 4)), killRandom(1)));
+// "Choose a personnel who has **Treachery** or **Integrity<4** to be stopped. If you cannot, randomly select a personnel
+// to be killed." The skill is read as a requirement (#2414: `whoHas`); the parser reads no "<", and a change of
+// requirements replaces only skills, so the attribute stays a plain test.
+dilemma('Back Room Dealings', D, 2, 'choose-or-else', chooseOrElse(either(whoHas('Treachery'), attrBelow(0, 4)), killRandom(1)));
 
 dilemma('Back to Basics', D, 4, 'assumed-fires', (s) => {
   s.label('Shuffled back 14 personnel and ships');
@@ -52,7 +55,9 @@ dilemma('Chula: The Dice', D, 3, 'unless', unlessGroup((s) => {
   return ks.some((a) => s.attr(a, 0) > 6 && ks.some((b) => b !== a && s.attr(b, 1) > 6 && ks.some((c) => c !== a && c !== b && s.attr(c, 2) > 6)));
 }, stopAll, 'Integrity>6, Cunning>6 and Strength>6 on three personnel'));
 
-dilemma('Covert Extraction', S, 1, 'choose-or-else', chooseOrElse(hasAny('intelligence', 'transporters'), killRandom(1)));
+// "Choose a personnel who has **Intelligence** or **Transporters** to be stopped. If you cannot, randomly select a
+// personnel to be killed." (#2414: `whoHas`)
+dilemma('Covert Extraction', S, 1, 'choose-or-else', chooseOrElse(whoHas('Intelligence or Transporters'), killRandom(1)));
 
 dilemma('Cutting Remark', D, 2, 'random-select', stopRandom(1));
 
@@ -86,7 +91,9 @@ dilemma('Garak Has Some Issues', D, 4, 'bot-names', (s) => {
 
 dilemma('Gomtuu Shock Wave', S, 3, 'unless', unless('2 Diplomacy and Integrity>32 or Telepathy and Integrity>35', stopAll));
 
-dilemma('Guess Who\'s Coming to Dinner?', D, 2, 'choose-or-else', chooseOrElse(either(hasAny('diplomacy'), attrAbove(0, 6)), killRandom(1)));
+// "Choose a personnel who has **Diplomacy** or **Integrity>6** to be stopped. If you cannot, randomly select a personnel
+// to be killed." The skill is read as a requirement (#2414: `whoHas`); a change of requirements replaces only skills.
+dilemma('Guess Who\'s Coming to Dinner?', D, 2, 'choose-or-else', chooseOrElse(either(whoHas('Diplomacy'), attrAbove(0, 6)), killRandom(1)));
 
 dilemma('Inquest', S, 3, 'select-until', selectUntil(
   (s, sel) => sel.reduce((t, k) => t + s.group[k].skillDots, 0) >= 8,
@@ -100,7 +107,9 @@ dilemma('Insurrection', D, 0, 'changes-later', (s) => {
   s.trace?.('  each attribute requirement below 32 is 10 more');
 }, { cost: () => 1, goesUnder: false, placement: 'placedOn' });
 
-dilemma('Magnetic Field Disruptions', S, 1, 'choose-or-else', chooseOrElse(hasAny('astrometrics', 'navigation'), killRandom(1)));
+// "Choose a personnel who has **Astrometrics** or **Navigation** to be stopped. If you cannot, randomly select a
+// personnel to be killed." (#2414: `whoHas`)
+dilemma('Magnetic Field Disruptions', S, 1, 'choose-or-else', chooseOrElse(whoHas('Astrometrics or Navigation'), killRandom(1)));
 
 dilemma('Miner Revolt', P, 3, 'select-until', selectUntil(
   (s, sel) => sel.reduce((t, k) => t + s.group[k].cost, 0) >= 6,
@@ -169,6 +178,8 @@ dilemma('Talosian Trial', P, 0, 'adds-dilemma', (s) => {
 
 dilemma('The Oracle\'s Punishment', D, 5, 'bot-chooses', botChooses(2, 'stop'));
 
-dilemma('Triage', P, 1, 'choose-or-else', chooseOrElse(hasAny('biology', 'medical'), killRandom(1)));
+// "Choose a personnel who has **Biology** or **Medical** to be stopped. If you cannot, randomly select a personnel to be
+// killed." (#2414: `whoHas`)
+dilemma('Triage', P, 1, 'choose-or-else', chooseOrElse(whoHas('Biology or Medical'), killRandom(1)));
 
 export const CARDASSIAN_GQ_MODELS = models;
