@@ -228,10 +228,6 @@ is logged in, with `fetch` inside the page.
 GH_TOKEN=… node scripts/collect_stats.mjs --since 2026-10-28 [--until 2026-10-31] [--repo iftheshoefritz/webula]
 ```
 
-The `GITHUB_TOKEN` allows 1,000 REST requests an hour and each workflow run costs about two, so
-slice a backfill in Actions. A user token allows 5,000 an hour, and a local run waits for the reset,
-so one local run can backfill everything.
-
 `.github/workflows/stats-recorder.yml` runs the script every day and pushes the result to the branch
 `stats/update`, and opens a pull request from it with the secret `STATS_PR_TOKEN` when none is
 open. The owner merges it when `/stats` needs new stats. `.github/workflows/README.md` describes it.
@@ -305,6 +301,11 @@ Vercel runs two of them in one chain. The `buildCommand` in `vercel.json` is
 `yarn typecheck && yarn build`, so a type error stops the deployment before the
 build starts. Vercel runs no Jest (#1250): a test failure does not stop a
 deployment, and the CI `test` job is the only test gate.
+
+### A second checkout
+
+Make one with `bash scripts/worktree.sh <branch> <dir>`. Never `cp -al node_modules` by hand: the
+copied `node_modules/node_modules` link loads a second React, and tests fail on `useCallback`.
 
 ### To read why a workflow run failed
 
