@@ -128,6 +128,7 @@ export function DilemmaStackPile({
   botLabel = null,
   onDismissBotLabel,
   resolvePreview = null,
+  resolveByHand = null,
   resolved = false,
   resolvePending = false,
   onResolve,
@@ -155,6 +156,9 @@ export function DilemmaStackPile({
   // The preview of the bot's Resolve of the revealed top card (#1589), or null for no Resolve, and
   // whether it is done. The button reads "Resolved", disabled, until the next card is revealed.
   resolvePreview?: string | null;
+  // Why the bot has no Resolve of the revealed top card (#2412), or null: a plain chip reads
+  // "Resolve by hand: " and the reason, in the preview's place. Never set with a preview.
+  resolveByHand?: string | null;
   resolved?: boolean;
   // The player's choice is not made yet (#1593): the preview reads the task, and the button is disabled.
   resolvePending?: boolean;
@@ -262,11 +266,23 @@ export function DilemmaStackPile({
       {/* #1589: the Resolve's preview and its button, over the text box of the top card, below the bot
           label. Siblings painted above the top card, with the label's guards, so a tap never starts a
           drag or opens the panel. Hidden while the top card drags. */}
-      {revealed && (resolvePreview || abilities.length > 0) && !dragActive && (
+      {revealed && (resolvePreview || resolveByHand || abilities.length > 0) && !dragActive && (
         <div
           className="absolute flex flex-col items-start gap-0.5"
           style={{ left: 3, bottom: 3, maxWidth: Math.max(40, cardWidth - 6), zIndex: count + 2 }}
         >
+          {!resolvePreview && resolveByHand && (
+            <span
+              data-testid="dilemma-resolve-by-hand"
+              onPointerDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              className="rounded-md bg-black/90 ring-1 ring-white/40 px-1 py-0.5 text-[9px] leading-tight text-text-primary"
+              style={NO_CALLOUT_STYLE}
+            >
+              Resolve by hand: {resolveByHand}
+            </span>
+          )}
           {resolvePreview && (
           <>
           {onChoose ? (
