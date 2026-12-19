@@ -45,6 +45,9 @@ export type Zone = FlatZone | 'resolving';
 // CardInstance or, for a deck with fewer than 5 missions, null.
 export const MISSION_SLOTS = 5;
 
+// A side of the solo table (#2449): the player, or the bot that plays the opponent's dilemmas.
+export type Side = 'player' | 'bot';
+
 export interface CardInstance {
   id: string;
   card: any;
@@ -75,7 +78,7 @@ export interface CardInstance {
   // order "this personnel becomes that affiliation … until this order is executed again". It replaces the printed
   // affiliation: "When a card becomes a different affiliation, it loses its previous affiliation" (How the Card Types
   // Fit Together › Affiliations, p. 6). Read it only through `inPlayRowOf` (`keptAffiliation.ts`). It ends when the card
-  // leaves play (`pruneKeptAffiliation`), and survives a move inside play, a beam or a ship's move between rows.
+  // leaves play (`pruneOutOfPlay`), and survives a move inside play, a beam or a ship's move between rows.
   keptAffiliation?: string;
   // Whether a double-sided mission shows its back face (#765): the image named by the card's
   // `backimagefile`, not the generic card back. It is not `face`: `face: 'down'` means "show
@@ -96,6 +99,15 @@ export interface CardInstance {
   // card keeps it, and every other move clears it. Absent when false, the same as `stopped`, so a save from
   // before #1943 counts its placed cards as in play.
   notInPlay?: boolean;
+  // Who owns the card (#2449): "You remain the owner of a card for the entire game, even if an opponent takes command
+  // of that card" (Play and Draw Cards › Important Game Terms, p. 9). Absent means the player, so a save from before
+  // #2449 owns every card. Nothing clears it. Read it only through `ownerOf` (`playRules.ts`).
+  owner?: Side;
+  // Who took command of the card (#2449), when not its owner: "You command each card you have in play. You do not
+  // command cards which are in your deck, dilemma pile, hand, or discard pile" (p. 9). Absent means its owner commands
+  // it while it is in play. A card that leaves play loses it (`pruneOutOfPlay`), so it comes back under its owner's
+  // command. Read it only through `commanderOf` (`playRules.ts`).
+  commander?: Side;
 }
 
 // A mission slot holds the mission card dealt into that position (#597), the ships placed on
@@ -1266,30 +1278,42 @@ function botDrawInto(
 }
 
 export function tableReducer(state: TableState, action: TableAction): TableState {
-  return pruneKeptAffiliation(pruneDilemmaTimed(reduceTable(state, action)));
+  return pruneOutOfPlay(pruneDilemmaTimed(reduceTable(state, action)));
 }
 
-// The zones outside play where a card can hold a kept affiliation (#2025), as `isOutsidePlay` defines them.
+// The zones outside play where a card can hold a kept affiliation (#2025) or a commander (#2449), as `isOutsidePlay`
+// defines them. The brig is one: "You do not command a personnel in your brig" (Other Important Rules › Brig and
+// Captives, p. 14).
 const OUT_OF_PLAY_ZONES = ['drawDeck', 'hand', 'discard', 'brig', 'dilemmaPile', 'dilemmaHand', 'dilemmaStack', 'botBrig'] as const;
 const withoutKept = (c: CardInstance): CardInstance => {
   if (!c.keptAffiliation) return c;
   const { keptAffiliation: _kept, ...rest } = c;
   return rest;
 };
-const anyKept = (cards: readonly CardInstance[]): boolean => cards.some((c) => c.keptAffiliation);
+const withoutPlayState = (c: CardInstance): CardInstance => {
+  if (!c.keptAffiliation && !c.commander) return c;
+  const { keptAffiliation: _kept, commander: _commander, ...rest } = c;
+  return rest;
+};
+const anyPlayState = (cards: readonly CardInstance[]): boolean => cards.some((c) => c.keptAffiliation || c.commander);
 
-// Ends a kept affiliation on a card that left play (#2025), whichever action moved it: "becomes subject to any
-// applicable conditional effects" is what a card that enters play does (Glossary › playing a card, step 7, p. 18), so
-// a card that comes back into play carries no earlier effect. The rulebook does not say more, so leaving play ends it.
-export function pruneKeptAffiliation(table: TableState): TableState {
+// Ends a kept affiliation (#2025) and a taken command (#2449) on a card that left play, whichever action moved it, a
+// move, a kill, a resolve op or a cost step: "becomes subject to any applicable conditional effects" is what a card
+// that enters play does (Glossary › playing a card, step 7, p. 18), so a card that comes back into play carries no
+// earlier effect. The rulebook does not say more, so leaving play ends it. Nobody commands a card outside play (p. 9),
+// so one that comes back is its owner's again. The owner stays. A table with nothing to clear comes back as it was.
+export function pruneOutOfPlay(table: TableState): TableState {
   let next = table;
   for (const zone of OUT_OF_PLAY_ZONES) {
     const cards = next[zone] ?? [];
-    if (anyKept(cards)) next = { ...next, [zone]: cards.map(withoutKept) };
+    if (anyPlayState(cards)) next = { ...next, [zone]: cards.map(withoutPlayState) };
   }
-  if (next.resolving?.keptAffiliation) next = { ...next, resolving: withoutKept(next.resolving) };
-  if (next.missions.some((slot) => anyKept(slot.underMission))) {
-    next = { ...next, missions: next.missions.map((slot) => (anyKept(slot.underMission) ? { ...slot, underMission: slot.underMission.map(withoutKept) } : slot)) };
+  if (next.resolving && (next.resolving.keptAffiliation || next.resolving.commander)) next = { ...next, resolving: withoutPlayState(next.resolving) };
+  if (next.missions.some((slot) => anyPlayState(slot.underMission))) {
+    next = {
+      ...next,
+      missions: next.missions.map((slot) => (anyPlayState(slot.underMission) ? { ...slot, underMission: slot.underMission.map(withoutPlayState) } : slot)),
+    };
   }
   return next;
 }

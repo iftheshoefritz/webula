@@ -482,6 +482,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `discard.of randomFromHand` | Escape | Dimensional Shifting, Lovok Founder Puppet Master |
 | `place.of randomInvolved` | Archer IV Survey New World | Implant Neural Interface |
 | `examine.of thisCard` | U.S.S. Oberth | none in the data yet |
+| `card.selector commandedNotOwned` | Biological Distinctiveness (#2448) | One With the Borg |
+| `place.of commandedNotOwned` | Biological Distinctiveness (#2448) | Grid 532 Assimilate Species 10026 |
 
 The interrupts of #2361 gave three kept entries their second user and took them off the list (#2402): Old Feelings
 uses `effectStep chooseOne` and `remove.of pickedDilemma` (with `inCore`), and Alternate Identity

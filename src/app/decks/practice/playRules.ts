@@ -9,7 +9,7 @@ import { forbiddenBy, modifierRowsOf } from '../../../lib/modifiers';
 import { rowTitleKey } from '../../../lib/modifiers/words';
 import { titleMatches } from '../../../lib/playPlaces';
 import { inPlay } from '../../../lib/tableView';
-import { findInstanceAnywhere, type CardInstance, type MoveTarget, type TableState, type TableZone } from './tableReducer';
+import { findInstanceAnywhere, type CardInstance, type MoveTarget, type Side, type TableState, type TableZone } from './tableReducer';
 import { tableViewOf } from './tableView';
 
 export type RuleWarning =
@@ -50,10 +50,30 @@ const gametextOf = (card: any): string => String(card?.gametext ?? '').toLowerCa
 export const limitsOnePerMission = (card: any): boolean => gametextOf(card).includes(LIMIT_PER_MISSION);
 export const limitsOnePerShip = (card: any): boolean => gametextOf(card).includes(LIMIT_PER_SHIP);
 
-// Every card the player has in play, as `inPlay` of the table view reads it (#1877): never the brig, whose
-// owner the table does not know (a known gap).
+// Every card the player has in play, as `inPlay` of the table view reads it (#1877): never the brig, "You do not
+// command a personnel in your brig" (Other Important Rules › Brig and Captives, p. 14).
 export const inPlayCards = (table: TableState): CardInstance[] =>
   inPlay(tableViewOf(table)).flatMap((c) => findInstanceAnywhere(table, c.id)?.instance ?? []);
+
+/**
+ * Who owns the card (#2449): its `owner`, the player when absent. "You remain the owner of a card for the entire game,
+ * even if an opponent takes command of that card" (Play and Draw Cards › Important Game Terms, p. 9), wherever it is.
+ */
+export const ownerOf = (card: CardInstance): Side => card.owner ?? 'player';
+
+/**
+ * Who commands the card `id` (#2449), none outside play: "You command each card you have in play. You do not command
+ * cards which are in your deck, dilemma pile, hand, or discard pile" (Play and Draw Cards › Important Game Terms, p.
+ * 9), and "You do not command a personnel in your brig" (Other Important Rules › Brig and Captives, p. 14). In play
+ * (`inPlayCards`), its `commander`, or else its owner. The only reader of `commander`.
+ */
+export function commanderOf(table: TableState, id: string): Side | null {
+  const card = inPlayCards(table).find((c) => c.id === id);
+  return card ? commanderInPlayOf(card) : null;
+}
+
+/** Who commands `card`, which the caller knows is in play (`commanderOf`): its `commander`, or else its owner. */
+export const commanderInPlayOf = (card: CardInstance): Side => card.commander ?? ownerOf(card);
 
 // The mission slot a card lands at: an away team, a ship row, a crew, or placed on a mission card or a ship there. The
 // core, the hand and every other zone are at no slot.

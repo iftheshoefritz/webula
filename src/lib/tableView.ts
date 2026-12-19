@@ -490,8 +490,8 @@ export function core(reader: TableReader, q: CoreQuery = {}): SourceCoreCard[] {
 /**
  * Every card the player has in play (#1821, #1877): the cards placed on the mission cards, the away teams and
  * the crews with the cards placed on them, the ships with theirs, and the core with its. Never the hand, a pile,
- * the cards under a mission, the resolving zone, nor the brig: the brig holds the opponent's personnel, in play
- * for the rules, but the table does not know whose card is whose (a known gap). A card placed on a core card
+ * the cards under a mission, the resolving zone, nor the brig: "You do not command a personnel in your brig" (Other
+ * Important Rules › Brig and Captives, p. 14), and the owner is `ownerOf` (#2449). A card placed on a core card
  * from outside play (`notInPlay`, #1943) is left out: Rulebook v4, "In Play/Not In Play", p. 8, "Cards placed
  * directly from one of these locations on an event, dilemma or in a brig are not in play unless specifically
  * specified."
