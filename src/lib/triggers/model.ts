@@ -283,7 +283,7 @@ export interface RevealedDilemmaFacts {
 export type OvercomeHow = 'faced' | 'noOneLeft' | 'copy' | 'wrongType' | 'overCost' | 'exchanged';
 
 /** The op of a pending action of a dilemma (#2076), as the Resolve names it. */
-export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
+export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting

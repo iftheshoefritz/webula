@@ -205,7 +205,7 @@ export class PlayState {
       }
       this.dirty = true;
     }
-    this.result = { fail: false, stopped: 0, killed: 0, heldInCore: 0, moved: 0, brig: 0, returned: 0, shipLost: 0, labels: [] };
+    this.result = { fail: false, stopped: 0, killed: 0, heldInCore: 0, moved: 0, brig: 0, commanded: 0, returned: 0, shipLost: 0, labels: [] };
     this.applyModifiers(context.attempt.modifiers);
   }
 
@@ -583,6 +583,14 @@ export class PlayState {
   }
   brig(ks: number[]): boolean {
     return this.remove(ks, 'brig', 'brig', 'places in the bot\'s brig');
+  }
+  /**
+   * Take command of `ks` (#2450): they leave the attempt for the bot's commanded cards, and the player stays their owner
+   * (Play and Draw Cards › Important Game Terms, p. 9). One action, as a brig is (Execute Orders › Facing Dilemmas,
+   * p. 11).
+   */
+  takeCommand(ks: number[]): boolean {
+    return this.remove(ks, 'commanded', 'takeCommand', 'takes command of');
   }
   holdInCore(ks: number[]) {
     this.remove(ks, 'heldInCore', 'holdInCore', 'holds in the core');

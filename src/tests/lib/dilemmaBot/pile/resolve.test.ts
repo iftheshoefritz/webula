@@ -122,13 +122,13 @@ describe('pileResolveOf (#1588)', () => {
     expect(resolve('Chula: The Precipice')).toEqual({ resolvable: false, reason: 'the number of personnel depends on the roll' });
   });
 
-  it('gives the brig, core, hand and remove ops', () => {
+  it('gives the take of command, core, hand and remove ops', () => {
     const ops = (title: string, overrides: Partial<PileTableInput> = {}) => {
       const r = resolve(title, {}, { roll: 0 }, overrides);
       if (!r.resolvable) throw new Error(`${title}: ${r.reason}`);
       return r.changes.map((c) => c.op);
     };
-    expect(ops('Space Seed')).toEqual(['brig']);
+    expect(ops('Space Seed')).toEqual(['takeCommand']);
     expect(ops('Soul Searching')).toEqual(['holdInCore']);
     expect(ops('Standing Trial', { score: 5 })).toEqual(['returnToHand']);
     expect(ops('Frozen by Fear')).toEqual(['remove']);
@@ -136,11 +136,11 @@ describe('pileResolveOf (#1588)', () => {
 
   it('counts an op as done where the card already is, and a card moved elsewhere goes by the table', () => {
     // The reveal selected the two personnel the player then moved by hand.
-    const r = resolve('Space Seed', { 'card-1': { at: 'zone', zone: 'botBrig' }, 'card-2': { at: 'zone', zone: 'hand' } }, { roll: 0 });
+    const r = resolve('Space Seed', { 'card-1': { at: 'zone', zone: 'botCommanded' }, 'card-2': { at: 'zone', zone: 'hand' } }, { roll: 0 });
     if (!r.resolvable) throw new Error(r.reason);
     expect(r.steps?.selects).toEqual([['card-1', 'card-2']]);
     expect(r.changes).toEqual([]);
-    expect(r.done).toEqual([{ op: 'brig', done: 1, of: 2 }]);
+    expect(r.done).toEqual([{ op: 'takeCommand', done: 1, of: 2 }]);
     expect(r.byTable).toEqual(['card-2']);
   });
 

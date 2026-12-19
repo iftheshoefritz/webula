@@ -13,7 +13,7 @@ import { attemptModifiersOf, attemptRowsOf } from '../../modifiers/attempt';
 /** The ops a Resolve applies to a card. A `move` has no destination on the table yet (#1578). */
 export type PileResolveOp = Exclude<PersonnelOp, 'move'>;
 
-const RESOLVE_OPS: ReadonlyArray<PileResolveOp> = ['stop', 'kill', 'remove', 'brig', 'holdInCore', 'returnToHand', 'topOfDeck'];
+const RESOLVE_OPS: ReadonlyArray<PileResolveOp> = ['stop', 'kill', 'remove', 'brig', 'takeCommand', 'holdInCore', 'returnToHand', 'topOfDeck'];
 
 /** Where a card of the snapshot is now: still in the attempting row, in a zone of the table, or nowhere. */
 export type PileResolveWhere =
@@ -86,8 +86,8 @@ export interface PreventedAction {
  * - `select`: a random selection, the roll the reveal kept;
  * - `check`: a test of personnel, and who met it. A check only tests: what follows it is its own action;
  * - `stop`, `kill`, `brig`: personnel, as one action;
- * - `place`: personnel removed from the game, held in the core, returned to the hand or put on top of
- *   the draw deck (`op`); a dilemma fetched on top of the stack (`fetched`); the dilemma itself to a place
+ * - `place`: personnel removed from the game, held in the core, returned to the hand, put on top of
+ *   the draw deck or taken command of by the bot (#2450) (`op`); a dilemma fetched on top of the stack (`fetched`); the dilemma itself to a place
  *   that is not beneath the mission (`to`);
  * - `return`: the dilemma to the dilemma pile, with the rest of the stack when it ends it (`endsStack`);
  * - `overcome`: the dilemma beneath the mission (Glossary › attempting missions, 4.a, p. 16), always last.
@@ -330,6 +330,7 @@ const VERBS: Record<PileResolveOp, [string, string]> = {
   kill: ['Kills', ''],
   remove: ['Removes', ' from the game'],
   brig: ['Places', " in the bot's brig"],
+  takeCommand: ['Takes command of', ''],
   holdInCore: ['Holds', ' in the core'],
   returnToHand: ['Returns', ' to the hand'],
   topOfDeck: ['Places', ' on top of the draw deck'],
@@ -340,6 +341,7 @@ const PAST: Record<PileResolveOp, string> = {
   kill: 'killed',
   remove: 'removed from the game',
   brig: "placed in the bot's brig",
+  takeCommand: 'taken command of by the bot',
   holdInCore: 'held in the core',
   returnToHand: 'returned to the hand',
   topOfDeck: 'placed on top of the draw deck',
@@ -357,6 +359,7 @@ function isDone(op: PileResolveOp, where: PileResolveWhere): boolean {
   if (op === 'kill') return where.zone === 'discard';
   if (op === 'remove') return where.zone === 'discard' && !!where.removedFromGame;
   if (op === 'brig') return where.zone === 'botBrig';
+  if (op === 'takeCommand') return where.zone === 'botCommanded';
   if (op === 'holdInCore') return where.zone === 'core';
   if (op === 'topOfDeck') return where.zone === 'drawDeck';
   return where.zone === 'hand';
@@ -564,7 +567,7 @@ export function pileActionsText(actions: ReadonlyArray<PileAction>, nameOf: (id:
   return clauses.join('; ') || 'no effect';
 }
 
-const PLACE_OPS: Partial<Record<PersonnelOp, true>> = { remove: true, holdInCore: true, returnToHand: true, topOfDeck: true };
+const PLACE_OPS: Partial<Record<PersonnelOp, true>> = { remove: true, takeCommand: true, holdInCore: true, returnToHand: true, topOfDeck: true };
 
 /**
  * The actions of a play's records (#2059), in play order, then the fetch and the dilemma's own

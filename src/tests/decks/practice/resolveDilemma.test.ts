@@ -13,6 +13,7 @@ import { initialGameState } from '../../../app/decks/practice/game/state';
 import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { DeckList } from '../../../types';
+import { commanderOf, ownerOf } from '../../../app/decks/practice/playRules';
 
 // The reveal snapshot and the resolveDilemma action of the facing phase (#1587).
 
@@ -106,6 +107,7 @@ describe('resolveDilemma', () => {
     ['kill', 'discard'],
     ['remove', 'discard'],
     ['brig', 'botBrig'],
+    ['takeCommand', 'botCommanded'],
     ['holdInCore', 'core'],
     ['returnToHand', 'hand'],
   ] as const)('%s moves the card to %s', (op, zone) => {
@@ -217,6 +219,25 @@ describe('resolveDilemma in the log, undo and redo', () => {
     expect(awayTeamIds(game.table)).not.toContain('card-2');
     expect(game.table.drawDeck[0].id).toBe('card-2');
     expect(logEntryText(game.log[1])).toBe('Resolved Limited Welcome: put on top of the draw deck Data');
+    expect(gameReducer(game, { type: 'undo' }).table).toEqual(before.table);
+  });
+
+  // Issue #2450: Space Seed's take of command. The two personnel leave the away team for the bot's commanded cards,
+  // not its brig; the player still owns them and the bot commands them (Play and Draw Cards › Important Game Terms,
+  // p. 9).
+  it('takes command of the personnel for the bot, names the take in the entry, and is undone whole (#2450)', () => {
+    const before = flipped();
+    const game = gameReducer(before, resolve([{ op: 'takeCommand', ids: ['card-2', 'card-5'] }], { dilemma: 'Space Seed' }));
+    expect(awayTeamIds(game.table)).toEqual(['card-3', 'card-4']);
+    expect(game.table.botCommanded.map((c) => c.id)).toEqual(['card-2', 'card-5']);
+    expect(game.table.botBrig).toEqual([]);
+    for (const id of ['card-2', 'card-5']) {
+      const card = game.table.botCommanded.find((c) => c.id === id)!;
+      expect(ownerOf(card)).toBe('player');
+      expect(commanderOf(game.table, id)).toBe('bot');
+      expect(card.stopped).toBeUndefined();
+    }
+    expect(logEntryText(game.log[1])).toBe('Resolved Space Seed: taken command of by the bot Data and Riker');
     expect(gameReducer(game, { type: 'undo' }).table).toEqual(before.table);
   });
 
