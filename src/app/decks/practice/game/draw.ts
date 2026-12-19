@@ -26,8 +26,6 @@ export interface DrawContext {
   picked?: CardInstance;
   /** The trigger's entry, which a count over a selector reads (#2283); none for another subject. */
   triggerEntry?: RecordEntry;
-  /** The cards the stage's download took, which the selector `commanded` counts (#2403). */
-  downloaded?: readonly CardInstance[];
 }
 
 /**
@@ -74,8 +72,8 @@ export function runDraw(
     wanted =
       count.kind === 'perUser'
         ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
-          // player commands as the draw runs, after the download before it.
-          selectedCardsOf(count.of, context.triggerEntry, table, context.downloaded).filter((id) =>
+          // player commands in play as the draw runs.
+          selectedCardsOf(count.of, context.triggerEntry, table).filter((id) =>
             downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card)
           ).length
         : drawWanted(count, { anyCompleted: context.anyCompleted, picked: picked?.card, reader }) ?? 0;

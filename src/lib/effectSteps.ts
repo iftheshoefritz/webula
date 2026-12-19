@@ -213,11 +213,11 @@ export type DrawCount =
  * - `coverUsers`: the users of a completion's cover, the personnel who used a skill to complete the mission, as the
  *   trigger's use recorded them (`eventUsers`). None for another subject, and for an entry from before the cover (#2262).
  * - `commanded` (#2403): the cards in play the player commands, read from the table when the stage runs
- *   (`commandedCardsOf`), and the cards the stage downloaded. "Download: … put that card into play (or, if stated, into
- *   your hand)" (Play and Draw Cards › Important Game Terms, p. 9): this table puts a downloaded card into the hand for
- *   the player to put down, so a count after the download counts it as in play. Fajo's Menagerie's "for each non-Hand
- *   Weapon equipment you command", and a cost's destroy of "one of your non-Hand Weapon equipment" (Grav-Plating Trap,
- *   `CostDestroyOf`).
+ *   (`commandedCardsOf`). "You command each card you have in play. You do not command cards which are in your deck,
+ *   dilemma pile, hand, or discard pile" (Play and Draw Cards › Important Game Terms, p. 9), and a download places the
+ *   card in the hand (same section), so a count after a download does not count the downloaded card. Fajo's Menagerie's
+ *   "for each non-Hand Weapon equipment you command". A cost's destroy of "one of your non-Hand Weapon equipment"
+ *   (Grav-Plating Trap, `CostDestroyOf`) reads `commandedCardsOf` too, not this selector.
  */
 export type CardSelector = { kind: 'coverUsers' } | { kind: 'commanded' };
 

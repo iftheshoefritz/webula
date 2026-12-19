@@ -108,18 +108,20 @@ describe('Fajo\'s Menagerie (#2403): "Order - Download an equipment card, then d
     expect(ids(commandedCardsOf(stopped))).toEqual(['a1', 'hw', 'sh', 'p2', 'a2']);
   });
 
-  it('downloads an equipment, then draws one card for each non-Hand Weapon equipment, the downloaded one too', () => {
+  it('downloads an equipment, then draws one card for each non-Hand Weapon equipment in play, not the downloaded one', () => {
     const s = start();
     const used = run(s, { type: 'useOrder', id: 'fm', order: 0 });
     expect(ids(used.table.discard)).toEqual(['fm']);
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('download');
     expect(run(used, { type: 'effectStep', ids: ['d1'] })).toBe(used);
     const done = run(used, { type: 'effectStep', ids: ['eq'], order: ['d1', 'd2', 'd3', 'd4'] });
-    // Two in play and the downloaded Invented Kit: three cards; the Hand Weapon does not count.
-    expect(ids(done.table.hand)).toEqual(['eq', 'd1', 'd2', 'd3']);
-    expect(ids(done.table.drawDeck)).toEqual(['d4']);
+    // Two in play: two cards. The downloaded Invented Kit is in the hand, so the player does not command it ("You do not
+    // command cards which are in your … hand", Play and Draw Cards › Important Game Terms, p. 9); the Hand Weapon does
+    // not count either.
+    expect(ids(done.table.hand)).toEqual(['eq', 'd1', 'd2']);
+    expect(ids(done.table.drawDeck)).toEqual(['d3', 'd4']);
     expect(pendingOrderOf(done)).toBeNull();
-    expect(logEntryText(done.log[0])).toMatch(/drew 3 cards/);
+    expect(logEntryText(done.log[0])).toMatch(/drew 2 cards/);
     expect(run(done, { type: 'undo' }).table).toBe(s.table);
   });
 

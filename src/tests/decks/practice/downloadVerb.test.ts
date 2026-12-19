@@ -1,6 +1,7 @@
 // Issue #2357 (7b1 of #2297): the verb download into the hand and onto the draw deck. Rulebook v4, Play and Draw Cards ›
-// Important Game Terms (p. 9): "Download: When a card allows you to download a card, you may search your deck for that
-// card and put that card into play (or, if stated, into your hand). Then shuffle your deck." The cards move through the
+// Important Game Terms (p. 9): "Download: This word allows you to look through your deck for the specified card, reveal
+// that card to all players so they can verify that the correct card was downloaded, place it in your hand, and shuffle
+// the remaining cards in your deck." The cards move through the
 // move primitive, the record keeps the shape the kind wrote, so a saved game reads the same, and each download emits
 // `downloaded`, with the cards and where they went. The cards are invented.
 import { downloadAboard, downloadIntoAwayTeam, downloadIntoHand, downloadOntoDrawDeck } from '../../../app/decks/practice/game/download';
