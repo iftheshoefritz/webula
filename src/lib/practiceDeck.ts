@@ -484,7 +484,8 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 1\tDefend It and Hope
 1\tOld Feelings
 1\tFajo's Menagerie
-1\tGrav-Plating Trap`;
+1\tGrav-Plating Trap
+1\tBiological Distinctiveness`;
 // Renewal Scroll (#1837) ends the core, and Kira Nerys The Intendant, a personnel for its order, is in the discard pile.
 // Three of Nine Tactician Drone (#2015) is in the crew: her order places her on the bottom of the draw deck, discards
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
