@@ -43,7 +43,7 @@
 // - `reveal` of `thisCard`: the card shown from the hand, where it stays (#2175, U.S.S. Oberth's "reveal this card
 //   from hand"). It changes no table, and the record names it.
 // - `place` of `thisCard`, `fromHand` (never the source), `present` (a card of a type in the source's own group) or
-//   `fromDiscardPile`, to `drawDeckBottom` or `onThis` (the ability's own card). Cards from the hand go to the bottom
+//   `fromDiscardPile` or `commandedNotOwned` (#2449), to `drawDeckBottom` or `onThis` (the ability's own card). Cards from the hand go to the bottom
 //   one after another in the order picked, the last picked at the very bottom (#2022). A card placed on this card
 //   from outside play is not in play (#1943). `randomInvolved` (#2196, Archer IV) is one personnel involved in the
 //   failing attempt at random, rolled as `randomFromHand` is.
@@ -88,13 +88,16 @@ export type CostStopOf = { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: D
 
 /**
  * What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile,
- * or a personnel involved in the failing attempt at random.
+ * a card the player commands but does not own, or a personnel involved in the failing attempt at random.
  */
 export type CostPlaceOf =
   | Extract<PlaceOf, { kind: 'thisCard' }>
   | HandPick
   | { kind: 'present'; types: string[]; text: string }
   | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string }
+  // A card the player commands but does not own that passes `test` (#2449), of the card selector `commandedNotOwned`:
+  // "a personnel you command but do not own" (Play and Draw Cards › Important Game Terms, p. 9).
+  | { kind: 'commandedNotOwned'; test: DownloadTest[]; text: string }
   | { kind: 'randomInvolved' };
 
 /** Where a cost places: the bottom of the draw deck, or on the ability's own card. */

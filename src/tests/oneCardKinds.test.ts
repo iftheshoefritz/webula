@@ -537,6 +537,12 @@ const ALLOWED = new Map<string, string>([
   ['discard.of randomFromHand', 'a card of the hand at random, never the card of the ability, discarded'], // Escape; Dimensional Shifting, Lovok Founder Puppet Master
   ['place.of randomInvolved', 'a personnel involved in the failing attempt at random, placed'], // Archer IV Survey New World; Implant Neural Interface
   ['examine.of thisCard', 'the card of the ability, revealed from the hand as a cost'], // U.S.S. Oberth: no second card in the data yet
+  // "a personnel you command but do not own" (#2449): "You command each card you have in play … You remain the owner of
+  // a card for the entire game, even if an opponent takes command of that card" (Play and Draw Cards › Important Game
+  // Terms, p. 9). No user yet: Biological Distinctiveness (#2448) is the first; One With the Borg counts them and Grid 532
+  // Assimilate Species 10026 places them.
+  ['card.selector commandedNotOwned', 'a card you command but do not own (p. 9, command and owner)'], // Biological Distinctiveness (#2448); One With the Borg
+  ['place.of commandedNotOwned', 'a card you command but do not own (p. 9, command and owner), placed'], // Biological Distinctiveness (#2448); Grid 532 Assimilate Species 10026
 ]);
 
 /**

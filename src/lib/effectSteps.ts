@@ -218,8 +218,10 @@ export type DrawCount =
  *   card in the hand (same section), so a count after a download does not count the downloaded card. Fajo's Menagerie's
  *   "for each non-Hand Weapon equipment you command". A cost's destroy of "one of your non-Hand Weapon equipment"
  *   (Grav-Plating Trap, `CostDestroyOf`) reads `commandedCardsOf` too, not this selector.
+ * - `commandedNotOwned` (#2449): those of `commanded` the player does not own (`commandedNotOwnedOf`), "a personnel you
+ *   command but do not own" (p. 9) with a personnel test. A cost's place of one is `CostPlaceOf` of the same name.
  */
-export type CardSelector = { kind: 'coverUsers' } | { kind: 'commanded' };
+export type CardSelector = { kind: 'coverUsers' } | { kind: 'commanded' } | { kind: 'commandedNotOwned' };
 
 /** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
 export interface PerMissionTest {

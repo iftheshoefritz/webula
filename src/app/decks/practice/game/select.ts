@@ -5,6 +5,7 @@
 
 import type { CardSelector, CardSource } from '../../../../lib/effectSteps';
 import { destroyEventCandidates } from '../orders';
+import { commanderInPlayOf, ownerOf } from '../playRules';
 import type { CardInstance, TableState } from '../tableReducer';
 import type { RecordEntry } from './record/entries';
 
@@ -42,6 +43,9 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
       // Fajo's Menagerie (#2403): the cards in play the player commands, never a card the stage downloaded into the hand
       // (`CardSelector`).
       return commandedCardsOf(table).map((c) => c.id);
+    case 'commandedNotOwned':
+      // "a personnel you command but do not own" (#2449): a consumer such as `perUser` supplies the personnel test.
+      return commandedNotOwnedOf(table).map((c) => c.id);
   }
 }
 
@@ -57,5 +61,13 @@ export function commandedCardsOf(table: TableState): CardInstance[] {
     ...table.missions.flatMap((m) => [...(m.mission?.placedOn ?? []), ...m.awayTeam, ...m.ships.flatMap((ship) => [ship, ...(ship.crew ?? [])])]),
     ...table.core,
   ];
-  return cards.filter((c) => !c.notInPlay && !c.stopped);
+  // A card in play the bot commands (#2449, `commanderOf`) is not the player's.
+  return cards.filter((c) => !c.notInPlay && !c.stopped && commanderInPlayOf(c) === 'player');
 }
+
+/**
+ * The cards the player commands but does not own (#2449): `commandedCardsOf` less the cards the player owns. "You remain
+ * the owner of a card for the entire game, even if an opponent takes command of that card" (Play and Draw Cards ›
+ * Important Game Terms, p. 9). One With the Borg's "each personnel you command but do not own".
+ */
+export const commandedNotOwnedOf = (table: TableState): CardInstance[] => commandedCardsOf(table).filter((c) => ownerOf(c) !== 'player');

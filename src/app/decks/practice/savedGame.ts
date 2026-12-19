@@ -20,7 +20,7 @@ import {
   revealSnapshotOf,
   revealedTopCard,
   pruneDilemmaTimed,
-  pruneKeptAffiliation,
+  pruneOutOfPlay,
 } from './tableReducer';
 import { GameState, RedoStep } from './game/state';
 import { isRecordEntry, RecordEntry } from './game/record/entries';
@@ -491,7 +491,7 @@ function repairTable(table: TableState): TableState {
     table.dilemmaStack = [];
   }
   // A timed change keyed to a dilemma (#1956) loads only while that dilemma is faced.
-  return pruneKeptAffiliation(pruneDilemmaTimed(table));
+  return pruneOutOfPlay(pruneDilemmaTimed(table));
 }
 
 // Turns saved tables back into tables, with the card rows of `dealtDeck`. A saved zone or mission

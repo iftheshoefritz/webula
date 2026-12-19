@@ -8,7 +8,7 @@
 // its rows through `inPlayRowOf`, so a reader of the view (`traitTest`, `hasAffiliation`, the cost facts, the
 // attempt's requirement rules) sees the kept affiliation with no change of its own. A reader of a `CardInstance` in
 // play calls `inPlayRowOf` in place of `instance.card`. A card outside play has no kept affiliation
-// (`pruneKeptAffiliation`), so the readers of the deck, the hand and the played card see the printed row.
+// (`pruneOutOfPlay`), so the readers of the deck, the hand and the played card see the printed row.
 
 import type { CardInstance } from './tableReducer';
 

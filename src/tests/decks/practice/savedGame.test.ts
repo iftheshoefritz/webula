@@ -82,6 +82,13 @@ describe('savedGame', () => {
     expect(restored!.maxInstanceId).toBe(12);
   });
 
+  it('keeps the owner and the commander of a card in play, and a save with neither is the player\'s (#2449)', () => {
+    const plain = dealtTable();
+    expect(fromSavedGame(JSON.stringify(toSavedGame(plain, deck, 'builder')), deck)!.table.core[0]).toEqual(plain.core[0]);
+    const table: TableState = { ...plain, core: [{ ...plain.core[0], owner: 'bot', commander: 'player' }] };
+    expect(fromSavedGame(JSON.stringify(toSavedGame(table, deck, 'builder')), deck)!.table).toEqual(table);
+  });
+
   it('keeps a face-up dilemma at the bottom of the dilemma pile face up (#987)', () => {
     const table = tableReducer(dealtTable(), { type: 'move', id: 'card-2', to: 'dilemmaPile', position: 'bottom' });
     const restored = fromSavedGame(JSON.stringify(toSavedGame(table, deck, 'builder')), deck)!;
