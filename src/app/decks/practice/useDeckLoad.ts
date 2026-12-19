@@ -208,12 +208,13 @@ export function useDeckLoad({
     const botLabel = botDealt && botRevealTitle ? fixtureBotLabelAttempt(botDealt, botRevealTitle, practiceFixture?.botReveal?.spend, practiceFixture?.botReveal?.awayTeamSlot) : null;
     if (botDealt && botLabel) {
       const phase: TableAction = { type: 'setAttemptPhase', phase: 'face' };
+      if (botLabel.stops.length) dispatch({ type: 'batch', actions: botLabel.stops, unseen: true });
       dispatch(botLabel.start);
       dispatch(phase);
       dispatch({ type: 'batch', actions: botLabel.stack, unseen: true });
       // The flip rolls a dilemma's selection before the player's choice from the table it reveals in
       // (#1594), and `table` is still this render's, so it gets the table these actions leave.
-      const beforeFlip = [botLabel.start, phase, ...botLabel.stack].reduce(tableReducer, botDealt);
+      const beforeFlip = [...botLabel.stops, botLabel.start, phase, ...botLabel.stack].reduce(tableReducer, botDealt);
       dispatchGame(withShuffleOrders(beforeFlip, { type: 'flip', id: botLabel.revealId }));
     }
     if (fixtureAttemptPhase) {

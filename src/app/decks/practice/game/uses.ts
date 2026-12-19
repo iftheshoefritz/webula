@@ -283,7 +283,7 @@ export function triggerUseState(
   // The dilemma the event names (#2166), for a step that acts on it.
   const e = offer.event;
   const eventDilemma =
-    e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'brigged' ? e.dilemma?.id : e.kind === 'aboutToOvercome' ? e.dilemma.id : undefined;
+    e.kind === 'stopped' || e.kind === 'killed' || e.kind === 'brigged' || e.kind === 'commandLost' ? e.dilemma?.id : e.kind === 'aboutToOvercome' ? e.dilemma.id : undefined;
   // The unchosen dilemmas of step 2.e (#2177), for a step that moves or examines them.
   const eventUnchosen = e.kind === 'dilemmasChosen' ? e.unchosen.map((c) => c.id).filter((id): id is string => typeof id === 'string') : undefined;
   // The users of a completion's cover (#2262), for a step that reads them.

@@ -92,6 +92,7 @@ export function dealRevealFixtureWithDeck(fixture: string | BotRevealFixture, ro
   let table = dealBotDeck(deck, extras);
   const attempt = fixtureBotLabelAttempt(table, title, spend, awayTeamSlot);
   if (!attempt) throw new Error('no fixture attempt');
+  for (const stop of attempt.stops) table = tableReducer(table, stop);
   table = tableReducer(table, attempt.start);
   table = tableReducer(table, { type: 'setAttemptPhase', phase: 'face' });
   for (const move of attempt.stack) table = tableReducer(table, move);

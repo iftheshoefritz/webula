@@ -94,6 +94,12 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
  *   kill: a drag to the discard pile is not. One of a bot's Resolve names the dilemma (#2166), by the instance id its
  *   entry records; an entry of a save from before #2166 records none for a dilemma resolved at one press;
+ * - `commandLost`: the player's personnel an opponent took command of (#2452), from a dilemma Resolve's `takeCommand`
+ *   op alone: "It is possible for an opponent to take command of one of your cards during a game. … You remain the
+ *   owner of a card for the entire game" (Play and Draw Cards › Important Game Terms, p. 9). The cards, the dilemma
+ *   that did it, and `owner`, the side of the cause: `'bot'`, because a bot's Resolve plays the bot's pile. A stop is
+ *   not a loss of command: "When your card is stopped, you do not "lose command" of that card." (Glossary › stopped,
+ *   p. 19);
  * - `shipMoved`: a ship of the player's moved by the Move a Ship order (#2153), after it is at its destination: the
  *   ship, and the mission it left and the one it reached, each with its quadrant and whether it is a headquarters.
  *   A ship moved as a fix of the table gives none (`shipMovedEvents` in `gameEvents.ts`);
@@ -219,6 +225,7 @@ type GameEventBody =
   | PersonnelRemovedEvent<'stopped'>
   | PersonnelRemovedEvent<'killed'>
   | PersonnelRemovedEvent<'brigged'>
+  | (PersonnelRemovedEvent<'commandLost'> & { owner: 'player' | 'bot' })
   | { kind: 'aboutTo'; op: AboutToOp; cards: GameEventCard[]; byDilemma: boolean; dilemma: GameEventCard; missionIndex: number; action: number }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'exchanged'; original: GameEventCard[]; replacement: GameEventCard[]; originalPlace: ExchangePlace['kind']; replacementPlace: ExchangePlace['kind'] }
@@ -249,7 +256,7 @@ export interface SkillUse {
 }
 
 // One member for each kind, so `GameEventOf<'stopped'>` finds it (#2166).
-type PersonnelRemovedEvent<K extends 'stopped' | 'killed' | 'brigged'> = { kind: K; cards: GameEventCard[]; byDilemma: boolean; dilemma?: GameEventCard };
+type PersonnelRemovedEvent<K extends 'stopped' | 'killed' | 'brigged' | 'commandLost'> = { kind: K; cards: GameEventCard[]; byDilemma: boolean; dilemma?: GameEventCard };
 
 export type GameEventKind = GameEvent['kind'];
 
@@ -325,6 +332,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   unstopped: 'unstopped',
   killed: 'killed',
   brigged: 'brigged',
+  commandLost: 'command.lost',
   turnStarted: 'turn.start',
   segmentStarted: 'segment.started',
   segmentEnded: 'segment.ended',
@@ -338,7 +346,7 @@ export const stepOfEvent = (event: GameEvent): TimingEvent => event.step ?? STEP
 export type GameEventOf<K extends GameEventKind> = Extract<GameEvent, { kind: K }>;
 
 /**
- * The cards an event is about, for "this personnel": the played card, the stopped, killed or placed in the brig, the
+ * The cards an event is about, for "this personnel": the played card, the stopped, killed, placed in the brig or taken command of, the
  * personnel facing a dilemma or about to face one (#2185), the attempting personnel about to have dilemmas drawn against them (#2151), the dilemma
  * overcome ("When this dilemma is overcome", #2087).
  */
@@ -349,6 +357,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'stopped':
     case 'killed':
     case 'brigged':
+    case 'commandLost':
     case 'aboutTo':
     case 'aboutToFail':
       return event.cards;
