@@ -3,6 +3,10 @@ import { commanderOf, ownerOf } from '../../../app/decks/practice/playRules';
 import { selectedCardsOf } from '../../../app/decks/practice/game/select';
 import { costCandidates } from '../../../app/decks/practice/orders';
 import type { CostStep } from '../../../lib/costSteps';
+import { commandedCardsOf } from '../../../app/decks/practice/game/select';
+import { tableViewOf } from '../../../app/decks/practice/tableView';
+import { personnel } from '../../../lib/tableView';
+import { botTableFactsOfView } from '../../../lib/dilemmaBot/tableFacts';
 
 // Issue #2449: the owner and the commander of a card. "You command each card you have in play. You do not command
 // cards which are in your deck, dilemma pile, hand, or discard pile. … You remain the owner of a card for the entire
@@ -106,5 +110,34 @@ describe('a personnel you command but do not own (#2449)', () => {
       to: { kind: 'onThis' },
     };
     expect(costCandidates(t, step, 'source').map((c) => c.id)).toEqual(['borrowed']);
+  });
+});
+
+// Issue #2450: the bot's commanded cards, where Space Seed puts the personnel it takes command of. The sweep of
+// `pruneOutOfPlay` keeps the bot's command there, and a card that leaves the zone loses it.
+describe('the bot\'s commanded cards (#2450)', () => {
+  const taken = () => table([card('team')], { botCommanded: [card('seed', { commander: 'bot', keptAffiliation: 'Federation' })] });
+
+  it('keeps the bot\'s command through a further action, and clears the kept affiliation', () => {
+    const t = tableReducer(taken(), { type: 'restore', state: taken() });
+    expect(instance(t, 'seed')).toEqual(card('seed', { commander: 'bot' }));
+    expect(commanderOf(t, 'seed')).toBe('bot');
+    expect(ownerOf(instance(t, 'seed'))).toBe('player');
+  });
+
+  it('clears the commander, and keeps the owner, on a move to the discard pile', () => {
+    const t = tableReducer(taken(), { type: 'move', id: 'seed', to: 'discard' });
+    expect(t.botCommanded).toEqual([]);
+    expect('commander' in instance(t, 'seed')).toBe(false);
+    expect(ownerOf(instance(t, 'seed'))).toBe('player');
+    expect(commanderOf(t, 'seed')).toBeNull();
+  });
+
+  it('leaves a personnel there out of "you command", the personnel selector and the bot\'s table facts', () => {
+    const t = taken();
+    expect(commandedCardsOf(t).map((c) => c.id)).toEqual(['team']);
+    const view = tableViewOf(t);
+    expect(personnel(view, { unstopped: false }).map((c) => c.id)).toEqual(['team']);
+    expect(botTableFactsOfView(view, () => []).commanded).toHaveLength(1);
   });
 });

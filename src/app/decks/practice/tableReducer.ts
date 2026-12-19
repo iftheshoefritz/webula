@@ -33,7 +33,11 @@ export type FlatZone =
   | 'dilemmaStack'
   // The bot's brig (#1580): the player's personnel the bot holds captive. A hidden zone: nothing on
   // the table draws it, and it is no drop target. `brig` stays the player's own brig.
-  | 'botBrig';
+  | 'botBrig'
+  // The player's cards the bot has taken command of (#2450), as Space Seed does: "It is possible for an opponent to
+  // take command of one of your cards during a game" (Play and Draw Cards › Important Game Terms, p. 9). Hidden like
+  // `botBrig`, no drop target, and outside the player's play; `commanderOf` gives the bot for a card here.
+  | 'botCommanded';
 
 // The resolving zone (#1727): the one event the player played and whose text is resolving, before it
 // goes to the discard pile. Unlike every other zone it holds a single card, `TableState.resolving`, so
@@ -204,6 +208,8 @@ export interface TableState {
   dilemmaStack: CardInstance[];
   // The bot's brig (#1580): never drawn, never a drop target. Only a `move` fills it.
   botBrig: CardInstance[];
+  // The bot's commanded cards (#2450): never drawn, never a drop target. Only a `takeCommand` resolve op fills it.
+  botCommanded: CardInstance[];
   // The event that is resolving (#1727), or null. A `move` into it is refused while it holds a card,
   // and `advanceSegment` and `nextTurn` wait while it does.
   resolving: CardInstance | null;
@@ -425,9 +431,10 @@ export interface FaceHookStop {
 
 // The effects of a dilemma on the attempting cards (#1587), each one or two table actions:
 // `stop` a `setStopped`, `kill` a `move` to the discard pile, `remove` that move and then a
-// `setRemovedFromGame`, `brig` a `move` to the bot's brig, `holdInCore` a `move` to the core, and
+// `setRemovedFromGame`, `brig` a `move` to the bot's brig, `takeCommand` a `move` to the bot's commanded cards with
+// `commander: 'bot'` (#2450), `holdInCore` a `move` to the core, and
 // `returnToHand` a `move` to the hand, and `topOfDeck` a `move` to the top of the draw deck (#1846).
-export type ResolveOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
+export type ResolveOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
 
 export interface ResolveChange {
   op: ResolveOp;
@@ -703,6 +710,7 @@ export const ZONE_FACE: Record<FlatZone, Face> = {
   dilemmaHand: 'up',
   dilemmaStack: 'down',
   botBrig: 'up',
+  botCommanded: 'up',
 };
 
 // The resolving event is face up (#1727).
@@ -756,6 +764,7 @@ export const initialTableState: TableState = {
   dilemmaHand: [],
   dilemmaStack: [],
   botBrig: [],
+  botCommanded: [],
   resolving: null,
   missions: Array.from({ length: MISSION_SLOTS }, () => ({
     mission: null,
@@ -813,6 +822,7 @@ const findZone = (state: TableState, id: string): Zone | null => {
   if (state.dilemmaHand.some((c) => c.id === id)) return 'dilemmaHand';
   if (state.dilemmaStack.some((c) => c.id === id)) return 'dilemmaStack';
   if (state.botBrig.some((c) => c.id === id)) return 'botBrig';
+  if ((state.botCommanded ?? []).some((c) => c.id === id)) return 'botCommanded';
   if (state.resolving?.id === id) return 'resolving';
   return null;
 };
@@ -1002,7 +1012,7 @@ const sameLocation = (a: MoveTarget, b: MoveTarget): boolean => locationKey(a) =
 
 // The zones off the table (#903): a card in one of them is never stopped, so a move into one
 // clears `stopped`. Every other location, the dilemma stack included, is on the table. The bot's
-// brig (#1580) is off the player's table too.
+// brig (#1580) and the bot's commanded cards (#2450) are off the player's table too.
 const OFF_TABLE_ZONES: ReadonlySet<MoveTarget> = new Set<Zone>([
   'discard',
   'hand',
@@ -1010,6 +1020,7 @@ const OFF_TABLE_ZONES: ReadonlySet<MoveTarget> = new Set<Zone>([
   'drawDeck',
   'dilemmaPile',
   'botBrig',
+  'botCommanded',
 ]);
 
 const isOffTable = (location: MoveTarget): boolean => typeof location === 'string' && OFF_TABLE_ZONES.has(location);
@@ -1229,6 +1240,7 @@ const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop'>, Zone> = {
   kill: 'discard',
   remove: 'discard',
   brig: 'botBrig',
+  takeCommand: 'botCommanded',
   holdInCore: 'core',
   returnToHand: 'hand',
   topOfDeck: 'drawDeck',
@@ -1242,7 +1254,16 @@ export function applyResolveChange(state: TableState, op: ResolveOp, id: string)
   if (!card) return state;
   if (op === 'stop') return card.stopped ? state : tableReducer(state, { type: 'setStopped', ids: [id], stopped: true });
   const moved = tableReducer(state, { type: 'move', id, to: RESOLVE_MOVES[op], ...(op === 'topOfDeck' ? { position: 'top' as const } : {}) });
+  if (op === 'takeCommand') return withBotCommand(moved, id);
   return op === 'remove' ? tableReducer(moved, { type: 'setRemovedFromGame', ids: [id], removedFromGame: true }) : moved;
+}
+
+// The take of command (#2450): the card the move put in the bot's commanded cards gets `commander: 'bot'`. Its owner
+// does not change: "You remain the owner of a card for the entire game, even if an opponent takes command of that
+// card" (Play and Draw Cards › Important Game Terms, p. 9).
+function withBotCommand(state: TableState, id: string): TableState {
+  if (!state.botCommanded.some((c) => c.id === id)) return state;
+  return { ...state, botCommanded: state.botCommanded.map((c) => (c.id === id ? { ...c, commander: 'bot' as const } : c)) };
 }
 
 // Every table action, then the end of the changes keyed to a dilemma it stopped facing (#1956).
@@ -1283,7 +1304,9 @@ export function tableReducer(state: TableState, action: TableAction): TableState
 
 // The zones outside play where a card can hold a kept affiliation (#2025) or a commander (#2449), as `isOutsidePlay`
 // defines them. The brig is one: "You do not command a personnel in your brig" (Other Important Rules › Brig and
-// Captives, p. 14).
+// Captives, p. 14). The bot's commanded cards (#2450) are outside the player's play too, but the sweep clears only
+// the kept affiliation there and keeps `commander`: the bot commands them, and a sweep that cleared it would undo
+// the take in the same action. A card that leaves that zone for another of these loses its commander.
 const OUT_OF_PLAY_ZONES = ['drawDeck', 'hand', 'discard', 'brig', 'dilemmaPile', 'dilemmaHand', 'dilemmaStack', 'botBrig'] as const;
 const withoutKept = (c: CardInstance): CardInstance => {
   if (!c.keptAffiliation) return c;
@@ -1308,6 +1331,8 @@ export function pruneOutOfPlay(table: TableState): TableState {
     const cards = next[zone] ?? [];
     if (anyPlayState(cards)) next = { ...next, [zone]: cards.map(withoutPlayState) };
   }
+  const commanded = next.botCommanded ?? [];
+  if (commanded.some((c) => c.keptAffiliation)) next = { ...next, botCommanded: commanded.map(withoutKept) };
   if (next.resolving && (next.resolving.keptAffiliation || next.resolving.commander)) next = { ...next, resolving: withoutPlayState(next.resolving) };
   if (next.missions.some((slot) => anyPlayState(slot.underMission))) {
     next = {
@@ -1829,6 +1854,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         dilemmaHand: [],
         dilemmaStack: [],
         botBrig: [],
+        botCommanded: [],
         resolving: null,
         missions,
         turn: 1,

@@ -34,7 +34,7 @@ const nameOf = (c: CardInstance): string => (c.card ? cardDisplayName(c.card) : 
 // mission cards, the ships and the core cards, the core, the resolving zone, and the piles.
 interface Located {
   instance: CardInstance;
-  place: PlayedPlace | 'hand' | 'discard' | 'brig' | 'pile';
+  place: PlayedPlace | 'hand' | 'discard' | 'brig' | 'commanded' | 'pile';
   missionIndex?: number;
   shipId?: string;
   // The name of the card it is placed on, or of the ship whose crew it is in.
@@ -62,6 +62,8 @@ function locatedCards(table: TableState): Located[] {
   table.hand.forEach((instance) => out.push({ instance, place: 'hand' }));
   table.discard.forEach((instance) => out.push({ instance, place: 'discard' }));
   (table.botBrig ?? []).forEach((instance) => out.push({ instance, place: 'brig' }));
+  // The player's cards the bot took command of (#2450).
+  (table.botCommanded ?? []).forEach((instance) => out.push({ instance, place: 'commanded' }));
   table.brig.forEach((instance) => out.push({ instance, place: 'brig' }));
   return out;
 }

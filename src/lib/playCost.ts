@@ -28,6 +28,7 @@ export type CostPlace =
   | 'dilemmaHand'
   | 'dilemmaStack'
   | 'botBrig'
+  | 'botCommanded'
   | 'resolving'
   | 'missions'
   | 'shipRow'

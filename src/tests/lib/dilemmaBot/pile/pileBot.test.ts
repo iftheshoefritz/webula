@@ -160,9 +160,10 @@ describe('the variable costs that read the attempt and the player\'s table', () 
 });
 
 describe('the lasting damage', () => {
-  it('counts a kill, a hold in the core, a move, the brig and a lost ship personnel 1 each, a return 0.75, a stop 0', () => {
-    expect(lastingDamage({ killed: 1, heldInCore: 1, moved: 1, brig: 1, returned: 1, shipLost: 3 })).toBe(7.75);
-    expect(lastingDamage({ killed: 0, heldInCore: 0, moved: 0, brig: 0, returned: 0, shipLost: 0 })).toBe(0);
+  it('counts a kill, a hold in the core, a move, the brig, a take of command and a lost ship personnel 1 each, a return 0.75, a stop 0', () => {
+    expect(lastingDamage({ killed: 1, heldInCore: 1, moved: 1, brig: 1, commanded: 0, returned: 1, shipLost: 3 })).toBe(7.75);
+    expect(lastingDamage({ killed: 0, heldInCore: 0, moved: 0, brig: 0, commanded: 2, returned: 0, shipLost: 0 })).toBe(2);
+    expect(lastingDamage({ killed: 0, heldInCore: 0, moved: 0, brig: 0, commanded: 0, returned: 0, shipLost: 0 })).toBe(0);
   });
 });
 

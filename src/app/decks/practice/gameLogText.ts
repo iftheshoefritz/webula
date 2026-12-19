@@ -62,6 +62,8 @@ export function placeText(place: RecordPlace): string {
       return 'the dilemma stack';
     case 'botBrig':
       return "the bot's brig";
+    case 'botCommanded':
+      return "the bot's command";
     case 'resolving':
       return 'the resolving zone';
     case 'missions':
@@ -165,6 +167,7 @@ const RESOLVE_OP_TEXT: Record<ResolveOp, string> = {
   kill: 'killed',
   remove: 'removed from the game',
   brig: "sent to the bot's brig",
+  takeCommand: 'taken command of by the bot',
   holdInCore: 'held in the core',
   returnToHand: 'returned to the hand',
   topOfDeck: 'put on top of the draw deck',

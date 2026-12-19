@@ -65,9 +65,12 @@ export const ownerOf = (card: CardInstance): Side => card.owner ?? 'player';
  * Who commands the card `id` (#2449), none outside play: "You command each card you have in play. You do not command
  * cards which are in your deck, dilemma pile, hand, or discard pile" (Play and Draw Cards › Important Game Terms, p.
  * 9), and "You do not command a personnel in your brig" (Other Important Rules › Brig and Captives, p. 14). In play
- * (`inPlayCards`), its `commander`, or else its owner. The only reader of `commander`.
+ * (`inPlayCards`), its `commander`, or else its owner. A card in the bot's commanded cards (#2450) is outside the
+ * player's play but the bot commands it: "It is possible for an opponent to take command of one of your cards" (p. 9).
+ * The only reader of `commander`.
  */
 export function commanderOf(table: TableState, id: string): Side | null {
+  if ((table.botCommanded ?? []).some((c) => c.id === id)) return 'bot';
   const card = inPlayCards(table).find((c) => c.id === id);
   return card ? commanderInPlayOf(card) : null;
 }

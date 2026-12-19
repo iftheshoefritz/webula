@@ -148,7 +148,7 @@ dilemma('Show Trial', D, 2, 'random-select', (s) => {
 
 dilemma('Space Seed', P, 9, 'unless', unless('3 Security and Strength>40 or 2 Telepathy and Cunning>40', (s) => {
   s.label('Commands To Rule in Hell');
-  s.brig(s.select(2));
+  s.takeCommand(s.select(2));
 }), {
   cost: (a) => Math.max(0, 9 - geneticallyEnhanced(a.table.turn)),
   category: '5b',

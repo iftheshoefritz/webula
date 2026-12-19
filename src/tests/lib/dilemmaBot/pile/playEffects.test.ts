@@ -60,12 +60,13 @@ function play(attempt: PileAttempt, stack: DilemmaModel[], seed = 7): { result: 
 
 /** The counts of `PileResult` the recorded effects add up to. */
 function sums(effects: PlayEffect[]) {
-  const out = { stopped: 0, killed: 0, heldInCore: 0, moved: 0, brig: 0, returned: 0, shipLost: 0, backToPile: 0, notUnder: 0, fetchedNothing: 0 };
+  const out = { stopped: 0, killed: 0, heldInCore: 0, moved: 0, brig: 0, commanded: 0, returned: 0, shipLost: 0, backToPile: 0, notUnder: 0, fetchedNothing: 0 };
   const labels: { title: string; label: string }[] = [];
   for (const e of effects) {
     if (e.op === 'stop') out.stopped += e.ks.length;
     else if (e.op === 'kill' || e.op === 'remove' || e.op === 'topOfDeck') out.killed += e.ks.length;
     else if (e.op === 'brig') out.brig += e.ks.length;
+    else if (e.op === 'takeCommand') out.commanded += e.ks.length;
     else if (e.op === 'holdInCore') out.heldInCore += e.ks.length;
     else if (e.op === 'move') out.moved += e.ks.length;
     else if (e.op === 'returnToHand') out.returned += e.ks.length;
@@ -84,6 +85,7 @@ const countsOf = (r: PileResult) => ({
   heldInCore: r.heldInCore,
   moved: r.moved,
   brig: r.brig,
+  commanded: r.commanded,
   returned: r.returned,
   shipLost: r.shipLost,
   backToPile: r.backToPile ?? 0,
