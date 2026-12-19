@@ -34,13 +34,14 @@ export function sourceCardsOf(table: TableState, source: CardSource): CardInstan
  * cover of its `missionCompleted` event (#2262), as the use recorded them, whether or not they are still on the table. A
  * stage of another subject, and an entry from before the cover, give none.
  */
-export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined, table: TableState, downloaded: readonly CardInstance[] = []): string[] {
+export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined, table: TableState): string[] {
   switch (of.kind) {
     case 'coverUsers':
       return used?.kind === 'triggerUsed' && Array.isArray(used.eventUsers) ? used.eventUsers : [];
     case 'commanded':
-      // Fajo's Menagerie (#2403): the cards in play, then the cards the stage downloaded into the hand (`CardSelector`).
-      return [...commandedCardsOf(table), ...downloaded.filter((c) => table.hand.some((h) => h.id === c.id))].map((c) => c.id);
+      // Fajo's Menagerie (#2403): the cards in play the player commands, never a card the stage downloaded into the hand
+      // (`CardSelector`).
+      return commandedCardsOf(table).map((c) => c.id);
   }
 }
 

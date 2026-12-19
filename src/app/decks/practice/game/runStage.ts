@@ -100,7 +100,7 @@ export function runStage(
     const lead = i === 0;
     if (step.kind === 'draw') {
       // The verb draw (#2355, `game/draw.ts`), on the move primitive.
-      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry, downloaded });
+      const drawn = runDraw(table, step, input, { start, anyCompleted, picked, triggerEntry });
       if (!drawn) return null;
       table = drawn.table;
       picked = drawn.picked;

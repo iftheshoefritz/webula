@@ -1,7 +1,7 @@
 // The verb download (#2357, #2358, 7b of #2297), on the move primitive. Play and Draw Cards › Important Game Terms
-// (p. 9): "Download: When a card allows you to download a card, you may search your deck for that card and put that
-// card into play (or, if stated, into your hand). Then shuffle your deck." The cards go from the draw deck into the hand
-// in pick order. One onto the top of the draw deck (#1811) waits in the hand while its stage shuffles, then goes on top
+// (p. 9): "Download: This word allows you to look through your deck for the specified card, reveal that card to all
+// players so they can verify that the correct card was downloaded, place it in your hand, and shuffle the remaining
+// cards in your deck." The cards go from the draw deck into the hand in pick order. One onto the top of the draw deck (#1811) waits in the hand while its stage shuffles, then goes on top
 // (`downloadOntoDrawDeck`), so the shuffle leaves it there. The copy of a commanded personnel (#1746) goes into the hand
 // too; a mission's spend puts its card into the away team of that mission (#2098, `downloadIntoAwayTeam`); a place
 // destination goes through `placeDownloaded` (`place.ts`); one aboard a ship (`downloadAboard`) boards its crew, and a
