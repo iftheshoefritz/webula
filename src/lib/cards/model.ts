@@ -52,9 +52,11 @@ export const TIMING_EVENTS = [
   'ship.aboutToMove', // a ship about to move: 2. Execute Orders › "Order – Move a Ship" (p. 10), where the span total is added up
   'ship.moved', // the ship is at its destination: "This order allows you to move your ship from one mission to another." (p. 10)
   'dilemma.resolved', // 3.i done: the dilemma's gametext processed, before it is overcome (4.a): the bot's Resolve
+  'cards.aboutToDraw', // Play and Draw Cards (p. 8), "You may pay one counter to draw a card.": that draw, before the card moves (#2439)
   'cards.drawn', // Play and Draw Cards (p. 8): a card drawn into the hand
   'cards.exchanged', // Glossary › exchange (p. 17): one card exchanged for another, not played (Glossary › play and place, p. 18)
   'cards.placed', // Glossary › play and place (p. 18): a card placed somewhere in play, "you have not "played" that card"
+  'cards.aboutToTake', // Glossary › discarding (p. 17): a take from the discard pile into the hand, before the cards move (#2439)
   'cards.taken', // Glossary › discarding (p. 17): "Whenever you take a card from your discard pile, you must reveal that card"
   'cards.examined', // Glossary › examine (p. 17): "that card is shown only to that player"
   'cards.revealed', // Glossary › reveal (p. 19): "that card is shown to all players"

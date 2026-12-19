@@ -400,6 +400,8 @@ const ABOUT_TO_DRAW_SINCE = [
 // Shran's return of an overcome dilemma (#2166), and The Trial Never Ended's "about to be overcome" exchange (#2170),
 // modelled after the move.
 const OVERCOME_SINCE = ["Shran In Archer's Debt", 'The Trial Never Ended'];
+// The about-to steps of the counter draw and of the take from the discard pile (#2439).
+const ABOUT_TO_MOVE_SINCE = ['Cardassian Protectorate', 'Emanations'];
 // The rows of step 2.e, "when … chosen dilemmas" (#2177).
 const CHOSEN_SINCE = ['Storage Compartment', 'Heightened Perception', 'Cold Calculations'];
 // The rows of step 3.g, "about to face … dilemma" (#2185).
@@ -513,6 +515,7 @@ describe('the registries hold the same rows after their move into the card defin
             ...MISSION_ROWS_SINCE,
             ...ABOUT_TO_DRAW_SINCE,
             ...OVERCOME_SINCE,
+            ...ABOUT_TO_MOVE_SINCE,
             ...CHOSEN_SINCE,
             ...ABOUT_TO_FACE_SINCE,
             ...ABOUT_TO_REVEAL_SINCE,

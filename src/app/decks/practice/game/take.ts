@@ -11,8 +11,14 @@
 // cards removed from the game into the draw deck (#2282, Elder T'Pol Displaced Survivor). `takenEventsOf`
 // (`gameEvents.ts`) reads a take into the hand back as `taken`; the take into the draw deck wrote the shape of a place
 // into the draw deck (#2359), so it reads back as `placed`.
+//
+// A take of the discard pile into the hand is "about to take" first (#2439, `cards.aboutToTake`): each picked card that
+// a prevent of that step answers (`aboutToTakePreventsOf`, Emanations) goes where the row's place sends it instead, and
+// the record names those cards and the card that prevented them in `prevented`, read back as `placed`.
 
-import { downloadTakes, type TakeOf, type TakeStep } from '../../../../lib/effectSteps';
+import { downloadTakes, type PlaceTo, type TakeOf, type TakeStep } from '../../../../lib/effectSteps';
+import type { TriggerRow } from '../../../../lib/triggers/model';
+import { aboutToTakePreventsOf } from '../triggers';
 import type { CardInstance, TableState } from '../tableReducer';
 import { moveCards } from './move';
 import type { EffectStepRecord } from './record/entries';
@@ -42,9 +48,23 @@ export function runTake(table: TableState, step: TakeStep, ids: unknown): { tabl
       : picked.length > step.of.upTo || (!picked.length && candidates.length)
   )
     return null;
-  const taken = picked as string[];
+  const picks = picked as string[];
+  const prevents = step.to.kind === 'hand' ? aboutToTakePreventsOf(table, picks) : [];
+  const prevented = prevents.filter((p) => preventedTo(p.row) !== null);
+  const taken = picks.filter((id) => !prevented.some((p) => p.id === id));
+  // "Whenever you take a card from your discard pile, you must reveal that card" (Glossary › discarding, p. 17): a
+  // prevented card is not taken, so it is not revealed; it goes where the prevent places it.
+  const placed = prevented.reduce<TableState | null>(
+    (t, p) => (t ? moveCards(t, [p.id], { to: 'drawDeck', position: preventedTo(p.row) === 'drawDeckTop' ? 'top' : 'bottom' }) : null),
+    table,
+  );
+  if (!placed) return null;
   const moved =
-    step.to.kind === 'hand' ? showCards(table, taken, 'allPlayers', { to: 'hand' })?.table : moveCards(table, taken, { to: 'drawDeck' });
+    step.to.kind === 'hand'
+      ? taken.length
+        ? showCards(placed, taken, 'allPlayers', { to: 'hand' })?.table
+        : placed
+      : moveCards(table, taken, { to: 'drawDeck' });
   if (!moved) return null;
   // Kira Nerys's source (#2264, #2318), the bot's brig, is named apart from the discard pile's cards.
   const fromBrig = taken.filter((id) => table.botBrig.some((c) => c.id === id));
@@ -55,6 +75,14 @@ export function runTake(table: TableState, step: TakeStep, ids: unknown): { tabl
       cards: taken.map((id) => cardName(table, id)),
       ...(step.to.kind === 'hand' ? { to: 'hand' as const } : {}),
       ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(table, id)) } : {}),
+      ...(prevented.length ? { prevented: { by: prevented[0].by, cards: prevented.map((p) => cardName(table, p.id)) } } : {}),
     },
   };
+}
+
+// Where a prevent of the take sends the card (#2439): the destination of the row's place, the bottom or the top of the
+// draw deck, or null for a row that places it nowhere the take knows.
+function preventedTo(row: TriggerRow): Extract<PlaceTo['kind'], 'drawDeckBottom' | 'drawDeckTop'> | null {
+  const place = row.steps.find((s) => s.kind === 'place');
+  return place?.kind === 'place' && (place.to.kind === 'drawDeckBottom' || place.to.kind === 'drawDeckTop') ? place.to.kind : null;
 }

@@ -187,6 +187,9 @@ export type EffectStepRecord = EffectStepTail &
         fromDeck?: string[];
         fromBotBrig?: string[];
         fromPlay?: true;
+        // The picked cards a prevent of the take placed instead (#2439, Emanations): `by`, the card that prevented them,
+        // and the cards, on the bottom of the draw deck. Not in `cards`, which names those that reached the hand.
+        prevented?: { by: string; cards: string[] };
       }
     // The cards a place of the top of the draw deck (#2190, #2317) put on the trigger's card, top first.
     | { step: 'topOnThis'; cards: string[] }
@@ -282,6 +285,9 @@ export type RecordEntry = { turn: number; segment?: TurnSegment } &
         cost?: number;
         // The play rules a charged draw broke (#1916): Rule of Acquisition #6's "You cannot spend counters to draw cards".
         warnings?: RuleWarning[];
+        // A counter draw held for its "When you spend 1 counter to draw a card" responses (#2439): the counter is spent
+        // and no card moved yet. Its event is `aboutToDrawCard`, not `drew`.
+        held?: true;
       }
     // One player action, so one entry, even when its cards went to more than one place (a group
     // dropped on a mission sends a ship to the ship row and a personnel to the away team). A
@@ -975,9 +981,14 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
     return s.ship === undefined ? s.mission === undefined : typeof s.ship === 'string' && typeof s.mission === 'string';
   if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
-  if (s.step === 'fromDiscard') return isNames(s.cards) && (s.fromDeck === undefined || isNames(s.fromDeck));
+  if (s.step === 'fromDiscard')
+    return isNames(s.cards) && (s.fromDeck === undefined || isNames(s.fromDeck)) && (s.prevented === undefined || isPrevented(s.prevented));
   return isNames(s.cards);
 };
+
+// The `prevented` of a take (#2439): the card that prevented it, and the cards.
+const isPrevented = (p: unknown): boolean =>
+  typeof p === 'object' && p !== null && typeof (p as { by?: unknown }).by === 'string' && isNames((p as { cards?: unknown }).cards);
 
 // A record of a "when you play" effect (#1800) is read only when it is well formed: a malformed one of a saved
 // log is dropped, and its move kept.

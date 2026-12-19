@@ -287,6 +287,8 @@ export function logEntryText(entry: RecordEntry): string {
   switch (entry.kind) {
     case 'draw': {
       const cost = typeof entry.cost === 'number' ? ` (cost ${entry.cost})` : '';
+      if (entry.held)
+        return `Spent ${entry.cost ?? 1} counter to draw a card from ${placeText({ kind: entry.from })}; the draw waits${warningsText(entry.warnings)}`;
       const drew = `drew a ${entry.from === 'drawDeck' ? 'card' : 'dilemma'} from ${placeText({ kind: entry.from })} into ${placeText({ kind: entry.to })}${cost}${warningsText(entry.warnings)}`;
       return entry.shuffled ? `Shuffled ${placeText({ kind: entry.from })}, then ${drew}` : capitalize(drew);
     }
@@ -763,6 +765,12 @@ function effectStageClauses(s: EffectStepRecord, event?: string): string[] {
           return [s.cards.length ? `placed ${cardsText(s.cards)} from play into the draw deck` : 'placed no event into the draw deck'];
         return [
           `took ${s.cards.length ? cardsText(s.cards) : 'no card'} from the discard pile ${s.to === 'hand' ? 'into hand' : s.to === 'deckTop' ? 'onto the top of the draw deck' : s.to === 'deckBottom' ? 'onto the bottom of the draw deck' : 'into the draw deck'}`,
+          // Emanations (#2439): the cards it prevented the take of.
+          ...(s.prevented
+            ? [
+                `${s.prevented.by} prevented the take of ${cardsText(s.prevented.cards)} and placed ${s.prevented.cards.length > 1 ? 'them' : 'it'} on the bottom of the draw deck`,
+              ]
+            : []),
         ];
       case 'topOnThis':
         return [

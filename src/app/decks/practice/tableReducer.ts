@@ -237,6 +237,10 @@ export interface TableState {
   // `drawOpeningHand` (or `nextTurn`) clears it. Only `reset` sets it, so absent means drawn: a
   // fixture that deals its own hand and a save from before it never show the button.
   openingHand?: 'pending';
+  // A counter draw held before its card moves (#2439): the counter is spent and the "When you spend 1 counter to draw
+  // a card" responses (`aboutToDrawCard`) stand. `drawCard` with `held` sets it; the next draw from the draw deck into
+  // the hand completes it at no charge, and a use of a response that replaces the draw clears it. Absent: none held.
+  heldDraw?: true;
   // The effect in progress (#2220), one of each kind at most. `gameReducer` sets, advances and clears it, so
   // the readers of the game model (`pendingOrderOf`) read it and walk no record. It rides the undo and redo
   // snapshots with the rest of the table. Absent when nothing is in progress.
@@ -452,7 +456,17 @@ export type TableAction =
   // pile in the order the page chose (#1401), so the reducer calls no random function.
   // `cost` is the charge of the draw in the play and draw segment (#1606, `drawCharge`), which the
   // page adds before the dispatch for the log. The reducer ignores it, as it ignores `counted`.
-  | { type: 'drawCard'; from: FlatZone; to: FlatZone; counted?: boolean; order?: string[]; cost?: number; ruleWarnings?: RuleWarning[] }
+  // `held` (#2439) holds a counter draw before its card moves (`TableState.heldDraw`); `gameReducer` sets it.
+  | {
+      type: 'drawCard';
+      from: FlatZone;
+      to: FlatZone;
+      counted?: boolean;
+      order?: string[];
+      cost?: number;
+      ruleWarnings?: RuleWarning[];
+      held?: true;
+    }
   // `position` chooses which end of the destination array the moved card lands on: 'bottom'
   // (the default, when omitted) keeps every existing call site's behaviour — the moved card (and
   // any crew it releases) goes after the destination's existing cards, same as always. 'top'
@@ -1385,13 +1399,15 @@ export function pruneOutOfPlay(table: TableState): TableState {
 function reduceTable(state: TableState, action: TableAction): TableState {
   switch (action.type) {
     case 'drawCard': {
+      if (action.held) return state.heldDraw || action.from !== 'drawDeck' || !state.drawDeck.length ? state : { ...state, heldDraw: true };
       const source = drawReshuffles(state, action)
         ? facedDownDilemmaPile(inShuffleOrder(state.dilemmaPile, action.order))
         : state[action.from];
       if (source.length === 0) return state;
       const [top, ...rest] = source;
+      const { heldDraw: _completed, ...unheld } = state;
       return {
-        ...state,
+        ...(action.from === 'drawDeck' && action.to === 'hand' ? unheld : state),
         [action.from]: rest,
         [action.to]: [...state[action.to], { ...top, face: entryFace(state, action.to) }],
         ...(action.counted && state.attempt ? { attempt: { ...state.attempt, drawn: state.attempt.drawn + 1 } } : {}),
