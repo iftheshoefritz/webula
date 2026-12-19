@@ -62,19 +62,23 @@ jest.mock('@dnd-kit/core', () => {
 });
 
 import React from 'react';
-import { render, screen, act, fireEvent } from '@testing-library/react';
+import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import { drawOpeningHand } from '../../fixtures/drawOpeningHand';
 import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
 
-// #1015: an unselected panel card shows no checkbox, so a test selects it with a tap on the card
-// itself, the one inside the open card list panel rather than its copy on the table.
-const panelCard = (name: string) => {
-  const card = screen.getAllByRole('button', { name }).find((button) => button.closest('[data-testid^="card-list-panel-"]'));
-  if (!card) throw new Error(`No card named ${name} in an open card list panel`);
-  return card;
-};
+// jsdom lays nothing out: give every element a size, so the carousel has room for its cards.
+const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+const clientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1280 });
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 600 });
+});
+afterAll(() => {
+  if (clientWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', clientWidth);
+  if (clientHeight) Object.defineProperty(HTMLElement.prototype, 'clientHeight', clientHeight);
+});
 
 const mockCardData = [
   {
@@ -298,9 +302,9 @@ describe('Practice draw: dropping a hand card on the discard pile', () => {
 
     expect(screen.getByAltText('Discard pile')).toBeInTheDocument();
   });
-  // #782: a tap on the discard pile opens a panel that lists every discarded card, with no
-  // Shuffle and no Stop control.
-  it('a tap on the discard pile opens a panel listing every discarded card', async () => {
+  // #782: a tap on the discard pile opens a search of every discarded card, with no Shuffle and no
+  // Stop control. The search is the carousel (#2061).
+  it('a tap on the discard pile opens a search of every discarded card', async () => {
     await setupOpenHand([mockManyCards[0], mockManyCards[1]]);
     const [firstId, secondId] = mockDraggableIds;
 
@@ -312,22 +316,22 @@ describe('Practice draw: dropping a hand card on the discard pile', () => {
         mockOnDragEnd!({ active: { id }, over: { id: 'discard' } });
       });
     }
-    expect(screen.queryByRole('button', { name: 'Card 1' })).not.toBeInTheDocument();
-    const shuffleCountBefore = screen.queryAllByRole('button', { name: /shuffle/i }).length;
+    expect(screen.queryByRole('button', { name: 'Select Card 1' })).not.toBeInTheDocument();
 
     await act(async () => {
       fireEvent.click(screen.getByAltText('Discard pile').parentElement!);
     });
 
+    const carousel = screen.getByTestId('pile-carousel');
+    expect(carousel).toHaveAttribute('data-pile', 'discard');
     expect(screen.getByRole('button', { name: /^close discard pile$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Card 1' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Card 2' })).toBeInTheDocument();
+    expect(within(carousel).getByTestId('pile-size')).toHaveTextContent('2 cards');
     expect(document.body.querySelector('[data-testid="card-list-panel-discard"]')).not.toBeNull();
-    expect(screen.queryAllByRole('button', { name: /shuffle/i })).toHaveLength(shuffleCountBefore);
+    expect(within(carousel).queryByRole('button', { name: /shuffle/i })).toBeNull();
 
     // Selecting a card shows no Stop control either.
     await act(async () => {
-      fireEvent.click(panelCard('Card 1'));
+      fireEvent.click(within(carousel).getByRole('button', { name: 'Select Card 2' }));
     });
     expect(screen.queryByRole('button', { name: /^(stop|unstop)$/i })).not.toBeInTheDocument();
   });

@@ -61,7 +61,7 @@ jest.mock('@dnd-kit/core', () => {
 
 import React from 'react';
 import { render, screen, act, fireEvent, within } from '@testing-library/react';
-import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
+import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 import { drawOpeningHand } from '../../fixtures/drawOpeningHand';
 import useDataFetching from '../../../hooks/useDataFetching';
 import { extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
@@ -86,6 +86,18 @@ const makePersonnel = (n: number) => ({
 
 const mockPersonnelCards = [1, 2].map(makePersonnel);
 
+// jsdom lays nothing out: give every element a size, so the carousel has room for its cards.
+const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+const clientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1280 });
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 600 });
+});
+afterAll(() => {
+  if (clientWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', clientWidth);
+  if (clientHeight) Object.defineProperty(HTMLElement.prototype, 'clientHeight', clientHeight);
+});
+
 // #787: a "Discard" button beside "Stop" and "Flip" moves every selected card of a card list panel to
 // the discard pile, in the panel's order. The selection clears, and the panel stays open until its
 // zone runs empty.
@@ -97,6 +109,8 @@ describe('Practice table: the card list panel Discard button (#787)', () => {
     mockOnDragEnd = null;
     mockSearchParamsValue = new URLSearchParams();
     localStorage.clear();
+    // These tests check the grid panel of the away team (#2061).
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
 
     (useDataFetching as jest.Mock).mockReturnValue({ data: [], loading: false });
 
@@ -174,6 +188,14 @@ describe('Practice table: the card list panel Discard button (#787)', () => {
     await click(/Away team, 2 cards, tap to open/i);
   };
 
+  // The draw deck and the discard pile open the carousel (#2061), where a tap on the middle card selects it.
+  const tapMiddleCard = async () => {
+    const middle = document.querySelector('[data-testid="pile-carousel-card"][data-carousel-distance="0"] button');
+    await act(async () => {
+      fireEvent.click(middle!);
+    });
+  };
+
   const discardCount = () => String(JSON.parse(localStorage.getItem('practiceGame')!).table.discard.length);
 
   // #902: the button shows without a selection too, disabled, like the Download button, and a
@@ -226,7 +248,7 @@ describe('Practice table: the card list panel Discard button (#787)', () => {
     expect(screen.getByAltText('Discard pile')).toHaveAttribute('src', '/cardimages/personnel_2.jpg');
   });
 
-  it('shows no Discard button in the panel of the discard pile', async () => {
+  it('shows no Discard button in the search of the discard pile', async () => {
     await openPersonnelPile();
     await act(async () => {
       fireEvent.click(panelCard('Personnel 1'));
@@ -237,29 +259,23 @@ describe('Practice table: the card list panel Discard button (#787)', () => {
     await act(async () => {
       fireEvent.click(screen.getByAltText('Discard pile').parentElement!);
     });
-    await act(async () => {
-      fireEvent.click(panelCard('Personnel 1'));
-    });
+    await tapMiddleCard();
 
-    expect(document.body.querySelector('[data-testid="card-list-panel-discard"]')).not.toBeNull();
+    expect(screen.getByTestId('pile-carousel')).toHaveAttribute('data-pile', 'discard');
     expect(screen.queryByRole('button', { name: /^discard$/i })).not.toBeInTheDocument();
   });
 
-  // #902: a card in a deck pile is never stopped, so the draw deck's panel has no Stop button,
+  // #902: a card in a deck pile is never stopped, so the draw deck's search has no Stop button,
   // with a personnel selected or without. Its Discard button shows, disabled until a selection.
-  it('shows no Stop button in the panel of the draw deck', async () => {
+  it('shows no Stop button in the search of the draw deck', async () => {
     await renderWithDeck(Array.from({ length: 10 }, (_, i) => makePersonnel(i + 1)));
     await click('Download from the draw deck');
 
-    const panel = document.body.querySelector('[data-testid="card-list-panel-drawDeck"]') as HTMLElement;
-    expect(panel).not.toBeNull();
+    expect(screen.getByTestId('pile-carousel')).toHaveAttribute('data-pile', 'drawDeck');
     expect(screen.queryByRole('button', { name: /^(un)?stop$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^discard$/i })).toBeDisabled();
 
-    const firstName = panel.querySelector('img')!.getAttribute('alt')!;
-    await act(async () => {
-      fireEvent.click(panelCard(firstName));
-    });
+    await tapMiddleCard();
 
     expect(screen.queryByRole('button', { name: /^(un)?stop$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^discard$/i })).toBeEnabled();

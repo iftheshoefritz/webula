@@ -129,7 +129,7 @@ export function DownloadChoicePanel({
   );
 }
 
-// The same download choice in the choice mode of the carousel (#2382), while "Search piles in a carousel" is on and
+// The same download choice in the choice mode of the carousel (#2382), while "Choose cards in a carousel" is on and
 // the draw deck holds a match: the task and the count in the top bar, each card's cost and discount under it, and
 // Download and Cancel. Download hands the chosen ids to the page as the panel's Confirm does; Cancel, Close, the
 // backdrop and Escape close it with no change, as the panel's Cancel does.

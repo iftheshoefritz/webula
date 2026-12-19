@@ -16,7 +16,7 @@
 // The backdrop and the panel sit below the charge chip (`LAYER_RESOLVING_PANEL`), so the chip of the
 // play and its choices stay reachable, and below the game menu splash, which covers them.
 //
-// With "Search piles in a carousel" on (`carouselOn`, #2382 of #2363), a step that picks cards of a pile or examined
+// With "Choose cards in a carousel" on (`carouselOn`, #2382 of #2363), a step that picks cards of a pile or examined
 // cards (`picksPileInCarousel`: `fromDiscard`, `downloadCards`, `searchDilemmaPile`, the take of `examineTake`) opens
 // the choice mode of `PileCarousel` over the panel (`StepCarousel`, as the personnel steps of #2381 do). The picks are the step's own state, the
 // same the panel's list toggles, and the carousel's Confirm calls the step's own callback with them, as the panel's
@@ -462,7 +462,7 @@ function HandOption({
 }
 
 /**
- * The carousel of a step's choice of personnel on the table (#2381, of #2363), while "Search piles in a carousel" is
+ * The carousel of a step's choice of personnel on the table (#2381, of #2363), while "Choose cards in a carousel" is
  * on: `draw` with no `fixed` count (Miracle Working), `download` (Second Edition) and the table side of `exchange`
  * (Vidiian Organ Bank, The Crossing). The panel owns whether it shows (`open`), so its own Escape layer steps aside
  * while the carousel is up. The carousel's Confirm calls the step's own callback, as the panel's button does; its
@@ -2290,7 +2290,7 @@ export function ResolvingPanel({
   step?: ResolveStep;
   // The played card of a pending "when you play" effect (#1800), in place of a resolving event.
   played?: PlayedSubject;
-  // "Search piles in a carousel" (#2381): a step's choice of personnel on the table is made in the carousel.
+  // "Choose cards in a carousel" (#2381): a step's choice of personnel on the table is made in the carousel.
   carouselOn?: boolean;
 }) {
   // #2381: whether the step's carousel shows, the player's last Close or open, reset with each step, else the

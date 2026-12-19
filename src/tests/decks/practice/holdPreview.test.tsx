@@ -62,7 +62,7 @@ jest.mock('@dnd-kit/core', () => {
 
 import React from 'react';
 import { render, screen, act, fireEvent } from '@testing-library/react';
-import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
+import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 import { drawOpeningHand } from '../../fixtures/drawOpeningHand';
 import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
@@ -177,6 +177,8 @@ describe('Practice draw: press and hold a card to preview it (#763)', () => {
     mockOnDragCancel = null;
     mockSearchParamsValue = new URLSearchParams();
     localStorage.clear();
+    // These tests check the grid panels of the crews, the away teams and the choices (#2061).
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
 
     (deckFromTsv as jest.Mock).mockReturnValue({});
     (shuffleArray as jest.Mock).mockImplementation((arr) => arr);

@@ -61,7 +61,7 @@ jest.mock('@dnd-kit/core', () => {
 
 import React from 'react';
 import { render, screen, act, fireEvent, within } from '@testing-library/react';
-import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
+import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 import { drawOpeningHand } from '../../fixtures/drawOpeningHand';
 import { enterAttempt, mockAttemptMission } from '../../fixtures/enterAttempt';
 import useDataFetching from '../../../hooks/useDataFetching';
@@ -116,6 +116,8 @@ describe('Practice table: the card list panel Flip button (#762)', () => {
     mockOnDragEnd = null;
     mockSearchParamsValue = new URLSearchParams();
     localStorage.clear();
+    // These tests check the grid panels of the crews, the away teams and the choices (#2061).
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
 
     (useDataFetching as jest.Mock).mockReturnValue({ data: [], loading: false });
 

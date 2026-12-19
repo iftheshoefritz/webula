@@ -62,17 +62,8 @@ import { render, screen, act, fireEvent, within } from '@testing-library/react';
 import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
 import { drawOpeningHand } from '../../fixtures/drawOpeningHand';
 import { enterDilemmaChoice, mockAttemptMission } from '../../fixtures/enterAttempt';
-import CardListPanel from '../../../app/decks/practice/CardListPanel';
 import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
-
-// #1015: an unselected panel card shows no checkbox, so a test selects it with a tap on the card
-// itself, the one inside the open card list panel rather than its copy on the table.
-const panelCard = (name: string) => {
-  const card = screen.getAllByRole('button', { name }).find((button) => button.closest('[data-testid^="card-list-panel-"]'));
-  if (!card) throw new Error(`No card named ${name} in an open card list panel`);
-  return card;
-};
 
 const card = (collectorsinfo: string, name: string, type: string, pile: string) => ({
   collectorsinfo,
@@ -103,14 +94,59 @@ const click = async (name: string | RegExp) => {
   });
 };
 
-const panelFor = (location: string) => document.body.querySelector(`[data-testid="card-list-panel-${location}"]`) as HTMLElement | null;
+// jsdom lays nothing out: give every element a size, so the carousel has room for its cards.
+const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+const clientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1280 });
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 600 });
+});
+afterAll(() => {
+  if (clientWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', clientWidth);
+  if (clientHeight) Object.defineProperty(HTMLElement.prototype, 'clientHeight', clientHeight);
+});
 
-const panelNames = (location: string) => Array.from(panelFor(location)!.querySelectorAll('img')).map((img) => img.alt);
+// The search of the three piles is the carousel (#2061).
+const carousel = () => screen.queryByTestId('pile-carousel');
 
-// #827: the draw deck's and the dilemma pile's panels have a Download button. It moves the
-// selected cards into the matching hand, closes the panel, clears the selection, and then
+const middleCard = () => {
+  const middle = document.querySelector('[data-testid="pile-carousel-card"][data-carousel-distance="0"] button');
+  if (!middle) throw new Error('No middle card');
+  return middle as HTMLButtonElement;
+};
+
+const middleName = () =>
+  middleCard()
+    .getAttribute('aria-label')!
+    .replace(/^(Select|Deselect) /, '');
+
+const slideTo = async (index: number) => {
+  await act(async () => {
+    fireEvent.change(screen.getByTestId('pile-carousel-slider'), { target: { value: String(index) } });
+  });
+};
+
+// The names of the pile's cards, top first, read from the middle card at each place of the slider.
+const pileNames = async (count: number) => {
+  const names: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    await slideTo(i);
+    names.push(middleName());
+  }
+  await slideTo(0);
+  return names;
+};
+
+const tapMiddle = async () => {
+  await act(async () => {
+    fireEvent.click(middleCard());
+  });
+};
+
+// #827: the draw deck's and the dilemma pile's searches have a Download button. It moves the
+// selected cards into the matching hand, closes the search, clears the selection, and then
 // shuffles the rest of the pile. The hand stays closed. The dilemma hand shows only in the dilemma
-// choice of an attempt (#1223), so the tests open the panel there.
+// choice of an attempt (#1223), so the tests open the search there.
 describe.each([
   { pile: 'drawDeck', label: 'draw deck', hand: 'hand', otherHand: 'dilemma hand' },
   { pile: 'dilemmaPile', label: 'dilemma pile', hand: 'dilemma hand', otherHand: 'hand' },
@@ -162,39 +198,32 @@ describe.each([
 
   it('shows a disabled Download button until a card is selected', async () => {
     await openPanel();
-    const panel = panelFor(pile)!;
-    const names = panelNames(pile);
-    expect(names).toHaveLength(3);
+    expect(carousel()).toHaveAttribute('data-pile', pile);
+    expect(screen.getByTestId('pile-size')).toHaveTextContent('3 cards');
 
     expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled();
-    await act(async () => {
-      fireEvent.click(panelCard(names[0]));
-    });
+    await tapMiddle();
     expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
-    await act(async () => {
-      fireEvent.click(panelCard(names[1]));
-    });
+    await slideTo(1);
+    await tapMiddle();
     expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
-    expect(panel).toBeInTheDocument();
+    expect(carousel()).toBeInTheDocument();
   });
 
   it('moves the selected cards into the hand, closes the panel, and shuffles the rest of the pile', async () => {
     await openPanel();
-    const names = panelNames(pile);
+    const names = await pileNames(3);
     const handBefore = handCount(hand)!;
     const otherHandBefore = handCount(otherHand)!;
 
-    await act(async () => {
-      fireEvent.click(panelCard(names[0]));
-    });
-    await act(async () => {
-      fireEvent.click(panelCard(names[2]));
-    });
+    await tapMiddle();
+    await slideTo(2);
+    await tapMiddle();
     (shuffleArray as jest.Mock).mockClear();
     await click('Download');
 
-    // The panel closed, and the hand stayed closed with two more cards.
-    expect(panelFor(pile)).toBeNull();
+    // The search closed, and the hand stayed closed with two more cards.
+    expect(carousel()).toBeNull();
     expect(handCount(hand)).toBe(handBefore + 2);
     expect(handCount(otherHand)).toBe(otherHandBefore);
 
@@ -211,53 +240,16 @@ describe.each([
     expect(screen.getByRole('img', { name: names[0]! })).toHaveAttribute('src', `/cardimages/${names[0]}.jpg`);
     expect(screen.getByRole('img', { name: names[2]! })).toHaveAttribute('src', `/cardimages/${names[2]}.jpg`);
 
-    // The selection cleared: the panel reopens with nothing selected.
+    // The selection cleared: the search reopens with nothing selected.
     await click(`Close ${hand}`);
     await click(`Download from the ${label}`);
-    expect(panelNames(pile)).toEqual([names[1]]);
-    expect(screen.queryByRole('button', { name: `Deselect ${names[1]}` })).toBeNull();
+    expect(screen.getByTestId('pile-size')).toHaveTextContent('1 card');
+    expect(middleCard()).toHaveAccessibleName(`Select ${names[1]}`);
     expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled();
   });
 });
 
-describe('CardListPanel: the Download button (#827)', () => {
-  const instance = (id: string, name: string) => ({ id, face: 'up', card: card(id, name, 'equipment', 'draw') }) as any;
-  const cards = [instance('a', 'first'), instance('b', 'second'), instance('c', 'third')];
-
-  it('shows no Download button without onDownload', () => {
-    render(<CardListPanel location="core" cards={cards} onClose={() => {}} selectedIds={['a']} onToggleSelect={() => {}} />);
-    expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
-  });
-
-  it('passes the selected ids in the panel order', () => {
-    const onDownload = jest.fn();
-    const { rerender } = render(
-      <CardListPanel
-        location="drawDeck"
-        cards={cards}
-        onClose={() => {}}
-        selectedIds={[]}
-        onToggleSelect={() => {}}
-        onDownload={onDownload}
-      />,
-    );
-    expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled();
-    rerender(
-      <CardListPanel
-        location="drawDeck"
-        cards={cards}
-        onClose={() => {}}
-        selectedIds={['c', 'a']}
-        onToggleSelect={() => {}}
-        onDownload={onDownload}
-      />,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Download' }));
-    expect(onDownload).toHaveBeenCalledWith(['a', 'c']);
-  });
-});
-
-describe('Practice table: panels with no Download button (#827)', () => {
+describe('Practice table: searches with no Download button (#827)', () => {
   beforeEach(() => {
     localStorage.clear();
     (deckFromTsv as jest.Mock).mockReturnValue({});
@@ -267,38 +259,33 @@ describe('Practice table: panels with no Download button (#827)', () => {
     localStorage.setItem('currentDeck', JSON.stringify(mockDeck));
   });
 
-  it('shows none in the discard pile panel', async () => {
+  it('shows none in the discard pile search', async () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
     await drawOpeningHand();
     mockDraggableIds.length = 0;
     await click('Download from the draw deck');
-    const name = panelNames('drawDeck')[0]!;
-    await act(async () => {
-      fireEvent.click(panelCard(name));
-    });
+    await tapMiddle();
     await click(/^discard$/i);
     await click('Close draw deck');
     await act(async () => {
       fireEvent.click(screen.getByAltText('Discard pile').parentElement!);
     });
-    expect(panelFor('discard')).not.toBeNull();
+    expect(carousel()).toHaveAttribute('data-pile', 'discard');
     expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
   });
 
   // The dilemma pile's Download moves cards into the dilemma hand, which the full table does not
-  // show (#1223), so its panel lists the pile with no Download button there.
-  it('shows none in the dilemma pile panel on the full table', async () => {
+  // show (#1223), so its search lists the pile with no Download button there.
+  it('shows none in the dilemma pile search on the full table', async () => {
     await act(async () => {
       render(<PracticeDrawPage />);
     });
     await drawOpeningHand();
     await click('Download from the dilemma pile');
-    expect(panelNames('dilemmaPile')).toHaveLength(3);
-    await act(async () => {
-      fireEvent.click(panelCard(panelNames('dilemmaPile')[0]!));
-    });
+    expect(screen.getByTestId('pile-size')).toHaveTextContent('3 cards');
+    await tapMiddle();
     expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
   });
 });

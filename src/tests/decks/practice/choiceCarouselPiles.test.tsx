@@ -1,5 +1,5 @@
 // The steps of the resolving panel that pick cards of a pile or examined cards, in the choice mode of the carousel
-// (#2382, of #2363): with "Search piles in a carousel" on, each Confirm hands the step's callback the same ids the
+// (#2382, of #2363): with "Choose cards in a carousel" on, each Confirm hands the step's callback the same ids the
 // panel's button does, a second part (the ship, the bottom order, the deck of an exchange) is still asked, Close goes
 // back to the panel with the picks kept, and with the setting off the panel is as it was. And the download choice
 // of a play (`DownloadChoiceCarousel`).

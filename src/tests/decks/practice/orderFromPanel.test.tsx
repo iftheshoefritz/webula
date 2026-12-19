@@ -60,11 +60,13 @@ jest.mock('@dnd-kit/core', () => {
 
 import React from 'react';
 import { render, act, fireEvent, screen } from '@testing-library/react';
-import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
+import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 
 describe('an order used from the crew panel (#2038)', () => {
   beforeEach(() => {
     localStorage.clear();
+    // These tests check the grid panels of the crews, the away teams and the choices (#2061).
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: jest.fn().mockImplementation((query: string) => ({

@@ -45,7 +45,7 @@
 // shows only while the card is selected (#1015): an empty box on every unselected card was
 // clutter, since a tap on the card already selects it. A tap on the shown checkbox deselects.
 //
-// A Shuffle button (#680) sits in every panel but the discard pile's, last in the row of
+// A Shuffle button (#680) sits in every panel given `onShuffle`, last in the row of
 // controls above the cards (#880), rather than on the backdrop — a tap on the backdrop still just closes the panel. `onShuffle`
 // dispatches the `shuffle` table action for whichever zone this panel is currently open for
 // (`page.tsx` picks the right `location` per call site); the reducer puts that zone's cards in a
@@ -120,7 +120,6 @@ import { TableCardUseBadge } from './TableCardUseContext';
 import { NamedCardBadge } from './NamedCardContext';
 import PanelCloseButton from './PanelCloseButton';
 import { useFinePointer } from './useFinePointer';
-import { pileSizeLabel } from './PileCarousel';
 
 // A plain inline icon (not react-icons, the same reasoning `MissionRow.tsx`'s small badge icons
 // document): every test that renders this page mocks `react-icons/fa` with an explicit list of
@@ -171,18 +170,13 @@ export function RevealIcon({ className = 'w-2.5 h-2.5' }: { className?: string }
 // A mission pile is one of `MissionPileName`; the core and the brig (#640) are two more flat
 // zones this same panel now lists, alongside a mission's piles. A ship's crew (#664) is a third:
 // like the core and the brig, it is not addressed by mission index, so it is named the same way,
-// by its own zone string rather than a `MissionPileName`. The draw pile and the dilemma pile
-// (#690) are a fourth and fifth: opening this panel for either one lets the player download from
-// it: the player selects cards and presses the panel's Download button (#827), which moves them
-// into the matching hand (the draw deck's into `hand`, the dilemma pile's into `dilemmaHand`),
-// closes the panel, and shuffles the rest of the pile, because the download showed it to them.
+// by its own zone string rather than a `MissionPileName`. The reveal panels of the draw deck and
+// the dilemma pile (#1070) are a fourth and fifth.
 // A mission's own ship row (#713) is a sixth: once it holds more ships than fit without overlap,
 // a tap on any of them opens this panel listing every ship on that row individually, the same
 // way the core and the brig already list their own cards. The dilemma stack (#733) is a seventh;
-// #630 gives it the tap target on the table that opens this panel. The discard pile (#782) is an
-// eighth: a tap on it lists every discarded card, not just the top one the table shows. It has no
-// Shuffle and no Stop control: its order comes from play, and a discarded card is never stopped.
-// Its one control of its own is Remove from game (#1564), which marks the selected cards.
+// #630 gives it the tap target on the table that opens this panel. The draw deck, the dilemma pile
+// and the discard pile open `PileCarousel` (#2061), not this panel.
 // The cards placed on a card (#810) in the core or the brig are a ninth.
 // #932, #1544: the vertical scroll classes of a panel element that may overflow (the card grid,
 // the host section beside it, and the attempt personnel row). A touch device draws an overlay
@@ -258,11 +252,6 @@ const PANEL_LABEL: Record<PanelLocation, string> = {
 // trailing "pile", unchanged from before #640.
 export const isRevealLocation = (location: PanelLocation): location is 'drawDeckReveal' | 'dilemmaPileReveal' =>
   location === 'drawDeckReveal' || location === 'dilemmaPileReveal';
-
-// The piles whose panel's title states their size, since the table shows none (#1937). The reveal
-// panels show no size: a player does not know how many cards are under the revealed ones.
-const showsPileSize = (location: PanelLocation): location is 'drawDeck' | 'dilemmaPile' | 'discard' =>
-  location === 'drawDeck' || location === 'dilemmaPile' || location === 'discard';
 
 // The reveal panel's title follows the end of the pile it shows (#1078).
 const panelLabel = (location: PanelLocation, revealEnd: 'top' | 'bottom'): string =>
@@ -648,8 +637,6 @@ export default function CardListPanel({
   onSetStopped,
   onFlip,
   onDiscard,
-  onSetRemovedFromGame,
-  onDownload,
   revealEnd = 'top',
   choosingDilemmas = false,
   onReveal,
@@ -674,27 +661,17 @@ export default function CardListPanel({
   // Replaces the selection with a list of ids (#993), for the box a mouse drag draws. Left out,
   // no box starts.
   onSelectIds?: (ids: string[]) => void;
-  // Left out for the discard pile (#782), whose panel shows no Shuffle button.
+  // Left out, the panel shows no Shuffle button.
   onShuffle?: () => void;
   // Sets `stopped` to one explicit value on a list of ids (#681), so the "Stop"/"Unstop" button
   // below sets every selected card the same way rather than toggling each one on its own.
-  // Left out for the discard pile (#782), whose panel shows no Stop button.
+  // Left out, the panel shows no Stop button.
   onSetStopped?: (ids: string[], stopped: boolean) => void;
   // Turns each id over on its own (#762). Given only for the zones whose cards can be flipped;
   // its presence is what shows the "Flip" button and draws face-down cards as the card back.
   onFlip?: (ids: string[]) => void;
-  // Moves each id to the discard pile, in the panel's order (#787). Left out for the discard
-  // pile's own panel, whose cards are already there.
+  // Moves each id to the discard pile, in the panel's order (#787).
   onDiscard?: (ids: string[]) => void;
-  // Sets `removedFromGame` to one explicit value on a list of ids (#1564), as `onSetStopped` does
-  // `stopped`. Given only for the discard pile; its presence shows the "Remove from game" button,
-  // disabled while nothing is selected, which reads "Return to game" once every selected card is
-  // removed.
-  onSetRemovedFromGame?: (ids: string[], removedFromGame: boolean) => void;
-  // Moves each id into the pile's hand, in the panel's order, then shuffles the pile (#827).
-  // Given only for the draw deck and the dilemma pile; `page.tsx` binds which pile and hand.
-  // Its presence shows the "Download" button, disabled while nothing is selected.
-  onDownload?: (ids: string[]) => void;
   // The reveal panel only (#1070, #1078): the end of the pile its cards come from, which sets the
   // title and the end labels of the row.
   revealEnd?: 'top' | 'bottom';
@@ -847,15 +824,6 @@ export default function CardListPanel({
   const markFaceDown = onFlip !== undefined && location !== 'awayTeam';
   const showDiscardButton = onDiscard !== undefined;
   const handleDiscardTap = () => onDiscard?.(selectedInPanel.map((instance) => instance.id));
-  const showRemoveFromGameButton = onSetRemovedFromGame !== undefined;
-  const allSelectedRemoved = selectedInPanel.length > 0 && selectedInPanel.every((instance) => instance.removedFromGame);
-  const handleRemoveFromGameTap = () =>
-    onSetRemovedFromGame?.(
-      selectedInPanel.map((instance) => instance.id),
-      !allSelectedRemoved,
-    );
-  const showDownloadButton = onDownload !== undefined;
-  const handleDownloadTap = () => onDownload?.(selectedInPanel.map((instance) => instance.id));
   const showSendButtons = onSendToDeck !== undefined;
   const handleSendTap = (position: 'top' | 'bottom') =>
     onSendToDeck?.(
@@ -978,24 +946,15 @@ export default function CardListPanel({
             (`shrink-0`), so the X never scrolls away, and a panel with no controls holds the X alone. */}
           <div data-testid="panel-top-line" className="shrink-0 self-stretch flex flex-row items-start gap-2">
             <div aria-hidden="true" className={`shrink-0 ${finePointer ? 'w-8' : 'w-11'}`} />
-            <div className={`grow min-w-0 flex ${showsPileSize(location) ? 'flex-col items-center gap-2' : 'flex-row justify-center'}`}>
-              {/* #1937: the draw deck, the dilemma pile and the discard pile show no count on the table, so
-            their panel's title line states the pile's size. */}
-              {showsPileSize(location) && (
-                <h2 data-testid="panel-title" className="text-sm font-semibold text-text-primary whitespace-nowrap leading-8">
-                  {PANEL_LABEL[location]} · <span data-testid="pile-size">{pileSizeLabel(cards.length)}</span>
-                </h2>
-              )}
+            <div className="grow min-w-0 flex flex-row justify-center">
               {(onAttempt ||
                 onReveal ||
                 showSendButtons ||
-                showDownloadButton ||
                 showStopButton ||
                 showStopAllButton ||
                 showSelectAllButton ||
                 showFlipButton ||
                 showDiscardButton ||
-                showRemoveFromGameButton ||
                 onShuffle) && (
                 <div data-testid="panel-controls" className="min-w-0 flex flex-row flex-wrap justify-center items-start gap-2">
                   {/* The reveal panel's own controls (#1070, #1078). Both reveal buttons show even with no
@@ -1049,18 +1008,7 @@ export default function CardListPanel({
                       Attempt
                     </button>
                   )}
-                  {/* The Download button (#827) shows whenever the panel is given `onDownload`, first in
-                the row, and stays disabled until a card is selected. The Discard button does the same (#902). */}
-                  {showDownloadButton && (
-                    <button
-                      type="button"
-                      onClick={handleDownloadTap}
-                      disabled={selectedInPanel.length === 0}
-                      className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Download
-                    </button>
-                  )}
+                  {/* The Discard button (#902) stays disabled until a card is selected. */}
                   {showStopButton && (
                     <button type="button" onClick={handleStopTap} className="btn-primary">
                       {allSelectedStopped ? 'Unstop' : 'Stop'}
@@ -1100,17 +1048,6 @@ export default function CardListPanel({
                       className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Discard
-                    </button>
-                  )}
-                  {showRemoveFromGameButton && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveFromGameTap}
-                      disabled={selectedInPanel.length === 0}
-                      data-testid="remove-from-game-button"
-                      className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {allSelectedRemoved ? 'Return to game' : 'Remove from game'}
                     </button>
                   )}
                   {/* The Shuffle button (#680) sits inside the panel, next to the cards, not on the
