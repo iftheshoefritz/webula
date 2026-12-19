@@ -6,7 +6,13 @@
 // readers gave on `main` before the rows.
 import { deckFromTsv, extractDilemmas, extractDrawDeck, extractMissions } from '../../app/decks/deckBuilderUtils';
 import { costFactsOf } from '../../app/decks/practice/costFacts';
-import { createCardInstances, initialTableState, tableReducer, type CardInstance, type TableState } from '../../app/decks/practice/tableReducer';
+import {
+  createCardInstances,
+  initialTableState,
+  tableReducer,
+  type CardInstance,
+  type TableState,
+} from '../../app/decks/practice/tableReducer';
 import type { CostFacts, CostTurnPlay, PendingDiscount } from '../../lib/costModels/model';
 import {
   COST_REGISTRY,
@@ -99,7 +105,8 @@ export function costTable(seed: number, titles: readonly string[]): CostTable {
     return c;
   };
   const some = (type: string, lo: number, hi: number, stops = false) => Array.from({ length: int(lo, hi) }, () => pick(type, stops));
-  const loose = (types: string[], lo: number, hi: number) => Array.from({ length: int(lo, hi) }, () => pick(types[int(0, types.length - 1)]));
+  const loose = (types: string[], lo: number, hi: number) =>
+    Array.from({ length: int(lo, hi) }, () => pick(types[int(0, types.length - 1)]));
   const missions = Array.from({ length: 5 }, () => {
     const mission = random() < 0.08 ? null : pick('mission');
     if (mission) {
@@ -193,7 +200,10 @@ export function costFixtureTables(): [string, CostTable][] {
       const placed = withPlaceIds(table, `${name}-${where}`);
       return { table: name === 'bot-costs' ? { ...placed, opponent: 'bot' } : placed, plays: [], pending: [] };
     };
-    return [[`${name} (hand)`, deal('hand')], [`${name} (table)`, deal('table')]] as [string, CostTable][];
+    return [
+      [`${name} (hand)`, deal('hand')],
+      [`${name} (table)`, deal('table')],
+    ] as [string, CostTable][];
   });
 }
 
@@ -250,13 +260,13 @@ export function costValuesOf({ table, plays, pending }: CostTable): unknown {
     ['drawDeck', table.drawDeck.slice(0, 5)],
   ];
   const charges = from.map(([place, cards]) =>
-    cards.map((c) => dests.map(([to, dest]) => plain(moveCharge('playAndDraw', place, to, c.card, facts, c.id, dest))))
+    cards.map((c) => dests.map(([to, dest]) => plain(moveCharge('playAndDraw', place, to, c.card, facts, c.id, dest)))),
   );
   const readers = table.hand.map((c) =>
     dests.map(([, dest]) => {
       const play = costPlayOf(c.card, c.id, dest);
       return plain([coreCostsOf(play, facts), missionCostsOf(play, facts), personnelCostsOf(play, facts)]);
-    })
+    }),
   );
   const handPlays = [...table.hand, ...table.drawDeck].map((c) => costPlayOf(c.card, c.id));
   // By title: `pendingDiscountOf` reads one model by its title, so the order of the registry is no output (#2001).

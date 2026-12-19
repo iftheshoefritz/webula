@@ -17,18 +17,15 @@ export const DEBUG_TAP_DOTS = 5;
 // Off on the server and through hydration. The parameter is stored when React subscribes, outside
 // render, and React reads the snapshot again after it subscribes, so the snapshot sees the write.
 export function useDebugTaps(param: string | null): boolean {
-  const subscribe = useCallback(
-    () => {
-      try {
-        if (param === '1') localStorage.setItem(DEBUG_TAPS_KEY, '1');
-        else if (param === '0') localStorage.removeItem(DEBUG_TAPS_KEY);
-      } catch {
-        // No storage: the snapshot falls back to the parameter.
-      }
-      return () => {};
-    },
-    [param]
-  );
+  const subscribe = useCallback(() => {
+    try {
+      if (param === '1') localStorage.setItem(DEBUG_TAPS_KEY, '1');
+      else if (param === '0') localStorage.removeItem(DEBUG_TAPS_KEY);
+    } catch {
+      // No storage: the snapshot falls back to the parameter.
+    }
+    return () => {};
+  }, [param]);
   const getSnapshot = useCallback(() => {
     try {
       return localStorage.getItem(DEBUG_TAPS_KEY) === '1';
@@ -46,10 +43,7 @@ function describe(element: Element | null): string {
   const named = element.closest('[data-testid], [data-zone], [data-card-id], [aria-label]');
   const el = named ?? element;
   const name =
-    el.getAttribute('data-testid') ??
-    el.getAttribute('data-zone') ??
-    el.getAttribute('data-card-id') ??
-    el.getAttribute('aria-label');
+    el.getAttribute('data-testid') ?? el.getAttribute('data-zone') ?? el.getAttribute('data-card-id') ?? el.getAttribute('aria-label');
   return name ? `${el.tagName.toLowerCase()} ${name}` : el.tagName.toLowerCase();
 }
 

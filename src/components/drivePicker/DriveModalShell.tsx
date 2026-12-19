@@ -2,15 +2,15 @@ import React from 'react';
 import { LAYER_MODAL_BACKDROP } from '../../lib/layers';
 
 type Props = {
-  title: React.ReactNode
-  onClose: () => void
+  title: React.ReactNode;
+  onClose: () => void;
   /** The layer of the backdrop: `LAYER_MODAL_BACKDROP` for a picker, `LAYER_MODAL` for a dialog over one. */
-  layer?: string
+  layer?: string;
   /** Makes the box a labelled dialog: `role="dialog"`, `aria-modal`, and this `aria-label`. */
-  dialogLabel?: string
-  testId?: string
-  children: React.ReactNode
-}
+  dialogLabel?: string;
+  testId?: string;
+  children: React.ReactNode;
+};
 
 // The frame every Drive picker shares (#1109): the backdrop, the dialog box, the title and the ×.
 // The box is 11/12 of the screen, capped at 36rem (#1396): a fraction of the screen made it
@@ -26,12 +26,7 @@ export const DriveModalShell: React.FC<Props> = ({ title, onClose, layer = LAYER
       <div className="bg-bg-secondary p-3 border border-white/10 rounded-lg shadow-lg relative z-20 mx-auto w-11/12 max-w-xl">
         <div className="flex justify-between items-center">
           <span className="text-2xl font-bold mt-4 mb-2 block min-w-0 truncate text-text-primary">{title}</span>
-          <button
-            type="button"
-            className="text-text-primary hover:text-text-secondary"
-            onClick={onClose}
-            aria-label="Close"
-          >
+          <button type="button" className="text-text-primary hover:text-text-secondary" onClick={onClose} aria-label="Close">
             <span className="text-2xl">&times;</span>
           </button>
         </div>

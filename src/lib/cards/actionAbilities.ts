@@ -12,7 +12,11 @@ import type { AbilityInput, Opener, ResponseKind } from './model';
  * `'prevent'`: "There are two special types of response actions, cost modifiers and "prevent" response actions"
  * (Glossary › actions › Response actions, p. 15).
  */
-export const triggered = (opens: Opener, row: Omit<TriggerRow, 'title'>, response: Exclude<ResponseKind, 'costModifier'> = 'other'): AbilityInput => ({
+export const triggered = (
+  opens: Opener,
+  row: Omit<TriggerRow, 'title'>,
+  response: Exclude<ResponseKind, 'costModifier'> = 'other',
+): AbilityInput => ({
   clause: row.text,
   is: 'action',
   opens,
@@ -39,7 +43,12 @@ export const usedInAttempt = (row: Omit<AttemptAbility, 'title' | 'index'>): Abi
   is: 'action',
   ...(/^When\b/.test(row.text) && row.window === 'facingDilemma'
     ? { opens: { when: 'dilemma.action' } as Opener, response: 'other' as const }
-    : { opens: row.source === 'hand' && row.window !== 'facingDilemma' ? ({ while: 'personnelAttempting', during: 'attemptingMission' } as Opener) : WHILE_OF[row.window ?? 'attempting'] }),
+    : {
+        opens:
+          row.source === 'hand' && row.window !== 'facingDilemma'
+            ? ({ while: 'personnelAttempting', during: 'attemptingMission' } as Opener)
+            : WHILE_OF[row.window ?? 'attempting'],
+      }),
   ...(row.limit ? { limit: row.limit } : {}),
   model: { concern: 'attemptAbility', row },
 });

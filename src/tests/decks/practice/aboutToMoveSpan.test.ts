@@ -13,7 +13,12 @@ import { cardData } from '../../fixtures/modifierTables';
 // here is invented.
 
 let next = 0;
-const instance = (card: Record<string, unknown>, extra: Partial<CardInstance> = {}): CardInstance => ({ id: `card-${++next}`, card, face: 'up', ...extra });
+const instance = (card: Record<string, unknown>, extra: Partial<CardInstance> = {}): CardInstance => ({
+  id: `card-${++next}`,
+  card,
+  face: 'up',
+  ...extra,
+});
 const real = (originalName: string, extra: Partial<CardInstance> = {}): CardInstance => {
   const row = cardData.find((r) => r.originalName === originalName);
   if (!row) throw new Error(`no card ${originalName}`);
@@ -25,7 +30,8 @@ const mission = (name: string, fields: { quadrant?: string; span?: string; missi
   invented(name, 'mission', { quadrant: 'a', span: '2', missiontype: 'p', keywords: '', ...fields });
 const ship = (name = 'Invented Ship', fields: Record<string, string> = {}, crew?: CardInstance[]) =>
   invented(name, 'ship', { range: '9', affiliation: 'federation', ...fields }, crew ? { crew } : {});
-const personnel = (name = 'Invented Officer', extra: Partial<CardInstance> = {}) => invented(name, 'personnel', { affiliation: 'federation' }, extra);
+const personnel = (name = 'Invented Officer', extra: Partial<CardInstance> = {}) =>
+  invented(name, 'personnel', { affiliation: 'federation' }, extra);
 
 const slotsOf = (slots: Partial<MissionSlot>[]): MissionSlot[] =>
   Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: null, ships: [], awayTeam: [], underMission: [], ...slots[i] }));
@@ -63,7 +69,7 @@ describe('the "about to move" rows of a moving ship (#2154)', () => {
       expect(totals([{ mission: headquarters() }, { mission: plain() }], real(name))).toEqual([3, 4]);
       expect(totals([{ mission: plain() }, { mission: headquarters() }], real(name))).toEqual([3, 4]);
       expect(totals([{ mission: plain() }, { mission: plain('Other') }], real(name))).toEqual([4, 4]);
-    }
+    },
   );
 
   it('U.S.S. Rio Grande keeps its Range rows: "While your Engineer is aboard, this ship is Range +1."', () => {
@@ -81,10 +87,16 @@ describe('the "about to move" rows of a moving ship (#2154)', () => {
 
   it('Shuttlepod One: "When this ship is about to move to or from a mission where you have a [SF] ship, subtract 2 from the Range required."', () => {
     const sf = () => ship('Invented Starfleet Ship', { affiliation: 'starfleet' });
-    expect(totals([{ mission: plain() }, { mission: plain('Other'), ships: [sf()] }], real('Shuttlepod One Reliable Transport'))).toEqual([2, 4]);
-    expect(totals([{ mission: plain(), ships: [sf()] }, { mission: plain('Other') }], real('Shuttlepod One Reliable Transport'))).toEqual([2, 4]);
+    expect(totals([{ mission: plain() }, { mission: plain('Other'), ships: [sf()] }], real('Shuttlepod One Reliable Transport'))).toEqual([
+      2, 4,
+    ]);
+    expect(totals([{ mission: plain(), ships: [sf()] }, { mission: plain('Other') }], real('Shuttlepod One Reliable Transport'))).toEqual([
+      2, 4,
+    ]);
     // Itself, a [SF] ship at the mission it leaves, does not count; nor does a ship of another affiliation.
-    expect(totals([{ mission: plain() }, { mission: plain('Other'), ships: [ship()] }], real('Shuttlepod One Reliable Transport'))).toEqual([4, 4]);
+    expect(totals([{ mission: plain() }, { mission: plain('Other'), ships: [ship()] }], real('Shuttlepod One Reliable Transport'))).toEqual(
+      [4, 4],
+    );
   });
 });
 
@@ -162,11 +174,19 @@ describe('the log and the Range pill follow the reduced span (#2154)', () => {
     const table: TableState = {
       ...initialTableState,
       missions: slotsOf([
-        { mission: invented('Badlands Mission', 'mission', { quadrant: 'a', span: '2', missiontype: 'p', keywords: 'region: badlands.' }), ships: [xhosa] },
+        {
+          mission: invented('Badlands Mission', 'mission', { quadrant: 'a', span: '2', missiontype: 'p', keywords: 'region: badlands.' }),
+          ships: [xhosa],
+        },
         { mission: invented('Plain Mission', 'mission', { quadrant: 'a', span: '2', missiontype: 'p' }) },
       ]),
     };
-    const game = gameReducer(initialGameState(table), { type: 'move', id: xhosa.id, to: { zone: 'shipRow', missionIndex: 1 }, cardText: true });
+    const game = gameReducer(initialGameState(table), {
+      type: 'move',
+      id: xhosa.id,
+      to: { zone: 'shipRow', missionIndex: 1 },
+      cardText: true,
+    });
     const range = Number(xhosa.card!.range);
     const last = (log: RecordEntry[]) => logEntryText(log[log.length - 1]);
     expect(game.table.rangeUsed).toEqual({ [xhosa.id]: 3 });

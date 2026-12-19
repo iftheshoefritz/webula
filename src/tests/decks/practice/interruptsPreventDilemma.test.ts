@@ -55,7 +55,7 @@ const ADAPT = 'Adapt';
 const RELENTLESS = 'Relentless';
 const MARTOK = 'Martok Soldier of the Empire';
 const BOT_TEXT =
-  "When your personnel with 2 Leadership is facing a dilemma and that dilemma is about to stop all of your personnel, the opponent on your left chooses a personnel present. Kill that personnel to prevent and overcome that dilemma.";
+  'When your personnel with 2 Leadership is facing a dilemma and that dilemma is about to stop all of your personnel, the opponent on your left chooses a personnel present. Kill that personnel to prevent and overcome that dilemma.';
 const ADAPT_TEXT =
   'When your [Bor] personnel is facing a dilemma, if a copy of that dilemma is overcome at a mission you command, prevent and overcome that dilemma.';
 const RELENTLESS_TEXT = 'When your Honor Klingon is about to be stopped by a dilemma, discard an interrupt from hand to prevent that.';
@@ -67,7 +67,12 @@ const rowNamed = (name: string) => {
   return { ...row, count: 1 };
 };
 const withFlip = (table: TableState): GameState => {
-  const flip = { kind: 'flip', cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }], turn: table.turn, segment: table.segment } as never;
+  const flip = {
+    kind: 'flip',
+    cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }],
+    turn: table.turn,
+    segment: table.segment,
+  } as never;
   return { ...initialGameState(table), log: [flip] };
 };
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
@@ -84,7 +89,9 @@ const dealDeception = (hand: string[], crew: string[] = [MARTOK]): GameState =>
 
 // The page's `?fixture=bot-responses`, with every card it adds.
 const dealResponses = (): GameState => {
-  const tsv = [PRACTICE_BOT_RESPONSES_TSV, PRACTICE_BOT_INTERRUPTS_TSV, PRACTICE_BOT_REPLACE_TSV, PRACTICE_BOT_INTERRUPT_PREVENTS_TSV].join('\n');
+  const tsv = [PRACTICE_BOT_RESPONSES_TSV, PRACTICE_BOT_INTERRUPTS_TSV, PRACTICE_BOT_REPLACE_TSV, PRACTICE_BOT_INTERRUPT_PREVENTS_TSV].join(
+    '\n',
+  );
   const rows = extractDrawDeck(deckFromTsv(tsv, cardData));
   const crewNames = [...BOT_RESPONSES_CREW, ...BOT_INTERRUPTS_CREW, ...BOT_REPLACE_CREW, ...BOT_INTERRUPT_PREVENTS_CREW];
   const crew = rows.filter((r: any) => crewNames.includes(r.originalName));
@@ -106,7 +113,11 @@ describe('the definitions (#2397)', () => {
   });
 
   it('their rows name their costs and what they prevent', () => {
-    expect(triggerRowsOf(BOT)[0]).toMatchObject({ useCost: [{ kind: 'kill', of: { kind: 'randomAboutToFace' } }], instead: 'overcome', event: { kind: 'aboutTo' } });
+    expect(triggerRowsOf(BOT)[0]).toMatchObject({
+      useCost: [{ kind: 'kill', of: { kind: 'randomAboutToFace' } }],
+      instead: 'overcome',
+      event: { kind: 'aboutTo' },
+    });
     expect(triggerRowsOf(RELENTLESS)[0]).toMatchObject({
       useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['interrupt'] }] } }],
       preventsOne: true,
@@ -124,7 +135,13 @@ describe("Bridge Officer's Test (#2397)", () => {
     expect(offer).toBeDefined();
     expect(offer.event).toMatchObject({ kind: 'aboutTo', op: 'stop' });
     const ids = offer.event.kind === 'aboutTo' ? offer.event.cards.map((c) => c.id) : [];
-    expect(new Set(ids)).toEqual(new Set(crewOf(s).filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => c.id)));
+    expect(new Set(ids)).toEqual(
+      new Set(
+        crewOf(s)
+          .filter((c) => c.card?.type === 'personnel' && !c.stopped)
+          .map((c) => c.id),
+      ),
+    );
     // The bot chooses the personnel at random: no pick of the player.
     expect(triggerUseNeedsPick(offer, s.table)).toBe(false);
   });
@@ -137,7 +154,10 @@ describe("Bridge Officer's Test (#2397)", () => {
     const s = dealDeception([BOT]);
     const offer = offerOf(s, BOT)!;
     const martok = named(crewOf(s), MARTOK)!.id;
-    const some = { ...offer.event, cards: offer.event.kind === 'aboutTo' ? offer.event.cards.filter((c) => c.id === martok) : [] } as TriggerOffer['event'];
+    const some = {
+      ...offer.event,
+      cards: offer.event.kind === 'aboutTo' ? offer.event.cards.filter((c) => c.id === martok) : [],
+    } as TriggerOffer['event'];
     expect(triggerRowsOf(BOT)[0].event.where!(some as never, { view: tableViewOf(s.table), source: null })).toBe(false);
   });
 
@@ -145,10 +165,15 @@ describe("Bridge Officer's Test (#2397)", () => {
     const s = dealDeception([BOT]);
     const offer = offerOf(s, BOT)!;
     const bot = named(s.table.hand, BOT)!.id;
-    const action = withShuffleOrders(s.table, { type: 'useTrigger', target: offer.target }, s.log) as Extract<GameAction, { type: 'useTrigger' }>;
+    const action = withShuffleOrders(s.table, { type: 'useTrigger', target: offer.target }, s.log) as Extract<
+      GameAction,
+      { type: 'useTrigger' }
+    >;
     expect(action.ids).toHaveLength(1);
     const killed = action.ids![0];
-    const facing = crewOf(s).filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => c.id);
+    const facing = crewOf(s)
+      .filter((c) => c.card?.type === 'personnel' && !c.stopped)
+      .map((c) => c.id);
     expect(facing).toContain(killed);
     const used = run(s, action);
     expect(zoneOf(used, killed)).toBe('discard');
@@ -158,9 +183,13 @@ describe("Bridge Officer's Test (#2397)", () => {
     expect(botResolveOf(used.table, undefined, [], BOT)).toMatchObject({ preview: `Prevented and overcome (${BOT})` });
     const entry = used.log.at(-1)!;
     // The log names a card by its display name, with no version suffix: the random pick may be Data Lucasian Chair *VP.
-    expect(logEntryText(entry)).toBe(`${BOT}: killed ${cardDisplayName(findInstanceAnywhere(s.table, killed)!.instance.card)}, then prevented and overcame the dilemma, then discarded ${BOT}`);
+    expect(logEntryText(entry)).toBe(
+      `${BOT}: killed ${cardDisplayName(findInstanceAnywhere(s.table, killed)!.instance.card)}, then prevented and overcame the dilemma, then discarded ${BOT}`,
+    );
     // The kill is the verb's event, by the player.
-    expect(gameEventsOf(entry, used.table)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'killed', byDilemma: false })]));
+    expect(gameEventsOf(entry, used.table)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ kind: 'killed', byDilemma: false })]),
+    );
     // No more response to the prevented dilemma.
     expect(offerOf(used, BOT)).toBeUndefined();
     // The Resolve overcomes it beneath Bilana System, and stops no one.
@@ -260,7 +289,16 @@ describe('Adapt (#2397)', () => {
   it('is not offered with no copy beneath a mission, nor with no [Bor] personnel facing', () => {
     const s = dealResponses();
     const top = s.table.dilemmaStack[0];
-    const noCopy = { ...s, table: { ...s.table, missions: s.table.missions.map((m) => ({ ...m, underMission: m.underMission.filter((c) => c.card?.originalName !== top.card?.originalName) })) } };
+    const noCopy = {
+      ...s,
+      table: {
+        ...s.table,
+        missions: s.table.missions.map((m) => ({
+          ...m,
+          underMission: m.underMission.filter((c) => c.card?.originalName !== top.card?.originalName),
+        })),
+      },
+    };
     expect(offerOf(noCopy, ADAPT)).toBeUndefined();
     const borg = BOT_REPLACE_CREW.filter((n) => n !== 'Mardel Overseer');
     const noBorg = {
@@ -269,7 +307,10 @@ describe('Adapt (#2397)', () => {
         ...s.table,
         missions: s.table.missions.map((m) => ({
           ...m,
-          ships: m.ships.map((sh) => ({ ...sh, crew: sh.crew?.map((c) => (borg.includes(c.card?.originalName) ? { ...c, stopped: true } : c)) })),
+          ships: m.ships.map((sh) => ({
+            ...sh,
+            crew: sh.crew?.map((c) => (borg.includes(c.card?.originalName) ? { ...c, stopped: true } : c)),
+          })),
         })),
       },
     };

@@ -18,17 +18,9 @@ const decks: LabDeck[] = [
 ];
 
 const renderLab = () =>
-  render(
-    <DilemmaLabClient
-      missions={missions}
-      personnel={[]}
-      decks={decks}
-      dilemmaCards={{} as Record<string, CardData>}
-    />,
-  );
+  render(<DilemmaLabClient missions={missions} personnel={[]} decks={decks} dilemmaCards={{} as Record<string, CardData>} />);
 
-const missionOptions = () =>
-  Array.from((screen.getByTestId('lab-mission') as HTMLSelectElement).options).map((o) => o.value);
+const missionOptions = () => Array.from((screen.getByTestId('lab-mission') as HTMLSelectElement).options).map((o) => o.value);
 
 describe('DilemmaLabClient mission choice', () => {
   it('shows no mission dropdown until a deck is chosen', () => {

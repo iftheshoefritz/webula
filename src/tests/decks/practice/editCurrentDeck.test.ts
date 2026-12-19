@@ -73,7 +73,14 @@ describe('editDeckDestination (#1407)', () => {
 
   it('opens a dealt offline record under its name, with its Drive file and fingerprint (#2276)', () => {
     const offlineRecord = {
-      fingerprint: 'fp', name: 'Offline Borg', deck, urls: [], bytes: 0, dataVersion: '', savedAt: '', driveFileId: 'drive-1',
+      fingerprint: 'fp',
+      name: 'Offline Borg',
+      deck,
+      urls: [],
+      bytes: 0,
+      dataVersion: '',
+      savedAt: '',
+      driveFileId: 'drive-1',
     };
     expect(editDeckDestination(state({ driveFileName: 'Offline Borg', offlineRecord }))).toEqual({
       kind: 'offline',
@@ -89,7 +96,13 @@ describe('editDeckDestination (#1407)', () => {
     const edited = { ...deck };
     delete edited[Object.keys(edited)[0]];
     const offlineRecord = {
-      fingerprint: 'fp', name: 'Offline Borg', deck, urls: [], bytes: 0, dataVersion: '', savedAt: '',
+      fingerprint: 'fp',
+      name: 'Offline Borg',
+      deck,
+      urls: [],
+      bytes: 0,
+      dataVersion: '',
+      savedAt: '',
       pendingEdit: { name: 'Offline Borg II', deck: edited, savedAt: '' },
     };
     expect(editDeckDestination(state({ offlineRecord }))).toMatchObject({
@@ -100,7 +113,7 @@ describe('editDeckDestination (#1407)', () => {
     });
   });
 
-  it("links an offline record of #2119 to the dealt Drive file, but not to a public deck (#2276)", () => {
+  it('links an offline record of #2119 to the dealt Drive file, but not to a public deck (#2276)', () => {
     const offlineRecord = { fingerprint: 'fp', name: 'Borg', deck, urls: [], bytes: 0, dataVersion: '', savedAt: '' };
     const drive = editDeckDestination(state({ driveFileId: 'abc', driveFileName: 'Borg', offlineRecord }));
     expect(drive).toMatchObject({ kind: 'offline', driveFileId: 'abc' });

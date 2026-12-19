@@ -11,12 +11,19 @@ jest.mock('d3', () => ({
   },
 }));
 jest.mock('fs', () => ({ readFileSync: jest.fn() }));
-jest.mock('../../lib/playtestStore', () => new Proxy({}, {
-  get: (_target, name) => {
-    if (name === '__esModule') return true;
-    return mockStoreCall;
-  },
-}));
+jest.mock(
+  '../../lib/playtestStore',
+  () =>
+    new Proxy(
+      {},
+      {
+        get: (_target, name) => {
+          if (name === '__esModule') return true;
+          return mockStoreCall;
+        },
+      },
+    ),
+);
 const mockStoreCall = jest.fn();
 
 import { readFileSync } from 'fs';
@@ -24,7 +31,9 @@ import { join } from 'path';
 import { loadCards } from '../../lib/loadCards';
 
 it('reads only the public card file, and never the playtest store', () => {
-  (readFileSync as jest.Mock).mockReturnValue('Name\tCollectorsInfo\tType\tImageFile\tKeywords\tMission\tDilemmaType\nPublic Card\t1R001\tEvent\tp1\t\t\t\n');
+  (readFileSync as jest.Mock).mockReturnValue(
+    'Name\tCollectorsInfo\tType\tImageFile\tKeywords\tMission\tDilemmaType\nPublic Card\t1R001\tEvent\tp1\t\t\t\n',
+  );
   const { data } = loadCards();
   expect(data.map((row) => row.originalName)).toEqual(['Public Card']);
   expect(readFileSync).toHaveBeenCalledTimes(1);

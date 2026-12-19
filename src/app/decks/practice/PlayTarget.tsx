@@ -25,6 +25,6 @@ export function PlayTarget({ line, container }: { line: number; container: HTMLE
     >
       <span className="rounded-full bg-black/60 px-4 py-1 text-lg font-semibold text-text-primary">Play</span>
     </div>,
-    container
+    container,
   );
 }

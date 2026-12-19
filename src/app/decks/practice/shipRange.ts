@@ -33,7 +33,7 @@ export function moveSpanTotal(
   toIndex: number,
   ship: CardInstance,
   core: CardInstance[] = [],
-  cardText = true
+  cardText = true,
 ): number {
   const from = missions[fromIndex]?.mission ?? null;
   const to = missions[toIndex]?.mission ?? null;
@@ -63,7 +63,7 @@ export function shipRangeOf(read: TableRead, ship: CardInstance): number {
 export function shipRangesOnTable(
   table: RangeTable,
   rangeUsed: Record<string, number> | undefined,
-  cardText = true
+  cardText = true,
 ): Record<string, number> {
   const ranges: Record<string, number> = {};
   if (!rangeUsed) return ranges;
@@ -93,7 +93,7 @@ export interface RangeLeft {
 export function rangeUsedDisplay(
   ship: CardInstance,
   rangeUsed: Record<string, number> | undefined,
-  ranges?: Record<string, number>
+  ranges?: Record<string, number>,
 ): RangeLeft | null {
   const used = rangeUsed?.[ship.id];
   if (used === undefined) return null;
@@ -103,5 +103,4 @@ export function rangeUsedDisplay(
 }
 
 // The accessible name of the range left, "Range 4 left of 8".
-export const rangeLeftLabel = ({ left, total }: Pick<RangeLeft, 'left' | 'total'>): string =>
-  `Range ${left} left of ${total}`;
+export const rangeLeftLabel = ({ left, total }: Pick<RangeLeft, 'left' | 'total'>): string => `Range ${left} left of ${total}`;

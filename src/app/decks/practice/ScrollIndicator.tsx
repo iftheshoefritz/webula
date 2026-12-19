@@ -39,7 +39,7 @@ export interface ScrollThumb {
 export function scrollThumb(
   { scrollTop, scrollHeight, clientHeight }: ScrollMetrics,
   inset = SCROLL_INDICATOR_INSET,
-  minLength = SCROLL_INDICATOR_MIN_THUMB
+  minLength = SCROLL_INDICATOR_MIN_THUMB,
 ): ScrollThumb | null {
   if (scrollHeight <= clientHeight || clientHeight <= 0) return null;
   const track = Math.max(0, clientHeight - 2 * inset);
@@ -69,8 +69,7 @@ export function ScrollIndicator({
       setMetrics(null);
       return;
     }
-    const measure = () =>
-      setMetrics({ scrollTop: el.scrollTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight });
+    const measure = () => setMetrics({ scrollTop: el.scrollTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight });
     measure();
     el.addEventListener('scroll', measure, { passive: true });
     const observer = new ResizeObserver(measure);

@@ -3,7 +3,14 @@
 // `ImageFile`s of the TSV with the same function, so the browser and the server agree on them.
 
 import { SETS } from './missionRequirements';
-import { normalisePlaytestTsv, PLAYTEST_PREFIX, playtestDeckKey, playtestSetAbbreviation, type OtherPlaytestSets, type PlaytestResult } from './playtestCards';
+import {
+  normalisePlaytestTsv,
+  PLAYTEST_PREFIX,
+  playtestDeckKey,
+  playtestSetAbbreviation,
+  type OtherPlaytestSets,
+  type PlaytestResult,
+} from './playtestCards';
 import { isPlaytestImageFile, isPlaytestSetName, playtestSetKey } from './playtestImageFile';
 import type { ZipContents } from './zipReader';
 
@@ -19,7 +26,10 @@ export const IMAGE_BATCH_MAX_IMAGES = 100;
 export function readNormalisedTsv(tsv: string): Record<string, string>[] {
   const unquote = (field: string) =>
     field.startsWith('"') && field.endsWith('"') && field.length >= 2 ? field.slice(1, -1).replace(/""/g, '"') : field;
-  const [header, ...lines] = tsv.split('\n').map((line) => line.replace(/\r$/, '')).filter((line) => line !== '');
+  const [header, ...lines] = tsv
+    .split('\n')
+    .map((line) => line.replace(/\r$/, ''))
+    .filter((line) => line !== '');
   if (!header) return [];
   const columns = header.split('\t').map(unquote);
   return lines.map((line) => {
@@ -66,9 +76,7 @@ export function playtestSetCardsOf(name: string, normalisedTsv: string): Playtes
   return {
     name,
     cardNames: rows.map((row) => row.Name ?? '').filter(Boolean),
-    collectorsInfo: rows
-      .map((row) => (row.CollectorsInfo ?? '').replace(new RegExp(`^${PLAYTEST_PREFIX}`), ''))
-      .filter(Boolean),
+    collectorsInfo: rows.map((row) => (row.CollectorsInfo ?? '').replace(new RegExp(`^${PLAYTEST_PREFIX}`), '')).filter(Boolean),
   };
 }
 
@@ -88,11 +96,7 @@ export interface PlaytestSetCheck {
  * set the upload replaces, null for a new set, or undefined for the set of the same name when one is
  * in testing. A set name the owner typed (#2155) is already in the `Set` of every row.
  */
-export function checkPlaytestSet(
-  normalisedTsv: string,
-  setsInTesting: PlaytestSetCards[],
-  replace?: string | null,
-): PlaytestSetCheck {
+export function checkPlaytestSet(normalisedTsv: string, setsInTesting: PlaytestSetCards[], replace?: string | null): PlaytestSetCheck {
   const inTesting = new Map(setsInTesting.map((set) => [playtestSetKey(set.name), set.name]));
   const found = setNameOfTsv(normalisedTsv);
   if ('error' in found) return { name: null, replace: null, errors: [found.error] };
@@ -222,8 +226,7 @@ export function playtestPreview(
     const type = (row.Type ?? '').toLowerCase();
     counts.set(type, (counts.get(type) ?? 0) + 1);
   }
-  const byType = [...counts].map(([type, count]) => ({ type, count }))
-    .sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));
+  const byType = [...counts].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));
 
   const named = playtestImageFiles(result.tsv);
   const missingImages = named.filter((name) => !zip.images.has(name));

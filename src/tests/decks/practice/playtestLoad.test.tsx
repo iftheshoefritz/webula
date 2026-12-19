@@ -13,7 +13,11 @@ jest.mock('../../../hooks/useDataFetching', () => ({
 }));
 
 // The playtest cards the provider would give: none and pending first, then the merge.
-let mockPlaytest: { rows: any[]; sets: { label: string; value: string; version: number }[]; settled: boolean } = { rows: [], sets: [], settled: false };
+let mockPlaytest: { rows: any[]; sets: { label: string; value: string; version: number }[]; settled: boolean } = {
+  rows: [],
+  sets: [],
+  settled: false,
+};
 jest.mock('../../../hooks/usePlaytestCards', () => {
   const { useMemo } = jest.requireActual('react');
   return {

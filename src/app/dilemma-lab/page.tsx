@@ -74,14 +74,15 @@ export default function DilemmaLabPage() {
   // The page is public and static, so it lists only the decks whose owners gave permission to show
   // them to every user (#1327). The others' labels and names never reach its HTML.
   const folder = join(process.cwd(), 'championship-decks');
-  const index: ChampionshipDeckRow[] = (
-    JSON.parse(readFileSync(join(folder, 'index.json'), 'utf-8')) as ChampionshipDeckRow[]
-  ).filter((row) => row.authorizedUse);
+  const index: ChampionshipDeckRow[] = (JSON.parse(readFileSync(join(folder, 'index.json'), 'utf-8')) as ChampionshipDeckRow[]).filter(
+    (row) => row.authorizedUse,
+  );
   const personnelNames = new Set(personnel.map((p) => p.originalName));
   const missionNames = new Set(missions.map((m) => m.name));
   // Every mission, the headquarters too, for the condition of a keyword change (#1363, #2111).
   const missionByName = new Map<string, AttemptedMission>();
-  for (const c of data) if (c.type === 'mission' && !missionByName.has(c.originalName)) missionByName.set(c.originalName, attemptedMissionOf(c));
+  for (const c of data)
+    if (c.type === 'mission' && !missionByName.has(c.originalName)) missionByName.set(c.originalName, attemptedMissionOf(c));
   const decks: LabDeck[] = index.map((row) => {
     const deck: LabDeck = { label: `${row.event}: ${row.deckName} (${row.player})`, personnel: [], missions: [] };
     let section = '';

@@ -5,7 +5,14 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { deckFromTsv, extractDilemmas, extractDrawDeck, extractMissions } from '../../../app/decks/deckBuilderUtils';
 import { PRACTICE_DECK_TSV, PRACTICE_MISSIONS_TSV, PRACTICE_TAIN_HAND, PRACTICE_TAIN_TSV } from '../../../lib/practiceDeck';
-import { CardInstance, MISSION_SLOTS, TableState, createCardInstances, initialTableState, tableReducer } from '../../../app/decks/practice/tableReducer';
+import {
+  CardInstance,
+  MISSION_SLOTS,
+  TableState,
+  createCardInstances,
+  initialTableState,
+  tableReducer,
+} from '../../../app/decks/practice/tableReducer';
 import { costFactsOf } from '../../../app/decks/practice/costFacts';
 import { costFactsSource } from '../../../lib/costModels/factsSource';
 import { tableViewOf } from '../../../app/decks/practice/tableView';
@@ -59,7 +66,9 @@ const line = (title: string, table: TableState, at = {}) => {
 describe('the play conditions on the fixture tables (#1877)', () => {
   it('words and answers as before', () => {
     const tain = tainTable();
-    expect(line('Enabran Tain "Retired" Spymaster', tain)).toBe('Condition met: each of your non-headquarters missions requires Intelligence');
+    expect(line('Enabran Tain "Retired" Spymaster', tain)).toBe(
+      'Condition met: each of your non-headquarters missions requires Intelligence',
+    );
     expect(line('Annexation Drone', tain)).toBe('Condition met: each of your non-headquarters missions is an [AQ] mission');
     expect(line('DaiMon Solok Cargo Runner', tain)).toBe('Condition not met: you command three [Fer] personnel');
     expect(line('Jean-Luc Picard Vintner', piles())).toBe('Condition not met: each of your non-headquarters missions requires Biology');
@@ -102,10 +111,20 @@ const card = (id: string, row: Record<string, unknown>): CardInstance => ({
   face: 'up',
 });
 const mission = (id: string, name: string, missiontype = 'p') =>
-  card(id, { type: 'mission', name: name.toLowerCase(), originalName: name, missiontype, ...(TITLES[name] ? { title: TITLES[name] } : {}) });
+  card(id, {
+    type: 'mission',
+    name: name.toLowerCase(),
+    originalName: name,
+    missiontype,
+    ...(TITLES[name] ? { title: TITLES[name] } : {}),
+  });
 // The card titles of the invented missions with a subtitle: a card names another by its card title (#1985).
-const TITLES: Record<string, string> = { 'Unicomplex Root of the Hive Mind': 'unicomplex', 'Nimbus III Staff Backwater Embassy': 'nimbus iii' };
-const person = (id: string, name: string, unique = 'n') => card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, unique });
+const TITLES: Record<string, string> = {
+  'Unicomplex Root of the Hive Mind': 'unicomplex',
+  'Nimbus III Staff Backwater Embassy': 'nimbus iii',
+};
+const person = (id: string, name: string, unique = 'n') =>
+  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, unique });
 
 function invented(over: Partial<TableState> & { names?: string[]; awayTeam?: CardInstance[] }): TableState {
   const { names = [], awayTeam = [], ...rest } = over;
@@ -135,7 +154,12 @@ describe('the mission readers (#1877)', () => {
   });
 
   it('the cards in play leave out the brig, the hand and the piles', () => {
-    const table = invented({ names: ['HQ', 'Planet'], awayTeam: [person('a1', 'Data')], brig: [person('b1', 'Worf')], hand: [person('h1', 'Odo')] });
+    const table = invented({
+      names: ['HQ', 'Planet'],
+      awayTeam: [person('a1', 'Data')],
+      brig: [person('b1', 'Worf')],
+      hand: [person('h1', 'Odo')],
+    });
     expect(inPlay(tableViewOf(table)).map((c) => c.id)).toEqual(['a1']);
     expect(inPlayCards(table).map((c) => c.id)).toEqual(['a1']);
   });

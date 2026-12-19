@@ -16,10 +16,12 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -119,7 +121,7 @@ describe('BulkImportClient', () => {
     expect(signIn).toHaveBeenCalledWith(
       'google',
       expect.objectContaining({ callbackUrl: '/import-trekcc/bulk?share=BATCH123' }),
-      expect.objectContaining({ scope: expect.stringContaining('drive.appdata') })
+      expect.objectContaining({ scope: expect.stringContaining('drive.appdata') }),
     );
   });
 
@@ -180,10 +182,7 @@ describe('BulkImportClient', () => {
     const mockFetch = jest.fn(async (url: string) => {
       if (url.includes('/api/share')) return { ok: true, json: async () => ({ content: JSON.stringify(decks) }) };
       if (url.includes('/api/drive/bulk')) {
-        return ndjsonResponse([
-          { trekccDeckId: '1', title: 'Deck One', status: 'created' },
-          { error: 'drive_scope_missing' },
-        ]);
+        return ndjsonResponse([{ trekccDeckId: '1', title: 'Deck One', status: 'created' }, { error: 'drive_scope_missing' }]);
       }
       throw new Error(`Unexpected fetch: ${url}`);
     });

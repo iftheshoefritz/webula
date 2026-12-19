@@ -34,19 +34,56 @@ const rowOf = (title: string) => {
   return row;
 };
 const real = (id: string, title: string): CardInstance => ({ id, card: rowOf(title) as unknown as CardInstance['card'], face: 'up' });
-const card = (id: string, row: Record<string, unknown>): CardInstance => ({ id, card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'], face: 'up' });
+const card = (id: string, row: Record<string, unknown>): CardInstance => ({
+  id,
+  card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'],
+  face: 'up',
+});
 const person = (id: string, more: Record<string, unknown> = {}) =>
-  card(id, { type: 'personnel', name: id, originalName: id, affiliation: 'federation', cost: '2', skills: 'diplomacy', integrity: '5', cunning: '5', strength: '5', ...more });
-const ROCK = card('rock', { type: 'mission', name: 'far rock', originalName: 'Far Rock', missiontype: 'p', quadrant: 'a', affiliation: '[Fed]', skills: 'Diplomacy', points: '35' });
+  card(id, {
+    type: 'personnel',
+    name: id,
+    originalName: id,
+    affiliation: 'federation',
+    cost: '2',
+    skills: 'diplomacy',
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+    ...more,
+  });
+const ROCK = card('rock', {
+  type: 'mission',
+  name: 'far rock',
+  originalName: 'Far Rock',
+  missiontype: 'p',
+  quadrant: 'a',
+  affiliation: '[Fed]',
+  skills: 'Diplomacy',
+  points: '35',
+});
 // Each name differs from its id: the save may hold ids, never names.
-const dilemma = (id: string) => card(id, { type: 'dilemma', name: `snare ${id}`, originalName: `Snare ${id}`, dilemmatype: 'p', cost: '1', gametext: 'Randomly select a personnel to be stopped.' });
+const dilemma = (id: string) =>
+  card(id, {
+    type: 'dilemma',
+    name: `snare ${id}`,
+    originalName: `Snare ${id}`,
+    dilemmatype: 'p',
+    cost: '1',
+    gametext: 'Randomly select a personnel to be stopped.',
+  });
 
 function table(awayTeam: CardInstance[], more: Partial<TableState> = {}): TableState {
   return {
     ...initialTableState,
     segment: 'orders',
     dilemmaPile: ['pit', 'wall', 'gap', 'deep'].map((id) => ({ ...dilemma(id), face: 'down' as const })),
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: i === 0 ? ROCK : null, ships: [], awayTeam: i === 0 ? awayTeam : [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? ROCK : null,
+      ships: [],
+      awayTeam: i === 0 ? awayTeam : [],
+      underMission: [],
+    })),
     ...more,
   };
 }
@@ -79,10 +116,18 @@ describe('Storage Compartment (#2177)', () => {
     const game = faced([storage()]);
     expect(pileIds(game)).toEqual(['deep', 'wall', 'gap']);
     const offer = offerNamed(game, 'Storage Compartment');
-    expect(offer?.event).toMatchObject({ kind: 'dilemmasChosen', step: 'attempt.chosenDilemmas', unchosen: [{ id: 'wall' }, { id: 'gap' }] });
+    expect(offer?.event).toMatchObject({
+      kind: 'dilemmasChosen',
+      step: 'attempt.chosenDilemmas',
+      unchosen: [{ id: 'wall' }, { id: 'gap' }],
+    });
     expect(offer?.row.may).toBe(true);
     const taken = use(game, 'Storage Compartment');
-    expect(pendingTriggerOf(taken)?.stage.lead).toMatchObject({ kind: 'place', of: { kind: 'unchosenDilemmas', upTo: 1 }, to: { kind: 'onThis' } });
+    expect(pendingTriggerOf(taken)?.stage.lead).toMatchObject({
+      kind: 'place',
+      of: { kind: 'unchosenDilemmas', upTo: 1 },
+      to: { kind: 'onThis' },
+    });
     // Two picks are one too many; a card that is not unchosen is none of them.
     expect(send(taken, { type: 'effectStep', ids: ['wall', 'gap'] } as GameAction)).toBe(taken);
     expect(send(taken, { type: 'effectStep', ids: ['deep'] } as GameAction)).toBe(taken);

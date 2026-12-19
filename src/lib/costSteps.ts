@@ -147,7 +147,10 @@ export const stepIsRandom = (step: CostStep): boolean =>
 
 /** Whether the step asks the player for cards: a discard from hand, a personnel to stop, a card to place. */
 export const stepNeedsPick = (step: CostStep): boolean =>
-  ((step.kind === 'discard' || step.kind === 'place') && step.of.kind !== 'thisCard' && step.of.kind !== 'drawDeckTop' && !stepIsRandom(step)) ||
+  ((step.kind === 'discard' || step.kind === 'place') &&
+    step.of.kind !== 'thisCard' &&
+    step.of.kind !== 'drawDeckTop' &&
+    !stepIsRandom(step)) ||
   (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') ||
   (step.kind === 'destroy' && step.of.kind === 'commanded') ||
   (step.kind === 'stop' && step.of.kind === 'yourPersonnel');
@@ -159,13 +162,15 @@ export const pickStepsOf = (cost: Cost): CostStep[] => cost.filter(stepNeedsPick
 export const costNeedsPick = (cost: Cost): boolean => pickStepsOf(cost).length > 0;
 
 /** The options of a step (#2016): a `fromHandChoice` discard's, none for any other step. */
-export const costOptionsOf = (step: CostStep): DiscardOption[] => (step.kind === 'discard' && step.of.kind === 'fromHandChoice' ? step.of.options : []);
+export const costOptionsOf = (step: CostStep): DiscardOption[] =>
+  step.kind === 'discard' && step.of.kind === 'fromHandChoice' ? step.of.options : [];
 
 /** How many cards the step's pick takes; for a step with options, the option `option`'s count, 0 with none chosen. */
 export function costPickCount(step: CostStep, option?: number): number {
   if (!stepNeedsPick(step)) return 0;
   if ((step.kind === 'discard' || step.kind === 'place') && step.of.kind === 'fromHand') return step.of.count;
-  if (step.kind === 'discard' && step.of.kind === 'fromHandChoice') return (option === undefined ? undefined : step.of.options[option])?.count ?? 0;
+  if (step.kind === 'discard' && step.of.kind === 'fromHandChoice')
+    return (option === undefined ? undefined : step.of.options[option])?.count ?? 0;
   return 1;
 }
 
@@ -188,7 +193,8 @@ export function costStepWords(step: CostStep, option?: number): { task: string; 
     const from = step.of.kind === 'fromHand' ? ' from your hand' : '';
     return { task: `Place ${step.of.text}${from} on the bottom of your draw deck`, action: 'Place on bottom' };
   }
-  if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return { task: `Remove ${step.of.text} in your discard pile from the game`, action: 'Remove' };
+  if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile')
+    return { task: `Remove ${step.of.text} in your discard pile from the game`, action: 'Remove' };
   if (step.kind === 'destroy' && step.of.kind === 'commanded') return { task: `Destroy ${step.of.text}`, action: 'Destroy' };
   if (step.kind === 'destroy') return { task: 'Destroy this card', action: 'Destroy' };
   return { task: '', action: 'Use' };

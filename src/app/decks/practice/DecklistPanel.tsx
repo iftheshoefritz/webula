@@ -68,36 +68,36 @@ export default function DecklistPanel({ deck, onClose }: { deck: DeckList; onClo
           <PanelCloseButton onClose={onClose} />
         </div>
         <div data-testid="decklist-scroll" className="overflow-y-auto">
-        {PILES.map(({ pile, title }) => {
-          const entries = byPile[pile];
-          const total = entries.reduce((sum, e) => sum + e.count, 0);
-          return (
-            <section key={pile} data-testid={`decklist-${pile}`} className="mb-3 last:mb-0">
-              <h3 className="text-xs uppercase tracking-wide text-text-muted">
-                {title} ({total})
-              </h3>
-              {entries.length === 0 ? (
-                <p className="py-1 text-sm text-text-muted">None</p>
-              ) : (
-                <ul className="divide-y divide-solid divide-white/[0.06]">
-                  {entries.map((e) => (
-                    <DeckListItem
-                      key={e.key}
-                      collectorsinfo={e.key}
-                      count={e.count}
-                      name={e.name}
-                      originalTitle={e.originalTitle}
-                      originalSubtitle={e.originalSubtitle}
-                      imageSrc={e.imageSrc}
-                      unique={e.unique}
-                      previewLayer={LAYER_CARD_PREVIEW}
-                    />
-                  ))}
-                </ul>
-              )}
-            </section>
-          );
-        })}
+          {PILES.map(({ pile, title }) => {
+            const entries = byPile[pile];
+            const total = entries.reduce((sum, e) => sum + e.count, 0);
+            return (
+              <section key={pile} data-testid={`decklist-${pile}`} className="mb-3 last:mb-0">
+                <h3 className="text-xs uppercase tracking-wide text-text-muted">
+                  {title} ({total})
+                </h3>
+                {entries.length === 0 ? (
+                  <p className="py-1 text-sm text-text-muted">None</p>
+                ) : (
+                  <ul className="divide-y divide-solid divide-white/[0.06]">
+                    {entries.map((e) => (
+                      <DeckListItem
+                        key={e.key}
+                        collectorsinfo={e.key}
+                        count={e.count}
+                        name={e.name}
+                        originalTitle={e.originalTitle}
+                        originalSubtitle={e.originalSubtitle}
+                        imageSrc={e.imageSrc}
+                        unique={e.unique}
+                        previewLayer={LAYER_CARD_PREVIEW}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
         </div>
       </div>
     </>

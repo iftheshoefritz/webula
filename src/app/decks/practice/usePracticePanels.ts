@@ -29,9 +29,7 @@ export type PracticePanels = ReturnType<typeof usePracticePanels>;
 export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMenuOpen, table }: PracticePanelsArgs) {
   const { missions, core, brig, drawDeck, dilemmaPile, discard, dilemmaStack } = table;
   // `play` marks the panel a play opened on the cards it revealed (#1738).
-  const [openReveal, setOpenReveal] = useState<{ pile: DownloadPile; end: 'top' | 'bottom'; ids: string[]; play?: true } | null>(
-    null
-  );
+  const [openReveal, setOpenReveal] = useState<{ pile: DownloadPile; end: 'top' | 'bottom'; ids: string[]; play?: true } | null>(null);
 
   const [openPile, setOpenPile] = useState<{ missionIndex: number; pile: MissionPileName } | null>(null);
   // Which of the core's/the brig's own card list panel (#640), or the draw pile's/the dilemma pile's
@@ -210,14 +208,14 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
   const carouselPile: CarouselPile | null = !pileCarouselOn
     ? null
     : openChoice
-    ? 'dilemmaChoice'
-    : openFlatLocation === 'drawDeck' || openFlatLocation === 'dilemmaPile' || openFlatLocation === 'discard'
-    ? openFlatLocation
-    : openPile?.pile === 'awayTeam'
-    ? 'awayTeam'
-    : openCrewShip
-    ? 'crew'
-    : null;
+      ? 'dilemmaChoice'
+      : openFlatLocation === 'drawDeck' || openFlatLocation === 'dilemmaPile' || openFlatLocation === 'discard'
+        ? openFlatLocation
+        : openPile?.pile === 'awayTeam'
+          ? 'awayTeam'
+          : openCrewShip
+            ? 'crew'
+            : null;
 
   const openPlacedOnTarget = openPlacedOnTargetId ? findInstanceAnywhere(table, openPlacedOnTargetId)?.instance : null;
   // The cards of whichever card list panel is currently open, if any — only one panel is ever open
@@ -234,28 +232,28 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
   const openPanelCards: CardInstance[] | null = choiceCards
     ? choiceCards
     : revealedCards
-    ? revealedCards
-    : openPile
-    ? missions[openPile.missionIndex][openPile.pile]
-    : openFlatLocation
-    ? openFlatLocation === 'core'
-      ? core
-      : openFlatLocation === 'brig'
-      ? brig
-      : openFlatLocation === 'drawDeck'
-      ? drawDeck
-      : openFlatLocation === 'dilemmaPile'
-      ? dilemmaPile
-      : openFlatLocation === 'discard'
-      ? discard
-      : dilemmaStack
-    : openCrewShip
-    ? openCrewShip.crew ?? []
-    : openPlacedOnTarget
-    ? (openPlacedOnTarget.placedOn ?? []).filter((c) => !openPlacedOnGroup || placedOnGroupOf(c) === openPlacedOnGroup)
-    : openShipRowMissionIndex !== null
-    ? missions[openShipRowMissionIndex].ships
-    : null;
+      ? revealedCards
+      : openPile
+        ? missions[openPile.missionIndex][openPile.pile]
+        : openFlatLocation
+          ? openFlatLocation === 'core'
+            ? core
+            : openFlatLocation === 'brig'
+              ? brig
+              : openFlatLocation === 'drawDeck'
+                ? drawDeck
+                : openFlatLocation === 'dilemmaPile'
+                  ? dilemmaPile
+                  : openFlatLocation === 'discard'
+                    ? discard
+                    : dilemmaStack
+          : openCrewShip
+            ? (openCrewShip.crew ?? [])
+            : openPlacedOnTarget
+              ? (openPlacedOnTarget.placedOn ?? []).filter((c) => !openPlacedOnGroup || placedOnGroupOf(c) === openPlacedOnGroup)
+              : openShipRowMissionIndex !== null
+                ? missions[openShipRowMissionIndex].ships
+                : null;
   // A drag that started from a card inside the dilemma stack's own popup (#632's reorder) needs
   // that popup to stay on screen for the rest of the drag: the card the player is aiming at, a
   // neighbour still in the stack, is inside the popup too, so hiding it (the same
@@ -275,8 +273,8 @@ export function usePracticePanels({ pileCarouselOn, attemptViewShows, setGameMen
     openReveal && revealedCards
       ? { zone: openReveal.pile, cards: revealedCards, location: `${openReveal.pile}Reveal` }
       : openFlatLocation === 'dilemmaStack' && table.attempt?.phase === 'choose'
-      ? { zone: 'dilemmaStack', cards: dilemmaStack, location: 'dilemmaStack' }
-      : null;
+        ? { zone: 'dilemmaStack', cards: dilemmaStack, location: 'dilemmaStack' }
+        : null;
 
   return {
     openReveal,

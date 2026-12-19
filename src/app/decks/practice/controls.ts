@@ -71,7 +71,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'Drop on a mission',
     ...both(
       'The top half puts a dilemma under the mission. The bottom half places it on the mission card. ' +
-        'A personnel or an equipment joins the away team, and a ship goes to the ship row.'
+        'A personnel or an equipment joins the away team, and a ship goes to the ship row.',
     ),
     clip: { touch: true, mouse: true },
   },
@@ -93,8 +93,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     section: 'Missions and ships',
     action: 'Complete a mission',
     touch: 'Double-tap the mission card. Completing scores nothing, so change the score by hand.',
-    mouse:
-      'Double-click the mission card, or Tab to it and press Enter. Completing scores nothing, so change the score by hand.',
+    mouse: 'Double-click the mission card, or Tab to it and press Enter. Completing scores nothing, so change the score by hand.',
     clip: { touch: true, mouse: true },
   },
   {
@@ -127,7 +126,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     section: 'Piles and panels',
     action: 'Download',
     ...both(
-      'The Download button of the draw deck or the dilemma pile, select cards, then Download. They go into the hand, and the pile shuffles. The dilemma pile\'s Download works only in the dilemma choice of an attempt.'
+      "The Download button of the draw deck or the dilemma pile, select cards, then Download. They go into the hand, and the pile shuffles. The dilemma pile's Download works only in the dilemma choice of an attempt.",
     ),
   },
   {
@@ -155,7 +154,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'Draw dilemma',
     ...both(
       'In the dilemma choice, each Draw dilemma draws one dilemma into the dilemma hand and opens it. ' +
-        'The count beside it, "Drawn 3 of 9", does not stop you at N: past it, it turns amber.'
+        'The count beside it, "Drawn 3 of 9", does not stop you at N: past it, it turns amber.',
     ),
   },
   {
@@ -164,7 +163,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'Choose a dilemma',
     ...both(
       'In the dilemma choice, drag a dilemma from the dilemma hand onto the face-up dilemma stack. ' +
-        'It goes in before the card you drop it on, or last on the right end, and a marker shows where.'
+        'It goes in before the card you drop it on, or last on the right end, and a marker shows where.',
     ),
   },
   {
@@ -173,7 +172,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'Order the dilemma stack',
     ...both(
       'Only in the dilemma choice: drag a dilemma along the stack, or open the stack and drag it there. ' +
-        'The card on the left, "First", is revealed first.'
+        'The card on the left, "First", is revealed first.',
     ),
   },
   {
@@ -182,7 +181,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'Face dilemmas, Back to choosing',
     ...both(
       'Face dilemmas turns the dilemma stack face down and puts the dilemma hand at the bottom of the dilemma pile. ' +
-        'Back to choosing turns the stack face up again.'
+        'Back to choosing turns the stack face up again.',
     ),
   },
   {
@@ -206,7 +205,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'View full table, Back to attempt',
     ...both(
       'View full table shows the whole table and the attempt goes on. The full table shows no dilemma stack: ' +
-        'Back to attempt, on the attempted mission, returns to the attempt.'
+        'Back to attempt, on the attempted mission, returns to the attempt.',
     ),
   },
   {
@@ -222,8 +221,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     section: 'More than one card',
     action: 'Select',
     touch: 'Tap the cards in a panel or in the open hand.',
-    mouse:
-      'Click the cards in a panel or in the open hand, or drag a box on the empty space. Shift, Ctrl or Cmd adds to the selection.',
+    mouse: 'Click the cards in a panel or in the open hand, or drag a box on the empty space. Shift, Ctrl or Cmd adds to the selection.',
     clip: { mouse: true },
   },
   {
@@ -236,7 +234,9 @@ export const CONTROL_ROWS: ControlRow[] = [
     id: 'stop-personnel',
     section: 'More than one card',
     action: 'Stop personnel',
-    ...both('Select, then Stop. A crew panel or an away team panel also has Stop all, which reads Unstop all once every personnel is stopped.'),
+    ...both(
+      'Select, then Stop. A crew panel or an away team panel also has Stop all, which reads Unstop all once every personnel is stopped.',
+    ),
   },
   {
     id: 'place-on-card',
@@ -252,7 +252,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     section: 'Buttons',
     action: 'Next turn',
     ...both(
-      'The turn button shows the turn and its segment: Play, Orders, Discard. A press goes to the next segment; at the end of the turn it adds 1 to the turn and unstops every personnel.'
+      'The turn button shows the turn and its segment: Play, Orders, Discard. A press goes to the next segment; at the end of the turn it adds 1 to the turn and unstops every personnel.',
     ),
   },
   { id: 'score', section: 'Buttons', action: 'Score − / +', ...both('Changes the score by hand.') },
@@ -286,7 +286,7 @@ export const CONTROL_ROWS: ControlRow[] = [
     action: 'The game menu',
     ...both(
       'Continue, Decklist, Load deck, Offline, Controls and Reset. ' +
-        'The game saves itself and comes back on the next load, and Reset deals a new game.'
+        'The game saves itself and comes back on the next load, and Reset deals a new game.',
     ),
   },
 ];

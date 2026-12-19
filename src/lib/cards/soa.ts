@@ -24,7 +24,10 @@ const tnPersonnel = ({ view, target }: AmountContext) => hasIcon(target, 'tn') &
 const MANEUVER_EVENT = commandsKeywordCard({ keyword: 'maneuver', type: 'event' });
 
 // "Stop your Leadership personnel" (#2402): one Leadership personnel the player commands, unstopped.
-const LEADERSHIP_STOP: CostStep = { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], skills: ['leadership'] }], text: 'one of your Leadership personnel' } };
+const LEADERSHIP_STOP: CostStep = {
+  kind: 'stop',
+  of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], skills: ['leadership'] }], text: 'one of your Leadership personnel' },
+};
 
 export const SOA: CardDefinition[] = [
   defineCard('Savar Alien Pawn', [
@@ -39,11 +42,17 @@ export const SOA: CardDefinition[] = [
         {
           kind: 'attemptFailed',
           self: true,
-          where: (event, { view }) => (view.missions[event.missionIndex]?.underMission ?? []).filter((c) => c.type === 'dilemma').length <= 1,
+          where: (event, { view }) =>
+            (view.missions[event.missionIndex]?.underMission ?? []).filter((c) => c.type === 'dilemma').length <= 1,
         },
-        [unstop(0, 'stopped Bluegill personnel present', [{ types: ['personnel'], keywords: ['bluegill'] }], { present: true, each: true })],
-        { may: true, useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }] }
-      )
+        [
+          unstop(0, 'stopped Bluegill personnel present', [{ types: ['personnel'], keywords: ['bluegill'] }], {
+            present: true,
+            each: true,
+          }),
+        ],
+        { may: true, useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }] },
+      ),
     ),
   ]),
   defineCard('Dark Dissension', [
@@ -55,7 +64,7 @@ export const SOA: CardDefinition[] = [
         shields: (c) => (tnShip(c) ? -1 : 0),
         integrity: (c) => (tnPersonnel(c) ? -1 : 0),
         cunning: (c) => (tnPersonnel(c) ? 1 : 0),
-      })
+      }),
     ),
   ]),
   defineCard('Geordi La Forge Resolute Presence', [
@@ -63,7 +72,11 @@ export const SOA: CardDefinition[] = [
     modifier(
       'While this personnel is aboard your {Galaxy-class ship}, it is Weapons +2 and Shields +2.',
       WHILE,
-      rowAt('aboard', 'itsShip', weaponsAndShields(({ target }) => (hasWord(target.row?.class, 'galaxy') ? 2 : 0)))
+      rowAt(
+        'aboard',
+        'itsShip',
+        weaponsAndShields(({ target }) => (hasWord(target.row?.class, 'galaxy') ? 2 : 0)),
+      ),
     ),
   ]),
   defineCard('I.K.S. Chontay On the Hunt', [
@@ -71,7 +84,7 @@ export const SOA: CardDefinition[] = [
     modifier(
       'While you command a Maneuver event, this ship is attributes +1.',
       { while: MANEUVER_EVENT },
-      rowAt('self', 'self', shipAttributes(1), { condition: MANEUVER_EVENT })
+      rowAt('self', 'self', shipAttributes(1), { condition: MANEUVER_EVENT }),
     ),
   ]),
   defineCard('Code of the Ushaan', [
@@ -80,19 +93,16 @@ export const SOA: CardDefinition[] = [
     {
       ...costRule(
         'Each player cannot spend more than seven counters during their Play and Draw Cards segments.',
-        withRows({ title: 'Code of the Ushaan', family: 'limit' }, onLimit('core', { cap: () => ({ amount: 7, reason: 'in your core' }) }))
+        withRows({ title: 'Code of the Ushaan', family: 'limit' }, onLimit('core', { cap: () => ({ amount: 7, reason: 'in your core' }) })),
       ),
       rank: 10,
     },
   ]),
   defineCard('Change of Venue', [
-    costAction(
-      'When you play this event, if you have a lower score than each of your opponents, it is cost -4.',
-      {
-        family: 'ownCost',
-        playCost: ifChosen(4, 'Your score is lower', `${MINUS}4 if your score is lower than the opponent’s`),
-      }
-    ),
+    costAction('When you play this event, if you have a lower score than each of your opponents, it is cost -4.', {
+      family: 'ownCost',
+      playCost: ifChosen(4, 'Your score is lower', `${MINUS}4 if your score is lower than the opponent’s`),
+    }),
   ]),
   // "At the end of your turn" (#2189), mandatory: a `table` source is a personnel of the player's away team or crew,
   // one they command, so "if you command this personnel" holds wherever the row is offered. The bot commands no ship,
@@ -105,8 +115,8 @@ export const SOA: CardDefinition[] = [
         'table',
         { kind: 'turnEnding' },
         [losePoints(5)],
-        { condition: atHeadquartersMission() }
-      )
+        { condition: atHeadquartersMission() },
+      ),
     ),
   ]),
   // Defend It and Hope and Stunning Reversal (#2402): only their Order clause. An interrupt's order is used from the hand,

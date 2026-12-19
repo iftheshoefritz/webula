@@ -36,8 +36,8 @@ const table = (overrides: Partial<TableState> = {}): TableState => ({
     slot(
       i === 0
         ? { mission: { id: 'm0', card: { name: 'Moab IV', originalName: 'Moab IV', type: 'mission', missiontype: 'p' }, face: 'up' } }
-        : {}
-    )
+        : {},
+    ),
   ),
   dilemmaPile: ['p1', 'p2', 'p3', 'p4'].map((id) => dilemma(id)),
   ...overrides,
@@ -128,15 +128,15 @@ describe('the phase of an attempt (#1189)', () => {
     ]);
     expect(state.log).toHaveLength(1);
     expect(logEntryText(state.log[0])).toBe(
-      'Started facing dilemmas at Moab IV, and moved Dilemma h1 and Dilemma h2 to the bottom of the dilemma pile'
+      'Started facing dilemmas at Moab IV, and moved Dilemma h1 and Dilemma h2 to the bottom of the dilemma pile',
     );
   });
 
   it('face -> choose turns the stack face up and moves no card', () => {
-    const facing = tableReducer(
-      attempting({ dilemmaStack: [dilemma('s1', 'up'), dilemma('s2', 'up')] }),
-      { type: 'setAttemptPhase', phase: 'face' }
-    );
+    const facing = tableReducer(attempting({ dilemmaStack: [dilemma('s1', 'up'), dilemma('s2', 'up')] }), {
+      type: 'setAttemptPhase',
+      phase: 'face',
+    });
     const withHand = { ...facing, dilemmaHand: [dilemma('h1', 'up')] };
     const state = gameReducer(initialGameState(withHand), { type: 'setAttemptPhase', phase: 'choose' });
     expect(state.table.attempt!.phase).toBe('choose');
@@ -164,7 +164,7 @@ describe('the save of the phase of an attempt (#1189)', () => {
   const dealt = (): TableState => ({
     ...initialTableState,
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) =>
-      slot({ mission: i === 0 ? { id: 'card-1', card: { ...deck.mission.row }, face: 'up' } : null })
+      slot({ mission: i === 0 ? { id: 'card-1', card: { ...deck.mission.row }, face: 'up' } : null }),
     ),
   });
   const restoreWith = (attempt: Record<string, unknown>) => {

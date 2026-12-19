@@ -26,7 +26,8 @@ const empty = () => mission({ type: '', name: '', points: 0, quadrant: '' });
 const facts = (...missions: CostMission[]): CostFacts => ({ commanded: [], core: [], hand: [], missions });
 
 const play = (name: string, type: string, cost: number) => ({ name: name.toLowerCase(), originalName: name, type, cost: String(cost) });
-const charge = (name: string, type: string, cost: number, f: CostFacts) => moveCharge('playAndDraw', 'hand', 'core', play(name, type, cost), f);
+const charge = (name: string, type: string, cost: number, f: CostFacts) =>
+  moveCharge('playAndDraw', 'hand', 'core', play(name, type, cost), f);
 
 const TITLES = [
   'Accumulated Knowledge',
@@ -50,7 +51,11 @@ describe('the cost models that count missions (#1696)', () => {
 
   describe('Accumulated Knowledge', () => {
     it('costs −1 for each dilemma beneath the [SF] missions, and not beneath the others', () => {
-      const f = facts(planet({ icons: ['[sf]'], dilemmasUnder: 2 }), space({ icons: ['[fed]', '[sf]'], dilemmasUnder: 3 }), planet({ icons: ['[fed]'], dilemmasUnder: 4 }));
+      const f = facts(
+        planet({ icons: ['[sf]'], dilemmasUnder: 2 }),
+        space({ icons: ['[fed]', '[sf]'], dilemmasUnder: 3 }),
+        planet({ icons: ['[fed]'], dilemmasUnder: 4 }),
+      );
       expect(charge('Accumulated Knowledge', 'event', 8, f)).toEqual({
         kind: 'play',
         cost: 3,
@@ -59,7 +64,10 @@ describe('the cost models that count missions (#1696)', () => {
     });
 
     it('costs the printed cost with no dilemma beneath an [SF] mission', () => {
-      expect(charge('Accumulated Knowledge', 'event', 8, facts(planet({ icons: ['[sf]'] }), planet({ dilemmasUnder: 3 })))).toEqual({ kind: 'play', cost: 8 });
+      expect(charge('Accumulated Knowledge', 'event', 8, facts(planet({ icons: ['[sf]'] }), planet({ dilemmasUnder: 3 })))).toEqual({
+        kind: 'play',
+        cost: 8,
+      });
     });
   });
 
@@ -97,7 +105,10 @@ describe('the cost models that count missions (#1696)', () => {
     });
 
     it('costs the printed cost with three', () => {
-      expect(charge('Tom Paris Competitive Pilot', 'personnel', 4, facts(hq(), space(), space(), space(), planet()))).toEqual({ kind: 'play', cost: 4 });
+      expect(charge('Tom Paris Competitive Pilot', 'personnel', 4, facts(hq(), space(), space(), space(), planet()))).toEqual({
+        kind: 'play',
+        cost: 4,
+      });
     });
   });
 
@@ -115,7 +126,10 @@ describe('the cost models that count missions (#1696)', () => {
     });
 
     it('never costs below 0', () => {
-      expect(charge('Thirst for Knowledge', 'event', 3, facts(space(), space(), space(), space(), space()))).toMatchObject({ kind: 'play', cost: 0 });
+      expect(charge('Thirst for Knowledge', 'event', 3, facts(space(), space(), space(), space(), space()))).toMatchObject({
+        kind: 'play',
+        cost: 0,
+      });
     });
   });
 
@@ -124,7 +138,7 @@ describe('the cost models that count missions (#1696)', () => {
       const f = facts(
         planet({ name: 'Invented Alpha', icons: ['[sf]'], dilemmasUnder: 1 }),
         planet({ name: 'Invented Beta', icons: ['[sf]'], dilemmasUnder: 4 }),
-        planet({ name: 'Invented Gamma', icons: ['[fed]'], dilemmasUnder: 6 })
+        planet({ name: 'Invented Gamma', icons: ['[fed]'], dilemmasUnder: 6 }),
       );
       expect(charge('Danica Erickson Well Read', 'personnel', 4, f)).toEqual({
         kind: 'play',
@@ -134,7 +148,10 @@ describe('the cost models that count missions (#1696)', () => {
     });
 
     it('names the first [SF] mission on a tie', () => {
-      const f = facts(planet({ name: 'Invented Alpha', icons: ['[sf]'], dilemmasUnder: 1 }), space({ name: 'Invented Beta', icons: ['[sf]'], dilemmasUnder: 1 }));
+      const f = facts(
+        planet({ name: 'Invented Alpha', icons: ['[sf]'], dilemmasUnder: 1 }),
+        space({ name: 'Invented Beta', icons: ['[sf]'], dilemmasUnder: 1 }),
+      );
       expect(charge('Danica Erickson Well Read', 'personnel', 4, f)).toEqual({
         kind: 'play',
         cost: 3,
@@ -143,13 +160,19 @@ describe('the cost models that count missions (#1696)', () => {
     });
 
     it('costs the printed cost with no dilemma beneath an [SF] mission', () => {
-      expect(charge('Danica Erickson Well Read', 'personnel', 4, facts(planet({ icons: ['[sf]'] }), planet({ dilemmasUnder: 2 })))).toEqual({ kind: 'play', cost: 4 });
+      expect(charge('Danica Erickson Well Read', 'personnel', 4, facts(planet({ icons: ['[sf]'] }), planet({ dilemmasUnder: 2 })))).toEqual(
+        { kind: 'play', cost: 4 },
+      );
     });
   });
 
   describe('Trellium-D', () => {
     it('costs −1 for each Delphic Expanse mission, one with two regions once', () => {
-      const f = facts(planet({ regions: ['delphic expanse'] }), space({ regions: ['invented reach', 'delphic expanse'] }), planet({ regions: ['sector 001'] }));
+      const f = facts(
+        planet({ regions: ['delphic expanse'] }),
+        space({ regions: ['invented reach', 'delphic expanse'] }),
+        planet({ regions: ['sector 001'] }),
+      );
       expect(charge('Trellium-D *VP', 'equipment', 2, f)).toEqual({
         kind: 'play',
         cost: 0,
@@ -164,7 +187,14 @@ describe('the cost models that count missions (#1696)', () => {
 
   describe('U.S.S. Enterprise-A Olive Branch', () => {
     it('costs −1 for each [Kli] mission', () => {
-      expect(charge('U.S.S. Enterprise-A Olive Branch', 'ship', 7, facts(planet({ icons: ['[fed]', '[kli]'] }), space({ icons: ['[kli]'] }), planet({ icons: ['[fed]'] })))).toEqual({
+      expect(
+        charge(
+          'U.S.S. Enterprise-A Olive Branch',
+          'ship',
+          7,
+          facts(planet({ icons: ['[fed]', '[kli]'] }), space({ icons: ['[kli]'] }), planet({ icons: ['[fed]'] })),
+        ),
+      ).toEqual({
         kind: 'play',
         cost: 5,
         source: { title: 'U.S.S. Enterprise-A', reason: 'you command 2 [Kli] missions' },
@@ -178,14 +208,21 @@ describe('the cost models that count missions (#1696)', () => {
 });
 
 describe('costFactsOf icons and regions (#1696)', () => {
-  const inst = (id: string, card: Record<string, string>): CardInstance => ({ id, face: 'up', card: { name: id, type: 'mission', ...card } });
+  const inst = (id: string, card: Record<string, string>): CardInstance => ({
+    id,
+    face: 'up',
+    card: { name: id, type: 'mission', ...card },
+  });
   const factsWith = (...cards: Record<string, string>[]) =>
-    costFactsOf({ ...initialTableState, missions: initialTableState.missions.map((s, i) => (cards[i] ? { ...s, mission: inst(`m${i}`, cards[i]) } : s)) });
+    costFactsOf({
+      ...initialTableState,
+      missions: initialTableState.missions.map((s, i) => (cards[i] ? { ...s, mission: inst(`m${i}`, cards[i]) } : s)),
+    });
 
   it('gives no icons for an affiliation sentence, so an "except [Kli]" mission is no [Kli] mission', () => {
     const f = factsWith(
       { missiontype: 'p', affiliation: 'any affiliation (except [kli]) may attempt this mission.' },
-      { missiontype: 's', affiliation: '[fed][kli]' }
+      { missiontype: 's', affiliation: '[fed][kli]' },
     );
     expect(f.missions?.[0].icons).toEqual([]);
     expect(f.missions?.[1].icons).toEqual(['[fed]', '[kli]']);
@@ -197,7 +234,10 @@ describe('costFactsOf icons and regions (#1696)', () => {
   });
 
   it('parses every region of the keywords', () => {
-    const f = factsWith({ missiontype: 'p', keywords: 'region: bajor system. region: cardassia system.' }, { missiontype: 's', keywords: 'region: delphic expanse.' });
+    const f = factsWith(
+      { missiontype: 'p', keywords: 'region: bajor system. region: cardassia system.' },
+      { missiontype: 's', keywords: 'region: delphic expanse.' },
+    );
     expect(f.missions?.[0].regions).toEqual(['bajor system', 'cardassia system']);
     expect(f.missions?.[1].regions).toEqual(['delphic expanse']);
     expect(f.missions?.[2].regions).toEqual([]);

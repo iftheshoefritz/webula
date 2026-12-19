@@ -13,16 +13,21 @@ const card = (CollectorsInfo: string, Name: string, Type: string, Text: string) 
 const row = (CollectorsInfo: string, Name: string, Requirements: string) => ({ CollectorsInfo, Name, Requirements });
 
 describe('joinDilemmaRequirements', () => {
-  const QUANDARY = card('90V001', 'Invented Quandary', 'Dilemma', 'Unless you have Diplomacy and 2 Law, randomly select a Medical personnel to be stopped.');
+  const QUANDARY = card(
+    '90V001',
+    'Invented Quandary',
+    'Dilemma',
+    'Unless you have Diplomacy and 2 Law, randomly select a Medical personnel to be stopped.',
+  );
   const PUZZLE = card('90V002', 'Invented Puzzle', 'Dilemma', 'Unless you have Cunning>30, all your personnel are stopped.');
   const RIDDLE = card('90V003', 'Invented Riddle', 'Dilemma', 'Randomly select a personnel to be stopped.');
   const EVENT = card('90V004', 'Invented Event', 'Event', 'Unless you have Diplomacy, draw a card.');
 
   it('carries the runs to the key of their card', () => {
-    const joined = joinDilemmaRequirements([QUANDARY, PUZZLE, EVENT], [
-      row('90V002', 'Invented Puzzle', 'Cunning>30'),
-      row('90V001', 'Invented Quandary', 'Diplomacy and 2 Law'),
-    ]);
+    const joined = joinDilemmaRequirements(
+      [QUANDARY, PUZZLE, EVENT],
+      [row('90V002', 'Invented Puzzle', 'Cunning>30'), row('90V001', 'Invented Quandary', 'Diplomacy and 2 Law')],
+    );
     expect(joined.byKey.get('90V001\tInvented Quandary')).toBe('Diplomacy and 2 Law');
     expect(joined.byKey.get('90V002\tInvented Puzzle')).toBe('Cunning>30');
     expect(joined.rows.map((r) => r.Name)).toEqual(['Invented Puzzle', 'Invented Quandary']);
@@ -70,11 +75,13 @@ describe('the Requirements of the card data', () => {
   const root = join(__dirname, '..', '..', '..');
   // The file read by hand, in printed case: each field in quotes, an inner quote doubled.
   const [header, ...lines] = readFileSync(join(root, 'public', 'cards_with_processed_columns.txt'), 'utf8')
-    .split('\n').filter(Boolean).map((line) => line.split('\t').map((field) => field.replace(/^"(.*)"$/, '$1').replace(/""/g, '"')));
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.split('\t').map((field) => field.replace(/^"(.*)"$/, '$1').replace(/""/g, '"')));
   const data = lines.map((values) => Object.fromEntries(header.map((h, i) => [h, values[i] ?? ''])));
   const rows = parseDilemmaRequirementsTsv(readFileSync(join(root, 'data', 'dilemma_requirements.tsv'), 'utf8'));
 
-  it('belong to dilemmas, and each run is in its dilemma\'s text', () => {
+  it("belong to dilemmas, and each run is in its dilemma's text", () => {
     const withRuns = data.filter((c) => c.Requirements);
     expect(withRuns.length).toBeGreaterThan(0);
     for (const c of withRuns) {

@@ -26,8 +26,13 @@ const digest = (values: unknown) => createHash('sha1').update(JSON.stringify(val
 
 if (process.env.MODIFIER_EQUIVALENCE === 'record') {
   const fixtures = Object.fromEntries(fixtureTables().map(([name, table]) => [name, plain(modifierValuesOf(table))]));
-  const random = Object.fromEntries(Object.keys(equivalence.random).map((seed) => [seed, digest(modifierValuesOf(modifierTable(Number(seed), equivalence.titles)))]));
-  const lines = (o: Record<string, unknown>) => Object.entries(o).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n');
+  const random = Object.fromEntries(
+    Object.keys(equivalence.random).map((seed) => [seed, digest(modifierValuesOf(modifierTable(Number(seed), equivalence.titles)))]),
+  );
+  const lines = (o: Record<string, unknown>) =>
+    Object.entries(o)
+      .map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
+      .join(',\n');
   const text = `{\n "titles": ${JSON.stringify(equivalence.titles)},\n "fixtures": {\n${lines(fixtures)}\n },\n "random": {\n${lines(random)}\n }\n}\n`;
   writeFileSync(join(process.cwd(), 'src/tests/fixtures/modifierEquivalence.json'), text);
 }
@@ -38,7 +43,9 @@ describe('the modifier rows give what the hook readers gave (#1887)', () => {
   });
 
   it('on 200 seeded random tables of the modelled cards', () => {
-    const differ = Object.entries(equivalence.random).filter(([seed, recorded]) => digest(modifierValuesOf(modifierTable(Number(seed), equivalence.titles))) !== recorded);
+    const differ = Object.entries(equivalence.random).filter(
+      ([seed, recorded]) => digest(modifierValuesOf(modifierTable(Number(seed), equivalence.titles))) !== recorded,
+    );
     expect(differ.map(([seed]) => seed)).toEqual([]);
   });
 
@@ -82,7 +89,7 @@ describe('the registry of modifier rows', () => {
 
   it('refuses two rows of one title that change one quantity from one place', () => {
     expect(() => rowsByTitle([row('Twice', 'self', 'self', { range: 1 }), row('Twice', 'self', 'self', { range: 2, weapons: 1 })])).toThrow(
-      'two rows of "Twice" change range from self'
+      'two rows of "Twice" change range from self',
     );
     expect(() => rowsByTitle([row('Twice', 'self', 'self', { range: 1 }), row('Twice', 'aboard', 'itsShip', { range: 2 })])).not.toThrow();
   });
@@ -93,7 +100,9 @@ describe('the registry of modifier rows', () => {
   });
 
   it('refuses a permission at a place no check reads, and one that neither allows nor forbids (#1915)', () => {
-    expect(() => rowsByTitle([row('Gated', 'core', 'play', { play: 'forbid' })])).toThrow('changes play from core to play, a place no evaluator reads');
+    expect(() => rowsByTitle([row('Gated', 'core', 'play', { play: 'forbid' })])).toThrow(
+      'changes play from core to play, a place no evaluator reads',
+    );
     expect(() => rowsByTitle([row('Hulk', 'self', 'self', { attempt: 'forbid' })])).toThrow('a place no evaluator reads');
     expect(() => rowsByTitle([row('Miser', 'played', 'play', { spendToDraw: 'forbid' })])).toThrow('a place no evaluator reads');
     expect(() => rowsByTitle([row('Odd', 'played', 'play', { play: 'maybe' as 'allow' })])).toThrow('with neither allow nor forbid');
@@ -118,7 +127,12 @@ describe('Biological Distinctiveness (#1887)', () => {
   const table = (onEvent: number): TableState =>
     ({
       missions: [{ mission: null, awayTeam: [borg, other], ships: [], underMission: [] }],
-      core: [instance(named('Biological Distinctiveness'), Array.from({ length: onEvent }, () => instance(named('Annexation Drone'))))],
+      core: [
+        instance(
+          named('Biological Distinctiveness'),
+          Array.from({ length: onEvent }, () => instance(named('Annexation Drone'))),
+        ),
+      ],
       hand: [],
       discard: [],
       brig: [],

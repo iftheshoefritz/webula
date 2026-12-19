@@ -317,7 +317,9 @@ export function ciJobStats(runs: RunRecord[]): JobStats[] {
 
 export function weeklySeries(runs: RunRecord[]): WeeklySeries {
   const weeks = Array.from(new Set(runs.map((r) => isoWeek(r.created_at)))).sort();
-  const workflows = workflowStats(runs).filter((w) => w.runs >= WEEKLY_MIN_RUNS).map((w) => w.workflow);
+  const workflows = workflowStats(runs)
+    .filter((w) => w.runs >= WEEKLY_MIN_RUNS)
+    .map((w) => w.workflow);
   return {
     weeks,
     series: workflows.map((workflow) => ({
@@ -469,8 +471,11 @@ export function cycleTimeBucket(seconds: number): number {
  * later than that end minus N days.
  */
 export function cycleTimeHistogram(items: ItemRecord[]): CycleTimeHistogram {
-  const issues = completedIssueCycleTimes(items)
-    .map(({ item, seconds }) => ({ closed: Date.parse(item.closed_at), closedAt: item.closed_at, seconds }));
+  const issues = completedIssueCycleTimes(items).map(({ item, seconds }) => ({
+    closed: Date.parse(item.closed_at),
+    closedAt: item.closed_at,
+    seconds,
+  }));
   let end: { closed: number; closedAt: string } | null = null;
   for (const issue of issues) if (!end || issue.closed > end.closed) end = issue;
   return {
@@ -546,7 +551,11 @@ export function weeklyCompletion(items: ItemRecord[]): WeeklyCompletion {
 }
 
 export function summarizeStats({ runs, issues, items }: StatsRecords): StatsSummary {
-  const latestRunAt = runs.map((r) => r.created_at).sort().pop() ?? null;
+  const latestRunAt =
+    runs
+      .map((r) => r.created_at)
+      .sort()
+      .pop() ?? null;
   return {
     latestRunAt,
     workflows: workflowStats(runs),

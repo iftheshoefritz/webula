@@ -29,11 +29,7 @@ function emptyBranch(): RequirementBranch {
 function both(a: RequirementBranch, b: RequirementBranch): RequirementBranch {
   return {
     skills: a.skills.map((n, i) => n + b.skills[i]),
-    attrs: [
-      Math.max(a.attrs[0], b.attrs[0]),
-      Math.max(a.attrs[1], b.attrs[1]),
-      Math.max(a.attrs[2], b.attrs[2]),
-    ],
+    attrs: [Math.max(a.attrs[0], b.attrs[0]), Math.max(a.attrs[1], b.attrs[1]), Math.max(a.attrs[2], b.attrs[2])],
   };
 }
 
@@ -127,7 +123,5 @@ export function meetsRequirements(
     for (let i = 0; i < skills.length; i++) skills[i] += p.skills[i];
     for (let i = 0; i < 3; i++) attrs[i] += p.attrs[i];
   });
-  return branches.some(
-    (b) => b.skills.every((n, i) => skills[i] >= n) && b.attrs.every((t, i) => t < 0 || attrs[i] > t),
-  );
+  return branches.some((b) => b.skills.every((n, i) => skills[i] >= n) && b.attrs.every((t, i) => t < 0 || attrs[i] > t));
 }

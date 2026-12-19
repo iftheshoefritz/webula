@@ -25,7 +25,12 @@ const deal = (): GameState => {
   const core = rows.filter((r: any) => r.originalName === SECURITY_DRILLS_TITLE);
   const hand = rows.filter((r: any) => !crew.includes(r) && !core.includes(r));
   const { table } = dealRevealFixtureWithDeck('bot-responses', true, { crew, core, hand });
-  const flip = { kind: 'flip', cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }], turn: table.turn, segment: table.segment } as never;
+  const flip = {
+    kind: 'flip',
+    cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }],
+    turn: table.turn,
+    segment: table.segment,
+  } as never;
   return { ...initialGameState(table), log: [flip] };
 };
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
@@ -42,7 +47,8 @@ const dilemma = s.table.dilemmaStack[0].id;
 // The prevent, with its cost paid, and the kill's victim carried on the dispatch.
 const prevented = (name: string, victim: string): GameState => {
   const offer = triggerWindowOf(chosen)!.offers.find((o) => o.name === name)!;
-  const cost = name === RELAM ? chosen.table.hand.find((c) => c.card?.type === 'event')!.id : named(chosen.table.hand, 'Chakotay First Officer')!.id;
+  const cost =
+    name === RELAM ? chosen.table.hand.find((c) => c.card?.type === 'event')!.id : named(chosen.table.hand, 'Chakotay First Officer')!.id;
   const action = withShuffleOrders(chosen.table, { type: 'useTrigger', target: offer.target, ids: [cost] }, chosen.log);
   if (action.type !== 'useTrigger' || action.picks?.length !== 1) throw new Error('the prevent rolled no kill');
   return run(chosen, { ...action, picks: [[victim]] });
@@ -57,7 +63,9 @@ const pressAll = (g: GameState): GameState => {
 };
 
 describe('Command Decisions after a prevented stop, for each victim of the random kill (#2161)', () => {
-  const victims = crewOf(chosen).filter((c) => c.card?.type === 'personnel').map((c) => [c.card!.originalName!, c.id] as const);
+  const victims = crewOf(chosen)
+    .filter((c) => c.card?.type === 'personnel')
+    .map((c) => [c.card!.originalName!, c.id] as const);
 
   describe.each([RELAM, CHAKOTAY])('prevented by %s', (by) => {
     it.each(victims)('kills %s', (_name, victim) => {

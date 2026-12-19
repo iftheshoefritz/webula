@@ -94,7 +94,7 @@ const DECKS: [string, Record<string, any>[]][] = DECK_DIRS.flatMap((dir) =>
     .map((f): [string, Record<string, any>[]] => {
       const deck: Record<string, { row: Record<string, any> }> = deckFromTsv(readFileSync(join(process.cwd(), dir, f), 'utf-8'), cards);
       return [`${dir}/${f}`, Object.values(deck).map((d) => d.row)];
-    })
+    }),
 );
 
 /** The names of `rows`, each once, sorted: as a list, or as its length and a digest. */
@@ -105,16 +105,31 @@ const namesOf = (rows: Record<string, any>[], full: boolean): Names => {
 };
 
 const reportsTo = (full = false): Record<string, Names> =>
-  Object.fromEntries(VALUES.map((v) => [v, namesOf(cards.filter((c) => reportsToMatches(c, v)), full)]));
+  Object.fromEntries(
+    VALUES.map((v) => [
+      v,
+      namesOf(
+        cards.filter((c) => reportsToMatches(c, v)),
+        full,
+      ),
+    ]),
+  );
 
 const decks = (full = false): Record<string, { options: { label: string; value: string }[]; playable: Names }> =>
   Object.fromEntries(
-    DECKS.map(([file, rows]) => [file, { options: getReportsToOptions(rows), playable: namesOf(filterCards(cards, columns, 'playable:currentdeck', rows), full) }])
+    DECKS.map(([file, rows]) => [
+      file,
+      { options: getReportsToOptions(rows), playable: namesOf(filterCards(cards, columns, 'playable:currentdeck', rows), full) },
+    ]),
   );
 
 if (process.env.HQ_EQUALITY === 'record')
-  writeFileSync(join(process.cwd(), 'src/tests/fixtures/hqEquality.json'), `${JSON.stringify({ reportsTo: reportsTo(), decks: decks() }, null, 1)}\n`);
-if (process.env.HQ_EQUALITY === 'full') writeFileSync('/tmp/hqEquality.json', `${JSON.stringify({ reportsTo: reportsTo(true), decks: decks(true) }, null, 1)}\n`);
+  writeFileSync(
+    join(process.cwd(), 'src/tests/fixtures/hqEquality.json'),
+    `${JSON.stringify({ reportsTo: reportsTo(), decks: decks() }, null, 1)}\n`,
+  );
+if (process.env.HQ_EQUALITY === 'full')
+  writeFileSync('/tmp/hqEquality.json', `${JSON.stringify({ reportsTo: reportsTo(true), decks: decks(true) }, null, 1)}\n`);
 
 describe('the headquarters rules give what they gave before #2106', () => {
   it('reads every shipped deck', () => {

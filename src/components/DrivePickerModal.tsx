@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState } from 'react';
 import { FaTrash, FaFolder, FaFolderOpen, FaFolderPlus, FaEdit, FaCheck, FaTimes, FaExchangeAlt } from 'react-icons/fa';
 import { DeckPile } from '../app/decks/deckBuilderUtils';
 import { LAYER_MODAL } from '../lib/layers';
@@ -28,55 +28,55 @@ const CHAMPIONSHIP_DECK_MODES: PickerMode[] = ['load', 'compare', 'compare-multi
 export { CHAMPIONSHIP_FOLDER_NAME, BEGINNER_FOLDER_NAME } from './drivePicker/usePublicFolders';
 
 type PickerProps = {
-  driveFiles: Array<any>
-  loadDriveFile: (file: any, piles?: DeckPile[]) => void
-  deleteDriveFile: (file: any) => void
-  inProgress: boolean
-  onClose: () => void
-  isSignedIn: boolean
-  hasDriveScope: boolean
+  driveFiles: Array<any>;
+  loadDriveFile: (file: any, piles?: DeckPile[]) => void;
+  deleteDriveFile: (file: any) => void;
+  inProgress: boolean;
+  onClose: () => void;
+  isSignedIn: boolean;
+  hasDriveScope: boolean;
   // The Google refresh failed (#1660): the button asks for a new sign-in.
-  driveAccessExpired?: boolean
-  onSignIn: () => void
+  driveAccessExpired?: boolean;
+  onSignIn: () => void;
   /**
    * 'compare' loads a single full deck for comparison, with no pile-subset option.
    * 'compare-multi' selects 2-5 decks via checkboxes and confirms via onConfirmSelection.
    * 'reports' lists saved Reports, with per-row load and rename actions instead of decks.
    */
-  mode?: PickerMode
+  mode?: PickerMode;
   /** Called with the full list of selected files when the user confirms a 'compare-multi' selection. */
-  onConfirmSelection?: (files: DriveFile[]) => void
+  onConfirmSelection?: (files: DriveFile[]) => void;
   /** Files that should start pre-checked in 'compare-multi' mode, e.g. when re-opening to add more decks. */
-  preSelectedFiles?: DriveFile[]
+  preSelectedFiles?: DriveFile[];
   /** Called with a file and its new name when the user confirms a rename in 'reports' mode. */
-  onRenameFile?: (file: DriveFile, newName: string) => void
+  onRenameFile?: (file: DriveFile, newName: string) => void;
   /** Called with a name when the user confirms creating a new folder in 'load' mode, root view. */
-  onCreateFolder?: (name: string) => void
+  onCreateFolder?: (name: string) => void;
   /** The folder currently being browsed in 'load' mode's root/folder view, or null/undefined for root. */
-  browsedFolder?: DriveFile | null
+  browsedFolder?: DriveFile | null;
   /** Called with a folder to browse into it, or null to return to the root listing, in 'load' mode. */
-  onBrowseFolder?: (folder: DriveFile | null) => void
+  onBrowseFolder?: (folder: DriveFile | null) => void;
   /** Called with a deck file and the id of the folder to move it into ('appDataFolder' for root), in 'load' mode. */
-  onMoveFile?: (file: DriveFile, targetParentId: string) => void
+  onMoveFile?: (file: DriveFile, targetParentId: string) => void;
   /** True lists the "Championship decks" folder, in the modes that show it, with or without Drive (#1310, #1327). */
-  showChampionshipDecks?: boolean
+  showChampionshipDecks?: boolean;
   /** The Championship decks, by event. They are read-only and stay out of `driveFiles`. */
-  championshipEvents?: ChampionshipEvent[]
+  championshipEvents?: ChampionshipEvent[];
   /** True lists the "Beginner decks" folder (#1323), in the modes that show it, with or without Drive (#1387). */
-  showBeginnerDecks?: boolean
+  showBeginnerDecks?: boolean;
   /** The Beginner Decks the user sees. They are read-only and stay out of `driveFiles`. */
-  beginnerDecks?: BeginnerDeck[]
+  beginnerDecks?: BeginnerDeck[];
   /** The browser is offline: the Drive files do not list, and the picker says so (#2255). */
-  offline?: boolean
+  offline?: boolean;
   /** The saves made offline that wait for Drive (#2255), listed in 'load' mode. */
-  pendingSaves?: PendingDriveSave[]
+  pendingSaves?: PendingDriveSave[];
   /** Called with a pending save to reopen its deck. */
-  onLoadPendingSave?: (save: PendingDriveSave) => void
+  onLoadPendingSave?: (save: PendingDriveSave) => void;
   /** The offline decks of the practice table (#2276), listed in 'load' mode with an Edit action. */
-  offlineDecks?: OfflineDeck[]
+  offlineDecks?: OfflineDeck[];
   /** Called with an offline deck to open it for edit, linked to its record. */
-  onLoadOfflineDeck?: (record: OfflineDeck) => void
-}
+  onLoadOfflineDeck?: (record: OfflineDeck) => void;
+};
 
 type LoadMode = 'full' | DeckPile;
 
@@ -123,7 +123,7 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
   const [driveLoadModes, setDriveLoadModes] = useState<Record<string, LoadMode>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
     // An old `tournament:` id checks the row of its deck (#1326).
-    () => new Set(preSelectedFiles.map((f) => currentChampionshipDeckId(f.id)))
+    () => new Set(preSelectedFiles.map((f) => currentChampionshipDeckId(f.id))),
   );
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -133,8 +133,9 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
 
   // 'reports' lists a different Drive file kind with no folder concept, so it stays
   // folder-blind; every other mode browses folders the same way.
-  const { isBrowsingFolder, deckFiles, folders, rootFolders, visibleDeckFiles } =
-    useDriveFolderView(driveFiles, browsedFolder, { supportsFolders: mode !== 'reports' });
+  const { isBrowsingFolder, deckFiles, folders, rootFolders, visibleDeckFiles } = useDriveFolderView(driveFiles, browsedFolder, {
+    supportsFolders: mode !== 'reports',
+  });
   const showPublicFolders = CHAMPIONSHIP_DECK_MODES.includes(mode) && !isBrowsingFolder;
   const showChampionshipFolder = showChampionshipDecks && showPublicFolders;
   const showBeginnerFolder = showBeginnerDecks && showPublicFolders;
@@ -222,7 +223,11 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
     const selectedPublicDecks = Array.from(selectedIds)
       .filter(isPublicDeckId)
       .map((id) => {
-        const deck = findPublicDeck(id, championshipEvents.flatMap((e) => e.decks), beginnerDecks);
+        const deck = findPublicDeck(
+          id,
+          championshipEvents.flatMap((e) => e.decks),
+          beginnerDecks,
+        );
         if (deck) return { id, name: deck.title };
         const preSelected = preSelectedFiles.find((f) => currentChampionshipDeckId(f.id) === id);
         return preSelected && { ...preSelected, id };
@@ -244,7 +249,9 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
           onChange={(e) => setDriveLoadModes((prev) => ({ ...prev, [file.id]: e.target.value as LoadMode }))}
         >
           {PILE_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>{opt.label}</option>
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
           ))}
         </select>
       )}
@@ -258,13 +265,8 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
           onChange={() => toggleFileSelection(file)}
         />
       ) : (
-        <button
-          type="button"
-          aria-label={`Load ${label}`}
-          className="btn-icon btn-icon-sm"
-          onClick={() => handleDriveFileSelect(file)}
-        >
-          <FaFolderOpen/>
+        <button type="button" aria-label={`Load ${label}`} className="btn-icon btn-icon-sm" onClick={() => handleDriveFileSelect(file)}>
+          <FaFolderOpen />
         </button>
       )}
     </div>
@@ -272,7 +274,11 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
 
   // The "Championship decks" and "Beginner decks" folders need no Drive (#1327, #1387): they show
   // to a user without Drive scope, or not signed in at all, below the sign-in rows.
-  const { isBrowsingPublicFolder, browseRows: publicBrowseRows, folderRows: publicFolderRows } = usePublicFolders({
+  const {
+    isBrowsingPublicFolder,
+    browseRows: publicBrowseRows,
+    folderRows: publicFolderRows,
+  } = usePublicFolders({
     showChampionship: showChampionshipFolder,
     championshipEvents,
     showBeginner: showBeginnerFolder,
@@ -283,22 +289,20 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
   // The saves made offline show at the top of the root listing of 'load' (#2255).
   const showPendingSaves = mode === 'load' && !isBrowsingFolder && !isBrowsingPublicFolder && !!onLoadPendingSave;
   // The offline decks follow them (#2276). A bot-only record has no plain deck to edit.
-  const editableOfflineDecks = mode === 'load' && !isBrowsingFolder && !isBrowsingPublicFolder && onLoadOfflineDeck
-    ? offlineDecks.filter((d) => !d.botOnly)
-    : [];
+  const editableOfflineDecks =
+    mode === 'load' && !isBrowsingFolder && !isBrowsingPublicFolder && onLoadOfflineDeck ? offlineDecks.filter((d) => !d.botOnly) : [];
 
-  const title = mode === 'compare-multi' ? 'Compare decks'
-    : mode === 'compare' ? 'Compare deck'
-    : mode === 'reports' ? 'Your Reports'
-    : 'Your decks';
+  const title =
+    mode === 'compare-multi' ? 'Compare decks' : mode === 'compare' ? 'Compare deck' : mode === 'reports' ? 'Your Reports' : 'Your decks';
 
   return (
     <>
-    <DriveModalShell title={title} onClose={onClose}>
-          <div>
-            <div className="max-h-64 overflow-y-auto overflow-x-hidden">
-              <ul className="w-full divide-y divide-white/[0.06]">
-                {showPendingSaves && pendingSaves.map((save) => (
+      <DriveModalShell title={title} onClose={onClose}>
+        <div>
+          <div className="max-h-64 overflow-y-auto overflow-x-hidden">
+            <ul className="w-full divide-y divide-white/[0.06]">
+              {showPendingSaves &&
+                pendingSaves.map((save) => (
                   <li key={pendingSaveKey(save)} className={DRIVE_LIST_ROW_CLASS} data-testid="pending-save-row">
                     <span className="flex-1 min-w-0 px-3 truncate" title={save.title}>
                       {save.title}
@@ -312,323 +316,325 @@ export const DrivePickerModal: React.FC<PickerProps> = ({
                       className="btn-icon btn-icon-sm shrink-0"
                       onClick={() => onLoadPendingSave?.(save)}
                     >
-                      <FaFolderOpen/>
+                      <FaFolderOpen />
                     </button>
                   </li>
                 ))}
-                {editableOfflineDecks.map((record) => (
-                  <li key={record.fingerprint} className={DRIVE_LIST_ROW_CLASS} data-testid="offline-deck-row">
-                    <span className="flex-1 min-w-0 px-3 truncate" title={record.name}>
-                      {record.name}
-                      <span className="ml-2 text-xs text-text-secondary">{record.pendingEdit ? PENDING_EDIT_LABEL : 'Offline deck'}</span>
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`Edit ${record.name}`}
-                      className="btn-icon btn-icon-sm shrink-0"
-                      onClick={() => onLoadOfflineDeck?.(record)}
-                    >
-                      <FaEdit/>
-                    </button>
-                  </li>
-                ))}
-                {offline || !isSignedIn || !hasDriveScope ? (
-                  isBrowsingPublicFolder ? publicBrowseRows : (
-                    <>
-                      {offline ? (
-                        <li className="text-text-primary py-2 px-3" data-testid="drive-offline-row">
-                          Google Drive is not available offline.
-                        </li>
-                      ) : (
-                        <DriveSignInRows isSignedIn={isSignedIn} hasDriveScope={hasDriveScope} driveAccessExpired={driveAccessExpired} onSignIn={onSignIn} />
-                      )}
-                      {publicFolderRows}
-                    </>
-                  )
+              {editableOfflineDecks.map((record) => (
+                <li key={record.fingerprint} className={DRIVE_LIST_ROW_CLASS} data-testid="offline-deck-row">
+                  <span className="flex-1 min-w-0 px-3 truncate" title={record.name}>
+                    {record.name}
+                    <span className="ml-2 text-xs text-text-secondary">{record.pendingEdit ? PENDING_EDIT_LABEL : 'Offline deck'}</span>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Edit ${record.name}`}
+                    className="btn-icon btn-icon-sm shrink-0"
+                    onClick={() => onLoadOfflineDeck?.(record)}
+                  >
+                    <FaEdit />
+                  </button>
+                </li>
+              ))}
+              {offline || !isSignedIn || !hasDriveScope ? (
+                isBrowsingPublicFolder ? (
+                  publicBrowseRows
                 ) : (
                   <>
-                    {inProgress && (
-                      <li className="text-text-primary px-3 py-1">please wait...</li>
-                    )}
-                    {!inProgress && publicBrowseRows}
-                    {!isBrowsingPublicFolder && (<>
-                    {!inProgress && isBrowsingFolder && (
-                      <DriveBackRow folder={browsedFolder!} onBack={() => onBrowseFolder?.(null)} />
-                    )}
-                    {!inProgress && mode === 'load' && !isBrowsingFolder && (
-                      <li className={DRIVE_LIST_ROW_CLASS}>
-                        {creatingFolder ? (
-                          <>
-                            <input
-                              type="text"
-                              aria-label="New folder name"
-                              className="input flex-1 min-w-0 mx-3"
-                              value={newFolderName}
-                              autoFocus
-                              onChange={(e) => setNewFolderName(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') confirmCreateFolder();
-                                if (e.key === 'Escape') cancelCreateFolder();
-                              }}
-                            />
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                aria-label="Save new folder"
-                                className="btn-icon btn-icon-sm"
-                                onClick={confirmCreateFolder}
-                              >
-                                <FaCheck/>
-                              </button>
-                              <button
-                                type="button"
-                                aria-label="Cancel new folder"
-                                className="btn-icon btn-icon-sm"
-                                onClick={cancelCreateFolder}
-                              >
-                                <FaTimes/>
-                              </button>
-                            </div>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            className="flex-1 min-w-0 px-3 text-left text-text-primary hover:text-text-secondary"
-                            onClick={startCreateFolder}
-                          >
-                            <FaFolderPlus className="inline mr-2" />New folder
-                          </button>
-                        )}
+                    {offline ? (
+                      <li className="text-text-primary py-2 px-3" data-testid="drive-offline-row">
+                        Google Drive is not available offline.
                       </li>
+                    ) : (
+                      <DriveSignInRows
+                        isSignedIn={isSignedIn}
+                        hasDriveScope={hasDriveScope}
+                        driveAccessExpired={driveAccessExpired}
+                        onSignIn={onSignIn}
+                      />
                     )}
-                    {!inProgress && publicFolderRows}
-                    {!inProgress && visibleDeckFiles.length === 0 && rootFolders.length === 0 && !showChampionshipFolder && !showBeginnerFolder && (
-                      <li className="text-text-primary px-3 py-1">no files found</li>
-                    )}
-                    {!inProgress && rootFolders.map((folder: {id: string, name: string}) => (
-                      <li key={folder.id} className={DRIVE_LIST_ROW_CLASS}>
-                        {renamingId === folder.id ? (
-                          <input
-                            type="text"
-                            aria-label={`Rename ${folder.name}`}
-                            className="input flex-1 min-w-0 mx-3"
-                            value={renameValue}
-                            autoFocus
-                            onChange={(e) => setRenameValue(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') confirmRename(folder);
-                              if (e.key === 'Escape') cancelRename();
-                            }}
-                          />
-                        ) : (
-                          <button
-                            type="button"
-                            className="flex-1 min-w-0 px-3 text-left text-text-primary hover:text-text-secondary truncate"
-                            onClick={() => onBrowseFolder?.(folder)}
-                            title={folder.name}
-                          >
-                            <FaFolder className="inline mr-2" />{folder.name}
-                          </button>
-                        )}
-                        {mode === 'load' && renamingId === folder.id ? (
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              aria-label={`Save name for ${folder.name}`}
-                              className="btn-icon btn-icon-sm"
-                              onClick={() => confirmRename(folder)}
-                            >
-                              <FaCheck/>
-                            </button>
-                            <button
-                              type="button"
-                              aria-label="Cancel rename"
-                              className="btn-icon btn-icon-sm"
-                              onClick={cancelRename}
-                            >
-                              <FaTimes/>
-                            </button>
-                          </div>
-                        ) : mode === 'load' ? (
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              aria-label={`Rename ${folder.name}`}
-                              className="btn-icon btn-icon-sm"
-                              onClick={() => startRename(folder)}
-                            >
-                              <FaEdit/>
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Delete ${folder.name}`}
-                              onClick={() => handleDriveFileDelete(folder)}
-                              className="btn-icon btn-icon-sm"
-                            >
-                              <FaTrash/>
-                            </button>
-                          </div>
-                        ) : null}
-                      </li>
-                    ))}
-                    {!inProgress && visibleDeckFiles.map((file: {id: string, name: string, parents?: string[]}) => (
-                      <li key={file.id} className={DRIVE_LIST_ROW_CLASS}>
-                        {mode === 'reports' && renamingId === file.id ? (
-                          <input
-                            type="text"
-                            aria-label={`Rename ${file.name}`}
-                            className="input flex-1 min-w-0 mx-3"
-                            value={renameValue}
-                            autoFocus
-                            onChange={(e) => setRenameValue(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') confirmRename(file);
-                              if (e.key === 'Escape') cancelRename();
-                            }}
-                          />
-                        ) : (
-                          <span className="flex-1 min-w-0 px-3 truncate" title={file.name}>{file.name}</span>
-                        )}
-                        <div className="flex items-center gap-1 whitespace-nowrap shrink-0">
-                          {mode === 'load' && (
-                            <select
-                              className="input w-auto text-sm py-1 px-2"
-                              value={driveLoadModes[file.id] ?? 'full'}
-                              onChange={(e) => setDriveLoadModes((prev) => ({ ...prev, [file.id]: e.target.value as LoadMode }))}
-                            >
-                              {PILE_OPTIONS.map((opt) => (
-                                <option key={opt.value} value={opt.value}>{opt.label}</option>
-                              ))}
-                            </select>
-                          )}
-                          {mode === 'load' && (
-                            <button
-                              type="button"
-                              aria-label={`Move ${file.name}`}
-                              className="btn-icon btn-icon-sm"
-                              onClick={() => startMoveFile(file)}
-                            >
-                              <FaExchangeAlt/>
-                            </button>
-                          )}
-                          {mode === 'compare-multi' ? (
-                            <input
-                              type="checkbox"
-                              aria-label={`Select ${file.name}`}
-                              className="mr-2"
-                              checked={selectedIds.has(file.id)}
-                              disabled={!selectedIds.has(file.id) && selectedIds.size >= MAX_COMPARE_SELECTION}
-                              onChange={() => toggleFileSelection(file)}
-                            />
-                          ) : mode === 'reports' && renamingId === file.id ? (
+                    {publicFolderRows}
+                  </>
+                )
+              ) : (
+                <>
+                  {inProgress && <li className="text-text-primary px-3 py-1">please wait...</li>}
+                  {!inProgress && publicBrowseRows}
+                  {!isBrowsingPublicFolder && (
+                    <>
+                      {!inProgress && isBrowsingFolder && <DriveBackRow folder={browsedFolder!} onBack={() => onBrowseFolder?.(null)} />}
+                      {!inProgress && mode === 'load' && !isBrowsingFolder && (
+                        <li className={DRIVE_LIST_ROW_CLASS}>
+                          {creatingFolder ? (
                             <>
-                              <button
-                                type="button"
-                                aria-label={`Save name for ${file.name}`}
-                                className="btn-icon btn-icon-sm"
-                                onClick={() => confirmRename(file)}
-                              >
-                                <FaCheck/>
-                              </button>
-                              <button
-                                type="button"
-                                aria-label="Cancel rename"
-                                className="btn-icon btn-icon-sm"
-                                onClick={cancelRename}
-                              >
-                                <FaTimes/>
-                              </button>
-                            </>
-                          ) : mode === 'reports' ? (
-                            <>
-                              <button
-                                type="button"
-                                aria-label={`Load ${file.name}`}
-                                className="btn-icon btn-icon-sm"
-                                onClick={() => handleDriveFileSelect(file)}
-                              >
-                                <FaFolderOpen/>
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`Rename ${file.name}`}
-                                className="btn-icon btn-icon-sm"
-                                onClick={() => startRename(file)}
-                              >
-                                <FaEdit/>
-                              </button>
+                              <input
+                                type="text"
+                                aria-label="New folder name"
+                                className="input flex-1 min-w-0 mx-3"
+                                value={newFolderName}
+                                autoFocus
+                                onChange={(e) => setNewFolderName(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') confirmCreateFolder();
+                                  if (e.key === 'Escape') cancelCreateFolder();
+                                }}
+                              />
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  aria-label="Save new folder"
+                                  className="btn-icon btn-icon-sm"
+                                  onClick={confirmCreateFolder}
+                                >
+                                  <FaCheck />
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label="Cancel new folder"
+                                  className="btn-icon btn-icon-sm"
+                                  onClick={cancelCreateFolder}
+                                >
+                                  <FaTimes />
+                                </button>
+                              </div>
                             </>
                           ) : (
                             <button
                               type="button"
-                              aria-label={`Load ${file.name}`}
-                              className="btn-icon btn-icon-sm"
-                              onClick={() => handleDriveFileSelect(file)}
+                              className="flex-1 min-w-0 px-3 text-left text-text-primary hover:text-text-secondary"
+                              onClick={startCreateFolder}
                             >
-                              <FaFolderOpen/>
+                              <FaFolderPlus className="inline mr-2" />
+                              New folder
                             </button>
                           )}
-                          {mode !== 'compare-multi' && (
-                            <button
-                              type="button"
-                              onClick={() => handleDriveFileDelete(file)}
-                              className="btn-icon btn-icon-sm"
-                            >
-                              <FaTrash/>
-                            </button>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                    </>)}
-                  </>
-                )}
-              </ul>
-            </div>
+                        </li>
+                      )}
+                      {!inProgress && publicFolderRows}
+                      {!inProgress &&
+                        visibleDeckFiles.length === 0 &&
+                        rootFolders.length === 0 &&
+                        !showChampionshipFolder &&
+                        !showBeginnerFolder && <li className="text-text-primary px-3 py-1">no files found</li>}
+                      {!inProgress &&
+                        rootFolders.map((folder: { id: string; name: string }) => (
+                          <li key={folder.id} className={DRIVE_LIST_ROW_CLASS}>
+                            {renamingId === folder.id ? (
+                              <input
+                                type="text"
+                                aria-label={`Rename ${folder.name}`}
+                                className="input flex-1 min-w-0 mx-3"
+                                value={renameValue}
+                                autoFocus
+                                onChange={(e) => setRenameValue(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') confirmRename(folder);
+                                  if (e.key === 'Escape') cancelRename();
+                                }}
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                className="flex-1 min-w-0 px-3 text-left text-text-primary hover:text-text-secondary truncate"
+                                onClick={() => onBrowseFolder?.(folder)}
+                                title={folder.name}
+                              >
+                                <FaFolder className="inline mr-2" />
+                                {folder.name}
+                              </button>
+                            )}
+                            {mode === 'load' && renamingId === folder.id ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  aria-label={`Save name for ${folder.name}`}
+                                  className="btn-icon btn-icon-sm"
+                                  onClick={() => confirmRename(folder)}
+                                >
+                                  <FaCheck />
+                                </button>
+                                <button type="button" aria-label="Cancel rename" className="btn-icon btn-icon-sm" onClick={cancelRename}>
+                                  <FaTimes />
+                                </button>
+                              </div>
+                            ) : mode === 'load' ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  aria-label={`Rename ${folder.name}`}
+                                  className="btn-icon btn-icon-sm"
+                                  onClick={() => startRename(folder)}
+                                >
+                                  <FaEdit />
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Delete ${folder.name}`}
+                                  onClick={() => handleDriveFileDelete(folder)}
+                                  className="btn-icon btn-icon-sm"
+                                >
+                                  <FaTrash />
+                                </button>
+                              </div>
+                            ) : null}
+                          </li>
+                        ))}
+                      {!inProgress &&
+                        visibleDeckFiles.map((file: { id: string; name: string; parents?: string[] }) => (
+                          <li key={file.id} className={DRIVE_LIST_ROW_CLASS}>
+                            {mode === 'reports' && renamingId === file.id ? (
+                              <input
+                                type="text"
+                                aria-label={`Rename ${file.name}`}
+                                className="input flex-1 min-w-0 mx-3"
+                                value={renameValue}
+                                autoFocus
+                                onChange={(e) => setRenameValue(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') confirmRename(file);
+                                  if (e.key === 'Escape') cancelRename();
+                                }}
+                              />
+                            ) : (
+                              <span className="flex-1 min-w-0 px-3 truncate" title={file.name}>
+                                {file.name}
+                              </span>
+                            )}
+                            <div className="flex items-center gap-1 whitespace-nowrap shrink-0">
+                              {mode === 'load' && (
+                                <select
+                                  className="input w-auto text-sm py-1 px-2"
+                                  value={driveLoadModes[file.id] ?? 'full'}
+                                  onChange={(e) => setDriveLoadModes((prev) => ({ ...prev, [file.id]: e.target.value as LoadMode }))}
+                                >
+                                  {PILE_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                      {opt.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                              {mode === 'load' && (
+                                <button
+                                  type="button"
+                                  aria-label={`Move ${file.name}`}
+                                  className="btn-icon btn-icon-sm"
+                                  onClick={() => startMoveFile(file)}
+                                >
+                                  <FaExchangeAlt />
+                                </button>
+                              )}
+                              {mode === 'compare-multi' ? (
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Select ${file.name}`}
+                                  className="mr-2"
+                                  checked={selectedIds.has(file.id)}
+                                  disabled={!selectedIds.has(file.id) && selectedIds.size >= MAX_COMPARE_SELECTION}
+                                  onChange={() => toggleFileSelection(file)}
+                                />
+                              ) : mode === 'reports' && renamingId === file.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    aria-label={`Save name for ${file.name}`}
+                                    className="btn-icon btn-icon-sm"
+                                    onClick={() => confirmRename(file)}
+                                  >
+                                    <FaCheck />
+                                  </button>
+                                  <button type="button" aria-label="Cancel rename" className="btn-icon btn-icon-sm" onClick={cancelRename}>
+                                    <FaTimes />
+                                  </button>
+                                </>
+                              ) : mode === 'reports' ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    aria-label={`Load ${file.name}`}
+                                    className="btn-icon btn-icon-sm"
+                                    onClick={() => handleDriveFileSelect(file)}
+                                  >
+                                    <FaFolderOpen />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`Rename ${file.name}`}
+                                    className="btn-icon btn-icon-sm"
+                                    onClick={() => startRename(file)}
+                                  >
+                                    <FaEdit />
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  aria-label={`Load ${file.name}`}
+                                  className="btn-icon btn-icon-sm"
+                                  onClick={() => handleDriveFileSelect(file)}
+                                >
+                                  <FaFolderOpen />
+                                </button>
+                              )}
+                              {mode !== 'compare-multi' && (
+                                <button type="button" onClick={() => handleDriveFileDelete(file)} className="btn-icon btn-icon-sm">
+                                  <FaTrash />
+                                </button>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                    </>
+                  )}
+                </>
+              )}
+            </ul>
           </div>
-          {mode === 'compare-multi' && ((isSignedIn && hasDriveScope) || showChampionshipFolder || showBeginnerFolder) && (
-            <div className="flex items-center justify-between pt-3">
-              <span className="text-text-secondary text-sm">{selectedIds.size} selected</span>
+        </div>
+        {mode === 'compare-multi' && ((isSignedIn && hasDriveScope) || showChampionshipFolder || showBeginnerFolder) && (
+          <div className="flex items-center justify-between pt-3">
+            <span className="text-text-secondary text-sm">{selectedIds.size} selected</span>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={selectedIds.size < MIN_COMPARE_SELECTION}
+              onClick={handleConfirmSelection}
+            >
+              Compare {selectedIds.size} deck{selectedIds.size === 1 ? '' : 's'}
+            </button>
+          </div>
+        )}
+      </DriveModalShell>
+      {movingFile && (
+        <DriveModalShell title={<>Move &quot;{movingFile.name}&quot;</>} onClose={cancelMoveFile} layer={LAYER_MODAL}>
+          <ul className="w-full divide-y divide-white/[0.06]">
+            <li className="text-text-primary py-1 hover:bg-white/[0.04] rounded transition-colors">
               <button
                 type="button"
-                className="btn-primary"
-                disabled={selectedIds.size < MIN_COMPARE_SELECTION}
-                onClick={handleConfirmSelection}
+                aria-label="Move to Root"
+                className="w-full px-3 text-left text-text-primary hover:text-text-secondary"
+                onClick={() => selectMoveDestination('appDataFolder')}
               >
-                Compare {selectedIds.size} deck{selectedIds.size === 1 ? '' : 's'}
+                Root
               </button>
-            </div>
-          )}
-    </DriveModalShell>
-    {movingFile && (
-      <DriveModalShell title={<>Move &quot;{movingFile.name}&quot;</>} onClose={cancelMoveFile} layer={LAYER_MODAL}>
-            <ul className="w-full divide-y divide-white/[0.06]">
-              <li className="text-text-primary py-1 hover:bg-white/[0.04] rounded transition-colors">
+            </li>
+            {folders.map((folder) => (
+              <li key={folder.id} className="text-text-primary py-1 hover:bg-white/[0.04] rounded transition-colors">
                 <button
                   type="button"
-                  aria-label="Move to Root"
-                  className="w-full px-3 text-left text-text-primary hover:text-text-secondary"
-                  onClick={() => selectMoveDestination('appDataFolder')}
+                  aria-label={`Move to ${folder.name}`}
+                  className="w-full px-3 text-left text-text-primary hover:text-text-secondary truncate"
+                  onClick={() => selectMoveDestination(folder.id)}
+                  title={folder.name}
                 >
-                  Root
+                  <FaFolder className="inline mr-2" />
+                  {folder.name}
                 </button>
               </li>
-              {folders.map((folder) => (
-                <li key={folder.id} className="text-text-primary py-1 hover:bg-white/[0.04] rounded transition-colors">
-                  <button
-                    type="button"
-                    aria-label={`Move to ${folder.name}`}
-                    className="w-full px-3 text-left text-text-primary hover:text-text-secondary truncate"
-                    onClick={() => selectMoveDestination(folder.id)}
-                    title={folder.name}
-                  >
-                    <FaFolder className="inline mr-2" />{folder.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-      </DriveModalShell>
-    )}
+            ))}
+          </ul>
+        </DriveModalShell>
+      )}
     </>
-  )
-}
+  );
+};

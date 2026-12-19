@@ -18,7 +18,8 @@ import { cardName } from './record/entryFor';
 const isDilemma = (card: CardInstance): boolean => String(card.card?.type ?? '').toLowerCase() === 'dilemma';
 
 /** Where a removed Damage card goes: a dilemma to the bottom of the dilemma pile, any other card to the discard pile. */
-export const damageRemovedTo = (card: CardInstance): MovePlace => (isDilemma(card) ? { to: 'dilemmaPile', position: 'bottom' } : { to: 'discard' });
+export const damageRemovedTo = (card: CardInstance): MovePlace =>
+  isDilemma(card) ? { to: 'dilemmaPile', position: 'bottom' } : { to: 'discard' };
 
 /**
  * Removes the Damage card the player picked, `ids`, from a ship the step reads for the subject's card `sourceId`. With no
@@ -45,6 +46,11 @@ export function runRemoveDamage(
   if (!next) return null;
   return {
     table: next,
-    record: { step: 'removeDamage', card: cardName(table, card.id), ...(ship ? { ship: cardName(table, ship.id) } : {}), to: isDilemma(card) ? 'dilemmaPile' : 'discard' },
+    record: {
+      step: 'removeDamage',
+      card: cardName(table, card.id),
+      ...(ship ? { ship: cardName(table, ship.id) } : {}),
+      to: isDilemma(card) ? 'dilemmaPile' : 'discard',
+    },
   };
 }

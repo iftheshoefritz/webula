@@ -83,7 +83,7 @@ const GESTURES = {
     crop: ['[data-testid="mission-corners-1"]', '[data-testid="mission-corners-3"]', '[data-zone="mission-on-2"]'],
     async run(ctx, mode) {
       const cardId = await ctx.evaluate(
-        `document.querySelector('[data-testid="mission-corners-2"]')?.parentElement.querySelector('[data-card-id]')?.dataset.cardId`
+        `document.querySelector('[data-testid="mission-corners-2"]')?.parentElement.querySelector('[data-card-id]')?.dataset.cardId`,
       );
       if (!cardId) throw new Error('mission 2 has no card');
       await ctx.input(mode === 'touch' ? 'double-tap' : 'double-click', `[data-card-id="${cardId}"]`);
@@ -108,12 +108,14 @@ const GESTURES = {
           const x = Math.round(r.left + r.width / 2);
           const y = Math.round(r.top + r.height / 2);
           return JSON.stringify({ cardId: ship.dataset.cardId, x, y, tx: Math.round(row.left + row.width / 2), ty: y });
-        })()`)
+        })()`),
       );
       if (!points) throw new Error('mission 2 has no ship');
       const { cardId, x, y, tx, ty } = points;
       await ctx.input(mode === 'touch' ? 'touch-path' : 'mouse-path', x, y, `${tx},${ty},500`, `${x - 8},${y + 2},300`);
-      const zone = await ctx.evaluate(`document.querySelector('[data-card-id="${cardId}"]')?.closest('[data-zone^="ship-row-"]')?.dataset.zone`);
+      const zone = await ctx.evaluate(
+        `document.querySelector('[data-card-id="${cardId}"]')?.closest('[data-zone^="ship-row-"]')?.dataset.zone`,
+      );
       if (zone !== 'ship-row-2') throw new Error(`the ship went to ${zone}, so the release did not cancel the drag`);
     },
   },
@@ -138,7 +140,7 @@ const GESTURES = {
             x: Math.round(a.left + a.width / 2), y: Math.round(a.top + a.height / 2),
             tx: Math.round(b.left + b.width / 2), ty: Math.round(b.top + b.height / 2),
           });
-        })()`)
+        })()`),
       );
       if (!points) throw new Error('the fixture has no card in the brig or the core');
       const { ontoId, x, y, tx, ty } = points;
@@ -176,7 +178,7 @@ const GESTURES = {
             [x, r((g.top + cards[0].top) / 2), ...centre(cards[1])],
             [x, r((cards[0].bottom + cards[row2].top) / 2), ...centre(cards[row2 + 2])],
           ]);
-        })()`)
+        })()`),
       );
       if (!boxes) throw new Error('the away team panel did not open with two rows of cards');
       const selected = `document.querySelectorAll('${panel} button[aria-label^="Deselect "]').length`;
@@ -226,7 +228,7 @@ const GESTURES = {
           }
           return JSON.stringify({ x, y, core: document.querySelectorAll('[data-zone="core"] [data-card-id]').length,
             tx: Math.round((gap.from + gap.to) / 2), ty: Math.round(core.top + core.height / 2) });
-        })()`)
+        })()`),
       );
       if (!points) throw new Error('the away team panel shows no card');
       const { x, y, tx, ty } = points;
@@ -437,10 +439,54 @@ async function record(rowId, gesture, mode, outDir) {
   const filter = `crop=trunc(iw*${fw.toFixed(5)}/2)*2:trunc(ih*${fh.toFixed(5)}/2)*2:iw*${fx.toFixed(5)}:ih*${fy.toFixed(5)},scale=${width}:-2:flags=lanczos`;
   const input = ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile];
   const base = path.join(outDir, `${rowId}-${mode}`);
-  await run('ffmpeg', [...input, '-vf', `${filter},fps=${FPS}`, '-an', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '42', '-row-mt', '1', '-pix_fmt', 'yuv420p', `${base}.webm`]);
-  await run('ffmpeg', [...input, '-vf', `${filter},fps=${FPS}`, '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${base}.mp4`]);
+  await run('ffmpeg', [
+    ...input,
+    '-vf',
+    `${filter},fps=${FPS}`,
+    '-an',
+    '-c:v',
+    'libvpx-vp9',
+    '-b:v',
+    '0',
+    '-crf',
+    '42',
+    '-row-mt',
+    '1',
+    '-pix_fmt',
+    'yuv420p',
+    `${base}.webm`,
+  ]);
+  await run('ffmpeg', [
+    ...input,
+    '-vf',
+    `${filter},fps=${FPS}`,
+    '-an',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'slow',
+    '-crf',
+    '30',
+    '-pix_fmt',
+    'yuv420p',
+    '-movflags',
+    '+faststart',
+    `${base}.mp4`,
+  ]);
   // The poster is the last frame: the gesture done.
-  await run('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', frames[frames.length - 1].file, '-vf', filter, '-quality', '80', `${base}.webp`]);
+  await run('ffmpeg', [
+    '-y',
+    '-hide_banner',
+    '-loglevel',
+    'error',
+    '-i',
+    frames[frames.length - 1].file,
+    '-vf',
+    filter,
+    '-quality',
+    '80',
+    `${base}.webp`,
+  ]);
   await rm(framesDir, { recursive: true, force: true });
 
   const seconds = (total / speed).toFixed(1);
@@ -469,7 +515,8 @@ async function main() {
     if (!CONTROL_ROWS.some((r) => r.id === rowId)) fail(`controls.ts has no row "${rowId}".`);
     const gesture = GESTURES[rowId];
     if (!gesture) fail(`scripts/record_controls.mjs has no gesture for "${rowId}". Add one to GESTURES.`);
-    if (only && !gesture.modes.includes(only)) fail(`the gesture of "${rowId}" has no ${only} mode. It has ${gesture.modes.join(' and ')}.`);
+    if (only && !gesture.modes.includes(only))
+      fail(`the gesture of "${rowId}" has no ${only} mode. It has ${gesture.modes.join(' and ')}.`);
     for (const mode of only ? [only] : gesture.modes) jobs.push([rowId, gesture, mode]);
   }
 

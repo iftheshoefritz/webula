@@ -17,7 +17,15 @@ export default function PanelCloseButton({ onClose }: { onClose: () => void }) {
       title="Close"
       className={`shrink-0 ${finePointer ? 'btn-icon' : 'btn-system w-11 h-11'}`}
     >
-      <svg viewBox="0 0 16 16" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 16 16"
+        className="w-4 h-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
         <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
       </svg>
     </button>

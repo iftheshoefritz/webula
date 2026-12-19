@@ -22,7 +22,7 @@ const renderDiscard = (cards: any[], selectedIds: string[], onSetRemovedFromGame
       selectedIds={selectedIds}
       onToggleSelect={() => {}}
       onSetRemovedFromGame={onSetRemovedFromGame}
-    />
+    />,
   );
   return onSetRemovedFromGame;
 };
@@ -52,7 +52,9 @@ describe('CardListPanel: Remove from game (#1564)', () => {
   });
 
   it('shows no button without the callback', () => {
-    render(<CardListPanel location="core" cards={[instance('a', 'event')]} onClose={() => {}} selectedIds={['a']} onToggleSelect={() => {}} />);
+    render(
+      <CardListPanel location="core" cards={[instance('a', 'event')]} onClose={() => {}} selectedIds={['a']} onToggleSelect={() => {}} />,
+    );
     expect(screen.queryByTestId('remove-from-game-button')).toBeNull();
   });
 

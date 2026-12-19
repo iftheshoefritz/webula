@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -37,10 +35,12 @@ jest.mock('../../components/SkillsChart', () => () => null);
 jest.mock('../../components/PileAggregateCostChart', () => () => null);
 jest.mock('../../components/IconPill', () => () => null);
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -78,11 +78,8 @@ describe('DeckBuilderClient – Keywords section', () => {
   it('splits colon keywords across two lines with lighter suffix', async () => {
     const card = makePersonnel('1U001', 'commander: uss enterprise-d');
 
-    localStorage.setItem(
-      'currentDeck',
-      JSON.stringify({ '1U001': { count: 1, row: card } })
-    );
-    localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': false, 'Icons': true, 'Costs': true }));
+    localStorage.setItem('currentDeck', JSON.stringify({ '1U001': { count: 1, row: card } }));
+    localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: false, Icons: true, Costs: true }));
 
     await act(async () => {
       render(<DeckBuilderClient data={[card] as any} columns={[]} />);
@@ -96,11 +93,8 @@ describe('DeckBuilderClient – Keywords section', () => {
   it('renders keywords without colons as a single bold element', async () => {
     const card = makePersonnel('1U002', 'maquis');
 
-    localStorage.setItem(
-      'currentDeck',
-      JSON.stringify({ '1U002': { count: 1, row: card } })
-    );
-    localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': false, 'Icons': true, 'Costs': true }));
+    localStorage.setItem('currentDeck', JSON.stringify({ '1U002': { count: 1, row: card } }));
+    localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: false, Icons: true, Costs: true }));
 
     await act(async () => {
       render(<DeckBuilderClient data={[card] as any} columns={[]} />);
@@ -113,11 +107,8 @@ describe('DeckBuilderClient – Keywords section', () => {
     it('renders a + button for each keyword', async () => {
       const card = makePersonnel('1U003', 'maquis');
 
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '1U003': { count: 1, row: card } })
-      );
-      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': false, 'Icons': true, 'Costs': true }));
+      localStorage.setItem('currentDeck', JSON.stringify({ '1U003': { count: 1, row: card } }));
+      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: false, Icons: true, Costs: true }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[card] as any} columns={[]} />);
@@ -129,11 +120,8 @@ describe('DeckBuilderClient – Keywords section', () => {
     it('fires a personnel keywords search when "Any HQ" is selected (no HQ missions)', async () => {
       const card = makePersonnel('1U004', 'maquis');
 
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '1U004': { count: 1, row: card } })
-      );
-      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': false, 'Icons': true, 'Costs': true }));
+      localStorage.setItem('currentDeck', JSON.stringify({ '1U004': { count: 1, row: card } }));
+      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: false, Icons: true, Costs: true }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[card] as any} columns={[]} />);
@@ -149,11 +137,8 @@ describe('DeckBuilderClient – Keywords section', () => {
     it('fires a playable:currentDeck keywords search when "Playable in this deck" is selected', async () => {
       const card = makePersonnel('1U004', 'maquis');
 
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '1U004': { count: 1, row: card } })
-      );
-      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': false, 'Icons': true, 'Costs': true }));
+      localStorage.setItem('currentDeck', JSON.stringify({ '1U004': { count: 1, row: card } }));
+      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: false, Icons: true, Costs: true }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[card] as any} columns={[]} />);

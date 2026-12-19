@@ -40,26 +40,32 @@ jest.mock('../../components/SkillsChart', () => () => null);
 jest.mock('../../components/PileAggregateCostChart', () => () => null);
 jest.mock('../../components/IconPill', () => () => null);
 jest.mock('../../components/DrivePickerModal', () => ({ DrivePickerModal: () => null }));
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // Each pile lists the names of its cards.
-jest.mock('../../components/DeckListPile', () =>
-  function MockPile({ pileName, cardsForPile }: { pileName: string; cardsForPile: { originalName: string; count: number }[] }) {
-    return <div data-testid={`pile-${pileName}`}>{cardsForPile.map((r) => `${r.count} ${r.originalName}`).join(', ')}</div>;
-  }
+jest.mock(
+  '../../components/DeckListPile',
+  () =>
+    function MockPile({ pileName, cardsForPile }: { pileName: string; cardsForPile: { originalName: string; count: number }[] }) {
+      return <div data-testid={`pile-${pileName}`}>{cardsForPile.map((r) => `${r.count} ${r.originalName}`).join(', ')}</div>;
+    },
 );
 
 // The upload of one file, as the uploader hands it over.
 let mockUpload: ((files: { name: string; content: string }[]) => void) | null = null;
-jest.mock('../../components/DeckUploader', () =>
-  function MockUploader({ onFilesLoad }: { onFilesLoad: (files: { name: string; content: string }[]) => void }) {
-    mockUpload = onFilesLoad;
-    return null;
-  }
+jest.mock(
+  '../../components/DeckUploader',
+  () =>
+    function MockUploader({ onFilesLoad }: { onFilesLoad: (files: { name: string; content: string }[]) => void }) {
+      mockUpload = onFilesLoad;
+      return null;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -97,7 +103,9 @@ const missingWarning = () => screen.queryAllByTestId('deck-missing-cards-warning
 const openSearch = () => fireEvent.click(screen.getAllByRole('button', { name: 'Search' })[0]);
 
 const arrive = async () => {
-  await act(async () => { releaseCardData(); });
+  await act(async () => {
+    releaseCardData();
+  });
   await act(async () => {});
 };
 
@@ -112,7 +120,9 @@ describe('DeckBuilderClient – the card data loads on the client (#2253)', () =
   });
 
   it('says the cards are loading, and drops the note once they arrive', async () => {
-    await act(async () => { render(<DeckBuilderClient />); });
+    await act(async () => {
+      render(<DeckBuilderClient />);
+    });
     openSearch();
     expect(notice()).toContain('Loading the cards');
     await arrive();
@@ -121,17 +131,27 @@ describe('DeckBuilderClient – the card data loads on the client (#2253)', () =
 
   it('says the card data is not available when the fetch fails', async () => {
     global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch')) as unknown as typeof fetch;
-    await act(async () => { render(<DeckBuilderClient />); });
+    await act(async () => {
+      render(<DeckBuilderClient />);
+    });
     await act(async () => {});
     openSearch();
     expect(notice()).toContain('not available');
   });
 
   it('keeps the localStorage deck while the data loads, with no missing-cards notice', async () => {
-    localStorage.setItem('currentDeck', JSON.stringify({
-      '1R002': { count: 2, row: { collectorsinfo: '1R002', originalName: 'Invented Officer', type: 'personnel', count: 2, pile: 'drawDeck' } },
-    }));
-    await act(async () => { render(<DeckBuilderClient />); });
+    localStorage.setItem(
+      'currentDeck',
+      JSON.stringify({
+        '1R002': {
+          count: 2,
+          row: { collectorsinfo: '1R002', originalName: 'Invented Officer', type: 'personnel', count: 2, pile: 'drawDeck' },
+        },
+      }),
+    );
+    await act(async () => {
+      render(<DeckBuilderClient />);
+    });
     expect(drawPile()).toBe('2 Invented Officer');
     expect(missingWarning()).toBeNull();
     await arrive();
@@ -141,7 +161,9 @@ describe('DeckBuilderClient – the card data loads on the client (#2253)', () =
 
   it('builds the ?fixture=1 deck once the data arrives, not before', async () => {
     mockSearchParamsValue = new URLSearchParams('fixture=1');
-    await act(async () => { render(<DeckBuilderClient />); });
+    await act(async () => {
+      render(<DeckBuilderClient />);
+    });
     expect(drawPile()).toBe('');
     expect(missingWarning()).toBeNull();
     await arrive();
@@ -149,8 +171,12 @@ describe('DeckBuilderClient – the card data loads on the client (#2253)', () =
   });
 
   it('holds an upload made while the data loads, and resolves it once the data arrives', async () => {
-    await act(async () => { render(<DeckBuilderClient />); });
-    await act(async () => { mockUpload!([{ name: 'Uploaded.txt', content: 'Deck:\n3\tInvented Officer' }]); });
+    await act(async () => {
+      render(<DeckBuilderClient />);
+    });
+    await act(async () => {
+      mockUpload!([{ name: 'Uploaded.txt', content: 'Deck:\n3\tInvented Officer' }]);
+    });
     expect(missingWarning()).toBeNull();
     expect(drawPile()).toBe('');
     await arrive();

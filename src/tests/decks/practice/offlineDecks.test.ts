@@ -43,8 +43,7 @@ const row = (key: string, extra: Record<string, any> = {}) => ({
   ...extra,
 });
 
-const deckOf = (...rows: any[]): DeckList =>
-  Object.fromEntries(rows.map((r) => [r.collectorsinfo, { row: r, count: 1 }]));
+const deckOf = (...rows: any[]): DeckList => Object.fromEntries(rows.map((r) => [r.collectorsinfo, { row: r, count: 1 }]));
 
 // A Cache Storage stand-in: a map from URL to a response-like object.
 const mockCaches = () => {
@@ -87,20 +86,10 @@ afterEach(() => {
 
 describe('deckUrls', () => {
   it('lists each front, each back, the card back and the data file, with no duplicates', () => {
-    const deck = deckOf(
-      row('1', { backimagefile: 'back-1' }),
-      row('2', { backimagefile: '' }),
-      row('3', { imagefile: 'img-2' }),
-    );
+    const deck = deckOf(row('1', { backimagefile: 'back-1' }), row('2', { backimagefile: '' }), row('3', { imagefile: 'img-2' }));
     const urls = deckUrls(deck, []);
     expect(urls.sort()).toEqual(
-      [
-        '/cardimages/img-1.jpg',
-        '/cardimages/back-1.jpg',
-        '/cardimages/img-2.jpg',
-        CARD_BACK_URL,
-        CARD_DATA_URL,
-      ].sort(),
+      ['/cardimages/img-1.jpg', '/cardimages/back-1.jpg', '/cardimages/img-2.jpg', CARD_BACK_URL, CARD_DATA_URL].sort(),
     );
     expect(new Set(urls).size).toBe(urls.length);
   });
@@ -365,7 +354,11 @@ describe('the refresh when the card data changes', () => {
     const result = await refreshOfflineDecks(onProgress);
 
     expect(result.refreshed).toBe(true);
-    expect(fetchedUrls().map((url: string) => url.split('?')[0]).sort()).toEqual([...allUrls].sort());
+    expect(
+      fetchedUrls()
+        .map((url: string) => url.split('?')[0])
+        .sort(),
+    ).toEqual([...allUrls].sort());
     // The query keeps the service worker from answering out of the offline cache.
     fetchedUrls().forEach((url: string) => expect(url).toContain('?v='));
     allUrls.forEach((url) => {
@@ -481,9 +474,7 @@ describe('the bot piles of an offline deck (#2120)', () => {
     expect(saved.deck).toEqual(playerDeck);
     expect(saved.botOnly).toBeUndefined();
     expect(saved.botPiles).toEqual([{ id: 'beginner-pile', name: 'Beginner pile', botPile, dilemmas: beginnerDilemmas }]);
-    expect(result.offline && result.record.urls).toEqual(
-      expect.arrayContaining([cardImageUrl(row('d1')), cardImageUrl(row('b1'))]),
-    );
+    expect(result.offline && result.record.urls).toEqual(expect.arrayContaining([cardImageUrl(row('d1')), cardImageUrl(row('b1'))]));
   });
 
   it('stores the Chula pile with no botPile', async () => {
@@ -607,11 +598,14 @@ describe('the Drive file of an offline deck (#2276)', () => {
   const deck = deckOf(row('1'), row('2'));
 
   it('keeps a string Drive id and drops anything else', () => {
-    localStorage.setItem(OFFLINE_DECKS_KEY, JSON.stringify([
-      { ...record(deck, []), driveFileId: 'drive-1' },
-      { ...record(deckOf(row('3')), []), driveFileId: 42 },
-      record(deckOf(row('4')), []),
-    ]));
+    localStorage.setItem(
+      OFFLINE_DECKS_KEY,
+      JSON.stringify([
+        { ...record(deck, []), driveFileId: 'drive-1' },
+        { ...record(deckOf(row('3')), []), driveFileId: 42 },
+        record(deckOf(row('4')), []),
+      ]),
+    );
     const [withId, withNumber, old] = readOfflineDecks();
     expect(withId.driveFileId).toBe('drive-1');
     expect(withNumber).not.toHaveProperty('driveFileId');
@@ -654,7 +648,9 @@ describe('replaceOfflineDeck (#2276)', () => {
     const result = await replaceOfflineDeck(fingerprint(oldDeck), 'New name', oldDeck, []);
     expect(result.replaced).toBe(true);
     expect(global.fetch).not.toHaveBeenCalled();
-    expect(readOfflineDecks()).toEqual([expect.objectContaining({ fingerprint: fingerprint(oldDeck), name: 'New name', driveFileId: 'drive-1' })]);
+    expect(readOfflineDecks()).toEqual([
+      expect.objectContaining({ fingerprint: fingerprint(oldDeck), name: 'New name', driveFileId: 'drive-1' }),
+    ]);
   });
 
   it('writes the new record, drops the old one and deletes only the URLs no other record lists', async () => {
@@ -788,7 +784,9 @@ describe('the pending edit of an offline deck (#2277)', () => {
 
     expect(completed).toEqual([{ from: old.fingerprint, record: expect.objectContaining({ fingerprint: fingerprint(newDeck) }) }]);
     const decks = readOfflineDecks();
-    expect(decks).toEqual([expect.objectContaining({ fingerprint: fingerprint(newDeck), name: 'Edited', deck: newDeck, driveFileId: 'drive-1' })]);
+    expect(decks).toEqual([
+      expect.objectContaining({ fingerprint: fingerprint(newDeck), name: 'Edited', deck: newDeck, driveFileId: 'drive-1' }),
+    ]);
     expect(decks[0].pendingEdit).toBeUndefined();
     // The image no record needs any more is gone from the cache.
     expect(store.has(url('2'))).toBe(false);
@@ -798,7 +796,9 @@ describe('the pending edit of an offline deck (#2277)', () => {
   it('keeps a pending edit saved while the replace downloaded', async () => {
     const { old } = setUp();
     let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     global.fetch = jest.fn(async () => {
       await gate;
       return response(10);
@@ -816,7 +816,9 @@ describe('the pending edit of an offline deck (#2277)', () => {
   it('does not bring back a record removed while the replace downloaded', async () => {
     const { store, old } = setUp();
     let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     global.fetch = jest.fn(async () => {
       await gate;
       return response(10);
@@ -839,7 +841,9 @@ describe('the pending edit of an offline deck (#2277)', () => {
     addOfflineDeck({ ...record(oldDeck, oldUrls, 'Old'), dataVersion: '"v1"' });
     addOfflineDeck({ ...record(deckB, urlsB, 'B'), dataVersion: '"v1"' });
     let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     global.fetch = jest.fn(async (_url: string, init?: RequestInit) => {
       if (init?.method === 'HEAD') {
         await gate;
@@ -871,8 +875,7 @@ describe('the pending edit of an offline deck (#2277)', () => {
   it('completes a pending edit on load once the card data is in, and says so', async () => {
     const { old } = setUp();
     setPendingOfflineEdit(old.fingerprint, 'Edited', newDeck);
-    global.fetch = jest.fn(async (_url: string, init?: RequestInit) =>
-      init?.method === 'HEAD' ? response(0) : response(10)) as any;
+    global.fetch = jest.fn(async (_url: string, init?: RequestInit) => (init?.method === 'HEAD' ? response(0) : response(10))) as any;
     const onEditCompleted = jest.fn();
     const { result, rerender } = renderHook(({ data }) => useOfflineDecks(data, onEditCompleted), {
       initialProps: { data: [] as any[] },
@@ -882,10 +885,12 @@ describe('the pending edit of an offline deck (#2277)', () => {
 
     rerender({ data: [{ imagefile: 'unrelated' }] });
 
-    await waitFor(() => expect(onEditCompleted).toHaveBeenCalledWith({
-      from: old.fingerprint,
-      record: expect.objectContaining({ fingerprint: fingerprint(newDeck) }),
-    }));
+    await waitFor(() =>
+      expect(onEditCompleted).toHaveBeenCalledWith({
+        from: old.fingerprint,
+        record: expect.objectContaining({ fingerprint: fingerprint(newDeck) }),
+      }),
+    );
     expect(result.current.decks).toEqual([expect.objectContaining({ fingerprint: fingerprint(newDeck), name: 'Edited' })]);
   });
 });

@@ -29,15 +29,7 @@ function Table({ panelOpen, onDragStart }: { panelOpen: boolean; onDragStart: (e
   return (
     <DndContext sensors={sensors} onDragStart={onDragStart}>
       <TableCard instance={card} draggable holdable={false} />
-      {panelOpen && (
-        <CardListPanel
-          location="core"
-          cards={[card]}
-          onClose={() => {}}
-          selectedIds={[]}
-          onToggleSelect={() => {}}
-        />
-      )}
+      {panelOpen && <CardListPanel location="core" cards={[card]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} />}
     </DndContext>
   );
 }

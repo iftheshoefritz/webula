@@ -15,15 +15,18 @@ import { orderModelOf, type OrderModel } from '../../../lib/orderModels';
 const STEPS = [
   chooseOne(
     { text: 'destroy an event', steps: [destroyEvent()] },
-    { text: 'download a card that has a cost of 5 or more', steps: [download(1, 'a card that has a cost of 5 or more', [{ costAtLeast: 5 }]), shuffle()] },
-    { text: 'draw three cards', steps: [draw(3)] }
+    {
+      text: 'download a card that has a cost of 5 or more',
+      steps: [download(1, 'a card that has a cost of 5 or more', [{ costAtLeast: 5 }]), shuffle()],
+    },
+    { text: 'draw three cards', steps: [draw(3)] },
   ),
 ];
 
 const ORDER: OrderModel = {
   title: 'Invented Chooser',
   index: 0,
-  text: 'Place this personnel on the bottom of his owner\'s deck to choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards.',
+  text: "Place this personnel on the bottom of his owner's deck to choose one: destroy an event; download a card that has a cost of 5 or more; or draw three cards.",
   cost: [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }],
   steps: STEPS,
 };
@@ -31,7 +34,11 @@ const ORDER: OrderModel = {
 jest.mock('../../../lib/orderModels', () => {
   const actual = jest.requireActual('../../../lib/orderModels');
   const orderModelsOf = (name: string) => (name === 'Invented Chooser' ? [ORDER] : actual.orderModelsOf(name));
-  return { ...actual, orderModelsOf, orderModelOf: (name: string, index: number) => orderModelsOf(name).find((m: OrderModel) => m.index === index) };
+  return {
+    ...actual,
+    orderModelsOf,
+    orderModelOf: (name: string, index: number) => orderModelsOf(name).find((m: OrderModel) => m.index === index),
+  };
 });
 
 const card = (id: string, row: Record<string, unknown>): CardInstance => ({
@@ -41,10 +48,24 @@ const card = (id: string, row: Record<string, unknown>): CardInstance => ({
 });
 const event = (id: string, name: string) => card(id, { type: 'event', name: name.toLowerCase(), originalName: name });
 const person = (id: string, name: string, cost = '1') =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, affiliation: 'borg', cost, integrity: '5', cunning: '5', strength: '5' });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    affiliation: 'borg',
+    cost,
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+  });
 
 const CHOOSER = person('ch', 'Invented Chooser');
-const DECK = [person('d1', 'Invented One'), person('d2', 'Invented Two'), person('big', 'Invented Big', '5'), person('d4', 'Invented Four')];
+const DECK = [
+  person('d1', 'Invented One'),
+  person('d2', 'Invented Two'),
+  person('big', 'Invented Big', '5'),
+  person('d4', 'Invented Four'),
+];
 
 function table(): TableState {
   return {
@@ -67,7 +88,7 @@ const choose = (option: number): GameAction => ({ type: 'effectStep', option });
 const COST = "Used Invented Chooser's order: placed Invented Chooser on the bottom of the draw deck";
 
 describe('the step "choose one" (#2018)', () => {
-  it('ends the stages at a choice not made, and adds the picked option\'s stages after it', () => {
+  it("ends the stages at a choice not made, and adds the picked option's stages after it", () => {
     expect(stagesOf(STEPS).map((s) => s.lead.kind)).toEqual(['chooseOne']);
     expect(stagesOf(STEPS, [0]).map((s) => s.lead.kind)).toEqual(['chooseOne', 'destroy']);
     // The download's shuffle joins its stage; the draw, automatic, still leads a stage of its own after the choice.
@@ -125,7 +146,7 @@ describe('the step "choose one" (#2018)', () => {
     expect(done.table.core.map((c) => c.id)).toEqual(['banner']);
     expect(pendingOrderOf(done)).toBeNull();
     expect(logEntryText(done.log[0])).toBe(
-      `${COST}, chose to download a card that has a cost of 5 or more, then downloaded Invented Big, shuffled the draw deck`
+      `${COST}, chose to download a card that has a cost of 5 or more, then downloaded Invented Big, shuffled the draw deck`,
     );
     expect(run(done, { type: 'undo' }).table).toBe(start.table);
   });

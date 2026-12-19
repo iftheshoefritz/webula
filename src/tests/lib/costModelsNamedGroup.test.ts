@@ -8,7 +8,10 @@ import { CardInstance, initialTableState } from '../../app/decks/practice/tableR
 // The cost models of the personnel that cost less while the player commands a named group (#1701):
 // two [Pa] Klingons, or Khan Noonien Singh. The personnel are invented, the traits real.
 
-const person = (row: Partial<TraitsRow>): CommandedTraits => ({ ...partnerTraitsOf({ name: 'an invented personnel', ...row }), unique: false });
+const person = (row: Partial<TraitsRow>): CommandedTraits => ({
+  ...partnerTraitsOf({ name: 'an invented personnel', ...row }),
+  unique: false,
+});
 const facts = (...commanded: CommandedTraits[]): CostFacts => ({ commanded, core: [], hand: [] });
 
 const play = (name: string, cost: number) => ({ name: name.toLowerCase(), originalName: name, type: 'personnel', cost: String(cost) });
@@ -18,7 +21,10 @@ const paKlingon = person({ species: 'Klingon', icons: '[Cmd][Pa]', affiliation: 
 const klingon = person({ species: 'Klingon', icons: '[Cmd]', affiliation: 'klingon' });
 const paHuman = person({ species: 'Human', icons: '[Stf][Pa]', affiliation: 'klingon' });
 // A card names another by its card title (Glossary › naming cards, p. 18, #1985), which the table reads from the row.
-const khan = { ...person({ name: 'Khan Noonien Singh Invented Subtitle', species: 'Human', icons: '[Cmd][Pa]' }), cardTitle: 'khan noonien singh' };
+const khan = {
+  ...person({ name: 'Khan Noonien Singh Invented Subtitle', species: 'Human', icons: '[Cmd][Pa]' }),
+  cardTitle: 'khan noonien singh',
+};
 
 // Each title with its label, its printed cost and its reduction.
 const KLINGON_TITLES: [string, string, number, number][] = [
@@ -35,7 +41,8 @@ const KHAN_TITLES = ['Rodriguez', 'Kati', 'McPherson', 'Otto'];
 
 describe('the cost models of a named group (#1701)', () => {
   it('holds an ownCost model for each title, by its name with a version suffix too', () => {
-    for (const title of [...KLINGON_TITLES.map(([t]) => t), ...KHAN_TITLES]) expect(costModelOf(title)).toMatchObject({ title, family: 'ownCost' });
+    for (const title of [...KLINGON_TITLES.map(([t]) => t), ...KHAN_TITLES])
+      expect(costModelOf(title)).toMatchObject({ title, family: 'ownCost' });
     for (const title of ['Kang Vigilant Commander', 'Koloth Ingratiating Captain', 'Kor Courageous Governor']) {
       expect(costModelOf(`${title} *A`)?.title).toBe(title);
     }
@@ -67,8 +74,16 @@ describe('the cost models of a named group (#1701)', () => {
       kind: 'play',
       cost: 4,
     });
-    expect(charge(title, 4, facts(paHuman, khan))).toEqual({ kind: 'play', cost: 2, source: { title, reason: 'you command Khan Noonien Singh' } });
-    expect(charge(title, 4, facts(khan, khan))).toEqual({ kind: 'play', cost: 2, source: { title, reason: 'you command Khan Noonien Singh' } });
+    expect(charge(title, 4, facts(paHuman, khan))).toEqual({
+      kind: 'play',
+      cost: 2,
+      source: { title, reason: 'you command Khan Noonien Singh' },
+    });
+    expect(charge(title, 4, facts(khan, khan))).toEqual({
+      kind: 'play',
+      cost: 2,
+      source: { title, reason: 'you command Khan Noonien Singh' },
+    });
   });
 
   it('counts the [Pa] Klingons the player commands, never the brig', () => {
@@ -93,7 +108,11 @@ describe('the cost models of a named group (#1701)', () => {
     expect(charge('Khar', 2, facts(person({ name: 'Kahlessa' })))).toEqual({ kind: 'play', cost: 2 });
     expect(charge('Khar', 2, facts(person({ name: 'Kahless Invented Subtitle' })))).toEqual({ kind: 'play', cost: 2 });
     for (const commanded of [person({ name: 'Kahless' }), { ...person({ name: 'Kahless Invented Subtitle' }), cardTitle: 'kahless' }]) {
-      expect(charge('Khar', 2, facts(commanded))).toEqual({ kind: 'play', cost: 1, source: { title: 'Khar', reason: 'you command Kahless' } });
+      expect(charge('Khar', 2, facts(commanded))).toEqual({
+        kind: 'play',
+        cost: 1,
+        source: { title: 'Khar', reason: 'you command Kahless' },
+      });
     }
   });
 });
@@ -120,7 +139,12 @@ describe('the Khan personnel played to Ceti Alpha V (#1737)', () => {
   const chargeAt = (name: string, printed: number, f: CostFacts, to: CostDestination, place: 'awayTeam' | 'crew' = 'awayTeam') =>
     moveCharge('playAndDraw', 'hand', place, play(name, printed), f, 'c0', to);
 
-  const CETI = ['Ceti Alpha V Forge Settlement', 'Ceti Alpha V Forge Settlement (MAH)', 'Ceti Alpha V Find Lifeless World', 'ceti alpha v forge settlement'];
+  const CETI = [
+    'Ceti Alpha V Forge Settlement',
+    'Ceti Alpha V Forge Settlement (MAH)',
+    'Ceti Alpha V Find Lifeless World',
+    'ceti alpha v forge settlement',
+  ];
 
   it.each(CETI)('charges Marla McGivers −1 at %s while a Khan is commanded', (ceti) => {
     const reason = 'you command Khan Noonien Singh, at Ceti Alpha V';
@@ -147,11 +171,17 @@ describe('the Khan personnel played to Ceti Alpha V (#1737)', () => {
     expect(chargeAt('Pavel A. Chekov Hapless Puppet', 3, table(ceti), { missionIndex: 1, shipId: 's1' }, 'crew')?.cost).toBe(1);
   });
 
-  it.each(['Marla McGivers Superior Woman', 'Pavel A. Chekov Hapless Puppet'])('charges %s the printed cost elsewhere or with no Khan', (name) => {
-    const ceti = 'Ceti Alpha V Forge Settlement';
-    expect(chargeAt(name, 3, table(ceti), { missionIndex: 0 })).toEqual({ kind: 'play', cost: 3 });
-    expect(chargeAt(name, 3, table(ceti), {})).toEqual({ kind: 'play', cost: 3 });
-    expect(chargeAt(name, 3, table(ceti, false), { missionIndex: 1 })).toEqual({ kind: 'play', cost: 3 });
-    expect(chargeAt(name, 3, table('Ceti Alpha Vista Invented', true, 'ceti alpha vista invented'), { missionIndex: 1 })).toEqual({ kind: 'play', cost: 3 });
-  });
+  it.each(['Marla McGivers Superior Woman', 'Pavel A. Chekov Hapless Puppet'])(
+    'charges %s the printed cost elsewhere or with no Khan',
+    (name) => {
+      const ceti = 'Ceti Alpha V Forge Settlement';
+      expect(chargeAt(name, 3, table(ceti), { missionIndex: 0 })).toEqual({ kind: 'play', cost: 3 });
+      expect(chargeAt(name, 3, table(ceti), {})).toEqual({ kind: 'play', cost: 3 });
+      expect(chargeAt(name, 3, table(ceti, false), { missionIndex: 1 })).toEqual({ kind: 'play', cost: 3 });
+      expect(chargeAt(name, 3, table('Ceti Alpha Vista Invented', true, 'ceti alpha vista invented'), { missionIndex: 1 })).toEqual({
+        kind: 'play',
+        cost: 3,
+      });
+    },
+  );
 });

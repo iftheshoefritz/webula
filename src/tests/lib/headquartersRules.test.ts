@@ -4,7 +4,19 @@ import { atThisMissionCardsOf, classifySentence } from '../../lib/playPlaces/par
 // Issue #2106: the headquarters' play rules in the mission definitions, read by `headquarters.ts`. The cards are
 // invented, lowercased as the page reads them.
 
-const card = (fields: Record<string, string>) => ({ name: 'invented', type: 'personnel', unique: 'y', affiliation: '', icons: '', keywords: '', species: '', skills: '', class: '', gametext: '', ...fields });
+const card = (fields: Record<string, string>) => ({
+  name: 'invented',
+  type: 'personnel',
+  unique: 'y',
+  affiliation: '',
+  icons: '',
+  keywords: '',
+  species: '',
+  skills: '',
+  class: '',
+  gametext: '',
+  ...fields,
+});
 
 describe('the parse of a headquarters rule', () => {
   it('reads "[X] cards" as any card, a bare kind of card as any card, and drops a cost', () => {
@@ -13,7 +25,11 @@ describe('the parse of a headquarters rule', () => {
       { icons: ['[na]'], qualifier: 'dissidents', type: 'any' },
       { icons: [], qualifier: null, type: 'equipment' },
     ]);
-    expect(atThisMissionCardsOf('You may play Holograms, equipment, and [NA] ships at this mission.')[0]).toEqual({ icons: [], qualifier: 'holograms', type: 'any' });
+    expect(atThisMissionCardsOf('You may play Holograms, equipment, and [NA] ships at this mission.')[0]).toEqual({
+      icons: [],
+      qualifier: 'holograms',
+      type: 'any',
+    });
   });
 
   it('throws on a clause that is no rule, so a definition cannot quote one', () => {

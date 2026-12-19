@@ -37,12 +37,12 @@ describe('filterCards free-text with field filters', () => {
     // Reproduces the bug: typing "Ezri" after clicking + for draw pile
     // produces the query "-type:mission -type:dilemma Ezri"
     const result = filterCards(CARDS, COLUMNS, '-type:mission -type:dilemma Ezri');
-    expect(result.map(c => c.name)).toEqual(['ezri dax']);
+    expect(result.map((c) => c.name)).toEqual(['ezri dax']);
   });
 
   it('applies exclusion filters alongside free text', () => {
     const result = filterCards(CARDS, COLUMNS, '-type:mission -type:dilemma Benjamin');
-    expect(result.map(c => c.name)).toEqual(['benjamin sisko']);
+    expect(result.map((c) => c.name)).toEqual(['benjamin sisko']);
   });
 
   it('returns empty when free text matches nothing after exclusion', () => {
@@ -52,7 +52,7 @@ describe('filterCards free-text with field filters', () => {
 
   it('returns all non-excluded cards when free text is absent', () => {
     const result = filterCards(CARDS, COLUMNS, '-type:mission -type:dilemma');
-    expect(result.map(c => c.name)).toEqual(['ezri dax', 'benjamin sisko']);
+    expect(result.map((c) => c.name)).toEqual(['ezri dax', 'benjamin sisko']);
   });
 });
 
@@ -67,27 +67,27 @@ describe('filterCards reportsto:"grid 296 holographic training facility"', () =>
 
   it('returns hologram personnel when filtering by grid 296', () => {
     const result = filterCards(GRID296_CARDS, COLUMNS, 'reportsto:"grid 296 holographic training facility"');
-    expect(result.map(c => c.name)).toContain('the doctor');
+    expect(result.map((c) => c.name)).toContain('the doctor');
   });
 
   it('excludes non-hologram personnel when filtering by grid 296', () => {
     const result = filterCards(GRID296_CARDS, COLUMNS, 'reportsto:"grid 296 holographic training facility"');
-    expect(result.map(c => c.name)).not.toContain('worf');
+    expect(result.map((c) => c.name)).not.toContain('worf');
   });
 
   it('returns [NA] ships when filtering by grid 296', () => {
     const result = filterCards(GRID296_CARDS, COLUMNS, 'reportsto:"grid 296 holographic training facility"');
-    expect(result.map(c => c.name)).toContain('na shuttle');
+    expect(result.map((c) => c.name)).toContain('na shuttle');
   });
 
   it('excludes non-NA ships when filtering by grid 296', () => {
     const result = filterCards(GRID296_CARDS, COLUMNS, 'reportsto:"grid 296 holographic training facility"');
-    expect(result.map(c => c.name)).not.toContain('fed ship');
+    expect(result.map((c) => c.name)).not.toContain('fed ship');
   });
 
   it('returns equipment when filtering by grid 296', () => {
     const result = filterCards(GRID296_CARDS, COLUMNS, 'reportsto:"grid 296 holographic training facility"');
-    expect(result.map(c => c.name)).toContain('phaser');
+    expect(result.map((c) => c.name)).toContain('phaser');
   });
 });
 
@@ -97,16 +97,22 @@ describe('filterCards reportsto per-card HQ-location override', () => {
   // existing predicate for the Terok Nor variant, not the DS9 variant.
   // The places are read from the game text (#2106).
   const odoBajoranRep = makeCard('odo bajoran representative', 'personnel', {
-    affiliation: 'bajoran', icons: '[cmd][tn]',
-    gametext: 'you may play this personnel at your [hq] {mouth of the wormhole} at cost +5 to do any or all of the following: score 5 points.',
+    affiliation: 'bajoran',
+    icons: '[cmd][tn]',
+    gametext:
+      'you may play this personnel at your [hq] {mouth of the wormhole} at cost +5 to do any or all of the following: score 5 points.',
   });
   // Kira Nerys has no own-icon coverage for either Bajor or Cardassia Prime.
   const KIRA_TEXT = 'you may play this personnel at [hq]{bajor} or [hq]{cardassia prime}.';
   const kiraNerys = makeCard('kira nerys starfleet emissary', 'personnel', {
-    affiliation: 'federation', icons: '[cmd][ds9]', gametext: KIRA_TEXT,
+    affiliation: 'federation',
+    icons: '[cmd][ds9]',
+    gametext: KIRA_TEXT,
   });
   const kiraNerysVP = makeCard('kira nerys starfleet emissary *vp', 'personnel', {
-    affiliation: 'federation', icons: '[cmd][ds9]', gametext: KIRA_TEXT,
+    affiliation: 'federation',
+    icons: '[cmd][ds9]',
+    gametext: KIRA_TEXT,
   });
   const unrelatedPersonnel = makeCard('worf', 'personnel', { affiliation: 'klingon', icons: '' });
 
@@ -114,35 +120,35 @@ describe('filterCards reportsto per-card HQ-location override', () => {
 
   it('includes a card via its own granted location even without icon coverage', () => {
     const result = filterCards(CARDS, COLUMNS, 'reportsto:"mouth of the wormhole deep space 9"');
-    expect(result.map(c => c.name)).toContain('odo bajoran representative');
+    expect(result.map((c) => c.name)).toContain('odo bajoran representative');
   });
 
   it('still includes a card at HQs already covered by its icons', () => {
     const result = filterCards(CARDS, COLUMNS, 'reportsto:"mouth of the wormhole terok nor"');
-    expect(result.map(c => c.name)).toContain('odo bajoran representative');
+    expect(result.map((c) => c.name)).toContain('odo bajoran representative');
   });
 
   it('matches every HQ name starting with a granted location', () => {
     const bajorResult = filterCards(CARDS, COLUMNS, 'reportsto:"bajor terok nor"');
-    expect(bajorResult.map(c => c.name)).toContain('kira nerys starfleet emissary');
+    expect(bajorResult.map((c) => c.name)).toContain('kira nerys starfleet emissary');
 
     const cardassiaResult = filterCards(CARDS, COLUMNS, 'reportsto:"cardassia prime bastion of resistance"');
-    expect(cardassiaResult.map(c => c.name)).toContain('kira nerys starfleet emissary');
+    expect(cardassiaResult.map((c) => c.name)).toContain('kira nerys starfleet emissary');
   });
 
   it('applies the override to *VP versions, which share the game text', () => {
     const result = filterCards(CARDS, COLUMNS, 'reportsto:"bajor terok nor"');
-    expect(result.map(c => c.name)).toContain('kira nerys starfleet emissary *vp');
+    expect(result.map((c) => c.name)).toContain('kira nerys starfleet emissary *vp');
   });
 
   it('excludes cards with no granted location and no icon coverage', () => {
     const result = filterCards(CARDS, COLUMNS, 'reportsto:"bajor terok nor"');
-    expect(result.map(c => c.name)).not.toContain('worf');
+    expect(result.map((c) => c.name)).not.toContain('worf');
   });
 
   it('excludes the card when negated even though its own gametext grants access', () => {
     const result = filterCards(CARDS, COLUMNS, '-reportsto:"mouth of the wormhole deep space 9"');
-    expect(result.map(c => c.name)).not.toContain('odo bajoran representative');
+    expect(result.map((c) => c.name)).not.toContain('odo bajoran representative');
   });
 });
 
@@ -156,12 +162,12 @@ describe('filterCards quadrant filter', () => {
 
   it('filters by alpha quadrant using single-letter code', () => {
     const result = filterCards(QUADRANT_CARDS, QUADRANT_COLUMNS, 'quadrant:a');
-    expect(result.map(c => c.name)).toEqual(['bajor']);
+    expect(result.map((c) => c.name)).toEqual(['bajor']);
   });
 
   it('filters by delta quadrant using single-letter code', () => {
     const result = filterCards(QUADRANT_CARDS, QUADRANT_COLUMNS, 'quadrant:d');
-    expect(result.map(c => c.name)).toEqual(['borg space']);
+    expect(result.map((c) => c.name)).toEqual(['borg space']);
   });
 
   it('does not match full quadrant name against single-letter code', () => {
@@ -180,17 +186,17 @@ describe('filterCards skills exact match', () => {
 
   it('excludes cards whose only relevant skill is exobiology when searching biology', () => {
     const result = filterCards(SKILLS_CARDS, COLUMNS, 'skills:biology');
-    expect(result.map(c => c.name)).not.toContain('exo person');
+    expect(result.map((c) => c.name)).not.toContain('exo person');
   });
 
   it('includes cards with an exact biology skill', () => {
     const result = filterCards(SKILLS_CARDS, COLUMNS, 'skills:biology');
-    expect(result.map(c => c.name)).toEqual(expect.arrayContaining(['bio person', 'leveled bio person']));
+    expect(result.map((c) => c.name)).toEqual(expect.arrayContaining(['bio person', 'leveled bio person']));
   });
 
   it('excludes the biology card and keeps exobiology when negated', () => {
     const result = filterCards(SKILLS_CARDS, COLUMNS, '-skills:biology');
-    expect(result.map(c => c.name)).toEqual(['exo person']);
+    expect(result.map((c) => c.name)).toEqual(['exo person']);
   });
 });
 
@@ -208,7 +214,7 @@ describe('filterCards playable:currentDeck (reportsto superset)', () => {
   it('matches the same cards as reportsto:"<hq>" for a deck that qualifies for that HQ', () => {
     const reportsToResult = filterCards(PLAYABLE_CARDS, COLUMNS, 'reportsto:"bajor gift of the prophets"');
     const playableResult = filterCards(PLAYABLE_CARDS, COLUMNS, 'playable:currentDeck', deckRows);
-    expect(playableResult.map(c => c.name).sort()).toEqual(reportsToResult.map(c => c.name).sort());
+    expect(playableResult.map((c) => c.name).sort()).toEqual(reportsToResult.map((c) => c.name).sort());
   });
 
   it('matches nothing when deckRows is not provided', () => {
@@ -232,17 +238,17 @@ describe('filterCards playable:currentDeck (icon-gated "aboard your ship" predic
 
   it('includes an icon-gated personnel when a qualifying ship and crew are in the deck', () => {
     const result = filterCards(ICON_CARDS, COLUMNS, 'playable:currentDeck', [tosShip, tosPersonnel]);
-    expect(result.map(c => c.name)).toContain('spock experienced officer');
+    expect(result.map((c) => c.name)).toContain('spock experienced officer');
   });
 
   it('excludes an icon-gated personnel when no qualifying ship is in the deck', () => {
     const result = filterCards(ICON_CARDS, COLUMNS, 'playable:currentDeck', []);
-    expect(result.map(c => c.name)).not.toContain('spock experienced officer');
+    expect(result.map((c) => c.name)).not.toContain('spock experienced officer');
   });
 
   it('does not match an unrelated card via the icon-gated predicate', () => {
     const result = filterCards(ICON_CARDS, COLUMNS, 'playable:currentDeck', [tosShip]);
-    expect(result.map(c => c.name)).not.toContain('worf');
+    expect(result.map((c) => c.name)).not.toContain('worf');
   });
 
   it('includes a non-Borg-[Voy]-gated personnel when a non-Borg [Voy] ship is in the deck', () => {
@@ -251,10 +257,11 @@ describe('filterCards playable:currentDeck (icon-gated "aboard your ship" predic
       gametext: 'you may play this personnel aboard your non-[bor][voy] ship.',
     });
     const voyagerShip = makeCard('u.s.s. relativity federation timeship', 'ship', {
-      affiliation: 'federation', icons: '[voy][fut]',
+      affiliation: 'federation',
+      icons: '[voy][fut]',
     });
     const result = filterCards([telek], COLUMNS, 'playable:currentDeck', [voyagerShip]);
-    expect(result.map(c => c.name)).toContain("telek r'mor anachronistic visitor");
+    expect(result.map((c) => c.name)).toContain("telek r'mor anachronistic visitor");
   });
 
   it('excludes a non-Borg-[Voy]-gated personnel when the only [Voy] ship is Borg-affiliated', () => {
@@ -263,10 +270,11 @@ describe('filterCards playable:currentDeck (icon-gated "aboard your ship" predic
       gametext: 'you may play this personnel aboard your non-[bor][voy] ship.',
     });
     const borgVoyagerShip = makeCard('sphere 117 renegade borg sphere', 'ship', {
-      affiliation: 'borg', icons: '[voy]',
+      affiliation: 'borg',
+      icons: '[voy]',
     });
     const result = filterCards([telek], COLUMNS, 'playable:currentDeck', [borgVoyagerShip]);
-    expect(result.map(c => c.name)).not.toContain("telek r'mor anachronistic visitor");
+    expect(result.map((c) => c.name)).not.toContain("telek r'mor anachronistic visitor");
   });
 });
 
@@ -282,22 +290,22 @@ describe('filterCards skills exact match against mission skill requirements', ()
 
   it('matches a skill token immediately followed by a comma', () => {
     const result = filterCards(REQUIREMENT_CARDS, COLUMNS, 'skills:transporters');
-    expect(result.map(c => c.name)).toEqual(['mission with requirements']);
+    expect(result.map((c) => c.name)).toEqual(['mission with requirements']);
   });
 
   it('matches a skill token immediately followed by an attribute comparison and comma', () => {
     const result = filterCards(REQUIREMENT_CARDS, COLUMNS, 'skills:cunning');
-    expect(result.map(c => c.name)).toEqual(['mission with requirements']);
+    expect(result.map((c) => c.name)).toEqual(['mission with requirements']);
   });
 
   it('matches a skill token immediately preceded by an open parenthesis', () => {
     const result = filterCards(REQUIREMENT_CARDS, COLUMNS, 'skills:intelligence');
-    expect(result.map(c => c.name)).toEqual(['mission with requirements']);
+    expect(result.map((c) => c.name)).toEqual(['mission with requirements']);
   });
 
   it('matches a skill token immediately followed by a closing parenthesis', () => {
     const result = filterCards(REQUIREMENT_CARDS, COLUMNS, 'skills:officer');
-    expect(result.map(c => c.name)).toEqual(['mission with requirements']);
+    expect(result.map((c) => c.name)).toEqual(['mission with requirements']);
   });
 
   it('does not match a skill that is not present', () => {

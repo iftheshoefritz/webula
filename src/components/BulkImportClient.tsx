@@ -124,21 +124,15 @@ export default function BulkImportClient() {
         {status === 'needs-signin' && decks && (
           <div>
             <p className="mb-4">
-              Sign in with Google to save {decks.length} deck{decks.length === 1 ? '' : 's'} to your Webula Google
-              Drive.
+              Sign in with Google to save {decks.length} deck{decks.length === 1 ? '' : 's'} to your Webula Google Drive.
             </p>
-            <button
-              onClick={handleSignIn}
-              className="px-4 py-2 rounded bg-accent/20 border border-accent/40 text-accent font-semibold"
-            >
+            <button onClick={handleSignIn} className="px-4 py-2 rounded bg-accent/20 border border-accent/40 text-accent font-semibold">
               Sign in with Google
             </button>
           </div>
         )}
 
-        {status === 'saving' && decks && results.length === 0 && (
-          <p>Saving {decks.length} decks to Google Drive…</p>
-        )}
+        {status === 'saving' && decks && results.length === 0 && <p>Saving {decks.length} decks to Google Drive…</p>}
 
         {status === 'error' && <p className="text-red-400">{error}</p>}
 
@@ -152,19 +146,9 @@ export default function BulkImportClient() {
                 <li key={i} className="flex justify-between border-b border-gray-700 pb-1">
                   <span>
                     {r.title}
-                    {r.status === 'failed' && r.error && (
-                      <span className="block text-xs text-red-400">{r.error}</span>
-                    )}
+                    {r.status === 'failed' && r.error && <span className="block text-xs text-red-400">{r.error}</span>}
                   </span>
-                  <span
-                    className={
-                      r.status === 'failed'
-                        ? 'text-red-400'
-                        : r.status === 'updated'
-                        ? 'text-blue-400'
-                        : 'text-green-400'
-                    }
-                  >
+                  <span className={r.status === 'failed' ? 'text-red-400' : r.status === 'updated' ? 'text-blue-400' : 'text-green-400'}>
                     {r.status}
                   </span>
                 </li>

@@ -44,11 +44,16 @@ function play(start: TableState): { state: GameState; chosen: GameAction } {
   return { state: gameReducer(initialGameState(start), chosen), chosen };
 }
 
-const facts = (pile?: CostFacts['opponentDilemmaPile']): CostFacts => ({ commanded: [], core: [], hand: [], ...(pile ? { opponentDilemmaPile: pile } : {}) });
+const facts = (pile?: CostFacts['opponentDilemmaPile']): CostFacts => ({
+  commanded: [],
+  core: [],
+  hand: [],
+  ...(pile ? { opponentDilemmaPile: pile } : {}),
+});
 const pileOf = (types: string[]) => types.map((dilemmaType, i) => ({ id: `d${i + 1}`, dilemmaType }));
 const ptolCost = (f: CostFacts) => costModelOf('Ptol')!.playCost!({ type: 'personnel', printed: 5 }, f);
 
-describe('the Ptol model with the opponent\'s dilemma pile (#1738)', () => {
+describe("the Ptol model with the opponent's dilemma pile (#1738)", () => {
   it.each([
     [['s', 'p', 's', 'p'], 5, 0],
     [['d', 's', 'd', 'p'], 3, 2],
@@ -74,7 +79,7 @@ describe('the Ptol model with the opponent\'s dilemma pile (#1738)', () => {
   });
 });
 
-describe('costFactsOf and the opponent\'s dilemma pile (#1738)', () => {
+describe("costFactsOf and the opponent's dilemma pile (#1738)", () => {
   it('reads the dilemma pile, top first, in a bot game', () => {
     expect(costFactsOf(table(['d', 's'])).opponentDilemmaPile).toEqual([
       { id: 'd1', dilemmaType: 'd' },
@@ -82,7 +87,7 @@ describe('costFactsOf and the opponent\'s dilemma pile (#1738)', () => {
     ]);
   });
 
-  it('reads no opponent\'s pile in a game with no bot', () => {
+  it("reads no opponent's pile in a game with no bot", () => {
     expect(costFactsOf(table(['d', 's'], false)).opponentDilemmaPile).toBeUndefined();
   });
 });
@@ -119,11 +124,17 @@ describe('a play of Ptol in a bot game (#1738)', () => {
     expect(chosen.type).toBe('move');
     expect(actionReveal(chosen)).toEqual([]);
     expect(state.table.dilemmaPile.map((c) => c.id)).toEqual(['d1', 'd2', 'd3', 'd4']);
-    expect(entryCharges(state.log, 0)).toEqual([expect.objectContaining({ cost: 5, source: expect.objectContaining({ choice: expect.objectContaining({ step: 1 }) }) })]);
+    expect(entryCharges(state.log, 0)).toEqual([
+      expect.objectContaining({ cost: 5, source: expect.objectContaining({ choice: expect.objectContaining({ step: 1 }) }) }),
+    ]);
   });
 
   it('reads the pile the earlier moves of a batch left', () => {
-    const chosen = withShuffleOrders(start, { type: 'batch', actions: [{ type: 'move', id: 'd1', to: 'dilemmaPile', position: 'bottom' }, PLAY] as never }, []);
+    const chosen = withShuffleOrders(
+      start,
+      { type: 'batch', actions: [{ type: 'move', id: 'd1', to: 'dilemmaPile', position: 'bottom' }, PLAY] as never },
+      [],
+    );
     expect(actionReveal(chosen)).toEqual(['d2', 'd3', 'd4', 'd5']);
     const after = gameReducer(initialGameState(start), chosen).table;
     expect(after.dilemmaPile.map((c) => c.id)).toEqual(['d6', 'd1', 'd2', 'd3', 'd4', 'd5']);

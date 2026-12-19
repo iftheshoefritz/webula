@@ -84,8 +84,7 @@ export const HAND_ARC_ATTRIBUTE = 'data-hand-arc';
 // but it previews its card on a hover or a hold. It names the card in this attribute instead, so the
 // page keeps a hover open while the pointer stays on it (`previewCardSelector`).
 export const PREVIEW_CARD_ID_ATTRIBUTE = 'data-preview-card-id';
-export const previewCardSelector = (id: string): string =>
-  `[data-card-id="${id}"], [${PREVIEW_CARD_ID_ATTRIBUTE}="${id}"]`;
+export const previewCardSelector = (id: string): string => `[data-card-id="${id}"], [${PREVIEW_CARD_ID_ATTRIBUTE}="${id}"]`;
 
 export function isInHandArc(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(`[${HAND_ARC_ATTRIBUTE}="true"]`) !== null;
@@ -331,7 +330,7 @@ export function useCardHold(id: string, listeners?: DraggableListeners) {
       stopSwallowing();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [],
   );
 
   const dndPointerDown = listeners?.onPointerDown as PointerHandler | undefined;

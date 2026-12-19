@@ -235,9 +235,10 @@ describe('redisShareStore', () => {
 
 describe('shareStoreCredentials', () => {
   it('reads the SHARES_ prefixed pair that the Marketplace integration set', () => {
-    expect(
-      shareStoreCredentials({ SHARES_KV_REST_API_URL: 'https://shares', SHARES_KV_REST_API_TOKEN: 't1' }),
-    ).toEqual({ url: 'https://shares', token: 't1' });
+    expect(shareStoreCredentials({ SHARES_KV_REST_API_URL: 'https://shares', SHARES_KV_REST_API_TOKEN: 't1' })).toEqual({
+      url: 'https://shares',
+      token: 't1',
+    });
   });
 
   it('prefers the SHARES_ pair over the unprefixed names', () => {
@@ -252,9 +253,10 @@ describe('shareStoreCredentials', () => {
   });
 
   it('falls back to UPSTASH_REDIS_REST_* and then KV_REST_API_*', () => {
-    expect(
-      shareStoreCredentials({ UPSTASH_REDIS_REST_URL: 'https://up', UPSTASH_REDIS_REST_TOKEN: 't' }),
-    ).toEqual({ url: 'https://up', token: 't' });
+    expect(shareStoreCredentials({ UPSTASH_REDIS_REST_URL: 'https://up', UPSTASH_REDIS_REST_TOKEN: 't' })).toEqual({
+      url: 'https://up',
+      token: 't',
+    });
     expect(shareStoreCredentials({ KV_REST_API_URL: 'https://kv', KV_REST_API_TOKEN: 't' })).toEqual({
       url: 'https://kv',
       token: 't',

@@ -1,11 +1,17 @@
 import * as google from '@googleapis/drive';
-import { getToken } from "next-auth/jwt"
+import { getToken } from 'next-auth/jwt';
 import { refreshAccessToken } from '../../auth/refreshToken';
 import { REPORT_MIME_TYPE } from '../mimeTypes';
 
-async function tokenDecode(req): Promise<{ accessToken: string; accessTokenExpires: number; refreshToken: string | undefined} | undefined> {
+async function tokenDecode(
+  req,
+): Promise<{ accessToken: string; accessTokenExpires: number; refreshToken: string | undefined } | undefined> {
   try {
-    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET }) as {accessToken: string, accessTokenExpires: number, refreshToken: string | undefined}
+    const token = (await getToken({ req, secret: process.env.NEXTAUTH_SECRET })) as {
+      accessToken: string;
+      accessTokenExpires: number;
+      refreshToken: string | undefined;
+    };
     if (token && token.accessToken && token.accessTokenExpires > Date.now()) {
       return {
         accessToken: token.accessToken,
@@ -13,7 +19,7 @@ async function tokenDecode(req): Promise<{ accessToken: string; accessTokenExpir
         refreshToken: token.refreshToken,
       };
     } else {
-      return refreshAccessToken(token)
+      return refreshAccessToken(token);
     }
   } catch (error) {
     console.error('Error decoding token:', error);
@@ -35,24 +41,25 @@ export async function GET(req: Request) {
     const clientSecret = process.env.GOOGLE_SECRET;
 
     const auth = new google.auth.OAuth2({
-      clientId, clientSecret,
-    })
-    auth.setCredentials({ access_token: tokenDetails.accessToken })
+      clientId,
+      clientSecret,
+    });
+    auth.setCredentials({ access_token: tokenDetails.accessToken });
 
     const drive = google.drive({
       version: 'v3',
       auth: auth,
-    })
+    });
 
     const response = await drive.files.list({
       spaces: 'appDataFolder',
       q: `mimeType='${REPORT_MIME_TYPE}'`,
-    })
+    });
 
     return new Response(JSON.stringify(response.data), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
-    })
+    });
   } catch (error: any) {
     console.error('Google API returned an error:', error);
     if (error?.response?.status === 403 || error?.code === 403) {
@@ -64,7 +71,7 @@ export async function GET(req: Request) {
     return new Response(JSON.stringify({ error: 'Google API error' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
-    })
+    });
   }
 }
 
@@ -81,14 +88,15 @@ export async function POST(req: Request) {
     const clientId = process.env.NEXTAUTH_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_SECRET;
     const auth = new google.auth.OAuth2({
-      clientId, clientSecret,
-    })
-    auth.setCredentials({ access_token: tokenDetails.accessToken })
+      clientId,
+      clientSecret,
+    });
+    auth.setCredentials({ access_token: tokenDetails.accessToken });
 
     const drive = google.drive({
       version: 'v3',
       auth: auth,
-    })
+    });
 
     const { name, decks } = await req.json();
 
@@ -96,19 +104,19 @@ export async function POST(req: Request) {
       name,
       mimeType: REPORT_MIME_TYPE,
       parents: ['appDataFolder'],
-    }
+    };
 
     const media = {
       mimeType: REPORT_MIME_TYPE,
       body: JSON.stringify({ decks }),
-    }
+    };
 
     const response = await drive.files.create({ requestBody: fileMetadata, media, fields: 'id' });
 
     return new Response(JSON.stringify(response.data), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
-    })
+    });
   } catch (error: any) {
     console.error('Google API returned an error:', error);
     if (error?.response?.status === 403 || error?.code === 403) {
@@ -120,6 +128,6 @@ export async function POST(req: Request) {
     return new Response(JSON.stringify({ error: 'Google API error' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
-    })
+    });
   }
 }

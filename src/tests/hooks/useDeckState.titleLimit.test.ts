@@ -7,12 +7,24 @@ import type { CardDef } from '../../types';
 
 // Invented cards: two versions of one title (#1972).
 const explorer = makeCardData({
-  collectorsinfo: '90P1', name: 'vexa morn, explorer', originalName: 'Vexa Morn, Explorer', type: 'personnel',
-  title: 'vexa morn', originalTitle: 'Vexa Morn', subtitle: 'explorer', originalSubtitle: 'Explorer',
+  collectorsinfo: '90P1',
+  name: 'vexa morn, explorer',
+  originalName: 'Vexa Morn, Explorer',
+  type: 'personnel',
+  title: 'vexa morn',
+  originalTitle: 'Vexa Morn',
+  subtitle: 'explorer',
+  originalSubtitle: 'Explorer',
 });
 const pilot = makeCardData({
-  collectorsinfo: '90P2', name: 'vexa morn, pilot', originalName: 'Vexa Morn, Pilot', type: 'personnel',
-  title: 'vexa morn', originalTitle: 'Vexa Morn', subtitle: 'pilot', originalSubtitle: 'Pilot',
+  collectorsinfo: '90P2',
+  name: 'vexa morn, pilot',
+  originalName: 'Vexa Morn, Pilot',
+  type: 'personnel',
+  title: 'vexa morn',
+  originalTitle: 'Vexa Morn',
+  subtitle: 'pilot',
+  originalSubtitle: 'Pilot',
 });
 const data = [explorer, pilot];
 // The row the search results pass to incrementIncluded.

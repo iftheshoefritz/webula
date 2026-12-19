@@ -73,19 +73,37 @@ describe('CardListPanel: Select all (#1781)', () => {
   it('replaces a selection from outside the panel', () => {
     const onSelectIds = jest.fn();
     render(
-      <CardListPanel location="crew" cards={cards} onClose={() => {}} selectedIds={['x']} onToggleSelect={() => {}} onSelectIds={onSelectIds} />
+      <CardListPanel
+        location="crew"
+        cards={cards}
+        onClose={() => {}}
+        selectedIds={['x']}
+        onToggleSelect={() => {}}
+        onSelectIds={onSelectIds}
+      />,
     );
     fireEvent.click(screen.getByTestId('panel-select-all'));
     expect(onSelectIds).toHaveBeenCalledWith(['a', 'b', 'c']);
   });
 
   it('is disabled when the panel holds no card', () => {
-    render(<CardListPanel location="awayTeam" cards={[]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onSelectIds={() => {}} />);
+    render(
+      <CardListPanel location="awayTeam" cards={[]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onSelectIds={() => {}} />,
+    );
     expect(screen.getByTestId('panel-select-all')).toBeDisabled();
   });
 
   it.each(['discard', 'core', 'brig', 'drawDeck'] as const)('does not show in the %s panel', (location) => {
-    render(<CardListPanel location={location} cards={cards} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onSelectIds={() => {}} />);
+    render(
+      <CardListPanel
+        location={location}
+        cards={cards}
+        onClose={() => {}}
+        selectedIds={[]}
+        onToggleSelect={() => {}}
+        onSelectIds={() => {}}
+      />,
+    );
     expect(screen.queryByTestId('panel-select-all')).toBeNull();
   });
 });

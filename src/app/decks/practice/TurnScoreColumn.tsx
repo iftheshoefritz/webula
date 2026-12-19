@@ -174,14 +174,7 @@ export function TurnScoreColumn({
                       className="flex w-full pl-1.5"
                       style={{ height: tapRow, marginTop: 2, marginBottom: 2 }}
                     >
-                      {counters && (
-                        <TurnCounterButton
-                          counters={counters}
-                          className={look}
-                          style={tapStyle}
-                          onOpen={onOpenCounters}
-                        />
-                      )}
+                      {counters && <TurnCounterButton counters={counters} className={look} style={tapStyle} onOpen={onOpenCounters} />}
                     </div>
                   )}
                 </li>
@@ -189,9 +182,7 @@ export function TurnScoreColumn({
             })}
           </ol>
           {/* The counter's row and its 4 px of margin: `gap-1` gives the 4 px. */}
-          {segment !== 'playAndDraw' && (
-            <div data-testid="turn-counters-spacer" style={{ height: tapRow }} aria-hidden="true" />
-          )}
+          {segment !== 'playAndDraw' && <div data-testid="turn-counters-spacer" style={{ height: tapRow }} aria-hidden="true" />}
         </div>
       )}
       <div className="flex flex-col items-center gap-1">

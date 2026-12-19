@@ -22,7 +22,14 @@
 // one of them, and the download's own record names where it went.
 
 import { rowCardTitleOf } from '../../../../lib/cardTitle';
-import { discardableFromHand, downloadTakes, handCount, type PickedFromSourceOf, type PlaceStep, type PlaceTo } from '../../../../lib/effectSteps';
+import {
+  discardableFromHand,
+  downloadTakes,
+  handCount,
+  type PickedFromSourceOf,
+  type PlaceStep,
+  type PlaceTo,
+} from '../../../../lib/effectSteps';
 import { findInstanceAnywhere, type CardInstance, type TableState } from '../tableReducer';
 import type { EffectRecordStepName, EffectStepRecord, RecordEntry } from './record/entries';
 import { cardName, missionName } from './record/entryFor';
@@ -31,23 +38,26 @@ import { selectedCardsOf, sourceCardsOf } from './select';
 
 /** The name a record gives a place stage: the shape its selector and destination wrote before the verb. */
 export const placeRecordName = (
-  step: PlaceStep
-): Extract<EffectRecordStepName, 'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis' | 'fromBotBrig' | 'place' | 'bottom' | 'fromDiscard'> =>
+  step: PlaceStep,
+): Extract<
+  EffectRecordStepName,
+  'beneath' | 'overcomeToPile' | 'topOnThis' | 'unchosenOnThis' | 'fromBotBrig' | 'place' | 'bottom' | 'fromDiscard'
+> =>
   step.of.kind === 'pickedFromSource'
     ? 'fromDiscard'
     : step.to.kind === 'shipRow'
-    ? 'place'
-    : step.to.kind === 'drawDeckBottom'
-    ? 'bottom'
-    : step.to.kind === 'beneathMission'
-    ? 'beneath'
-    : step.to.kind === 'dilemmaPileBottom'
-      ? 'overcomeToPile'
-      : step.to.kind === 'aboardShipHere'
-        ? 'fromBotBrig'
-        : step.of.kind === 'unchosenDilemmas'
-        ? 'unchosenOnThis'
-        : 'topOnThis';
+      ? 'place'
+      : step.to.kind === 'drawDeckBottom'
+        ? 'bottom'
+        : step.to.kind === 'beneathMission'
+          ? 'beneath'
+          : step.to.kind === 'dilemmaPileBottom'
+            ? 'overcomeToPile'
+            : step.to.kind === 'aboardShipHere'
+              ? 'fromBotBrig'
+              : step.of.kind === 'unchosenDilemmas'
+                ? 'unchosenOnThis'
+                : 'topOnThis';
 
 /** The cards of the hand a place of `fromHand` may take (#2354): those that pass its test. */
 export const handPlaceCandidates = (table: TableState, step: PlaceStep): CardInstance[] =>
@@ -57,7 +67,9 @@ export const pickedFromSourceCandidates = (table: TableState, of: PickedFromSour
   const cards = [...sourceCardsOf(table, of.source), ...(of.orFrom ? sourceCardsOf(table, of.orFrom) : [])];
   // A test (#2401) reads the printed card, and "you do not command" the card titles of the player's personnel.
   const commanded = of.notCommanded ? new Set(commandedPersonnelOf(table).map((c) => rowCardTitleOf(c.card!))) : null;
-  return cards.filter((c) => (!of.test || downloadTakes({ test: of.test }, c.card)) && (!commanded || !c.card || !commanded.has(rowCardTitleOf(c.card))));
+  return cards.filter(
+    (c) => (!of.test || downloadTakes({ test: of.test }, c.card)) && (!commanded || !c.card || !commanded.has(rowCardTitleOf(c.card))),
+  );
 };
 
 /** The player's personnel on the table: of the away teams and the crews. */
@@ -67,10 +79,14 @@ const commandedPersonnelOf = (table: TableState): CardInstance[] =>
     .filter((c) => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
 
 /** Where a card joins the attempt in progress (#2401): the attempting ship's crew, or the attempted mission's away team. */
-function attemptGroupZone(table: TableState): { zone: 'crew'; shipId: string } | { zone: 'missionPile'; missionIndex: number; pile: 'awayTeam' } | null {
+function attemptGroupZone(
+  table: TableState,
+): { zone: 'crew'; shipId: string } | { zone: 'missionPile'; missionIndex: number; pile: 'awayTeam' } | null {
   const attempt = table.attempt;
   if (!attempt || !table.missions[attempt.missionIndex]) return null;
-  return attempt.shipId !== undefined ? { zone: 'crew', shipId: attempt.shipId } : { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'awayTeam' };
+  return attempt.shipId !== undefined
+    ? { zone: 'crew', shipId: attempt.shipId }
+    : { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'awayTeam' };
 }
 
 /**
@@ -78,7 +94,8 @@ function attemptGroupZone(table: TableState): { zone: 'crew'; shipId: string } |
  * take; or, for the cost's ship (#2347), the ship the cost recorded, the mission slots it may go to
  * (`placeShipMissionsOf`) and the slot sent.
  */
-export type PlacePick = { ids: unknown; candidates: CardInstance[] } | { ship: string | undefined; missions: number[]; missionIndex: unknown };
+export type PlacePick =
+  { ids: unknown; candidates: CardInstance[] } | { ship: string | undefined; missions: number[]; missionIndex: unknown };
 
 /**
  * Runs a place stage on `table`: the table after it and its record, or null when the stage does not fit. `used` is the
@@ -91,7 +108,7 @@ export function runPlace(
   used: RecordEntry | undefined,
   source: string | undefined,
   step: PlaceStep,
-  pick?: PlacePick
+  pick?: PlacePick,
 ): { table: TableState; record: EffectStepRecord } | null {
   const pair = `${step.of.kind}>${step.to.kind}`;
   if (pair === 'thisCard>beneathMission' && step.to.kind === 'beneathMission') {
@@ -103,14 +120,20 @@ export function runPlace(
       slot >= 0 && table.core.some((c) => c.id === source)
         ? moveCards(table, [source], { to: { zone: 'missionPile', missionIndex: slot, pile: 'underMission' } })
         : null;
-    return { table: moved ?? table, record: { step: 'beneath', card: cardName(table, source), ...(moved ? { mission: missionName(table, slot) } : {}) } };
+    return {
+      table: moved ?? table,
+      record: { step: 'beneath', card: cardName(table, source), ...(moved ? { mission: missionName(table, slot) } : {}) },
+    };
   }
   if (pair === 'overcomeDilemma>dilemmaPileBottom') {
     // Shran In Archer's Debt: the dilemma the trigger's event named, while it is beneath a mission. Elsewhere it stays.
     const id = used?.kind === 'triggerUsed' ? used.eventDilemma : undefined;
     const slot = id === undefined ? -1 : table.missions.findIndex((m) => m.underMission.some((c) => c.id === id));
     const moved = slot >= 0 ? moveCards(table, [id!], { to: 'dilemmaPile', position: 'bottom' }) : null;
-    return { table: moved ?? table, record: { step: 'overcomeToPile', ...(moved ? { card: cardName(table, id!), mission: missionName(table, slot) } : {}) } };
+    return {
+      table: moved ?? table,
+      record: { step: 'overcomeToPile', ...(moved ? { card: cardName(table, id!), mission: missionName(table, slot) } : {}) },
+    };
   }
   if (pair === 'fromSource>aboardShipHere' && step.of.kind === 'fromSource' && step.to.kind === 'aboardShipHere') {
     // Akritirian Detention Facility: the first cards of the bot's brig, one for each user of the cover, aboard the ship a
@@ -119,11 +142,19 @@ export function runPlace(
     const prefer = selectedCardsOf(step.to.prefer, used, table);
     const ships = table.missions.find((m) => m.mission?.id === source)?.ships ?? [];
     const ship = ships.find((sh) => prefer.some((id) => sh.crew?.some((c) => c.id === id))) ?? ships[0];
-    const ids = ship ? sourceCardsOf(table, step.of.source).slice(0, selectedCardsOf(step.of.onePer, used, table).length).map((c) => c.id) : [];
+    const ids = ship
+      ? sourceCardsOf(table, step.of.source)
+          .slice(0, selectedCardsOf(step.of.onePer, used, table).length)
+          .map((c) => c.id)
+      : [];
     const moved = ids.length ? moveCards(table, ids, { to: { zone: 'crew', shipId: ship!.id } }) : null;
     return {
       table: moved ?? table,
-      record: { step: 'fromBotBrig', cards: moved ? ids.map((id) => cardName(table, id)) : [], ...(moved ? { ship: cardName(table, ship!.id) } : {}) },
+      record: {
+        step: 'fromBotBrig',
+        cards: moved ? ids.map((id) => cardName(table, id)) : [],
+        ...(moved ? { ship: cardName(table, ship!.id) } : {}),
+      },
     };
   }
   if (pair === 'drawDeckTop>onThis' && step.of.kind === 'drawDeckTop') {
@@ -154,7 +185,10 @@ export function runPlace(
     const placed: TableState = { ...moved };
     if (table.rangeUsed) placed.rangeUsed = table.rangeUsed;
     else delete placed.rangeUsed;
-    return { table: placed, record: { step: 'place', ship: cardName(table, ship), mission: cardName(placed, placed.missions[missionIndex].mission!.id) } };
+    return {
+      table: placed,
+      record: { step: 'place', ship: cardName(table, ship), mission: cardName(placed, placed.missions[missionIndex].mission!.id) },
+    };
   }
   if (pair === 'fromHand>drawDeckBottom' && step.of.kind === 'fromHand') {
     // Miracle Working, Optimism (#2354): the cards of the hand the player picks, `count` of them or the whole hand when
@@ -167,15 +201,24 @@ export function runPlace(
     if (!moved) return null;
     return { table: moved, record: { step: 'bottom', count: n } };
   }
-  if ((pair === 'pickedFromSource>drawDeck' || pair === 'pickedFromSource>drawDeckTop' || pair === 'pickedFromSource>drawDeckBottom') && step.of.kind === 'pickedFromSource') {
+  if (
+    (pair === 'pickedFromSource>drawDeck' || pair === 'pickedFromSource>drawDeckTop' || pair === 'pickedFromSource>drawDeckBottom') &&
+    step.of.kind === 'pickedFromSource'
+  ) {
     // Three of Nine Tactician Drone (#2015): 0 to `upTo` picked cards into the draw deck, which the row's `shuffle` after
     // it shuffles. Duranja (#2190): on top of the draw deck, with no shuffle. A pick of 0 places none.
     if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
     const ids = [...new Set(pick.ids as unknown[])];
-    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
+      return null;
     const picked = ids as string[];
     // Old Feelings, Signs of Sentience (#2402): on the bottom of the draw deck.
-    const position = step.to.kind === 'drawDeckTop' ? { position: 'top' as const } : step.to.kind === 'drawDeckBottom' ? { position: 'bottom' as const } : {};
+    const position =
+      step.to.kind === 'drawDeckTop'
+        ? { position: 'top' as const }
+        : step.to.kind === 'drawDeckBottom'
+          ? { position: 'bottom' as const }
+          : {};
     const moved = moveCards(table, picked, { to: 'drawDeck', ...position });
     if (!moved) return null;
     // Kira Nerys's source (#2264, #2318), the bot's brig, is named apart from the discard pile's cards.
@@ -185,7 +228,11 @@ export function runPlace(
       record: {
         step: 'fromDiscard',
         cards: picked.map((id) => cardName(table, id)),
-        ...(step.to.kind === 'drawDeckTop' ? { to: 'deckTop' as const } : step.to.kind === 'drawDeckBottom' ? { to: 'deckBottom' as const } : {}),
+        ...(step.to.kind === 'drawDeckTop'
+          ? { to: 'deckTop' as const }
+          : step.to.kind === 'drawDeckBottom'
+            ? { to: 'deckBottom' as const }
+            : {}),
         ...(fromBrig.length ? { fromBotBrig: fromBrig.map((id) => cardName(table, id)) } : {}),
         // Lustful Distraction (#2403): an event from play, not from the discard pile.
         ...(step.of.source.kind === 'eventsInPlay' ? { fromPlay: true as const } : {}),
@@ -197,7 +244,8 @@ export function runPlace(
     // attempt in progress. With no attempt nothing moves. A pick of 0 places none.
     if (!pick || !('ids' in pick) || !Array.isArray(pick.ids)) return null;
     const ids = [...new Set(pick.ids as unknown[])];
-    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id))) return null;
+    if (ids.length !== pick.ids.length || ids.length > step.of.upTo || !ids.every((id) => pick.candidates.some((c) => c.id === id)))
+      return null;
     const zone = attemptGroupZone(table);
     const picked = zone ? (ids as string[]) : [];
     const moved = picked.length ? moveCards(table, picked, { to: zone! }) : table;
@@ -227,7 +275,12 @@ export function runPlace(
  * a download takes here. `onThis`: on the holder, wherever it is on the table (#2153); `presentWithThis`: into the
  * holder's away team or crew (#2264).
  */
-export function placeDownloaded(table: TableState, id: string, to: PlaceTo, holder: string | undefined): { table: TableState; placed: string } | null {
+export function placeDownloaded(
+  table: TableState,
+  id: string,
+  to: PlaceTo,
+  holder: string | undefined,
+): { table: TableState; placed: string } | null {
   const at = holder === undefined ? null : findInstanceAnywhere(table, holder);
   const moved = (next: TableState | null, placed: string) => (next ? { table: next, placed } : null);
   switch (to.kind) {
@@ -236,7 +289,9 @@ export function placeDownloaded(table: TableState, id: string, to: PlaceTo, hold
     case 'discardPile':
       return moved(moveCards(table, [id], { to: 'discard' }), 'in the discard pile');
     case 'onThis':
-      return at ? moved(moveCards(table, [id], { to: { zone: 'on', targetId: at.instance.id } }), `on ${cardName(table, at.instance.id)}`) : null;
+      return at
+        ? moved(moveCards(table, [id], { to: { zone: 'on', targetId: at.instance.id } }), `on ${cardName(table, at.instance.id)}`)
+        : null;
     case 'presentWithThis': {
       const group = at && typeof at.zone === 'object' && (at.zone.zone === 'crew' || at.zone.zone === 'missionPile') ? at.zone : null;
       return group ? moved(moveCards(table, [id], { to: group }), `present with ${cardName(table, at!.instance.id)}`) : null;

@@ -50,7 +50,7 @@ describe('Practice table: the close X of a card list panel (#1780)', () => {
         selectedIds={[]}
         onToggleSelect={() => {}}
         onAttempt={() => {}}
-      />
+      />,
     );
     const close = screen.getByTestId('panel-close');
     const line = screen.getByTestId('panel-top-line');
@@ -64,7 +64,7 @@ describe('Practice table: the close X of a card list panel (#1780)', () => {
 
   it('hides the X with the panel during a drag', () => {
     const { container } = render(
-      <CardListPanel location="core" cards={[makeCard(1, 'event')]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} hidden />
+      <CardListPanel location="core" cards={[makeCard(1, 'event')]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} hidden />,
     );
     const wrapper = container.firstElementChild as HTMLElement;
     expect(wrapper.style.visibility).toBe('hidden');

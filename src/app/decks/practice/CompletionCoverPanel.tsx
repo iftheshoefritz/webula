@@ -37,7 +37,12 @@ export function CompletionCoverPanel({
 
   return (
     <>
-      <button type="button" className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`} onClick={onClose} aria-label="Cancel the completion" />
+      <button
+        type="button"
+        className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`}
+        onClick={onClose}
+        aria-label="Cancel the completion"
+      />
       <div
         role="dialog"
         aria-label={`Who completes ${mission}`}
@@ -55,7 +60,12 @@ export function CompletionCoverPanel({
         )}
         <div className="flex flex-col gap-1">
           {check.branches.map((needs, b) => (
-            <div key={b} data-testid={`completion-cover-branch-${b}`} data-met={check.branch === b ? 'true' : 'false'} className="flex flex-wrap items-center gap-1 text-xs">
+            <div
+              key={b}
+              data-testid={`completion-cover-branch-${b}`}
+              data-met={check.branch === b ? 'true' : 'false'}
+              className="flex flex-wrap items-center gap-1 text-xs"
+            >
               {check.branches.length > 1 && <span className="text-text-muted">{b > 0 ? 'or' : 'Either'}</span>}
               {needs.map((n) => {
                 const met = n.have >= n.need;

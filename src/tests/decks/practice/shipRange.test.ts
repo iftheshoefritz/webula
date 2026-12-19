@@ -1,10 +1,4 @@
-import {
-  tableReducer,
-  initialTableState,
-  CardInstance,
-  MISSION_SLOTS,
-  TableState,
-} from '../../../app/decks/practice/tableReducer';
+import { tableReducer, initialTableState, CardInstance, MISSION_SLOTS, TableState } from '../../../app/decks/practice/tableReducer';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState } from '../../../app/decks/practice/game/state';
 import { RecordEntry } from '../../../app/decks/practice/game/record/entries';
@@ -69,9 +63,7 @@ describe('tableReducer: the range a ship uses (#1634)', () => {
     expect(tableReducer(table, toRow('card-12', 1)).rangeUsed).toBeUndefined();
     expect(tableReducer(table, toRow('card-10', 0))).toBe(table);
     expect(tableReducer(table, { type: 'move', id: 'card-10', to: 'core' }).rangeUsed).toBeUndefined();
-    expect(
-      tableReducer(table, { type: 'move', id: 'card-20', to: { zone: 'crew', shipId: 'card-11' } }).rangeUsed
-    ).toBeUndefined();
+    expect(tableReducer(table, { type: 'move', id: 'card-20', to: { zone: 'crew', shipId: 'card-11' } }).rangeUsed).toBeUndefined();
   });
 
   it('clears the range used at the next turn', () => {
@@ -97,7 +89,7 @@ describe('the game log of a ship move (#1634)', () => {
       actions: [toRow('card-10', 2), toRow('card-11', 2)],
     });
     expect(lastText(game.log)).toBe(
-      'Moved Relativity and Defiant from Moab IV to Far Away (Relativity used range 5, 3 left; Defiant used range 5, 1 left)'
+      'Moved Relativity and Defiant from Moab IV to Far Away (Relativity used range 5, 3 left; Defiant used range 5, 1 left)',
     );
   });
 
@@ -127,10 +119,7 @@ describe('the save of the range used (#1634)', () => {
     const restored = fromSavedGame(json, deck, toSavedHistory(game, deck))!;
     expect(restored.table.rangeUsed).toEqual({ 'card-10': 4 });
     expect(logEntryText(restored.log[0])).toBe('Moved Relativity from Moab IV to Angel I (used range 4, 4 left)');
-    const undone = gameReducer(
-      { table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo },
-      { type: 'undo' }
-    );
+    const undone = gameReducer({ table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo }, { type: 'undo' });
     expect(undone.table.rangeUsed).toBeUndefined();
   });
 

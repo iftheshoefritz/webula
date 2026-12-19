@@ -28,15 +28,9 @@ const renderRow = (draggedType: string | null, places: PlayPlaces | null) =>
   render(
     <DraggedCardTypeProvider value={draggedType}>
       <PlayPlacesProvider value={places}>
-        <MissionRow
-          missions={missions}
-          onOpenPile={() => {}}
-          onShipClick={() => {}}
-          onOpenShipRow={() => {}}
-          onOpenPlacedOn={() => {}}
-        />
+        <MissionRow missions={missions} onOpenPile={() => {}} onShipClick={() => {}} onOpenShipRow={() => {}} onOpenPlacedOn={() => {}} />
       </PlayPlacesProvider>
-    </DraggedCardTypeProvider>
+    </DraggedCardTypeProvider>,
   );
 
 const highlightOf = (zone: string) => document.querySelector(`[data-zone="${zone}"]`)!.getAttribute('data-highlight');

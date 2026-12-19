@@ -9,11 +9,35 @@ import { sameTriggerTarget } from '../triggers';
 import { playPasses, type PlayTest } from '../../../../lib/tableView';
 import { missionModelsWith, type MissionSpendModel } from '../../../../lib/missionModels';
 import { commandsMissionTitled, slotsTitled, spendCandidatesOf, spendChoiceStep, type SpendCandidate } from '../missionSpends';
-import { type EffectStepRecord, type RecordEntry, type RecordPlace, type PlayEffectStepRecord, entrySegment, isIndex, isPlayEffectRecord, isTriggerTarget, moveCosts, moveEffects, sameTarget } from './record/entries';
+import {
+  type EffectStepRecord,
+  type RecordEntry,
+  type RecordPlace,
+  type PlayEffectStepRecord,
+  entrySegment,
+  isIndex,
+  isPlayEffectRecord,
+  isTriggerTarget,
+  moveCosts,
+  moveEffects,
+  sameTarget,
+} from './record/entries';
 import { missionName, moveEntry } from './record/entryFor';
 import { abilityUsable, effectiveRecord } from './record/facts';
 import type { EffectStepInput, GameState } from './state';
-import { type PendingOrder, type PendingPlayEffect, type PendingTrigger, effectSubjectOf, isOrderUsed, isTriggerUsed, orderChoicesOf, pendingOrderOf, pendingPlayEffectOf, pendingTriggerOf, triggerPlayerSteps } from './pending';
+import {
+  type PendingOrder,
+  type PendingPlayEffect,
+  type PendingTrigger,
+  effectSubjectOf,
+  isOrderUsed,
+  isTriggerUsed,
+  orderChoicesOf,
+  pendingOrderOf,
+  pendingPlayEffectOf,
+  pendingTriggerOf,
+  triggerPlayerSteps,
+} from './pending';
 import { finishResolving, resolvingRecalled } from './resolve';
 import { recordStepName, runStage } from './runStage';
 import { withOrderInProgress, withPlaySteps, withTriggerInProgress } from './effectInProgress';
@@ -85,7 +109,8 @@ export interface SpendOffer {
 // The entries of this turn's plays of a card that passes `play` into the away team of the mission `mission` or onto
 // its mission card, never into a crew there, in the effective log `log`, so a cancelled play enables nothing.
 function playsHereThisTurn(table: TableState, log: RecordEntry[], mission: string, play: PlayTest): number[] {
-  const here = (to: RecordPlace): boolean => (to.kind === 'awayTeam' && to.mission === mission) || (to.kind === 'on' && to.card === mission);
+  const here = (to: RecordPlace): boolean =>
+    (to.kind === 'awayTeam' && to.mission === mission) || (to.kind === 'on' && to.card === mission);
   return log.flatMap((e, i) =>
     e.turn === table.turn &&
     entrySegment(e) === 'playAndDraw' &&
@@ -95,7 +120,7 @@ function playsHereThisTurn(table: TableState, log: RecordEntry[], mission: strin
       return here(m.to) && !!costs && costs.some((c, j) => typeof c === 'number' && playPasses(m.plays?.[j], play));
     })
       ? [i]
-      : []
+      : [],
   );
 }
 
@@ -139,7 +164,14 @@ export function missionSpendState(state: GameState, action: { slot: number; ids?
     steps.push(ran.record);
   }
   if (table === state.table) return state;
-  const entry: RecordEntry = { kind: 'missionSpend', mission: offer.mission, cost: offer.spend.counters, steps, turn: table.turn, segment: table.segment };
+  const entry: RecordEntry = {
+    kind: 'missionSpend',
+    mission: offer.mission,
+    cost: offer.spend.counters,
+    steps,
+    turn: table.turn,
+    segment: table.segment,
+  };
   return { table, log: [...state.log, entry], undo: [...state.undo, state.table], redo: [] };
 }
 
@@ -188,7 +220,12 @@ export function effectSkipState(state: GameState): GameState {
   const order = pendingOrderOf(state);
   if (order) {
     const left = orderStagesOf(order.model, orderChoicesOf(order.steps)).slice(order.steps.length);
-    return withOrderSteps(state, order, left.map((s): EffectStepRecord => ({ step: recordStepName(s.lead), skipped: true })), state.table);
+    return withOrderSteps(
+      state,
+      order,
+      left.map((s): EffectStepRecord => ({ step: recordStepName(s.lead), skipped: true })),
+      state.table,
+    );
   }
   // A taken trigger (#1904): as a "when you play" effect, a first stage that is no "may" (Li Nalas's discard) is not
   // skipped while the hand holds a card; with an empty hand Done records that it discarded no card.
@@ -200,7 +237,7 @@ export function effectSkipState(state: GameState): GameState {
     const steps = left.map((s, i): EffectStepRecord =>
       i === 0 && !s.may && discardFromHandOf(s.lead) && handEmpty && trigger.steps.length === 0
         ? { step: 'discard', cards: [] }
-        : { step: recordStepName(s.lead), skipped: true }
+        : { step: recordStepName(s.lead), skipped: true },
     );
     return withTriggerSteps(state, trigger, steps, state.table);
   }
@@ -212,7 +249,7 @@ export function effectSkipState(state: GameState): GameState {
   const steps = left.map((s, i): EffectStepRecord =>
     i === 0 && !s.may && discardFromHandOf(s.lead) && handEmpty && pending.steps.length === 0
       ? { step: 'discard', cards: [] }
-      : { step: recordStepName(s.lead), skipped: true }
+      : { step: recordStepName(s.lead), skipped: true },
   );
   return withPlayEffectSteps(state, pending, steps, state.table);
 }
@@ -254,14 +291,22 @@ function withOrderSteps(state: GameState, pending: PendingOrder, steps: EffectSt
 export function withTriggerSteps(state: GameState, pending: PendingTrigger, steps: EffectStepRecord[], stepped: TableState): GameState {
   const recorded = [...pending.steps, ...steps];
   const more = !!stagesOf(triggerPlayerSteps(pending.row))[recorded.length];
-  const table = withTriggerInProgress(stepped, more ? { entry: pending.entry, target: { ...pending.target }, card: pending.name, steps: recorded } : undefined);
+  const table = withTriggerInProgress(
+    stepped,
+    more ? { entry: pending.entry, target: { ...pending.target }, card: pending.name, steps: recorded } : undefined,
+  );
   const last = state.log.length - 1;
   const entry = state.log[last];
   if (pending.entry === last && entry && isTriggerUsed(entry)) {
     const amended: RecordEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
     return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
   }
-  if (entry?.kind === 'triggerEffect' && isTriggerTarget(entry.target) && sameTriggerTarget(entry.target, pending.target) && isPlayEffectRecord(entry.effect)) {
+  if (
+    entry?.kind === 'triggerEffect' &&
+    isTriggerTarget(entry.target) &&
+    sameTriggerTarget(entry.target, pending.target) &&
+    isPlayEffectRecord(entry.effect)
+  ) {
     const amended: RecordEntry = { ...entry, effect: { ...entry.effect, steps: [...entry.effect.steps, ...steps] } };
     return { table, log: [...state.log.slice(0, -1), amended], undo: state.undo, redo: [] };
   }

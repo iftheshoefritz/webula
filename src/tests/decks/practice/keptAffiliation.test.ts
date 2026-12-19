@@ -41,7 +41,11 @@ const person = (id: string, name: string, affiliation: string, extra: Partial<Ca
 });
 
 const MITENA = person('mitena', 'Mitena Haro Planted Observer', 'non-aligned');
-const bajorans = () => [person('b1', 'Invented Vedek', 'bajoran'), person('b2', 'Invented Militia', 'bajoran'), person('b3', 'Invented Ranjen', 'bajoran')];
+const bajorans = () => [
+  person('b1', 'Invented Vedek', 'bajoran'),
+  person('b2', 'Invented Militia', 'bajoran'),
+  person('b3', 'Invented Ranjen', 'bajoran'),
+];
 const borg = () => [person('g1', 'Invented Drone', 'borg'), person('g2', 'Invented Vinculum', 'borg')];
 
 // Slot 0 holds the away team, slot 1 a ship with `crew`; the brig holds `brig`.
@@ -51,8 +55,25 @@ function table(awayTeam: CardInstance[], opts: { crew?: CardInstance[]; brig?: C
     segment: 'orders',
     brig: opts.brig ?? [],
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
-      mission: i < 2 ? { id: `m${i}`, face: 'up' as const, card: { type: 'mission', name: `mission ${i}`, originalName: `Mission ${i}`, missiontype: i ? 's' : 'p', collectorsinfo: `m${i}`, imagefile: `m${i}` } } : null,
-      ships: i === 1 ? [{ id: 'ship', face: 'up' as const, card: row('Invented Runabout', 'bajoran', { type: 'ship' }), crew: opts.crew ?? [] }] : [],
+      mission:
+        i < 2
+          ? {
+              id: `m${i}`,
+              face: 'up' as const,
+              card: {
+                type: 'mission',
+                name: `mission ${i}`,
+                originalName: `Mission ${i}`,
+                missiontype: i ? 's' : 'p',
+                collectorsinfo: `m${i}`,
+                imagefile: `m${i}`,
+              },
+            }
+          : null,
+      ships:
+        i === 1
+          ? [{ id: 'ship', face: 'up' as const, card: row('Invented Runabout', 'bajoran', { type: 'ship' }), crew: opts.crew ?? [] }]
+          : [],
       awayTeam: i === 0 ? awayTeam : [],
       underMission: [],
     })),
@@ -63,8 +84,9 @@ const dispatch = (game: GameState, action: Parameters<typeof withShuffleOrders>[
   gameReducer(game, withShuffleOrders(game.table, action, game.log));
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
 const keptOf = (t: TableState, id = 'mitena') =>
-  [...t.missions.flatMap((s) => [...s.awayTeam, ...s.ships.flatMap((ship) => ship.crew ?? [])]), ...t.hand, ...t.discard].find((c) => c.id === id)
-    ?.keptAffiliation;
+  [...t.missions.flatMap((s) => [...s.awayTeam, ...s.ships.flatMap((ship) => ship.crew ?? [])]), ...t.hand, ...t.discard].find(
+    (c) => c.id === id,
+  )?.keptAffiliation;
 const becomes = (game: GameState, affiliation?: string) =>
   dispatch(dispatch(game, { type: 'useOrder', id: 'mitena', order: 0 }), { type: 'effectStep', ...(affiliation ? { affiliation } : {}) });
 
@@ -73,7 +95,9 @@ const THREE = { kind: 'affiliation', min: 3 } as const;
 
 describe('Mitena Haro Planted Observer has the order (#2025)', () => {
   it('has one order, with no cost, whose step keeps an affiliation of three commanded personnel', () => {
-    expect(orderModelsOf('Mitena Haro Planted Observer').map((m) => [m.index, m.cost, m.steps])).toEqual([[0, [], [{ kind: 'chooseValue', of: THREE }]]]);
+    expect(orderModelsOf('Mitena Haro Planted Observer').map((m) => [m.index, m.cost, m.steps])).toEqual([
+      [0, [], [{ kind: 'chooseValue', of: THREE }]],
+    ]);
   });
 });
 
@@ -215,8 +239,14 @@ describe('the kept affiliation lasts while she stays in play (#2025)', () => {
 describe('a save keeps the kept affiliation (#2025)', () => {
   it('restores it, and drops a value it cannot read', () => {
     const deck: DeckList = { mitena: { count: 1, row: MITENA.card }, mission0: { count: 1, row: table([]).missions[0].mission!.card } };
-    const base: TableState = { ...table([]), missions: table([]).missions.map((s, i) => ({ ...s, ships: [], mission: i === 0 ? s.mission : null })) };
-    const withHer = (c: CardInstance): TableState => ({ ...base, missions: base.missions.map((s, i) => (i === 0 ? { ...s, awayTeam: [c] } : s)) });
+    const base: TableState = {
+      ...table([]),
+      missions: table([]).missions.map((s, i) => ({ ...s, ships: [], mission: i === 0 ? s.mission : null })),
+    };
+    const withHer = (c: CardInstance): TableState => ({
+      ...base,
+      missions: base.missions.map((s, i) => (i === 0 ? { ...s, awayTeam: [c] } : s)),
+    });
     const saved = toSavedGame(withHer({ ...MITENA, keptAffiliation: 'bajoran' }), deck, 'builder');
     expect(keptOf(fromSavedGame(JSON.stringify(saved), deck)!.table)).toBe('bajoran');
     const bad = JSON.parse(JSON.stringify(saved));

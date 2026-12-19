@@ -16,9 +16,19 @@ import type { OrderModel } from '../../../lib/orderModels';
 // on an event, dilemma or in a brig are not in play unless specifically specified."), so it carries `notInPlay`
 // (#1943). The rows, the events and the personnel are invented.
 
-const FED: CostStep = { kind: 'place', of: { kind: 'fromHand', count: 1, test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' }, to: { kind: 'onThis' } };
+const FED: CostStep = {
+  kind: 'place',
+  of: { kind: 'fromHand', count: 1, test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' },
+  to: { kind: 'onThis' },
+};
 
-const ORDER: OrderModel = { title: 'Invented Muster', index: 0, text: 'Place a [Fed] card from hand on this event to draw a card.', cost: [FED], steps: [] };
+const ORDER: OrderModel = {
+  title: 'Invented Muster',
+  index: 0,
+  text: 'Place a [Fed] card from hand on this event to draw a card.',
+  cost: [FED],
+  steps: [],
+};
 
 const ABILITY: AttemptAbility = {
   title: 'Invented Drills',
@@ -38,7 +48,10 @@ jest.mock('../../../lib/orderModels', () => {
 
 jest.mock('../../../lib/attemptAbilities', () => {
   const actual = jest.requireActual('../../../lib/attemptAbilities');
-  return { ...actual, attemptAbilitiesOfTitle: (name: string) => (name === 'Invented Drills' ? [ABILITY] : actual.attemptAbilitiesOfTitle(name)) };
+  return {
+    ...actual,
+    attemptAbilitiesOfTitle: (name: string) => (name === 'Invented Drills' ? [ABILITY] : actual.attemptAbilitiesOfTitle(name)),
+  };
 });
 
 const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInstance> = {}): CardInstance => ({
@@ -48,7 +61,15 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const person = (id: string, affiliation: string) =>
-  card(id, { type: 'personnel', name: `crewman ${id}`, originalName: `Crewman ${id}`, affiliation, integrity: '5', cunning: '5', strength: '5' });
+  card(id, {
+    type: 'personnel',
+    name: `crewman ${id}`,
+    originalName: `Crewman ${id}`,
+    affiliation,
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+  });
 const event = (id: string, name: string) => card(id, { type: 'event', name: name.toLowerCase(), originalName: name });
 const planet = card('m0', { type: 'mission', name: 'moab iv', originalName: 'Moab IV', missiontype: 'p', quadrant: 'a' });
 const fed = person('h-fed', 'federation');
@@ -60,7 +81,12 @@ function table(hand: CardInstance[], over: Partial<TableState> = {}): TableState
     segment: 'orders',
     hand,
     core: [event('muster', 'Invented Muster'), event('drills', 'Invented Drills')],
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: i === 0 ? planet : null, ships: [], awayTeam: i === 0 ? [person('p1', 'federation')] : [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? planet : null,
+      ships: [],
+      awayTeam: i === 0 ? [person('p1', 'federation')] : [],
+      underMission: [],
+    })),
     ...over,
   };
 }
@@ -108,7 +134,13 @@ describe('an attempt ability whose cost places a [Fed] card from hand on its car
       attempt: { missionIndex: 0, personnel: 1, subtract: 0, draw: 1, spend: 1, phase: 'face', drawn: 0 },
     });
   const start = (hand = [fed, kli]) => initialGameState(attempt(hand));
-  const use = (ids?: string[]): GameAction => ({ type: 'useAttemptAbility', id: 'drills', index: 0, targetId: 'p1', ...(ids ? { ids } : {}) });
+  const use = (ids?: string[]): GameAction => ({
+    type: 'useAttemptAbility',
+    id: 'drills',
+    index: 0,
+    targetId: 'p1',
+    ...(ids ? { ids } : {}),
+  });
 
   it('is offered while the dilemma is faced, and its cost offers only the [Fed] cards of the hand', () => {
     expect(attemptAbilitiesOf(start()).map((o) => [o.id, o.targetId])).toEqual([['drills', 'p1']]);
@@ -132,8 +164,14 @@ describe('an attempt ability whose cost places a [Fed] card from hand on its car
     expect(coreCard(used, 'drills')?.placedOn?.at(-1)?.notInPlay).toBe(true);
     expect(attributesOnTableOf(used.table, true).p1?.integrity).toBe(7);
     expect(used.log).toHaveLength(before.log.length + 1);
-    expect(used.log.at(-1)).toMatchObject({ kind: 'attemptAbilityUsed', cost: { placedOnThis: ['Crewman h-fed'] }, changes: { integrity: 2 } });
-    expect(logEntryText(used.log.at(-1)!)).toBe('Invented Drills: placed Crewman h-fed on it, made Crewman p1 Integrity +2 until the end of Invented Snare');
+    expect(used.log.at(-1)).toMatchObject({
+      kind: 'attemptAbilityUsed',
+      cost: { placedOnThis: ['Crewman h-fed'] },
+      changes: { integrity: 2 },
+    });
+    expect(logEntryText(used.log.at(-1)!)).toBe(
+      'Invented Drills: placed Crewman h-fed on it, made Crewman p1 Integrity +2 until the end of Invented Snare',
+    );
     expect(run(used, { type: 'undo' }).table).toEqual(before.table);
   });
 });

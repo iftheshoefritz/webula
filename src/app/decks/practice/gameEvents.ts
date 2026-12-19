@@ -22,7 +22,16 @@ import {
 } from '../../../lib/triggers/model';
 import { involvedPersonnel } from './completionEffects';
 import type { ExchangePlace, RemoveOf } from '../../../lib/effectSteps';
-import { costRecordStopped, entrySegment, isIndex, moveEffects, type PlayEffectRecord, type RecordEntry, type RecordMove, type RecordPlace } from './game/record/entries';
+import {
+  costRecordStopped,
+  entrySegment,
+  isIndex,
+  moveEffects,
+  type PlayEffectRecord,
+  type RecordEntry,
+  type RecordMove,
+  type RecordPlace,
+} from './game/record/entries';
 import { INTO_ITS_AWAY_TEAM, ON_TOP_OF_THE_DRAW_DECK } from './game/download';
 import { pendingDilemmaActionOf, pendingOvercomeIndexOf, revealedPileAttemptOf } from './attempt';
 import { attemptingCards, facedDilemmaOf, findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
@@ -108,7 +117,8 @@ const onTable = (f: Located): boolean => f.place === 'awayTeam' || f.place === '
 
 const names = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
 
-const isTurnPlay = (play: unknown): play is CostTurnPlay => typeof play === 'object' && play !== null && typeof (play as CostTurnPlay).type === 'string';
+const isTurnPlay = (play: unknown): play is CostTurnPlay =>
+  typeof play === 'object' && play !== null && typeof (play as CostTurnPlay).type === 'string';
 
 // The plays of a move: each card whose cost is a number. A move of an entry from before #1703 has no `plays`.
 function playedEvents(table: TableState, move: RecordMove): GameEvent[] {
@@ -118,7 +128,11 @@ function playedEvents(table: TableState, move: RecordMove): GameEvent[] {
     if (typeof cost !== 'number' || !name) return [];
     const found = playedInstance(table, name, move.to);
     const traits = move.plays?.[c];
-    const place: PlayedPlace = found ? (found.place as PlayedPlace) : move.to.kind === 'core' || move.to.kind === 'resolving' ? move.to.kind : 'other';
+    const place: PlayedPlace = found
+      ? (found.place as PlayedPlace)
+      : move.to.kind === 'core' || move.to.kind === 'resolving'
+        ? move.to.kind
+        : 'other';
     return [
       {
         kind: 'played' as const,
@@ -143,7 +157,8 @@ function playedEvents(table: TableState, move: RecordMove): GameEvent[] {
  */
 function shipMovedEvents(table: TableState, move: RecordMove, segment: GameEventSegment): GameEvent[] {
   const { from, to } = move;
-  if (segment !== 'orders' || from.kind !== 'shipRow' || to.kind !== 'shipRow' || from.mission === to.mission || !Array.isArray(move.range)) return [];
+  if (segment !== 'orders' || from.kind !== 'shipRow' || to.kind !== 'shipRow' || from.mission === to.mission || !Array.isArray(move.range))
+    return [];
   const view = tableViewOf(table);
   const end = (mission: string): GameEventOf<'shipMoved'>['from'] | null => {
     const slot = view.missions.find((m) => !m.empty && m.name === mission);
@@ -168,7 +183,7 @@ function shipMovedEvents(table: TableState, move: RecordMove, segment: GameEvent
 function attemptEvent(table: TableState, mission: string, bot: boolean): GameEvent {
   const { attempt } = table;
   const missionIndex = attempt ? attempt.missionIndex : table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
-  const row = attempt ? attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [] : [];
+  const row = attempt ? (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []) : [];
   const shipId = attempt?.shipId;
   return {
     kind: 'attemptStarted',
@@ -188,7 +203,9 @@ function attemptEvent(table: TableState, mission: string, bot: boolean): GameEve
  * still happens.
  */
 function chosenEvent(table: TableState, mission: string, unchosen: unknown, bot: boolean): GameEvent {
-  const missionIndex = table.attempt ? table.attempt.missionIndex : table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
+  const missionIndex = table.attempt
+    ? table.attempt.missionIndex
+    : table.missions.findIndex((s) => s.mission && nameOf(s.mission) === mission);
   const ids = Array.isArray(unchosen) ? unchosen.filter((id): id is string => typeof id === 'string') : [];
   const card = (id: string): GameEventCard => {
     const found = findInstanceAnywhere(table, id);
@@ -366,8 +383,10 @@ export function underUnfacedOf(table: TableState, log: RecordEntry[]): (GameEven
   if (!attempt) return [];
   const faced = new Set(
     log.flatMap((e) =>
-      e.kind === 'dilemmaResolved' && e.turn === table.turn && typeof e.dilemmaId === 'string' && !(e.prevented || e.returned || e.overcome) ? [e.dilemmaId] : []
-    )
+      e.kind === 'dilemmaResolved' && e.turn === table.turn && typeof e.dilemmaId === 'string' && !(e.prevented || e.returned || e.overcome)
+        ? [e.dilemmaId]
+        : [],
+    ),
   );
   return (table.missions[attempt.missionIndex]?.underMission ?? [])
     .filter((c) => c.card?.type === 'dilemma' && !faced.has(c.id))
@@ -379,14 +398,19 @@ export function aboutToFaceEventOf(table: TableState, log: RecordEntry[] = []): 
   const top = table.dilemmaStack[0];
   const snapshot = attempt?.revealSnapshot;
   if (!attempt || attempt.botSpend === undefined || attempt.phase !== 'face' || !top || top.face !== 'up') return null;
-  if (!snapshot || snapshot.dilemmaId !== top.id || snapshot.resolved || snapshot.overcome || snapshot.applied?.length || snapshot.chosen) return null;
+  if (!snapshot || snapshot.dilemmaId !== top.id || snapshot.resolved || snapshot.overcome || snapshot.applied?.length || snapshot.chosen)
+    return null;
   const row = attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? [];
   const personnel = row.filter((c) => c.card?.type === 'personnel' && !c.stopped).map((c) => ({ id: c.id, name: nameOf(c) }));
   if (!personnel.length) return null;
   const revealed = attempt.botRevealed ?? [];
   const before = revealed.slice(0, Math.max(0, revealed.indexOf(top.id)));
   const unfaced = new Set(
-    log.flatMap((e) => (e.kind === 'dilemmaResolved' && !e.progress && typeof e.dilemmaId === 'string' && (e.prevented || e.returned || e.overcome) ? [e.dilemmaId] : []))
+    log.flatMap((e) =>
+      e.kind === 'dilemmaResolved' && !e.progress && typeof e.dilemmaId === 'string' && (e.prevented || e.returned || e.overcome)
+        ? [e.dilemmaId]
+        : [],
+    ),
   );
   return {
     kind: 'aboutToFaceDilemma',
@@ -533,7 +557,7 @@ const exchangedEvent = (
   original: GameEventCard[],
   replacement: GameEventCard[],
   originalPlace: ExchangePlace['kind'],
-  replacementPlace: ExchangePlace['kind']
+  replacementPlace: ExchangePlace['kind'],
 ): GameEventOf<'exchanged'> => ({ kind: 'exchanged', original, replacement, originalPlace, replacementPlace });
 
 /**
@@ -544,7 +568,9 @@ const exchangedEvent = (
 export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined): GameEvent[] {
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
   const under = table.missions.flatMap((m) => m.underMission ?? []);
-  const onTableCards = locatedCards(table).filter(onTable).map((f) => f.instance);
+  const onTableCards = locatedCards(table)
+    .filter(onTable)
+    .map((f) => f.instance);
   return steps.flatMap((s): GameEvent[] => {
     if (!s || 'skipped' in s) return [];
     switch (s.step) {
@@ -569,7 +595,7 @@ export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | 
                 [heldCard(s.replaced ? table.discard : table.hand, s.fromTable)],
                 [heldCard(onTableCards, s.fromHand)],
                 'commandedPersonnel',
-                'hand'
+                'hand',
               ),
             ]
           : [];
@@ -578,7 +604,14 @@ export function exchangedEventsOf(table: TableState, effect: PlayEffectRecord | 
         const cards = names(s.cards);
         const fromDeck = names(s.fromDeck);
         return s.fromDeck !== undefined && cards.length && fromDeck.length
-          ? [exchangedEvent(cards.map((n) => heldCard(table.drawDeck, n)), fromDeck.map((n) => heldCard(table.discard, n)), 'discardPile', 'drawDeck')]
+          ? [
+              exchangedEvent(
+                cards.map((n) => heldCard(table.drawDeck, n)),
+                fromDeck.map((n) => heldCard(table.discard, n)),
+                'discardPile',
+                'drawDeck',
+              ),
+            ]
           : [];
       }
       default:
@@ -672,11 +705,14 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
       }
       case 'overcomeToPile':
         // Shran In Archer's Debt: the overcome dilemma on the bottom of the dilemma pile.
-        return typeof s.card === 'string' ? [{ kind: 'placed', cards: [heldCard(table.dilemmaPile, s.card)], to: 'dilemmaPileBottom' }] : [];
+        return typeof s.card === 'string'
+          ? [{ kind: 'placed', cards: [heldCard(table.dilemmaPile, s.card)], to: 'dilemmaPileBottom' }]
+          : [];
       case 'fromBotBrig': {
         // Akritirian Detention Facility (#2318): the personnel of the bot's brig aboard the ship the record names.
         const cards = names(s.cards);
-        const slot = typeof s.ship === 'string' && cards.length ? table.missions.findIndex((m) => m.ships.some((sh) => nameOf(sh) === s.ship)) : -1;
+        const slot =
+          typeof s.ship === 'string' && cards.length ? table.missions.findIndex((m) => m.ships.some((sh) => nameOf(sh) === s.ship)) : -1;
         if (slot < 0) return [];
         const crew = table.missions[slot].ships.filter((sh) => nameOf(sh) === s.ship).flatMap((sh) => sh.crew ?? []);
         return [{ kind: 'placed', cards: cards.map((n) => heldCard(crew, n)), to: 'aboardShipHere', missionIndex: slot }];
@@ -684,8 +720,13 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
       case 'place': {
         // Geordi La Forge Battleship Engineer (#2021, #2347): the cost's ship on the ship row of the mission the record
         // names. A place of no ship gives none.
-        const slot = typeof s.ship === 'string' && typeof s.mission === 'string' ? table.missions.findIndex((m) => m.mission && nameOf(m.mission) === s.mission) : -1;
-        return slot >= 0 ? [{ kind: 'placed', cards: [heldCard(table.missions[slot].ships, s.ship!)], to: 'shipRow', missionIndex: slot }] : [];
+        const slot =
+          typeof s.ship === 'string' && typeof s.mission === 'string'
+            ? table.missions.findIndex((m) => m.mission && nameOf(m.mission) === s.mission)
+            : -1;
+        return slot >= 0
+          ? [{ kind: 'placed', cards: [heldCard(table.missions[slot].ships, s.ship!)], to: 'shipRow', missionIndex: slot }]
+          : [];
       }
       case 'topOnThis':
       case 'unchosenOnThis': {
@@ -700,7 +741,9 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
         // count alone, so they are the bottom cards of the deck, in the order placed, each by its id. A place of no card
         // gives none.
         const count = isIndex(s.count) ? Math.min(s.count, table.drawDeck.length) : 0;
-        return count ? [{ kind: 'placed', cards: table.drawDeck.slice(-count).map((c) => ({ id: c.id, name: nameOf(c) })), to: 'drawDeckBottom' }] : [];
+        return count
+          ? [{ kind: 'placed', cards: table.drawDeck.slice(-count).map((c) => ({ id: c.id, name: nameOf(c) })), to: 'drawDeckBottom' }]
+          : [];
       }
       case 'fromDiscard': {
         // Three of Nine Tactician Drone, Duranja (#2359): the picked cards of the discard pile in the draw deck, or on its
@@ -714,7 +757,13 @@ export function placedEventsOf(table: TableState, effect: PlayEffectRecord | nul
           return cards.length ? [{ kind: 'placed', cards: cards.map((n) => heldCard(groups, n)), to: 'joinsAttempt' }] : [];
         }
         return s.fromDeck === undefined && s.to !== 'hand' && cards.length
-          ? [{ kind: 'placed', cards: cards.map((n) => heldCard(table.drawDeck, n)), to: s.to === 'deckTop' ? 'drawDeckTop' : s.to === 'deckBottom' ? 'drawDeckBottom' : 'drawDeck' }]
+          ? [
+              {
+                kind: 'placed',
+                cards: cards.map((n) => heldCard(table.drawDeck, n)),
+                to: s.to === 'deckTop' ? 'drawDeckTop' : s.to === 'deckBottom' ? 'drawDeckBottom' : 'drawDeck',
+              },
+            ]
           : [];
       }
       default:
@@ -752,10 +801,25 @@ export function discardPileEventsOf(table: TableState, effect: PlayEffectRecord 
     if (!s || 'skipped' in s) return [];
     const cards = names((s as { cards?: unknown }).cards);
     return [
-      ...(s.step === 'destroy' && cards.length ? [{ kind: 'destroyed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)) }] : []),
-      ...(typeof s.discardedTop === 'number' && s.discardedTop > 0 ? [{ kind: 'discarded' as const, from: 'drawDeckTop' as const, count: s.discardedTop }] : []),
-      ...(s.step === 'discard' && cards.length ? [{ kind: 'discarded' as const, from: 'hand' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)), count: cards.length }] : []),
-      ...(s.step === 'killRandom' && cards.length ? [{ kind: 'killed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)), byDilemma: false }] : []),
+      ...(s.step === 'destroy' && cards.length
+        ? [{ kind: 'destroyed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)) }]
+        : []),
+      ...(typeof s.discardedTop === 'number' && s.discardedTop > 0
+        ? [{ kind: 'discarded' as const, from: 'drawDeckTop' as const, count: s.discardedTop }]
+        : []),
+      ...(s.step === 'discard' && cards.length
+        ? [
+            {
+              kind: 'discarded' as const,
+              from: 'hand' as const,
+              cards: cards.map((n) => namedCard(table, n, inDiscard)),
+              count: cards.length,
+            },
+          ]
+        : []),
+      ...(s.step === 'killRandom' && cards.length
+        ? [{ kind: 'killed' as const, cards: cards.map((n) => namedCard(table, n, inDiscard)), byDilemma: false }]
+        : []),
     ];
   });
 }
@@ -791,7 +855,14 @@ export function damageRemovedEventsOf(table: TableState, effect: PlayEffectRecor
     if (!s || 'skipped' in s || s.step !== 'removeDamage' || typeof s.card !== 'string') return [];
     const toPile = s.to === 'dilemmaPile';
     const ship = typeof s.ship === 'string' ? { ship: namedCard(table, s.ship, (f) => f.place === 'shipRow') } : {};
-    return [{ kind: 'damageRemoved', cards: [heldCard(toPile ? table.dilemmaPile : table.discard, s.card)], ...ship, to: toPile ? 'dilemmaPileBottom' : 'discard' }];
+    return [
+      {
+        kind: 'damageRemoved',
+        cards: [heldCard(toPile ? table.dilemmaPile : table.discard, s.card)],
+        ...ship,
+        to: toPile ? 'dilemmaPileBottom' : 'discard',
+      },
+    ];
   });
 }
 
@@ -824,7 +895,11 @@ function downloadedTo(placed: unknown, played: boolean): DownloadedTo | undefine
  * aboard, and that move gives `played` too. A download of no card, to a place the record does not name, or skipped,
  * gives none.
  */
-export function downloadedEventsOf(table: TableState, effect: PlayEffectRecord | null | undefined, played: ReadonlySet<string> = new Set()): GameEvent[] {
+export function downloadedEventsOf(
+  table: TableState,
+  effect: PlayEffectRecord | null | undefined,
+  played: ReadonlySet<string> = new Set(),
+): GameEvent[] {
   const steps = Array.isArray(effect?.steps) ? effect.steps : [];
   const event = (cards: GameEventCard[], to: DownloadedTo): GameEvent[] => [{ kind: 'downloaded', cards, to }];
   const anywhere = (n: string, pick: (f: Located) => boolean) => namedCard(table, n, pick);
@@ -832,11 +907,23 @@ export function downloadedEventsOf(table: TableState, effect: PlayEffectRecord |
     if (!s || 'skipped' in s || s.step !== 'download') return [];
     const all = names(s.cards);
     if (!all.length) return [];
-    if (typeof s.copyOf === 'string') return event(all.map((n) => heldCard(table.hand, n)), 'hand');
+    if (typeof s.copyOf === 'string')
+      return event(
+        all.map((n) => heldCard(table.hand, n)),
+        'hand',
+      );
     const discarded = typeof s.discarded === 'string' && all.length > 1 && all[all.length - 1] === s.discarded ? [s.discarded] : [];
     const cards = discarded.length ? all.slice(0, -1) : all;
-    const rest = discarded.length ? event(discarded.map((n) => heldCard(table.discard, n)), 'discardPile') : [];
-    const to = downloadedTo(s.placed, cards.some((n) => played.has(n)));
+    const rest = discarded.length
+      ? event(
+          discarded.map((n) => heldCard(table.discard, n)),
+          'discardPile',
+        )
+      : [];
+    const to = downloadedTo(
+      s.placed,
+      cards.some((n) => played.has(n)),
+    );
     if (!to) return [];
     const where: Record<DownloadedTo, (n: string) => GameEventCard> = {
       hand: (n) => heldCard(table.hand, n),
@@ -879,7 +966,11 @@ export function shuffledEventsOf(effect: PlayEffectRecord | null | undefined): G
  * kills (#2329), its removals from the game and of damage (#2297), its downloads (#2357), then its shuffles (#2356).
  * `played` names the cards the entry played from the draw deck, a download with `play`.
  */
-const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null | undefined, played?: ReadonlySet<string>): GameEvent[] => [
+const effectRecordEventsOf = (
+  table: TableState,
+  effect: PlayEffectRecord | null | undefined,
+  played?: ReadonlySet<string>,
+): GameEvent[] => [
   ...drewEventsOf(effect),
   ...exchangedEventsOf(table, effect),
   ...shownEventsOf(table, effect),
@@ -898,7 +989,14 @@ const effectRecordEventsOf = (table: TableState, effect: PlayEffectRecord | null
 function unrevealedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'triggerUsed' }>): GameEvent[] {
   const steps = Array.isArray(entry.effect?.steps) ? entry.effect.steps : [];
   return steps.flatMap((s) => {
-    if (s?.step !== 'unrevealedDilemma' || 'skipped' in s || s.to !== 'overcome' || typeof s.card !== 'string' || typeof s.mission !== 'string') return [];
+    if (
+      s?.step !== 'unrevealedDilemma' ||
+      'skipped' in s ||
+      s.to !== 'overcome' ||
+      typeof s.card !== 'string' ||
+      typeof s.mission !== 'string'
+    )
+      return [];
     const { card, mission } = s;
     const missionIndex = table.missions.findIndex((m) => m.mission && nameOf(m.mission) === mission);
     if (missionIndex < 0) return [];
@@ -939,16 +1037,36 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
   for (const op of Array.isArray(entry.ops) ? entry.ops : []) {
     const cards = names(op?.cards);
     if (!cards.length) continue;
-    if (op.op === 'stop') events.push({ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true, ...dilemma });
-    if (op.op === 'kill') events.push({ kind: 'killed', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true, ...dilemma });
-    if (op.op === 'brig') events.push({ kind: 'brigged', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')), byDilemma: true, ...dilemma });
+    if (op.op === 'stop')
+      events.push({ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true, ...dilemma });
+    if (op.op === 'kill')
+      events.push({
+        kind: 'killed',
+        cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')),
+        byDilemma: true,
+        ...dilemma,
+      });
+    if (op.op === 'brig')
+      events.push({
+        kind: 'brigged',
+        cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')),
+        byDilemma: true,
+        ...dilemma,
+      });
     // Only a take of command loses command (#2452): a stop does not (Glossary › stopped, p. 19). A Resolve plays the
     // bot's pile, so the cause is the bot's.
     if (op.op === 'takeCommand')
-      events.push({ kind: 'commandLost', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'commanded')), byDilemma: true, ...dilemma, owner: 'bot' });
+      events.push({
+        kind: 'commandLost',
+        cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'commanded')),
+        byDilemma: true,
+        ...dilemma,
+        owner: 'bot',
+      });
   }
   // A prevent used between the dilemma's actions nests here, with the stop it did instead (#2083).
-  for (const use of Array.isArray(entry.uses) ? entry.uses : []) events.push(...stoppedByPlayer(table, 'prevented' in use ? insteadStopped(use.prevented) : []));
+  for (const use of Array.isArray(entry.uses) ? entry.uses : [])
+    events.push(...stoppedByPlayer(table, 'prevented' in use ? insteadStopped(use.prevented) : []));
   return events;
 }
 
@@ -962,7 +1080,11 @@ function underMissionRun(table: TableState, missionIndex: number, named: string[
   return named.map((name) => ({ name }));
 }
 
-const overcomeEvent = (dilemma: GameEventCard, missionIndex: number, how: GameEventOf<'dilemmaOvercome'>['how']): GameEventOf<'dilemmaOvercome'> => ({
+const overcomeEvent = (
+  dilemma: GameEventCard,
+  missionIndex: number,
+  how: GameEventOf<'dilemmaOvercome'>['how'],
+): GameEventOf<'dilemmaOvercome'> => ({
   kind: 'dilemmaOvercome',
   dilemma,
   missionIndex,
@@ -1018,7 +1140,8 @@ function resolvedOvercomeEvents(table: TableState, entry: Extract<RecordEntry, {
 function movedOvercomeEvents(table: TableState, move: RecordMove): GameEvent[] {
   const attempt = table.attempt;
   if (!attempt || attempt.phase !== 'face' || attempt.botSpend !== undefined) return [];
-  if (move.from.kind !== 'dilemmaStack' || move.to.kind !== 'underMission' || move.to.mission !== missionName(table, attempt.missionIndex)) return [];
+  if (move.from.kind !== 'dilemmaStack' || move.to.kind !== 'underMission' || move.to.mission !== missionName(table, attempt.missionIndex))
+    return [];
   const seen = move.cards.filter((c): c is string => typeof c === 'string' && c !== '');
   return underMissionRun(table, attempt.missionIndex, seen).map((dilemma) => overcomeEvent(dilemma, attempt.missionIndex, 'faced'));
 }
@@ -1109,7 +1232,9 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
     case 'attemptPhase':
       // A solo game's move to facing is 2.d (#2176); a move back to the choice gives nothing, and a bot game's
       // stack was chosen at its Start.
-      return entry.phase === 'face' && table.attempt?.botSpend === undefined ? [chosenEvent(table, entry.mission, entry.unchosen, false)] : [];
+      return entry.phase === 'face' && table.attempt?.botSpend === undefined
+        ? [chosenEvent(table, entry.mission, entry.unchosen, false)]
+        : [];
     case 'missionCompleted': {
       const event = entry.completed === true ? completedEvent(table, entry) : null;
       // Ba'ku Planet (#1909): the personnel its completion killed, after the completion.
@@ -1170,7 +1295,13 @@ function entryEvents(entry: RecordEntry, table: TableState): GameEvent[] {
       return [
         // The kill of a cost (#2397, Bridge Officer's Test): the verb kill's event, by the player, not by the dilemma.
         ...(names(entry.cost?.killedPersonnel).length
-          ? [{ kind: 'killed' as const, cards: names(entry.cost?.killedPersonnel).map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: false }]
+          ? [
+              {
+                kind: 'killed' as const,
+                cards: names(entry.cost?.killedPersonnel).map((n) => namedCard(table, n, (f) => f.place === 'discard')),
+                byDilemma: false,
+              },
+            ]
           : []),
         ...stoppedByPlayer(table, insteadStopped(entry.prevented)),
         // The exchange, then the overcome it transferred (#2303); an examine or a reveal (#2307).

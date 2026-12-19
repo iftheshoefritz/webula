@@ -70,7 +70,8 @@ const carouselIds = async () => {
 const middleId = () =>
   document.querySelector('[data-testid="pile-carousel-card"][data-carousel-distance="0"] [data-card-id]')!.getAttribute('data-card-id')!;
 
-const middleCard = () => document.querySelector('[data-testid="pile-carousel-card"][data-carousel-distance="0"] button') as HTMLButtonElement;
+const middleCard = () =>
+  document.querySelector('[data-testid="pile-carousel-card"][data-carousel-distance="0"] button') as HTMLButtonElement;
 
 // jsdom lays nothing out: give every element a size, so the carousel has room for its cards.
 const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
@@ -91,7 +92,7 @@ const openChoice = async () => {
   return screen.getByTestId('pile-carousel');
 };
 
-describe('the faced dilemma\'s choice in the carousel of a leaned attempt (#2250)', () => {
+describe("the faced dilemma's choice in the carousel of a leaned attempt (#2250)", () => {
   let offsetParent: jest.SpyInstance;
   beforeEach(() => {
     localStorage.clear();

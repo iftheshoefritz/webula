@@ -22,7 +22,17 @@
 
 import { cardTitleOf } from '../cardTitle';
 import { indexOf } from '../cards';
-import type { ChangeDrawStep, ChangeSpendStep, DownloadStep, DrawStep, EffectStep, KillPickedOf, KillStep, ScoreStep, ShuffleStep } from '../effectSteps';
+import type {
+  ChangeDrawStep,
+  ChangeSpendStep,
+  DownloadStep,
+  DrawStep,
+  EffectStep,
+  KillPickedOf,
+  KillStep,
+  ScoreStep,
+  ShuffleStep,
+} from '../effectSteps';
 import type { AttemptingQuery, PlayTest } from '../tableView';
 import type { UseLimit } from '../useLimit';
 

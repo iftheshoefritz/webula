@@ -26,12 +26,7 @@ export function boxFromPoints(a: { x: number; y: number }, b: { x: number; y: nu
 }
 
 export function boxTouches(box: Box, rect: Rect): boolean {
-  return (
-    rect.left <= box.left + box.width &&
-    rect.right >= box.left &&
-    rect.top <= box.top + box.height &&
-    rect.bottom >= box.top
-  );
+  return rect.left <= box.left + box.width && rect.right >= box.left && rect.top <= box.top + box.height && rect.bottom >= box.top;
 }
 
 // The ids of the cards (`data-card-id`) inside `container` that the box touches, in the order of
@@ -54,7 +49,7 @@ export type BoxSelectGate = { blocked: () => boolean; onOpen: () => void };
 export function useBoxSelect(
   containerRef: RefObject<HTMLElement | null>,
   selectedIds: string[],
-  onSelect: ((ids: string[]) => void) | undefined
+  onSelect: ((ids: string[]) => void) | undefined,
 ) {
   const [box, setBox] = useState<Box | null>(null);
   const selectedRef = useLatest(selectedIds);

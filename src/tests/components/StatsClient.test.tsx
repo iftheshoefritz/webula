@@ -3,8 +3,13 @@ jest.mock('next/navigation', () => ({ useSearchParams: () => mockSearchParams })
 
 // The mock records the datasets of each chart, so a test can read their `hidden`.
 type MockDataset = {
-  label: string; hidden?: boolean; data: (number | null)[]; spanGaps?: boolean;
-  borderColor?: string; borderDash?: number[]; pointRadius?: number;
+  label: string;
+  hidden?: boolean;
+  data: (number | null)[];
+  spanGaps?: boolean;
+  borderColor?: string;
+  borderDash?: number[];
+  pointRadius?: number;
 };
 const mockCharts: MockDataset[][] = [];
 // The x tick callback of each chart, at the same index as its datasets in `mockCharts`.
@@ -23,10 +28,12 @@ jest.mock('react-chartjs-2', () => ({
   },
 }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 import React from 'react';
@@ -44,18 +51,24 @@ describe('StatsClient (#1417)', () => {
     fetchMock = jest.fn();
     global.fetch = fetchMock as unknown as typeof fetch;
   });
-  afterEach(() => { env.NODE_ENV = originalEnv; });
+  afterEach(() => {
+    env.NODE_ENV = originalEnv;
+  });
 
   it('shows an error when the route fails', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 500 });
-    await act(async () => { render(<StatsClient />); });
+    await act(async () => {
+      render(<StatsClient />);
+    });
     expect(screen.getByTestId('stats-error')).toBeInTheDocument();
     expect(screen.queryByTestId('stats-view')).not.toBeInTheDocument();
   });
 
   it('shows the stats the route returns to a signed-out visitor, with no sign-in (#1990)', async () => {
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => STATS_FIXTURE });
-    await act(async () => { render(<StatsClient />); });
+    await act(async () => {
+      render(<StatsClient />);
+    });
     expect(fetchMock).toHaveBeenCalledWith('/api/stats', expect.anything());
     expect(screen.getByTestId('stats-view')).toBeInTheDocument();
     expect(screen.queryByTestId('stats-sign-in')).not.toBeInTheDocument();
@@ -70,7 +83,9 @@ describe('StatsClient (#1417)', () => {
   it('renders the fixture with ?fixture=1 in development, without the route', async () => {
     env.NODE_ENV = 'development';
     mockSearchParams = new URLSearchParams('fixture=1');
-    await act(async () => { render(<StatsClient />); });
+    await act(async () => {
+      render(<StatsClient />);
+    });
     expect(screen.getByTestId('stats-view')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -78,22 +93,27 @@ describe('StatsClient (#1417)', () => {
   it('gives every series of the weekly chart a legend toggle that hides and shows it (#1989)', async () => {
     env.NODE_ENV = 'development';
     mockSearchParams = new URLSearchParams('fixture=1');
-    await act(async () => { render(<StatsClient />); });
+    await act(async () => {
+      render(<StatsClient />);
+    });
     const legend = screen.getByTestId('stats-weekly-legend');
     const buttons = within(legend).getAllByRole('button');
     expect(buttons.map((b) => b.textContent)).toEqual(STATS_FIXTURE.weekly.series.map((s) => s.workflow));
     // The fixture's rare workflow is in the table and not in the chart.
     expect(within(screen.getByTestId('stats-workflows')).getByText('Copilot code review')).toBeInTheDocument();
     expect(within(legend).queryByText('Copilot code review')).not.toBeInTheDocument();
-    expect(within(screen.getByTestId('stats-statuses-legend')).getAllByRole('button'))
-      .toHaveLength(STATS_FIXTURE.statuses.series.length);
+    expect(within(screen.getByTestId('stats-statuses-legend')).getAllByRole('button')).toHaveLength(STATS_FIXTURE.statuses.series.length);
 
     const weeklyChart = () => mockCharts.filter((c) => c.length === buttons.length && c[0].label === buttons[0].textContent).pop()!;
     const label = buttons[1].textContent!;
     expect(buttons[1]).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(buttons[1]);
     expect(buttons[1]).toHaveAttribute('aria-pressed', 'false');
-    expect(weeklyChart().filter((d) => d.hidden).map((d) => d.label)).toEqual([label]);
+    expect(
+      weeklyChart()
+        .filter((d) => d.hidden)
+        .map((d) => d.label),
+    ).toEqual([label]);
     fireEvent.click(buttons[1]);
     expect(buttons[1]).toHaveAttribute('aria-pressed', 'true');
     expect(weeklyChart().some((d) => d.hidden)).toBe(false);
@@ -102,14 +122,18 @@ describe('StatsClient (#1417)', () => {
   it('charts the cycle time of the completed issues of the selected period (#2064)', async () => {
     env.NODE_ENV = 'development';
     mockSearchParams = new URLSearchParams('fixture=1');
-    await act(async () => { render(<StatsClient />); });
+    await act(async () => {
+      render(<StatsClient />);
+    });
     const section = screen.getByTestId('stats-cycle-time');
     const buttons = within(screen.getByTestId('stats-cycle-time-periods')).getAllByRole('button');
     expect(buttons.map((b) => b.textContent)).toEqual(['Last 7 days', 'Last 30 days', 'Last 90 days', 'All']);
     expect(buttons[1]).toHaveAttribute('aria-pressed', 'true');
     const period = (key: string) => STATS_FIXTURE.cycleTime.periods.find((p) => p.period === key)!;
     expect(mockBars[mockBars.length - 1]).toEqual({ labels: STATS_FIXTURE.cycleTime.buckets, data: period('30d').counts });
-    expect(within(section).getByTestId('stats-cycle-time-caption')).toHaveTextContent(`${period('30d').total} issues closed in the 30 days`);
+    expect(within(section).getByTestId('stats-cycle-time-caption')).toHaveTextContent(
+      `${period('30d').total} issues closed in the 30 days`,
+    );
 
     fireEvent.click(buttons[0]);
     expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
@@ -122,10 +146,15 @@ describe('StatsClient (#1417)', () => {
   it('shows the empty state for a period with no completed issue (#2064)', async () => {
     const stats = {
       ...STATS_FIXTURE,
-      cycleTime: { ...STATS_FIXTURE.cycleTime, periods: STATS_FIXTURE.cycleTime.periods.map((p) => ({ ...p, counts: p.counts.map(() => 0), total: 0 })) },
+      cycleTime: {
+        ...STATS_FIXTURE.cycleTime,
+        periods: STATS_FIXTURE.cycleTime.periods.map((p) => ({ ...p, counts: p.counts.map(() => 0), total: 0 })),
+      },
     };
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => stats });
-    await act(async () => { render(<StatsClient />); });
+    await act(async () => {
+      render(<StatsClient />);
+    });
     expect(within(screen.getByTestId('stats-cycle-time')).getByText('No completed issue in this period.')).toBeInTheDocument();
     expect(screen.queryByTestId('bar-chart')).not.toBeInTheDocument();
   });
@@ -133,7 +162,9 @@ describe('StatsClient (#1417)', () => {
   it('charts the weekly median completion time, outliers hidden until the checkbox shows them (#2065)', async () => {
     env.NODE_ENV = 'development';
     mockSearchParams = new URLSearchParams('fixture=1');
-    await act(async () => { render(<StatsClient />); });
+    await act(async () => {
+      render(<StatsClient />);
+    });
     const section = screen.getByTestId('stats-weekly-completion');
     const checkbox = within(section).getByRole('checkbox', { name: 'Show outliers' });
     expect(checkbox).not.toBeChecked();
@@ -155,7 +186,9 @@ describe('StatsClient (#1417)', () => {
   it('charts the median tokens per run of each Claude workflow by day, with a tick per week, toggles and a caption (#2116)', async () => {
     env.NODE_ENV = 'development';
     mockSearchParams = new URLSearchParams('fixture=1');
-    await act(async () => { render(<StatsClient />); });
+    await act(async () => {
+      render(<StatsClient />);
+    });
     const { days, series, leftOut } = STATS_FIXTURE.dailyTokens;
     const legend = screen.getByTestId('stats-daily-tokens-legend');
     const buttons = within(legend).getAllByRole('button');
@@ -163,8 +196,10 @@ describe('StatsClient (#1417)', () => {
     expect(buttons.length).toBeGreaterThanOrEqual(3);
     // Claude Issue Outcome has only null counts in the fixture, so it has no line.
     expect(within(legend).queryByText('Claude Issue Outcome')).not.toBeInTheDocument();
-    const isTokens = (c: MockDataset[]) => c.length === 2 * series.length && c[0].data.length === days.length
-      && c[0].data[0] === Math.round((series[0].medianTokens[0] ?? 0) / 1e4) / 100;
+    const isTokens = (c: MockDataset[]) =>
+      c.length === 2 * series.length &&
+      c[0].data.length === days.length &&
+      c[0].data[0] === Math.round((series[0].medianTokens[0] ?? 0) / 1e4) / 100;
     const chart = () => mockCharts.filter(isTokens).pop()!;
     expect(chart()[0].data).toContain(null);
     // A tick on each Monday, named by its ISO week, and none on the other days.
@@ -178,7 +213,11 @@ describe('StatsClient (#1417)', () => {
     // On a narrow chart, every other week keeps its tick.
     expect(ticks(150).filter((t) => t !== null)).toEqual(['W42', 'W44', 'W46']);
     fireEvent.click(buttons[0]);
-    expect(chart().filter((d) => d.hidden).map((d) => d.label)).toEqual([series[0].workflow, `${series[0].workflow} trend`]);
+    expect(
+      chart()
+        .filter((d) => d.hidden)
+        .map((d) => d.label),
+    ).toEqual([series[0].workflow, `${series[0].workflow} trend`]);
     expect(leftOut).toBeGreaterThan(0);
     expect(screen.getByTestId('stats-daily-tokens-caption')).toHaveTextContent(`${leftOut} Claude runs are left out`);
   });
@@ -186,7 +225,9 @@ describe('StatsClient (#1417)', () => {
   it('draws a dashed trend line in the colour of each workflow, toggled with its line and all together (#2368)', async () => {
     env.NODE_ENV = 'development';
     mockSearchParams = new URLSearchParams('fixture=1');
-    await act(async () => { render(<StatsClient />); });
+    await act(async () => {
+      render(<StatsClient />);
+    });
     const { series } = STATS_FIXTURE.dailyTokens;
     const legend = screen.getByTestId('stats-daily-tokens-legend');
     const chart = () => mockCharts.filter((c) => c.some((d) => d.label === `${series[0].workflow} trend`)).pop()!;
@@ -204,7 +245,11 @@ describe('StatsClient (#1417)', () => {
     fireEvent.click(all);
     expect(all).toHaveAttribute('aria-pressed', 'false');
     expect(trends().every((d) => d.hidden)).toBe(true);
-    expect(chart().slice(0, series.length).some((d) => d.hidden)).toBe(false);
+    expect(
+      chart()
+        .slice(0, series.length)
+        .some((d) => d.hidden),
+    ).toBe(false);
     fireEvent.click(all);
     expect(trends().some((d) => d.hidden)).toBe(false);
   });
@@ -213,7 +258,9 @@ describe('StatsClient (#1417)', () => {
     env.NODE_ENV = 'production';
     mockSearchParams = new URLSearchParams('fixture=1');
     fetchMock.mockResolvedValue({ ok: false, status: 500 });
-    await act(async () => { render(<StatsClient />); });
+    await act(async () => {
+      render(<StatsClient />);
+    });
     expect(screen.queryByTestId('stats-view')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/stats', expect.anything());
   });

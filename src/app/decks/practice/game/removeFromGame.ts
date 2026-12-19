@@ -33,7 +33,12 @@ export function removeFromGame(table: TableState, ids: readonly string[]): Table
  * The cards the step's selector takes, in order, with the player's pick `ids`: null for a pick that is not one dilemma of
  * `removableDilemmasOf`. The top of the dilemma pile takes none in a bot game, where the table's pile is the bot's.
  */
-export function removedCardsOf(table: TableState, step: RemoveFromGameStep, ids: readonly string[] | undefined, revealed: readonly CardInstance[]): CardInstance[] | null {
+export function removedCardsOf(
+  table: TableState,
+  step: RemoveFromGameStep,
+  ids: readonly string[] | undefined,
+  revealed: readonly CardInstance[],
+): CardInstance[] | null {
   switch (step.of.kind) {
     case 'pickedDilemma': {
       if (!ids || ids.length !== 1) return null;
@@ -60,7 +65,10 @@ export function runRemoveFromGame(
 ): { table: TableState; record?: EffectStepRecord; removed: string[] } | null {
   const cards = removedCardsOf(table, step, ids, revealed);
   if (!cards) return null;
-  const next = removeFromGame(table, cards.map((c) => c.id));
+  const next = removeFromGame(
+    table,
+    cards.map((c) => c.id),
+  );
   if (!next) return null;
   const removed = cards.map((c) => cardName(table, c.id));
   switch (step.of.kind) {

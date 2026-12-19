@@ -29,7 +29,15 @@ import { useDraggable } from '@dnd-kit/core';
 import { CardInstance } from './tableReducer';
 import { cardDisplayName } from '../../../lib/cardCount';
 import { NO_CALLOUT_STYLE, useCardHold } from './useCardHold';
-import PersonnelOverlay, { ShipOverlay, ShipRangeLeftBox, WholeCardAttributeBoxes, cropBottomBorderWidth, hasPersonnelOverlay, hasShipOverlay, shipRangeShown } from './PersonnelOverlay';
+import PersonnelOverlay, {
+  ShipOverlay,
+  ShipRangeLeftBox,
+  WholeCardAttributeBoxes,
+  cropBottomBorderWidth,
+  hasPersonnelOverlay,
+  hasShipOverlay,
+  shipRangeShown,
+} from './PersonnelOverlay';
 import { useRangeUsed } from './RangeUsedContext';
 import type { RangeLeft } from './shipRange';
 import { cardImageUrl } from '../../../lib/cardImageUrl';
@@ -135,7 +143,12 @@ export function CropBottomBorder({ cardWidth }: { cardWidth: number }) {
     background: `radial-gradient(circle at ${side === 'left' ? '100%' : '0'} 0, transparent ${border - 0.5}px, black ${border}px)`,
   });
   return (
-    <div data-testid="crop-bottom-border" aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{ borderRadius: 'inherit' }}>
+    <div
+      data-testid="crop-bottom-border"
+      aria-hidden="true"
+      className="absolute inset-0 pointer-events-none"
+      style={{ borderRadius: 'inherit' }}
+    >
       <div className="absolute inset-x-0 bottom-0 bg-black" style={{ height: border }} />
       <div data-testid="crop-bottom-border-corner" className="absolute" style={corner('left')} />
       <div data-testid="crop-bottom-border-corner" className="absolute" style={corner('right')} />

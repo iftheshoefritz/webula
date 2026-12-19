@@ -93,7 +93,7 @@ const table = (overrides: Partial<TableState> = {}): TableState => ({
 const run = (start: TableState | GameState, ...actions: GameAction[]): GameState =>
   actions.reduce(
     (state, action) => gameReducer(state, withShuffleOrders(state.table, action, state.log)),
-    'log' in start ? start : initialGameState(start)
+    'log' in start ? start : initialGameState(start),
   );
 
 const toResolving = (id: string) => ({ type: 'move', id, to: 'resolving' }) as const;

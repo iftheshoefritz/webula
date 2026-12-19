@@ -35,7 +35,8 @@ const LATER_MOVE_ROWS = new Set([
   'Xhosa',
   'Xhosa Sponsored Transport',
 ]);
-const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) => LATER_MOVE_ROWS.has(r.title) && (!!r.changes.span || !!r.changes.quadrantWaiver);
+const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) =>
+  LATER_MOVE_ROWS.has(r.title) && (!!r.changes.span || !!r.changes.quadrantWaiver);
 // Oo-mox's "Each of your [Fer] personnel is attributes +1." came with its end-of-turn clause (#2190), later than the move:
 // `endOfTurnEvents.test.tsx` tests it. Accession's play requirement came with its interrupt (#2401):
 // `attemptingInterrupts.test.ts` tests it.
@@ -43,7 +44,14 @@ const isLaterMoveRow = (r: (typeof MODIFIER_ROWS)[number]) => LATER_MOVE_ROWS.ha
 // Those of Coordinated Attack and Lustful Distraction (#2403): `interruptOrderVerbs.test.ts`.
 const LATER_ROWS = new Set(['Oo-mox', 'Accession', 'Homeward Bound', 'Signs of Sentience', 'Coordinated Attack', 'Lustful Distraction']);
 const TABLE_ROWS = MODIFIER_ROWS.filter(
-  (r) => !r.changes.selfGain && !r.changes.skillLoss && !r.changes.keywords && !r.changes.stop && !r.changes.loseCommand && !isLaterMoveRow(r) && !LATER_ROWS.has(r.title)
+  (r) =>
+    !r.changes.selfGain &&
+    !r.changes.skillLoss &&
+    !r.changes.keywords &&
+    !r.changes.stop &&
+    !r.changes.loseCommand &&
+    !isLaterMoveRow(r) &&
+    !LATER_ROWS.has(r.title),
 );
 
 if (process.env.MODIFIER_ROW_SHAPES === 'record') {
@@ -70,7 +78,11 @@ const NOW_GAIN_ROWS = [
 describe('the modifier rows after their move into the card definitions (#2000)', () => {
   it('hold the rows of before, each with the outputs it gave', () => {
     const now = rowShapesOf(TABLE_ROWS, shapeContexts(recorded.titles));
-    expectSameRegistry(recorded.rows.filter((r) => !NOW_GAIN_ROWS.includes(r.title)), now, { orderFree: ORDER_FREE });
+    expectSameRegistry(
+      recorded.rows.filter((r) => !NOW_GAIN_ROWS.includes(r.title)),
+      now,
+      { orderFree: ORDER_FREE },
+    );
   });
 
   it('leaves no row in `modifiers/titles/`', () => {
@@ -105,8 +117,24 @@ describe('the order of the modifier rows (#2000)', () => {
     const sorted = (m: ReadonlyMap<string, readonly ModifierRow[]>) => [...m.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
     expect(sorted(rowsByTitle(reversed))).toEqual(sorted(rowsByTitle(MODIFIER_ROWS)));
     const quantities: Quantity[] = [
-      'integrity', 'cunning', 'strength', 'range', 'weapons', 'shields', 'span', 'quadrantWaiver', 'skills',
-      'play', 'playPlace', 'attempt', 'spendToDraw', 'selfGain', 'skillLoss', 'keywords', 'stop', 'loseCommand',
+      'integrity',
+      'cunning',
+      'strength',
+      'range',
+      'weapons',
+      'shields',
+      'span',
+      'quadrantWaiver',
+      'skills',
+      'play',
+      'playPlace',
+      'attempt',
+      'spendToDraw',
+      'selfGain',
+      'skillLoss',
+      'keywords',
+      'stop',
+      'loseCommand',
     ];
     expect(new Set(modifierTitles(quantities).keys())).toEqual(new Set(titles.map((t) => t.toLowerCase())));
   });

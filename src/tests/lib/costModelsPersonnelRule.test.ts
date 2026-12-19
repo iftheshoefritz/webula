@@ -40,7 +40,13 @@ const facts = (missions: CostMission[], extra: Partial<CostFacts> = {}): CostFac
   events: [forTheCause],
   ...extra,
 });
-const event = (cost: number) => ({ name: 'an invented event', originalName: 'An Invented Event', type: 'event', cost: String(cost), unique: 'N' });
+const event = (cost: number) => ({
+  name: 'an invented event',
+  originalName: 'An Invented Event',
+  type: 'event',
+  cost: String(cost),
+  unique: 'N',
+});
 const charge = (c: ReturnType<typeof event>, f: CostFacts, to: 'core' | 'on' = 'on', dest: CostDestination = { onMissionIndex: 1 }) =>
   moveCharge('playAndDraw', 'hand', to, c, f, 'c0', dest)!;
 
@@ -80,14 +86,22 @@ describe('Anthwara (#1756)', () => {
   });
 
   it('asks a title once, whatever the copies', () => {
-    const f = facts([mission('Invented Mission A', [person(ANTHWARA), person(ANTHWARA)]), mission('Invented Mission B', [person(ANTHWARA)])]);
+    const f = facts([
+      mission('Invented Mission A', [person(ANTHWARA), person(ANTHWARA)]),
+      mission('Invented Mission B', [person(ANTHWARA)]),
+    ]);
     expect(personnelCostsOf({ type: 'event', printed: 3, onMissionIndex: 1 } as never, f)).toHaveLength(1);
     expect(charge(event(3), f).cost).toBe(2);
   });
 
   it('reads the table: an unstopped Anthwara in an away team or a crew, never the brig, and For the Cause on the table', () => {
     const anthwara = (id: string, stopped = false) =>
-      ({ id, card: { name: 'anthwara leader of the tribal council', originalName: ANTHWARA, type: 'personnel', unique: 'Y' }, face: 'up', stopped }) as CardInstance;
+      ({
+        id,
+        card: { name: 'anthwara leader of the tribal council', originalName: ANTHWARA, type: 'personnel', unique: 'Y' },
+        face: 'up',
+        stopped,
+      }) as CardInstance;
     const cause = { id: 'ftc', card: { name: 'for the cause', originalName: 'For the Cause', type: 'event' }, face: 'up' } as CardInstance;
     const table = (awayTeam: CardInstance[], extra: Partial<TableState> = {}): TableState => ({
       ...initialTableState,
@@ -95,7 +109,13 @@ describe('Anthwara (#1756)', () => {
       missions: Array.from({ length: MISSION_SLOTS }, (_, i): MissionSlot => ({
         mission: {
           id: `m${i}`,
-          card: { name: `invented mission ${i}`, originalName: `Invented Mission ${i}`, type: 'mission', missiontype: 'P', keywords: i === 1 ? 'Region: Demilitarized Zone.' : '' },
+          card: {
+            name: `invented mission ${i}`,
+            originalName: `Invented Mission ${i}`,
+            type: 'mission',
+            missiontype: 'P',
+            keywords: i === 1 ? 'Region: Demilitarized Zone.' : '',
+          },
           face: 'up',
         } as CardInstance,
         ships: [],

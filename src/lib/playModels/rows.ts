@@ -43,7 +43,8 @@ export const tableCondition = (c: Condition): TableCondition => ({ kind: 'table'
 export const NON_HEADQUARTERS: MissionQuery = { headquarters: false, where: (m) => m.type !== '' };
 
 /** "If each of your non-headquarters missions requires <skill>": with no such mission it holds. */
-export const nonHeadquartersRequire = (skill: string): TableCondition => tableCondition(missionRequires(skill, { each: true, query: NON_HEADQUARTERS }));
+export const nonHeadquartersRequire = (skill: string): TableCondition =>
+  tableCondition(missionRequires(skill, { each: true, query: NON_HEADQUARTERS }));
 
 /** "If each of your non-headquarters missions is an [AQ] mission." */
 export const nonHeadquartersInAlpha: TableCondition = {

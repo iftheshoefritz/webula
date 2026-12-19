@@ -15,7 +15,13 @@ import { PILE_CARD_EDGE, pileCastShadow, pileDepth, pileLayers } from './pileDep
 import { hingeOf, layoutPosition, planeTiltStyle, type Camera, type Point } from './table3d';
 import { cardImageUrl, showCardMissing } from '../../../lib/cardImageUrl';
 import CardImage from '../../../components/CardImage';
-import { DILEMMA_PILE_BOTTOM_DROPPABLE_ID, DILEMMA_PILE_TOP_DROPPABLE_ID, DISCARD_DROPPABLE_ID, DRAW_PILE_BOTTOM_DROPPABLE_ID, DRAW_PILE_TOP_DROPPABLE_ID } from './pileDropIds';
+import {
+  DILEMMA_PILE_BOTTOM_DROPPABLE_ID,
+  DILEMMA_PILE_TOP_DROPPABLE_ID,
+  DISCARD_DROPPABLE_ID,
+  DRAW_PILE_BOTTOM_DROPPABLE_ID,
+  DRAW_PILE_TOP_DROPPABLE_ID,
+} from './pileDropIds';
 import { DownloadIcon } from './practiceIcons';
 
 // One part of the tilted table (`table3d.ts`): the board of missions and ships, or the bottom row.
@@ -49,7 +55,13 @@ export function TablePlane({
 }) {
   const on = enabled;
   const [el, setEl] = useState<HTMLDivElement | null>(null);
-  const [geometry, setGeometry] = useState<{ hinge: Point; pos: Point; width: number; height: number; row: { left: number; right: number } } | null>(null);
+  const [geometry, setGeometry] = useState<{
+    hinge: Point;
+    pos: Point;
+    width: number;
+    height: number;
+    row: { left: number; right: number };
+  } | null>(null);
   useEffect(() => {
     if (!on || !el || !hingeBox) return;
     const measure = () => {
@@ -126,7 +138,13 @@ function PileDepth({ count, rowScale, faces }: { count: number; rowScale: number
       ? faces[Math.min(faces.length - 1, Math.round((k * (faces.length - 1)) / Math.max(1, layers.length - 1)))]
       : '/cardimages/cardback.jpg';
   return (
-    <div aria-hidden="true" data-testid="pile-depth" data-depth={pileDepth(count, rowScale)} data-layers={layers.length} className="pointer-events-none absolute inset-0">
+    <div
+      aria-hidden="true"
+      data-testid="pile-depth"
+      data-depth={pileDepth(count, rowScale)}
+      data-layers={layers.length}
+      className="pointer-events-none absolute inset-0"
+    >
       {/* The bottom card first, so each card above it paints over it. */}
       {layers
         .map((layer, k) => (
@@ -169,15 +187,7 @@ function usePileLift(count: number, rowScale: number): React.CSSProperties | und
 // A tap on it opens the discard pile's own panel (#782), which lists every card in the pile.
 // The pile shows no count badge (#1937): a real player cannot see how many cards a pile holds.
 // The panel's title shows the count, and a drop shows `DiscardPile`'s `LandedRing`.
-function DiscardPileCard({
-  topCard,
-  onOpen,
-  rowScale,
-}: {
-  topCard: CardInstance;
-  onOpen: () => void;
-  rowScale: number;
-}) {
+function DiscardPileCard({ topCard, onOpen, rowScale }: { topCard: CardInstance; onOpen: () => void; rowScale: number }) {
   const cardWidth = pileCardSize(rowScale).width;
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: topCard.id });
 
@@ -303,7 +313,7 @@ function PileHalf({
       disabled={count === 0}
       aria-label={onDraw ? `${pileName} ${position}, tap to draw` : `${pileName} ${position}`}
       className={`absolute inset-x-0 ${position === 'top' ? 'top-0' : 'bottom-0'} h-1/2 focus:outline-hidden disabled:cursor-not-allowed ${highlightClassName(
-        highlight
+        highlight,
       )} ${position === 'top' ? 'rounded-t-lg' : 'rounded-b-lg'}`}
     >
       {showLabel && isOver && (
@@ -487,24 +497,25 @@ export function DilemmaPileButton({
   return (
     <div
       className={`relative rounded-lg group ${count === 0 ? 'opacity-50' : ''}`}
-      style={size} data-testid="dilemma-pile"
+      style={size}
+      data-testid="dilemma-pile"
       data-pile-count={count}
       data-landed={landedNonce !== null || undefined}
     >
       <LandedRing nonce={landedNonce} />
       <div data-testid="pile-lift" className="absolute inset-0" style={lift}>
-      {count > 0 ? (
-        <>
-          <PileDepth count={count} rowScale={rowScale} />
-          <PileArt alt="Face-down dilemma pile" shuffleCount={shuffleCount} cardWidth={size.width} />
-        </>
-      ) : (
-        <div className="pointer-events-none w-full h-full rounded-lg border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-[10px] text-center leading-tight px-1">
-          Dilemma
-        </div>
-      )}
+        {count > 0 ? (
+          <>
+            <PileDepth count={count} rowScale={rowScale} />
+            <PileArt alt="Face-down dilemma pile" shuffleCount={shuffleCount} cardWidth={size.width} />
+          </>
+        ) : (
+          <div className="pointer-events-none w-full h-full rounded-lg border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-[10px] text-center leading-tight px-1">
+            Dilemma
+          </div>
+        )}
 
-      {topCard ? <PileTopCardDrag topCard={topCard}>{halves}</PileTopCardDrag> : halves}
+        {topCard ? <PileTopCardDrag topCard={topCard}>{halves}</PileTopCardDrag> : halves}
       </div>
     </div>
   );
@@ -569,18 +580,18 @@ export function DrawPileButton({
     >
       <LandedRing nonce={landedNonce} />
       <div data-testid="pile-lift" className="absolute inset-0" style={lift}>
-      {count > 0 ? (
-        <>
-          <PileDepth count={count} rowScale={rowScale} />
-          <PileArt alt="Face-down draw deck" shuffleCount={shuffleCount} cardWidth={size.width} />
-        </>
-      ) : (
-        <div className="pointer-events-none w-full h-full rounded-lg border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-xs">
-          Empty
-        </div>
-      )}
+        {count > 0 ? (
+          <>
+            <PileDepth count={count} rowScale={rowScale} />
+            <PileArt alt="Face-down draw deck" shuffleCount={shuffleCount} cardWidth={size.width} />
+          </>
+        ) : (
+          <div className="pointer-events-none w-full h-full rounded-lg border-2 border-dashed border-white/20 flex items-center justify-center text-text-muted text-xs">
+            Empty
+          </div>
+        )}
 
-      {topCard ? <PileTopCardDrag topCard={topCard}>{halves}</PileTopCardDrag> : halves}
+        {topCard ? <PileTopCardDrag topCard={topCard}>{halves}</PileTopCardDrag> : halves}
       </div>
     </div>
   );

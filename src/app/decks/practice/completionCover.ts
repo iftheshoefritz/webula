@@ -31,7 +31,12 @@ export interface CoverCheck {
  * Whether the involved personnel together meet every skill of a branch of `choice`: else no pick can be confirmed, and
  * the completion, which the player marks by hand, records the default cover with no step, as it does with no reader.
  */
-export const coverPossible = (choice: CoverChoice): boolean => checkCover(choice, choice.personnel.map((p) => p.id), true).branch !== undefined;
+export const coverPossible = (choice: CoverChoice): boolean =>
+  checkCover(
+    choice,
+    choice.personnel.map((p) => p.id),
+    true,
+  ).branch !== undefined;
 
 /** The ids of the default cover, the step's first pick. */
 export const defaultPickOf = (choice: CoverChoice): string[] => choice.cover.usedSkills.map((u) => u.id);
@@ -39,7 +44,9 @@ export const defaultPickOf = (choice: CoverChoice): string[] => choice.cover.use
 /** The names of the skills of `id` that a branch of `choice` names, for the step's row of that personnel. */
 export function coverSkillsOf(choice: CoverChoice, id: string): string[] {
   const skills = choice.personnel.find((p) => p.id === id)?.skills ?? [];
-  return skills.flatMap((n, i) => (n > 0 && choice.branches.some((b) => b.skills[i] > 0) ? [n > 1 ? `${n} ${skillName(i)}` : skillName(i)] : []));
+  return skills.flatMap((n, i) =>
+    n > 0 && choice.branches.some((b) => b.skills[i] > 0) ? [n > 1 ? `${n} ${skillName(i)}` : skillName(i)] : [],
+  );
 }
 
 /**
@@ -53,19 +60,28 @@ export function coverSkillsOf(choice: CoverChoice, id: string): string[] {
 export function checkCover(choice: CoverChoice, picked: readonly string[], anyProvider = false): CoverCheck {
   const people = choice.personnel.filter((p) => picked.includes(p.id));
   const level = (k: number, i: number) => people[k].skills[i];
-  const covers = choice.oneSkillEach ? choice.branches.map((b) => coverOf(b, people.map((_, k) => k), level, { oneSkillEach: true })) : undefined;
+  const covers = choice.oneSkillEach
+    ? choice.branches.map((b) =>
+        coverOf(
+          b,
+          people.map((_, k) => k),
+          level,
+          { oneSkillEach: true },
+        ),
+      )
+    : undefined;
   const branches = choice.branches.map((b, n) =>
     b.skills.flatMap((need, i) => {
       if (need <= 0) return [];
       const have = covers ? covers[n].filter((u) => u.skills.includes(i)).length : people.reduce((t, p) => t + p.skills[i], 0);
       return [{ skill: skillName(i), need, have }];
-    })
+    }),
   );
   const index = choice.branches.findIndex(
     (b, n) =>
       people.length > 0 &&
       branches[n].every((s) => s.have >= s.need) &&
-      (anyProvider || people.every((p) => b.skills.some((need, i) => need > 0 && p.skills[i] > 0)))
+      (anyProvider || people.every((p) => b.skills.some((need, i) => need > 0 && p.skills[i] > 0))),
   );
   if (index < 0) return { branches, usedSkills: [] };
   const b = choice.branches[index];

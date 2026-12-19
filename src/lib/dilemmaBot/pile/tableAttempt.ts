@@ -83,12 +83,16 @@ const isNebula = (row: PileCardRow): boolean =>
 
 /** Whether a row has `keyword` among its keywords, lowercased, such as `'song'`. */
 const hasKeyword = (row: Row, keyword: string): boolean =>
-  String(row?.keywords ?? '').toLowerCase().split('.').some((w) => w.trim() === keyword);
+  String(row?.keywords ?? '')
+    .toLowerCase()
+    .split('.')
+    .some((w) => w.trim() === keyword);
 
 const titleOf = (row: Row): string | null => (row?.originalName ? pileTitleOf(row.originalName) : null);
 
 /** The skill indexes a mission's requirements name, over every branch. */
-const skillsOf = (branches: RequirementBranch[]) => Array.from(new Set(branches.flatMap((b) => b.skills.flatMap((n, i) => (n ? [i] : [])))));
+const skillsOf = (branches: RequirementBranch[]) =>
+  Array.from(new Set(branches.flatMap((b) => b.skills.flatMap((n, i) => (n ? [i] : [])))));
 
 /**
  * The `PileAttempt` of an attempt on the table: the unstopped personnel of `cards` (equipment and every
@@ -112,7 +116,14 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
           range: Number(input.ship.range) || 0,
           weapons: Number(input.ship.weapons) || 0,
           shields: Number(input.ship.shields) || 0,
-          ...(input.ship.staff ? { staffing: String(input.ship.staff).toLowerCase().match(/\[[a-z0-9]+\]/g) ?? [] } : {}),
+          ...(input.ship.staff
+            ? {
+                staffing:
+                  String(input.ship.staff)
+                    .toLowerCase()
+                    .match(/\[[a-z0-9]+\]/g) ?? [],
+              }
+            : {}),
         }
       : undefined;
   const slots = input.missions.filter((s): s is { mission: PileCardRow; completed?: boolean; under?: ReadonlyArray<Row> } => !!s.mission);
@@ -126,7 +137,9 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
   const eventDecayMax = Math.max(0, ...events.map(decayOf));
   // The first core event, in core order, of the highest Decay (Compromised Experiment's label, #1575).
   const eventDecayTitle = titleOf(events.find((row) => decayOf(row) === eventDecayMax)) ?? undefined;
-  const attempting = input.cards.filter((c): c is { card: PilePersonnelRow; stopped?: boolean; id?: string } => c.card?.type === 'personnel' && !c.stopped);
+  const attempting = input.cards.filter(
+    (c): c is { card: PilePersonnelRow; stopped?: boolean; id?: string } => c.card?.type === 'personnel' && !c.stopped,
+  );
   const attempt: PileAttempt = {
     // `partnerGroupOf` keeps the order, so `personnelIds` lines up with `attempt.personnel`.
     ...partnerGroupOf(attempting.map((c) => pilePersonnelOf(c.card, attempted, input.facts))),
@@ -169,7 +182,9 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
       onMission: input.placedOn.map(titleOf).filter((t): t is string => t !== null),
       ...(ship && input.placedOnShip?.length ? { onShip: input.placedOnShip.map(titleOf).filter((t): t is string => t !== null) } : {}),
       ...(input.returnedHere?.length ? { returnedHere: [...input.returnedHere] } : {}),
-      headquartersOtherQuadrant: slots.some((s) => s.mission.missiontype === 'h' && String(s.mission.quadrant ?? '') !== String(mission.quadrant ?? '')),
+      headquartersOtherQuadrant: slots.some(
+        (s) => s.mission.missiontype === 'h' && String(s.mission.quadrant ?? '') !== String(mission.quadrant ?? ''),
+      ),
       ...(input.shipsAtMission
         ? { shipAtMission: input.shipsAtMission.length > 0, staffedShipAtMission: input.shipsAtMission.some((s) => s.staffed) }
         : {}),
@@ -197,7 +212,11 @@ export function pileAttemptOf(input: PileTableInput): { attempt: PileAttempt; ra
       .filter((c) => !c.stopped && c.card?.type === 'equipment')
       .map((c) => ({
         name: String(c.card?.originalName ?? ''),
-        keywords: String((c.card as PileCardRow).keywords ?? '').toLowerCase().split('.').map((w) => w.trim()).filter(Boolean),
+        keywords: String((c.card as PileCardRow).keywords ?? '')
+          .toLowerCase()
+          .split('.')
+          .map((w) => w.trim())
+          .filter(Boolean),
       })),
     choice: 'best',
     ...(input.botAffiliations ? { botAffiliations: [...input.botAffiliations] } : {}),

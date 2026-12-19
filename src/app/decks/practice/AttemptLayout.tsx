@@ -204,8 +204,7 @@ export default function AttemptLayout({
   const missionWidth = Math.round(TABLE_CARD_WIDTH * missionScale);
   const ship = attempt.shipId ? slot.ships.find((s) => s.id === attempt.shipId) : undefined;
   const placedOn = slot.mission?.placedOn ?? [];
-  const placedOnColumn =
-    slot.mission && placedOn.length > 0 && placedOnWidth > 0 ? { gap: ATTEMPT_GAP, width: placedOnWidth } : undefined;
+  const placedOnColumn = slot.mission && placedOn.length > 0 && placedOnWidth > 0 ? { gap: ATTEMPT_GAP, width: placedOnWidth } : undefined;
   const missionCard = (
     <div className="flex flex-col items-center" style={{ width: missionWidth, gap: MISSION_COLUMN_GAP }}>
       <MissionCard
@@ -264,7 +263,11 @@ export default function AttemptLayout({
       {missionColumn}
       {/* The empty space outside the "First" and "Last" ends of the stack (#1220), outside
           its drop zone. */}
-      <div data-testid="attempt-stack-margin" className="flex-none" style={{ marginLeft: ATTEMPT_STACK_SIDE_GAP, marginRight: ATTEMPT_STACK_SIDE_GAP }}>
+      <div
+        data-testid="attempt-stack-margin"
+        className="flex-none"
+        style={{ marginLeft: ATTEMPT_STACK_SIDE_GAP, marginRight: ATTEMPT_STACK_SIDE_GAP }}
+      >
         {dilemmaStack}
       </div>
       <div
@@ -275,9 +278,7 @@ export default function AttemptLayout({
         {/* At a planet mission (#1222) the pile is the whole card back, as wide and as tall as the
             mission card and level with it (#1493). A space mission has no pile (#1235): the ship's
             crew badge shows the count. */}
-        {choice.hasPile && (
-          <AttemptPersonnelPile count={personnelCount} width={choice.pileCardWidth} height={choice.pileCardHeight} />
-        )}
+        {choice.hasPile && <AttemptPersonnelPile count={personnelCount} width={choice.pileCardWidth} height={choice.pileCardHeight} />}
         <ShipRow
           missionIndex={missionIndex}
           ships={slot.ships}
@@ -321,82 +322,80 @@ export default function AttemptLayout({
         />
       )}
 
-      {attempt.phase === 'choose' ? choiceBody : (
-      // The facing body fills the row (#1365): the mission lines up with the strip on the left, the
-      // stack ends at the content padding on the right, and the middle column takes the rest.
-      <div
-        data-testid="attempt-body"
-        className="flex min-h-0 flex-row justify-start items-start overflow-y-clip"
-        style={{ gap: ATTEMPT_GAP, paddingTop: attemptBandHeight(missionScale, desktop), marginLeft: ATTEMPT_STRIP_GUTTER }}
-      >
-        {parked ? null : missionColumn}
+      {attempt.phase === 'choose' ? (
+        choiceBody
+      ) : (
+        // The facing body fills the row (#1365): the mission lines up with the strip on the left, the
+        // stack ends at the content padding on the right, and the middle column takes the rest.
         <div
-          data-testid="attempt-ships"
-          className="flex flex-col items-center"
-          style={{ width: shipsWidth, gap: MISSION_COLUMN_GAP }}
+          data-testid="attempt-body"
+          className="flex min-h-0 flex-row justify-start items-start overflow-y-clip"
+          style={{ gap: ATTEMPT_GAP, paddingTop: attemptBandHeight(missionScale, desktop), marginLeft: ATTEMPT_STRIP_GUTTER }}
         >
-          {attempt.shipId ? (
-            // A space mission shows no away team badge above the ships (#1365): Move to… and View
-            // full table reach the away team.
-            <>
-              <div className="flex flex-row items-start" style={{ gap: ATTEMPT_GAP }}>
-                <div style={{ width: shipRowsWidth }}>{parked ? null : ships}</div>
-                {ship && (
-                  <AttemptPersonnelRow
-                    disabled={parked}
-                    dropId={attemptCrewDropId(ship.id)}
-                    landedKey={crewDropId(ship.id)}
-                    kind="ship"
-                    label={`Crew of ${cardDisplayName(ship.card)}`}
-                    cards={ship.crew ?? []}
-                    cardWidth={personnelCardWidth}
-                    columns={personnelColumns}
-                    width={personnelWidth}
-                    height={personnelHeight}
-                    buttonsInBand={personnelButtonsInBand}
-                    bandHeight={attemptBandHeight(missionScale, desktop)}
-                    selectedIds={selectedIds}
-                    botMarks={botMarks}
-                    onToggleSelect={onToggleSelect}
-                    onSelectIds={onSelectIds}
-                    onSetStopped={onSetStopped}
-                    onShuffle={() => onShuffle({ zone: 'crew', shipId: ship.id })}
-                    moveDestinations={moveDestinations}
-                    onMoveSelection={onMoveSelection}
-                  />
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <AttemptPersonnelRow
-                disabled={parked}
-                dropId={attemptAwayTeamDropId(missionIndex)}
-                landedKey={missionPileDropId(missionIndex, 'awayTeam')}
-                kind="mission"
-                label="Away team"
-                cards={slot.awayTeam}
-                cardWidth={personnelCardWidth}
-                columns={personnelColumns}
-                width={personnelWidth}
-                height={personnelHeight}
-                buttonsInBand={personnelButtonsInBand}
-                bandHeight={attemptBandHeight(missionScale, desktop)}
-                selectedIds={selectedIds}
-                botMarks={botMarks}
-                onToggleSelect={onToggleSelect}
-                onSelectIds={onSelectIds}
-                onSetStopped={onSetStopped}
-                onShuffle={() => onShuffle({ zone: 'missionPile', missionIndex, pile: 'awayTeam' })}
-                moveDestinations={moveDestinations}
-                onMoveSelection={onMoveSelection}
-              />
-              {parked ? null : ships}
-            </>
-          )}
+          {parked ? null : missionColumn}
+          <div data-testid="attempt-ships" className="flex flex-col items-center" style={{ width: shipsWidth, gap: MISSION_COLUMN_GAP }}>
+            {attempt.shipId ? (
+              // A space mission shows no away team badge above the ships (#1365): Move to… and View
+              // full table reach the away team.
+              <>
+                <div className="flex flex-row items-start" style={{ gap: ATTEMPT_GAP }}>
+                  <div style={{ width: shipRowsWidth }}>{parked ? null : ships}</div>
+                  {ship && (
+                    <AttemptPersonnelRow
+                      disabled={parked}
+                      dropId={attemptCrewDropId(ship.id)}
+                      landedKey={crewDropId(ship.id)}
+                      kind="ship"
+                      label={`Crew of ${cardDisplayName(ship.card)}`}
+                      cards={ship.crew ?? []}
+                      cardWidth={personnelCardWidth}
+                      columns={personnelColumns}
+                      width={personnelWidth}
+                      height={personnelHeight}
+                      buttonsInBand={personnelButtonsInBand}
+                      bandHeight={attemptBandHeight(missionScale, desktop)}
+                      selectedIds={selectedIds}
+                      botMarks={botMarks}
+                      onToggleSelect={onToggleSelect}
+                      onSelectIds={onSelectIds}
+                      onSetStopped={onSetStopped}
+                      onShuffle={() => onShuffle({ zone: 'crew', shipId: ship.id })}
+                      moveDestinations={moveDestinations}
+                      onMoveSelection={onMoveSelection}
+                    />
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <AttemptPersonnelRow
+                  disabled={parked}
+                  dropId={attemptAwayTeamDropId(missionIndex)}
+                  landedKey={missionPileDropId(missionIndex, 'awayTeam')}
+                  kind="mission"
+                  label="Away team"
+                  cards={slot.awayTeam}
+                  cardWidth={personnelCardWidth}
+                  columns={personnelColumns}
+                  width={personnelWidth}
+                  height={personnelHeight}
+                  buttonsInBand={personnelButtonsInBand}
+                  bandHeight={attemptBandHeight(missionScale, desktop)}
+                  selectedIds={selectedIds}
+                  botMarks={botMarks}
+                  onToggleSelect={onToggleSelect}
+                  onSelectIds={onSelectIds}
+                  onSetStopped={onSetStopped}
+                  onShuffle={() => onShuffle({ zone: 'missionPile', missionIndex, pile: 'awayTeam' })}
+                  moveDestinations={moveDestinations}
+                  onMoveSelection={onMoveSelection}
+                />
+                {parked ? null : ships}
+              </>
+            )}
+          </div>
+          {parked ? null : dilemmaStack}
         </div>
-        {parked ? null : dilemmaStack}
-      </div>
       )}
     </div>
   );
@@ -487,11 +486,14 @@ export function AttemptStrip({
           {a.label}
         </button>
       ))}
-      {!botGame && attempt.phase === 'choose' && (
-        <AttemptDrawDilemma attempt={attempt} canDraw={canDrawDilemma} onDraw={onDrawDilemma} />
-      )}
+      {!botGame && attempt.phase === 'choose' && <AttemptDrawDilemma attempt={attempt} canDraw={canDrawDilemma} onDraw={onDrawDilemma} />}
       {botGame && attempt.phase === 'choose' && onBotDraw && (
-        <button type="button" data-testid="attempt-bot-draw" onClick={onBotDraw} className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs">
+        <button
+          type="button"
+          data-testid="attempt-bot-draw"
+          onClick={onBotDraw}
+          className="btn-primary shrink-0 whitespace-nowrap !px-2 !py-1 text-xs"
+        >
           Bot draws
         </button>
       )}
@@ -621,14 +623,7 @@ function AttemptPlacedOnBlockView({
       onClick={onOpen}
     >
       {cards.map((card, i) => (
-        <AttemptPlacedOnCard
-          key={card.id}
-          card={card}
-          top={i * block.step}
-          zIndex={i + 1}
-          width={width}
-          height={block.cardHeight}
-        />
+        <AttemptPlacedOnCard key={card.id} card={card} top={i * block.step} zIndex={i + 1} width={width} height={block.cardHeight} />
       ))}
     </div>
   );
@@ -660,15 +655,7 @@ function AttemptPlacedOnCard({
 // beside it later. Each tap draws one dilemma into the dilemma hand as the counted choice-phase draw
 // (#1189); the button is disabled only while the dilemma pile is empty, as Reveal top is (#1078), and
 // never at N. The count goes on past N, in amber once it does.
-export function AttemptDrawDilemma({
-  attempt,
-  canDraw,
-  onDraw,
-}: {
-  attempt: Attempt;
-  canDraw: boolean;
-  onDraw: () => void;
-}) {
+export function AttemptDrawDilemma({ attempt, canDraw, onDraw }: { attempt: Attempt; canDraw: boolean; onDraw: () => void }) {
   // Every attempt keeps its own draw (#1759): N, or N changed by the attempted mission.
   const n = attempt.draw;
   const over = attempt.drawn > n;

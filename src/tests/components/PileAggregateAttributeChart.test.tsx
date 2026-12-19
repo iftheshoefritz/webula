@@ -13,8 +13,7 @@ beforeEach(() => {
   capturedBarChartProps = null;
 });
 
-const personnelFilter = (row: Record<string, any>) =>
-  row.pile === 'drawDeck' && row.type === 'personnel';
+const personnelFilter = (row: Record<string, any>) => row.pile === 'drawDeck' && row.type === 'personnel';
 
 const makeRow = (overrides = {}) => ({
   pile: 'drawDeck',
@@ -50,13 +49,7 @@ describe('PileAggregateAttributeChart', () => {
 
   describe('1 deck', () => {
     it('renders without error when the deck has no rows', () => {
-      render(
-        <PileAggregateAttributeChart
-          decks={[makeDeck('a', 'Deck A', [])]}
-          filterFunction={personnelFilter}
-          attribute="integrity"
-        />
-      );
+      render(<PileAggregateAttributeChart decks={[makeDeck('a', 'Deck A', [])]} filterFunction={personnelFilter} attribute="integrity" />);
       expect(capturedBarChartProps!.labels).toEqual([]);
       expect(capturedBarChartProps!.series).toEqual([{ label: 'Deck A', values: [] }]);
     });
@@ -67,7 +60,7 @@ describe('PileAggregateAttributeChart', () => {
           decks={[makeDeck('a', 'Deck A', [makeRow({ integrity: '4', count: 2 }), makeRow({ integrity: '4', count: 3 })])]}
           filterFunction={personnelFilter}
           attribute="integrity"
-        />
+        />,
       );
       expect(capturedBarChartProps!.labels).toEqual(['4']);
       expect(capturedBarChartProps!.series).toEqual([{ label: 'Deck A', values: [5] }]);
@@ -85,7 +78,7 @@ describe('PileAggregateAttributeChart', () => {
           ]}
           filterFunction={personnelFilter}
           attribute="strength"
-        />
+        />,
       );
       expect(capturedBarChartProps!.labels).toEqual(['2', '7', '10']);
       expect(capturedBarChartProps!.series[0].values).toEqual([3, 2, 1]);
@@ -102,7 +95,7 @@ describe('PileAggregateAttributeChart', () => {
           ]}
           filterFunction={personnelFilter}
           attribute="integrity"
-        />
+        />,
       );
       expect(capturedBarChartProps!.series[0].values).toEqual([1]);
     });
@@ -120,7 +113,7 @@ describe('PileAggregateAttributeChart', () => {
           ]}
           filterFunction={personnelFilter}
           attribute="integrity"
-        />
+        />,
       );
       expect(capturedBarChartProps!.labels).toEqual(['5']);
       expect(capturedBarChartProps!.series[0].values).toEqual([2]);
@@ -129,12 +122,12 @@ describe('PileAggregateAttributeChart', () => {
     it('reads the correct attribute field based on the attribute prop', () => {
       const rows = [makeRow({ integrity: '3', cunning: '7', strength: '9', count: 1 })];
       const { rerender } = render(
-        <PileAggregateAttributeChart decks={[makeDeck('a', 'Deck A', rows)]} filterFunction={personnelFilter} attribute="cunning" />
+        <PileAggregateAttributeChart decks={[makeDeck('a', 'Deck A', rows)]} filterFunction={personnelFilter} attribute="cunning" />,
       );
       expect(capturedBarChartProps!.labels).toEqual(['7']);
 
       rerender(
-        <PileAggregateAttributeChart decks={[makeDeck('a', 'Deck A', rows)]} filterFunction={personnelFilter} attribute="strength" />
+        <PileAggregateAttributeChart decks={[makeDeck('a', 'Deck A', rows)]} filterFunction={personnelFilter} attribute="strength" />,
       );
       expect(capturedBarChartProps!.labels).toEqual(['9']);
     });
@@ -150,7 +143,7 @@ describe('PileAggregateAttributeChart', () => {
           ]}
           filterFunction={personnelFilter}
           attribute="integrity"
-        />
+        />,
       );
       expect(capturedBarChartProps!.labels).toEqual(['4', '6']);
       expect(capturedBarChartProps!.series).toEqual([
@@ -169,7 +162,7 @@ describe('PileAggregateAttributeChart', () => {
           ]}
           filterFunction={personnelFilter}
           attribute="integrity"
-        />
+        />,
       );
       expect(capturedBarChartProps!.labels).toEqual(['4', '6', '8']);
       expect(capturedBarChartProps!.series.map((s) => s.label)).toEqual(['Deck A', 'Deck B', 'Deck C']);

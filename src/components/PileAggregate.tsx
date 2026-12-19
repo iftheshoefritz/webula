@@ -15,17 +15,14 @@ function aggregate(
   characteristicName: string,
   filterFunction: (row: Record<string, any>) => boolean,
   splitFunction: (value: any) => any[],
-  assembleCounts: (counts: Record<string, any>, item: any, count: number) => Record<string, any>
+  assembleCounts: (counts: Record<string, any>, item: any, count: number) => Record<string, any>,
 ) {
   let characteristicCounts: Record<string, any> = {};
-  rows
-    .filter(filterFunction)
-    .forEach((row) => {
-      splitFunction(row[characteristicName])
-        .forEach((item) => {
-          characteristicCounts = assembleCounts(characteristicCounts, item, row.count);
-        });
+  rows.filter(filterFunction).forEach((row) => {
+    splitFunction(row[characteristicName]).forEach((item) => {
+      characteristicCounts = assembleCounts(characteristicCounts, item, row.count);
     });
+  });
   return characteristicCounts;
 }
 
@@ -36,15 +33,14 @@ export default function PileAggregate({
   splitFunction,
   assembleCounts,
   compareDeckRows,
-  children
+  children,
 }: PileAggregateProps) {
   const characteristicCounts = aggregate(currentDeckRows, characteristicName, filterFunction, splitFunction, assembleCounts);
   const compareCounts = compareDeckRows
     ? aggregate(compareDeckRows, characteristicName, filterFunction, splitFunction, assembleCounts)
     : undefined;
 
-  const sortedCharacteristicCounts = Object.entries(characteristicCounts)
-        .sort((a, b) => a[0].localeCompare(b[0]));
+  const sortedCharacteristicCounts = Object.entries(characteristicCounts).sort((a, b) => a[0].localeCompare(b[0]));
 
   return (
     <div className="flex flex-wrap">

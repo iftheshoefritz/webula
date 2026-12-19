@@ -6,9 +6,7 @@ import withSerwistInit from '@serwist/next';
 // The revision of the HTML of the offline pages in the precache (#1051, #2254). A new build gets a new one, so
 // a deploy installs a new shell. Vercel gives the commit; elsewhere git does, or a random id.
 const buildRevision =
-  process.env.VERCEL_GIT_COMMIT_SHA ||
-  spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf-8' }).stdout?.trim() ||
-  randomUUID();
+  process.env.VERCEL_GIT_COMMIT_SHA || spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf-8' }).stdout?.trim() || randomUUID();
 
 // The pages the worker serves offline (`SHELL_PATHS` of `offlineCache.ts`, #2254), and the one
 // card image in the precache, the fallback of a card image that fails offline.
@@ -16,7 +14,9 @@ const shellPaths = ['/', '/decks', '/decks/practice'];
 const cardMissingUrl = '/cardimages/CardMissing.jpg';
 const precachedUrls = [...shellPaths, cardMissingUrl];
 // The image's revision is its content, so a deploy downloads it again only when it changed.
-const cardMissingRevision = createHash('sha256').update(readFileSync(`public${cardMissingUrl}`)).digest('hex');
+const cardMissingRevision = createHash('sha256')
+  .update(readFileSync(`public${cardMissingUrl}`))
+  .digest('hex');
 
 // The service worker of the app (#1051, part 2 of #1047). `src/app/sw.ts` is built into
 // `public/sw.js`. `src/hooks/useRegisterServiceWorker.ts` registers it, from `/`, `/decks` and
@@ -39,9 +39,7 @@ const withSerwist = withSerwistInit({
   // image (the event icon of `MissionRow.tsx`, #1069) into `/_next/static/media`, so keep both forms.
   manifestTransforms: [
     async (entries) => ({
-      manifest: entries.filter(
-        (entry) => /^\/_next\/\/?static\//.test(entry.url) || precachedUrls.includes(entry.url),
-      ),
+      manifest: entries.filter((entry) => /^\/_next\/\/?static\//.test(entry.url) || precachedUrls.includes(entry.url)),
       warnings: [],
     }),
   ],
@@ -69,6 +67,6 @@ const nextConfig = {
     // preview deployment from production.
     NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV || '',
   },
-}
+};
 
-export default withSerwist(nextConfig)
+export default withSerwist(nextConfig);

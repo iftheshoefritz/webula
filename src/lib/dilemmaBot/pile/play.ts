@@ -2,7 +2,20 @@ import { BOT_SKILLS, RequirementBranch, RequirementPersonnel } from '../requirem
 import { LivePartnerProfile, Rand, requirementProfileOf } from '../simulator';
 import { coverOf, metBranch, metBranchCovered } from '../cover';
 import { modelOf } from './define';
-import { DilemmaModel, DilemmaPlacement, PersonnelOp, PileAttempt, PilePersonnel, PileResult, PlayContext, PlayEffect, PlayModifiers, RequirementChange, lastingDamage, revealCostOf } from './model';
+import {
+  DilemmaModel,
+  DilemmaPlacement,
+  PersonnelOp,
+  PileAttempt,
+  PilePersonnel,
+  PileResult,
+  PlayContext,
+  PlayEffect,
+  PlayModifiers,
+  RequirementChange,
+  lastingDamage,
+  revealCostOf,
+} from './model';
 
 // The state of one play of a stack (#1320, the pilot). A family of the registry acts on it through
 // these verbs: select, stop, kill, place in the brig, ask the player or the bot to choose, test skills.
@@ -31,7 +44,7 @@ function placedOf(attempt: PileAttempt): ReadonlyMap<DilemmaModel, number> {
   let placed = PLACED.get(attempt);
   if (!placed) {
     const out = new Map<DilemmaModel, number>();
-    for (const title of [...(attempt.table.onMission ?? []), ...(attempt.ship ? attempt.table.onShip ?? [] : [])]) {
+    for (const title of [...(attempt.table.onMission ?? []), ...(attempt.ship ? (attempt.table.onShip ?? []) : [])]) {
       const model = modelOf(title);
       if (model) out.set(model, (out.get(model) ?? 0) + 1);
     }
@@ -205,7 +218,18 @@ export class PlayState {
       }
       this.dirty = true;
     }
-    this.result = { fail: false, stopped: 0, killed: 0, heldInCore: 0, moved: 0, brig: 0, commanded: 0, returned: 0, shipLost: 0, labels: [] };
+    this.result = {
+      fail: false,
+      stopped: 0,
+      killed: 0,
+      heldInCore: 0,
+      moved: 0,
+      brig: 0,
+      commanded: 0,
+      returned: 0,
+      shipLost: 0,
+      labels: [],
+    };
     this.applyModifiers(context.attempt.modifiers);
   }
 
@@ -256,7 +280,8 @@ export class PlayState {
     if (this.skillRead && !this.summing) this.skillRead();
     // A skill of the faced dilemma's changed requirements read one personnel at a time, before any check of branches
     // (#2400): the model reads its requirements this way, and the change does not reach it.
-    if (this.facingFirst && !this.summing && !this.branchChecked && this.faceChanges!.some((c) => c.skill === i)) this.requirementsUnread?.();
+    if (this.facingFirst && !this.summing && !this.branchChecked && this.faceChanges!.some((c) => c.skill === i))
+      this.requirementsUnread?.();
     if (this.blockedSkills.has(i)) return 0;
     const p = this.group[k];
     if (p.cost <= this.skillsOffCostAtMost) return 0;
@@ -298,8 +323,11 @@ export class PlayState {
       if (change) checked = change(checked, copies);
     }
     checked = this.facedRequirements(checked);
-    const passed = this.oneSkillEach() ? metBranchCovered(checked, attrs, pool(), (k, i) => this.skill(k, i), ONE_SKILL_EACH) : metBranch(checked, skills, attrs);
-    if (passed && this.stopsSkillUsers) this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
+    const passed = this.oneSkillEach()
+      ? metBranchCovered(checked, attrs, pool(), (k, i) => this.skill(k, i), ONE_SKILL_EACH)
+      : metBranch(checked, skills, attrs);
+    if (passed && this.stopsSkillUsers)
+      this.remove(this.skillUsers(passed, pool()), 'stopped', 'stop', 'stops', this.stopsSkillUsers, false, true);
     return passed !== undefined;
   }
 
@@ -425,7 +453,8 @@ export class PlayState {
       for (let i = 0; i < skills.length; i++) skills[i] += p.skills[i];
       const first = this.group[k].firstSkill;
       // Its listed levels only, as `skill` reads them (#1958).
-      if (this.firstSkillOff && first !== undefined) skills[first] -= Math.min(p.skills[first], this.group[k].firstSkillLevel ?? p.skills[first]);
+      if (this.firstSkillOff && first !== undefined)
+        skills[first] -= Math.min(p.skills[first], this.group[k].firstSkillLevel ?? p.skills[first]);
       const loss = this.attrLoss ? this.attrLoss[k] : 0;
       for (let a = 0; a < 3; a++) attrs[a] += p.attrs[a] + (this.abilitiesOff ? 0 : this.attrBonus) - loss;
     }
@@ -434,7 +463,9 @@ export class PlayState {
     const level = (k: number, i: number) => {
       const p = profiles[k];
       const first = this.group[k].firstSkill;
-      return this.firstSkillOff && first === i ? p.skills[i] - Math.min(p.skills[i], this.group[k].firstSkillLevel ?? p.skills[i]) : p.skills[i];
+      return this.firstSkillOff && first === i
+        ? p.skills[i] - Math.min(p.skills[i], this.group[k].firstSkillLevel ?? p.skills[i])
+        : p.skills[i];
     };
     return metBranchCovered(this.requirements, attrs, pool, level, ONE_SKILL_EACH) !== undefined;
   }
@@ -458,7 +489,8 @@ export class PlayState {
       }
       picked = out.slice(0, take);
     }
-    if (this.effects) this.record({ op: 'select', count, pool: pool.slice(), ks: picked.slice(), ...(order ? { order: true as const } : {}) }, why);
+    if (this.effects)
+      this.record({ op: 'select', count, pool: pool.slice(), ks: picked.slice(), ...(order ? { order: true as const } : {}) }, why);
     return picked;
   }
 
@@ -485,7 +517,12 @@ export class PlayState {
 
   /** A `check` of `ks` together (#1628), whose one result `met` is each one's: it returns the outcome the play goes on with. */
   checkTogether(ks: number[], met: boolean, text: string, subject: string): boolean {
-    const outcome = this.check(ks, ks.map(() => met), text, subject);
+    const outcome = this.check(
+      ks,
+      ks.map(() => met),
+      text,
+      subject,
+    );
     return ks.length ? outcome.every(Boolean) : met;
   }
 
@@ -496,7 +533,13 @@ export class PlayState {
 
   /** Record an effect under the dilemma being faced, when the recorder is on. */
   private record(effect: Untitled<PlayEffect>, why?: string) {
-    this.effects?.({ title: this.current, ...(why ? { why } : {}), ...(this.overcoming ? { afterOvercome: true as const } : {}), ...(this.hooking ? { hook: true as const } : {}), ...effect } as PlayEffect);
+    this.effects?.({
+      title: this.current,
+      ...(why ? { why } : {}),
+      ...(this.overcoming ? { afterOvercome: true as const } : {}),
+      ...(this.hooking ? { hook: true as const } : {}),
+      ...effect,
+    } as PlayEffect);
   }
 
   private remove(
@@ -545,7 +588,7 @@ export class PlayState {
           ...(immune.length ? { cannotBeStopped: immune } : {}),
           ...(modifier ? { modifier: true as const } : {}),
         },
-        why
+        why,
       );
     }
     if (done.length && !quiet) this.trace?.(`  ${why ? `${why}: ` : ''}${verb} ${done.map((k) => this.name(k)).join(', ')}`);
@@ -582,7 +625,7 @@ export class PlayState {
     this.remove(ks, 'killed', 'remove', 'removes from the game');
   }
   brig(ks: number[]): boolean {
-    return this.remove(ks, 'brig', 'brig', 'places in the bot\'s brig');
+    return this.remove(ks, 'brig', 'brig', "places in the bot's brig");
   }
   /**
    * Take command of `ks` (#2450): they leave the attempt for the bot's commanded cards, and the player stays their owner
@@ -623,7 +666,10 @@ export class PlayState {
     }
     this.result[what] += aboard.length;
     if (aboard.length && this.effects) this.record({ op: 'loseShip', ks: aboard, count: what });
-    if (aboard.length) this.trace?.(`  the ship ${what === 'moved' ? 'moves to another mission' : 'leaves'} with ${aboard.map((k) => this.name(k)).join(', ')}`);
+    if (aboard.length)
+      this.trace?.(
+        `  the ship ${what === 'moved' ? 'moves to another mission' : 'leaves'} with ${aboard.map((k) => this.name(k)).join(', ')}`,
+      );
   }
 
   /** The dilemma being faced returns to the bot's dilemma pile, so it does not go beneath the mission (#1518). */
@@ -680,7 +726,10 @@ export class PlayState {
     // `settle` writes the profiles of the personnel with partner gains, so the copy needs its own.
     if (this.partnered) {
       own.group = this.group.map((p) => ({ ...p, attrs: [...p.attrs] as [number, number, number], skills: p.skills.slice() }));
-      own.requirementProfiles = this.requirementProfiles.map((r) => ({ attrs: [...r.attrs] as [number, number, number], skills: r.skills.slice() }));
+      own.requirementProfiles = this.requirementProfiles.map((r) => ({
+        attrs: [...r.attrs] as [number, number, number],
+        skills: r.skills.slice(),
+      }));
     }
     return f;
   }
@@ -805,7 +854,11 @@ export class PlayState {
    * title, or null when there is no candidate or none helps: the fetch fetches nothing.
    */
   addBestOnTop(candidates: DilemmaModel[]): string | null {
-    const outcome = (f: PlayState) => ({ fail: f.live === 0 || !f.meetsWithout(), damage: lastingDamage(f.result), stopped: f.result.stopped });
+    const outcome = (f: PlayState) => ({
+      fail: f.live === 0 || !f.meetsWithout(),
+      damage: lastingDamage(f.result),
+      stopped: f.result.stopped,
+    });
     let best: DilemmaModel | null = null;
     let bestOutcome: ReturnType<typeof outcome> | null = null;
     if (candidates.length) {
@@ -822,7 +875,8 @@ export class PlayState {
         const o = outcome(f);
         const helps = (o.fail && !base.fail) || o.damage > base.damage || o.stopped > base.stopped;
         if (!helps) continue;
-        const better = !bestOutcome || Number(o.fail) - Number(bestOutcome.fail) || o.damage - bestOutcome.damage || o.stopped - bestOutcome.stopped;
+        const better =
+          !bestOutcome || Number(o.fail) - Number(bestOutcome.fail) || o.damage - bestOutcome.damage || o.stopped - bestOutcome.stopped;
         if (better === true || better > 0) [best, bestOutcome] = [model, o];
       }
     }
@@ -913,7 +967,8 @@ export class PlayState {
   value(k: number): number {
     const p = this.group[k];
     let v = 0;
-    for (const b of this.requirements) for (let i = 0; i < b.skills.length; i++) if (b.skills[i]) v += 10 * Math.min(p.skills[i], b.skills[i]);
+    for (const b of this.requirements)
+      for (let i = 0; i < b.skills.length; i++) if (b.skills[i]) v += 10 * Math.min(p.skills[i], b.skills[i]);
     return v + p.attrs[0] + p.attrs[1] + p.attrs[2];
   }
 
@@ -960,7 +1015,10 @@ export function playPileStack(
   rand: Rand,
   trace?: (line: string) => void,
   notInStack = 0,
-  options: Pick<PlayContext, 'effects' | 'picks' | 'chooses' | 'checks' | 'prevented' | 'modifiers' | 'skillRead' | 'requirementsUnread'> = {},
+  options: Pick<
+    PlayContext,
+    'effects' | 'picks' | 'chooses' | 'checks' | 'prevented' | 'modifiers' | 'skillRead' | 'requirementsUnread'
+  > = {},
 ): PileResult {
   const state = new PlayState(
     {

@@ -20,13 +20,26 @@ const TAIN = personnel('tain', 'Enabran Tain "Retired" Spymaster');
 const OTHER = personnel('other', 'Plain Personnel');
 const EVENT = card('ev', { type: 'event', name: 'plain event', originalName: 'Plain Event', cost: '1' });
 const mission = (i: number, type: string) =>
-  card(`m${i}`, { type: 'mission', name: `mission ${i}`, originalName: `Mission ${i}`, missiontype: type, skills: 'intelligence, security, and cunning>30' });
+  card(`m${i}`, {
+    type: 'mission',
+    name: `mission ${i}`,
+    originalName: `Mission ${i}`,
+    missiontype: type,
+    skills: 'intelligence, security, and cunning>30',
+  });
 
 const startTable = (): TableState => ({
   ...initialTableState,
   hand: [card('h1', { type: 'equipment', name: 'tricorder', originalName: 'Tricorder', cost: '1' }), TAIN, OTHER, EVENT],
-  drawDeck: Array.from({ length: 10 }, (_, i) => card(`d${i + 1}`, { type: 'event', name: `card d${i + 1}`, originalName: `Card d${i + 1}`, cost: '1' }, 'down')),
-  missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: i === 4 ? mission(i, 'h') : mission(i, 'p'), ships: [], awayTeam: [], underMission: [] })),
+  drawDeck: Array.from({ length: 10 }, (_, i) =>
+    card(`d${i + 1}`, { type: 'event', name: `card d${i + 1}`, originalName: `Card d${i + 1}`, cost: '1' }, 'down'),
+  ),
+  missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+    mission: i === 4 ? mission(i, 'h') : mission(i, 'p'),
+    ships: [],
+    awayTeam: [],
+    underMission: [],
+  })),
 });
 
 const AWAY_TEAM = { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } as const;
@@ -39,7 +52,14 @@ describe('the plays of the segment on the table (#2220)', () => {
   it('a play adds itself, with its target, its card, its place and no step', () => {
     const game = played();
     expect(game.table.effect).toEqual({
-      plays: [{ target: { entry: 0, move: 0, card: 0 }, card: 'Enabran Tain "Retired" Spymaster', to: game.log[0].kind === 'move' ? game.log[0].moves[0].to : undefined, steps: [] }],
+      plays: [
+        {
+          target: { entry: 0, move: 0, card: 0 },
+          card: 'Enabran Tain "Retired" Spymaster',
+          to: game.log[0].kind === 'move' ? game.log[0].moves[0].to : undefined,
+          steps: [],
+        },
+      ],
     });
     expect(stageOf(game)).toBe('draw');
   });
@@ -92,7 +112,10 @@ describe('the plays of the segment on the table (#2220)', () => {
   });
 
   it('comes back with an undo of one stage, and goes on with its redo', () => {
-    const drew = send(send(send(played(), { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 2 }), { type: 'effectStep', count: 1 }), { type: 'effectStep', ids: ['h1', 'd1'] });
+    const drew = send(
+      send(send(played(), { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 2 }), { type: 'effectStep', count: 1 }),
+      { type: 'effectStep', ids: ['h1', 'd1'] },
+    );
     expect(drew.log.map((e) => e.kind)).toEqual(['move', 'chargeCorrected', 'playEffect']);
     const undone = send(drew, { type: 'undo' });
     expect(stageOf(undone)).toBe('draw');
@@ -115,7 +138,10 @@ describe('a save of version 4 (#2220)', () => {
   });
 
   it('restores mid-effect with the plays of the segment, on the table and each undo snapshot, from its record', () => {
-    const corrected = send(send(played(), { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 2 }), { type: 'effectStep', count: 1 });
+    const corrected = send(send(played(), { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 2 }), {
+      type: 'effectStep',
+      count: 1,
+    });
     const later = send(corrected, { type: 'move', id: 'ev', to: 'resolving' });
     const cancelled = send(later, { type: 'cancelResolving' });
     const restored = withSavedEffects(asVersion4(cancelled), 4);

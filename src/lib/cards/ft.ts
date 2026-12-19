@@ -16,7 +16,7 @@ export const FT: CardDefinition[] = [
     modifier(
       'When this ship is about to move between an [AQ] mission and a [DQ] mission, do not add 2 to the span total of those missions.',
       ABOUT_TO_MOVE,
-      rowAt('moveShip', 'move', { quadrantWaiver: ({ from, to }) => [quadrant(from), quadrant(to)].sort().join('') === 'ad' })
+      rowAt('moveShip', 'move', { quadrantWaiver: ({ from, to }) => [quadrant(from), quadrant(to)].sort().join('') === 'ad' }),
     ),
   ]),
   defineCard('Cardassian Protectorate', [mustCommand('event', 3, '[Car]')]),
@@ -29,20 +29,23 @@ export const FT: CardDefinition[] = [
       label: 'Gain a skill',
       window: 'facingDilemma',
       source: 'core',
-      cost: [{ kind: 'place', of: { kind: 'fromHand', count: 1, test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' }, to: { kind: 'onThis' } }],
+      cost: [
+        {
+          kind: 'place',
+          of: { kind: 'fromHand', count: 1, test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' },
+          to: { kind: 'onThis' },
+        },
+      ],
       steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillItHas' } }],
     }),
   ]),
   defineCard('Kira Taban Husband and Father', [
     // "When you play this personnel, if you have a lower score than each of your opponents, score 5 points."
-    whenPlayed(
-      'When you play this personnel, if you have a lower score than each of your opponents, score 5 points.',
-      {
-        steps: [score(5)],
-        condition: { kind: 'unchecked', needs: "needs the opponent's score", text: 'you have a lower score than each of your opponents' },
-        text: 'Score 5 points.',
-      }
-    ),
+    whenPlayed('When you play this personnel, if you have a lower score than each of your opponents, score 5 points.', {
+      steps: [score(5)],
+      condition: { kind: 'unchecked', needs: "needs the opponent's score", text: 'you have a lower score than each of your opponents' },
+      text: 'Score 5 points.',
+    }),
   ]),
   defineCard('Heightened Perception', [
     // Rulebook v4, Glossary › attempting missions, p. 16: "d. Opponent selects any number (0 or more) of dilemmas from
@@ -58,8 +61,8 @@ export const FT: CardDefinition[] = [
         'core',
         { kind: 'dilemmasChosen', where: (event) => event.bot !== true && event.unchosen.length > 0 },
         [unchosenOnThis('any', 'unchosen dilemmas')],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
   defineCard('Fitting In', [

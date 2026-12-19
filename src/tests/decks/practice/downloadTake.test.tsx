@@ -71,7 +71,8 @@ const played = (id = 'opaka', t: TableState = table()): GameState => dispatch(in
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
 const model = (name: string) => playModelOf(name)!;
-const passing = (name: string, cards: CardInstance[] = DECK) => cards.filter((c) => downloadTakes(downloadOf(model(name)), c.card)).map((c) => c.id);
+const passing = (name: string, cards: CardInstance[] = DECK) =>
+  cards.filter((c) => downloadTakes(downloadOf(model(name)), c.card)).map((c) => c.id);
 
 describe('the download models (#1810)', () => {
   it('Opaka downloads one [Baj] personnel, a "may"', () => {
@@ -107,7 +108,12 @@ describe('the download models (#1810)', () => {
     expect(passing("Chu'lak Calculating Killer", cards)).toEqual(['hw']);
     expect(passing('Kargan Rash Captain')).toEqual(['e1']);
     expect(passing('Mavek Science Officer')).toEqual(['q1']);
-    expect(passing('Haakona', [deckCard('ec', { type: 'interrupt', name: 'engage cloak', title: 'engage cloak' }), deckCard('pu', { type: 'event', keywords: 'pursuit.' })])).toEqual(['ec', 'pu']);
+    expect(
+      passing('Haakona', [
+        deckCard('ec', { type: 'interrupt', name: 'engage cloak', title: 'engage cloak' }),
+        deckCard('pu', { type: 'event', keywords: 'pursuit.' }),
+      ]),
+    ).toEqual(['ec', 'pu']);
   });
 
   it("Picard's condition: each non-headquarters mission requires Biology", () => {
@@ -120,7 +126,10 @@ describe('the download models (#1810)', () => {
   it("Mavek's condition: another personnel at his mission who is not Cardassian", () => {
     const alone = pendingPlayEffectOf(played('mavek'))!;
     expect(playConditionLine(alone.model, alone.condition!)).toBe('Condition not met: your non-Cardassian is at this mission');
-    const withOpaka = played('mavek', { ...table(), missions: table().missions.map((s, i) => (i === 0 ? { ...s, awayTeam: [OPAKA] } : s)) });
+    const withOpaka = played('mavek', {
+      ...table(),
+      missions: table().missions.map((s, i) => (i === 0 ? { ...s, awayTeam: [OPAKA] } : s)),
+    });
     expect(pendingPlayEffectOf(withOpaka)?.condition?.status).toBe('met');
   });
 });
@@ -198,9 +207,16 @@ describe('the download panel (#1810)', () => {
           escapeActive={false}
           onViewTable={jest.fn()}
           step={{ step: 'downloadCards', cards, max, testText: max > 1 ? 'up to three [TNG] personnel' : 'a [Baj] personnel', onDownload }}
-          played={{ text: 'You may download up to three [TNG] personnel.', condition: 'Condition met: …', started: false, endable: true, skippable: true, onEnd: jest.fn() }}
+          played={{
+            text: 'You may download up to three [TNG] personnel.',
+            condition: 'Condition met: …',
+            started: false,
+            endable: true,
+            skippable: true,
+            onEnd: jest.fn(),
+          }}
         />
-      </DndContext>
+      </DndContext>,
     );
 
   it('picks up to the cap and downloads them', () => {
@@ -218,7 +234,11 @@ describe('the download panel (#1810)', () => {
 
   it('a cap of one moves the pick', () => {
     const onDownload = jest.fn();
-    renderStep(DECK.filter((c) => c.id.startsWith('b')), 1, onDownload);
+    renderStep(
+      DECK.filter((c) => c.id.startsWith('b')),
+      1,
+      onDownload,
+    );
     const cards = screen.getAllByTestId('download-choice-card');
     fireEvent.click(cards[0]);
     fireEvent.click(cards[1]);

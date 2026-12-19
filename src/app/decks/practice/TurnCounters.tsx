@@ -1,6 +1,14 @@
 import React from 'react';
 import { LAYER_CHARGE_CHIP, LAYER_MODAL, LAYER_MODAL_BACKDROP } from '../../../lib/layers';
-import { choiceDiscardTop, countedCost, isCountedChoice, isDownloadChoice, isPersonnelChoice, type CostUse, type PendingDiscount } from '../../../lib/costModels/model';
+import {
+  choiceDiscardTop,
+  countedCost,
+  isCountedChoice,
+  isDownloadChoice,
+  isPersonnelChoice,
+  type CostUse,
+  type PendingDiscount,
+} from '../../../lib/costModels/model';
 import { pendingDiscountText } from '../../../lib/costModels/registry';
 import { useEscapeLayer } from './useEscapeLayer';
 import { ChargeTarget } from './game/record/entries';
@@ -124,11 +132,7 @@ function ChargeRow({
             </span>
           </span>
           {source && (
-            <span
-              data-testid="charge-source"
-              title="The table's suggestion"
-              className="block truncate text-[11px] text-text-muted"
-            >
+            <span data-testid="charge-source" title="The table's suggestion" className="block truncate text-[11px] text-text-muted">
               Table: {source.title}, {source.reason}
             </span>
           )}
@@ -210,14 +214,14 @@ function ChargeRow({
               discardTop > 0
                 ? deckDiscard?.onDiscard(charge.target, source.title)
                 : isPersonnelChoice(choice)
-                ? onChoosePersonnel?.(charge.target, source.title)
-                : isDownloadChoice(choice)
-                ? onChooseDownload?.(charge.target, source.title)
-                : 'nameDilemma' in choice && choice.nameDilemma && choice.cost !== undefined
-                  ? onNameDilemma?.(charge.target, source.title, choice.cost)
-                  : choice.limit !== undefined
-                  ? onRaiseLimit(charge.target, choice.limit, source.title)
-                  : choice.cost !== undefined && onCorrect(charge.target, choice.cost, source.title)
+                  ? onChoosePersonnel?.(charge.target, source.title)
+                  : isDownloadChoice(choice)
+                    ? onChooseDownload?.(charge.target, source.title)
+                    : 'nameDilemma' in choice && choice.nameDilemma && choice.cost !== undefined
+                      ? onNameDilemma?.(charge.target, source.title, choice.cost)
+                      : choice.limit !== undefined
+                        ? onRaiseLimit(charge.target, choice.limit, source.title)
+                        : choice.cost !== undefined && onCorrect(charge.target, choice.cost, source.title)
             }
             disabled={charge.choiceTaken || deckShort}
             aria-label={`${label}: ${choice.label}${charge.choiceTaken ? ', taken' : deckShort ? ', not available' : ''}`}
@@ -444,7 +448,10 @@ export function TurnCountersList({
         </div>
         <div data-testid="turn-counters-limit" className="flex items-center gap-1.5 border-t border-white/10 pt-2">
           <span className="flex-1 text-sm text-text-primary">
-            Limit <span data-testid="turn-counters-limit-value" className="font-semibold">{counters.limit}</span>
+            Limit{' '}
+            <span data-testid="turn-counters-limit-value" className="font-semibold">
+              {counters.limit}
+            </span>
             {parts && (
               <span data-testid="turn-counters-limit-parts" className="block text-[11px] text-text-muted">
                 {parts}
@@ -511,9 +518,7 @@ export function TurnCounterButton({
       aria-label={text}
       title={text}
       style={style}
-      className={`${className} min-w-0 flex-1 px-0 font-semibold tabular-nums ${
-        over ? 'text-amber-300' : 'text-text-primary'
-      }`}
+      className={`${className} min-w-0 flex-1 px-0 font-semibold tabular-nums ${over ? 'text-amber-300' : 'text-text-primary'}`}
     >
       {spent}/{limit}
     </button>

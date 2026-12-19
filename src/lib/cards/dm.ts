@@ -18,12 +18,12 @@ export const DM: CardDefinition[] = [
     triggered(
       { when: 'mission.completed' },
       triggerRow(
-        "When this personnel uses a skill to complete a mission, you may take an Artifact or event from your discard pile into hand. You may do this only once each turn.",
+        'When this personnel uses a skill to complete a mission, you may take an Artifact or event from your discard pile into hand. You may do this only once each turn.',
         'table',
         { kind: 'missionCompleted', cover: 'user' },
         [fromDiscardToHand(1, 'Artifact or event', [{ keywords: ['artifact'] }, { types: ['event'] }])],
-        { may: true, limit: ONCE_EACH_TURN }
-      )
+        { may: true, limit: ONCE_EACH_TURN },
+      ),
     ),
   ]),
   defineCard('Vedek Assembly Transport', [
@@ -31,13 +31,22 @@ export const DM: CardDefinition[] = [
     modifier(
       'This ship is attributes +1 for each of these keywords you have aboard: Kai, Prylar and Vedek.',
       ALWAYS,
-      rowAt('self', 'self', shipAttributes(({ source }) => ['kai', 'prylar', 'vedek'].filter((word) => crewPersonnel(source).some((p) => hasKeyword(p, word))).length))
+      rowAt(
+        'self',
+        'self',
+        shipAttributes(
+          ({ source }) => ['kai', 'prylar', 'vedek'].filter((word) => crewPersonnel(source).some((p) => hasKeyword(p, word))).length,
+        ),
+      ),
     ),
   ]),
   defineCard('Jadzia Dax Elder', [
     costAction(
       'When you play this personnel, for each Vedek you command, she is cost -1.',
-      withRows({ title: 'Jadzia Dax Elder', label: 'Jadzia Dax', family: 'ownCost' }, minusPerCommanded(commandedPersonnel({ keyword: 'vedek' }), 'Vedek'))
+      withRows(
+        { title: 'Jadzia Dax Elder', label: 'Jadzia Dax', family: 'ownCost' },
+        minusPerCommanded(commandedPersonnel({ keyword: 'vedek' }), 'Vedek'),
+      ),
     ),
   ]),
 ];

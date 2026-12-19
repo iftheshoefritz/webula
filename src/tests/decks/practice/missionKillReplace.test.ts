@@ -9,25 +9,44 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { initialTableState, MISSION_SLOTS, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  initialTableState,
+  MISSION_SLOTS,
+  type CardInstance,
+  type MissionSlot,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { kill, scorePerPick, scorePoints, stagesOf } from '../../../lib/effectSteps';
 import { abilityOf, missionModelOf } from '../../../lib/missionModels';
 import { addedRequirements, parsedRequirementsOf, replacedRequirementsOf, requirementTextsOf } from '../../../lib/requirementRules';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
-const card = (name: string, type: string, extra: Record<string, string> = {}): Record<string, string> & { originalName: string } => ({ name: name.toLowerCase(), originalName: name, type, ...extra });
-const inst = (id: string, name: string, type = 'personnel', extra: Record<string, string> = {}, more: Partial<CardInstance> = {}): CardInstance => ({
+const card = (name: string, type: string, extra: Record<string, string> = {}): Record<string, string> & { originalName: string } => ({
+  name: name.toLowerCase(),
+  originalName: name,
+  type,
+  ...extra,
+});
+const inst = (
+  id: string,
+  name: string,
+  type = 'personnel',
+  extra: Record<string, string> = {},
+  more: Partial<CardInstance> = {},
+): CardInstance => ({
   id,
   card: card(name, type, extra),
   face: 'up',
   ...more,
 });
-const mission = (id: string, name: string, missiontype: string, extra: Record<string, string> = {}) => inst(id, name, 'mission', { missiontype, ...extra });
+const mission = (id: string, name: string, missiontype: string, extra: Record<string, string> = {}) =>
+  inst(id, name, 'mission', { missiontype, ...extra });
 const slots = (overrides: Partial<MissionSlot>[] = []): MissionSlot[] =>
   Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: null, ships: [], awayTeam: [], underMission: [], ...overrides[i] }));
 const table = (overrides: Partial<TableState> = {}): TableState => ({ ...initialTableState, missions: slots(), ...overrides });
-const play = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
+const play = (state: GameState, ...actions: GameAction[]) =>
+  actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
 
 const BAKU = "Ba'ku Planet Collect Metaphasic Particles";
 const honor = (id: string, name: string, more: Partial<CardInstance> = {}) =>
@@ -99,18 +118,34 @@ describe("Ba'ku Planet Collect Metaphasic Particles (#1909)", () => {
 });
 
 describe('replaced requirements (#1909)', () => {
-  const gelyan = card('Gelyan Moon Harness Omega Particle', 'mission', { missiontype: 'p', affiliation: '[bor][na]', skills: 'Anthropology, Biology, Exobiology, and Cunning>36' });
-  const rura = card('Rura Penthe Escape Gulag', 'mission', { missiontype: 'p', affiliation: 'any affiliation (except [kli]) may attempt this mission.', skills: 'Honor, Security, and Strength>36' });
+  const gelyan = card('Gelyan Moon Harness Omega Particle', 'mission', {
+    missiontype: 'p',
+    affiliation: '[bor][na]',
+    skills: 'Anthropology, Biology, Exobiology, and Cunning>36',
+  });
+  const rura = card('Rura Penthe Escape Gulag', 'mission', {
+    missiontype: 'p',
+    affiliation: 'any affiliation (except [kli]) may attempt this mission.',
+    skills: 'Honor, Security, and Strength>36',
+  });
   const crescent = card('Crescent Nebula Take Out the Trash', 'mission', { missiontype: 's', affiliation: '[fed]', skills: 'Leadership' });
 
   it('are rows of the mission registry', () => {
-    expect(abilityOf(missionModelOf(gelyan.originalName), 'requirements')?.requirements).toMatchObject({ kind: 'replace', icon: '[fed]', affiliation: 'federation' });
-    expect(abilityOf(missionModelOf(rura.originalName), 'requirements')?.requirements).toMatchObject({ kind: 'replace', icon: '[kli]', affiliation: 'klingon' });
+    expect(abilityOf(missionModelOf(gelyan.originalName), 'requirements')?.requirements).toMatchObject({
+      kind: 'replace',
+      icon: '[fed]',
+      affiliation: 'federation',
+    });
+    expect(abilityOf(missionModelOf(rura.originalName), 'requirements')?.requirements).toMatchObject({
+      kind: 'replace',
+      icon: '[kli]',
+      affiliation: 'klingon',
+    });
   });
 
   it('replace the requirements only when every attempting personnel is of the affiliation', () => {
     expect(replacedRequirementsOf(gelyan, ['federation', 'federation/bajoran'])).toBe(
-      'Engineer, Medical, Officer, Physics, Science, Security, Transporters, and Cunning>48'
+      'Engineer, Medical, Officer, Physics, Science, Security, Transporters, and Cunning>48',
     );
     expect(replacedRequirementsOf(gelyan, ['federation', 'borg'])).toBeUndefined();
     expect(replacedRequirementsOf(gelyan, [])).toBeUndefined();
@@ -129,7 +164,15 @@ describe('replaced requirements (#1909)', () => {
     // No skill is in both branches.
     expect(parsed.mandatory).toEqual({});
     expect(parsed.orBranches![0]).toEqual({ anthropology: 1, biology: 1, exobiology: 1 });
-    expect(Object.keys(parsed.orBranches![1]).sort()).toEqual(['engineer', 'medical', 'officer', 'physics', 'science', 'security', 'transporters']);
+    expect(Object.keys(parsed.orBranches![1]).sort()).toEqual([
+      'engineer',
+      'medical',
+      'officer',
+      'physics',
+      'science',
+      'security',
+      'transporters',
+    ]);
     const [withNebula] = parsedRequirementsOf([gelyan, crescent]);
     expect(withNebula.mandatory).toEqual({ intelligence: 1 });
     // A mission with no replacement parses as before.

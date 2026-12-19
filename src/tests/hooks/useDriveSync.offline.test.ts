@@ -48,8 +48,7 @@ const stored = (): PendingDriveSave[] => JSON.parse(localStorage.getItem(PENDING
 const store = (saves: PendingDriveSave[]) => localStorage.setItem(PENDING_DRIVE_SAVES_KEY, JSON.stringify(saves));
 
 const driveCalls = (fetchMock: jest.Mock, method?: string) =>
-  fetchMock.mock.calls.filter(([url, init]) =>
-    String(url).startsWith('/api/drive') && (!method || (init?.method ?? 'GET') === method));
+  fetchMock.mock.calls.filter(([url, init]) => String(url).startsWith('/api/drive') && (!method || (init?.method ?? 'GET') === method));
 
 const ok = (json: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(json) });
 const failed = () => Promise.resolve({ ok: false, json: () => Promise.resolve({ error: 'Google API error' }) });
@@ -90,16 +89,20 @@ describe('useDriveSync – offline saves (#2255)', () => {
         result.current.deck.incrementIncluded(data[1] as unknown as CardDef);
       });
 
-      await act(async () => { await result.current.drive.writeToDrive(); });
+      await act(async () => {
+        await result.current.drive.writeToDrive();
+      });
 
       expect(signIn).not.toHaveBeenCalled();
       expect(driveCalls(fetchMock)).toEqual([]);
-      expect(stored()).toEqual([expect.objectContaining({
-        driveId: 'drive-1',
-        title: 'Klingons',
-        contents: lackeyText(result.current.deck.currentDeck),
-        driveModifiedTime: 't1',
-      })]);
+      expect(stored()).toEqual([
+        expect.objectContaining({
+          driveId: 'drive-1',
+          title: 'Klingons',
+          contents: lackeyText(result.current.deck.currentDeck),
+          driveModifiedTime: 't1',
+        }),
+      ]);
       expect(result.current.drive.savedOffline).toBe(true);
       expect(result.current.drive.pendingSaves).toHaveLength(1);
     });
@@ -107,13 +110,26 @@ describe('useDriveSync – offline saves (#2255)', () => {
     it('keeps one pending save per deck: by Drive id, or by title with none', async () => {
       const { result } = renderHook(() => useBuilder());
       await waitFor(() => expect(getSession).toHaveBeenCalled());
-      act(() => { result.current.deck.setDeckTitle('First'); });
-      await act(async () => { await result.current.drive.writeToDrive(); });
-      await act(async () => { await result.current.drive.writeToDrive(); });
-      act(() => { result.current.deck.setDeckTitle('Second'); });
-      await act(async () => { await result.current.drive.writeToDrive(); });
+      act(() => {
+        result.current.deck.setDeckTitle('First');
+      });
+      await act(async () => {
+        await result.current.drive.writeToDrive();
+      });
+      await act(async () => {
+        await result.current.drive.writeToDrive();
+      });
+      act(() => {
+        result.current.deck.setDeckTitle('Second');
+      });
+      await act(async () => {
+        await result.current.drive.writeToDrive();
+      });
 
-      expect(stored().map((s) => [s.driveId, s.title])).toEqual([[null, 'First'], [null, 'Second']]);
+      expect(stored().map((s) => [s.driveId, s.title])).toEqual([
+        [null, 'First'],
+        [null, 'Second'],
+      ]);
       expect(driveCalls(fetchMock)).toEqual([]);
     });
 
@@ -121,7 +137,9 @@ describe('useDriveSync – offline saves (#2255)', () => {
       store([{ driveId: 'drive-1', title: 'Klingons', contents: 'Deck:\n1\tEvent One', savedAt: 1, driveModifiedTime: 't1' }]);
       const { result } = renderHook(() => useBuilder());
       await waitFor(() => expect(getSession).toHaveBeenCalled());
-      act(() => { result.current.drive.loadPendingSave(result.current.drive.pendingSaves[0]); });
+      act(() => {
+        result.current.drive.loadPendingSave(result.current.drive.pendingSaves[0]);
+      });
       expect(result.current.deck.deckTitle).toBe('Klingons');
       expect(Object.keys(result.current.deck.currentDeck)).toEqual(['1E1']);
       expect(result.current.drive.deckFile).toEqual({ id: 'drive-1', name: 'Klingons', modifiedTime: 't1' });
@@ -142,7 +160,8 @@ describe('useDriveSync – offline saves (#2255)', () => {
 
     it('keeps the pending save when Drive does not answer OK', async () => {
       fetchMock.mockImplementation((url: string, init?: RequestInit) =>
-        url.endsWith('?fields=modifiedTime') ? ok({ modifiedTime: 't1' }) : init?.method === 'PUT' ? failed() : ok({ files: [] }));
+        url.endsWith('?fields=modifiedTime') ? ok({ modifiedTime: 't1' }) : init?.method === 'PUT' ? failed() : ok({ files: [] }),
+      );
       store([{ driveId: 'drive-1', title: 'Klingons', contents: 'TSV', savedAt: 1, driveModifiedTime: 't1' }]);
       const { result } = renderHook(() => useBuilder());
       await waitFor(() => expect(result.current.drive.saveError).toBe('Save failed'));
@@ -163,11 +182,15 @@ describe('useDriveSync – offline saves (#2255)', () => {
       await waitFor(() => expect(stored()[0]?.conflict).toBe(true));
       expect(driveCalls(fetchMock, 'PUT')).toEqual([]);
 
-      await act(async () => { await result.current.drive.writeToDrive(); });
+      await act(async () => {
+        await result.current.drive.writeToDrive();
+      });
       expect(result.current.drive.driveConflict).toBe(true);
       expect(driveCalls(fetchMock, 'PUT')).toEqual([]);
 
-      await act(async () => { await result.current.drive.overwriteDriveCopy(); });
+      await act(async () => {
+        await result.current.drive.overwriteDriveCopy();
+      });
       expect(driveCalls(fetchMock, 'PUT')).toHaveLength(1);
       expect(stored()).toEqual([]);
       expect(result.current.drive.deckFile).toEqual({ id: 'drive-1', name: 'Klingons', modifiedTime: 't9' });
@@ -179,12 +202,18 @@ describe('useDriveSync – offline saves (#2255)', () => {
       store([{ driveId: 'drive-1', title: 'Klingons', contents: 'TSV', savedAt: 1, driveModifiedTime: 't1', conflict: true }]);
       const { result } = renderHook(() => useBuilder());
       await waitFor(() => expect(result.current.drive.session).not.toBeNull());
-      await act(async () => { await result.current.drive.writeToDrive(); });
+      await act(async () => {
+        await result.current.drive.writeToDrive();
+      });
       expect(result.current.drive.driveConflict).toBe(true);
 
-      await act(async () => { await result.current.drive.saveConflictUnderTitle('Klingons (offline copy)'); });
+      await act(async () => {
+        await result.current.drive.saveConflictUnderTitle('Klingons (offline copy)');
+      });
       expect(result.current.drive.showSaveAsDialog).toBe(true);
-      await act(async () => { await result.current.drive.confirmSaveAs('appDataFolder'); });
+      await act(async () => {
+        await result.current.drive.confirmSaveAs('appDataFolder');
+      });
 
       expect(driveCalls(fetchMock, 'PUT')).toEqual([]);
       const posts = driveCalls(fetchMock, 'POST');
@@ -203,9 +232,13 @@ describe('useDriveSync – offline saves (#2255)', () => {
       expect(driveCalls(fetchMock, 'POST')).toEqual([]);
       expect(stored()).toHaveLength(1);
 
-      await act(async () => { await result.current.drive.writeToDrive(); });
+      await act(async () => {
+        await result.current.drive.writeToDrive();
+      });
       expect(result.current.drive.showSaveAsDialog).toBe(true);
-      await act(async () => { await result.current.drive.confirmSaveAs('folder-1'); });
+      await act(async () => {
+        await result.current.drive.confirmSaveAs('folder-1');
+      });
 
       const posts = driveCalls(fetchMock, 'POST');
       expect(posts).toHaveLength(1);
@@ -222,7 +255,9 @@ describe('useDriveSync – offline saves (#2255)', () => {
       expect(result.current.drive.session).toBeNull();
 
       online = true;
-      act(() => { window.dispatchEvent(new Event('online')); });
+      act(() => {
+        window.dispatchEvent(new Event('online'));
+      });
 
       await waitFor(() => expect(stored()).toEqual([]));
       expect(getSession).toHaveBeenCalledTimes(2);

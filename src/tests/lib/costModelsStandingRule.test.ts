@@ -52,7 +52,7 @@ describe('the standing rules of the core (#1703)', () => {
 
     it('takes −2 for each copy in the core, never below 0', () => {
       expect(charge(unique(5), facts([...core, ...core]))).toEqual(
-        expect.objectContaining({ cost: 1, source: expect.objectContaining({ reason: 'first unique personnel this turn (2 copies)' }) })
+        expect.objectContaining({ cost: 1, source: expect.objectContaining({ reason: 'first unique personnel this turn (2 copies)' }) }),
       );
       expect(charge(unique(1), facts(core)).cost).toBe(0);
     });
@@ -80,15 +80,18 @@ describe('the standing rules of the core (#1703)', () => {
     it('stacks with another rule and with a pending discount', () => {
       const both = facts(['Spiteful Strategy', 'Disadvantage Into Advantage']);
       expect(charge(card('event', 2), both, 'core').cost).toBe(3);
-      const pending = [{ title: 'Invented', label: 'next event', amount: 2, origin: { entry: 0 }, applies: (p: { type: string }) => p.type === 'event' }];
+      const pending = [
+        { title: 'Invented', label: 'next event', amount: 2, origin: { entry: 0 }, applies: (p: { type: string }) => p.type === 'event' },
+      ];
       expect(charge(card('event', 2), facts(['Spiteful Strategy'], { pending }), 'core')).toEqual(
-        expect.objectContaining({ cost: 1, source: expect.objectContaining({ title: 'Spiteful Strategy', discount: { entry: 0 } }) })
+        expect.objectContaining({ cost: 1, source: expect.objectContaining({ title: 'Spiteful Strategy', discount: { entry: 0 } }) }),
       );
     });
   });
 
   describe('Energize', () => {
-    const withPlaced = (n: number, extra: Partial<CostFacts> = {}) => facts(['Spiteful Strategy', 'Energize'], { corePlaced: [0, n], ...extra });
+    const withPlaced = (n: number, extra: Partial<CostFacts> = {}) =>
+      facts(['Spiteful Strategy', 'Energize'], { corePlaced: [0, n], ...extra });
 
     it('makes the first non-[TNG] personnel cost −2 for each card on it', () => {
       expect(charge(plain(3), withPlaced(0))).toEqual({ kind: 'play', cost: 3 });
@@ -98,7 +101,10 @@ describe('the standing rules of the core (#1703)', () => {
         source: { title: 'Energize', reason: 'first non-[TNG] personnel this turn, 1 card on it' },
       });
       expect(charge(plain(9), withPlaced(3))).toEqual(
-        expect.objectContaining({ cost: 3, source: expect.objectContaining({ reason: 'first non-[TNG] personnel this turn, 3 cards on it' }) })
+        expect.objectContaining({
+          cost: 3,
+          source: expect.objectContaining({ reason: 'first non-[TNG] personnel this turn, 3 cards on it' }),
+        }),
       );
       expect(charge(plain(3), withPlaced(3)).cost).toBe(0);
     });

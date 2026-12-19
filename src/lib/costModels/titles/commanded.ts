@@ -9,8 +9,14 @@ import { CostRowSpec, countedCost, own } from '../rows';
 
 export type Test = (p: CommandedTraits) => boolean;
 
-export const both = (...tests: Test[]): Test => (p) => tests.every((t) => t(p));
-export const species = (s: string): Test => (p) => p.species.includes(s);
+export const both =
+  (...tests: Test[]): Test =>
+  (p) =>
+    tests.every((t) => t(p));
+export const species =
+  (s: string): Test =>
+  (p) =>
+    p.species.includes(s);
 
 /** The unstopped personnel the player commands that pass `q`. */
 export const commandedPersonnel = (q: Omit<Extract<Selection, { of: 'personnel' }>, 'of' | 'unstopped'> = {}): Selection => ({
@@ -24,7 +30,8 @@ const minusEach = (selection: Selection, condition: Condition, limit?: number): 
   own(countedCost(selection, -1, limit === undefined ? undefined : -limit), { condition });
 
 /** "Cost −1 for each <what> personnel you command" (`commandsEach`), the limit, its magnitude, given once. */
-export const minusPerCommanded = (selection: Selection, what: string, limit?: number) => minusEach(selection, commandsEach(selection, what, { limit }), limit);
+export const minusPerCommanded = (selection: Selection, what: string, limit?: number) =>
+  minusEach(selection, commandsEach(selection, what, { limit }), limit);
 
 /** "Cost −1 for each <keyword> event you command" (#1749, `commandsEvents`). */
 export const minusPerEvent = (keyword: string, what: string) => minusEach({ of: 'events', keyword }, commandsEvents({ keyword, what }));

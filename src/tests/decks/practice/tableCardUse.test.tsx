@@ -38,7 +38,9 @@ describe('Delivery Boy in the core (#1713)', () => {
   it('offers its use for a Temporal event, and nothing for another event', () => {
     const [charge] = turnCharges(played().log, 1);
     expect(charge.cost).toBe(2);
-    expect(charge.uses).toEqual([{ id: 'd1', title: 'Delivery Boy', label: 'Destroy Delivery Boy: −3', amount: 3, effect: 'destroy', used: false }]);
+    expect(charge.uses).toEqual([
+      { id: 'd1', title: 'Delivery Boy', label: 'Destroy Delivery Boy: −3', amount: 3, effect: 'destroy', used: false },
+    ]);
     const other = play(start(), { type: 'move', id: 'e2', to: 'core' });
     expect(turnCharges(other.log, 1)[0].uses).toBeUndefined();
   });
@@ -91,7 +93,7 @@ describe('Nathan Samuels and Guinan at the destination mission (#1713)', () => {
       table({
         hand: [vulcan, human, auTng],
         missions: slots([{ mission: earth, awayTeam: [{ ...nathan, stopped }, guinan] }, { mission: vulcanMission }]),
-      })
+      }),
     );
 
   it('offers Nathan for a non-Human [SF] personnel played at his mission, and stops him for −2', () => {
@@ -166,12 +168,14 @@ describe('ChargeRow shows the use beside the choice (#1713)', () => {
   it('renders both buttons, and the use calls its handler until it is used', () => {
     const onUse = jest.fn();
     const { rerender } = render(
-      <ChargeChip charges={[charge()]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} uses={{ onUse, available: () => true }} />
+      <ChargeChip charges={[charge()]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} uses={{ onUse, available: () => true }} />,
     );
     expect(screen.getByTestId('charge-choice')).toHaveTextContent('Discard a card: −2');
     fireEvent.click(screen.getByTestId('charge-use'));
     expect(onUse).toHaveBeenCalledWith(target, 'n1');
-    rerender(<ChargeChip charges={[charge(true)]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} uses={{ onUse, available: () => true }} />);
+    rerender(
+      <ChargeChip charges={[charge(true)]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} uses={{ onUse, available: () => true }} />,
+    );
     expect(screen.getByTestId('charge-use')).toBeDisabled();
     expect(screen.getByTestId('charge-use')).toHaveTextContent('(used)');
     rerender(<ChargeChip charges={[charge()]} onCorrect={jest.fn()} onRaiseLimit={jest.fn()} uses={{ onUse, available: () => false }} />);

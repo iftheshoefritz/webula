@@ -9,19 +9,19 @@ import { isEarlyAccessUser } from './featureFlags';
 import { fetchPublicDeckFile, publicDeckFileUrl, publicDeckIndex } from './publicDeckFolder';
 
 export type ChampionshipDeck = {
-  event: string
-  tournamentId: number
-  deckId: number
-  deckName: string
-  player: string
-  file: string
-  source: string
+  event: string;
+  tournamentId: number;
+  deckId: number;
+  deckName: string;
+  player: string;
+  file: string;
+  source: string;
   // True when the deck's owner gave permission for Webula to show it to every user, not only
   // to the users with early access.
-  authorizedUse: boolean
-}
+  authorizedUse: boolean;
+};
 
-export type ChampionshipEvent = { event: string; decks: ChampionshipDeck[] }
+export type ChampionshipEvent = { event: string; decks: ChampionshipDeck[] };
 
 const CHAMPIONSHIP_ID_PREFIX = 'championship:';
 // The prefix of the ids before the rename (#1326). A deck report saved then (#1311) still holds it,

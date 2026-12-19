@@ -1,11 +1,5 @@
 // The opening hand of a new game (#1736): "Draw 7" draws the top 7 of the draw deck at no cost.
-import {
-  tableReducer,
-  initialTableState,
-  CardInstance,
-  OPENING_HAND,
-  TableState,
-} from '../../../app/decks/practice/tableReducer';
+import { tableReducer, initialTableState, CardInstance, OPENING_HAND, TableState } from '../../../app/decks/practice/tableReducer';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState } from '../../../app/decks/practice/game/state';
 import { turnCounters } from '../../../app/decks/practice/game/record/facts';
@@ -19,8 +13,7 @@ const instance = (id: string): CardInstance => ({
 
 const cards = (n: number) => Array.from({ length: n }, (_, i) => instance(`c${i}`));
 
-const newGame = (n: number): TableState =>
-  tableReducer(initialTableState, { type: 'reset', cards: cards(n), missions: [], dilemmas: [] });
+const newGame = (n: number): TableState => tableReducer(initialTableState, { type: 'reset', cards: cards(n), missions: [], dilemmas: [] });
 
 describe('tableReducer: the opening hand (#1736)', () => {
   it('a new game waits for its opening hand; a fixture that deals a hand does not', () => {

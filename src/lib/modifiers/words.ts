@@ -5,7 +5,11 @@
 import { cardTitleOf, rowCardTitleOf } from '../cardTitle';
 import { personnel, type TableView, type ViewCard, type ViewTableCard } from '../tableView';
 
-const words = (field: unknown): string[] => String(field ?? '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+const words = (field: unknown): string[] =>
+  String(field ?? '')
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean);
 
 /** Whether `word` is a whole word of `field`, in any case: `hasWord('[DS9][Fed]', 'fed')`. A digit splits words. */
 export const hasWord = (field: unknown, word: string): boolean => words(field).includes(word);
@@ -21,10 +25,16 @@ export const rowTitleKey = (row: any): string => cardTitleOf(String(row?.origina
 export const rowIsNamed = (row: any, name: string): boolean => rowCardTitleOf(row) === name.toLowerCase();
 
 /** A mission's quadrant, `'a'`, `'d'` or `'g'`, or `''` for a row with none. */
-export const rowQuadrant = (row: any): string => String(row?.quadrant ?? '').trim().toLowerCase();
+export const rowQuadrant = (row: any): string =>
+  String(row?.quadrant ?? '')
+    .trim()
+    .toLowerCase();
 
 /** A personnel's species, lowercased, as the card data writes it ("jem'hadar"), or '' for none. */
-export const speciesOf = (c: ViewCard): string => String(c.row?.species ?? '').trim().toLowerCase();
+export const speciesOf = (c: ViewCard): string =>
+  String(c.row?.species ?? '')
+    .trim()
+    .toLowerCase();
 
 /** The printed value of a field, 0 when it has none. */
 export const printedOf = (c: ViewCard, field: string): number => Number(c.row?.[field]) || 0;
@@ -38,7 +48,10 @@ export const hasAffiliation = (c: ViewCard, affiliation: string): boolean => has
 export const hasSkill = (c: ViewCard, skill: string): boolean => hasWord(c.row?.skills, skill);
 export const hasKeyword = (c: ViewCard, keyword: string): boolean => hasWord(c.row?.keywords, keyword);
 /** An icon read whole, "[ds9]": `hasWord` drops the digit of "ds9". */
-export const hasWholeIcon = (c: ViewCard, icon: string): boolean => String(c.row?.icons ?? '').toLowerCase().includes(icon);
+export const hasWholeIcon = (c: ViewCard, icon: string): boolean =>
+  String(c.row?.icons ?? '')
+    .toLowerCase()
+    .includes(icon);
 
 /** A card with the crew of a ship: a ship of a ship row, or a ship off the table with its crew. */
 export type CrewedCard = ViewCard & { crew?: ViewTableCard[] };

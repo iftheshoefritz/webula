@@ -12,12 +12,25 @@ import MissionRow from '../../../app/decks/practice/MissionRow';
 import { AttemptDialog } from '../../../app/decks/practice/AttemptPanel';
 import { MissionSlot } from '../../../app/decks/practice/tableReducer';
 
-const person = { id: 'a', face: 'up', card: { collectorsinfo: 'a', originalName: 'a', type: 'personnel', name: 'a', imagefile: 'a' } } as any;
+const person = {
+  id: 'a',
+  face: 'up',
+  card: { collectorsinfo: 'a', originalName: 'a', type: 'personnel', name: 'a', imagefile: 'a' },
+} as any;
 
 describe('CardListPanel: the Attempt button (#1163)', () => {
   it('shows the button when given onAttempt, and calls it', () => {
     const onAttempt = jest.fn();
-    render(<CardListPanel location="awayTeam" cards={[person]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onAttempt={onAttempt} />);
+    render(
+      <CardListPanel
+        location="awayTeam"
+        cards={[person]}
+        onClose={() => {}}
+        selectedIds={[]}
+        onToggleSelect={() => {}}
+        onAttempt={onAttempt}
+      />,
+    );
     fireEvent.click(screen.getByTestId('attempt-button'));
     expect(onAttempt).toHaveBeenCalled();
   });
@@ -70,7 +83,7 @@ describe('MissionRow: the attempt overlay on the full table (#1164)', () => {
         onOpenPlacedOn={() => {}}
         attempt={{ missionIndex: 1, personnel: 7, subtract: 2, draw: 5, spend: 5, phase: 'face', drawn: 0 }}
         onBackToAttempt={onBackToAttempt}
-      />
+      />,
     );
     expect(screen.queryByTestId('attempt-overlay-0')).toBeNull();
     expect(screen.getByTestId('attempt-overlay-1')).toHaveTextContent(/^Back to attempt$/);

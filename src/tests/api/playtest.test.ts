@@ -42,9 +42,15 @@ function memoryStore(opts: { sets?: MemorySet[]; emails?: string[] } = {}) {
 }
 
 const failingStore: PlaytestStore = {
-  readSets: async () => { throw new Error('connect ECONNREFUSED'); },
-  readImage: async () => { throw new Error('connect ECONNREFUSED'); },
-  hasPlaytester: async () => { throw new Error('connect ECONNREFUSED'); },
+  readSets: async () => {
+    throw new Error('connect ECONNREFUSED');
+  },
+  readImage: async () => {
+    throw new Error('connect ECONNREFUSED');
+  },
+  hasPlaytester: async () => {
+    throw new Error('connect ECONNREFUSED');
+  },
 };
 
 const mockGetPlaytestStore = getPlaytestStore as jest.MockedFunction<typeof getPlaytestStore>;
@@ -78,7 +84,12 @@ const stored: { sets: MemorySet[]; emails: string[] } = {
   ],
   emails: ['tester@example.com'],
 };
-const SETS_ANSWER = { sets: [{ name: 'TestSetA', version: 3, tsv: TSV }, { name: 'TestSetB', version: 1, tsv: TSV_B }] };
+const SETS_ANSWER = {
+  sets: [
+    { name: 'TestSetA', version: 3, tsv: TSV },
+    { name: 'TestSetB', version: 1, tsv: TSV_B },
+  ],
+};
 
 describe('playtest routes (#1612)', () => {
   const original = process.env.PLAYTEST_ADMIN_EMAILS;
@@ -90,7 +101,9 @@ describe('playtest routes (#1612)', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
-  afterAll(() => { process.env.PLAYTEST_ADMIN_EMAILS = original; });
+  afterAll(() => {
+    process.env.PLAYTEST_ADMIN_EMAILS = original;
+  });
 
   it('gives a playtester every set in testing, its name, version and cards, private and no-cache', async () => {
     signIn('Tester@Example.com');
@@ -146,7 +159,11 @@ describe('playtest routes (#1612)', () => {
 
   it('answers 404 to an unknown image, an image of another set, and a set not in testing', async () => {
     signIn('tester@example.com');
-    for (const [file, set] of [['NoSuchCard.jpg', 'testseta'], ['InventedCard.jpg', 'testsetb'], ['InventedCard.jpg', 'testsetc']]) {
+    for (const [file, set] of [
+      ['NoSuchCard.jpg', 'testseta'],
+      ['InventedCard.jpg', 'testsetb'],
+      ['InventedCard.jpg', 'testsetc'],
+    ]) {
       const response = await imageRequest(file, '', set);
       expect(response.status).toBe(404);
       expectPrivateNoindex(response);
@@ -182,7 +199,9 @@ describe('playtest routes (#1612)', () => {
   });
 
   it('answers 502 when the store is not configured', async () => {
-    mockGetPlaytestStore.mockImplementation(() => { throw new Error('Playtest store not configured'); });
+    mockGetPlaytestStore.mockImplementation(() => {
+      throw new Error('Playtest store not configured');
+    });
     signIn('tester@example.com');
     expect((await cardsRequest()).status).toBe(502);
   });

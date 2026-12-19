@@ -21,14 +21,15 @@ function run(workflow: string, created: string, minutes: number, conclusion = 's
     created_at: created,
     started_at: created,
     completed_at: end,
-    jobs: workflow === 'CI'
-      ? ['test', 'typecheck', 'lint', 'build'].map((name, i) => ({
-          name,
-          conclusion,
-          started_at: created,
-          completed_at: new Date(Date.parse(created) + (minutes - i * 0.5) * 60000).toISOString(),
-        }))
-      : [{ name: workflow, conclusion, started_at: created, completed_at: end }],
+    jobs:
+      workflow === 'CI'
+        ? ['test', 'typecheck', 'lint', 'build'].map((name, i) => ({
+            name,
+            conclusion,
+            started_at: created,
+            completed_at: new Date(Date.parse(created) + (minutes - i * 0.5) * 60000).toISOString(),
+          }))
+        : [{ name: workflow, conclusion, started_at: created, completed_at: end }],
     claude,
   };
 }
@@ -55,31 +56,60 @@ days.forEach((day, i) => {
   // Two runs a day of each Claude workflow, so each has the WEEKLY_MIN_RUNS of the weekly chart.
   for (const hour of [0, 6]) {
     const t = (h: number) => `${day}T${String(h + hour).padStart(2, '0')}:00:00Z`;
-    runs.push(run('Claude Issue Implementation', t(11), 12 + i * 3 + hour / 3, i === 4 && !hour ? 'failure' : 'success',
-      { num_turns: 30 + i * 4, total_cost_usd_estimate: 2 + i * 0.3, models: models(2 + i * 0.3 + hour / 12) }));
-    runs.push(run('Claude Implementation Plan', t(9), 3 + i, 'success',
-      { num_turns: 12 + i, total_cost_usd_estimate: 0.8, models: models(0.6 + i * 0.05) }));
-    runs.push(run('Claude Visual Check', t(12), 8 + i, i === 1 && !hour ? 'cancelled' : 'success',
-      { num_turns: 40 + i, total_cost_usd_estimate: 1.5, models: models(1.2 + (i % 3) * 0.2) }));
+    runs.push(
+      run('Claude Issue Implementation', t(11), 12 + i * 3 + hour / 3, i === 4 && !hour ? 'failure' : 'success', {
+        num_turns: 30 + i * 4,
+        total_cost_usd_estimate: 2 + i * 0.3,
+        models: models(2 + i * 0.3 + hour / 12),
+      }),
+    );
+    runs.push(
+      run('Claude Implementation Plan', t(9), 3 + i, 'success', {
+        num_turns: 12 + i,
+        total_cost_usd_estimate: 0.8,
+        models: models(0.6 + i * 0.05),
+      }),
+    );
+    runs.push(
+      run('Claude Visual Check', t(12), 8 + i, i === 1 && !hour ? 'cancelled' : 'success', {
+        num_turns: 40 + i,
+        total_cost_usd_estimate: 1.5,
+        models: models(1.2 + (i % 3) * 0.2),
+      }),
+    );
     // Claude Issue Outcome before #2116: a short result record, so null token counts. These runs are
     // in the token chart's left-out count and give it no series.
-    runs.push(run('Claude Issue Outcome', t(13), 1, 'success', {
-      num_turns: 4,
-      total_cost_usd_estimate: 0.2,
-      models: { 'claude-opus-5-5': { input_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: null } },
-    }));
+    runs.push(
+      run('Claude Issue Outcome', t(13), 1, 'success', {
+        num_turns: 4,
+        total_cost_usd_estimate: 0.2,
+        models: {
+          'claude-opus-5-5': { input_tokens: null, cache_creation_input_tokens: null, cache_read_input_tokens: null, output_tokens: null },
+        },
+      }),
+    );
   }
 });
 // Runs filed before #2116, with no cache keys: left out of the token chart.
 for (const day of ['2026-10-12', '2026-10-13']) {
-  runs.push(run('Claude Implementation Plan', `${day}T20:00:00Z`, 4, 'success',
-    { num_turns: 10, total_cost_usd_estimate: 0.7, models: { 'claude-opus-5-5': { input_tokens: 42, output_tokens: 13000 } } }));
+  runs.push(
+    run('Claude Implementation Plan', `${day}T20:00:00Z`, 4, 'success', {
+      num_turns: 10,
+      total_cost_usd_estimate: 0.7,
+      models: { 'claude-opus-5-5': { input_tokens: 42, output_tokens: 13000 } },
+    }),
+  );
 }
 // Two weeks later, with no run in 2026-W45: the token chart joins its line across those days, and the duration chart
 // has a point for the week of these runs.
 for (const hour of [10, 15]) {
-  runs.push(run('Claude Issue Implementation', `2026-11-11T${hour}:00:00Z`, 20, 'success',
-    { num_turns: 50, total_cost_usd_estimate: 3, models: models(2.5) }));
+  runs.push(
+    run('Claude Issue Implementation', `2026-11-11T${hour}:00:00Z`, 20, 'success', {
+      num_turns: 50,
+      total_cost_usd_estimate: 3,
+      models: models(2.5),
+    }),
+  );
 }
 // A ghost run (#1989): no job started, and GitHub ended it after 30 days. It counts in the table's
 // Runs and Not success of Claude Visual Check, and gives no duration to the table or the weekly chart.
@@ -91,8 +121,14 @@ runs.push(run('Copilot code review', '2026-10-23T08:00:00Z', 2));
 function issue(number: number, closed: string, hours: number): ItemRecord {
   const labelled = new Date(Date.parse(closed) - hours * 3600000).toISOString();
   return {
-    repository: REPO, kind: 'issue', number, opened_at: labelled, first_label_at: labelled,
-    first_linked_pr_at: labelled, closed_at: closed, state_reason: 'completed',
+    repository: REPO,
+    kind: 'issue',
+    number,
+    opened_at: labelled,
+    first_label_at: labelled,
+    first_linked_pr_at: labelled,
+    closed_at: closed,
+    state_reason: 'completed',
   };
 }
 
@@ -118,17 +154,26 @@ export const STATS_FIXTURE: StatsSummary = summarizeStats({
   issues: days.map((date, i) => ({
     repository: REPO,
     date,
-    counts: { completed: 600 + i * 8, 'needs-human-input': 10 - i, 'open-no-status': 58 + i, 'ready-for-dev': 4 + (i % 2), not_planned: 25 },
+    counts: {
+      completed: 600 + i * 8,
+      'needs-human-input': 10 - i,
+      'open-no-status': 58 + i,
+      'ready-for-dev': 4 + (i % 2),
+      not_planned: 25,
+    },
     open_prs: { draft: 3, ready: 2 },
   })),
-  items: [...Array.from({ length: 25 }, (_, i) => ({
-    repository: REPO,
-    kind: 'issue' as const,
-    number: 1300 + i,
-    opened_at: '2026-10-10T08:00:00Z',
-    first_label_at: '2026-10-10T09:00:00Z',
-    first_linked_pr_at: '2026-10-10T10:00:00Z',
-    closed_at: new Date(Date.parse('2026-10-10T09:00:00Z') + (i + 1) * 3600000 * 1.7).toISOString(),
-    state_reason: 'completed',
-  })), ...cycleTimeIssues],
+  items: [
+    ...Array.from({ length: 25 }, (_, i) => ({
+      repository: REPO,
+      kind: 'issue' as const,
+      number: 1300 + i,
+      opened_at: '2026-10-10T08:00:00Z',
+      first_label_at: '2026-10-10T09:00:00Z',
+      first_linked_pr_at: '2026-10-10T10:00:00Z',
+      closed_at: new Date(Date.parse('2026-10-10T09:00:00Z') + (i + 1) * 3600000 * 1.7).toISOString(),
+      state_reason: 'completed',
+    })),
+    ...cycleTimeIssues,
+  ],
 });

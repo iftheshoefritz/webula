@@ -68,13 +68,7 @@ import { useLatest } from '../../../hooks/useLatest';
 import { safeAreaMargins } from './useSafeAreaInsets';
 import PanelCloseButton from './PanelCloseButton';
 import { useFinePointer } from './useFinePointer';
-import {
-  CarouselSlot,
-  carouselDragIndex,
-  carouselLayout,
-  carouselReleaseIndex,
-  isBeyondOuterCards,
-} from './pileCarouselLayout';
+import { CarouselSlot, carouselDragIndex, carouselLayout, carouselReleaseIndex, isBeyondOuterCards } from './pileCarouselLayout';
 import { selectAllButton, stopButtons } from './stopRules';
 
 // The piles a search shows as a carousel: the draw deck (#1899), the dilemma pile (#1900) and the
@@ -337,8 +331,8 @@ function CarouselCard({
   const label = !middle
     ? `Show ${name}`
     : choosing
-    ? `${unavailable ? 'Unavailable: ' : selected ? 'Unpick ' : 'Pick '}${name}${choiceLabel ? `, ${choiceLabel}` : ''}`
-    : `${selected ? 'Deselect' : 'Select'} ${name}`;
+      ? `${unavailable ? 'Unavailable: ' : selected ? 'Unpick ' : 'Pick '}${name}${choiceLabel ? `, ${choiceLabel}` : ''}`
+      : `${selected ? 'Deselect' : 'Select'} ${name}`;
   const greyed = instance.stopped || instance.removedFromGame || unavailable;
   return (
     <div
@@ -368,9 +362,7 @@ function CarouselCard({
         aria-label={label}
         aria-pressed={middle ? selected : undefined}
         tabIndex={middle ? 0 : -1}
-        className={`relative block w-full h-full rounded-md touch-none focus:outline-hidden ${
-          selected ? 'ring-4 ring-accent' : ''
-        }`}
+        className={`relative block w-full h-full rounded-md touch-none focus:outline-hidden ${selected ? 'ring-4 ring-accent' : ''}`}
         style={NO_CALLOUT_STYLE}
       >
         <CardImage
@@ -469,8 +461,10 @@ export default function PileCarousel({
   const count = selected.length;
   const name = PILE_NAME[pile];
   const title = titleOverride ?? PILE_TITLE[pile];
-  const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } =
-    stopButtons(cards, selectedIds);
+  const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } = stopButtons(
+    cards,
+    selectedIds,
+  );
   const { allSelected, nextSelection } = selectAllButton(cards, selectedIds);
   // The choice mode's picks, in the order the caller keeps them, and the middle card's label.
   const picks = choice ? selectedIds.filter((id) => cards.some((instance) => instance.id === id)) : [];
@@ -479,8 +473,7 @@ export default function PileCarousel({
   const chooseNone = !!choice && (choice.min ?? choice.count) === 0 && picks.length === 0;
   const middleCard = cards[middle];
   const middleLabel = choice && middleCard ? choice.labelOf?.(middleCard) : undefined;
-  const allSelectedRemoved =
-    count > 0 && cards.every((instance) => !selected.includes(instance.id) || instance.removedFromGame);
+  const allSelectedRemoved = count > 0 && cards.every((instance) => !selected.includes(instance.id) || instance.removedFromGame);
 
   useEscapeLayer(() => {
     if (hidden) return;
@@ -508,8 +501,7 @@ export default function PileCarousel({
     ? `${tap} the middle card to pick it${choice.count === 1 ? '; picking another replaces it' : ', and again to unpick it'}. ` +
       `${tap} a side card or the slider to move through the ${name}, or drag a side card sideways to scroll. ` +
       `${finePointer ? 'Hover over' : 'Hold'} a card to preview it. ` +
-      (choice.closeHint ??
-        `Close keeps the ${choice.count === 1 ? 'pick' : 'picks'}: ${tap.toLowerCase()} the small card to come back.`) +
+      (choice.closeHint ?? `Close keeps the ${choice.count === 1 ? 'pick' : 'picks'}: ${tap.toLowerCase()} the small card to come back.`) +
       ((choice.min ?? choice.count) === 0 ? ' The choice is optional: Choose none picks no card.' : '')
     : `${tap} the middle card to select it, and again to deselect it. ` +
       `${tap} a side card or the slider to move through the ${name}, ` +
@@ -544,12 +536,7 @@ export default function PileCarousel({
           {choice ? ` · ${picks.length} of ${choice.count}` : count > 0 ? ` · ${count} selected` : ''}
         </button>
       )}
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/70"
-        onClick={onClose}
-        aria-label={`Close ${name}`}
-      />
+      <button type="button" className="absolute inset-0 bg-black/70" onClick={onClose} aria-label={`Close ${name}`} />
       <div
         className="absolute flex flex-col gap-2 pointer-events-none"
         style={{
@@ -567,11 +554,17 @@ export default function PileCarousel({
                 {choice.task}
               </h2>
               {choice.summary ? (
-                <span data-testid="pile-carousel-choice-summary" className="shrink-0 text-xs text-text-secondary tabular-nums whitespace-nowrap">
+                <span
+                  data-testid="pile-carousel-choice-summary"
+                  className="shrink-0 text-xs text-text-secondary tabular-nums whitespace-nowrap"
+                >
                   {choice.summary(picks)}
                 </span>
               ) : (
-                <span data-testid="pile-carousel-choice-count" className="shrink-0 text-xs text-text-secondary tabular-nums whitespace-nowrap">
+                <span
+                  data-testid="pile-carousel-choice-count"
+                  className="shrink-0 text-xs text-text-secondary tabular-nums whitespace-nowrap"
+                >
                   {picks.length} of {choice.count}
                 </span>
               )}
@@ -665,204 +658,211 @@ export default function PileCarousel({
         </div>
 
         <div ref={bodyRef} data-testid="pile-carousel-body" className="grow min-h-0 flex flex-col justify-center gap-2">
-        {!choice && (
-        <div ref={actionsRef} data-testid="pile-carousel-actions" className="shrink-0 flex flex-row flex-wrap items-center justify-center gap-2 pointer-events-auto">
-          <span data-testid="pile-carousel-count" className="text-xs text-text-secondary whitespace-nowrap tabular-nums">
-            {count} selected
-          </span>
-          {/* Always laid out, hidden at 0, so the row keeps its width and stays centred. */}
-          <button
-            type="button"
-            data-testid="pile-carousel-clear"
-            onClick={() => onSelectIds([])}
-            disabled={count === 0}
-            aria-hidden={count === 0}
-            tabIndex={count === 0 ? -1 : undefined}
-            className={`text-xs underline text-text-secondary px-1 ${count === 0 ? 'invisible' : ''}`}
-          >
-            Clear
-          </button>
-          {onAttempt && (
-            <button type="button" data-testid="attempt-button" onClick={onAttempt} className={actionClassName}>
-              Attempt
-            </button>
-          )}
-          {onSetStopped && (
-            <>
-              <button
-                type="button"
-                onClick={() =>
-                  onSetStopped(
-                    selectedPersonnel.map((instance) => instance.id),
-                    !allSelectedStopped
-                  )
-                }
-                disabled={selectedPersonnel.length === 0}
-                className={actionClassName}
-              >
-                {allSelectedStopped ? 'Unstop' : 'Stop'}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  allPersonnelStopped
-                    ? onSetStopped(stoppedPersonnel.map((instance) => instance.id), false)
-                    : onSetStopped(unstoppedPersonnel.map((instance) => instance.id), true)
-                }
-                disabled={!allPersonnelStopped && unstoppedPersonnel.length === 0}
-                className={actionClassName}
-              >
-                {allPersonnelStopped ? 'Unstop all' : 'Stop all'}
-              </button>
-              <button
-                type="button"
-                data-testid="panel-select-all"
-                onClick={() => onSelectIds(nextSelection)}
-                disabled={cards.length === 0}
-                className={actionClassName}
-              >
-                {allSelected ? 'Select none' : 'Select all'}
-              </button>
-            </>
-          )}
-          {onFlip && (
-            <button type="button" onClick={act(onFlip)} disabled={count === 0} className={actionClassName}>
-              Flip
-            </button>
-          )}
-          {onDownload && (
-            <button type="button" onClick={act(onDownload)} disabled={count === 0} className={actionClassName}>
-              Download
-            </button>
-          )}
-          {onDiscard && (
-            <button type="button" onClick={act(onDiscard)} disabled={count === 0} className={actionClassName}>
-              Discard
-            </button>
-          )}
-          {onSendToDeck && (
-            <>
-              <button
-                type="button"
-                onClick={act((ids) => onSendToDeck(ids, 'top'))}
-                disabled={count === 0}
-                aria-label={`Selected cards to the top of the ${name}`}
-                className={actionClassName}
-              >
-                Top
-              </button>
-              <button
-                type="button"
-                onClick={act((ids) => onSendToDeck(ids, 'bottom'))}
-                disabled={count === 0}
-                aria-label={`Selected cards to the bottom of the ${name}`}
-                className={actionClassName}
-              >
-                Bottom
-              </button>
-            </>
-          )}
-          {onSetRemovedFromGame && (
-            <button
-              type="button"
-              data-testid="remove-from-game-button"
-              onClick={act((ids) => onSetRemovedFromGame(ids, !allSelectedRemoved))}
-              disabled={count === 0}
-              className={actionClassName}
+          {!choice && (
+            <div
+              ref={actionsRef}
+              data-testid="pile-carousel-actions"
+              className="shrink-0 flex flex-row flex-wrap items-center justify-center gap-2 pointer-events-auto"
             >
-              {allSelectedRemoved ? 'Return to game' : 'Remove from game'}
-            </button>
+              <span data-testid="pile-carousel-count" className="text-xs text-text-secondary whitespace-nowrap tabular-nums">
+                {count} selected
+              </span>
+              {/* Always laid out, hidden at 0, so the row keeps its width and stays centred. */}
+              <button
+                type="button"
+                data-testid="pile-carousel-clear"
+                onClick={() => onSelectIds([])}
+                disabled={count === 0}
+                aria-hidden={count === 0}
+                tabIndex={count === 0 ? -1 : undefined}
+                className={`text-xs underline text-text-secondary px-1 ${count === 0 ? 'invisible' : ''}`}
+              >
+                Clear
+              </button>
+              {onAttempt && (
+                <button type="button" data-testid="attempt-button" onClick={onAttempt} className={actionClassName}>
+                  Attempt
+                </button>
+              )}
+              {onSetStopped && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSetStopped(
+                        selectedPersonnel.map((instance) => instance.id),
+                        !allSelectedStopped,
+                      )
+                    }
+                    disabled={selectedPersonnel.length === 0}
+                    className={actionClassName}
+                  >
+                    {allSelectedStopped ? 'Unstop' : 'Stop'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      allPersonnelStopped
+                        ? onSetStopped(
+                            stoppedPersonnel.map((instance) => instance.id),
+                            false,
+                          )
+                        : onSetStopped(
+                            unstoppedPersonnel.map((instance) => instance.id),
+                            true,
+                          )
+                    }
+                    disabled={!allPersonnelStopped && unstoppedPersonnel.length === 0}
+                    className={actionClassName}
+                  >
+                    {allPersonnelStopped ? 'Unstop all' : 'Stop all'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="panel-select-all"
+                    onClick={() => onSelectIds(nextSelection)}
+                    disabled={cards.length === 0}
+                    className={actionClassName}
+                  >
+                    {allSelected ? 'Select none' : 'Select all'}
+                  </button>
+                </>
+              )}
+              {onFlip && (
+                <button type="button" onClick={act(onFlip)} disabled={count === 0} className={actionClassName}>
+                  Flip
+                </button>
+              )}
+              {onDownload && (
+                <button type="button" onClick={act(onDownload)} disabled={count === 0} className={actionClassName}>
+                  Download
+                </button>
+              )}
+              {onDiscard && (
+                <button type="button" onClick={act(onDiscard)} disabled={count === 0} className={actionClassName}>
+                  Discard
+                </button>
+              )}
+              {onSendToDeck && (
+                <>
+                  <button
+                    type="button"
+                    onClick={act((ids) => onSendToDeck(ids, 'top'))}
+                    disabled={count === 0}
+                    aria-label={`Selected cards to the top of the ${name}`}
+                    className={actionClassName}
+                  >
+                    Top
+                  </button>
+                  <button
+                    type="button"
+                    onClick={act((ids) => onSendToDeck(ids, 'bottom'))}
+                    disabled={count === 0}
+                    aria-label={`Selected cards to the bottom of the ${name}`}
+                    className={actionClassName}
+                  >
+                    Bottom
+                  </button>
+                </>
+              )}
+              {onSetRemovedFromGame && (
+                <button
+                  type="button"
+                  data-testid="remove-from-game-button"
+                  onClick={act((ids) => onSetRemovedFromGame(ids, !allSelectedRemoved))}
+                  disabled={count === 0}
+                  className={actionClassName}
+                >
+                  {allSelectedRemoved ? 'Return to game' : 'Remove from game'}
+                </button>
+              )}
+            </div>
           )}
-        </div>
-        )}
 
-        <div
-          data-testid={`card-list-panel-${pile}`}
-          className="relative shrink-0 pointer-events-auto"
-          style={{ perspective: 1200, height: layout.cardHeight + CARD_RING_ROOM }}
-          onPointerDown={dragScroll.onPointerDown}
-          onClick={(event) => {
-            // The row spans the full width, over the backdrop: a tap beside the outer cards closes
-            // the carousel as the backdrop does (#2364), and keeps a choice as the backdrop does.
-            const target = event.target as Element;
-            if (target.closest('[data-testid="pile-carousel-card"]')) return;
-            const edges = Array.from(
-              event.currentTarget.querySelectorAll('[data-testid="pile-carousel-card"]'),
-              (card) => card.getBoundingClientRect()
-            );
-            if (isBeyondOuterCards(event.clientX, edges)) onClose();
-          }}
-        >
-          {cards.length === 0 && (
-            <p className="absolute inset-0 flex items-center justify-center text-sm text-text-secondary">
-              The {name} is empty.
+          <div
+            data-testid={`card-list-panel-${pile}`}
+            className="relative shrink-0 pointer-events-auto"
+            style={{ perspective: 1200, height: layout.cardHeight + CARD_RING_ROOM }}
+            onPointerDown={dragScroll.onPointerDown}
+            onClick={(event) => {
+              // The row spans the full width, over the backdrop: a tap beside the outer cards closes
+              // the carousel as the backdrop does (#2364), and keeps a choice as the backdrop does.
+              const target = event.target as Element;
+              if (target.closest('[data-testid="pile-carousel-card"]')) return;
+              const edges = Array.from(event.currentTarget.querySelectorAll('[data-testid="pile-carousel-card"]'), (card) =>
+                card.getBoundingClientRect(),
+              );
+              if (isBeyondOuterCards(event.clientX, edges)) onClose();
+            }}
+          >
+            {cards.length === 0 && (
+              <p className="absolute inset-0 flex items-center justify-center text-sm text-text-secondary">The {name} is empty.</p>
+            )}
+            {layout.slots.map((slot) => {
+              const instance = cards[slot.index];
+              return (
+                <CarouselCard
+                  key={instance.id}
+                  instance={instance}
+                  slot={slot}
+                  selected={selectedIds.includes(instance.id)}
+                  cardWidth={layout.cardWidth}
+                  cardHeight={layout.cardHeight}
+                  onTap={() => (slot.distance === 0 ? tapMiddle(instance) : go(slot.index))}
+                  choosing={!!choice}
+                  unavailable={choice?.unavailable?.(instance) ?? false}
+                  choiceLabel={choice?.labelOf?.(instance)}
+                />
+              );
+            })}
+          </div>
+
+          {choice && (
+            <p
+              data-testid="pile-carousel-label"
+              className="shrink-0 truncate text-center text-xs text-text-secondary pointer-events-none"
+              style={{ height: CHOICE_LABEL_HEIGHT, lineHeight: `${CHOICE_LABEL_HEIGHT}px` }}
+            >
+              {middleLabel}
             </p>
           )}
-          {layout.slots.map((slot) => {
-            const instance = cards[slot.index];
-            return (
-              <CarouselCard
-                key={instance.id}
-                instance={instance}
-                slot={slot}
-                selected={selectedIds.includes(instance.id)}
-                cardWidth={layout.cardWidth}
-                cardHeight={layout.cardHeight}
-                onTap={() => (slot.distance === 0 ? tapMiddle(instance) : go(slot.index))}
-                choosing={!!choice}
-                unavailable={choice?.unavailable?.(instance) ?? false}
-                choiceLabel={choice?.labelOf?.(instance)}
-              />
-            );
-          })}
-        </div>
 
-        {choice && (
-          <p
-            data-testid="pile-carousel-label"
-            className="shrink-0 truncate text-center text-xs text-text-secondary pointer-events-none"
-            style={{ height: CHOICE_LABEL_HEIGHT, lineHeight: `${CHOICE_LABEL_HEIGHT}px` }}
-          >
-            {middleLabel}
-          </p>
-        )}
-
-        {/* The slider alone (#2245): a thin track, a thumb large enough for a finger, and a mark
+          {/* The slider alone (#2245): a thin track, a thumb large enough for a finger, and a mark
             for each selected card. No arrows, end labels or position text: a tap on a side card
             moves by one, and the title counts the pile. */}
-        <div
-          ref={bottomRef}
-          data-testid="pile-carousel-bottom"
-          className="shrink-0 self-center relative h-7 pointer-events-auto"
-          style={{ width: 'max(50%, 18rem)' }}
-        >
-          <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1 -mt-0.5 rounded-full bg-white/30 pointer-events-none" />
-          {(choice ? picks : selected).map((id) => {
-            const at = cards.findIndex((instance) => instance.id === id);
-            const fraction = cards.length > 1 ? at / (cards.length - 1) : 0;
-            return (
-              <span
-                key={id}
-                aria-hidden="true"
-                data-testid="pile-carousel-tick"
-                className="absolute top-1/2 w-1 h-3 -mt-1.5 -ml-0.5 rounded-sm bg-accent pointer-events-none"
-                style={{ left: `calc(${SLIDER_THUMB / 2}px + (100% - ${SLIDER_THUMB}px) * ${fraction})` }}
-              />
-            );
-          })}
-          <input
-            type="range"
-            data-testid="pile-carousel-slider"
-            min={0}
-            max={Math.max(0, cards.length - 1)}
-            value={middle}
-            onChange={(event) => go(Number(event.target.value))}
-            disabled={cards.length <= 1}
-            aria-label={`Position in the ${name}`}
-            aria-valuetext={cards.length === 0 ? undefined : `${middle + 1} of ${cards.length}`}
-            className={SLIDER_CLASSNAME}
-          />
-        </div>
+          <div
+            ref={bottomRef}
+            data-testid="pile-carousel-bottom"
+            className="shrink-0 self-center relative h-7 pointer-events-auto"
+            style={{ width: 'max(50%, 18rem)' }}
+          >
+            <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-1 -mt-0.5 rounded-full bg-white/30 pointer-events-none" />
+            {(choice ? picks : selected).map((id) => {
+              const at = cards.findIndex((instance) => instance.id === id);
+              const fraction = cards.length > 1 ? at / (cards.length - 1) : 0;
+              return (
+                <span
+                  key={id}
+                  aria-hidden="true"
+                  data-testid="pile-carousel-tick"
+                  className="absolute top-1/2 w-1 h-3 -mt-1.5 -ml-0.5 rounded-sm bg-accent pointer-events-none"
+                  style={{ left: `calc(${SLIDER_THUMB / 2}px + (100% - ${SLIDER_THUMB}px) * ${fraction})` }}
+                />
+              );
+            })}
+            <input
+              type="range"
+              data-testid="pile-carousel-slider"
+              min={0}
+              max={Math.max(0, cards.length - 1)}
+              value={middle}
+              onChange={(event) => go(Number(event.target.value))}
+              disabled={cards.length <= 1}
+              aria-label={`Position in the ${name}`}
+              aria-valuetext={cards.length === 0 ? undefined : `${middle + 1} of ${cards.length}`}
+              className={SLIDER_CLASSNAME}
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -871,7 +871,16 @@ export default function PileCarousel({
 
 function EyeIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
       <circle cx="12" cy="12" r="3" />
     </svg>
@@ -880,7 +889,16 @@ function EyeIcon({ className }: { className?: string }) {
 
 function EyeOffIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M2 12s3.5-7 10-7c2 0 3.7.6 5.1 1.5M22 12s-3.5 7-10 7c-2 0-3.7-.6-5.1-1.5" />
       <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
       <path d="M3 3l18 18" />

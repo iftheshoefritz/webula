@@ -12,10 +12,27 @@ const NAMES = ['Alpha', 'Beta', 'Gamma', 'Delta'];
 const IDS = NAMES.map((_, i) => `card-${i + 1}`);
 
 function setup(strength = 5, missionSkills = 'Physics') {
-  const mission: PileCardRow = { type: 'mission', name: 'mission p', originalName: 'Mission p', missiontype: 'p', skills: missionSkills, points: 35, span: 3 };
+  const mission: PileCardRow = {
+    type: 'mission',
+    name: 'mission p',
+    originalName: 'Mission p',
+    missiontype: 'p',
+    skills: missionSkills,
+    points: 35,
+    span: 3,
+  };
   return pileAttemptOf({
     cards: NAMES.map((name, i) => ({
-      card: { type: 'personnel', name: name.toLowerCase(), originalName: name, skills: 'Physics', integrity: 5, cunning: 5, strength, cost: 2 },
+      card: {
+        type: 'personnel',
+        name: name.toLowerCase(),
+        originalName: name,
+        skills: 'Physics',
+        integrity: 5,
+        cunning: 5,
+        strength,
+        cost: 2,
+      },
       id: IDS[i],
     })),
     mission,
@@ -82,7 +99,11 @@ describe('the destination of a resolved dilemma (#1599)', () => {
       .filter((m) => !m.goesUnder && !m.placement)
       .map((m) => m.title);
     expect(missing).toEqual([]);
-    expect(Array.from(REGISTRY.values()).filter((m) => m.goesUnder && m.placement).map((m) => m.title)).toEqual([]);
+    expect(
+      Array.from(REGISTRY.values())
+        .filter((m) => m.goesUnder && m.placement)
+        .map((m) => m.title),
+    ).toEqual([]);
   });
 });
 
@@ -106,7 +127,9 @@ describe('the Resolve changes the stack (#1600)', () => {
     // Entanglement costs 1 and adds 3: at a spend of 0, the Well-Prepared Defenses after it (cost 2) is faced.
     const { attempt } = setup();
     const trace: string[] = [];
-    playPileStack({ ...attempt, spend: 0 }, [modelOf('Entanglement')!, modelOf('Well-Prepared Defenses')!], seededRandom(1), (l) => trace.push(l));
+    playPileStack({ ...attempt, spend: 0 }, [modelOf('Entanglement')!, modelOf('Well-Prepared Defenses')!], seededRandom(1), (l) =>
+      trace.push(l),
+    );
     expect(trace.some((l) => l.includes('overcome'))).toBe(false);
     expect(trace.some((l) => l.startsWith('Well-Prepared Defenses:'))).toBe(true);
   });

@@ -2,7 +2,9 @@ import { deflateRawSync } from 'zlib';
 
 // A zip built by hand for the tests of the playtest upload (#1613): one local header and one central
 // directory entry per file, stored or deflated. The reader ignores the CRC, so it is 0.
-export function makeZip(files: { name: string; data: Uint8Array | string; deflate?: boolean; flags?: number; method?: number }[]): Uint8Array {
+export function makeZip(
+  files: { name: string; data: Uint8Array | string; deflate?: boolean; flags?: number; method?: number }[],
+): Uint8Array {
   const locals: Buffer[] = [];
   const centrals: Buffer[] = [];
   let offset = 0;

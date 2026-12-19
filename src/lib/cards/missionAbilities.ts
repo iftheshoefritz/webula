@@ -48,17 +48,25 @@ export function missionAbility(label: string, clause: string, opens: Opener, row
 }
 
 /** A standing cost of the mission registry: its cost model is the card's cost ability beside it (`costRule`, #2001). */
-export const standingCost = (label: string, clause: string, opens: Opener): AbilityInput => missionAbility(label, clause, opens, { trigger: 'standingCost' });
+export const standingCost = (label: string, clause: string, opens: Opener): AbilityInput =>
+  missionAbility(label, clause, opens, { trigger: 'standingCost' });
 
 /** "When you play a <keyword> event, if this mission is complete, that event is cost -1." */
 export const keywordEvent = (label: string, clause: string): AbilityInput => standingCost(label, clause, COST_RELATED);
 
 /** A completion that scores `points` when `condition` holds (#1908); `notChecked` the opponents' part of it. */
-export const scoreOnComplete = (label: string, clause: string, condition: CompletionCondition, points: number, notChecked?: string): AbilityInput =>
+export const scoreOnComplete = (
+  label: string,
+  clause: string,
+  condition: CompletionCondition,
+  points: number,
+  notChecked?: string,
+): AbilityInput =>
   missionAbility(label, clause, COMPLETED, {
     trigger: 'onComplete',
     completion: { kind: 'score', condition, steps: [score(points)], ...(notChecked ? { notChecked } : {}) },
   });
 
 /** The attribute change of a mission: its modifier row is beside it, in the same definition. */
-export const missionAttributes = (label: string, clause: string): AbilityInput => missionAbility(label, clause, ALWAYS, { trigger: 'attributes' });
+export const missionAttributes = (label: string, clause: string): AbilityInput =>
+  missionAbility(label, clause, ALWAYS, { trigger: 'attributes' });

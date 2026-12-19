@@ -25,11 +25,30 @@ const TRAITS = {
 };
 
 function attemptWith(traits?: typeof TRAITS): PileAttempt {
-  const mission = { type: 'mission', name: 'mission p', originalName: 'Mission p', missiontype: 'p', skills: 'Physics', points: 35, span: 3 };
+  const mission = {
+    type: 'mission',
+    name: 'mission p',
+    originalName: 'Mission p',
+    missiontype: 'p',
+    skills: 'Physics',
+    points: 35,
+    span: 3,
+  };
   const { attempt } = pileAttemptOf({
     cards: [
       {
-        card: { type: 'personnel', name: 'alpha', originalName: 'Alpha', skills: 'Honor, Physics', affiliation: 'Romulan', species: 'Romulan', integrity: 5, cunning: 5, strength: 5, cost: 2 },
+        card: {
+          type: 'personnel',
+          name: 'alpha',
+          originalName: 'Alpha',
+          skills: 'Honor, Physics',
+          affiliation: 'Romulan',
+          species: 'Romulan',
+          integrity: 5,
+          cunning: 5,
+          strength: 5,
+          cost: 2,
+        },
         id: 'card-1',
       },
     ],

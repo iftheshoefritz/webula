@@ -17,15 +17,54 @@ const FILES: string[] = JSON.parse(readFileSync(join(DIR, 'index.json'), 'utf-8'
 const deckText = (file: string) => readFileSync(join(DIR, file), 'utf-8');
 
 const BATCH_1 = [
-  'Breaking the Ice', 'Causal Recursion', 'Dead Ringer', 'Frozen by Fear', 'Flare of Rage', 'A Bad Case of par\'Mach',
-  'Blended', 'Arresting Display', 'A Taste of Armageddon', 'Ardent Predator', 'Divergent Goals', 'Assassination Attempt',
-  'Compromised Experiment', 'Cornered', 'Dead Weight', 'Dignitaries and Witnesses', 'Distress Call', 'A Klingon Matter',
-  'A Pattern of Lies', 'Adversarial Trial', 'Alluring Spy', 'Artificial Wormhole', 'Clashing Values', 'Code Forty-Seven',
-  'Dangerous Liaisons', 'Edo Probe', 'Elemental Instability', 'Family', 'Formal Hearing', 'Accelerated Aging',
-  'Aceton Assimilators', 'After Action Report', 'Arena', 'Bread and Circuses', 'Bynars\' Password', 'Captain\'s Holiday',
-  'Conflict of Interests', 'Contaminating a Culture', 'Covert Ambush', 'Cultural Differences', 'Derelict Robot',
-  'Disgraceful Assault', 'Distraction', 'Dramatis Personae', 'Exposed Power Relay', 'Ferengi Locator Bomb',
-  'Financial Pitfall', 'Galileo Grounded',
+  'Breaking the Ice',
+  'Causal Recursion',
+  'Dead Ringer',
+  'Frozen by Fear',
+  'Flare of Rage',
+  "A Bad Case of par'Mach",
+  'Blended',
+  'Arresting Display',
+  'A Taste of Armageddon',
+  'Ardent Predator',
+  'Divergent Goals',
+  'Assassination Attempt',
+  'Compromised Experiment',
+  'Cornered',
+  'Dead Weight',
+  'Dignitaries and Witnesses',
+  'Distress Call',
+  'A Klingon Matter',
+  'A Pattern of Lies',
+  'Adversarial Trial',
+  'Alluring Spy',
+  'Artificial Wormhole',
+  'Clashing Values',
+  'Code Forty-Seven',
+  'Dangerous Liaisons',
+  'Edo Probe',
+  'Elemental Instability',
+  'Family',
+  'Formal Hearing',
+  'Accelerated Aging',
+  'Aceton Assimilators',
+  'After Action Report',
+  'Arena',
+  'Bread and Circuses',
+  "Bynars' Password",
+  "Captain's Holiday",
+  'Conflict of Interests',
+  'Contaminating a Culture',
+  'Covert Ambush',
+  'Cultural Differences',
+  'Derelict Robot',
+  'Disgraceful Assault',
+  'Distraction',
+  'Dramatis Personae',
+  'Exposed Power Relay',
+  'Ferengi Locator Bomb',
+  'Financial Pitfall',
+  'Galileo Grounded',
 ];
 
 interface PersonOptions {
@@ -39,7 +78,10 @@ interface PersonOptions {
   firstSkill?: string;
 }
 
-function person(name: string, { attrs = [5, 5, 5], skills = {}, printedSkills, cost = 3, species = ['human'], icons, keywords, firstSkill }: PersonOptions = {}): PilePersonnel {
+function person(
+  name: string,
+  { attrs = [5, 5, 5], skills = {}, printedSkills, cost = 3, species = ['human'], icons, keywords, firstSkill }: PersonOptions = {},
+): PilePersonnel {
   const levels = BOT_SKILLS.map((s) => skills[s] ?? 0);
   const printed = printedSkills ? BOT_SKILLS.map((s) => printedSkills[s] ?? 0) : levels.slice();
   return {
@@ -53,7 +95,16 @@ function person(name: string, { attrs = [5, 5, 5], skills = {}, printedSkills, c
     hologram: false,
     printed: { skills: printed, attrs: [...attrs] as [number, number, number] },
     ...(icons || keywords
-      ? { traits: { name: name.toLowerCase(), affiliation: 'federation', species, keywords: keywords ?? [], icons: icons ?? [], skills: levels.slice() } }
+      ? {
+          traits: {
+            name: name.toLowerCase(),
+            affiliation: 'federation',
+            species,
+            keywords: keywords ?? [],
+            icons: icons ?? [],
+            skills: levels.slice(),
+          },
+        }
       : {}),
     ...(firstSkill ? { firstSkill: BOT_SKILLS.indexOf(firstSkill) } : {}),
   };
@@ -85,11 +136,20 @@ function attemptOf(
 }
 
 const play = (attempt: PileAttempt, titles: string[], seed = 1): PileResult =>
-  playPileStack(attempt, titles.map((t) => REGISTRY.get(t)!), seededRandom(seed));
+  playPileStack(
+    attempt,
+    titles.map((t) => REGISTRY.get(t)!),
+    seededRandom(seed),
+  );
 
 const traceOf = (attempt: PileAttempt, titles: string[], seed = 1): string[] => {
   const lines: string[] = [];
-  playPileStack(attempt, titles.map((t) => REGISTRY.get(t)!), seededRandom(seed), (l) => lines.push(l));
+  playPileStack(
+    attempt,
+    titles.map((t) => REGISTRY.get(t)!),
+    seededRandom(seed),
+    (l) => lines.push(l),
+  );
   return lines;
 };
 
@@ -123,7 +183,10 @@ describe('the bot-side titles of #1320', () => {
     const result = play(attempt, ['A Taste of Armageddon']);
     expect(result).toMatchObject({ killed: 2, stopped: 0 });
     expect(labelsOf(result)).toEqual(['Discarded an interrupt']);
-    expect(REGISTRY.get('A Taste of Armageddon')).toMatchObject({ category: '4f', assumption: 'the bot always discards an interrupt, so a second personnel is killed' });
+    expect(REGISTRY.get('A Taste of Armageddon')).toMatchObject({
+      category: '4f',
+      assumption: 'the bot always discards an interrupt, so a second personnel is killed',
+    });
   });
 
   it('A Taste of Armageddon does nothing, and labels nothing, when no personnel has a required skill', () => {
@@ -133,7 +196,9 @@ describe('the bot-side titles of #1320', () => {
   });
 
   it('Adversarial Trial stops an Anthropology personnel and returns one: you have more points', () => {
-    const result = play(attemptOf([person('Anthro', { skills: { anthropology: 1 } }), ...group(2)], { table: { score: 5 } }), ['Adversarial Trial']);
+    const result = play(attemptOf([person('Anthro', { skills: { anthropology: 1 } }), ...group(2)], { table: { score: 5 } }), [
+      'Adversarial Trial',
+    ]);
     expect(result).toMatchObject({ stopped: 1, returned: 1 });
     expect(labelsOf(result)).toEqual(['You have more points']);
     expect(REGISTRY.get('Adversarial Trial')).toMatchObject({ category: '2' });
@@ -141,7 +206,9 @@ describe('the bot-side titles of #1320', () => {
   });
 
   it('Adversarial Trial returns no personnel at 0 points: you are not ahead (#1541)', () => {
-    const result = play(attemptOf([person('Anthro', { skills: { anthropology: 1 } }), ...group(2)], { table: { score: 0 } }), ['Adversarial Trial']);
+    const result = play(attemptOf([person('Anthro', { skills: { anthropology: 1 } }), ...group(2)], { table: { score: 0 } }), [
+      'Adversarial Trial',
+    ]);
     expect(result).toMatchObject({ stopped: 1, returned: 0 });
     expect(labelsOf(result)).toEqual([]);
   });
@@ -150,7 +217,10 @@ describe('the bot-side titles of #1320', () => {
     const result = play(attemptOf(group(4)), ['Aceton Assimilators']);
     expect(result).toMatchObject({ stopped: 1 });
     expect(labelsOf(result)).toEqual(['Named Aceton Assimilators']);
-    expect(REGISTRY.get('Aceton Assimilators')).toMatchObject({ category: '3', assumption: 'the bot names Aceton Assimilators, and one copy is beneath your missions' });
+    expect(REGISTRY.get('Aceton Assimilators')).toMatchObject({
+      category: '3',
+      assumption: 'the bot names Aceton Assimilators, and one copy is beneath your missions',
+    });
   });
 
   it('Conflict of Interests plays its "unless" only, with no label', () => {
@@ -158,12 +228,15 @@ describe('the bot-side titles of #1320', () => {
     expect(result).toMatchObject({ stopped: 3 });
     expect(labelsOf(result)).toEqual([]);
     expect(play(attemptOf(group(3, { attrs: [13, 5, 5] })), ['Conflict of Interests'])).toMatchObject({ stopped: 0 });
-    expect(REGISTRY.get('Conflict of Interests')).toMatchObject({ category: '4g', assumption: 'the bot plays the "unless" only; the return to its pile is dropped' });
+    expect(REGISTRY.get('Conflict of Interests')).toMatchObject({
+      category: '4g',
+      assumption: 'the bot plays the "unless" only; the return to its pile is dropped',
+    });
   });
 
   it('Formal Hearing costs 1: the core holds 6 events', () => {
     expect(cost('Formal Hearing', attemptOf(group(3)))).toBe(1);
-    expect(REGISTRY.get('Formal Hearing')).toMatchObject({ category: '1', assumption: 'the bot\'s core holds 6 events' });
+    expect(REGISTRY.get('Formal Hearing')).toMatchObject({ category: '1', assumption: "the bot's core holds 6 events" });
     expect(play(attemptOf(group(5)), ['Formal Hearing'])).toMatchObject({ stopped: 3 });
   });
 });
@@ -210,10 +283,16 @@ describe('the costs that read the table', () => {
 
   it('Elemental Instability kills one per Trellium-D, then the player stops two [Cmd] personnel', () => {
     const crew = [...group(2), ...group(2, { icons: ['[cmd]'] }).map((p, k) => ({ ...p, name: `Cmd${k}` }))];
-    expect(play(attemptOf(crew, { table: { commanded: ['Trellium-D', 'Tricorder'] } }), ['Elemental Instability'])).toMatchObject({ killed: 1, stopped: 2 });
+    expect(play(attemptOf(crew, { table: { commanded: ['Trellium-D', 'Tricorder'] } }), ['Elemental Instability'])).toMatchObject({
+      killed: 1,
+      stopped: 2,
+    });
     expect(play(attemptOf(crew), ['Elemental Instability'])).toMatchObject({ killed: 0, stopped: 2 });
-    expect(play(attemptOf(crew.map((p) => ({ ...p, skills: BOT_SKILLS.map((s) => (s === 'engineer' || s === 'science' ? 1 : 0)) }))), ['Elemental Instability']))
-      .toMatchObject({ stopped: 0 });
+    expect(
+      play(attemptOf(crew.map((p) => ({ ...p, skills: BOT_SKILLS.map((s) => (s === 'engineer' || s === 'science' ? 1 : 0)) }))), [
+        'Elemental Instability',
+      ]),
+    ).toMatchObject({ stopped: 0 });
   });
 
   it('Family places the personnel on the bottom of the deck, counted as killed, unless the hand reveals an Honor personnel', () => {
@@ -226,7 +305,9 @@ describe('the costs that read the table', () => {
 describe('the new families', () => {
   it('select-each-without: Assassination Attempt kills the selected with no Treachery', () => {
     expect(play(attemptOf(group(2)), ['Assassination Attempt'])).toMatchObject({ killed: 2 });
-    expect(play(attemptOf([person('T', { skills: { treachery: 1 } }), person('N')]), ['Assassination Attempt'])).toMatchObject({ killed: 1 });
+    expect(play(attemptOf([person('T', { skills: { treachery: 1 } }), person('N')]), ['Assassination Attempt'])).toMatchObject({
+      killed: 1,
+    });
   });
 
   it('select-each-without: Clashing Values and Derelict Robot stop the selected that lack both skills', () => {
@@ -247,7 +328,9 @@ describe('the new families', () => {
     expect(play(attemptOf(group(3, skilled)), ['Divergent Goals'])).toMatchObject({ stopped: 3 });
     // Five: the two unselected have Biology, Officer, and 2 Transporters.
     expect(play(attemptOf(group(5, skilled)), ['Divergent Goals'])).toMatchObject({ stopped: 0 });
-    expect(play(attemptOf(group(3, { skills: { anthropology: 1, geology: 1 }, attrs: [6, 5, 5] })), ['Divergent Goals'])).toMatchObject({ stopped: 0 });
+    expect(play(attemptOf(group(3, { skills: { anthropology: 1, geology: 1 }, attrs: [6, 5, 5] })), ['Divergent Goals'])).toMatchObject({
+      stopped: 0,
+    });
   });
 
   it('a skill required by this mission: Dead Weight stops every personnel with none', () => {
@@ -290,7 +373,9 @@ describe('the plays of their own', () => {
 
   it('Dignitaries and Witnesses stops all unless an Admiral or a General attempts', () => {
     expect(play(attemptOf(group(3)), ['Dignitaries and Witnesses'])).toMatchObject({ stopped: 3 });
-    expect(play(attemptOf([person('Adm', { keywords: ['admiral'] }), ...group(2)]), ['Dignitaries and Witnesses'])).toMatchObject({ stopped: 0 });
+    expect(play(attemptOf([person('Adm', { keywords: ['admiral'] }), ...group(2)]), ['Dignitaries and Witnesses'])).toMatchObject({
+      stopped: 0,
+    });
     expect(play(attemptOf(group(3, { skills: { leadership: 1 } })), ['Dignitaries and Witnesses'])).toMatchObject({ stopped: 0 });
   });
 
@@ -328,17 +413,20 @@ describe('the plays of their own', () => {
     expect(play(attemptOf(crew), ['Bread and Circuses', 'Breaking the Ice'])).toMatchObject({ stopped: 0 });
   });
 
-  it('Bynars\' Password: the bot stops an Engineer, with none all are stopped, and a 2 Engineer personnel prevents it', () => {
-    expect(play(attemptOf([person('E', { skills: { engineer: 1 } }), ...group(2)]), ['Bynars\' Password'])).toMatchObject({ stopped: 1 });
-    expect(play(attemptOf(group(3)), ['Bynars\' Password'])).toMatchObject({ stopped: 3 });
-    expect(play(attemptOf([person('E', { skills: { engineer: 2 } }), ...group(2)]), ['Bynars\' Password'])).toMatchObject({ stopped: 0 });
+  it("Bynars' Password: the bot stops an Engineer, with none all are stopped, and a 2 Engineer personnel prevents it", () => {
+    expect(play(attemptOf([person('E', { skills: { engineer: 1 } }), ...group(2)]), ["Bynars' Password"])).toMatchObject({ stopped: 1 });
+    expect(play(attemptOf(group(3)), ["Bynars' Password"])).toMatchObject({ stopped: 3 });
+    expect(play(attemptOf([person('E', { skills: { engineer: 2 } }), ...group(2)]), ["Bynars' Password"])).toMatchObject({ stopped: 0 });
   });
 
   it('Disgraceful Assault kills one and stops all, or only stops one with Biology and 2 Medical', () => {
     expect(play(attemptOf(group(3)), ['Disgraceful Assault'])).toMatchObject({ killed: 1, stopped: 2 });
     const medical = [person('Bio', { skills: { biology: 1 } }), ...group(2, { skills: { medical: 1 } })];
     expect(play(attemptOf(medical), ['Disgraceful Assault'])).toMatchObject({ killed: 0, stopped: 1 });
-    expect(play(attemptOf([person('S', { skills: { security: 2, transporters: 1 } })]), ['Disgraceful Assault'])).toMatchObject({ killed: 0, stopped: 0 });
+    expect(play(attemptOf([person('S', { skills: { security: 2, transporters: 1 } })]), ['Disgraceful Assault'])).toMatchObject({
+      killed: 0,
+      stopped: 0,
+    });
   });
 
   it('Distraction stops personnel until their costs total 4, or all of them', () => {

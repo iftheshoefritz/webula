@@ -15,11 +15,7 @@ const isDraw = (row: Record<string, any>) => row.pile === 'drawDeck';
 const isDrawPersonnel = (row: Record<string, any>) => row.pile === 'drawDeck' && row.type === 'personnel';
 
 /** Mean of `attribute` over rows passing `filterFunction`, weighted by `row.count`. */
-function weightedAverage(
-  rows: Array<Record<string, any>>,
-  filterFunction: (row: Record<string, any>) => boolean,
-  attribute: string
-) {
+function weightedAverage(rows: Array<Record<string, any>>, filterFunction: (row: Record<string, any>) => boolean, attribute: string) {
   const filtered = rows
     .filter(filterFunction)
     .filter((row) => row[attribute] !== null && row[attribute] !== undefined && row[attribute] !== '');

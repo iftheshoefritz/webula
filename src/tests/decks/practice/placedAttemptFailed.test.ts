@@ -18,7 +18,17 @@ const CELEBRATION = 'The Clown: Celebration';
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const real = (id: string, name: string): CardInstance => {
@@ -35,7 +45,9 @@ function botTable(placed: CardInstance[], at = 0, opponent: 'bot' | null = 'bot'
     ...(opponent ? { opponent } : {}),
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
       mission:
-        i < 2 ? { ...card(['rock', 'hill'][i], 'mission', { missiontype: 'p', quadrant: 'a' }), ...(i === at ? { placedOn: placed } : {}) } : null,
+        i < 2
+          ? { ...card(['rock', 'hill'][i], 'mission', { missiontype: 'p', quadrant: 'a' }), ...(i === at ? { placedOn: placed } : {}) }
+          : null,
       ships: [],
       awayTeam: i < 2 ? [card(`ann${i}`, 'personnel', { integrity: '5', cunning: '5', strength: '5', skills: 'Diplomacy' })] : [],
       underMission: [],
@@ -73,11 +85,13 @@ describe('The Clown: Celebration (#2198)', () => {
   });
 
   it('does nothing when the attempt completes the mission', () => {
-    const { after } = failAt(botTable([real('clown', CELEBRATION)]), 0, [{ type: 'setMissionCompleted', missionIndex: 0, completed: true }]);
+    const { after } = failAt(botTable([real('clown', CELEBRATION)]), 0, [
+      { type: 'setMissionCompleted', missionIndex: 0, completed: true },
+    ]);
     expect(after.table.segment).toBe('orders');
   });
 
-  it('acts only in a bot game, where the dilemmas on the mission are the bot pile\'s', () => {
+  it("acts only in a bot game, where the dilemmas on the mission are the bot pile's", () => {
     const { after } = failAt(botTable([real('clown', CELEBRATION)], 0, null));
     expect(after.table.segment).toBe('orders');
   });

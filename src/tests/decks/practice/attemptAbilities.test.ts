@@ -25,7 +25,10 @@ const person = (id: string, name = `Crewman ${id}`) => named(id, name, 'personne
 const storil = person('storil', 'Storil Courageous Captain');
 const worf = person('worf', 'Worf Honorable Explorer');
 const ikat = person('ikat', "Ikat'ika Honorable Warrior");
-const ship = (crew: CardInstance[]): CardInstance => ({ ...named('ship', 'U.S.S. Saratoga', 'ship', { weapons: '6', shields: '7', range: '7' }), crew });
+const ship = (crew: CardInstance[]): CardInstance => ({
+  ...named('ship', 'U.S.S. Saratoga', 'ship', { weapons: '6', shields: '7', range: '7' }),
+  crew,
+});
 const space = named('m-space', 'Bilana System', 'mission', { missiontype: 's', quadrant: 'a' });
 const planet = named('m-planet', 'Moab IV', 'mission', { missiontype: 'p', quadrant: 'a' });
 const gamma = named('m-gamma', 'New Bajor', 'mission', { missiontype: 'p', quadrant: 'g' });
@@ -85,7 +88,9 @@ describe('the attempt ability registry (#1835)', () => {
       'Worf Honorable Explorer',
     ]);
     for (const a of ATTEMPT_ABILITIES.filter(killsAtEndOfTurn)) {
-      expect(triggerRowsOf(a.title).map((r) => [r.event.kind, r.source, r.useCost, r.afterAbility])).toEqual([['turnEnding', 'table', [{ kind: 'kill', of: { kind: 'thisCard' } }], 0]]);
+      expect(triggerRowsOf(a.title).map((r) => [r.event.kind, r.source, r.useCost, r.afterAbility])).toEqual([
+        ['turnEnding', 'table', [{ kind: 'kill', of: { kind: 'thisCard' } }], 0],
+      ]);
     }
     expect(changesText({ weapons: 5 })).toBe('Weapons +5');
     expect(changesText({ integrity: 2, cunning: 2, strength: 2 })).toBe('attributes +2');
@@ -103,16 +108,18 @@ describe("Storil's ability (#1835)", () => {
     expect(attemptAbilitiesOf(stopped)).toEqual([]);
   });
 
-  it('raises the ship\'s Weapons by 5 for the rest of the attempt, in one entry, once a turn; one undo takes it back', () => {
+  it("raises the ship's Weapons by 5 for the rest of the attempt, in one entry, once a turn; one undo takes it back", () => {
     const before = start();
     expect(weaponsOf(before)).toBeUndefined();
     const used = run(before, use('storil'));
-    expect(used.table.attempt?.timed).toEqual([{ title: 'Storil Courageous Captain', sourceId: 'storil', targetId: 'ship', changes: { weapons: 5 } }]);
+    expect(used.table.attempt?.timed).toEqual([
+      { title: 'Storil Courageous Captain', sourceId: 'storil', targetId: 'ship', changes: { weapons: 5 } },
+    ]);
     expect(weaponsOf(used)).toBe(11);
     expect(attributesOnTableOf(used.table, false)).toEqual({});
     expect(used.log).toHaveLength(before.log.length + 1);
     expect(logEntryText(used.log.at(-1)!)).toBe(
-      'Storil Courageous Captain: made U.S.S. Saratoga Weapons +5 until the end of this mission attempt; it is killed at the end of this turn'
+      'Storil Courageous Captain: made U.S.S. Saratoga Weapons +5 until the end of this mission attempt; it is killed at the end of this turn',
     );
     expect(attemptAbilitiesOf(used)).toEqual([]);
     expect(run(used, use('storil'))).toBe(used);
@@ -215,9 +222,14 @@ describe("Storil's ability (#1835)", () => {
 
 describe("Worf's and Ikat'ika's abilities (#1835)", () => {
   const away = (slot: number, crew: CardInstance[]) =>
-    run(initialGameState(slot === 0 ? table([], crew) : table([], [], crew)), { type: 'startAttempt', missionIndex: slot, personnel: crew.length, subtract: 0 });
+    run(initialGameState(slot === 0 ? table([], crew) : table([], [], crew)), {
+      type: 'startAttempt',
+      missionIndex: slot,
+      personnel: crew.length,
+      subtract: 0,
+    });
 
-  it('Worf is offered only at a [GQ] mission; Ikat\'ika anywhere', () => {
+  it("Worf is offered only at a [GQ] mission; Ikat'ika anywhere", () => {
     expect(attemptAbilitiesOf(away(0, [worf, ikat])).map((o) => o.id)).toEqual(['ikat']);
     expect(attemptAbilitiesOf(away(2, [worf, ikat])).map((o) => o.id)).toEqual(['worf', 'ikat']);
   });
@@ -226,7 +238,7 @@ describe("Worf's and Ikat'ika's abilities (#1835)", () => {
     const used = run(away(2, [worf]), use('worf'));
     expect(attributesOnTableOf(used.table, true).worf).toEqual({ integrity: 7, cunning: 7, strength: 7 });
     expect(logEntryText(used.log.at(-1)!)).toBe(
-      'Worf Honorable Explorer: made itself attributes +2 until the end of this mission attempt; it is killed at the end of this turn'
+      'Worf Honorable Explorer: made itself attributes +2 until the end of this mission attempt; it is killed at the end of this turn',
     );
     expect(attributesOnTableOf(run(used, { type: 'endAttempt' }).table, true).worf).toBeUndefined();
   });

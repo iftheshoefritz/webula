@@ -26,7 +26,10 @@ const INVENTED: AttemptAbility = {
 
 jest.mock('../../../lib/attemptAbilities', () => {
   const actual = jest.requireActual('../../../lib/attemptAbilities');
-  return { ...actual, attemptAbilitiesOfTitle: (name: string) => (name === 'Invented Drills' ? [INVENTED] : actual.attemptAbilitiesOfTitle(name)) };
+  return {
+    ...actual,
+    attemptAbilitiesOfTitle: (name: string) => (name === 'Invented Drills' ? [INVENTED] : actual.attemptAbilitiesOfTitle(name)),
+  };
 });
 
 const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInstance> = {}): CardInstance => ({
@@ -37,18 +40,28 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
 });
 const person = (id: string, extra: Partial<CardInstance> = {}) =>
   card(id, { type: 'personnel', name: `crewman ${id}`, originalName: `Crewman ${id}`, integrity: '5', cunning: '5', strength: '5' }, extra);
-const dilemma = (id: string, name: string) => card(id, { type: 'dilemma', name: name.toLowerCase(), originalName: name, cost: '1' }, { face: 'down' });
+const dilemma = (id: string, name: string) =>
+  card(id, { type: 'dilemma', name: name.toLowerCase(), originalName: name, cost: '1' }, { face: 'down' });
 const drills = card('drills', { type: 'event', name: 'invented drills', originalName: 'Invented Drills' });
 const planet = card('m0', { type: 'mission', name: 'moab iv', originalName: 'Moab IV', missiontype: 'p', quadrant: 'a' });
 
-function table({ bot = false, phase = 'face' as 'face' | 'choose', team = [person('p1'), person('p2'), person('p3', { stopped: true })] } = {}): TableState {
+function table({
+  bot = false,
+  phase = 'face' as 'face' | 'choose',
+  team = [person('p1'), person('p2'), person('p3', { stopped: true })],
+} = {}): TableState {
   const stack = [dilemma('d1', 'Invented Snare'), dilemma('d2', 'Invented Trap')];
   return {
     ...initialTableState,
     segment: 'playAndDraw',
     ...(bot ? { opponent: 'bot' as const } : {}),
     core: [drills],
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: i === 0 ? planet : null, ships: [], awayTeam: i === 0 ? team : [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? planet : null,
+      ships: [],
+      awayTeam: i === 0 ? team : [],
+      underMission: [],
+    })),
     dilemmaStack: stack,
     attempt: {
       missionIndex: 0,
@@ -98,7 +111,9 @@ describe.each([false, true])('the facing-dilemma window (#1956), bot game %s', (
 
   it('adds a change keyed to the dilemma, usable again, kept while the dilemma is faced', () => {
     const once = run(facing(), abilityOn('p1'));
-    expect(once.table.attempt?.timed).toEqual([{ title: 'Invented Drills', sourceId: 'drills', targetId: 'p1', changes: { integrity: 2 }, untilDilemma: 'd1' }]);
+    expect(once.table.attempt?.timed).toEqual([
+      { title: 'Invented Drills', sourceId: 'drills', targetId: 'p1', changes: { integrity: 2 }, untilDilemma: 'd1' },
+    ]);
     expect(integrityOf(once, 'p1')).toBe(7);
     expect(logEntryText(once.log.at(-1)!)).toBe('Invented Drills: made Crewman p1 Integrity +2 until the end of Invented Snare');
     expect(once.log.at(-1)).toMatchObject({ dilemmaId: 'd1', dilemma: 'Invented Snare' });
@@ -133,13 +148,32 @@ describe.each([false, true])('the facing-dilemma window (#1956), bot game %s', (
   it('ends when the attempt ends, and keeps an attempting change', () => {
     const used = run(facing(), abilityOn('p1'));
     expect(run(used, { type: 'endAttempt' }).table.attempt).toBeUndefined();
-    const mixed = { ...used, table: { ...used.table, attempt: { ...used.table.attempt!, timed: [...used.table.attempt!.timed!, { title: 'X', sourceId: 'p2', targetId: 'p2', changes: { cunning: 1 } }] } } };
-    expect(run(mixed, { type: 'move', id: 'd1', to: under }).table.attempt?.timed).toEqual([{ title: 'X', sourceId: 'p2', targetId: 'p2', changes: { cunning: 1 } }]);
+    const mixed = {
+      ...used,
+      table: {
+        ...used.table,
+        attempt: {
+          ...used.table.attempt!,
+          timed: [...used.table.attempt!.timed!, { title: 'X', sourceId: 'p2', targetId: 'p2', changes: { cunning: 1 } }],
+        },
+      },
+    };
+    expect(run(mixed, { type: 'move', id: 'd1', to: under }).table.attempt?.timed).toEqual([
+      { title: 'X', sourceId: 'p2', targetId: 'p2', changes: { cunning: 1 } },
+    ]);
   });
 
   it('keeps a keyed change in a save while the dilemma is faced, and drops it once not', () => {
     const used = run(facing(), abilityOn('p1'));
-    const cards = [planet, drills, person('p1'), person('p2'), person('p3'), dilemma('d1', 'Invented Snare'), dilemma('d2', 'Invented Trap')];
+    const cards = [
+      planet,
+      drills,
+      person('p1'),
+      person('p2'),
+      person('p3'),
+      dilemma('d1', 'Invented Snare'),
+      dilemma('d2', 'Invented Trap'),
+    ];
     const deck: DeckList = Object.fromEntries(cards.map((c) => [c.id, { count: 1, row: c.card }]));
     const save = (s: GameState) => JSON.parse(JSON.stringify(toSavedGame(s.table, deck, 'builder', undefined, undefined, s.log)));
     expect(fromSavedGame(JSON.stringify(save(used)), deck)?.table.attempt?.timed).toEqual(used.table.attempt?.timed);

@@ -31,7 +31,16 @@ describe('TriggerOffers (#1904)', () => {
 
   it('collapses on Escape, skips nothing, and opens again on a tap', () => {
     const onSkip = jest.fn();
-    render(<TriggerOffers offers={[offer('Distant Exploration', 'a')]} chipShown={false} hidden={false} escapeActive onUse={jest.fn()} onSkip={onSkip} />);
+    render(
+      <TriggerOffers
+        offers={[offer('Distant Exploration', 'a')]}
+        chipShown={false}
+        hidden={false}
+        escapeActive
+        onUse={jest.fn()}
+        onSkip={onSkip}
+      />,
+    );
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('trigger-offer')).toBeNull();
     expect(onSkip).not.toHaveBeenCalled();
@@ -40,18 +49,40 @@ describe('TriggerOffers (#1904)', () => {
   });
 
   it('renders nothing with no offer', () => {
-    const { container } = render(<TriggerOffers offers={[]} chipShown={false} hidden={false} escapeActive onUse={jest.fn()} onSkip={jest.fn()} />);
+    const { container } = render(
+      <TriggerOffers offers={[]} chipShown={false} hidden={false} escapeActive onUse={jest.fn()} onSkip={jest.fn()} />,
+    );
     expect(container.innerHTML).toBe('');
   });
 
   it('shows Pass for an optional stage and counts the offers of a later stage (#2006)', () => {
     const onPass = jest.fn();
     const { rerender } = render(
-      <TriggerOffers offers={[offer('Distant Exploration', 'a')]} chipShown={false} hidden={false} escapeActive waiting={2} onUse={jest.fn()} onSkip={jest.fn()} onPass={onPass} />
+      <TriggerOffers
+        offers={[offer('Distant Exploration', 'a')]}
+        chipShown={false}
+        hidden={false}
+        escapeActive
+        waiting={2}
+        onUse={jest.fn()}
+        onSkip={jest.fn()}
+        onPass={onPass}
+      />,
     );
     expect(screen.getByTestId('trigger-offers-waiting').textContent).toBe('2 more responses after these');
     expect(screen.queryByTestId('trigger-offers-pass')).toBeNull();
-    rerender(<TriggerOffers offers={[offer('Distant Exploration', 'a')]} chipShown={false} hidden={false} escapeActive passable onUse={jest.fn()} onSkip={jest.fn()} onPass={onPass} />);
+    rerender(
+      <TriggerOffers
+        offers={[offer('Distant Exploration', 'a')]}
+        chipShown={false}
+        hidden={false}
+        escapeActive
+        passable
+        onUse={jest.fn()}
+        onSkip={jest.fn()}
+        onPass={onPass}
+      />,
+    );
     expect(screen.queryByTestId('trigger-offers-waiting')).toBeNull();
     fireEvent.click(screen.getByTestId('trigger-offers-pass'));
     expect(onPass).toHaveBeenCalledTimes(1);

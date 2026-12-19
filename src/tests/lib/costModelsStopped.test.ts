@@ -6,16 +6,31 @@ import { CardInstance, initialTableState, MissionSlot, TableState } from '../../
 // A stopped personnel is still commanded, but meets no "if you command", "while you command" or "for
 // each … you command" condition (#1751). Invented personnel and missions, on a table of `costFactsOf`.
 
-const card = (name: string, cost: number, type = 'personnel') => ({ name: name.toLowerCase(), originalName: name, type, cost: String(cost) });
+const card = (name: string, cost: number, type = 'personnel') => ({
+  name: name.toLowerCase(),
+  originalName: name,
+  type,
+  cost: String(cost),
+});
 
 const instance = (id: string, name: string, row: Record<string, string> = {}, stopped = false): CardInstance => ({
   id,
   face: 'up',
-  card: { name: name.toLowerCase(), originalName: name, type: 'personnel', affiliation: 'federation', ...(TITLES[name] ? { title: TITLES[name] } : {}), ...row },
+  card: {
+    name: name.toLowerCase(),
+    originalName: name,
+    type: 'personnel',
+    affiliation: 'federation',
+    ...(TITLES[name] ? { title: TITLES[name] } : {}),
+    ...row,
+  },
   ...(stopped ? { stopped: true } : {}),
 });
 // The card titles of the invented cards with a subtitle, which a card names (#1985).
-const TITLES: Record<string, string> = { 'Khan Noonien Singh Invented Subtitle': 'Khan Noonien Singh', 'Ceti Alpha V Forge Settlement': 'Ceti Alpha V' };
+const TITLES: Record<string, string> = {
+  'Khan Noonien Singh Invented Subtitle': 'Khan Noonien Singh',
+  'Ceti Alpha V Forge Settlement': 'Ceti Alpha V',
+};
 const missionCard = (name: string): CardInstance => ({
   id: `m-${name}`,
   face: 'up',
@@ -25,7 +40,11 @@ const missionCard = (name: string): CardInstance => ({
 const empty: MissionSlot = { mission: null, ships: [], awayTeam: [], underMission: [] };
 
 /** A table with `awayTeam` at mission 0 and `crew` aboard a ship at mission 1, each slot's mission named. */
-const tableOf = (awayTeam: CardInstance[], crew: CardInstance[] = [], names: [string, string] = ['An Invented Mission', 'Another Invented Mission']): TableState => {
+const tableOf = (
+  awayTeam: CardInstance[],
+  crew: CardInstance[] = [],
+  names: [string, string] = ['An Invented Mission', 'Another Invented Mission'],
+): TableState => {
   const missions: MissionSlot[] = initialTableState.missions.map(() => empty);
   missions[0] = { ...empty, mission: missionCard(names[0]), awayTeam };
   missions[1] = {
@@ -42,7 +61,10 @@ const costOf = (name: string, printed: number, table: TableState, type = 'person
 describe('costFactsOf leaves stopped personnel out of commanded (#1751)', () => {
   it('lists only the unstopped personnel of the away teams and crews, never the brig, and keeps every one by mission', () => {
     const table = {
-      ...tableOf([instance('a', 'Awake'), instance('b', 'Asleep', {}, true)], [instance('c', 'Aboard Asleep', {}, true), instance('d', 'Aboard')]),
+      ...tableOf(
+        [instance('a', 'Awake'), instance('b', 'Asleep', {}, true)],
+        [instance('c', 'Aboard Asleep', {}, true), instance('d', 'Aboard')],
+      ),
       brig: [instance('e', 'Captive')],
     };
     const f = costFactsOf(table);
@@ -72,7 +94,8 @@ describe('the "you command" conditions ignore a stopped personnel (#1751)', () =
   });
 
   it('two [Pa] Klingons: Korax needs both unstopped', () => {
-    const pa = (id: string, stopped = false) => instance(id, `Klingon ${id}`, { species: 'Klingon', icons: '[Cmd][Pa]', affiliation: 'klingon' }, stopped);
+    const pa = (id: string, stopped = false) =>
+      instance(id, `Klingon ${id}`, { species: 'Klingon', icons: '[Cmd][Pa]', affiliation: 'klingon' }, stopped);
     expect(costOf('Korax Instigator', 2, tableOf([pa('a'), pa('b', true)]))).toBe(2);
     expect(costOf('Korax Instigator', 2, tableOf([pa('a'), pa('b')]))).toBe(1);
   });
@@ -112,15 +135,17 @@ describe('the models that count a stopped personnel on purpose (#1751)', () => {
   it('Gaila offers her start-of-turn choice while she is stopped', () => {
     const names: [string, string] = ['Ferenginar Financial Hub', 'An Invented Mission'];
     for (const stopped of [false, true]) {
-      expect(turnChoicesOf(costFactsOf(tableOf([instance('g', 'Gaila Arms Dealer', { species: 'Ferengi' }, stopped)], [], names)))).toEqual([
-        { title: 'Gaila', label: 'Equipment from Ferenginar: +4', limit: 4 },
-      ]);
+      expect(turnChoicesOf(costFactsOf(tableOf([instance('g', 'Gaila Arms Dealer', { species: 'Ferengi' }, stopped)], [], names)))).toEqual(
+        [{ title: 'Gaila', label: 'Equipment from Ferenginar: +4', limit: 4 }],
+      );
     }
   });
 
   it('Scimitar counts a stopped Reman at this mission', () => {
     const table = tableOf([instance('r', 'Invented Reman', { species: 'Reman' }, true)]);
-    const charge = moveCharge('playAndDraw', 'hand', 'shipRow', card('Scimitar Reman Warbird', 6, 'ship'), costFactsOf(table), 'c0', { missionIndex: 0 });
+    const charge = moveCharge('playAndDraw', 'hand', 'shipRow', card('Scimitar Reman Warbird', 6, 'ship'), costFactsOf(table), 'c0', {
+      missionIndex: 0,
+    });
     expect(charge?.cost).toBe(5);
   });
 });

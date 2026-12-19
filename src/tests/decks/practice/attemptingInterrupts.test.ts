@@ -17,10 +17,12 @@ import { triggerRowsOf } from '../../../lib/triggers';
 // attempt (5.a) (Glossary › attempting missions, p. 16). "1. … b. "When . . . begins a mission attempt" triggers
 // process." (the same, p. 16). The interrupts are the real cards; the personnel, missions and events are invented.
 
-const STANDARD_PUNISHMENT = 'When your personnel is attempting a mission, make each of your [AU][Pa] personnel attributes +1 until the end of this mission attempt.';
+const STANDARD_PUNISHMENT =
+  'When your personnel is attempting a mission, make each of your [AU][Pa] personnel attributes +1 until the end of this mission attempt.';
 const COMFORT_WOMEN =
   'When your Gul or Legate is attempting a mission, he or she gains one skill from your non-[Car] personnel at that mission. Also, each of your Guls and Legates involved is attributes +1. These effects last until the end of that mission attempt.';
-const COUNSELING = 'When your personnel is attempting a mission, he or she gains a skill from your [TNG] personnel present until the end of that mission attempt.';
+const COUNSELING =
+  'When your personnel is attempting a mission, he or she gains a skill from your [TNG] personnel present until the end of that mission attempt.';
 const DAY_LONG =
   'When your [Kli] personnel is attempting a non-[AQ] mission, he or she is attributes +1 for each Assault or Maneuver event in your core until the end of that mission attempt (limit +5).';
 const ACCESSION =
@@ -35,18 +37,58 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const person = (id: string, row: Record<string, unknown>, extra: Partial<CardInstance> = {}) =>
-  card(id, { type: 'personnel', name: `crewman ${id}`, originalName: `Crewman ${id}`, integrity: '5', cunning: '5', strength: '5', skills: '', ...row }, extra);
+  card(
+    id,
+    {
+      type: 'personnel',
+      name: `crewman ${id}`,
+      originalName: `Crewman ${id}`,
+      integrity: '5',
+      cunning: '5',
+      strength: '5',
+      skills: '',
+      ...row,
+    },
+    extra,
+  );
 const interrupt = (id: string, title: string) => card(id, { type: 'interrupt', name: title.toLowerCase(), originalName: title });
 const event = (id: string, keywords: string) => card(id, { type: 'event', name: `event ${id}`, originalName: `Event ${id}`, keywords });
-const mission = (quadrant: string) => card('m0', { type: 'mission', name: 'far rock', originalName: 'Far Rock', missiontype: 'p', quadrant, skills: 'Diplomacy', points: '35' });
+const mission = (quadrant: string) =>
+  card('m0', {
+    type: 'mission',
+    name: 'far rock',
+    originalName: 'Far Rock',
+    missiontype: 'p',
+    quadrant,
+    skills: 'Diplomacy',
+    points: '35',
+  });
 const dilemma = (id: string, face: 'up' | 'down') =>
-  card(id, { type: 'dilemma', name: `snare ${id}`, originalName: `Snare ${id}`, dilemmatype: 'p', gametext: 'Randomly select a personnel to be stopped.' }, { face });
+  card(
+    id,
+    {
+      type: 'dilemma',
+      name: `snare ${id}`,
+      originalName: `Snare ${id}`,
+      dilemmatype: 'p',
+      gametext: 'Randomly select a personnel to be stopped.',
+    },
+    { face },
+  );
 
 /**
  * A planet attempt by hand at mission 0, in the facing with the top dilemma revealed (3.h) by default; `stack: 'down'`
  * before the reveal, `stack: 'empty'` once the stack is empty (5.a), `phase: 'choose'` in the choice of dilemmas.
  */
-function table(o: { team: CardInstance[]; hand: CardInstance[]; core?: CardInstance[]; crew?: CardInstance[]; quadrant?: string; stack?: 'up' | 'down' | 'empty'; phase?: 'face' | 'choose' }): TableState {
+function table(o: {
+  team: CardInstance[];
+  hand: CardInstance[];
+  core?: CardInstance[];
+  crew?: CardInstance[];
+  quadrant?: string;
+  stack?: 'up' | 'down' | 'empty';
+  phase?: 'face' | 'choose';
+}): TableState {
   const stack = o.stack === 'empty' ? [] : [dilemma('d1', o.stack === 'down' ? 'down' : 'up'), dilemma('d2', 'down')];
   const ship = o.crew ? [card('s1', { type: 'ship', name: 'invented ship', originalName: 'Invented Ship' }, { crew: o.crew })] : [];
   return {
@@ -66,7 +108,13 @@ function table(o: { team: CardInstance[]; hand: CardInstance[]; core?: CardInsta
 }
 
 const send = (game: GameState, action: GameAction): GameState => gameReducer(game, withShuffleOrders(game.table, action, game.log));
-const use = (id: string, targetId: string, skill?: string): GameAction => ({ type: 'useAttemptAbility', id, index: 0, targetId, ...(skill ? { skill } : {}) });
+const use = (id: string, targetId: string, skill?: string): GameAction => ({
+  type: 'useAttemptAbility',
+  id,
+  index: 0,
+  targetId,
+  ...(skill ? { skill } : {}),
+});
 const offersOf = (game: GameState, id: string) => attemptAbilitiesOf(game).filter((o) => o.id === id);
 
 describe('the definitions (#2401)', () => {
@@ -83,8 +131,16 @@ describe('the definitions (#2401)', () => {
     }
     expect(attemptAbilitiesOfTitle('I Need A Little Counseling *VP')).toHaveLength(1);
     const [accession] = triggerRowsOf('Accession');
-    expect([accession.text, accession.source, accession.event.kind, accession.removeFromGame]).toEqual([ACCESSION, 'hand', 'attemptStarted', true]);
-    expect(cardDefinitionOf('Accession')!.abilities.map((a) => a.clause)).toEqual(['To play this interrupt, you must command six [Baj] personnel.', ACCESSION]);
+    expect([accession.text, accession.source, accession.event.kind, accession.removeFromGame]).toEqual([
+      ACCESSION,
+      'hand',
+      'attemptStarted',
+      true,
+    ]);
+    expect(cardDefinitionOf('Accession')!.abilities.map((a) => a.clause)).toEqual([
+      'To play this interrupt, you must command six [Baj] personnel.',
+      ACCESSION,
+    ]);
   });
 });
 
@@ -107,10 +163,14 @@ describe('Standard Punishment (#2401)', () => {
 
   it('makes each unstopped [AU][Pa] personnel involved attributes +1, and plays the interrupt to the discard pile', () => {
     const s = send(initialGameState(table({ team: team(), hand: hand() })), use('sp', 'sp'));
-    expect(s.table.attempt?.timed).toEqual([{ title: 'Standard Punishment', sourceId: 'sp', targetId: 'p1', changes: { integrity: 1, cunning: 1, strength: 1 } }]);
+    expect(s.table.attempt?.timed).toEqual([
+      { title: 'Standard Punishment', sourceId: 'sp', targetId: 'p1', changes: { integrity: 1, cunning: 1, strength: 1 } },
+    ]);
     expect(s.table.hand.map((c) => c.id)).toEqual(['sp2']);
     expect(s.table.discard.map((c) => c.id)).toEqual(['sp']);
-    expect(logEntryText(s.log.at(-1)!)).toBe('Standard Punishment: played it, made Crewman p1 attributes +1 until the end of this mission attempt');
+    expect(logEntryText(s.log.at(-1)!)).toBe(
+      'Standard Punishment: played it, made Crewman p1 attributes +1 until the end of this mission attempt',
+    );
     // One undo takes it all back.
     expect(send(s, { type: 'undo' } as GameAction).table.hand.map((c) => c.id)).toEqual(['sp', 'sp2']);
   });
@@ -127,7 +187,14 @@ describe('Comfort Women (#2401)', () => {
     person('fed', { affiliation: 'Federation', skills: 'Medical, Biology' }),
     person('car', { affiliation: 'Cardassian', skills: 'Officer' }),
   ];
-  const state = () => initialGameState(table({ team: team(), crew: [person('pilot', { affiliation: 'Bajoran', skills: 'Navigation' })], hand: [interrupt('cw', 'Comfort Women')] }));
+  const state = () =>
+    initialGameState(
+      table({
+        team: team(),
+        crew: [person('pilot', { affiliation: 'Bajoran', skills: 'Navigation' })],
+        hand: [interrupt('cw', 'Comfort Women')],
+      }),
+    );
 
   it('is offered for each Gul or Legate, with the skills of the non-[Car] personnel at that mission', () => {
     const offers = offersOf(state(), 'cw');
@@ -143,9 +210,11 @@ describe('Comfort Women (#2401)', () => {
       { title: 'Comfort Women', sourceId: 'cw', targetId: 'legate', changes: { integrity: 1, cunning: 1, strength: 1 } },
     ]);
     expect(logEntryText(s.log.at(-1)!)).toBe(
-      'Comfort Women: played it, made Crewman gul gain Medical and made Crewman gul and Crewman legate attributes +1 until the end of this mission attempt'
+      'Comfort Women: played it, made Crewman gul gain Medical and made Crewman gul and Crewman legate attributes +1 until the end of this mission attempt',
     );
-    expect(gameEventsOf(s.log.at(-1)!, s.table)).toContainEqual(expect.objectContaining({ kind: 'skillGained', cards: [{ id: 'gul', name: 'Crewman gul' }], skill: 'Medical' }));
+    expect(gameEventsOf(s.log.at(-1)!, s.table)).toContainEqual(
+      expect.objectContaining({ kind: 'skillGained', cards: [{ id: 'gul', name: 'Crewman gul' }], skill: 'Medical' }),
+    );
   });
 
   it('refuses a skill of a [Car] personnel, a use with no skill, and a target that is no Gul or Legate', () => {
@@ -176,16 +245,21 @@ describe('I Need A Little Counseling (#2401)', () => {
 
   it('gives the picked skill until the end of the attempt', () => {
     const s = send(state(), use('nc', 'x1', 'Science'));
-    expect(s.table.attempt?.timed).toEqual([{ title: 'I Need A Little Counseling', sourceId: 'nc', targetId: 'x1', changes: {}, skills: ['Science'] }]);
+    expect(s.table.attempt?.timed).toEqual([
+      { title: 'I Need A Little Counseling', sourceId: 'nc', targetId: 'x1', changes: {}, skills: ['Science'] },
+    ]);
     expect(s.table.discard.map((c) => c.id)).toEqual(['nc']);
-    expect(logEntryText(s.log.at(-1)!)).toBe('I Need A Little Counseling: played it, made Crewman x1 gain Science until the end of this mission attempt');
+    expect(logEntryText(s.log.at(-1)!)).toBe(
+      'I Need A Little Counseling: played it, made Crewman x1 gain Science until the end of this mission attempt',
+    );
   });
 });
 
 describe('A Day Long Remembered (#2401)', () => {
   const team = () => [person('k1', { affiliation: 'Klingon' }), person('f1', { affiliation: 'Federation' })];
   const events = (n: number) => Array.from({ length: n }, (_, i) => event(`e${i}`, i % 2 ? 'Maneuver.' : 'Assault.'));
-  const state = (quadrant: string, core: CardInstance[]) => initialGameState(table({ team: team(), hand: [interrupt('dl', 'A Day Long Remembered')], core, quadrant }));
+  const state = (quadrant: string, core: CardInstance[]) =>
+    initialGameState(table({ team: team(), hand: [interrupt('dl', 'A Day Long Remembered')], core, quadrant }));
 
   it('is offered only for a [Kli] personnel at a non-[AQ] mission', () => {
     expect(offersOf(state('a', events(2)), 'dl')).toEqual([]);
@@ -197,13 +271,18 @@ describe('A Day Long Remembered (#2401)', () => {
     expect(three.table.attempt?.timed?.[0].changes).toEqual({ integrity: 3, cunning: 3, strength: 3 });
     const seven = send(state('d', events(7)), use('dl', 'k1'));
     expect(seven.table.attempt?.timed?.[0].changes).toEqual({ integrity: 5, cunning: 5, strength: 5 });
-    expect(logEntryText(seven.log.at(-1)!)).toBe('A Day Long Remembered: played it, made Crewman k1 attributes +5 until the end of this mission attempt');
+    expect(logEntryText(seven.log.at(-1)!)).toBe(
+      'A Day Long Remembered: played it, made Crewman k1 attributes +5 until the end of this mission attempt',
+    );
   });
 });
 
 describe('Accession (#2401)', () => {
   const baj = (id: string, extra: Record<string, unknown> = {}) => person(id, { affiliation: 'Bajoran', ...extra });
-  const team = (anthropology = true) => [baj('b1', { skills: anthropology ? 'Anthropology' : 'Honor' }), ...['b2', 'b3', 'b4', 'b5', 'b6'].map((id) => baj(id))];
+  const team = (anthropology = true) => [
+    baj('b1', { skills: anthropology ? 'Anthropology' : 'Honor' }),
+    ...['b2', 'b3', 'b4', 'b5', 'b6'].map((id) => baj(id)),
+  ];
   function startedWith(o: { team?: CardInstance[] } = {}): GameState {
     const t = table({ team: o.team ?? team(), hand: [interrupt('acc', 'Accession')] });
     const base: TableState = {
@@ -217,7 +296,12 @@ describe('Accession (#2401)', () => {
         person('fed', { affiliation: 'Federation' }),
       ],
     };
-    return send(initialGameState(base), { type: 'startAttempt', missionIndex: 0, personnel: base.missions[0].awayTeam.length, subtract: 0 });
+    return send(initialGameState(base), {
+      type: 'startAttempt',
+      missionIndex: 0,
+      personnel: base.missions[0].awayTeam.length,
+      subtract: 0,
+    });
   }
   const offer = (s: GameState) => pendingTriggersOf(s).find((o) => o.name === 'Accession');
 
@@ -238,6 +322,8 @@ describe('Accession (#2401)', () => {
     const placed = send(used, { type: 'effectStep', ids: ['kira'] } as GameAction);
     expect(placed.table.missions[0].awayTeam.map((c) => c.id)).toContain('kira');
     expect(placed.table.discard.map((c) => c.id)).not.toContain('kira');
-    expect(gameEventsOf(placed.log.at(-1)!, placed.table)).toContainEqual(expect.objectContaining({ kind: 'placed', cards: [{ id: 'kira', name: 'Kira Nerys' }], to: 'joinsAttempt' }));
+    expect(gameEventsOf(placed.log.at(-1)!, placed.table)).toContainEqual(
+      expect.objectContaining({ kind: 'placed', cards: [{ id: 'kira', name: 'Kira Nerys' }], to: 'joinsAttempt' }),
+    );
   });
 });

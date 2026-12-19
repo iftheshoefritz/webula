@@ -14,7 +14,8 @@ export const moveEndMission = (end: ShipMoveEnd, { view }: TriggerContext): View
 export const movesToHere: MovedFilter = (event, { sourceSlot }) => sourceSlot !== undefined && event.to.missionIndex === sourceSlot.index;
 
 /** "moves from this mission", "your ship here moves": the ship left the source's slot. */
-export const movesFromHere: MovedFilter = (event, { sourceSlot }) => sourceSlot !== undefined && event.from.missionIndex === sourceSlot.index;
+export const movesFromHere: MovedFilter = (event, { sourceSlot }) =>
+  sourceSlot !== undefined && event.from.missionIndex === sourceSlot.index;
 
 /** "moves to a non-headquarters mission". */
 export const movesToNonHeadquarters: MovedFilter = (event) => !event.to.headquarters;

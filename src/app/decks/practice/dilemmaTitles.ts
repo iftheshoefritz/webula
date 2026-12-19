@@ -25,7 +25,12 @@ export function nameableDilemmaTitles(table: TableState, allDilemmas: ReadonlyAr
           ...table.missions.flatMap((m) => [...m.underMission, ...(m.mission?.placedOn ?? [])]),
         ].map((c) => c.card)
       : allDilemmas;
-  const titles = new Set(cards.filter((c) => c?.type === 'dilemma').map(dilemmaTitleOf).filter(Boolean));
+  const titles = new Set(
+    cards
+      .filter((c) => c?.type === 'dilemma')
+      .map(dilemmaTitleOf)
+      .filter(Boolean),
+  );
   return Array.from(titles).sort((a, b) => a.localeCompare(b));
 }
 
@@ -35,7 +40,11 @@ export function nameableDilemmaTitles(table: TableState, allDilemmas: ReadonlyAr
  * `types` in turn, or of every type when `types` is absent, each once, by card title in its printed case: "When you
  * name a card, you do so by card title only, not subtitle." (Glossary › naming cards, p. 18).
  */
-export function nameableCardTitles(table: TableState, allCards: ReadonlyArray<CardInstance['card']>, types?: readonly NameableCardType[]): string[] {
+export function nameableCardTitles(
+  table: TableState,
+  allCards: ReadonlyArray<CardInstance['card']>,
+  types?: readonly NameableCardType[],
+): string[] {
   const titles = (cards: ReadonlyArray<CardInstance['card']>) =>
     Array.from(new Set(cards.map((c) => (c ? rowPrintedCardTitleOf(c) : '')).filter(Boolean))).sort((a, b) => a.localeCompare(b));
   const first = table.opponent === 'bot' && (!types || types.includes('dilemma')) ? nameableDilemmaTitles(table, allCards) : [];

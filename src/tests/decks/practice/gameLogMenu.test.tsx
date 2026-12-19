@@ -175,7 +175,9 @@ describe('the game log button of the corner column (#1065, #1399)', () => {
 
     fireEvent.click(screen.getByTestId('game-log-button'));
     const panel = await screen.findByRole('dialog', { name: 'Game log' });
-    expect(within(within(panel).getByTestId('game-log-turn-1')).getByText('Drew a card from the draw deck into the hand (cost 1)')).toBeInTheDocument();
+    expect(
+      within(within(panel).getByTestId('game-log-turn-1')).getByText('Drew a card from the draw deck into the hand (cost 1)'),
+    ).toBeInTheDocument();
     expect(within(within(panel).getByTestId('game-log-turn-2')).getByText('Started turn 2')).toBeInTheDocument();
 
     await act(async () => {
@@ -183,7 +185,7 @@ describe('the game log button of the corner column (#1065, #1399)', () => {
     });
     expect(writeText).toHaveBeenCalledWith(
       'Turn 1\nPlay and Draw Cards\n1 counter: 0 on cards, 1 on draws\n- Drew the opening hand (7 cards)\n- Drew a card from the draw deck into the hand (cost 1)\nExecute Orders\n- Went to orders\nDiscard Excess Cards\n- Went to discard\n\n' +
-        'Turn 2\nPlay and Draw Cards\n- Started turn 2'
+        'Turn 2\nPlay and Draw Cards\n- Started turn 2',
     );
     expect(within(panel).getByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
@@ -215,7 +217,9 @@ describe('the game log button of the corner column (#1065, #1399)', () => {
     expect(screen.getByTestId('undo-button')).toHaveAttribute('aria-label', 'Undo: Started turn 2');
     fireEvent.click(screen.getByTestId('game-log-button'));
     const panel = await screen.findByRole('dialog', { name: 'Game log' });
-    expect(within(within(panel).getByTestId('game-log-turn-1')).getByText('Drew a card from the draw deck into the hand (cost 1)')).toBeInTheDocument();
+    expect(
+      within(within(panel).getByTestId('game-log-turn-1')).getByText('Drew a card from the draw deck into the hand (cost 1)'),
+    ).toBeInTheDocument();
     expect(within(within(panel).getByTestId('game-log-turn-2')).getByText('Started turn 2')).toBeInTheDocument();
   });
 

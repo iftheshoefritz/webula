@@ -106,7 +106,9 @@ function sourcesOf(row: TriggerRow, event: GameEvent, table: TableState): { inst
       return table.missions.flatMap((slot, i) => (slot.mission && titled(slot.mission) ? [{ instance: slot.mission, slot: i }] : []));
     case 'table':
       return table.missions.flatMap((slot, i) =>
-        [...slot.awayTeam, ...slot.ships.flatMap((ship) => [ship, ...(ship.crew ?? [])])].filter(titled).map((instance) => ({ instance, slot: i }))
+        [...slot.awayTeam, ...slot.ships.flatMap((ship) => [ship, ...(ship.crew ?? [])])]
+          .filter(titled)
+          .map((instance) => ({ instance, slot: i })),
       );
     case 'self':
       return eventSubjects(event).flatMap((card) => {
@@ -135,9 +137,11 @@ function damagedShipsAtHeadquarters(table: TableState): { instance: CardInstance
   return table.missions.flatMap((slot, i) =>
     isHeadquarters(slot.mission?.card ?? null)
       ? slot.ships.flatMap((ship) =>
-          ship.card && (ship.placedOn ?? []).some((c) => isDamageCard(c.card)) && playPlacesOf(ship.card, table)?.shipRows.has(i) ? [{ instance: ship, slot: i }] : []
+          ship.card && (ship.placedOn ?? []).some((c) => isDamageCard(c.card)) && playPlacesOf(ship.card, table)?.shipRows.has(i)
+            ? [{ instance: ship, slot: i }]
+            : [],
         )
-      : []
+      : [],
   );
 }
 
@@ -157,7 +161,7 @@ function eventPasses(row: TriggerRow, event: GameEvent, context: TriggerContext,
   if (filter.byDilemma !== undefined && 'byDilemma' in event && event.byDilemma !== filter.byDilemma) return false;
   // The cover of a completion (#2262): an event from an entry from before records no users, so the row does not fire.
   if (filter.cover) {
-    const users = event.kind === 'missionCompleted' ? event.usedSkills ?? [] : [];
+    const users = event.kind === 'missionCompleted' ? (event.usedSkills ?? []) : [];
     if (filter.cover === 'user' ? !users.some((u) => u.id === sourceId) : !users.length) return false;
   }
   if (filter.mission) {
@@ -175,14 +179,15 @@ function eventPasses(row: TriggerRow, event: GameEvent, context: TriggerContext,
 export function completionReadsCover(
   table: TableState,
   missionIndex: number,
-  rows: readonly TriggerRow[] = triggerRowsAtStep('mission.completed', 'missionCompleted')
+  rows: readonly TriggerRow[] = triggerRowsAtStep('mission.completed', 'missionCompleted'),
 ): boolean {
   const event: GameEvent = { kind: 'missionCompleted', missionIndex, quadrant: '', type: '', requirements: '', involved: [] };
   // A source on a mission card or a mission is the card there: one on another mission does not read this completion
   // (#2263, Hostile Takeover on another mission).
-  const here = (row: TriggerRow, slot: number | undefined) => (row.source !== 'missionCard' && row.source !== 'mission') || slot === missionIndex;
+  const here = (row: TriggerRow, slot: number | undefined) =>
+    (row.source !== 'missionCard' && row.source !== 'mission') || slot === missionIndex;
   return rows.some(
-    (row) => row.event.kind === 'missionCompleted' && !!row.event.cover && sourcesOf(row, event, table).some(({ slot }) => here(row, slot))
+    (row) => row.event.kind === 'missionCompleted' && !!row.event.cover && sourcesOf(row, event, table).some(({ slot }) => here(row, slot)),
   );
 }
 
@@ -195,7 +200,9 @@ const setUpBefore = (log: RecordEntry[], index: number, id: string, ability: num
 const setUpIndex = (log: RecordEntry[], index: number, id: string, ability: number, turn: number): number =>
   log
     .slice(0, index)
-    .findIndex((e) => e.turn === turn && attemptAbilityUsesOf(e).some((u) => u.id === id && u.ability === ability && u.killAtEndOfTurn === true));
+    .findIndex(
+      (e) => e.turn === turn && attemptAbilityUsesOf(e).some((u) => u.id === id && u.ability === ability && u.killAtEndOfTurn === true),
+    );
 
 // Whether the card `id` used its attempt ability `ability` since the latest start of an attempt before the entry
 // `index` (#2197), that entry itself too: a use nested in a dilemma's entry stands at that entry.
@@ -259,7 +266,10 @@ function eventOffers(
   action?: number,
 ): TriggerOffer[] {
   const offers: TriggerOffer[] = [];
-  const faced = event.kind === 'facingDilemma' || event.kind === 'aboutToFaceDilemma' || event.kind === 'aboutToRevealDilemma' ? event.dilemma.id : undefined;
+  const faced =
+    event.kind === 'facingDilemma' || event.kind === 'aboutToFaceDilemma' || event.kind === 'aboutToRevealDilemma'
+      ? event.dilemma.id
+      : undefined;
   for (const row of rowsAt(event)) {
     // Select again and Dessert Disaster (#1905) are taken on the revealed dilemma's own buttons, never as chips.
     if (onRevealedCard(row)) continue;
@@ -272,10 +282,15 @@ function eventOffers(
       const key = { kind: 'trigger' as const, id: source, index: rowIndex, ...rule };
       if (!abilityUsable(log, table.turn, key, row.limit, faced)) continue;
       // A save from before #2140 counts a use of a whole dilemma's prevent by its `dilemmaResolved` entry alone.
-      if (instance?.card && preventsRevealedDilemma(row) && !abilityUsable(log, table.turn, legacyPreventKey(instance), row.limit)) continue;
+      if (instance?.card && preventsRevealedDilemma(row) && !abilityUsable(log, table.turn, legacyPreventKey(instance), row.limit))
+        continue;
       if (faced !== undefined && !abilityUsable(log, table.turn, key, ONCE_PER_DILEMMA, faced)) continue;
       const sourceCard: ViewCard | null = instance ? viewCardOf(instance) : null;
-      const context: TriggerContext = { view: viewOf(), source: sourceCard, ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}) };
+      const context: TriggerContext = {
+        view: viewOf(),
+        source: sourceCard,
+        ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}),
+      };
       if (!eventPasses(row, event, context, instance?.id)) continue;
       // A cost the table cannot pay in full (#2082, #2083, #2152, #2153, #2196): Relam's "discard an event from hand"
       // with no event in it, a random pick with none to roll.
@@ -284,7 +299,13 @@ function eventOffers(
       // A row of an event with no mission, such as `turnStarted`, reads the source's own slot (#2149): a mission row
       // tests "this mission".
       const missionIndex = eventMissionIndex(event) ?? slot;
-      if (row.condition && !row.condition.holds(viewOf(), { ...(missionIndex !== undefined ? { missionIndex } : {}), ...(instance ? { id: instance.id } : {}) }))
+      if (
+        row.condition &&
+        !row.condition.holds(viewOf(), {
+          ...(missionIndex !== undefined ? { missionIndex } : {}),
+          ...(instance ? { id: instance.id } : {}),
+        })
+      )
         continue;
       offers.push({ target, row, event, source: instance, name: instance?.card ? cardDisplayName(instance.card) : row.title });
     }
@@ -296,7 +317,9 @@ function eventOffers(
 export function faceKillCandidatesOf(table: TableState): string[] {
   const { attempt } = table;
   if (!attempt) return [];
-  return (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).flatMap((c) => (c.card?.type === 'personnel' && !c.stopped ? [c.id] : []));
+  return (attemptingCards(table, attempt.missionIndex, attempt.shipId) ?? []).flatMap((c) =>
+    c.card?.type === 'personnel' && !c.stopped ? [c.id] : [],
+  );
 }
 
 /** The cards of the hand a random discard (#2083) may roll: every card but the interrupt `sourceId` itself. */
@@ -341,15 +364,22 @@ export function triggerRandomCandidatesOf(table: TableState, step: CostStep, sou
 /** Whether the table can pay a trigger's use cost in full (#2341): the counts of its steps (`costPayable`). */
 export const triggerCostPayable = (offer: Pick<TriggerOffer, 'row' | 'event' | 'source'>, table: TableState): boolean =>
   costPayable(table, offer.row.useCost ?? [], offer.source?.id, {
-    counts: { group: triggerCostGroupOf(table, offer.event), randomOf: (step) => triggerRandomCandidatesOf(table, step, offer.source?.id, offer.event) },
+    counts: {
+      group: triggerCostGroupOf(table, offer.event),
+      randomOf: (step) => triggerRandomCandidatesOf(table, step, offer.source?.id, offer.event),
+    },
   });
 
 /**
  * The cards the pick step `step` of a trigger's cost may take: its candidates (`costCandidates`), with the group of
  * `triggerCostGroupOf`. For a step with options (#2152), those of the option `option`.
  */
-export const triggerCostCandidates = (offer: Pick<TriggerOffer, 'event' | 'source'>, table: TableState, step: CostStep, option?: number): CardInstance[] =>
-  costCandidates(table, step, offer.source?.id ?? '', triggerCostGroupOf(table, offer.event), option);
+export const triggerCostCandidates = (
+  offer: Pick<TriggerOffer, 'event' | 'source'>,
+  table: TableState,
+  step: CostStep,
+  option?: number,
+): CardInstance[] => costCandidates(table, step, offer.source?.id ?? '', triggerCostGroupOf(table, offer.event), option);
 
 /**
  * The personnel a `preventsOne` or `preventsUpTo` offer (#2082, #2083) may prevent its "about to" action for: each card of the action whose
@@ -360,14 +390,22 @@ export function preventableSubjectsOf(offer: TriggerOffer, table: TableState): s
   const { event, row, source } = offer;
   if (event.kind !== 'aboutTo') return [];
   const view = tableViewOf(table);
-  const slot = source ? table.missions.findIndex((m) => [...m.awayTeam, ...m.ships.flatMap((sh) => [sh, ...(sh.crew ?? [])])].some((c) => c.id === source.id)) : -1;
-  const context: TriggerContext = { view, source: source ? viewCardOf(source) : null, ...(slot >= 0 ? { sourceSlot: view.missions[slot] } : {}) };
+  const slot = source
+    ? table.missions.findIndex((m) => [...m.awayTeam, ...m.ships.flatMap((sh) => [sh, ...(sh.crew ?? [])])].some((c) => c.id === source.id))
+    : -1;
+  const context: TriggerContext = {
+    view,
+    source: source ? viewCardOf(source) : null,
+    ...(slot >= 0 ? { sourceSlot: view.missions[slot] } : {}),
+  };
   return event.cards.flatMap((c) => (c.id && eventPasses(row, { ...event, cards: [c] }, context, source?.id) ? [c.id] : []));
 }
 
 // The records of the offers taken, skipped or passed in `after`.
 const recordsIn = (after: RecordEntry[]): (TriggerTarget | undefined)[] =>
-  after.flatMap((e) => (e.kind === 'triggerUsed' || e.kind === 'triggerSkipped' ? [e.target] : e.kind === 'triggersPassed' ? e.targets : []));
+  after.flatMap((e) =>
+    e.kind === 'triggerUsed' || e.kind === 'triggerSkipped' ? [e.target] : e.kind === 'triggersPassed' ? e.targets : [],
+  );
 
 // The index of the entry that opened the discard segment of the table's turn (#1946), whose end-of-turn offers stand
 // through that segment, or -1 while the table is in another segment.
@@ -435,7 +473,9 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
     // A dilemma's entry, then the stops, kills and brigs of its continuations (#2166), which follow it.
     const events = [
       ...gameEventsOf(log[at], table, log[at - 1]),
-      ...(log[at].kind === 'dilemmaResolved' ? after.flatMap((e) => (e.kind === 'dilemmaContinued' && e.target === at ? continuedEventsOf(table, e) : [])) : []),
+      ...(log[at].kind === 'dilemmaResolved'
+        ? after.flatMap((e) => (e.kind === 'dilemmaContinued' && e.target === at ? continuedEventsOf(table, e) : []))
+        : []),
     ];
     const records = recordsIn(after);
     // "If a card, action, or effect is prevented, no further response actions to that card, action, or effect may be
@@ -456,7 +496,8 @@ export function pendingTriggersOf(state: { table: TableState; log: RecordEntry[]
   if (index >= 0) offersAt(index);
   // "1.b … triggers process" before 2.a: the 2.a offers stand once no 1.b offer of the attempt's start is left (#2151).
   const aboutToDraw = aboutToDrawTriggersOf(state);
-  if (aboutToDraw.length && !offers.some((o) => o.event.kind === 'attemptStarted' && o.target.entry === aboutToDraw[0].target.entry)) offers.push(...aboutToDraw);
+  if (aboutToDraw.length && !offers.some((o) => o.event.kind === 'attemptStarted' && o.target.entry === aboutToDraw[0].target.entry))
+    offers.push(...aboutToDraw);
   // Step 3.b (#2186), while the top card of the stack is face down: once no other offer of the entry it stands at is left.
   const aboutToReveal = aboutToRevealTriggersOf(state);
   if (aboutToReveal.length && !offers.some((o) => o.target.entry === aboutToReveal[0].target.entry)) offers.push(...aboutToReveal);
@@ -524,7 +565,9 @@ export function aboutToRevealTriggersOf(state: { table: TableState; log: RecordE
   const at = last >= 0 ? last : (addressed ?? log.length);
   const own = last >= 0 ? gameEventsOf(log[at], table, log[at - 1]).length : 0;
   const after = last >= 0 ? log.slice(at + 1) : log;
-  const rounds = after.filter((e) => e.kind === 'triggerUsed' && e.target.entry === at && e.target.event >= own && e.dilemmaId !== undefined).length;
+  const rounds = after.filter(
+    (e) => e.kind === 'triggerUsed' && e.target.entry === at && e.target.event >= own && e.dilemmaId !== undefined,
+  ).length;
   let view: TableView | null = null;
   const offers = eventOffers(table, log, at, event, own + rounds, recordsIn(after), () => (view ??= triggerViewOf(table, log)));
   // "If you do, cards you own cannot use their abilities when that dilemma is about to be revealed" (#2194): after a
@@ -564,7 +607,8 @@ export function aboutToFailTriggersOf(state: { table: TableState; log: RecordEnt
 }
 
 // The entry that began the attempt in progress: its `attemptStarted`, or -1 (a fixture's attempt, which no entry began).
-const attemptStartEntryOf = (log: RecordEntry[]): number => log.findLastIndex((e) => e.kind === 'attemptStarted' || e.kind === 'botAttempt');
+const attemptStartEntryOf = (log: RecordEntry[]): number =>
+  log.findLastIndex((e) => e.kind === 'attemptStarted' || e.kind === 'botAttempt');
 
 /**
  * The "When … about to draw dilemmas" offers of step 2.a (#2151), `aboutToDrawEventOf`, whatever 1.b offers stand:
@@ -670,7 +714,8 @@ export function facingDilemmaTriggersOf(state: { table: TableState; log: RecordE
 }
 
 /** The response window of the standing offers (#2006, `responseWindow.ts`): the offers the player may take now. */
-export const triggerWindowOf = (state: { table: TableState; log: RecordEntry[] }): ResponseWindow | null => responseWindowOf(pendingTriggersOf(state));
+export const triggerWindowOf = (state: { table: TableState; log: RecordEntry[] }): ResponseWindow | null =>
+  responseWindowOf(pendingTriggersOf(state));
 
 /** Whether the offer at `target` is in the window now, the one offer a use or a skip may address. */
 export const offerInWindow = (state: { table: TableState; log: RecordEntry[] }, target: TriggerTarget): TriggerOffer | undefined =>
@@ -694,7 +739,11 @@ export function revealedDilemmaReturnOf(table: TableState): { row: TriggerRow; s
     if (!returnsRevealedDilemma(row) || !responseOfRow(row).mandatory) continue;
     for (const { instance, slot } of sourcesOf(row, event, table)) {
       if (!instance) continue;
-      const context: TriggerContext = { view: viewOf(), source: viewCardOf(instance), ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}) };
+      const context: TriggerContext = {
+        view: viewOf(),
+        source: viewCardOf(instance),
+        ...(slot !== undefined ? { sourceSlot: viewOf().missions[slot] } : {}),
+      };
       if (!eventPasses(row, event, context, instance.id)) continue;
       if (row.condition && !row.condition.holds(viewOf(), { missionIndex: attempt.missionIndex, id: instance.id })) continue;
       return { row, source: instance };
@@ -707,10 +756,12 @@ export function revealedDilemmaReturnOf(table: TableState): { row: TriggerRow; s
  * Whether a row prevents a whole revealed dilemma (#2140, `preventRevealed`): a "prevent" response to a
  * `dilemmaRevealed` event. The "about to" prevents (#2082) wait for an `aboutTo` event instead.
  */
-export const preventsRevealedDilemma = (row: TriggerRow): boolean => row.event.kind === 'dilemmaRevealed' && responseOfRow(row).kind === 'prevent';
+export const preventsRevealedDilemma = (row: TriggerRow): boolean =>
+  row.event.kind === 'dilemmaRevealed' && responseOfRow(row).kind === 'prevent';
 
 /** The name the preview and the log give the source of a whole dilemma's prevention (#2140): its printed card title. */
-export const preventerOf = (instance: CardInstance | null, row: TriggerRow): string => (instance?.card ? rowPrintedCardTitleOf(instance.card) : row.title);
+export const preventerOf = (instance: CardInstance | null, row: TriggerRow): string =>
+  instance?.card ? rowPrintedCardTitleOf(instance.card) : row.title;
 
 // The ability key of a whole dilemma's prevent in a save from before #2140, whose `dilemmaResolved` entry with
 // `prevented` and the mission's name in `went` was the use.
@@ -752,7 +803,8 @@ export function revealedPreventionOf(state: { table: TableState; log: RecordEntr
 }
 
 /** The name of what prevents and overcomes the revealed dilemma (`revealedPreventionOf`), or null. */
-export const dilemmaPreventionOf = (state: { table: TableState; log: RecordEntry[] }): string | null => revealedPreventionOf(state)?.by ?? null;
+export const dilemmaPreventionOf = (state: { table: TableState; log: RecordEntry[] }): string | null =>
+  revealedPreventionOf(state)?.by ?? null;
 
 // The first mandatory whole-dilemma prevent offer of the reveal of `top` that stands: at the last flip of the log, when
 // it revealed `top`, with the records after it; with no flip in the log (a table dealt with none), at the end of it.

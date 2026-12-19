@@ -64,7 +64,9 @@ function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: s
   const slot = table.missions[missionIndex];
   const ship = slot?.ships.find((s) => s.id === shipId);
   return {
-    cards: (attemptingCards(table, missionIndex, shipId) ?? []).map((c) => (cardText ? { ...c, card: oldPersonnelRow(table, c, true) } : c)),
+    cards: (attemptingCards(table, missionIndex, shipId) ?? []).map((c) =>
+      cardText ? { ...c, card: oldPersonnelRow(table, c, true) } : c,
+    ),
     mission: oldMissionRow(table, missionIndex),
     ship: ship && oldShipRow(table, ship, cardText),
     placedOn: (slot?.mission?.placedOn ?? []).map((c) => c.card),
@@ -72,7 +74,11 @@ function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: s
     ...(ship?.placedOn?.length ? { placedOnShip: ship.placedOn.map((c) => c.card) } : {}),
     // The names of the Self-Replicating Roadblocks on the mission card (#1789), as the old title test read them.
     returnedHere: Array.from(
-      new Set((slot?.mission?.placedOn ?? []).flatMap((c) => (rowCardTitleOf(c.card) === 'self-replicating roadblock' && c.named ? [c.named] : [])))
+      new Set(
+        (slot?.mission?.placedOn ?? []).flatMap((c) =>
+          rowCardTitleOf(c.card) === 'self-replicating roadblock' && c.named ? [c.named] : [],
+        ),
+      ),
     ),
     underMission: (slot?.underMission ?? []).map((c) => c.card),
     missions: table.missions.map((s) => ({ mission: s.mission?.card, completed: s.completed, under: s.underMission.map((c) => c.card) })),
@@ -93,11 +99,16 @@ function oldPileTableInputOf(table: TableState, missionIndex: number, shipId?: s
 }
 
 // `cards` on its declared fields: the old builder handed whole `CardInstance`s, whose other fields the bot never reads.
-const declared = (input: PileTableInput) => ({ ...input, cards: input.cards.map((c) => ({ id: c.id, card: c.card, stopped: !!c.stopped })) });
+const declared = (input: PileTableInput) => ({
+  ...input,
+  cards: input.cards.map((c) => ({ id: c.id, card: c.card, stopped: !!c.stopped })),
+});
 
 function expectSame(table: TableState, missionIndex: number, shipId?: string) {
   for (const cardText of [false, true]) {
-    expect(declared(pileTableInputOf(table, missionIndex, shipId, cardText))).toEqual(declared(oldPileTableInputOf(table, missionIndex, shipId, cardText)));
+    expect(declared(pileTableInputOf(table, missionIndex, shipId, cardText))).toEqual(
+      declared(oldPileTableInputOf(table, missionIndex, shipId, cardText)),
+    );
     expect(botTableFactsOf(table)).toEqual(oldBotTableFactsOf(table));
   }
 }
@@ -136,7 +147,11 @@ describe('the bot table input is a projection of the table view (#1879)', () => 
     const stop = (c: CardInstance, i: number) => (i === 0 ? { ...c, stopped: true } : c);
     const table: TableState = {
       ...base,
-      missions: base.missions.map((s) => ({ ...s, awayTeam: s.awayTeam.map(stop), ships: s.ships.map((ship) => ({ ...ship, crew: (ship.crew ?? []).map(stop) })) })),
+      missions: base.missions.map((s) => ({
+        ...s,
+        awayTeam: s.awayTeam.map(stop),
+        ships: s.ships.map((ship) => ({ ...ship, crew: (ship.crew ?? []).map(stop) })),
+      })),
     };
     expect(table.missions.some((s) => s.awayTeam.some((c) => c.stopped))).toBe(true);
     expectSame(table, ...attemptAt(table));
@@ -179,7 +194,9 @@ describe('the bot table input is a projection of the table view (#1879)', () => 
     const table: TableState = {
       ...base,
       missions: base.missions.map((s, i) =>
-        i === missionIndex && s.mission ? { ...s, mission: { ...s.mission, placedOn: [...(s.mission.placedOn ?? []), { ...roadblock, named: 'Wavefront' }] } } : s,
+        i === missionIndex && s.mission
+          ? { ...s, mission: { ...s.mission, placedOn: [...(s.mission.placedOn ?? []), { ...roadblock, named: 'Wavefront' }] } }
+          : s,
       ),
     };
     expect(pileTableInputOf(table, missionIndex, shipId).returnedHere).toEqual(['Wavefront']);

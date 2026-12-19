@@ -19,13 +19,22 @@ export const isCompleted = (facts: CostFacts, slot: number): boolean => missionA
 export const minusFor = (play: CostPlay, amount: number, reason: string): ModelCost => ({ cost: play.printed - amount, reason });
 
 /** The mission rule of `title`: the cost `cost` sets on a play while the mission is in the player's slot `slot`. */
-export const missionRuleModel = (title: string, label: string, cost: (play: CostPlay, facts: CostFacts, slot: number) => ModelCost | null): CostModel =>
-  withRows({ title, label, family: 'missionRule' }, atMission(({ play, facts, slot }) => cost(play, facts, slot ?? 0)));
+export const missionRuleModel = (
+  title: string,
+  label: string,
+  cost: (play: CostPlay, facts: CostFacts, slot: number) => ModelCost | null,
+): CostModel =>
+  withRows(
+    { title, label, family: 'missionRule' },
+    atMission(({ play, facts, slot }) => cost(play, facts, slot ?? 0)),
+  );
 
 /** "When you play a <keyword> event, if this mission is complete, that event is cost -1." */
 export const keywordEventRule = (title: string, label: string, ...keywords: string[]): CostModel =>
   missionRuleModel(title, label, (play, facts, slot) =>
-    isCompleted(facts, slot) && isEvent(play) && hasKeyword(play, ...keywords) ? minusFor(play, 1, `${keywords.join(' or ')} event, mission completed`) : null
+    isCompleted(facts, slot) && isEvent(play) && hasKeyword(play, ...keywords)
+      ? minusFor(play, 1, `${keywords.join(' or ')} event, mission completed`)
+      : null,
   );
 
 export const isPersonnelPlay = (play: Pick<CostPlay, 'type'>): boolean => play.type === 'personnel';
@@ -36,7 +45,8 @@ export const isDiplomacyPersonnel = (play: Pick<CostPlay, 'type' | 'skills'>): b
   isPersonnelPlay(play) && (play.skills ?? []).includes('diplomacy');
 
 /** The quadrant of the slot a play lands at, lowercased, or ''. */
-export const landingQuadrant = (play: CostPlay, facts: CostFacts): string => missionAt(costFactsSource(facts), play.missionIndex)?.quadrant ?? '';
+export const landingQuadrant = (play: CostPlay, facts: CostFacts): string =>
+  missionAt(costFactsSource(facts), play.missionIndex)?.quadrant ?? '';
 
 const isDeltaPersonnel = (play: Pick<CostTurnPlay, 'type' | 'quadrant'>): boolean => isPersonnelPlay(play) && play.quadrant === 'd';
 

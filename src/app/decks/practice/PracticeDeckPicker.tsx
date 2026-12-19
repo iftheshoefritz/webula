@@ -18,37 +18,36 @@ import type { BotPileChoice } from '../../../lib/dilemmaBot/botPiles';
 export type MissionsAndDrawSource = { kind: 'drive'; file: DriveFile } | { kind: 'current' };
 
 type Props = {
-  driveFiles: DriveItem[]
-  inProgress: boolean
-  isSignedIn: boolean
-  hasDriveScope: boolean
+  driveFiles: DriveItem[];
+  inProgress: boolean;
+  isSignedIn: boolean;
+  hasDriveScope: boolean;
   // The Google refresh failed (#1660): the button asks for a new sign-in.
-  driveAccessExpired?: boolean
-  onSignIn: () => void
-  browsedFolder: DriveFile | null
-  onBrowseFolder: (folder: DriveFile | null) => void
+  driveAccessExpired?: boolean;
+  onSignIn: () => void;
+  browsedFolder: DriveFile | null;
+  onBrowseFolder: (folder: DriveFile | null) => void;
   // Step 2's Load dilemmas: deals the missions and draw deck of step 1 with this deck's dilemmas.
-  onLoadDilemmas: (source: MissionsAndDrawSource, dilemmaFile: DriveFile) => void
+  onLoadDilemmas: (source: MissionsAndDrawSource, dilemmaFile: DriveFile) => void;
   // Step 2's Play against the bot (#1290) opens the chooser of the bot's pile (#1520), and a choice
   // there deals the missions and draw deck of step 1 with that pile as the bot's dilemma pile.
-  onPlayBot: (source: MissionsAndDrawSource, pile: BotPileChoice) => void
+  onPlayBot: (source: MissionsAndDrawSource, pile: BotPileChoice) => void;
   // The choices of the bot's pile, Chula first (#1520), and whether more may still arrive. The
   // chooser calls `onOpenBotPiles` as it opens, so the deck texts it needs load then.
-  botPiles?: BotPileChoice[]
-  botPilesLoading?: boolean
-  onOpenBotPiles?: () => void
+  botPiles?: BotPileChoice[];
+  botPilesLoading?: boolean;
+  onOpenBotPiles?: () => void;
   // Whether a deck with missions or a draw deck is dealt now, for "Keep the current missions and draw deck".
-  canKeepCurrent: boolean
+  canKeepCurrent: boolean;
   // The Championship decks the user sees, by event, and the Beginner Decks (#1390). The
   // "Championship decks" folder shows only when one of its decks is visible.
-  championshipEvents?: ChampionshipEvent[]
-  beginnerDecks?: BeginnerDeck[]
-  onClose: () => void
-}
+  championshipEvents?: ChampionshipEvent[];
+  beginnerDecks?: BeginnerDeck[];
+  onClose: () => void;
+};
 
 // Opens the deck in the deck builder, in the same tab (#1111): a new tab breaks the home-screen app (#922).
-export const editDeckHref = (file: DriveFile) =>
-  `/decks?driveFile=${encodeURIComponent(file.id)}&name=${encodeURIComponent(file.name)}`;
+export const editDeckHref = (file: DriveFile) => `/decks?driveFile=${encodeURIComponent(file.id)}&name=${encodeURIComponent(file.name)}`;
 
 const TEXT_BUTTON_CLASS =
   'h-6 px-2 text-xs bg-white/[0.05] border border-white/10 rounded-md text-text-secondary ' +
@@ -95,13 +94,14 @@ export const PracticeDeckPicker: React.FC<Props> = ({
   // Set by step 2's Play against the bot: the chooser of the bot's pile shows in place of the list.
   const [choosingBotPile, setChoosingBotPile] = useState(false);
 
-  const title = source === null
-    ? 'Your decks'
-    : choosingBotPile
-      ? 'The bot\'s dilemma pile'
-      : source.kind === 'drive'
-      ? `Dilemmas for ${source.file.name}`
-      : 'Dilemmas for the current missions and draw deck';
+  const title =
+    source === null
+      ? 'Your decks'
+      : choosingBotPile
+        ? "The bot's dilemma pile"
+        : source.kind === 'drive'
+          ? `Dilemmas for ${source.file.name}`
+          : 'Dilemmas for the current missions and draw deck';
 
   const deckActions = (file: DriveFile) =>
     source === null ? (
@@ -129,14 +129,16 @@ export const PracticeDeckPicker: React.FC<Props> = ({
   const showPublicFolders = !isBrowsingFolder && !(ready && inProgress);
   const showChampionship = showPublicFolders && championshipEvents.length > 0;
   const showBeginner = showPublicFolders && beginnerDecks.length > 0;
-  const { isBrowsingPublicFolder, browseRows: publicBrowseRows, folderRows: publicFolderRows } = usePublicFolders({
+  const {
+    isBrowsingPublicFolder,
+    browseRows: publicBrowseRows,
+    folderRows: publicFolderRows,
+  } = usePublicFolders({
     showChampionship,
     championshipEvents,
     showBeginner,
     beginnerDecks,
-    renderDeckControls: (file) => (
-      <div className="flex items-center gap-1 whitespace-nowrap shrink-0">{deckActions(file)}</div>
-    ),
+    renderDeckControls: (file) => <div className="flex items-center gap-1 whitespace-nowrap shrink-0">{deckActions(file)}</div>,
   });
   // The step bar shows whenever there is something to pick: the Drive list, or a public folder.
   const canPick = (ready && !inProgress) || showChampionship || showBeginner || choosingBotPile;
@@ -156,23 +158,15 @@ export const PracticeDeckPicker: React.FC<Props> = ({
               Keep the current missions and draw deck
             </button>
           ) : choosingBotPile ? (
-            <button
-              type="button"
-              aria-label="Back"
-              className={TEXT_BUTTON_CLASS}
-              onClick={() => setChoosingBotPile(false)}
-            >
-              <FaArrowLeft className="inline mr-1" />Back
+            <button type="button" aria-label="Back" className={TEXT_BUTTON_CLASS} onClick={() => setChoosingBotPile(false)}>
+              <FaArrowLeft className="inline mr-1" />
+              Back
             </button>
           ) : (
             <>
-              <button
-                type="button"
-                aria-label="Back"
-                className={TEXT_BUTTON_CLASS}
-                onClick={() => setSource(null)}
-              >
-                <FaArrowLeft className="inline mr-1" />Back
+              <button type="button" aria-label="Back" className={TEXT_BUTTON_CLASS} onClick={() => setSource(null)}>
+                <FaArrowLeft className="inline mr-1" />
+                Back
               </button>
               <button
                 type="button"
@@ -210,31 +204,29 @@ export const PracticeDeckPicker: React.FC<Props> = ({
                   </button>
                 </DriveListRow>
               ))}
-              {botPilesLoading && (
-                <li className="text-text-secondary text-xs px-3 py-1">Loading more piles…</li>
-              )}
+              {botPilesLoading && <li className="text-text-secondary text-xs px-3 py-1">Loading more piles…</li>}
             </>
           ) : isBrowsingPublicFolder ? (
             publicBrowseRows
           ) : !ready ? (
             <>
-              <DriveSignInRows isSignedIn={isSignedIn} hasDriveScope={hasDriveScope} driveAccessExpired={driveAccessExpired} onSignIn={onSignIn} />
+              <DriveSignInRows
+                isSignedIn={isSignedIn}
+                hasDriveScope={hasDriveScope}
+                driveAccessExpired={driveAccessExpired}
+                onSignIn={onSignIn}
+              />
               {publicFolderRows}
             </>
           ) : inProgress ? (
             <li className="text-text-primary px-3 py-1">please wait...</li>
           ) : (
             <>
-              {isBrowsingFolder && (
-                <DriveBackRow folder={browsedFolder!} onBack={() => onBrowseFolder(null)} />
-              )}
+              {isBrowsingFolder && <DriveBackRow folder={browsedFolder!} onBack={() => onBrowseFolder(null)} />}
               {publicFolderRows}
               {visibleDeckFiles.length === 0 && rootFolders.length === 0 && !showChampionship && !showBeginner && (
                 <DriveListRow>
-                  <Link
-                    href="/decks"
-                    className="flex-1 min-w-0 px-3 text-left text-text-primary hover:text-text-secondary"
-                  >
+                  <Link href="/decks" className="flex-1 min-w-0 px-3 text-left text-text-primary hover:text-text-secondary">
                     No decks yet. Build one in the deck builder →
                   </Link>
                 </DriveListRow>
@@ -247,7 +239,8 @@ export const PracticeDeckPicker: React.FC<Props> = ({
                     onClick={() => onBrowseFolder(folder)}
                     title={folder.name}
                   >
-                    <FaFolder className="inline mr-2" />{folder.name}
+                    <FaFolder className="inline mr-2" />
+                    {folder.name}
                   </button>
                 </DriveListRow>
               ))}
@@ -255,12 +248,8 @@ export const PracticeDeckPicker: React.FC<Props> = ({
                 <DriveListRow key={file.id} name={file.name}>
                   <div className="flex items-center gap-1 whitespace-nowrap shrink-0">
                     {deckActions(file)}
-                    <Link
-                      href={editDeckHref(file)}
-                      aria-label={`Edit ${file.name}`}
-                      className="btn-icon btn-icon-sm"
-                    >
-                      <FaEdit/>
+                    <Link href={editDeckHref(file)} aria-label={`Edit ${file.name}`} className="btn-icon btn-icon-sm">
+                      <FaEdit />
                     </Link>
                   </div>
                 </DriveListRow>

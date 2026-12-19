@@ -14,7 +14,17 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const ids = (cards: CardInstance[] | undefined) => (cards ?? []).map((c) => c.id);
@@ -28,7 +38,13 @@ function table(extra: Partial<TableState> = {}): TableState {
     discard: [card('dead', 'personnel')],
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
       mission: i === 1 ? card('akr', 'mission') : null,
-      ships: i === 1 ? [{ ...card('first', 'ship'), crew: [card('ann', 'personnel')] }, { ...card('second', 'ship'), crew: [card('bo', 'personnel')] }] : [],
+      ships:
+        i === 1
+          ? [
+              { ...card('first', 'ship'), crew: [card('ann', 'personnel')] },
+              { ...card('second', 'ship'), crew: [card('bo', 'personnel')] },
+            ]
+          : [],
       awayTeam: [],
       underMission: [],
     })),
@@ -79,7 +95,16 @@ describe('Akritirian Detention Facility as the verb place (#2318)', () => {
     expect(ran.record).toEqual({ step: 'fromBotBrig', cards: ['p1', 'p2'], ship: 'second' });
     const events = gameEventsOf(used(['bo', 'cy'], ran.record), ran.table);
     expect(events.filter((e) => e.kind === 'placed')).toEqual([
-      { kind: 'placed', cards: [{ id: 'p1', name: 'p1' }, { id: 'p2', name: 'p2' }], to: 'aboardShipHere', missionIndex: 1, step: 'cards.placed' },
+      {
+        kind: 'placed',
+        cards: [
+          { id: 'p1', name: 'p1' },
+          { id: 'p2', name: 'p2' },
+        ],
+        to: 'aboardShipHere',
+        missionIndex: 1,
+        step: 'cards.placed',
+      },
     ]);
     expect(events.some((e) => e.kind === 'played')).toBe(false);
   });
@@ -104,7 +129,7 @@ describe('Akritirian Detention Facility as the verb place (#2318)', () => {
 
   it('reads a saved record of the old kind with the same log text', () => {
     expect(logEntryText(used(['bo'], { step: 'fromBotBrig', cards: ['p1', 'p2'], ship: 'second' }))).toContain(
-      "took p1 and p2 from the opponent's brig aboard second"
+      "took p1 and p2 from the opponent's brig aboard second",
     );
     expect(logEntryText(used(['bo'], { step: 'fromBotBrig', cards: [] }))).toContain("took no one from the opponent's brig");
   });

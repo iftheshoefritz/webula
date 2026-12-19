@@ -39,7 +39,10 @@ describe('the trigger costs on the cost steps keep the records of before (#2341)
       // "stop him and discard a Prophet card from hand" (#2186).
       name: 'a stop of the card itself and a discard from hand',
       old: { stopped: true, discarded: ['Invented Prophet'] },
-      steps: [paid({ kind: 'stop', of: THIS }, ['Invented Intercessor']), paid({ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }, ['Invented Prophet'])],
+      steps: [
+        paid({ kind: 'stop', of: THIS }, ['Invented Intercessor']),
+        paid({ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }, ['Invented Prophet']),
+      ],
       start: table(),
       source: INVENTED_SISKO,
     },
@@ -47,7 +50,10 @@ describe('the trigger costs on the cost steps keep the records of before (#2341)
       // "To play this interrupt, you must discard the top three cards of your deck." (#2152), played from the hand.
       name: 'a discard of the interrupt itself and of the top of the deck',
       old: { destroyed: true, discardedTop: ['Deck 1', 'Deck 2', 'Deck 3'] },
-      steps: [paid({ kind: 'discard', of: THIS }, ['Invented Snag']), paid({ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }, ['Deck 1', 'Deck 2', 'Deck 3'])],
+      steps: [
+        paid({ kind: 'discard', of: THIS }, ['Invented Snag']),
+        paid({ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }, ['Deck 1', 'Deck 2', 'Deck 3']),
+      ],
       start: table({ hand: [INVENTED_SNAG] }),
       source: INVENTED_SNAG,
     },
@@ -69,7 +75,11 @@ describe('the trigger costs on the cost steps keep the records of before (#2341)
     {
       name: 'a stop of a personnel aboard',
       old: { stoppedPersonnel: ['Invented Trader'] },
-      steps: [paid({ kind: 'stop', of: { kind: 'yourPersonnel', test: [], text: 'one of your personnel aboard', present: true } }, ['Invented Trader'])],
+      steps: [
+        paid({ kind: 'stop', of: { kind: 'yourPersonnel', test: [], text: 'one of your personnel aboard', present: true } }, [
+          'Invented Trader',
+        ]),
+      ],
       start: table(),
       source: null,
     },
@@ -95,12 +105,14 @@ describe('the trigger costs on the cost steps keep the records of before (#2341)
 
   it('renders the log lines of an old save as before', () => {
     expect(logEntryText(used('Invented Intercessor', { stopped: true, discarded: ['Invented Prophet'] }))).toBe(
-      'Invented Intercessor: stopped it, then discarded Invented Prophet'
+      'Invented Intercessor: stopped it, then discarded Invented Prophet',
     );
     expect(logEntryText(used('Invented Snag', { destroyed: true, discardedTop: ['Deck 1', 'Deck 2', 'Deck 3'] }))).toBe(
-      'Invented Snag: destroyed it, then discarded Deck 1, Deck 2 and Deck 3 from the top of the draw deck'
+      'Invented Snag: destroyed it, then discarded Deck 1, Deck 2 and Deck 3 from the top of the draw deck',
     );
-    expect(logEntryText(used('Invented Mission', { bottomOfDeck: ['Invented Ensign'] }))).toBe('Invented Mission: placed Invented Ensign on the bottom of the draw deck');
+    expect(logEntryText(used('Invented Mission', { bottomOfDeck: ['Invented Ensign'] }))).toBe(
+      'Invented Mission: placed Invented Ensign on the bottom of the draw deck',
+    );
   });
 
   // The rule of `discardSelf` (#2148, #2195): where the card was and its type, never the verb's name.
@@ -115,12 +127,24 @@ describe('the trigger costs on the cost steps keep the records of before (#2341)
 
   it('records a destroy, a kill, a removal and a reveal of the card itself as before', () => {
     const start = table({ hand: [INVENTED_LEVIN] });
-    expect(triggerCostRecordOf([paid({ kind: 'destroy', of: THIS }, ['Invented Device'])], start, INVENTED_DEVICE)).toEqual({ destroyed: true });
-    expect(triggerCostRecordOf([paid({ kind: 'kill', of: THIS }, ['Invented Intercessor'])], start, INVENTED_SISKO)).toEqual({ killed: true });
-    expect(triggerCostRecordOf([paid({ kind: 'remove', of: THIS }, ['Invented Intercessor'])], start, INVENTED_SISKO)).toEqual({ removed: true });
-    expect(triggerCostRecordOf([paid({ kind: 'reveal', of: THIS }, ['Invented Levin'])], start, INVENTED_LEVIN)).toEqual({ revealed: 'Invented Levin' });
+    expect(triggerCostRecordOf([paid({ kind: 'destroy', of: THIS }, ['Invented Device'])], start, INVENTED_DEVICE)).toEqual({
+      destroyed: true,
+    });
+    expect(triggerCostRecordOf([paid({ kind: 'kill', of: THIS }, ['Invented Intercessor'])], start, INVENTED_SISKO)).toEqual({
+      killed: true,
+    });
+    expect(triggerCostRecordOf([paid({ kind: 'remove', of: THIS }, ['Invented Intercessor'])], start, INVENTED_SISKO)).toEqual({
+      removed: true,
+    });
+    expect(triggerCostRecordOf([paid({ kind: 'reveal', of: THIS }, ['Invented Levin'])], start, INVENTED_LEVIN)).toEqual({
+      revealed: 'Invented Levin',
+    });
     expect(
-      triggerCostRecordOf([paid({ kind: 'place', of: { kind: 'fromHand', count: 1, text: 'a card' }, to: { kind: 'onThis' } }, ['Invented Levin'])], start, INVENTED_DEVICE)
+      triggerCostRecordOf(
+        [paid({ kind: 'place', of: { kind: 'fromHand', count: 1, text: 'a card' }, to: { kind: 'onThis' } }, ['Invented Levin'])],
+        start,
+        INVENTED_DEVICE,
+      ),
     ).toEqual({ placedOnThis: ['Invented Levin'] });
   });
 });

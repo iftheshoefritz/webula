@@ -36,7 +36,30 @@ import { getReportsToOptions } from '../lib/reportsToOptions';
 import { unionAlignValues, unionSortedLabels } from '../lib/chartAggregation';
 import type { ParsedMissionRequirements } from '../lib/missionRequirements';
 import Link from 'next/link';
-import { FaSave, FaSearch, FaTrash, FaFileAlt, FaFileExport, FaFileUpload, FaFileImport, FaSignInAlt, FaFolderOpen, FaList, FaChevronLeft, FaChevronDown, FaChartBar, FaPlayCircle, FaPlus, FaTh, FaPencilAlt, FaShareAlt, FaSpinner, FaTimes, FaBalanceScale, FaChartLine } from 'react-icons/fa';
+import {
+  FaSave,
+  FaSearch,
+  FaTrash,
+  FaFileAlt,
+  FaFileExport,
+  FaFileUpload,
+  FaFileImport,
+  FaSignInAlt,
+  FaFolderOpen,
+  FaList,
+  FaChevronLeft,
+  FaChevronDown,
+  FaChartBar,
+  FaPlayCircle,
+  FaPlus,
+  FaTh,
+  FaPencilAlt,
+  FaShareAlt,
+  FaSpinner,
+  FaTimes,
+  FaBalanceScale,
+  FaChartLine,
+} from 'react-icons/fa';
 import { isEarlyAccessUser } from '../lib/featureFlags';
 import { Tooltip } from 'react-tooltip';
 import type { CardData } from '../lib/loadCards';
@@ -87,12 +110,12 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
 
   const [analysisCollapsed, setAnalysisCollapsed] = useLocalStorage<Record<string, boolean>>('analysisCollapsed', {
     'Personnel skills': true,
-    'Keywords': true,
-    'Species': true,
-    'Affiliation': true,
-    'Icons': true,
-    'Costs': true,
-    'Attributes': true,
+    Keywords: true,
+    Species: true,
+    Affiliation: true,
+    Icons: true,
+    Costs: true,
+    Attributes: true,
   });
   const [shareState, setShareState] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
   const [pendingShareContent, setPendingShareContent] = useState<string | null>(null);
@@ -262,7 +285,12 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
   // A `?share=` deck waits for the card data, a playtester's playtest cards too (#1616). Then it loads in render when the deck is empty, and
   // asks first otherwise. The decision is made once for each shared deck and `data`.
   const [decidedShare, setDecidedShare] = useState<{ content: string; data: typeof data } | null>(null);
-  if (pendingShareContent && data.length > 0 && dataComplete && (decidedShare?.content !== pendingShareContent || decidedShare.data !== data)) {
+  if (
+    pendingShareContent &&
+    data.length > 0 &&
+    dataComplete &&
+    (decidedShare?.content !== pendingShareContent || decidedShare.data !== data)
+  ) {
     setDecidedShare({ content: pendingShareContent, data });
     if (Object.keys(currentDeck).length === 0) {
       loadDeckInRender(pendingShareTitle || 'shared-deck', pendingShareContent);
@@ -297,7 +325,10 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
       setShareState('error');
       setShareFailure(null);
       setShareError('Deck is empty');
-      setTimeout(() => { setShareState('idle'); setShareError(null); }, 3000);
+      setTimeout(() => {
+        setShareState('idle');
+        setShareError(null);
+      }, 3000);
       return;
     }
     setShareState('copying');
@@ -309,17 +340,22 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
       const tsv = createLackeyTSV();
       // Build the URL as a promise so we can pass it to ClipboardItem synchronously
       // (preserves the user gesture context on iOS Safari, where writeText fails after async)
-      const urlPromise = (isOffline()
-        ? Promise.reject(new ShareRequestError({ code: 'offline', status: null }))
-        : fetch('/api/share', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ content: tsv, title: deckTitle }),
-        }).catch(() => { throw new ShareRequestError({ code: 'offline', status: null }); })
-      ).then(async res => {
-        if (!res.ok) throw new ShareRequestError(await shareFailureFromResponse(res));
-        return res.json();
-      }).then((json: { id: string }) => `${window.location.origin}/decks?share=${json.id}`);
+      const urlPromise = (
+        isOffline()
+          ? Promise.reject(new ShareRequestError({ code: 'offline', status: null }))
+          : fetch('/api/share', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ content: tsv, title: deckTitle }),
+            }).catch(() => {
+              throw new ShareRequestError({ code: 'offline', status: null });
+            })
+      )
+        .then(async (res) => {
+          if (!res.ok) throw new ShareRequestError(await shareFailureFromResponse(res));
+          return res.json();
+        })
+        .then((json: { id: string }) => `${window.location.origin}/decks?share=${json.id}`);
 
       let copied = false;
       // ClipboardItem with a Promise preserves the user gesture on iOS Safari
@@ -327,7 +363,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
         try {
           await navigator.clipboard.write([
             new ClipboardItem({
-              'text/plain': urlPromise.then(url => new Blob([url], { type: 'text/plain' })),
+              'text/plain': urlPromise.then((url) => new Blob([url], { type: 'text/plain' })),
             }),
           ]);
           copied = true;
@@ -349,7 +385,10 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
       }
 
       setShareState(copied ? 'copied' : 'idle');
-      setTimeout(() => { setShareState('idle'); setShareUrl(null); }, 15000);
+      setTimeout(() => {
+        setShareState('idle');
+        setShareUrl(null);
+      }, 15000);
     } catch (error) {
       const failure = shareFailureFromError(error);
       posthog.capture('deckBuilder.share.failed', { code: failure.code, status: failure.status, context: 'create' });
@@ -377,31 +416,34 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
 
   // The message of a failed share, with the two ways to give the deck to someone without
   // the share service (#1441). Rendered under the menu item and under each toolbar.
-  const shareFailurePanel = (testId: string, onExport?: () => void) => shareFailure && shareError && (
-    <div data-testid={testId} role="alert" className="flex flex-col gap-1 text-sm text-red-400">
-      <div className="flex items-start gap-2">
-        <span className="font-medium min-w-0 grow">{shareError}</span>
-        <button
-          className="shrink-0 text-red-300 hover:text-white"
-          onClick={dismissShareFailure}
-          aria-label="Close the share error"
-        >
-          <FaTimes />
-        </button>
+  const shareFailurePanel = (testId: string, onExport?: () => void) =>
+    shareFailure &&
+    shareError && (
+      <div data-testid={testId} role="alert" className="flex flex-col gap-1 text-sm text-red-400">
+        <div className="flex items-start gap-2">
+          <span className="font-medium min-w-0 grow">{shareError}</span>
+          <button className="shrink-0 text-red-300 hover:text-white" onClick={dismissShareFailure} aria-label="Close the share error">
+            <FaTimes />
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="underline hover:text-white" onClick={copyDeckAsText}>
+            Copy deck as text
+          </button>
+          <button
+            className="underline hover:text-white"
+            onClick={() => {
+              exportLackeyDeckToDisk();
+              onExport?.();
+            }}
+          >
+            Export to LackeyCCG
+          </button>
+          {copyTextState === 'copied' && <span className="text-green-400">Copied the deck as text</span>}
+          {copyTextState === 'error' && <span>The clipboard is not available. Use Export to LackeyCCG.</span>}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <button className="underline hover:text-white" onClick={copyDeckAsText}>Copy deck as text</button>
-        <button
-          className="underline hover:text-white"
-          onClick={() => { exportLackeyDeckToDisk(); onExport?.(); }}
-        >
-          Export to LackeyCCG
-        </button>
-        {copyTextState === 'copied' && <span className="text-green-400">Copied the deck as text</span>}
-        {copyTextState === 'error' && <span>The clipboard is not available. Use Export to LackeyCCG.</span>}
-      </div>
-    </div>
-  );
+    );
 
   const practiceHref = isFixture ? '/decks/practice?fixture=1' : '/decks/practice';
   const drawDeckEmpty = !currentDeckRows.some((row) => row.pile === 'drawDeck');
@@ -436,8 +478,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
         totals[skill] = (totals[skill] || 0) + n;
       });
       if (parsed.orBranches) {
-        const branches =
-          selectedIndex !== null ? [parsed.orBranches[selectedIndex]] : parsed.orBranches;
+        const branches = selectedIndex !== null ? [parsed.orBranches[selectedIndex]] : parsed.orBranches;
         // Union across all included branches (conservative when no selection)
         const branchUnion: Record<string, number> = {};
         for (const branch of branches) {
@@ -479,8 +520,6 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
   // missionIndex controls which mission is shown in the mobile carousel
   const [missionIndex, setMissionIndex] = useState(0);
 
-
-
   const missions = currentDeckRows.filter((row) => row.pile === 'mission');
 
   // The index is clamped only when the number of missions changes, so Previous and Next still
@@ -503,74 +542,97 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const searchPile = useCallback((query: string) => {
-    setPreviousMobileView(mobileView === 'search' ? previousMobileView : (mobileView as 'analysis' | 'deck'));
-    setSearchQuery(query);
-    setActiveView('search');
-    setMobileView('search');
-    requestAnimationFrame(() => searchInputRef.current?.focus());
-  }, [mobileView, previousMobileView]);
+  const searchPile = useCallback(
+    (query: string) => {
+      setPreviousMobileView(mobileView === 'search' ? previousMobileView : (mobileView as 'analysis' | 'deck'));
+      setSearchQuery(query);
+      setActiveView('search');
+      setMobileView('search');
+      requestAnimationFrame(() => searchInputRef.current?.focus());
+    },
+    [mobileView, previousMobileView],
+  );
 
-  const handleSkillSearch = useCallback((skill: string, hq: string | null) => {
-    const query = hq === 'currentDeck'
-      ? `type:personnel skills:${skill} playable:currentDeck`
-      : hq
-      ? `type:personnel skills:${skill} reportsto:"${hq}"`
-      : `type:personnel skills:${skill}`;
-    setPreviousMobileView(mobileView === 'search' ? previousMobileView : (mobileView as 'analysis' | 'deck'));
-    setSearchQuery(query);
-    setActiveView('search');
-    setMobileView('search');
-    requestAnimationFrame(() => searchInputRef.current?.focus());
-  }, [mobileView, previousMobileView]);
+  const handleSkillSearch = useCallback(
+    (skill: string, hq: string | null) => {
+      const query =
+        hq === 'currentDeck'
+          ? `type:personnel skills:${skill} playable:currentDeck`
+          : hq
+            ? `type:personnel skills:${skill} reportsto:"${hq}"`
+            : `type:personnel skills:${skill}`;
+      setPreviousMobileView(mobileView === 'search' ? previousMobileView : (mobileView as 'analysis' | 'deck'));
+      setSearchQuery(query);
+      setActiveView('search');
+      setMobileView('search');
+      requestAnimationFrame(() => searchInputRef.current?.focus());
+    },
+    [mobileView, previousMobileView],
+  );
 
-  const handleKeywordSearch = useCallback((keyword: string, hq: string | null) => {
-    const query = hq === 'currentDeck'
-      ? `type:personnel keywords:"${keyword}" playable:currentDeck`
-      : hq
-      ? `type:personnel keywords:"${keyword}" reportsto:"${hq}"`
-      : `type:personnel keywords:"${keyword}"`;
-    searchPile(query);
-  }, [searchPile]);
+  const handleKeywordSearch = useCallback(
+    (keyword: string, hq: string | null) => {
+      const query =
+        hq === 'currentDeck'
+          ? `type:personnel keywords:"${keyword}" playable:currentDeck`
+          : hq
+            ? `type:personnel keywords:"${keyword}" reportsto:"${hq}"`
+            : `type:personnel keywords:"${keyword}"`;
+      searchPile(query);
+    },
+    [searchPile],
+  );
 
-  const handleSpeciesSearch = useCallback((species: string, hq: string | null) => {
-    const query = hq === 'currentDeck'
-      ? `type:personnel species:"${species}" playable:currentDeck`
-      : hq
-      ? `type:personnel species:"${species}" reportsto:"${hq}"`
-      : `type:personnel species:"${species}"`;
-    searchPile(query);
-  }, [searchPile]);
+  const handleSpeciesSearch = useCallback(
+    (species: string, hq: string | null) => {
+      const query =
+        hq === 'currentDeck'
+          ? `type:personnel species:"${species}" playable:currentDeck`
+          : hq
+            ? `type:personnel species:"${species}" reportsto:"${hq}"`
+            : `type:personnel species:"${species}"`;
+      searchPile(query);
+    },
+    [searchPile],
+  );
 
-  const handleIconSearch = useCallback((icon: string, hq: string | null) => {
-    const query = hq === 'currentDeck'
-      ? `type:personnel icons:"${icon}" playable:currentDeck`
-      : hq
-      ? `type:personnel icons:"${icon}" reportsto:"${hq}"`
-      : `type:personnel icons:"${icon}"`;
-    searchPile(query);
-  }, [searchPile]);
+  const handleIconSearch = useCallback(
+    (icon: string, hq: string | null) => {
+      const query =
+        hq === 'currentDeck'
+          ? `type:personnel icons:"${icon}" playable:currentDeck`
+          : hq
+            ? `type:personnel icons:"${icon}" reportsto:"${hq}"`
+            : `type:personnel icons:"${icon}"`;
+      searchPile(query);
+    },
+    [searchPile],
+  );
 
-  const handleAffiliationSearch = useCallback((affiliation: string, hq: string | null) => {
-    const query = hq
-      ? `type:personnel affiliation:"${affiliation}" reportsto:"${hq}"`
-      : `type:personnel affiliation:"${affiliation}"`;
-    searchPile(query);
-  }, [searchPile]);
+  const handleAffiliationSearch = useCallback(
+    (affiliation: string, hq: string | null) => {
+      const query = hq ? `type:personnel affiliation:"${affiliation}" reportsto:"${hq}"` : `type:personnel affiliation:"${affiliation}"`;
+      searchPile(query);
+    },
+    [searchPile],
+  );
 
-  const removeMission = useCallback((row: CardDef) => {
-    setCurrentDeck((prevState) => ({
-      ...prevState,
-      [row.collectorsinfo]: {
-        count: 0,
-        row: { ...row, count: 0 },
-      },
-    }));
-  }, [setCurrentDeck]);
+  const removeMission = useCallback(
+    (row: CardDef) => {
+      setCurrentDeck((prevState) => ({
+        ...prevState,
+        [row.collectorsinfo]: {
+          count: 0,
+          row: { ...row, count: 0 },
+        },
+      }));
+    },
+    [setCurrentDeck],
+  );
 
-  const missionCount = currentDeckRows.filter(r => r.pile === 'mission').reduce((s, r) => s + r.count, 0);
-  const dilemmaCount = currentDeckRows.filter(r => r.pile === 'dilemmaPile').reduce((s, r) => s + r.count, 0);
-  const drawCount = currentDeckRows.filter(r => r.pile === 'drawDeck').reduce((s, r) => s + r.count, 0);
+  const missionCount = currentDeckRows.filter((r) => r.pile === 'mission').reduce((s, r) => s + r.count, 0);
+  const dilemmaCount = currentDeckRows.filter((r) => r.pile === 'dilemmaPile').reduce((s, r) => s + r.count, 0);
+  const drawCount = currentDeckRows.filter((r) => r.pile === 'drawDeck').reduce((s, r) => s + r.count, 0);
 
   const drawTypeChart = useMemo(() => {
     const countByType = (rows: Array<Record<string, any>>) => {
@@ -588,7 +650,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
     const labels = unionSortedLabels(seriesCounts, (a, b) => (primaryCounts[b] ?? 0) - (primaryCounts[a] ?? 0) || a.localeCompare(b));
     const values = unionAlignValues(seriesCounts, labels);
     const series = values.map((v, i) => ({
-      label: i === 0 ? '# of Occurrences' : compareDeckName ?? 'Comparison deck',
+      label: i === 0 ? '# of Occurrences' : (compareDeckName ?? 'Comparison deck'),
       values: v,
     }));
     return { labels, series };
@@ -681,12 +743,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
               <FaPencilAlt className="shrink-0 text-text-disabled text-xs" />
             </button>
             {deckSourceLink}
-            <button
-              className="btn-icon"
-              onClick={openDeckPicker}
-              data-tooltip-id="button-tooltip"
-              data-tooltip-content="Load decks"
-            >
+            <button className="btn-icon" onClick={openDeckPicker} data-tooltip-id="button-tooltip" data-tooltip-content="Load decks">
               <FaFolderOpen />
             </button>
             <button
@@ -697,15 +754,13 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             >
               <FaSave />
             </button>
-            {savedRecently && (
-              <span className="text-sm text-green-400 font-medium">Saved!</span>
-            )}
+            {savedRecently && <span className="text-sm text-green-400 font-medium">Saved!</span>}
             {savedOffline && savedOfflineNotice}
-            {saveError && (
-              <span className="text-sm text-red-400 font-medium">{saveError}</span>
-            )}
+            {saveError && <span className="text-sm text-red-400 font-medium">{saveError}</span>}
             {offlineNotice && (
-              <span data-testid="offline-notice" className="text-sm text-text-secondary font-medium">{offlineNotice}</span>
+              <span data-testid="offline-notice" className="text-sm text-text-secondary font-medium">
+                {offlineNotice}
+              </span>
             )}
             <div className="relative">
               <button
@@ -721,7 +776,10 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 <div className="absolute right-0 top-full mt-1 z-20 bg-[#131713] border border-white/20 rounded shadow-lg py-1 flex flex-col min-w-[180px]">
                   <button
                     className="flex items-center space-x-3 w-full px-4 py-2 text-sm hover:bg-white/10 text-left"
-                    onClick={() => { clearDeck(resetDeckFile); setDeckActionsOpen(false); }}
+                    onClick={() => {
+                      clearDeck(resetDeckFile);
+                      setDeckActionsOpen(false);
+                    }}
                   >
                     <FaFileAlt className="shrink-0" />
                     <span>New deck</span>
@@ -763,7 +821,10 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                   </Link>
                   <button
                     className="flex items-center space-x-3 w-full px-4 py-2 text-sm hover:bg-white/10 text-left"
-                    onClick={() => { exportLackeyDeckToDisk(); setDeckActionsOpen(false); }}
+                    onClick={() => {
+                      exportLackeyDeckToDisk();
+                      setDeckActionsOpen(false);
+                    }}
                   >
                     <FaFileExport className="shrink-0" />
                     <span>Export to LackeyCCG</span>
@@ -774,12 +835,18 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                     disabled={shareState === 'copying'}
                   >
                     {shareState === 'copying' ? <FaSpinner className="shrink-0 animate-spin" /> : <FaShareAlt className="shrink-0" />}
-                    <span>{shareState === 'copying' ? 'Creating...' : shareState === 'copied' ? 'Copied!' : shareState === 'error' && !shareFailure ? shareError : 'Copy share link'}</span>
+                    <span>
+                      {shareState === 'copying'
+                        ? 'Creating...'
+                        : shareState === 'copied'
+                          ? 'Copied!'
+                          : shareState === 'error' && !shareFailure
+                            ? shareError
+                            : 'Copy share link'}
+                    </span>
                   </button>
                   {shareFailure && (
-                    <div className="px-4 py-2">
-                      {shareFailurePanel('share-error-menu', () => setDeckActionsOpen(false))}
-                    </div>
+                    <div className="px-4 py-2">{shareFailurePanel('share-error-menu', () => setDeckActionsOpen(false))}</div>
                   )}
                   {shareUrl && (
                     <div className="px-4 py-2">
@@ -870,9 +937,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             >
               {shareState === 'copying' ? <FaSpinner className="animate-spin" /> : <FaShareAlt />}
             </button>
-            {shareState === 'copied' && (
-              <span className="text-sm text-green-400 font-medium">Copied!</span>
-            )}
+            {shareState === 'copied' && <span className="text-sm text-green-400 font-medium">Copied!</span>}
             {shareUrl && (
               <input
                 className="text-xs bg-bg-secondary text-text-primary border border-border rounded px-2 py-1 w-72 cursor-text"
@@ -907,12 +972,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 <FaChartLine />
               </Link>
             )}
-            <button
-              className="btn-icon"
-              onClick={openDeckPicker}
-              data-tooltip-id="button-tooltip"
-              data-tooltip-content="Load decks"
-            >
+            <button className="btn-icon" onClick={openDeckPicker} data-tooltip-id="button-tooltip" data-tooltip-content="Load decks">
               <FaFolderOpen />
             </button>
             <button
@@ -923,15 +983,13 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             >
               <FaSave />
             </button>
-            {savedRecently && (
-              <span className="text-sm text-green-400 font-medium">Saved!</span>
-            )}
+            {savedRecently && <span className="text-sm text-green-400 font-medium">Saved!</span>}
             {savedOffline && savedOfflineNotice}
-            {saveError && (
-              <span className="text-sm text-red-400 font-medium">{saveError}</span>
-            )}
+            {saveError && <span className="text-sm text-red-400 font-medium">{saveError}</span>}
             {offlineNotice && (
-              <span data-testid="offline-notice" className="text-sm text-text-secondary font-medium">{offlineNotice}</span>
+              <span data-testid="offline-notice" className="text-sm text-text-secondary font-medium">
+                {offlineNotice}
+              </span>
             )}
           </div>
           {shareFailure && shareFailurePanel('share-error-desktop')}
@@ -939,18 +997,18 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
       </div>
       {/* Nested pile tabs */}
       <div className="flex shrink-0 border-b border-white/[0.06] mt-2">
-        {([
-          { key: 'mission', label: 'Missions', count: missionCount },
-          { key: 'dilemmaPile', label: 'Dilemmas', count: dilemmaCount },
-          { key: 'drawDeck',  label: 'Draw',     count: drawCount    },
-        ] as const).map(({ key, label, count }) => (
+        {(
+          [
+            { key: 'mission', label: 'Missions', count: missionCount },
+            { key: 'dilemmaPile', label: 'Dilemmas', count: dilemmaCount },
+            { key: 'drawDeck', label: 'Draw', count: drawCount },
+          ] as const
+        ).map(({ key, label, count }) => (
           <button
             key={key}
             onClick={() => setActivePile(key)}
             className={`flex-1 py-2 text-sm transition-colors ${
-              activePile === key
-                ? 'text-accent border-b-2 border-accent'
-                : 'text-text-muted hover:text-text-secondary'
+              activePile === key ? 'text-accent border-b-2 border-accent' : 'text-text-muted hover:text-text-secondary'
             }`}
           >
             {label} ({count})
@@ -971,42 +1029,40 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
         >
           <FaPlus />
         </button>
-      <div className="h-full overflow-y-auto">
-        {activePile === 'mission' && (
-          <DeckListPile
-            pileName="Missions"
-            cardsForPile={currentDeckRows.filter((row) => row.pile === 'mission')}
-            incrementIncluded={incrementIncluded}
-            decrementIncluded={decrementIncluded}
-            sortBy={(r1: CardDef, r2: CardDef) => compare(r1.missiontype, r2.missiontype)}
-            collapsed={false}
-          />
-        )}
-        {activePile === 'dilemmaPile' && (
-          <DeckListPile
-            pileName="Dilemmas"
-            cardsForPile={currentDeckRows.filter((row) => row.pile === 'dilemmaPile')}
-            decrementIncluded={decrementIncluded}
-            incrementIncluded={incrementIncluded}
-            sortBy={(r1: CardDef, r2: CardDef) =>
-              r1.dilemmatype === r2.dilemmatype ? compare(r1.name, r2.name) : compare(r1.dilemmatype, r2.dilemmatype)
-            }
-            collapsed={false}
-          />
-        )}
-        {activePile === 'drawDeck' && (
-          <DeckListPile
-            pileName="Draw"
-            cardsForPile={currentDeckRows.filter((row) => row.pile === 'drawDeck')}
-            sortBy={(r1: CardDef, r2: CardDef) =>
-              r1.type === r2.type ? compare(r1.name, r2.name) : compare(r1.type, r2.type)
-            }
-            incrementIncluded={incrementIncluded}
-            decrementIncluded={decrementIncluded}
-            collapsed={false}
-          />
-        )}
-      </div>
+        <div className="h-full overflow-y-auto">
+          {activePile === 'mission' && (
+            <DeckListPile
+              pileName="Missions"
+              cardsForPile={currentDeckRows.filter((row) => row.pile === 'mission')}
+              incrementIncluded={incrementIncluded}
+              decrementIncluded={decrementIncluded}
+              sortBy={(r1: CardDef, r2: CardDef) => compare(r1.missiontype, r2.missiontype)}
+              collapsed={false}
+            />
+          )}
+          {activePile === 'dilemmaPile' && (
+            <DeckListPile
+              pileName="Dilemmas"
+              cardsForPile={currentDeckRows.filter((row) => row.pile === 'dilemmaPile')}
+              decrementIncluded={decrementIncluded}
+              incrementIncluded={incrementIncluded}
+              sortBy={(r1: CardDef, r2: CardDef) =>
+                r1.dilemmatype === r2.dilemmatype ? compare(r1.name, r2.name) : compare(r1.dilemmatype, r2.dilemmatype)
+              }
+              collapsed={false}
+            />
+          )}
+          {activePile === 'drawDeck' && (
+            <DeckListPile
+              pileName="Draw"
+              cardsForPile={currentDeckRows.filter((row) => row.pile === 'drawDeck')}
+              sortBy={(r1: CardDef, r2: CardDef) => (r1.type === r2.type ? compare(r1.name, r2.name) : compare(r1.type, r2.type))}
+              incrementIncluded={incrementIncluded}
+              decrementIncluded={decrementIncluded}
+              collapsed={false}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1096,14 +1152,21 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 </button>
               </div>
             )}
-            {(savedRecently || savedOffline || saveError || offlineNotice || shareState === 'copied' || (shareState === 'error' && !shareFailure && shareError)) && (
+            {(savedRecently ||
+              savedOffline ||
+              saveError ||
+              offlineNotice ||
+              shareState === 'copied' ||
+              (shareState === 'error' && !shareFailure && shareError)) && (
               <div className="flex items-center gap-2 pt-1">
                 {savedRecently && <span className="text-sm text-green-400 font-medium">Saved!</span>}
                 {savedOffline && savedOfflineNotice}
                 {shareState === 'copied' && <span className="text-sm text-green-400 font-medium">Copied!</span>}
                 {saveError && <span className="text-sm text-red-400 font-medium">{saveError}</span>}
                 {offlineNotice && <span className="text-sm text-text-secondary font-medium">{offlineNotice}</span>}
-                {shareState === 'error' && !shareFailure && shareError && <span className="text-sm text-red-400 font-medium">{shareError}</span>}
+                {shareState === 'error' && !shareFailure && shareError && (
+                  <span className="text-sm text-red-400 font-medium">{shareError}</span>
+                )}
               </div>
             )}
             {shareFailure && <div className="pt-1">{shareFailurePanel('share-error-analysis')}</div>}
@@ -1138,10 +1201,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                 </button>
               </>
             ) : (
-              <button
-                className="btn-secondary text-sm flex items-center gap-2"
-                onClick={openComparePicker}
-              >
+              <button className="btn-secondary text-sm flex items-center gap-2" onClick={openComparePicker}>
                 <FaBalanceScale />
                 Compare deck
               </button>
@@ -1177,9 +1237,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                       missionName={row.name}
                       parsed={parsedMissionReqs[row.name] ?? { mandatory: {}, orBranches: null }}
                       selected={missionBranchSelections[row.name] ?? null}
-                      onChange={(idx) =>
-                        setMissionBranchSelections((prev) => ({ ...prev, [row.name]: idx }))
-                      }
+                      onChange={(idx) => setMissionBranchSelections((prev) => ({ ...prev, [row.name]: idx }))}
                     />
                   </div>
                 ) : (
@@ -1189,43 +1247,27 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                     style={{ aspectRatio: '165/229' }}
                   >
                     <span className="text-xs text-text-secondary mb-1">Add mission</span>
-                    <button
-                      onClick={() => searchPile('type:mission missiontype:h')}
-                      className="btn-secondary text-xs w-full"
-                    >
+                    <button onClick={() => searchPile('type:mission missiontype:h')} className="btn-secondary text-xs w-full">
                       HQ
                     </button>
-                    <button
-                      onClick={() => searchPile('type:mission -missiontype:h')}
-                      className="btn-secondary text-xs w-full"
-                    >
+                    <button onClick={() => searchPile('type:mission -missiontype:h')} className="btn-secondary text-xs w-full">
                       Any non-HQ
                     </button>
-                    <button
-                      onClick={() => searchPile('type:mission missiontype:s')}
-                      className="btn-secondary text-xs w-full"
-                    >
+                    <button onClick={() => searchPile('type:mission missiontype:s')} className="btn-secondary text-xs w-full">
                       Space
                     </button>
-                    <button
-                      onClick={() => searchPile('type:mission missiontype:p')}
-                      className="btn-secondary text-xs w-full"
-                    >
+                    <button onClick={() => searchPile('type:mission missiontype:p')} className="btn-secondary text-xs w-full">
                       Planet
                     </button>
                   </div>
-                )
+                ),
               )}
             </div>
 
             {/* Mobile: single-card carousel */}
             <div className="lg:hidden">
               <div className="flex items-center justify-center gap-3">
-                <button
-                  onClick={() => setMissionIndex((i) => (i - 1 + 5) % 5)}
-                  className="text-2xl px-2"
-                  aria-label="Previous mission"
-                >
+                <button onClick={() => setMissionIndex((i) => (i - 1 + 5) % 5)} className="text-2xl px-2" aria-label="Previous mission">
                   ‹
                 </button>
                 {missions[missionIndex] ? (
@@ -1255,43 +1297,25 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                     style={{ aspectRatio: '165/229' }}
                   >
                     <span className="text-xs text-text-secondary mb-1">Add mission</span>
-                    <button
-                      onClick={() => searchPile('type:mission missiontype:h')}
-                      className="btn-secondary text-xs w-full"
-                    >
+                    <button onClick={() => searchPile('type:mission missiontype:h')} className="btn-secondary text-xs w-full">
                       HQ
                     </button>
-                    <button
-                      onClick={() => searchPile('type:mission -missiontype:h')}
-                      className="btn-secondary text-xs w-full"
-                    >
+                    <button onClick={() => searchPile('type:mission -missiontype:h')} className="btn-secondary text-xs w-full">
                       Any non-HQ
                     </button>
-                    <button
-                      onClick={() => searchPile('type:mission missiontype:s')}
-                      className="btn-secondary text-xs w-full"
-                    >
+                    <button onClick={() => searchPile('type:mission missiontype:s')} className="btn-secondary text-xs w-full">
                       Space
                     </button>
-                    <button
-                      onClick={() => searchPile('type:mission missiontype:p')}
-                      className="btn-secondary text-xs w-full"
-                    >
+                    <button onClick={() => searchPile('type:mission missiontype:p')} className="btn-secondary text-xs w-full">
                       Planet
                     </button>
                   </div>
                 )}
-                <button
-                  onClick={() => setMissionIndex((i) => (i + 1) % 5)}
-                  className="text-2xl px-2"
-                  aria-label="Next mission"
-                >
+                <button onClick={() => setMissionIndex((i) => (i + 1) % 5)} className="text-2xl px-2" aria-label="Next mission">
                   ›
                 </button>
               </div>
-              <p className="text-xs text-center text-text-secondary mt-2">
-                {missionIndex + 1} / 5
-              </p>
+              <p className="text-xs text-center text-text-secondary mt-2">{missionIndex + 1} / 5</p>
               {missions[missionIndex] && (
                 <MissionBranchSelector
                   missionName={missions[missionIndex].name}
@@ -1308,7 +1332,11 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             </div>
           </div>
 
-          <CollapsibleSection title="Personnel skills" isCollapsed={analysisCollapsed['Personnel skills'] ?? true} onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Personnel skills': !(prev['Personnel skills'] ?? true) }))}>
+          <CollapsibleSection
+            title="Personnel skills"
+            isCollapsed={analysisCollapsed['Personnel skills'] ?? true}
+            onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Personnel skills': !(prev['Personnel skills'] ?? true) }))}
+          >
             <SkillsChart
               currentDeckRows={currentDeckRows}
               missionRequirements={aggregatedMissionReqs}
@@ -1318,7 +1346,11 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             />
           </CollapsibleSection>
 
-          <CollapsibleSection title="Keywords" isCollapsed={analysisCollapsed['Keywords'] ?? true} onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Keywords': !(prev['Keywords'] ?? true) }))}>
+          <CollapsibleSection
+            title="Keywords"
+            isCollapsed={analysisCollapsed['Keywords'] ?? true}
+            onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, Keywords: !(prev['Keywords'] ?? true) }))}
+          >
             <PileAggregate
               currentDeckRows={currentDeckRows}
               characteristicName="keywords"
@@ -1348,7 +1380,11 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             </PileAggregate>
           </CollapsibleSection>
 
-          <CollapsibleSection title="Species" isCollapsed={analysisCollapsed['Species'] ?? true} onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Species': !(prev['Species'] ?? true) }))}>
+          <CollapsibleSection
+            title="Species"
+            isCollapsed={analysisCollapsed['Species'] ?? true}
+            onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, Species: !(prev['Species'] ?? true) }))}
+          >
             <PileAggregate
               currentDeckRows={currentDeckRows}
               characteristicName="species"
@@ -1378,7 +1414,11 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             </PileAggregate>
           </CollapsibleSection>
 
-          <CollapsibleSection title="Affiliation" isCollapsed={analysisCollapsed['Affiliation'] ?? true} onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Affiliation': !(prev['Affiliation'] ?? true) }))}>
+          <CollapsibleSection
+            title="Affiliation"
+            isCollapsed={analysisCollapsed['Affiliation'] ?? true}
+            onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, Affiliation: !(prev['Affiliation'] ?? true) }))}
+          >
             <PileAggregate
               currentDeckRows={currentDeckRows}
               characteristicName="affiliation"
@@ -1403,7 +1443,11 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             </PileAggregate>
           </CollapsibleSection>
 
-          <CollapsibleSection title="Icons" isCollapsed={analysisCollapsed['Icons'] ?? true} onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Icons': !(prev['Icons'] ?? true) }))}>
+          <CollapsibleSection
+            title="Icons"
+            isCollapsed={analysisCollapsed['Icons'] ?? true}
+            onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, Icons: !(prev['Icons'] ?? true) }))}
+          >
             <PileAggregate
               currentDeckRows={currentDeckRows}
               characteristicName="icons"
@@ -1421,12 +1465,23 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
               compareDeckRows={activeCompareDeckRows}
             >
               {([icon, count], compareCount) => (
-                <IconPill key={icon} icon={icon} count={count} compareCount={compareCount} onSearch={handleIconSearch} hqOptions={hqOptions} />
+                <IconPill
+                  key={icon}
+                  icon={icon}
+                  count={count}
+                  compareCount={compareCount}
+                  onSearch={handleIconSearch}
+                  hqOptions={hqOptions}
+                />
               )}
             </PileAggregate>
           </CollapsibleSection>
 
-          <CollapsibleSection title="Costs" isCollapsed={analysisCollapsed['Costs'] ?? true} onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Costs': !(prev['Costs'] ?? true) }))}>
+          <CollapsibleSection
+            title="Costs"
+            isCollapsed={analysisCollapsed['Costs'] ?? true}
+            onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, Costs: !(prev['Costs'] ?? true) }))}
+          >
             <div className="flex flex-col lg:flex-row">
               <div className="w-full lg:w-1/2 lg:flex-row">
                 <span className="text-xl font-bold mt-4 mb-2 block text-text-secondary">Draw Deck</span>
@@ -1439,7 +1494,11 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             </div>
           </CollapsibleSection>
 
-          <CollapsibleSection title="Attributes" isCollapsed={analysisCollapsed['Attributes'] ?? true} onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Attributes': !(prev['Attributes'] ?? true) }))}>
+          <CollapsibleSection
+            title="Attributes"
+            isCollapsed={analysisCollapsed['Attributes'] ?? true}
+            onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, Attributes: !(prev['Attributes'] ?? true) }))}
+          >
             <div className="flex flex-col lg:flex-row">
               {(['integrity', 'cunning', 'strength'] as const).map((attr) => (
                 <div key={attr} className="w-full lg:w-1/3">
@@ -1454,15 +1513,24 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             </div>
           </CollapsibleSection>
 
-          <CollapsibleSection title="Card types" isCollapsed={analysisCollapsed['Card types'] ?? true} onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Card types': !(prev['Card types'] ?? true) }))}>
-            <BarChart
-              labels={drawTypeChart.labels}
-              series={drawTypeChart.series}
-            />
+          <CollapsibleSection
+            title="Card types"
+            isCollapsed={analysisCollapsed['Card types'] ?? true}
+            onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Card types': !(prev['Card types'] ?? true) }))}
+          >
+            <BarChart labels={drawTypeChart.labels} series={drawTypeChart.series} />
           </CollapsibleSection>
 
-          <CollapsibleSection title="Dilemma types" isCollapsed={analysisCollapsed['Dilemma types'] ?? true} onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Dilemma types': !(prev['Dilemma types'] ?? true) }))}>
-            <PileAggregateDilemmaTypeChart currentDeckRows={currentDeckRows} compareDeckRows={activeCompareDeckRows} compareLabel={compareDeckName ?? undefined} />
+          <CollapsibleSection
+            title="Dilemma types"
+            isCollapsed={analysisCollapsed['Dilemma types'] ?? true}
+            onToggle={() => setAnalysisCollapsed((prev) => ({ ...prev, 'Dilemma types': !(prev['Dilemma types'] ?? true) }))}
+          >
+            <PileAggregateDilemmaTypeChart
+              currentDeckRows={currentDeckRows}
+              compareDeckRows={activeCompareDeckRows}
+              compareLabel={compareDeckName ?? undefined}
+            />
           </CollapsibleSection>
         </div>
       </div>
@@ -1485,9 +1553,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
 
       {/* Mobile: Full-page deck view */}
       {mobileView === 'deck' && (
-        <div className="lg:hidden fixed inset-x-0 top-0 bottom-14 z-20 bg-[#131713] flex flex-col">
-          {deckPanel}
-        </div>
+        <div className="lg:hidden fixed inset-x-0 top-0 bottom-14 z-20 bg-[#131713] flex flex-col">{deckPanel}</div>
       )}
 
       {/* Mobile: Persistent tab bar */}
@@ -1525,11 +1591,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
         <div className="fixed top-2 inset-x-0 z-50 flex justify-center px-4">
           <div className="bg-red-900/90 border border-red-700 text-red-100 text-sm rounded-lg px-4 py-2 shadow-xl flex items-center gap-3">
             <span>{shareLoadError}</span>
-            <button
-              onClick={() => setShareLoadError(null)}
-              className="text-red-200 hover:text-white"
-              aria-label="Dismiss"
-            >
+            <button onClick={() => setShareLoadError(null)} className="text-red-200 hover:text-white" aria-label="Dismiss">
               <FaTimes />
             </button>
           </div>
@@ -1546,11 +1608,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
             >
               <span>{missingCardsMessage(missingCards)}</span>
               <PlaytestSignInHint />
-              <button
-                onClick={dismissMissingCards}
-                className="text-amber-200 hover:text-white"
-                aria-label="Dismiss"
-              >
+              <button onClick={dismissMissingCards} className="text-amber-200 hover:text-white" aria-label="Dismiss">
                 <FaTimes />
               </button>
             </div>
@@ -1562,11 +1620,7 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
               className="bg-amber-900/90 border border-amber-700 text-amber-100 text-sm rounded-lg px-4 py-2 shadow-xl flex items-center gap-3"
             >
               <span>{titleLimitMessage(titleLimitNotice)}</span>
-              <button
-                onClick={dismissTitleLimitNotice}
-                className="text-amber-200 hover:text-white"
-                aria-label="Dismiss"
-              >
+              <button onClick={dismissTitleLimitNotice} className="text-amber-200 hover:text-white" aria-label="Dismiss">
                 <FaTimes />
               </button>
             </div>
@@ -1595,18 +1649,28 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
           <div className="bg-gray-800 border border-gray-600 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
             <h2 className="text-lg font-semibold text-white mb-3">A shared deck is ready to load</h2>
             <p className="text-gray-300 text-sm mb-6">
-              Loading this deck will replace your current deck in the browser. Save to Google Drive or export your deck first if you want to keep it.
+              Loading this deck will replace your current deck in the browser. Save to Google Drive or export your deck first if you want to
+              keep it.
             </p>
             <div className="flex flex-col gap-3">
               <button
                 className="w-full px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded text-sm"
-                onClick={() => { setPendingShareWarning(false); setPendingShareContent(null); setPendingShareTitle(null); }}
+                onClick={() => {
+                  setPendingShareWarning(false);
+                  setPendingShareContent(null);
+                  setPendingShareTitle(null);
+                }}
               >
                 Go back to my previous deck to save
               </button>
               <button
                 className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded text-sm"
-                onClick={() => { handleFileLoad(pendingShareTitle || 'shared-deck', pendingShareContent!); setPendingShareContent(null); setPendingShareTitle(null); setPendingShareWarning(false); }}
+                onClick={() => {
+                  handleFileLoad(pendingShareTitle || 'shared-deck', pendingShareContent!);
+                  setPendingShareContent(null);
+                  setPendingShareTitle(null);
+                  setPendingShareWarning(false);
+                }}
               >
                 I&apos;m ready to load this awesome shared deck
               </button>
@@ -1620,7 +1684,8 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
           <div className="bg-gray-800 border border-gray-600 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
             <h2 className="text-lg font-semibold text-white mb-3">Open {pendingDriveFileName}?</h2>
             <p className="text-gray-300 text-sm mb-6">
-              Opening this deck will replace your current deck in the browser. Save to Google Drive or export your deck first if you want to keep it.
+              Opening this deck will replace your current deck in the browser. Save to Google Drive or export your deck first if you want to
+              keep it.
             </p>
             <div className="flex flex-col gap-3">
               <button
@@ -1674,10 +1739,13 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
           offlineDecks={offlineDecks}
           onLoadOfflineDeck={drivePickerMode === 'load' ? loadOfflineDeck : undefined}
           mode={drivePickerMode}
-          onSignIn={() => signIn('google',
-            { callbackUrl: `/decks?openPicker=true&pickerMode=${drivePickerMode}` },
-            { scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: 'true' }
-          )}
+          onSignIn={() =>
+            signIn(
+              'google',
+              { callbackUrl: `/decks?openPicker=true&pickerMode=${drivePickerMode}` },
+              { scope: 'openid profile email https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: 'true' },
+            )
+          }
         />
       )}
 
@@ -1717,19 +1785,9 @@ export default function DeckBuilderClient({ data: givenData, columns: givenColum
                   <li key={`bulk-result-${i}`} className="flex justify-between border-b border-white/10 pb-1">
                     <span>
                       {r.title}
-                      {r.status === 'failed' && r.error && (
-                        <span className="block text-xs text-red-400">{r.error}</span>
-                      )}
+                      {r.status === 'failed' && r.error && <span className="block text-xs text-red-400">{r.error}</span>}
                     </span>
-                    <span
-                      className={
-                        r.status === 'failed'
-                          ? 'text-red-400'
-                          : r.status === 'updated'
-                          ? 'text-blue-400'
-                          : 'text-green-400'
-                      }
-                    >
+                    <span className={r.status === 'failed' ? 'text-red-400' : r.status === 'updated' ? 'text-blue-400' : 'text-green-400'}>
                       {r.status}
                     </span>
                   </li>

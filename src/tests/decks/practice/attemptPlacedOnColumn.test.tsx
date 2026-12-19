@@ -89,7 +89,9 @@ describe('AttemptLayout: the column of the placed cards (#1180)', () => {
     const blocks = Array.from(column.children).map((b) => b.getAttribute('data-testid'));
     expect(blocks).toEqual(['attempt-placed-on-dilemmas-2', 'attempt-placed-on-events-2']);
     const names = (testId: string) =>
-      within(screen.getByTestId(testId)).getAllByRole('img').map((img) => img.getAttribute('alt'));
+      within(screen.getByTestId(testId))
+        .getAllByRole('img')
+        .map((img) => img.getAttribute('alt'));
     expect(names('attempt-placed-on-dilemmas-2')).toEqual(['Card d1', 'Card d2']);
     expect(names('attempt-placed-on-events-2')).toEqual(['Card e1', 'Card e2']);
     expect(column.querySelector('[data-card-id]')).toBeNull();

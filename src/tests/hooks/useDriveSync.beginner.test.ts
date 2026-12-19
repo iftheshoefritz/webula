@@ -87,7 +87,9 @@ describe('useDriveSync – the Beginner Decks (#1323)', () => {
   async function openPicker() {
     const hook = renderHook(() => useBuilder());
     await waitFor(() => expect(hook.result.current.drive.session).not.toBeNull());
-    await act(async () => { await hook.result.current.drive.openDeckPicker(); });
+    await act(async () => {
+      await hook.result.current.drive.openDeckPicker();
+    });
     await waitFor(() => expect(hook.result.current.drive.beginnerDecks.length).toBeGreaterThan(0));
     return hook;
   }
@@ -112,7 +114,9 @@ describe('useDriveSync – the Beginner Decks (#1323)', () => {
 
   it('loads a deck from public/beginner-decks/ with no Drive id, its title and its source', async () => {
     const { result } = await openPicker();
-    await act(async () => { await result.current.drive.fetchDriveFile({ id: klingonId, name: klingonTitle }); });
+    await act(async () => {
+      await result.current.drive.fetchDriveFile({ id: klingonId, name: klingonTitle });
+    });
     expect(fetchMock).toHaveBeenCalledWith(`/beginner-decks/${encodeURIComponent(klingon.file)}`);
     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringMatching(/^\/api\/drive\/beginner/), expect.anything());
     expect(result.current.deck.deckTitle).toBe(klingonTitle);
@@ -122,7 +126,9 @@ describe('useDriveSync – the Beginner Decks (#1323)', () => {
 
   it('compares a deck under its title', async () => {
     const { result } = await openPicker();
-    await act(async () => { await result.current.drive.fetchCompareDriveFile({ id: klingonId, name: 'ignored' }); });
+    await act(async () => {
+      await result.current.drive.fetchCompareDriveFile({ id: klingonId, name: 'ignored' });
+    });
     expect(result.current.drive.compareDeckName).toBe(klingonTitle);
     expect(result.current.drive.compareDeckRows.map((row) => row.collectorsinfo).sort()).toEqual(['1E1', '1M1']);
   });
@@ -130,17 +136,24 @@ describe('useDriveSync – the Beginner Decks (#1323)', () => {
   describe('without Drive (#1387)', () => {
     it.each([
       ['a signed-out user', null],
-      ['a user without the Drive scope', { user: { name: 'U', email: 'user@example.com' }, expires: '2999-01-01T00:00:00Z', hasDriveScope: false }],
+      [
+        'a user without the Drive scope',
+        { user: { name: 'U', email: 'user@example.com' }, expires: '2999-01-01T00:00:00Z', hasDriveScope: false },
+      ],
     ])('shows the folder to %s and loads a deck from it', async (_label, session) => {
       (getSession as jest.Mock).mockResolvedValue(session);
       const { result } = renderHook(() => useBuilder());
       await waitFor(() => expect(getSession).toHaveBeenCalled());
-      await act(async () => { await result.current.drive.openDeckPicker(); });
+      await act(async () => {
+        await result.current.drive.openDeckPicker();
+      });
       await waitFor(() => expect(result.current.drive.showBeginnerDecks).toBe(true));
       expect(fetchMock).toHaveBeenCalledWith('/beginner-decks/index.json');
       expect(result.current.drive.beginnerDecks).toEqual([klingon]);
 
-      await act(async () => { await result.current.drive.fetchDriveFile({ id: klingonId, name: klingonTitle }); });
+      await act(async () => {
+        await result.current.drive.fetchDriveFile({ id: klingonId, name: klingonTitle });
+      });
       expect(fetchMock).not.toHaveBeenCalledWith(expect.stringMatching(/^\/api\/drive/), expect.anything());
       expect(result.current.deck.deckTitle).toBe(klingonTitle);
       expect(Object.keys(result.current.deck.currentDeck).sort()).toEqual(['1E1', '1M1']);

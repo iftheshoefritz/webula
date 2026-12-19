@@ -130,13 +130,7 @@ export function carouselDragIndex(startIndex: number, dx: number, cardWidth: num
 // The middle card's index at the release: the drag's own distance plus a fling in proportion to
 // the speed, `velocity` in px per ms, capped at `MAX_CAROUSEL_FLING` cards, snapped to the nearest
 // card.
-export function carouselReleaseIndex(
-  startIndex: number,
-  dx: number,
-  velocity: number,
-  cardWidth: number,
-  count: number
-): number {
+export function carouselReleaseIndex(startIndex: number, dx: number, velocity: number, cardWidth: number, count: number): number {
   const step = carouselDragStep(cardWidth);
   const fling = Math.max(-MAX_CAROUSEL_FLING * step, Math.min(MAX_CAROUSEL_FLING * step, velocity * CAROUSEL_FLING_MS));
   return carouselDragIndex(startIndex, dx + fling, cardWidth, count);

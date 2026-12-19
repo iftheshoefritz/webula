@@ -5,8 +5,29 @@ import { usePracticeDrive } from './usePracticeDrive';
 import { useBotPiles } from './useBotPiles';
 import { useOfflineDecks, type OfflineDeck, type OfflineBotPile, botGameDeck, sameDeckRecord } from './offlineDecks';
 import { useOnline, isBrowserOnline } from './useOnline';
-import { AttemptPhase, createCardInstances, TableAction, tableReducer, initialTableState, FIXTURE_SHIP_SLOT, CardInstance, TableState } from './tableReducer';
-import { extractDrawDeck, shuffleArray, withBackImageFiles, extractMissions, extractDilemmas, isDeckEmpty, missingCardsOf, deckFromTsv, missingInPiles, mergeDeckPiles, cardPileFor } from '../deckBuilderUtils';
+import {
+  AttemptPhase,
+  createCardInstances,
+  TableAction,
+  tableReducer,
+  initialTableState,
+  FIXTURE_SHIP_SLOT,
+  CardInstance,
+  TableState,
+} from './tableReducer';
+import {
+  extractDrawDeck,
+  shuffleArray,
+  withBackImageFiles,
+  extractMissions,
+  extractDilemmas,
+  isDeckEmpty,
+  missingCardsOf,
+  deckFromTsv,
+  missingInPiles,
+  mergeDeckPiles,
+  cardPileFor,
+} from '../deckBuilderUtils';
 import { fixtureBotLabelAttempt, fixtureAttempt, fixtureAttemptPlacedOn, fixtureAttemptStack } from './attempt';
 import { withShuffleOrders } from './game/withShuffleOrders';
 import { PRACTICE_ABOUT_TO_FAIL_CREW, RESOLVING_FIXTURE_EVENT } from '../../../lib/practiceDeck';
@@ -129,10 +150,10 @@ export function useDeckLoad({
     fixtureAttemptPhase: AttemptPhase | null = null,
     opponent?: 'bot',
     botRevealTitle: string | null = null,
-    dealtBotPile?: BotPileInfo
+    dealtBotPile?: BotPileInfo,
   ) => {
     // The cards a piles fixture adds (`practiceFixtures.ts`), dealt to their places and not to the piles deal.
-    const extras: FixtureExtras | null = fixturePiles ? practiceFixture?.extras(data) ?? null : null;
+    const extras: FixtureExtras | null = fixturePiles ? (practiceFixture?.extras(data) ?? null) : null;
     const extraKeys = new Set(
       extras
         ? [
@@ -145,12 +166,12 @@ export function useDeckLoad({
             ...(extras.ships ?? []).flatMap((s) => [s.row, ...(s.placedOn ?? [])]),
             ...(extras.placedOnShip ?? []),
           ].map((c: any) => c.collectorsinfo)
-        : []
+        : [],
     );
     // The cards placed on the ship (#2019), or on an extra ship (#2188), are in the deck, so a reload restores them,
     // but in no pile.
     const placedOnShipKeys = new Set(
-      [...(extras?.placedOnShip ?? []), ...(extras?.ships ?? []).flatMap((s) => s.placedOn ?? [])].map((c: any) => c.collectorsinfo)
+      [...(extras?.placedOnShip ?? []), ...(extras?.ships ?? []).flatMap((s) => s.placedOn ?? [])].map((c: any) => c.collectorsinfo),
     );
     const cards = extractDrawDeck(deck).filter((c: any) => !extraKeys.has(c.collectorsinfo));
     // The extra cards' instances, made after the deal's own, so the ids of every other card are those of
@@ -187,7 +208,7 @@ export function useDeckLoad({
           ? [...cards, ...cards.filter((c: any) => c.type === 'personnel')]
           : practiceFixture?.turnStart
             ? cards
-            : shuffleArray(cards)
+            : shuffleArray(cards),
       ),
       // A deck saved before #765 has no `backimagefile` on its missions, so it comes from `data`.
       missions: createCardInstances(withBackImageFiles(extractMissions(deck), data), 'up'),
@@ -196,7 +217,7 @@ export function useDeckLoad({
           ? extractDilemmas(deck).filter((c: any) => !placedOnShipKeys.has(c.collectorsinfo))
           : practiceFixture?.turnStart
             ? extractDilemmas(deck)
-            : shuffleArray(extractDilemmas(deck))
+            : shuffleArray(extractDilemmas(deck)),
       ),
       ...(opponent ? { opponent } : {}),
       ...(opponent && dealtBotPile ? { botPile: dealtBotPile } : {}),
@@ -205,7 +226,10 @@ export function useDeckLoad({
     };
     dispatch(deal);
     const botDealt = botRevealTitle ? tableReducer(initialTableState, deal) : null;
-    const botLabel = botDealt && botRevealTitle ? fixtureBotLabelAttempt(botDealt, botRevealTitle, practiceFixture?.botReveal?.spend, practiceFixture?.botReveal?.awayTeamSlot) : null;
+    const botLabel =
+      botDealt && botRevealTitle
+        ? fixtureBotLabelAttempt(botDealt, botRevealTitle, practiceFixture?.botReveal?.spend, practiceFixture?.botReveal?.awayTeamSlot)
+        : null;
     if (botDealt && botLabel) {
       const phase: TableAction = { type: 'setAttemptPhase', phase: 'face' };
       if (botLabel.stops.length) dispatch({ type: 'batch', actions: botLabel.stops, unseen: true });
@@ -292,7 +316,7 @@ export function useDeckLoad({
         practiceFixture.piles,
         practiceFixture.attemptPhase,
         practiceFixture.bot ? 'bot' : undefined,
-        practiceFixture?.botReveal?.title ?? null
+        practiceFixture?.botReveal?.title ?? null,
       );
       return;
     }
@@ -355,9 +379,10 @@ export function useDeckLoad({
     try {
       if (destination.kind !== 'link') {
         const { name, contents } = destination;
-        const handoff: EditDeckHandoff = destination.kind === 'offline'
-          ? { name, contents, driveFileId: destination.driveFileId, offlineFingerprint: destination.offlineFingerprint }
-          : { name, contents };
+        const handoff: EditDeckHandoff =
+          destination.kind === 'offline'
+            ? { name, contents, driveFileId: destination.driveFileId, offlineFingerprint: destination.offlineFingerprint }
+            : { name, contents };
         sessionStorage.setItem(EDIT_DECK_HANDOFF_KEY, JSON.stringify(handoff));
       }
     } catch {
@@ -405,11 +430,17 @@ export function useDeckLoad({
   // or of the deck dealt now. Confirms first, since a load throws away the current game, and gives
   // null when the player declines or the fetch fails.
   const confirmAndFetchBaseDeck = async (
-    source: MissionsAndDrawSource
+    source: MissionsAndDrawSource,
   ): Promise<{ deck: DeckList; fileId: string | undefined; name: string; missing: number; missingOfMissionsAndDraw: number } | null> => {
     if (!window.confirm('Load this deck? This will throw away the current game.')) return null;
     if (source.kind === 'current') {
-      return { deck: dealtDeck, fileId: loadedDeck ? driveFileId : undefined, name: dealtDeckName(), missing: 0, missingOfMissionsAndDraw: 0 };
+      return {
+        deck: dealtDeck,
+        fileId: loadedDeck ? driveFileId : undefined,
+        name: dealtDeckName(),
+        missing: 0,
+        missingOfMissionsAndDraw: 0,
+      };
     }
     const tsv = await drive.fetchDeckTsv(source.file);
     if (tsv === null) return null;
@@ -491,7 +522,7 @@ export function useDeckLoad({
 
   // "Keep the current missions and draw deck" needs a dealt deck with a mission or a draw card.
   const canKeepCurrentMissionsAndDraw = Object.values(dealtDeck).some(
-    (entry) => (entry?.count ?? 0) > 0 && entry?.row && cardPileFor(entry.row) !== 'dilemmaPile'
+    (entry) => (entry?.count ?? 0) > 0 && entry?.row && cardPileFor(entry.row) !== 'dilemmaPile',
   );
 
   // An offline deck chosen from the not-available message or from Load deck while offline (#1053).
@@ -542,8 +573,7 @@ export function useDeckLoad({
   // deal, and the cards with no cached image show as text. With no card data the page cannot deal the
   // cards, so the block stays and only the offline decks are offered. Nothing downloads an image
   // the player did not ask for: a builder deck is stored only by Make available offline.
-  const deckNotOfflineRecord =
-    !online && dealtOffline && !isFixture && !isDeckEmpty(dealtDeck) && !offlineDecks.isOffline(dealtDeck);
+  const deckNotOfflineRecord = !online && dealtOffline && !isFixture && !isDeckEmpty(dealtDeck) && !offlineDecks.isOffline(dealtDeck);
   const textCardsOffered = deckNotOfflineRecord && data.length > 0;
   const deckNotOffline = deckNotOfflineRecord && !(textCardsOffered && textCards);
   const playWithTextCards = () => setTextCards(true);

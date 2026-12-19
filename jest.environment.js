@@ -18,9 +18,7 @@ const Module = require('module');
 const KEPT_PROPERTIES = new Set(['display', 'visibility', 'pointer-events']);
 
 const environmentDir = path.dirname(require.resolve('jest-environment-jsdom'));
-const jsdomDir = path.dirname(
-  require.resolve('jsdom/package.json', { paths: [environmentDir] })
-);
+const jsdomDir = path.dirname(require.resolve('jsdom/package.json', { paths: [environmentDir] }));
 const stylesheetPath = path.join(jsdomDir, 'lib/jsdom/browser/default-stylesheet.js');
 
 function smallerStylesheet(css) {

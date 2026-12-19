@@ -10,12 +10,7 @@
 //
 // `getReportsToOptions` is the deck builder's `hqOptions`, and filterCards.ts reads it for `playable:currentDeck`.
 
-import {
-  grantedNoHeadquartersOptions,
-  headquartersAdmits,
-  headquartersTitles,
-  noHeadquartersAdmits,
-} from './playPlaces/headquarters';
+import { grantedNoHeadquartersOptions, headquartersAdmits, headquartersTitles, noHeadquartersAdmits } from './playPlaces/headquarters';
 import { titleMatches } from './playPlaces/words';
 
 type CardRow = Record<string, any>;
@@ -60,7 +55,10 @@ export function getReportsToOptions(deckRows: CardRow[]): ReportsToOption[] {
     .map((hq) => ({ label: hq.name, value: hq.name.toLowerCase() }));
 
   const granted = grantedNoHeadquartersOptions()
-    .filter(({ title, option }) => drawDeck.some((row) => titleMatches(row, title)) && missions.some((row) => !!option.at && titleMatches(row, option.at)))
+    .filter(
+      ({ title, option }) =>
+        drawDeck.some((row) => titleMatches(row, title)) && missions.some((row) => !!option.at && titleMatches(row, option.at)),
+    )
     .map(({ option }) => ({ label: option.label, value: option.name.toLowerCase() }))
     .sort((a, b) => a.label.localeCompare(b.label));
   return [...options, ...granted];

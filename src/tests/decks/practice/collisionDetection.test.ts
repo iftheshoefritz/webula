@@ -18,7 +18,7 @@ const rect = (left: number, top: number, width: number, height: number): ClientR
   bottom: top + height,
 });
 
-const droppableContainer = (id: string): DroppableContainer => ({ id } as DroppableContainer);
+const droppableContainer = (id: string): DroppableContainer => ({ id }) as DroppableContainer;
 
 // `pointerCoordinates` defaults to null, which is the drag state where the pointer sits inside no
 // zone at all — the gaps between a mission's zone, its ship row, and the bottom row below the
@@ -26,7 +26,7 @@ const droppableContainer = (id: string): DroppableContainer => ({ id } as Droppa
 const argsFor = (
   collisionRect: ClientRect,
   rects: Record<string, ClientRect>,
-  pointerCoordinates: { x: number; y: number } | null = null
+  pointerCoordinates: { x: number; y: number } | null = null,
 ): Parameters<typeof collisionDetection>[0] => ({
   active: { id: 'dragged-card' } as never,
   collisionRect,

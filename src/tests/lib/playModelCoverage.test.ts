@@ -7,7 +7,7 @@ describe('hasPlayEffect', () => {
     'When you play this personnel, if you command a Pilot, she is cost -2.',
     'When you play this personnel, the next Pilot you play this turn is cost -1.',
     'When you play this ship, you may discard the top two cards of your deck to make this ship cost -1.',
-    'When you play this personnel, reveal an opponent\'s hand. For each event revealed, this personnel is cost -1.',
+    "When you play this personnel, reveal an opponent's hand. For each event revealed, this personnel is cost -1.",
     'When you play this ship, you may spend 3 additional counters this turn.',
     'When you play this personnel, your opponent may draw up to two cards. This personnel is cost -1 for each card drawn this way.',
     'When you play this personnel, you may spend an additional 3 counters this turn. If you do, each of your opponents may score 5 points.',
@@ -37,9 +37,11 @@ describe('hasPlayEffect', () => {
   });
 
   it('reads the clause up to the next trigger', () => {
-    expect(playClauseOf('Pilot. When you play this personnel, choose one. Draw a card. Order - Stop her. While facing a dilemma, she is Cunning +1.')).toBe(
-      'When you play this personnel, choose one. Draw a card.'
-    );
+    expect(
+      playClauseOf(
+        'Pilot. When you play this personnel, choose one. Draw a card. Order - Stop her. While facing a dilemma, she is Cunning +1.',
+      ),
+    ).toBe('When you play this personnel, choose one. Draw a card.');
   });
 });
 
@@ -54,7 +56,7 @@ describe('playModelCoverage', () => {
         { name: 'Cheap Pilot', type: 'Personnel', gametext: 'When you play this personnel, she is cost -1.' },
         { name: 'An Event', type: 'Event', gametext: 'When you play this personnel, you may draw a card.' },
       ],
-      new Set(['modelled one'])
+      new Set(['modelled one']),
     );
     expect(coverage).toEqual({ modelled: ['Modelled One'], missing: ['Alpha Ship', 'Zeta Pilot'] });
   });

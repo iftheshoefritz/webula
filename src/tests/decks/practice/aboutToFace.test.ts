@@ -27,7 +27,10 @@ const TPOL = "T'Pol Damaged Science Officer";
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce((g, a) => gameReducer(g, withShuffleOrders(g.table, a, g.log)), s);
 const personnelOf = (table: TableState) =>
   (attemptingCards(table, table.attempt!.missionIndex, table.attempt!.shipId) ?? []).filter((c) => c.card?.type === 'personnel');
-const unstopped = (table: TableState) => personnelOf(table).filter((c) => !c.stopped).map((c) => c.id);
+const unstopped = (table: TableState) =>
+  personnelOf(table)
+    .filter((c) => !c.stopped)
+    .map((c) => c.id);
 
 describe('?fixture=bot-about-to-face: Empok Nor Deadly Salvage at 3.g (#2185)', () => {
   const deal = () => initialGameState(dealRevealFixtureWithDeck('bot-about-to-face', true).table);
@@ -117,7 +120,10 @@ describe("T'Pol Damaged Science Officer at 3.g (#2185)", () => {
   const deal = (revealedBefore: string[] = [], log: RecordEntry[] = []): GameState => {
     const { table } = dealRevealFixtureWithDeck('bot-resolve-becalmed', true, { crew: [tpolRow] });
     const attempt = table.attempt!;
-    return { ...initialGameState({ ...table, attempt: { ...attempt, botRevealed: [...revealedBefore, ...(attempt.botRevealed ?? [])] } }), log: [...log] };
+    return {
+      ...initialGameState({ ...table, attempt: { ...attempt, botRevealed: [...revealedBefore, ...(attempt.botRevealed ?? [])] } }),
+      log: [...log],
+    };
   };
   const tpolOf = (s: GameState) => personnelOf(s.table).find((c) => c.card?.originalName === TPOL)!;
   const tpolOffers = (s: GameState) => aboutToFaceTriggersOf(s).filter((o) => o.name === TPOL);
@@ -147,7 +153,14 @@ describe("T'Pol Damaged Science Officer at 3.g (#2185)", () => {
   });
 
   it('does not count a dilemma overcome at its reveal, which was not faced', () => {
-    const overcome = { kind: 'dilemmaResolved', turn: 1, dilemmaId: 'd2', dilemma: 'An Overcome Dilemma', ops: [], overcome: true } as unknown as RecordEntry;
+    const overcome = {
+      kind: 'dilemmaResolved',
+      turn: 1,
+      dilemmaId: 'd2',
+      dilemma: 'An Overcome Dilemma',
+      ops: [],
+      overcome: true,
+    } as unknown as RecordEntry;
     const s = deal(['d1', 'd2'], [overcome]);
     expect(aboutToFaceEventOf(s.table, s.log)?.faced).toBe(2);
     expect(tpolOffers(s)).toEqual([]);
@@ -175,7 +188,9 @@ describe('Chula: The Game at 3.g on the table (#2185)', () => {
     const top = table.dilemmaStack[0];
     return {
       ...table,
-      missions: table.missions.map((m, i) => (i === at ? { ...slot, mission: { ...slot.mission!, placedOn: [...(slot.mission!.placedOn ?? []), game] } } : m)),
+      missions: table.missions.map((m, i) =>
+        i === at ? { ...slot, mission: { ...slot.mission!, placedOn: [...(slot.mission!.placedOn ?? []), game] } } : m,
+      ),
       dilemmaStack: [{ ...top, face: 'down' }, ...table.dilemmaStack.slice(1)],
       attempt: { ...table.attempt!, botRevealed: [], revealSnapshot: undefined },
     };

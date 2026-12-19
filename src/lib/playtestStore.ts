@@ -119,7 +119,9 @@ export function redisPlaytestStore(redis: Redis): PlaytestAdminStore {
   async function migrateLegacy(): Promise<string | null> {
     if (legacyGone) return null;
     const [version, uploadedAt, tsv] = await redis.mget<[string | null, string | null, string | null]>(
-      LEGACY_VERSION_KEY, LEGACY_UPLOADED_AT_KEY, LEGACY_CARDS_KEY,
+      LEGACY_VERSION_KEY,
+      LEGACY_UPLOADED_AT_KEY,
+      LEGACY_CARDS_KEY,
     );
     if (version === null && tsv === null) {
       legacyGone = true;
@@ -188,7 +190,8 @@ export function redisPlaytestStore(redis: Redis): PlaytestAdminStore {
     },
     async readImage(setKey, imageFile) {
       await migrateLegacy();
-      const [names, image] = await redis.pipeline()
+      const [names, image] = await redis
+        .pipeline()
         .smembers(PLAYTEST_SETS_KEY)
         .get(playtestSetKeys(setKey).image(imageFile))
         .exec<[string[], string | null]>();
@@ -276,9 +279,7 @@ export function getPlaytestAdminStore(): PlaytestAdminStore {
   if (!store) {
     const credentials = shareStoreCredentials();
     if (!credentials) {
-      throw new Error(
-        `Playtest store not configured: set one of ${SHARE_STORE_ENV_PAIRS.map((p) => p.join(' + ')).join(', ')}`,
-      );
+      throw new Error(`Playtest store not configured: set one of ${SHARE_STORE_ENV_PAIRS.map((p) => p.join(' + ')).join(', ')}`);
     }
     store = redisPlaytestStore(new Redis({ ...credentials, automaticDeserialization: false }));
   }

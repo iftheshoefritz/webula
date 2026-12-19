@@ -18,11 +18,11 @@ const useFilterData = (loading: boolean, data: CardRow[], columns: string[], sea
     const json = JSON.stringify(filteredData);
     if (json !== reportedJson.current) {
       reportedJson.current = json;
-      posthog.capture('deckBuilder.setFiltered', {q: searchQuery});
+      posthog.capture('deckBuilder.setFiltered', { q: searchQuery });
     }
   }, [filteredData, searchQuery]);
 
   return filteredData;
-}
+};
 
 export default useFilterData;

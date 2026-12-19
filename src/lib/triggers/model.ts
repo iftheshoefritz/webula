@@ -171,7 +171,15 @@ type GameEventBody =
   | { kind: 'played'; card: GameEventCard; type: string; traits?: CostTurnPlay; place: PlayedPlace; missionIndex?: number; shipId?: string }
   | { kind: 'drew'; count: number; opening?: true }
   | { kind: 'attemptStarted'; missionIndex: number; shipId?: string; personnel: string[]; bot?: true }
-  | { kind: 'aboutToDrawDilemmas'; missionIndex: number; shipId?: string; personnel: GameEventCard[]; draw: number; spend: number; bot?: true }
+  | {
+      kind: 'aboutToDrawDilemmas';
+      missionIndex: number;
+      shipId?: string;
+      personnel: GameEventCard[];
+      draw: number;
+      spend: number;
+      bot?: true;
+    }
   | {
       kind: 'missionCompleted';
       missionIndex: number;
@@ -226,9 +234,23 @@ type GameEventBody =
   | PersonnelRemovedEvent<'killed'>
   | PersonnelRemovedEvent<'brigged'>
   | (PersonnelRemovedEvent<'commandLost'> & { owner: 'player' | 'bot' })
-  | { kind: 'aboutTo'; op: AboutToOp; cards: GameEventCard[]; byDilemma: boolean; dilemma: GameEventCard; missionIndex: number; action: number }
+  | {
+      kind: 'aboutTo';
+      op: AboutToOp;
+      cards: GameEventCard[];
+      byDilemma: boolean;
+      dilemma: GameEventCard;
+      missionIndex: number;
+      action: number;
+    }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
-  | { kind: 'exchanged'; original: GameEventCard[]; replacement: GameEventCard[]; originalPlace: ExchangePlace['kind']; replacementPlace: ExchangePlace['kind'] }
+  | {
+      kind: 'exchanged';
+      original: GameEventCard[];
+      replacement: GameEventCard[];
+      originalPlace: ExchangePlace['kind'];
+      replacementPlace: ExchangePlace['kind'];
+    }
   | { kind: 'placed'; cards: GameEventCard[]; to: PlaceTo['kind']; missionIndex?: number }
   | { kind: 'taken'; cards: GameEventCard[]; to: TakeTo['kind'] }
   | { kind: 'cardsExamined'; from: ExamineOf['kind']; count: number; ids?: string[] }
@@ -256,7 +278,12 @@ export interface SkillUse {
 }
 
 // One member for each kind, so `GameEventOf<'stopped'>` finds it (#2166).
-type PersonnelRemovedEvent<K extends 'stopped' | 'killed' | 'brigged' | 'commandLost'> = { kind: K; cards: GameEventCard[]; byDilemma: boolean; dilemma?: GameEventCard };
+type PersonnelRemovedEvent<K extends 'stopped' | 'killed' | 'brigged' | 'commandLost'> = {
+  kind: K;
+  cards: GameEventCard[];
+  byDilemma: boolean;
+  dilemma?: GameEventCard;
+};
 
 export type GameEventKind = GameEvent['kind'];
 
@@ -428,7 +455,8 @@ export const eventMissionIndex = (event: GameEvent): number | undefined => {
  * - `placedBotDilemma`: a dilemma of the bot's of its title, placed on a mission card or a ship of the player's in a bot
  *   game, whose `turn.end` hook would act (#2191). Only a rule of the table has it.
  */
-export type TriggerSource = 'core' | 'missionCard' | 'mission' | 'table' | 'hand' | 'self' | 'botDeck' | 'damagedShipAtHeadquarters' | 'placedBotDilemma';
+export type TriggerSource =
+  'core' | 'missionCard' | 'mission' | 'table' | 'hand' | 'self' | 'botDeck' | 'damagedShipAtHeadquarters' | 'placedBotDilemma';
 
 /** What the source card is, for a filter: its view card, and the slot of a `missionCard` or `mission` source. */
 export interface TriggerContext {
@@ -577,7 +605,9 @@ export interface TriggerRow {
 }
 
 /** The fields of a row beside the four that `trigger` takes in turn. */
-export type TriggerExtra = Partial<Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'preventsUpTo' | 'instead' | 'removeFromGame' | 'botPolicy'>>;
+export type TriggerExtra = Partial<
+  Pick<TriggerRow, 'condition' | 'may' | 'useCost' | 'limit' | 'preventsOne' | 'preventsUpTo' | 'instead' | 'removeFromGame' | 'botPolicy'>
+>;
 
 /** The most personnel a row prevents an "about to" action for, or 0 for a row that does not name them. */
 export const preventCountOf = (row: TriggerRow): number => row.preventsUpTo ?? (row.preventsOne ? 1 : 0);
@@ -588,7 +618,7 @@ export function triggerRow<K extends GameEventKind>(
   source: TriggerSource,
   event: TriggerEvent<K>,
   steps: TriggerStep[],
-  extra: TriggerExtra = {}
+  extra: TriggerExtra = {},
 ): Omit<TriggerRow, 'title'> {
   return { text, source, event: event as unknown as TriggerEvent, steps, may: false, ...extra };
 }
@@ -600,7 +630,7 @@ export function trigger<K extends GameEventKind>(
   source: TriggerSource,
   event: TriggerEvent<K>,
   steps: TriggerStep[],
-  extra: TriggerExtra = {}
+  extra: TriggerExtra = {},
 ): TriggerRow {
   return { title, ...triggerRow(text, source, event, steps, extra) };
 }

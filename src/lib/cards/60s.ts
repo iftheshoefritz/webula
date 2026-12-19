@@ -38,8 +38,8 @@ export const SET_60S: CardDefinition[] = [
           },
         },
         [examineCards({ kind: 'dilemmaStack' })],
-        { may: true, useCost: [{ kind: 'score', points: -5 }] }
-      )
+        { may: true, useCost: [{ kind: 'score', points: -5 }] },
+      ),
     ),
   ]),
   defineCard('Soliton Wave', [
@@ -60,7 +60,7 @@ export const SET_60S: CardDefinition[] = [
               ? 5
               : total,
         },
-      })
+      }),
     ),
   ]),
   defineCard("Purple Data's Head", [
@@ -69,7 +69,7 @@ export const SET_60S: CardDefinition[] = [
       ALWAYS,
       rowAt('group', 'group', {
         skills: { gain: ['Exobiology', 'Programming', 'Transporters'], who: { skill: 'science', unique: false } },
-      })
+      }),
     ),
   ]),
   defineCard("Let's Try That Again, Shall We?", [
@@ -82,8 +82,8 @@ export const SET_60S: CardDefinition[] = [
         'core',
         { kind: 'dilemmaRevealed', where: (event) => event.dilemmaType === 'p' && rolled(event) },
         [{ kind: 'selectAgain' }],
-        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] }
-      )
+        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] },
+      ),
     ),
   ]),
   defineCard('Dessert Disaster', [
@@ -95,8 +95,8 @@ export const SET_60S: CardDefinition[] = [
         'hand',
         { kind: 'dilemmaRevealed', where: (event, context) => rolled(event) && replaceable(event, context) },
         [{ kind: 'replacePick' }],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] },
+      ),
     ),
   ]),
   defineCard('Storil Courageous Captain', [
@@ -112,22 +112,32 @@ export const SET_60S: CardDefinition[] = [
     },
   ]),
   defineCard('Cheron Aid Planetary Recovery', [
-    missionAbility('Cheron', 'When you complete this mission, if four or more different species were involved, score 5 points.', COMPLETED, {
-      trigger: 'onComplete',
-      completion: { kind: 'score', condition: { kind: 'species', min: 4 }, steps: [score(5)] },
-    }),
+    missionAbility(
+      'Cheron',
+      'When you complete this mission, if four or more different species were involved, score 5 points.',
+      COMPLETED,
+      {
+        trigger: 'onComplete',
+        completion: { kind: 'score', condition: { kind: 'species', min: 4 }, steps: [score(5)] },
+      },
+    ),
   ]),
   defineCard('Caldos IV Upgrade Colony', [
     // The top-most copy of the draw deck, into hand, then the shuffle. "Howard Heirloom Candle" has no card in the card
     // data yet.
-    missionAbility('Caldos IV', 'When you begin a mission attempt here, if no dilemmas are beneath this mission, you may download {Howard Heirloom Candle}.', ATTEMPT_BEGINS, {
-      trigger: 'onAttemptStart',
-      condition: { kind: 'noDilemmasBeneath' },
-      change: {
-        steps: [download(1, 'Howard Heirloom Candle', [titled('Howard Heirloom Candle')]), shuffle()],
-        offer: { key: 'caldos-iv', label: 'Download Howard Heirloom Candle' },
+    missionAbility(
+      'Caldos IV',
+      'When you begin a mission attempt here, if no dilemmas are beneath this mission, you may download {Howard Heirloom Candle}.',
+      ATTEMPT_BEGINS,
+      {
+        trigger: 'onAttemptStart',
+        condition: { kind: 'noDilemmasBeneath' },
+        change: {
+          steps: [download(1, 'Howard Heirloom Candle', [titled('Howard Heirloom Candle')]), shuffle()],
+          offer: { key: 'caldos-iv', label: 'Download Howard Heirloom Candle' },
+        },
       },
-    }),
+    ),
   ]),
   defineCard('Crescent Nebula Take Out the Trash', [
     missionAbility('Crescent Nebula', 'Add Intelligence to the requirements of each of your other non-[Fed] missions.', ALWAYS, {
@@ -162,7 +172,13 @@ export const SET_60S: CardDefinition[] = [
         concern: 'order',
         row: {
           text: 'Place a personnel from your discard pile on this event to add one of their skills (except Acquisition, Intelligence, Law, or Telepathy) to the requirements of each mission in play. This effect lasts until you lose command of this event or this order is executed again.',
-          cost: [{ kind: 'place', of: { kind: 'fromDiscardPile', test: [{ types: ['personnel'] }], text: 'a personnel from your discard pile' }, to: { kind: 'onThis' } }],
+          cost: [
+            {
+              kind: 'place',
+              of: { kind: 'fromDiscardPile', test: [{ types: ['personnel'] }], text: 'a personnel from your discard pile' },
+              to: { kind: 'onThis' },
+            },
+          ],
           steps: [chooseSkill(['Acquisition', 'Intelligence', 'Law', 'Telepathy'])],
         },
       },
@@ -187,20 +203,20 @@ export const SET_60S: CardDefinition[] = [
   defineCard('Tavana Reinvigorated Soldier', [
     whenPlayed(
       "When you play this personnel, you may download {The Warrior's Anthem}.",
-      playDownload("The Warrior's Anthem", titled("The Warrior's Anthem"))
+      playDownload("The Warrior's Anthem", titled("The Warrior's Anthem")),
     ),
   ]),
   defineCard('Qartum Delegation Transport', [
-    whenPlayed(
-      'When you play this ship, you may download {Latinum Storage}.',
-      playDownload('Latinum Storage', titled('Latinum Storage'))
-    ),
+    whenPlayed('When you play this ship, you may download {Latinum Storage}.', playDownload('Latinum Storage', titled('Latinum Storage'))),
   ]),
   defineCard('The Crossing', [
     // "To play this event, you must command three [SF] personnel or three [Xin] personnel. Replace one of your
     // personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in
     // your discard pile. Destroy this event." (#1826) The condition of play is not checked.
-    resolvedAs('To play this event, you must command three [SF] personnel or three [Xin] personnel. Replace one of your personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in your discard pile. Destroy this event.', [exchangePersonnelFromHand({ toDiscard: true })]),
+    resolvedAs(
+      'To play this event, you must command three [SF] personnel or three [Xin] personnel. Replace one of your personnel with a personnel of the same affiliation from your hand. Place the personnel you replaced in your discard pile. Destroy this event.',
+      [exchangePersonnelFromHand({ toDiscard: true })],
+    ),
   ]),
   defineCard('Blue Skies', [
     // Blue Skies (#1826): "To play this event, you must command three [Rom] Dissidents or three [TNG] Dissidents.
@@ -210,7 +226,7 @@ export const SET_60S: CardDefinition[] = [
     // is not checked, and the points wait for the opponent's counters (#1758).
     costRule(
       'You cannot spend more than seven counters during your turn.',
-      withRows({ title: 'Blue Skies', family: 'limit' }, onLimit('core', { cap: () => ({ amount: 7, reason: 'in your core' }) }))
+      withRows({ title: 'Blue Skies', family: 'limit' }, onLimit('core', { cap: () => ({ amount: 7, reason: 'in your core' }) })),
     ),
   ]),
 ];

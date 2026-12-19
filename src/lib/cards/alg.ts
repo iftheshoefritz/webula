@@ -29,15 +29,13 @@ export const Alg: CardDefinition[] = [
         row: {
           places: (_card, table, add) => {
             for (const ship of table.slots.flatMap((s) => s.ships))
-              if (hasIcon(ship.card, '[tos]') && ship.crew.some((c) => isPersonnel(c) && hasIcon(c, '[tos]') && Number(c.cost) >= 4)) add.crew(ship.id);
+              if (hasIcon(ship.card, '[tos]') && ship.crew.some((c) => isPersonnel(c) && hasIcon(c, '[tos]') && Number(c.cost) >= 4))
+                add.crew(ship.id);
           },
         },
       },
     },
-    costAction(
-      'You may play this personnel at cost -1 to ignore his next ability.',
-      mayCostModel(-1, 'Ignore his next ability')
-    ),
+    costAction('You may play this personnel at cost -1 to ignore his next ability.', mayCostModel(-1, 'Ignore his next ability')),
   ]),
   defineCard('U.S.S. Enterprise Where She Belongs', [
     // "When you play this ship, you may download a [TOS] personnel who has a cost of 4 or more and play him or her at
@@ -46,58 +44,51 @@ export const Alg: CardDefinition[] = [
     whenPlayed(
       'When you play this ship, you may download a [TOS] personnel who has a cost of 4 or more and play him or her at cost -4 aboard this ship.',
       {
-        steps: [{ kind: 'download', of: { kind: 'test', test: [{ types: ['personnel'], icons: ['[tos]'], costAtLeast: 4 }], testText: 'a [TOS] personnel who has a cost of 4 or more' }, upTo: 1, to: { kind: 'aboardThis' }, play: { discount: 4 }, may: true }, shuffle()],
+        steps: [
+          {
+            kind: 'download',
+            of: {
+              kind: 'test',
+              test: [{ types: ['personnel'], icons: ['[tos]'], costAtLeast: 4 }],
+              testText: 'a [TOS] personnel who has a cost of 4 or more',
+            },
+            upTo: 1,
+            to: { kind: 'aboardThis' },
+            play: { discount: 4 },
+            may: true,
+          },
+          shuffle(),
+        ],
         ignoredByCostChoice: true,
         text: 'You may download a [TOS] personnel who has a cost of 4 or more and play him or her at cost -4 aboard this ship.',
-      }
+      },
     ),
     // Its second clause, a downloaded [TOS] personnel played at cost −4 aboard it, prices a download, not
     // the ship's own play: it is left to the batch of downloads with a cost.
-    costAction(
-      'You may play this ship at cost -4 to ignore its next ability.',
-      mayCostModel(-4, 'Ignore its next ability')
-    ),
+    costAction('You may play this ship at cost -4 to ignore its next ability.', mayCostModel(-4, 'Ignore its next ability')),
   ]),
   defineCard('Thompson', [
     // "When you play this personnel, you may lose 5 points to make his cost -3." Only while the score is
     // at least 5, since a score never goes below 0. The player lowers the score with the score counter.
-    costAction(
-      'When you play this personnel, you may lose 5 points to make his cost -3.',
-      {
-        family: 'ownCost',
-        playCost: (play, facts) => ((facts.score ?? 0) >= 5 ? mayChoice(3, 'Lose 5 points', 'you may lose 5 points')(play) : null),
-      }
-    ),
+    costAction('When you play this personnel, you may lose 5 points to make his cost -3.', {
+      family: 'ownCost',
+      playCost: (play, facts) => ((facts.score ?? 0) >= 5 ? mayChoice(3, 'Lose 5 points', 'you may lose 5 points')(play) : null),
+    }),
   ]),
   defineCard('Hikaru Sulu Experienced Helmsman', [
-    costAction(
-      'You may play this personnel at cost -2 to ignore his next ability.',
-      mayCostModel(-2, 'Ignore his next ability')
-    ),
+    costAction('You may play this personnel at cost -2 to ignore his next ability.', mayCostModel(-2, 'Ignore his next ability')),
   ]),
   defineCard('Ilia Finest Navigator in Starfleet', [
-    costAction(
-      'You may play this personnel at cost -2 to ignore her next ability.',
-      mayCostModel(-2, 'Ignore her next ability')
-    ),
+    costAction('You may play this personnel at cost -2 to ignore her next ability.', mayCostModel(-2, 'Ignore her next ability')),
   ]),
   defineCard('Montgomery Scott Experienced Engineer', [
-    costAction(
-      'You may play this personnel at cost -2 to ignore his next ability.',
-      mayCostModel(-2, 'Ignore his next ability')
-    ),
+    costAction('You may play this personnel at cost -2 to ignore his next ability.', mayCostModel(-2, 'Ignore his next ability')),
   ]),
   defineCard('Willard Decker Recommended Replacement', [
-    costAction(
-      'You may play this personnel at cost -1 to ignore his next ability.',
-      mayCostModel(-1, 'Ignore his next ability')
-    ),
+    costAction('You may play this personnel at cost -1 to ignore his next ability.', mayCostModel(-1, 'Ignore his next ability')),
   ]),
   defineCard('James T. Kirk Experienced Commander', [
-    costAction(
-      'You may play this personnel at cost -2 to ignore his next ability.',
-      mayCostModel(-2, 'Ignore his next ability')
-    ),
+    costAction('You may play this personnel at cost -2 to ignore his next ability.', mayCostModel(-2, 'Ignore his next ability')),
   ]),
   defineCard('Leonard H. McCoy Experienced Advisor', [
     // "You may play this personnel at cost -2 to ignore his next ability. When you play this personnel, the
@@ -120,28 +111,25 @@ export const Alg: CardDefinition[] = [
           label: 'next [TOS] personnel',
           amount: 3,
           applies: (play) => personnelWith(play, '[tos]'),
-        })
-      )
+        }),
+      ),
     ),
   ]),
   defineCard('Quark Vastly Outnumbered', [
     // "When you play this personnel, if an opponent commands a Maneuver event, he is cost -2." Its download
     // is not a cost.
-    costAction(
-      'When you play this personnel, if an opponent commands a Maneuver event, he is cost -2.',
-      {
-        label: 'Quark',
-        family: 'ownCost',
-        playCost: ifChosen(2, 'Opponent commands a Maneuver event', `${MINUS}2 if the opponent commands a Maneuver event`),
-      }
-    ),
+    costAction('When you play this personnel, if an opponent commands a Maneuver event, he is cost -2.', {
+      label: 'Quark',
+      family: 'ownCost',
+      playCost: ifChosen(2, 'Opponent commands a Maneuver event', `${MINUS}2 if the opponent commands a Maneuver event`),
+    }),
   ]),
   defineCard('U.S.S. Equinox Determined To Get Home', [
     // The deck builder's `reportsto:` value for a deck with no headquarters (#2107), with the cards the ship takes.
     reportsToRule(
       "While you do not command a headquarters mission, you may play this ship at {Caretaker's Array}. While this ship is at a [DQ] mission, you may play [Voy] Treachery personnel, [NA] personnel, and equipment aboard this ship.",
       { name: "Caretaker's Array Equinox", label: "Caretaker's Array (Equinox)" },
-      NO_HEADQUARTERS
+      NO_HEADQUARTERS,
     ),
   ]),
   defineCard('The Central Command', [
@@ -161,7 +149,7 @@ export const Alg: CardDefinition[] = [
           return !!p && hasAffiliation(p, 'cardassian') && (hasSkill(p, 'officer') || hasSkill(p, 'treachery'));
         }),
       [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }],
-      { preventsUpTo: 3, removeFromGame: true }
+      { preventsUpTo: 3, removeFromGame: true },
     ),
   ]),
   // (#2282) A user of the cover, present with two [Pa][Fer] personnel (`presentWithSource`: unstopped, in his away team
@@ -176,11 +164,18 @@ export const Alg: CardDefinition[] = [
           kind: 'missionCompleted',
           cover: 'user',
           where: (_, { view, source }) =>
-            personnel(view, { unstopped: true, icon: '[pa]', affiliation: 'ferengi' }).filter((p) => p.id !== source?.id && presentWithSource(view, source, p.id)).length >= 2,
+            personnel(view, { unstopped: true, icon: '[pa]', affiliation: 'ferengi' }).filter(
+              (p) => p.id !== source?.id && presentWithSource(view, source, p.id),
+            ).length >= 2,
         },
-        [unstop(0, 'stopped [Fer] personnel at this mission', [{ types: ['personnel'], affiliations: ['ferengi'] }], { at: 'eventMission', each: true })],
-        { may: true }
-      )
+        [
+          unstop(0, 'stopped [Fer] personnel at this mission', [{ types: ['personnel'], affiliations: ['ferengi'] }], {
+            at: 'eventMission',
+            each: true,
+          }),
+        ],
+        { may: true },
+      ),
     ),
   ]),
   // (#2282) A user of the cover. The cards removed from the game lie set apart in the discard pile (`removedFromGame`);
@@ -193,9 +188,12 @@ export const Alg: CardDefinition[] = [
         "When this personnel uses a skill to complete a mission, you may shuffle each non-Human [SF] personnel that you own that has been removed from the game into his or her owner's deck.",
         'table',
         { kind: 'missionCompleted', cover: 'user' },
-        [removedToDeck('non-Human [SF] personnel', [{ types: ['personnel'], affiliations: ['starfleet'], notSpecies: ['human'] }]), shuffle()],
-        { may: true }
-      )
+        [
+          removedToDeck('non-Human [SF] personnel', [{ types: ['personnel'], affiliations: ['starfleet'], notSpecies: ['human'] }]),
+          shuffle(),
+        ],
+        { may: true },
+      ),
     ),
   ]),
 ];

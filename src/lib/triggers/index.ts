@@ -3,7 +3,17 @@
 // files of `titles/` hold the helpers that build them.
 
 import { cardTitleOf } from '../cardTitle';
-import { abilitiesOpenedBy, abilityRowsOf, CARD_DEFINITIONS, indexOf, TIMING_EVENTS, type Ability, type CardDefinition, type ResponseKind, type TimingEvent } from '../cards';
+import {
+  abilitiesOpenedBy,
+  abilityRowsOf,
+  CARD_DEFINITIONS,
+  indexOf,
+  TIMING_EVENTS,
+  type Ability,
+  type CardDefinition,
+  type ResponseKind,
+  type TimingEvent,
+} from '../cards';
 import type { ViewMission } from '../tableView';
 import { returnsRevealedDilemma, STEP_OF_EVENT, type GameEvent, type GameEventKind, type TriggerRow } from './model';
 import { RULE_TRIGGER_ROWS } from './rules';
@@ -18,7 +28,10 @@ export interface RowResponse {
   mandatory: boolean;
 }
 
-const responseOfAbility = (ability: Ability, row: TriggerRow): RowResponse => ({ kind: ability.response ?? 'other', mandatory: ability.mandatory ?? !row.may });
+const responseOfAbility = (ability: Ability, row: TriggerRow): RowResponse => ({
+  kind: ability.response ?? 'other',
+  mandatory: ability.mandatory ?? !row.may,
+});
 
 /**
  * The stages of the response window (#2006), in the order it offers them: cost modifiers, prevents, then the other
@@ -103,9 +116,12 @@ export function triggerRowsAtStep(step: TimingEvent, kind: GameEventKind): reado
 }
 
 /** The rows an event opens: those of its step and its kind (`triggerRowsAtStep`). */
-export const triggerRowsAt = (event: GameEvent): readonly TriggerRow[] => triggerRowsAtStep(event.step ?? STEP_OF_EVENT[event.kind], event.kind);
+export const triggerRowsAt = (event: GameEvent): readonly TriggerRow[] =>
+  triggerRowsAtStep(event.step ?? STEP_OF_EVENT[event.kind], event.kind);
 
-const RESPONSE = new Map<TriggerRow, RowResponse>(abilityRowsOf('trigger').map(({ row, ability }) => [row, responseOfAbility(ability, row)]));
+const RESPONSE = new Map<TriggerRow, RowResponse>(
+  abilityRowsOf('trigger').map(({ row, ability }) => [row, responseOfAbility(ability, row)]),
+);
 
 /** The response kind of `row`; a row of no definition (an invented card of a test) is of no special type, mandatory without "may". */
 export const responseOfRow = (row: TriggerRow): RowResponse => RESPONSE.get(row) ?? { kind: 'other', mandatory: !row.may };
@@ -137,7 +153,7 @@ export function returnedNamesAt(mission: ViewMission | undefined): string[] {
   const titles = new Set(
     triggerRowsFor('dilemmaRevealed')
       .filter((r) => r.source === 'missionCard' && returnsRevealedDilemma(r))
-      .map((r) => r.title.toLowerCase())
+      .map((r) => r.title.toLowerCase()),
   );
   if (!titles.size) return [];
   return Array.from(new Set((mission?.placedOn ?? []).flatMap((c) => (titles.has(c.title.toLowerCase()) && c.named ? [c.named] : []))));

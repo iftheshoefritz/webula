@@ -75,18 +75,7 @@ describe('replace_pr_section.sh', () => {
   });
 
   it('keeps a subheading inside the section it replaces', () => {
-    const withSub = [
-      'Closes #644',
-      '',
-      '## Visual Verification',
-      '',
-      '### Viewport',
-      '',
-      'Pending.',
-      '',
-      '## Test plan',
-      '',
-    ].join('\n');
+    const withSub = ['Closes #644', '', '## Visual Verification', '', '### Viewport', '', 'Pending.', '', '## Test plan', ''].join('\n');
     const out = run(withSub, '## Visual Verification', 'Done.\n');
     expect(out).not.toContain('### Viewport');
     expect(out).toContain('Done.');
@@ -129,19 +118,13 @@ describe('replace_pr_section.sh', () => {
       '\u{1F916} Generated with [Claude Code](https://claude.com/claude-code)',
       '',
     ].join('\n');
-    const out = run(withFooter, '## Dev Server Issues', 'The dev server did not start.\n', [
-      '--add-if-missing',
-    ]);
-    expect(out.indexOf('## Dev Server Issues')).toBeLessThan(
-      out.indexOf('\u{1F916} Generated with'),
-    );
+    const out = run(withFooter, '## Dev Server Issues', 'The dev server did not start.\n', ['--add-if-missing']);
+    expect(out.indexOf('## Dev Server Issues')).toBeLessThan(out.indexOf('\u{1F916} Generated with'));
     expect(out).toContain('The dev server did not start.');
   });
 
   it('adds a missing section at the end with --add-if-missing', () => {
-    const out = run(body, '## Dev Server Issues', 'The dev server did not start.\n', [
-      '--add-if-missing',
-    ]);
+    const out = run(body, '## Dev Server Issues', 'The dev server did not start.\n', ['--add-if-missing']);
     expect(out).toContain('Closes #644');
     expect(out).toContain('## Test plan');
     expect(out).toContain('## Dev Server Issues');
@@ -152,38 +135,16 @@ describe('replace_pr_section.sh', () => {
   it('fails and writes nothing when the report file starts with the heading', () => {
     const report = '## Visual Verification\n\nAll checks passed.\n';
     expect(() => run(body, '## Visual Verification', report)).toThrow();
-    expect(() =>
-      run(body, '## Dev Server Issues', '## Dev Server Issues\n\ntext\n', ['--add-if-missing']),
-    ).toThrow();
+    expect(() => run(body, '## Dev Server Issues', '## Dev Server Issues\n\ntext\n', ['--add-if-missing'])).toThrow();
   });
 
   it('fails and writes nothing when the body holds the heading twice', () => {
-    const twice = [
-      'Closes #644',
-      '',
-      '## Measurement',
-      '',
-      'One.',
-      '',
-      '## Measurement',
-      '',
-      'Two.',
-      '',
-    ].join('\n');
+    const twice = ['Closes #644', '', '## Measurement', '', 'One.', '', '## Measurement', '', 'Two.', ''].join('\n');
     expect(() => run(twice, '## Measurement', 'Three.\n')).toThrow();
   });
 
   it('fails when the new body drops a Closes line', () => {
-    const inside = [
-      '## Summary',
-      '',
-      'Closes #644',
-      '',
-      '## Visual Verification',
-      '',
-      'Pending.',
-      '',
-    ].join('\n');
+    const inside = ['## Summary', '', 'Closes #644', '', '## Visual Verification', '', 'Pending.', ''].join('\n');
     expect(() => run(inside, '## Summary', '- A new summary.\n')).toThrow();
   });
 });

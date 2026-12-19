@@ -56,7 +56,10 @@ function stageOf(stage: ResponseStage, offers: TriggerOffer[], responseOf: (o: T
  * The window of the standing offers (#2006): the first stage with an offer, cost modifiers, prevents, then the other
  * responses, mandatory before optional; null with no offer.
  */
-export function responseWindowOf(offers: TriggerOffer[], responseOf: (o: TriggerOffer) => RowResponse = responseOfOffer): ResponseWindow | null {
+export function responseWindowOf(
+  offers: TriggerOffer[],
+  responseOf: (o: TriggerOffer) => RowResponse = responseOfOffer,
+): ResponseWindow | null {
   if (!offers.length) return null;
   const of = (kind: RowResponse['kind']) => offers.filter((o) => responseOf(o).kind === kind);
   const costModifiers = of('costModifier');

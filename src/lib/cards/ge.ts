@@ -24,8 +24,8 @@ export const Ge: CardDefinition[] = [
         'core',
         { kind: 'turnEnding' },
         [topOnThis(2)],
-        { condition: playedThisTurn((p) => p.type === 'personnel' && p.icons.includes('[maq]'), 2, 'two or more [Maq] personnel') }
-      )
+        { condition: playedThisTurn((p) => p.type === 'personnel' && p.icons.includes('[maq]'), 2, 'two or more [Maq] personnel') },
+      ),
     ),
   ]),
   defineCard('James T. Kirk Original Thinker', [
@@ -38,9 +38,9 @@ export const Ge: CardDefinition[] = [
         'self',
         { kind: 'aboutToRevealDilemma', self: true },
         [preventAndOvercomeUnrevealed()],
-        { may: true, useCost: [{ kind: 'remove', of: { kind: 'thisCard' } }] }
+        { may: true, useCost: [{ kind: 'remove', of: { kind: 'thisCard' } }] },
       ),
-      'prevent'
+      'prevent',
     ),
   ]),
   defineCard("U.S.S. Enterprise Earth's Savior", [
@@ -48,7 +48,19 @@ export const Ge: CardDefinition[] = [
     modifier(
       'When this ship is about to move between Earth and another mission, subtract 1 from the Range required.',
       ABOUT_TO_MOVE,
-      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, (c) => rowIsNamed(c.row, 'earth'), () => true), 1))
+      rowAt(
+        'moveShip',
+        'move',
+        subtractWhen(
+          (m) =>
+            movesBetween(
+              m,
+              (c) => rowIsNamed(c.row, 'earth'),
+              () => true,
+            ),
+          1,
+        ),
+      ),
     ),
   ]),
   defineCard('Jasad', [
@@ -59,21 +71,32 @@ export const Ge: CardDefinition[] = [
       rowAt(
         'aboard',
         'itsShip',
-        shipAttributes(({ view, target }) => (hasAffiliation(target, 'cardassian') ? titlesWith(view, 'capture') + titlesWith(view, 'punishment') : 0))
-      )
+        shipAttributes(({ view, target }) =>
+          hasAffiliation(target, 'cardassian') ? titlesWith(view, 'capture') + titlesWith(view, 'punishment') : 0,
+        ),
+      ),
     ),
   ]),
   defineCard("Queen's Borg Sphere Contingency Vessel", [
     modifier(
       'While this ship is at a [Bor] mission, personnel aboard it are attributes +1.',
       WHILE,
-      rowAt('shipRow', 'crew', attributes(({ slot, target }) => (isPersonnel(target) && hasWord(slot?.card?.row?.affiliation, 'bor') ? 1 : 0)))
+      rowAt(
+        'shipRow',
+        'crew',
+        attributes(({ slot, target }) => (isPersonnel(target) && hasWord(slot?.card?.row?.affiliation, 'bor') ? 1 : 0)),
+      ),
     ),
   ]),
   defineCard('Tuvok Undercover', [
     selfGain(
       'While this personnel is facing a dilemma and you have a [Maq] personnel present, this personnel is attributes +1 and gains Intelligence.',
-      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Intelligence'], partner: { anyOf: [{ icons: ['[maq]'] }], count: 1 } }
+      {
+        span: 'facingDilemma',
+        attrs: { integrity: 1, cunning: 1, strength: 1 },
+        skills: ['Intelligence'],
+        partner: { anyOf: [{ icons: ['[maq]'] }], count: 1 },
+      },
     ),
   ]),
 ];

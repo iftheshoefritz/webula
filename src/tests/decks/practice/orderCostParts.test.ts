@@ -16,11 +16,14 @@ import type { OrderModel } from '../../../lib/orderModels';
 // and Draw Cards › Paying Costs, p. 8): a part that cannot be paid refuses the whole payment. The rows and the cards
 // are invented; the drone's cost has the shape of Three of Nine Tactician Drone's.
 
-const DRONE_COST: Cost = [{ kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 4 } }];
+const DRONE_COST: Cost = [
+  { kind: 'place', of: { kind: 'thisCard' }, to: { kind: 'drawDeckBottom' } },
+  { kind: 'discard', of: { kind: 'drawDeckTop', count: 4 } },
+];
 const DRONE: OrderModel = {
   title: 'Invented Drone',
   index: 0,
-  text: 'Place this personnel on the bottom of her owner\'s deck and discard four cards from the top of your deck to draw a card.',
+  text: "Place this personnel on the bottom of her owner's deck and discard four cards from the top of your deck to draw a card.",
   cost: DRONE_COST,
   steps: [draw(1)],
 };
@@ -28,7 +31,13 @@ const TWO_PICKS: Cost = [
   { kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } },
   { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel' } },
 ];
-const MUSTER: OrderModel = { title: 'Invented Muster', index: 0, text: 'Discard a card from hand and stop one of your personnel to draw a card.', cost: TWO_PICKS, steps: [] };
+const MUSTER: OrderModel = {
+  title: 'Invented Muster',
+  index: 0,
+  text: 'Discard a card from hand and stop one of your personnel to draw a card.',
+  cost: TWO_PICKS,
+  steps: [],
+};
 const ABILITY: AttemptAbility = {
   title: 'Invented Drills',
   index: 0,
@@ -36,19 +45,30 @@ const ABILITY: AttemptAbility = {
   label: 'Integrity +2',
   window: 'facingDilemma',
   source: 'core',
-  cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }, { kind: 'discard', of: { kind: 'drawDeckTop', count: 2 } }],
+  cost: [
+    { kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } },
+    { kind: 'discard', of: { kind: 'drawDeckTop', count: 2 } },
+  ],
   steps: [{ kind: 'modify', target: 'chosenPersonnel', changes: { integrity: 2 } }],
 };
 
 jest.mock('../../../lib/orderModels', () => {
   const actual = jest.requireActual('../../../lib/orderModels');
-  const orderModelsOf = (name: string) => (name === 'Invented Drone' ? [DRONE] : name === 'Invented Muster' ? [MUSTER] : actual.orderModelsOf(name));
-  return { ...actual, orderModelsOf, orderModelOf: (name: string, index: number) => orderModelsOf(name).find((m: OrderModel) => m.index === index) };
+  const orderModelsOf = (name: string) =>
+    name === 'Invented Drone' ? [DRONE] : name === 'Invented Muster' ? [MUSTER] : actual.orderModelsOf(name);
+  return {
+    ...actual,
+    orderModelsOf,
+    orderModelOf: (name: string, index: number) => orderModelsOf(name).find((m: OrderModel) => m.index === index),
+  };
 });
 
 jest.mock('../../../lib/attemptAbilities', () => {
   const actual = jest.requireActual('../../../lib/attemptAbilities');
-  return { ...actual, attemptAbilitiesOfTitle: (name: string) => (name === 'Invented Drills' ? [ABILITY] : actual.attemptAbilitiesOfTitle(name)) };
+  return {
+    ...actual,
+    attemptAbilitiesOfTitle: (name: string) => (name === 'Invented Drills' ? [ABILITY] : actual.attemptAbilitiesOfTitle(name)),
+  };
 });
 
 const card = (id: string, row: Record<string, unknown>): CardInstance => ({
@@ -57,7 +77,15 @@ const card = (id: string, row: Record<string, unknown>): CardInstance => ({
   face: 'up',
 });
 const person = (id: string, name = `Crewman ${id}`) =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, affiliation: 'borg', integrity: '5', cunning: '5', strength: '5' });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    affiliation: 'borg',
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+  });
 const deckCard = (id: string) => card(id, { type: 'event', name: `deck ${id}`, originalName: `Deck ${id}` });
 const event = (id: string, name: string) => card(id, { type: 'event', name: name.toLowerCase(), originalName: name });
 const planet = card('m0', { type: 'mission', name: 'moab iv', originalName: 'Moab IV', missiontype: 'p', quadrant: 'a' });
@@ -139,7 +167,12 @@ describe('a cost of two parts with no pick: place this on the bottom and discard
 });
 
 describe('a cost of two parts that each take a pick (#2012)', () => {
-  const use = (action: Partial<Extract<GameAction, { type: 'useOrder' }>>): GameAction => ({ type: 'useOrder', id: 'muster', order: 0, ...action });
+  const use = (action: Partial<Extract<GameAction, { type: 'useOrder' }>>): GameAction => ({
+    type: 'useOrder',
+    id: 'muster',
+    order: 0,
+    ...action,
+  });
 
   it('pays both picks as one payment, and the stop part makes a stopped event', () => {
     const before = initialGameState(table());
@@ -148,7 +181,9 @@ describe('a cost of two parts that each take a pick (#2012)', () => {
     expect(used.table.missions[0].awayTeam.find((c) => c.id === 'p1')?.stopped).toBe(true);
     expect(used.log).toHaveLength(1);
     expect(logEntryText(used.log[0])).toBe("Used Invented Muster's order: discarded Deck h1, stopped Crewman p1");
-    expect(gameEventsOf(used.log[0], used.table)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'stopped', cards: [expect.objectContaining({ id: 'p1' })] })]));
+    expect(gameEventsOf(used.log[0], used.table)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ kind: 'stopped', cards: [expect.objectContaining({ id: 'p1' })] })]),
+    );
   });
 
   it('refuses a wrong pick for either part, a missing pick, or a lone ids, the state unchanged', () => {
@@ -172,7 +207,13 @@ describe('an attempt ability with a cost of several parts (#2012)', () => {
         attempt: { missionIndex: 0, personnel: 2, subtract: 0, draw: 1, spend: 1, phase: 'face', drawn: 0 },
       }),
     );
-  const use = (ids?: string[]): GameAction => ({ type: 'useAttemptAbility', id: 'drills', index: 0, targetId: 'p1', ...(ids ? { ids } : {}) });
+  const use = (ids?: string[]): GameAction => ({
+    type: 'useAttemptAbility',
+    id: 'drills',
+    index: 0,
+    targetId: 'p1',
+    ...(ids ? { ids } : {}),
+  });
 
   it('pays the pick and the discard from the deck through the one picking part, in one entry', () => {
     const before = attempt(deck(5));
@@ -237,13 +278,16 @@ describe('a log written before the cost steps (#2296)', () => {
     },
   ];
 
-  it.each(cases)('renders $entry.card the same, derives the same events, and writes the same entry today', ({ entry, actions, text, events }) => {
-    expect(isRecordEntry(entry)).toBe(true);
-    const old = entry as unknown as GameState['log'][number];
-    const used = run(initialGameState(table()), ...actions);
-    expect(logEntryText(old)).toBe(text);
-    expect(gameEventsOf(old, used.table)).toEqual(events);
-    expect(used.log).toEqual([entry]);
-    expect(gameEventsOf(used.log[0], used.table)).toEqual(events);
-  });
+  it.each(cases)(
+    'renders $entry.card the same, derives the same events, and writes the same entry today',
+    ({ entry, actions, text, events }) => {
+      expect(isRecordEntry(entry)).toBe(true);
+      const old = entry as unknown as GameState['log'][number];
+      const used = run(initialGameState(table()), ...actions);
+      expect(logEntryText(old)).toBe(text);
+      expect(gameEventsOf(old, used.table)).toEqual(events);
+      expect(used.log).toEqual([entry]);
+      expect(gameEventsOf(used.log[0], used.table)).toEqual(events);
+    },
+  );
 });

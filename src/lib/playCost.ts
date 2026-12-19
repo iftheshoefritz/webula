@@ -85,9 +85,7 @@ export const printedCost = (card: { cost?: unknown } | null | undefined): number
 // A counted choice from the printed cost `base` (#1695), its `max` clamped to the count where the cost
 // reaches 0, so no step changes nothing.
 const countedChoiceOf = (choice: CountedChoice, base: number): CountedChoice | undefined =>
-  choice.step > 0
-    ? { ...choice, base, max: Math.max(0, Math.min(choice.max, Math.ceil(base / choice.step))) }
-    : undefined;
+  choice.step > 0 ? { ...choice, base, max: Math.max(0, Math.min(choice.max, Math.ceil(base / choice.step))) } : undefined;
 
 // The reason a pending discount gives: "−2 on the next [Fed][DS9] personnel".
 const discountReason = (discount: PendingDiscount): string => `−${discount.amount} on the ${discount.label}`;
@@ -135,12 +133,18 @@ export const costPlayOf = (card: ChargedCard, id: string | undefined, destinatio
   printed: printedCost(card),
   unique: String(card?.unique ?? '').toLowerCase() === 'y',
   affiliation: String(card?.affiliation ?? '').toLowerCase(),
-  icons: String(card?.icons ?? '').toLowerCase().match(/\[[a-z0-9]+\]/g) ?? [],
+  icons:
+    String(card?.icons ?? '')
+      .toLowerCase()
+      .match(/\[[a-z0-9]+\]/g) ?? [],
   keywords: listOf(card?.keywords, '.'),
   species: listOf(card?.species, '/'),
   title: card ? cardTitleOf(String(cardDisplayName(card) ?? '')) : '',
   skills: skillWordsOf(card?.skills),
-  shipClass: String(card?.class ?? '').toLowerCase().replace(/[\u2018\u2019]/g, "'").trim(),
+  shipClass: String(card?.class ?? '')
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .trim(),
 });
 
 // The charge of a move of `card` from `from` to `to`, the place it landed, or null. With `facts`, a
@@ -160,7 +164,7 @@ export function moveCharge(
   card: ChargedCard,
   facts?: CostFacts,
   id?: string,
-  destination: CostDestination = {}
+  destination: CostDestination = {},
 ): Charge | null {
   const charge = baseCharge(segment, from, to, card, facts, id, destination);
   // A play from the draw deck (#1763) is a play like one from the hand: the cards on the table offer their uses.
@@ -199,7 +203,7 @@ function baseCharge(
   card: ChargedCard,
   facts?: CostFacts,
   id?: string,
-  destination: CostDestination = {}
+  destination: CostDestination = {},
 ): Charge | null {
   if (segment !== 'playAndDraw' || !['hand', 'discard', 'drawDeck'].includes(from) || !PLAY_PLACES.has(to)) return null;
   const type = String(card?.type ?? '').toLowerCase();
@@ -231,7 +235,12 @@ function baseCharge(
   const asHand = from === 'hand' || from === 'drawDeck';
   // The card's own cost (#1888): its row of the played card, or its residual `playCost`; from the discard pile,
   // its `discardPlayCost`.
-  const suggested = !model || !facts ? null : from === 'discard' ? (model.discardPlayCost?.(play, facts) ?? null) : modelCostAt(model, 'played', play, facts);
+  const suggested =
+    !model || !facts
+      ? null
+      : from === 'discard'
+        ? (model.discardPlayCost?.(play, facts) ?? null)
+        : modelCostAt(model, 'played', play, facts);
   // Cost changes stack (#1699, #1702): the card's own model, then each card of the core that prices its
   // play from the hand, then each mission of the player's that does (#1752), then each unstopped personnel
   // of the player's that does (#1756), then a pending discount, every change summed. The charge keeps one source, whose

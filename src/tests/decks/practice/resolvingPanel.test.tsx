@@ -51,7 +51,8 @@ const nameOf = (key: string) => saved().dealtDeck[key].row.originalName;
 const nextTurnButton = () => screen.getByTestId('turn-counter').closest('button')!;
 
 const candidates = () => screen.getAllByTestId('resolve-candidate');
-const arcCard = (id: string) => within(screen.getByTestId('hand-arc')).getByRole('button', { name: new RegExp(nameOfId(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
+const arcCard = (id: string) =>
+  within(screen.getByTestId('hand-arc')).getByRole('button', { name: new RegExp(nameOfId(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
 const nameOfId = (id: string) => nameOf(saved().table.hand.find((c: any) => c.id === id).key);
 const handIds = (): string[] => saved().table.hand.map((c: any) => c.id);
 const pickNumberOf = (id: string) =>
@@ -120,7 +121,9 @@ describe('?fixture=resolving (#1728, #1870)', () => {
       const id = c.getAttribute('data-card-id')!;
       const all = [...saved().table.missions.flatMap((m: any) => [...m.awayTeam, ...m.ships.flatMap((s: any) => s.crew ?? [])])];
       const instance = all.find((i: any) => i.id === id);
-      expect(within(c).getByTestId('resolve-candidate-cost')).toHaveTextContent(String(Number(saved().dealtDeck[instance.key].row.cost) || 0));
+      expect(within(c).getByTestId('resolve-candidate-cost')).toHaveTextContent(
+        String(Number(saved().dealtDeck[instance.key].row.cost) || 0),
+      );
       expect(within(c).getByTestId('resolve-candidate-place')).toHaveTextContent(c.getAttribute('data-place')!);
     }
   });
@@ -140,7 +143,9 @@ describe('?fixture=resolving (#1728, #1870)', () => {
     expect(b).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('resolve-prompt-count')).toHaveTextContent('1 of 1');
     expect(screen.getByTestId('resolve-prompt-done')).not.toBeDisabled();
-    expect(screen.getByTestId('resolve-prompt-done')).toHaveTextContent(`Draw ${within(b).getByTestId('resolve-candidate-cost').textContent}`);
+    expect(screen.getByTestId('resolve-prompt-done')).toHaveTextContent(
+      `Draw ${within(b).getByTestId('resolve-candidate-cost').textContent}`,
+    );
   });
 
   it('cancels back to the end of the hand with 0 spent, and one undo puts it back charged', () => {
@@ -196,7 +201,11 @@ describe('?fixture=resolving (#1728, #1870)', () => {
     expect(within(screen.getByTestId('hand-arc')).queryAllByRole('button', { name: /^Deselect/ })).toHaveLength(0);
     fireEvent.click(screen.getByTestId('resolve-prompt-done'));
     // In tap order: the last pick at the very bottom.
-    expect(saved().table.drawDeck.slice(-3).map((c: any) => c.id)).toEqual([x, z, y]);
+    expect(
+      saved()
+        .table.drawDeck.slice(-3)
+        .map((c: any) => c.id),
+    ).toEqual([x, z, y]);
     expect(saved().table.resolving).toBeNull();
     expect(saved().table.discard.map((c: any) => c.id)).toEqual([id]);
     expect(screen.queryByTestId('resolve-prompt')).toBeNull();

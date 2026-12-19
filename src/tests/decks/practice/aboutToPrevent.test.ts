@@ -55,7 +55,11 @@ jest.mock('../../../lib/triggers', () => {
     triggerRowsOf: (name: string) =>
       modelled && name.startsWith(ENSIGN) ? [ENSIGN_ROW] : modelled && name.startsWith(EYE) ? [EYE_ROW] : actual.triggerRowsOf(name),
     responseOfRow: (row: TriggerRow): RowResponse =>
-      row === ENSIGN_ROW ? { kind: 'prevent', mandatory: false } : row === EYE_ROW ? { kind: 'other', mandatory: false } : actual.responseOfRow(row),
+      row === ENSIGN_ROW
+        ? { kind: 'prevent', mandatory: false }
+        : row === EYE_ROW
+          ? { kind: 'other', mandatory: false }
+          : actual.responseOfRow(row),
   };
 });
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
@@ -80,12 +84,26 @@ afterAll(() => (REGISTRY as Map<string, unknown>).set(TITLE, real));
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
 const eye: CardInstance = {
   id: 'eye',
-  card: { collectorsinfo: 'eye', imagefile: 'eye', type: 'event', name: EYE.toLowerCase(), originalName: EYE, cost: '0' } as CardInstance['card'],
+  card: {
+    collectorsinfo: 'eye',
+    imagefile: 'eye',
+    type: 'event',
+    name: EYE.toLowerCase(),
+    originalName: EYE,
+    cost: '0',
+  } as CardInstance['card'],
   face: 'up',
 };
 const spare: CardInstance = {
   id: 'spare',
-  card: { collectorsinfo: 'spare', imagefile: 'spare', type: 'event', name: 'spare', originalName: 'Spare Event', cost: '0' } as CardInstance['card'],
+  card: {
+    collectorsinfo: 'spare',
+    imagefile: 'spare',
+    type: 'event',
+    name: 'spare',
+    originalName: 'Spare Event',
+    cost: '0',
+  } as CardInstance['card'],
   face: 'up',
 };
 
@@ -102,7 +120,11 @@ const deal = (): GameState => {
     c.id === ensign ? { ...c, card: { ...c.card!, name: ENSIGN.toLowerCase(), originalName: ENSIGN } as CardInstance['card'] } : c;
   const table: TableState = {
     ...dealt,
-    missions: dealt.missions.map((m) => ({ ...m, awayTeam: m.awayTeam.map(rename), ships: m.ships.map((sh) => ({ ...sh, crew: sh.crew?.map(rename) })) })),
+    missions: dealt.missions.map((m) => ({
+      ...m,
+      awayTeam: m.awayTeam.map(rename),
+      ships: m.ships.map((sh) => ({ ...sh, crew: sh.crew?.map(rename) })),
+    })),
     core: [...dealt.core, eye],
     hand: [...dealt.hand, spare],
   };
@@ -144,7 +166,9 @@ describe('a prevent of the first action of a dilemma (#2076)', () => {
     expect(used).not.toBe(s);
     expect(used.table.attempt?.revealSnapshot?.preventedActions).toEqual([{ index: 0, op: 'stop', ids: [ensign] }]);
     expect(placeOf(used, 'spare')).toBe('discard');
-    expect(logEntryText(used.log[used.log.length - 1])).toBe(`${ENSIGN}: discarded Spare Event, then prevented ${ENSIGN} from being stopped`);
+    expect(logEntryText(used.log[used.log.length - 1])).toBe(
+      `${ENSIGN}: discarded Spare Event, then prevented ${ENSIGN} from being stopped`,
+    );
     // After a used prevent, no other response to that action is offered.
     expect(aboutToTriggersOf(used)).toEqual([]);
     expect(pendingTriggersOf(used).some((o) => o.event.kind === 'aboutTo')).toBe(false);
@@ -205,6 +229,8 @@ describe('a prevent between the actions of a dilemma (#2076)', () => {
     const done = pressAll(used);
     expect(stoppedOf(done, ensign)).toBe(false);
     expect(dilemmaEntries(done)).toHaveLength(1);
-    expect(logEntryText(dilemmaEntries(done)[0])).toContain(`${ENSIGN}: discarded Spare Event, then prevented ${ENSIGN} from being stopped`);
+    expect(logEntryText(dilemmaEntries(done)[0])).toContain(
+      `${ENSIGN}: discarded Spare Event, then prevented ${ENSIGN} from being stopped`,
+    );
   });
 });

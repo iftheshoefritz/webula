@@ -1,4 +1,11 @@
-import { initialTableState, CardInstance, TableState, MISSION_SLOTS, tableReducer, MoveTarget } from '../../../app/decks/practice/tableReducer';
+import {
+  initialTableState,
+  CardInstance,
+  TableState,
+  MISSION_SLOTS,
+  tableReducer,
+  MoveTarget,
+} from '../../../app/decks/practice/tableReducer';
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { GameAction, initialGameState } from '../../../app/decks/practice/game/state';
 import { inPlayCards, ruleWarningsOf } from '../../../app/decks/practice/playRules';
@@ -18,7 +25,9 @@ const unique = (id: string) => card(id, { type: 'personnel', name: 'zorn', origi
 const event = (id: string, name = 'Plain Event') => card(id, { type: 'event', name: name.toLowerCase(), originalName: name });
 const ship = (id: string) => card(id, { type: 'ship', name: 'skiff', originalName: 'Skiff' });
 
-function table(over: Partial<TableState> & { awayTeam?: CardInstance[]; ships?: CardInstance[]; underMission?: CardInstance[] } = {}): TableState {
+function table(
+  over: Partial<TableState> & { awayTeam?: CardInstance[]; ships?: CardInstance[]; underMission?: CardInstance[] } = {},
+): TableState {
   const { awayTeam = [], ships = [], underMission = [], ...rest } = over;
   return {
     ...initialTableState,
@@ -116,8 +125,7 @@ describe('the uniqueness warning with a copy on Renewal Scroll (#1943)', () => {
 describe('savedGame: the flag of a placed card (#1943)', () => {
   const p = unique('p');
   const ev = event('ev');
-  const withPlaced = (flag: boolean) =>
-    table({ core: [{ ...ev, placedOn: [{ ...p, ...(flag ? { notInPlay: true } : {}) }] }] });
+  const withPlaced = (flag: boolean) => table({ core: [{ ...ev, placedOn: [{ ...p, ...(flag ? { notInPlay: true } : {}) }] }] });
   const deck: DeckList = {
     zorn: { count: 1, row: p.card },
     plain: { count: 1, row: ev.card },

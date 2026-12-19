@@ -43,9 +43,7 @@ export function parseCardData(text: string): { data: CardData[]; columns: string
     }
     const newRow: Record<string, string | number> = Object.fromEntries(
       Object.entries(row).map(([key, value]) =>
-        nonFilterColumns.includes(key)
-          ? [key.toLowerCase(), value as number]
-          : [key.toLowerCase(), (value as string).toLowerCase()],
+        nonFilterColumns.includes(key) ? [key.toLowerCase(), value as number] : [key.toLowerCase(), (value as string).toLowerCase()],
       ),
     );
     newRow.originalName = row.Name!;
@@ -63,9 +61,7 @@ export function parseCardData(text: string): { data: CardData[]; columns: string
 
   const dataWithDotlessCommanderKeywords = dataWithStrippedCollectorsInfo.map((row) => {
     const dottedCommanderKeywords = row.keywords as string;
-    row.keywords = dottedCommanderKeywords
-      .replace(/U\.S\.S./i, 'uss')
-      .replace(/I\.K\.S\./i, 'iks');
+    row.keywords = dottedCommanderKeywords.replace(/U\.S\.S./i, 'uss').replace(/I\.K\.S\./i, 'iks');
     return row;
   });
 
@@ -82,16 +78,14 @@ export function parseCardData(text: string): { data: CardData[]; columns: string
     const type = (row.type as string).toLowerCase();
     row.missiontype = type === 'mission' ? ((row.mission as string) ?? '') : '';
     delete (row as Record<string, unknown>).mission;
-    if (type !== 'dilemma')  row.dilemmatype = '';
+    if (type !== 'dilemma') row.dilemmatype = '';
     return row;
   });
 
-  const columns = parsedData.length > 0
-    ? Object.keys(parsedData[0]).map((key) => key.toLowerCase())
-    : [];
+  const columns = parsedData.length > 0 ? Object.keys(parsedData[0]).map((key) => key.toLowerCase()) : [];
 
   return {
     data: dataWithSeparatedTypes as CardData[],
-    columns
+    columns,
   };
 }

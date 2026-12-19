@@ -28,9 +28,7 @@ export function runsStandalone(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean };
   if (nav.standalone) return true;
   if (typeof window.matchMedia !== 'function') return false;
-  return ['(display-mode: standalone)', '(display-mode: fullscreen)'].some((query) =>
-    Boolean(window.matchMedia(query)?.matches)
-  );
+  return ['(display-mode: standalone)', '(display-mode: fullscreen)'].some((query) => Boolean(window.matchMedia(query)?.matches));
 }
 
 // True on iOS and iPadOS (#1127). iPadOS Safari reports a Mac, so a Mac with touch points counts.
@@ -74,18 +72,18 @@ export function useFullscreen(element: HTMLElement | null) {
   const enabled = useSyncExternalStore(
     subscribeNothing,
     useCallback(() => fullscreenEnabled(element), [element]),
-    () => false
+    () => false,
   );
   // Unknown until the element mounts, so the button does not show the wrong mode for a render.
   const standalone = useSyncExternalStore<boolean | null>(
     subscribeNothing,
     useCallback(() => (element ? runsStandalone() : null), [element]),
-    () => null
+    () => null,
   );
   const isFullscreen = useSyncExternalStore(
     subscribeFullscreenChange,
     useCallback(() => element !== null && fullscreenElement() === element, [element]),
-    () => false
+    () => false,
   );
   // False on the server and through hydration too, so the pre-rendered page matches (#1207).
   const systemControlsInset = useSyncExternalStore(subscribeNothing, drawsSystemFullscreenControls, () => false);

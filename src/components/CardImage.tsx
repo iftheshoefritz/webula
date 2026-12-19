@@ -80,8 +80,16 @@ function PlaceholderDetails({ row }: { row: CardImageRow }) {
           <span className="font-semibold">{isMission ? 'Requirements' : 'Skills'}:</span> {skills}
         </span>
       )}
-      {gametext && <span data-testid="card-placeholder-gametext" className="block first-letter:uppercase">{gametext}</span>}
-      {attributes.length > 0 && <span data-testid="card-placeholder-attributes" className="block">{attributes.join(' · ')}</span>}
+      {gametext && (
+        <span data-testid="card-placeholder-gametext" className="block first-letter:uppercase">
+          {gametext}
+        </span>
+      )}
+      {attributes.length > 0 && (
+        <span data-testid="card-placeholder-attributes" className="block">
+          {attributes.join(' · ')}
+        </span>
+      )}
     </>
   );
 }

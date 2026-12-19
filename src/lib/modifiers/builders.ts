@@ -4,9 +4,28 @@
 // registry would be a cycle.
 
 import { AFFILIATION_ABBREVIATIONS } from '../missionRequirements';
-import { commands, missions as viewMissions, personnel, regionsOf, type Condition, type PersonnelQuery, type TableView, type ViewCard } from '../tableView';
+import {
+  commands,
+  missions as viewMissions,
+  personnel,
+  regionsOf,
+  type Condition,
+  type PersonnelQuery,
+  type TableView,
+  type ViewCard,
+} from '../tableView';
 import { counted, each, PERSONNEL_QUANTITIES } from './model';
-import type { AmountContext, AmountQuantity, Delta, ModifierCard, ModifierChanges, ModifierRow, MoveContext, SourcePlace, TargetRelation } from './model';
+import type {
+  AmountContext,
+  AmountQuantity,
+  Delta,
+  ModifierCard,
+  ModifierChanges,
+  ModifierRow,
+  MoveContext,
+  SourcePlace,
+  TargetRelation,
+} from './model';
 import { crewPersonnel, hasKeyword, hasWholeIcon, hasWord, othersIn, rowQuadrant } from './words';
 import { isHeadquarters } from '../playPlaces/words';
 
@@ -14,7 +33,12 @@ import { isHeadquarters } from '../playPlaces/words';
 export type ModifierRowInput = Omit<ModifierRow, 'title'>;
 
 /** Each copy of the card in `source` changes `changes` of `target`, while `whileInPlay`: `row` of `model.ts`, less the title. */
-export const rowAt = (source: SourcePlace, target: TargetRelation, changes: ModifierChanges, extra: Partial<ModifierRowInput> = {}): ModifierRowInput => ({
+export const rowAt = (
+  source: SourcePlace,
+  target: TargetRelation,
+  changes: ModifierChanges,
+  extra: Partial<ModifierRowInput> = {},
+): ModifierRowInput => ({
   source,
   target,
   changes,
@@ -35,7 +59,8 @@ export const weaponsAndShields = (n: Delta) => each(['weapons', 'shields'], n);
 export const when = (holds: (c: AmountContext) => boolean, n: number) => (c: AmountContext) => (holds(c) ? n : 0);
 
 /** The others of the source's group that pass `test`. */
-export const others = ({ source, group }: AmountContext, test: Parameters<typeof othersIn>[2]) => othersIn(source, group ?? [], test).length;
+export const others = ({ source, group }: AmountContext, test: Parameters<typeof othersIn>[2]) =>
+  othersIn(source, group ?? [], test).length;
 
 /** The other personnel the player commands that pass `test`, stopped ones too. */
 export const otherCommanded = ({ view, source }: AmountContext, test: (p: ViewCard) => boolean) =>
@@ -63,7 +88,8 @@ export const qelPohCaptive = ({ view }: AmountContext) => (view.brig.some((c) =>
  * "While you command two missions that are worth 40 points or more, this ship is Range +2." Read as two missions
  * each worth 40 or more. In a solo game the player commands every mission. (both I.K.S. Qel'Poh)
  */
-export const qelPohRange = ({ view }: AmountContext) => (viewMissions(view).filter((m) => (Number(m.card?.row?.points) || 0) >= 40).length >= 2 ? 2 : 0);
+export const qelPohRange = ({ view }: AmountContext) =>
+  viewMissions(view).filter((m) => (Number(m.card?.row?.points) || 0) >= 40).length >= 2 ? 2 : 0;
 
 // The completed missions the player commands (the Vidiian ships).
 const completed = ({ view }: AmountContext) => viewMissions(view, { completed: true }).length;
@@ -89,10 +115,14 @@ function iconQuery(icons: string): PersonnelQuery {
 
 /** "You must command `n` `icons` personnel": the requirement of a play, in the words of the card. */
 export const mustCommandPersonnel = (n: number, icons: string): Condition =>
-  commands({ of: 'personnel', ...iconQuery(icons) }, `${icons} personnel`, { min: n, text: `you must command ${COUNT_WORDS[n]} ${icons} personnel` });
+  commands({ of: 'personnel', ...iconQuery(icons) }, `${icons} personnel`, {
+    min: n,
+    text: `you must command ${COUNT_WORDS[n]} ${icons} personnel`,
+  });
 
 /** The clause "To play this `type`, you must command `n` `icons` personnel." */
-export const mustCommandClause = (type: string, n: number, icons: string): string => `To play this ${type}, you must command ${COUNT_WORDS[n]} ${icons} personnel.`;
+export const mustCommandClause = (type: string, n: number, icons: string): string =>
+  `To play this ${type}, you must command ${COUNT_WORDS[n]} ${icons} personnel.`;
 
 /** The row of a play requirement: the play of the card breaks the rule unless `condition` holds. */
 export const toPlay = (condition: Condition): ModifierRowInput => rowAt('played', 'play', { play: 'forbid' }, { condition });
@@ -120,4 +150,6 @@ export const shipsAt = ({ view, ship }: MoveContext, m: ViewCard) =>
   view.missions.find((slot) => slot.card?.id === m.id)?.ships.filter((s) => s.id !== ship.id) ?? [];
 
 /** "subtract `n` from the Range required" when `holds`: a span reduction. */
-export const subtractWhen = (holds: (m: MoveContext) => boolean, n: number): ModifierChanges => ({ span: { reduce: (m) => (holds(m) ? n : 0) } });
+export const subtractWhen = (holds: (m: MoveContext) => boolean, n: number): ModifierChanges => ({
+  span: { reduce: (m) => (holds(m) ? n : 0) },
+});

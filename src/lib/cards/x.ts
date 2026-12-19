@@ -26,18 +26,18 @@ export const X: CardDefinition[] = [
             'Artifact',
             [{ keywords: ['artifact'] }],
             [{ to: { kind: 'core' }, test: [{ types: ['event'] }] }, { to: { kind: 'presentWithThis' } }],
-            'and place it in your core (if it is an event) or present with this personnel'
+            'and place it in your core (if it is an event) or present with this personnel',
           ),
         ],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
   defineCard('Benjamin Sisko Shipwright', [
     modifier(
       'While this personnel is aboard a [Baj] ship, it is Range +1.',
       WHILE,
-      rowAt('aboard', 'itsShip', { range: ({ target }) => (hasAffiliation(target, 'bajoran') ? 1 : 0) })
+      rowAt('aboard', 'itsShip', { range: ({ target }) => (hasAffiliation(target, 'bajoran') ? 1 : 0) }),
     ),
   ]),
   defineCard('U.S.S. Enterprise-D Explorer', [
@@ -45,7 +45,7 @@ export const X: CardDefinition[] = [
       'When you complete a space mission requiring Diplomacy, if this ship is at that mission, score 10 points.',
       'table',
       { mission: { type: 's', where: (m) => requiresSkill(m, 'diplomacy') }, where: atThatMission },
-      10
+      10,
     ),
   ]),
 ];

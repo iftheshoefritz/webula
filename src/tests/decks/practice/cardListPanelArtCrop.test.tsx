@@ -28,8 +28,7 @@ const makeCard = (n: number, stopped = false): CardInstance =>
     },
   }) as unknown as CardInstance;
 
-const cardImage = (id: string) =>
-  document.body.querySelector(`[data-card-id="${id}"] img`) as HTMLImageElement;
+const cardImage = (id: string) => document.body.querySelector(`[data-card-id="${id}"] img`) as HTMLImageElement;
 
 const renderPanel = (location: PanelLocation, artCrop: boolean, cards = [makeCard(0)]) =>
   render(
@@ -41,7 +40,7 @@ const renderPanel = (location: PanelLocation, artCrop: boolean, cards = [makeCar
       selectedIds={[]}
       onToggleSelect={() => {}}
       artCrop={artCrop}
-    />
+    />,
   );
 
 describe('Practice table: the crew and away team panels show the art crop on a touch screen (#1071)', () => {
@@ -81,7 +80,7 @@ describe('Practice table: the crew and away team panels show the art crop on a t
 
       expect(screen.queryByTestId('panel-card-art')).toBeNull();
       expect(cardImage('card-0').style.height).toBe('150px');
-    }
+    },
   );
 
   it('keeps the stopped look on the cropped card', () => {

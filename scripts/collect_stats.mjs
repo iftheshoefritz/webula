@@ -28,13 +28,7 @@ import { DAY_MS, days, monthWindows, rateLimitWait } from './stats/backfill.mjs'
 import { countIssues } from './stats/issueStatus.mjs';
 import { closedWithin, itemRecord } from './stats/items.mjs';
 import { KINDS, groupByMonth, mergeLines, monthOf, parseLines } from './stats/records.mjs';
-import {
-  claudeFromLog,
-  needsCacheTokens,
-  needsSessionTotals,
-  targetFromLog,
-  withoutSessionTotals,
-} from './stats/resultRecord.mjs';
+import { claudeFromLog, needsCacheTokens, needsSessionTotals, targetFromLog, withoutSessionTotals } from './stats/resultRecord.mjs';
 import { needsPrLookup, prForRun } from './stats/runPr.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -49,7 +43,8 @@ function parseArgs(argv) {
     else throw new Error(`unknown argument ${flag}`);
   }
   const date = /^\d{4}-\d{2}-\d{2}$/;
-  if (!args.since || !date.test(args.since)) throw new Error('usage: collect_stats.mjs --since YYYY-MM-DD [--until YYYY-MM-DD] [--repo owner/name]');
+  if (!args.since || !date.test(args.since))
+    throw new Error('usage: collect_stats.mjs --since YYYY-MM-DD [--until YYYY-MM-DD] [--repo owner/name]');
   args.until ??= new Date().toISOString().slice(0, 10);
   if (!date.test(args.until) || args.until < args.since) throw new Error(`bad --until ${args.until}`);
   return args;
@@ -209,7 +204,10 @@ async function runLog(repo, runId, attempt) {
     // The top-level files hold the complete log of one job each. The per-step files in the
     // subdirectories repeat the same lines.
     const entries = await readdir(path.join(dir, 'logs'), { withFileTypes: true });
-    const files = entries.filter((e) => e.isFile() && e.name.endsWith('.txt')).map((e) => e.name).sort();
+    const files = entries
+      .filter((e) => e.isFile() && e.name.endsWith('.txt'))
+      .map((e) => e.name)
+      .sort();
     const texts = [];
     for (const name of files) texts.push(await readFile(path.join(dir, 'logs', name), 'utf8'));
     return texts.join('\n');
@@ -255,9 +253,7 @@ const pullsByBranch = new Map();
 async function pullsOfBranch(repo, branch) {
   if (!pullsByBranch.has(branch)) {
     const owner = repo.split('/')[0];
-    const pulls = await restJson(
-      `repos/${repo}/pulls?head=${encodeURIComponent(`${owner}:${branch}`)}&state=all&per_page=100`,
-    );
+    const pulls = await restJson(`repos/${repo}/pulls?head=${encodeURIComponent(`${owner}:${branch}`)}&state=all&per_page=100`);
     pullsByBranch.set(
       branch,
       pulls.map((pull) => ({ number: pull.number, created_at: pull.created_at, closed_at: pull.closed_at })),
@@ -340,7 +336,12 @@ async function collectRuns(repo, since, until) {
       if (number === null && needsPrLookup({ number, event: run.event, head_branch: run.head_branch })) {
         number = prForRun(await pullsOfBranch(repo, run.head_branch), run.created_at);
       }
-      const completedAt = jobs.map((job) => job.completed_at).filter(Boolean).sort().pop() ?? run.updated_at;
+      const completedAt =
+        jobs
+          .map((job) => job.completed_at)
+          .filter(Boolean)
+          .sort()
+          .pop() ?? run.updated_at;
       const record = {
         repository: repo,
         workflow: run.name,
@@ -512,7 +513,12 @@ async function collectItems(repo, since, until) {
   await cleanItemFiles();
   const prs = await closedPrsSince(repo, since);
   for (const [from, to] of monthWindows(since, until)) {
-    await collectItemsOfWindow(repo, from, to, prs.filter((node) => closedWithin(node.closedAt, from, to)));
+    await collectItemsOfWindow(
+      repo,
+      from,
+      to,
+      prs.filter((node) => closedWithin(node.closedAt, from, to)),
+    );
   }
 }
 
@@ -525,7 +531,10 @@ async function collectItemsOfWindow(repo, since, until, prs) {
     (d) => d.search,
   );
   const records = [];
-  for (const [kind, nodes] of [['issue', issues], ['pr', prs]]) {
+  for (const [kind, nodes] of [
+    ['issue', issues],
+    ['pr', prs],
+  ]) {
     let filed = 0;
     let other = 0;
     for (const node of nodes) {

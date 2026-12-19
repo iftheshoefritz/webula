@@ -83,7 +83,9 @@ describe('an order used from the crew panel (#2038)', () => {
     });
     const saved = JSON.parse(localStorage.getItem('practiceGame:fixture=orders')!);
     const nameOf = (c: { key: string }) => saved.dealtDeck[c.key].row.originalName as string;
-    const ship = saved.table.missions.flatMap((m: { ships: { id: string; key: string }[] }) => m.ships).find((s: { key: string }) => nameOf(s).startsWith('U.S.S. Relativity'));
+    const ship = saved.table.missions
+      .flatMap((m: { ships: { id: string; key: string }[] }) => m.ships)
+      .find((s: { key: string }) => nameOf(s).startsWith('U.S.S. Relativity'));
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Go to orders' }));
     });

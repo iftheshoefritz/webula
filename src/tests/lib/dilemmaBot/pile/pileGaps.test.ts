@@ -59,7 +59,11 @@ const SPACE = { kind: 'space' as const, points: 35, span: 2, nebula: false };
 const group = (n: number, opts: PersonOptions = {}) => Array.from({ length: n }, (_, k) => person(`P${k}`, opts));
 const model = (title: string) => REGISTRY.get(title)!;
 const play = (attempt: PileAttempt, titles: string[], seed = 1): PileResult =>
-  playPileStack(attempt, titles.map((t) => model(t)), seededRandom(seed));
+  playPileStack(
+    attempt,
+    titles.map((t) => model(t)),
+    seededRandom(seed),
+  );
 const labelsOf = (r: PileResult) => r.labels.map((l) => l.label);
 
 const HAND_PHASER = { name: 'Hand Phaser', keywords: ['hand weapon'] };
@@ -68,13 +72,23 @@ const TRICORDER = { name: 'Tricorder', keywords: [] };
 describe('the closed gaps (#1518)', () => {
   it('leaves no gap on the titles it closes', () => {
     const closed = [
-      'Vault of Tomorrow', 'Talosian Trial', 'Outmatched', 'Secret Identity', 'Center of Attention', 'Rogue Borg Ambush',
-      'Adopted Authority', 'Occupational Hazards', 'The Dal\'Rok', 'Restricted Area', 'Artistic License', 'Alternatives to Fighting',
+      'Vault of Tomorrow',
+      'Talosian Trial',
+      'Outmatched',
+      'Secret Identity',
+      'Center of Attention',
+      'Rogue Borg Ambush',
+      'Adopted Authority',
+      'Occupational Hazards',
+      "The Dal'Rok",
+      'Restricted Area',
+      'Artistic License',
+      'Alternatives to Fighting',
     ];
     expect(closed.filter((t) => model(t).gap)).toEqual([]);
   });
 
-  it('Vault of Tomorrow puts the most harmful dilemma of cost 2 or less from the bot\'s pile on top, and returns', () => {
+  it("Vault of Tomorrow puts the most harmful dilemma of cost 2 or less from the bot's pile on top, and returns", () => {
     const attempt = attemptOf(group(3), { botPile: ['Cultural Differences', 'No Kill I', 'Distress Call'] });
     const r = play(attempt, ['Vault of Tomorrow']);
     expect(labelsOf(r)).toEqual(['Added No Kill I']);
@@ -91,13 +105,13 @@ describe('the closed gaps (#1518)', () => {
     expect([r.killed, r.stopped]).toEqual([1, 2]);
   });
 
-  it('Talosian Trial adds a planet dilemma beneath the player\'s missions, never a space one', () => {
+  it("Talosian Trial adds a planet dilemma beneath the player's missions, never a space one", () => {
     const r = play(attemptOf(group(3), { table: { underPlayerMissions: ['Night Terrors', 'No Kill I'] } }), ['Talosian Trial']);
     expect([labelsOf(r), r.stopped]).toEqual([['Added No Kill I'], 3]);
     expect(play(attemptOf(group(3), { table: { underPlayerMissions: ['Night Terrors'] } }), ['Talosian Trial']).stopped).toBe(0);
   });
 
-  it('Outmatched consumes from the bot\'s pile as many dilemmas as make Cunning>15 fail', () => {
+  it("Outmatched consumes from the bot's pile as many dilemmas as make Cunning>15 fail", () => {
     const crew = group(5); // Cunning 25: one dilemma consumed makes it Cunning>25, which fails
     const r = play(attemptOf(crew, { botPile: ['A', 'B'] }), ['Outmatched']);
     expect([labelsOf(r), r.stopped]).toEqual([['Consumed 1 dilemma'], 5]);
@@ -116,7 +130,7 @@ describe('the closed gaps (#1518)', () => {
     expect([r.stopped, r.killed]).toEqual([0, 0]);
   });
 
-  it('Center of Attention and Rogue Borg Ambush read the attempt\'s Hand Weapon', () => {
+  it("Center of Attention and Rogue Borg Ambush read the attempt's Hand Weapon", () => {
     const crew = [person('T', { skills: { treachery: 1 } }), ...group(5)]; // Cunning 30, Strength 30
     expect(play(attemptOf(crew), ['Center of Attention']).killed).toBe(1);
     expect(play(attemptOf(crew, { equipment: [HAND_PHASER] }), ['Center of Attention']).killed).toBe(0);
@@ -126,16 +140,16 @@ describe('the closed gaps (#1518)', () => {
     expect(play(attemptOf(strong, { equipment: [HAND_PHASER] }), ['Rogue Borg Ambush']).killed).toBe(0);
   });
 
-  it('Occupational Hazards, The Dal\'Rok and Adopted Authority return to the pile only on the branch that says so', () => {
+  it("Occupational Hazards, The Dal'Rok and Adopted Authority return to the pile only on the branch that says so", () => {
     expect(play(attemptOf(group(3)), ['Occupational Hazards']).backToPile).toBe(1);
     expect(play(attemptOf(group(3, { skills: { treachery: 2 } })), ['Occupational Hazards']).backToPile ?? 0).toBe(0);
-    expect(play(attemptOf(group(3)), ['The Dal\'Rok']).backToPile).toBe(1);
-    expect(play(attemptOf(group(6)), ['The Dal\'Rok']).backToPile ?? 0).toBe(0);
+    expect(play(attemptOf(group(3)), ["The Dal'Rok"]).backToPile).toBe(1);
+    expect(play(attemptOf(group(6)), ["The Dal'Rok"]).backToPile ?? 0).toBe(0);
     expect(play(attemptOf(group(3)), ['Adopted Authority']).backToPile).toBe(1);
     expect(play(attemptOf(group(3, { attrs: [4, 5, 5] })), ['Adopted Authority']).backToPile ?? 0).toBe(0);
   });
 
-  it('counts a dilemma that returned to the pile out of the stack\'s dilemmas beneath the mission', () => {
+  it("counts a dilemma that returned to the pile out of the stack's dilemmas beneath the mission", () => {
     expect(scorePileStack(attemptOf(group(3)), ['Occupational Hazards', 'No Kill I'], 20, 1).under).toBe(1);
     expect(scorePileStack(attemptOf(group(3, { skills: { treachery: 2 } })), ['Occupational Hazards'], 20, 1).under).toBe(1);
   });
@@ -148,8 +162,17 @@ describe('the closed gaps (#1518)', () => {
 });
 
 describe('the table facts of #1518', () => {
-  it('fills the attempt\'s equipment, the other Nebula mission and the dilemmas beneath every mission', () => {
-    const missionRow = (name: string, keywords = '') => ({ type: 'mission', name: name.toLowerCase(), originalName: name, missiontype: 'p', skills: 'Science', points: 35, span: 2, keywords });
+  it("fills the attempt's equipment, the other Nebula mission and the dilemmas beneath every mission", () => {
+    const missionRow = (name: string, keywords = '') => ({
+      type: 'mission',
+      name: name.toLowerCase(),
+      originalName: name,
+      missiontype: 'p',
+      skills: 'Science',
+      points: 35,
+      span: 2,
+      keywords,
+    });
     const attempted = missionRow('Moab IV');
     const { attempt } = pileAttemptOf({
       cards: [
@@ -174,7 +197,14 @@ describe('the table facts of #1518', () => {
 
 describe('the facts the practice table fills for the Championship titles', () => {
   const missionRow = (missiontype: string, extra: Record<string, unknown> = {}) => ({
-    type: 'mission', originalName: `M ${missiontype}`, missiontype, skills: 'Science', points: 35, span: 2, quadrant: 'a', ...extra,
+    type: 'mission',
+    originalName: `M ${missiontype}`,
+    missiontype,
+    skills: 'Science',
+    points: 35,
+    span: 2,
+    quadrant: 'a',
+    ...extra,
   });
   const attempted = missionRow('s');
   const { attempt } = pileAttemptOf({
@@ -183,12 +213,22 @@ describe('the facts the practice table fills for the Championship titles', () =>
     ship: { type: 'ship', originalName: 'S', staff: '[Cmd][Stf]', range: 7, weapons: 7, shields: 7 },
     placedOn: [{ originalName: 'Organ Theft' }],
     underMission: [{ originalName: 'Breaking the Ice', keywords: 'Persistent.' }, { originalName: 'Blended' }],
-    missions: [{ mission: attempted }, { mission: missionRow('p', { span: 4 }), completed: true }, { mission: missionRow('h', { quadrant: 'd' }) }],
-    hand: [{ type: 'event', cost: 2 }, { type: 'personnel', cost: 5 }],
+    missions: [
+      { mission: attempted },
+      { mission: missionRow('p', { span: 4 }), completed: true },
+      { mission: missionRow('h', { quadrant: 'd' }) },
+    ],
+    hand: [
+      { type: 'event', cost: 2 },
+      { type: 'personnel', cost: 5 },
+    ],
     discard: [],
     turn: 1,
     core: [{ type: 'event', keywords: 'Decay: 3.' }, { type: 'event', keywords: 'Decay: 1.' }, { type: 'interrupt' }],
-    commanded: [{ type: 'equipment', originalName: 'Trellium-D *VP' }, { type: 'equipment', originalName: 'Tricorder' }],
+    commanded: [
+      { type: 'equipment', originalName: 'Trellium-D *VP' },
+      { type: 'equipment', originalName: 'Tricorder' },
+    ],
     shipsAtMission: [{ staffed: true }],
     drawDeck: [{ type: 'event' }, { type: 'interrupt' }, { type: 'personnel' }],
   });
@@ -211,7 +251,16 @@ describe('the facts the practice table fills for the Championship titles', () =>
   });
 
   it('leaves the ship facts to their defaults when the table does not give the ships', () => {
-    const bare = pileAttemptOf({ cards: [], mission: attempted, placedOn: [], underMission: [], missions: [{ mission: attempted }], hand: [], discard: [], turn: 1 }).attempt;
+    const bare = pileAttemptOf({
+      cards: [],
+      mission: attempted,
+      placedOn: [],
+      underMission: [],
+      missions: [{ mission: attempted }],
+      hand: [],
+      discard: [],
+      turn: 1,
+    }).attempt;
     expect(bare.table.shipAtMission).toBeUndefined();
     expect(bare.table.staffedShipAtMission).toBeUndefined();
     expect(bare.table.handCostMax).toBeUndefined();
@@ -255,7 +304,10 @@ describe('the dilemmas a play places elsewhere', () => {
   });
 
   it('keeps a static goesUnder: false only for the titles that never go beneath this mission', () => {
-    const never = [...REGISTRY.values()].filter((m) => !m.goesUnder).map((m) => m.title).sort();
+    const never = [...REGISTRY.values()]
+      .filter((m) => !m.goesUnder)
+      .map((m) => m.title)
+      .sort();
     expect(never).toEqual([
       'All-Consuming Evil',
       'Causal Recursion',

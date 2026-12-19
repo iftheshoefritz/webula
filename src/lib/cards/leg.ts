@@ -22,11 +22,13 @@ export const Leg: CardDefinition[] = [
           cover: 'any',
           where: (event, { view, source }) =>
             !!view.missions[event.missionIndex]?.icons.includes('[car]') &&
-            coverUsersOf(event, view).some(({ card, ship }) => !!source && ship?.id === source.id && card.unique && card.species.includes('cardassian')),
+            coverUsersOf(event, view).some(
+              ({ card, ship }) => !!source && ship?.id === source.id && card.unique && card.species.includes('cardassian'),
+            ),
         },
         [score(10)],
-        { limit: ONCE_EACH_TURN }
-      )
+        { limit: ONCE_EACH_TURN },
+      ),
     ),
   ]),
 ];

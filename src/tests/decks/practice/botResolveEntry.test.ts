@@ -35,12 +35,24 @@ const mockWatch: AttemptAbility = {
 
 jest.mock('../../../lib/attemptAbilities', () => {
   const actual = jest.requireActual('../../../lib/attemptAbilities');
-  return { ...actual, attemptAbilitiesOfTitle: (name: string) => (name === 'Invented Watch' ? [mockWatch] : actual.attemptAbilitiesOfTitle(name)) };
+  return {
+    ...actual,
+    attemptAbilitiesOfTitle: (name: string) => (name === 'Invented Watch' ? [mockWatch] : actual.attemptAbilitiesOfTitle(name)),
+  };
 });
 
 const watch: CardInstance = {
   id: 'watch',
-  card: { collectorsinfo: 'watch', imagefile: 'watch', unique: 'n', gametext: '', cost: '1', type: 'event', name: 'invented watch', originalName: 'Invented Watch' } as CardInstance['card'],
+  card: {
+    collectorsinfo: 'watch',
+    imagefile: 'watch',
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type: 'event',
+    name: 'invented watch',
+    originalName: 'Invented Watch',
+  } as CardInstance['card'],
   face: 'up',
 };
 
@@ -62,7 +74,14 @@ const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReduc
 const drillsOf = (s: GameState) => s.table.core.find((c) => c.card?.originalName === SECURITY_DRILLS_TITLE)!;
 const sevenOf = (s: GameState) => attemptAbilitiesOf(s).find((o) => o.id === drillsOf(s).id && o.targetName.startsWith('Seven of Nine'))!;
 const fedIds = (s: GameState) => s.table.hand.filter((c) => c.card?.affiliation === 'federation').map((c) => c.id);
-const drill = (s: GameState, fed: string): GameAction => ({ type: 'useAttemptAbility', id: drillsOf(s).id, index: 0, targetId: sevenOf(s).targetId, skill: 'Engineer', ids: [fed] });
+const drill = (s: GameState, fed: string): GameAction => ({
+  type: 'useAttemptAbility',
+  id: drillsOf(s).id,
+  index: 0,
+  targetId: sevenOf(s).targetId,
+  skill: 'Engineer',
+  ids: [fed],
+});
 const watchOf = (s: GameState) => attemptAbilitiesOf(s).find((o) => o.id === 'watch');
 const watchUse = (s: GameState): GameAction => ({ type: 'useAttemptAbility', id: 'watch', index: 0, targetId: watchOf(s)!.targetId });
 const last = (s: GameState) => s.log[s.log.length - 1];
@@ -106,7 +125,7 @@ describe('one dilemmaResolved entry per dilemma (#2069)', () => {
       { ops: [1], selected: 0, checks: 0 },
     ]);
     expect(logEntryText(entry)).toMatch(
-      /^Resolved Bynars' Password: stopped Data Lucasian Chair; Security Drills: placed U\.S\.S\. Relativity .* on it, made Seven of Nine .* gain Engineer until the end of Bynars' Password; Security Drills: placed U\.S\.S\. Relativity .* on it, made Seven of Nine .* gain Engineer until the end of Bynars' Password; it goes under Bilana System/
+      /^Resolved Bynars' Password: stopped Data Lucasian Chair; Security Drills: placed U\.S\.S\. Relativity .* on it, made Seven of Nine .* gain Engineer until the end of Bynars' Password; Security Drills: placed U\.S\.S\. Relativity .* on it, made Seven of Nine .* gain Engineer until the end of Bynars' Password; it goes under Bilana System/,
     );
     expect(run(done, { type: 'undo' }).table).toEqual(state.table);
   });
@@ -134,7 +153,9 @@ describe('one dilemmaResolved entry per dilemma (#2069)', () => {
     expect(done.log).toHaveLength(3);
     expect(done.undo).toHaveLength(3);
     expect(resolvedEntries(done)).toHaveLength(1);
-    expect(logEntryText(last(done))).toMatch(/^Resolved Bynars' Password, continued: Security Drills: placed .*; it goes under Bilana System/);
+    expect(logEntryText(last(done))).toMatch(
+      /^Resolved Bynars' Password, continued: Security Drills: placed .*; it goes under Bilana System/,
+    );
     // The undo takes back the use and the overcome; the stop and the move stay.
     expect(run(done, { type: 'undo' }).table).toEqual(moved.table);
     expect(run(done, { type: 'undo' }).log).toEqual(moved.log);
@@ -156,7 +177,7 @@ describe('one dilemmaResolved entry per dilemma (#2069)', () => {
     const storil: CardInstance = { id: 'storil', card: storilRow, face: 'up' };
     const slot = state.table.missions.findIndex((m) => m.ships.length);
     const missions = state.table.missions.map((m, i) =>
-      i === slot ? { ...m, ships: m.ships.map((ship, k) => (k === 0 ? { ...ship, crew: [...(ship.crew ?? []), storil] } : ship)) } : m
+      i === slot ? { ...m, ships: m.ships.map((ship, k) => (k === 0 ? { ...ship, crew: [...(ship.crew ?? []), storil] } : ship)) } : m,
     );
     const withStoril = { ...state, table: { ...state.table, missions } };
     const stopped = run(withStoril, first);
@@ -187,7 +208,11 @@ describe('one dilemmaResolved entry per dilemma (#2069)', () => {
     const log = JSON.parse(JSON.stringify(middle.log)) as unknown[];
     // The dealt deck with the cards the deal added to the core, so the save restores them.
     const added = (c: CardInstance) => [c.card!.collectorsinfo, { count: 1, row: { ...c.card } }];
-    const dealt = { ...deck, ...Object.fromEntries(middle.table.core.map(added)), ...Object.fromEntries(middle.table.core.flatMap((c) => c.placedOn ?? []).map(added)) };
+    const dealt = {
+      ...deck,
+      ...Object.fromEntries(middle.table.core.map(added)),
+      ...Object.fromEntries(middle.table.core.flatMap((c) => c.placedOn ?? []).map(added)),
+    };
     const saved = fromSavedGame(JSON.stringify(toSavedGame(middle.table, dealt, 'builder', undefined, undefined, middle.log)), dealt)!;
     expect(saved).not.toBeNull();
     expect(log.every(isRecordEntry)).toBe(true);
@@ -195,6 +220,8 @@ describe('one dilemmaResolved entry per dilemma (#2069)', () => {
     expect(restored.log).toEqual(middle.log);
     const done = run(restored, rest);
     expect(done.log.map((e) => e.kind)).toEqual(['dilemmaResolved', 'move', 'dilemmaContinued']);
-    expect(logEntryText(last(done))).toMatch(/^Resolved Bynars' Password, continued: Invented Watch: made .* Integrity \+1 until the end of this mission attempt; it goes under Bilana System/);
+    expect(logEntryText(last(done))).toMatch(
+      /^Resolved Bynars' Password, continued: Invented Watch: made .* Integrity \+1 until the end of this mission attempt; it goes under Bilana System/,
+    );
   });
 });

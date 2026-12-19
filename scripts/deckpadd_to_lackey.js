@@ -52,9 +52,12 @@ const LACKEY_PILES = [
 // The same rule as `cardPileFor` in src/app/decks/deckBuilderUtils.ts.
 function cardPileFor(type) {
   switch (type.toLowerCase()) {
-    case 'mission': return 'mission';
-    case 'dilemma': return 'dilemmaPile';
-    default: return 'drawDeck';
+    case 'mission':
+      return 'mission';
+    case 'dilemma':
+      return 'dilemmaPile';
+    default:
+      return 'drawDeck';
   }
 }
 
@@ -71,9 +74,21 @@ function parseCardData(text) {
 }
 
 const NAMED_ENTITIES = {
-  amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ',
-  lsquo: "'", rsquo: "'", ldquo: '"', rdquo: '"', ndash: '-', mdash: '-',
-  hellip: '...', bull: '', middot: '',
+  amp: '&',
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+  nbsp: ' ',
+  lsquo: "'",
+  rsquo: "'",
+  ldquo: '"',
+  rdquo: '"',
+  ndash: '-',
+  mdash: '-',
+  hellip: '...',
+  bull: '',
+  middot: '',
 };
 
 // Decodes `&amp;`, `&#233;` and `&#xE9;`. A named accented letter (`&ntilde;`, `&eacute;`)
@@ -107,22 +122,28 @@ function normalizeCardName(name) {
 
 // `33V022` and `33V22` both become `33v22`.
 function normalizeCollectorId(id) {
-  return id.trim().toLowerCase().replace(/(^|[^0-9])0+(\d+)/g, '$1$2');
+  return id
+    .trim()
+    .toLowerCase()
+    .replace(/(^|[^0-9])0+(\d+)/g, '$1$2');
 }
 
 function parseDeckpadd(text) {
   const entries = [];
   const unmatched = [];
-  text.replace(/^﻿/, '').split(/\r?\n/).forEach((line, index) => {
-    if (line.trim() === '') return;
-    const lineNumber = index + 1;
-    const parsed = line.trim().match(/^(\d+[A-Za-z]+\d+)\t(.+)$/);
-    if (!parsed) {
-      unmatched.push({ lineNumber, line, reason: 'not a DeckPADD line (<collector ID>\\t<name>)' });
-      return;
-    }
-    entries.push({ lineNumber, line, collectorId: parsed[1], name: parsed[2].trim() });
-  });
+  text
+    .replace(/^﻿/, '')
+    .split(/\r?\n/)
+    .forEach((line, index) => {
+      if (line.trim() === '') return;
+      const lineNumber = index + 1;
+      const parsed = line.trim().match(/^(\d+[A-Za-z]+\d+)\t(.+)$/);
+      if (!parsed) {
+        unmatched.push({ lineNumber, line, reason: 'not a DeckPADD line (<collector ID>\\t<name>)' });
+        return;
+      }
+      entries.push({ lineNumber, line, collectorId: parsed[1], name: parsed[2].trim() });
+    });
   return { entries, unmatched, totalLines: entries.length + unmatched.length };
 }
 
@@ -161,7 +182,6 @@ function editDistance(a, b) {
 // typo in one of the two files, when the collector ID agrees too.
 const MAX_TYPO_DISTANCE = 2;
 
-
 // One collector ID can belong to several rows: a reprint in a later set (`(R2)`, `(AC)`)
 // keeps the collector ID of the first printing. The row with no set tag is the original
 // printing, so it comes first.
@@ -188,8 +208,7 @@ function matchEntry(entry, index) {
     // (BP), which the card data numbers `1B005`. So a row scores 2 when its Set column
     // belongs to the DeckPADD set number, and 1 when its rarity is the same.
     const codes = index.setCodes.get(setNumberOf(id)) || new Set();
-    const score = (card) =>
-      (codes.has(card.set) ? 2 : 0) + (rarityOf(normalizeCollectorId(card.collectorsInfo)) === rarityOf(id) ? 1 : 0);
+    const score = (card) => (codes.has(card.set) ? 2 : 0) + (rarityOf(normalizeCollectorId(card.collectorsInfo)) === rarityOf(id) ? 1 : 0);
     const best = Math.max(...byName.map(score));
     const preferred = byName.filter((card) => score(card) === best);
     return { card: preferOriginalPrinting(preferred)[0], method: 'name' };
@@ -250,8 +269,12 @@ function main(args) {
 
   const files = inputs.flatMap((input) =>
     fs.statSync(input).isDirectory()
-      ? fs.readdirSync(input).filter((name) => name.toLowerCase().endsWith('.txt')).sort().map((name) => path.join(input, name))
-      : [input]
+      ? fs
+          .readdirSync(input)
+          .filter((name) => name.toLowerCase().endsWith('.txt'))
+          .sort()
+          .map((name) => path.join(input, name))
+      : [input],
   );
   const index = buildIndex(parseCardData(fs.readFileSync(CARD_DATA, 'utf8')));
   fs.mkdirSync(outDir, { recursive: true });
@@ -268,7 +291,9 @@ function main(args) {
     byName += result.matches.filter((match) => match.method === 'name').length;
     closeName += result.matches.filter((match) => match.method === 'idCloseName').length;
     for (const { entry, card } of result.matches.filter((match) => match.method === 'idCloseName')) {
-      console.log(`${file}: line ${entry.lineNumber}: ${JSON.stringify(entry.line)}: matched by collector ID to "${card.name}", a name that differs`);
+      console.log(
+        `${file}: line ${entry.lineNumber}: ${JSON.stringify(entry.line)}: matched by collector ID to "${card.name}", a name that differs`,
+      );
     }
     if (result.unmatched.length > 0) {
       console.log(`${file}: ${result.unmatched.length} of ${result.totalLines} lines not matched`);
@@ -280,8 +305,8 @@ function main(args) {
 
   console.log(
     `${files.length} files, ${matchedLines} of ${totalLines} lines matched ` +
-    `(${totalLines - matchedLines} not matched, ${byName} matched by name only, ` +
-    `${closeName} matched by collector ID to a name that differs)`
+      `(${totalLines - matchedLines} not matched, ${byName} matched by name only, ` +
+      `${closeName} matched by collector ID to a name that differs)`,
   );
   return matchedLines === totalLines ? 0 : 1;
 }

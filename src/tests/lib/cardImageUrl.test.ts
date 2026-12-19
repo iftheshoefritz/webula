@@ -20,7 +20,10 @@ describe('cardImageUrl (#1614, #1644)', () => {
   });
 
   it("gives a playtest card the gated route of its set with its set's version", () => {
-    const v = versions([['testseta', 3], ['testsetb', 8]]);
+    const v = versions([
+      ['testseta', 3],
+      ['testsetb', 8],
+    ]);
     expect(cardImageUrl(playtestCard, 'front', v)).toBe('/api/playtest/images/testseta/PT-Gizmo.jpg?v=3');
     expect(cardImageUrl(otherSetCard, 'front', v)).toBe('/api/playtest/images/testsetb/PT-Other.jpg?v=8');
   });

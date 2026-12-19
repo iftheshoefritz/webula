@@ -34,7 +34,11 @@ const ORDER: OrderModel = {
 jest.mock('../../../lib/orderModels', () => {
   const actual = jest.requireActual('../../../lib/orderModels');
   const orderModelsOf = (name: string) => (name === 'Invented Representative' ? [ORDER] : actual.orderModelsOf(name));
-  return { ...actual, orderModelsOf, orderModelOf: (name: string, index: number) => orderModelsOf(name).find((m: OrderModel) => m.index === index) };
+  return {
+    ...actual,
+    orderModelsOf,
+    orderModelOf: (name: string, index: number) => orderModelsOf(name).find((m: OrderModel) => m.index === index),
+  };
 });
 
 const card = (id: string, row: Record<string, unknown>): CardInstance => ({
@@ -42,8 +46,17 @@ const card = (id: string, row: Record<string, unknown>): CardInstance => ({
   card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', icons: '', ...row } as CardInstance['card'],
   face: 'up',
 });
-const named = (id: string, type: string, name: string, icons = '') => card(id, { type, name: name.toLowerCase(), originalName: name, icons });
-const REP = card('rep', { type: 'personnel', name: 'invented representative', originalName: 'Invented Representative', affiliation: 'cardassian', integrity: '4', cunning: '6', strength: '6' });
+const named = (id: string, type: string, name: string, icons = '') =>
+  card(id, { type, name: name.toLowerCase(), originalName: name, icons });
+const REP = card('rep', {
+  type: 'personnel',
+  name: 'invented representative',
+  originalName: 'Invented Representative',
+  affiliation: 'cardassian',
+  integrity: '4',
+  cunning: '6',
+  strength: '6',
+});
 const N1 = named('n1', 'event', 'Hand Event');
 const N2 = named('n2', 'ship', 'Hand Ship');
 const N3 = named('n3', 'equipment', 'Hand Tool');
@@ -69,7 +82,13 @@ function table(hand: CardInstance[] = [N1, N2, N3, T1, T2]): TableState {
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
-const use = (option: number | undefined, pick: string[]): GameAction => ({ type: 'useOrder', id: 'rep', order: 0, ids: pick, ...(option !== undefined ? { option } : {}) });
+const use = (option: number | undefined, pick: string[]): GameAction => ({
+  type: 'useOrder',
+  id: 'rep',
+  order: 0,
+  ids: pick,
+  ...(option !== undefined ? { option } : {}),
+});
 
 describe('a discard cost with an alternative (#2016)', () => {
   it("gives each option's candidates and count, and none with no option chosen", () => {
@@ -131,7 +150,9 @@ describe('a discard cost with an alternative (#2016)', () => {
   it('pays the non-personnel option and names it in the log', () => {
     const used = run(initialGameState(table()), use(0, ['n1', 't2', 'n3']));
     expect(ids(used.table.hand)).toEqual(['n2', 't1']);
-    expect(logEntryText(used.log[0])).toBe("Used Invented Representative's order: discarded Hand Event, Rebel Ship and Hand Tool (three non-personnel cards)");
+    expect(logEntryText(used.log[0])).toBe(
+      "Used Invented Representative's order: discarded Hand Event, Rebel Ship and Hand Tool (three non-personnel cards)",
+    );
   });
 
   it('restores a log with the option, and a malformed option shows no words and does not throw', () => {
@@ -148,7 +169,9 @@ describe('a discard cost with an alternative (#2016)', () => {
   it("models Dukat Cardassian Representative's order, both printings, with the step destroy an event", () => {
     for (const name of ['Dukat Cardassian Representative', 'Dukat Cardassian Representative (SS)']) {
       const [row] = orderModelsOf(name);
-      expect(row.cost).toMatchObject([{ kind: 'discard', of: { kind: 'fromHandChoice', options: [{ count: 3 }, { count: 2, test: [{ icons: ['[tn]'] }] }] } }]);
+      expect(row.cost).toMatchObject([
+        { kind: 'discard', of: { kind: 'fromHandChoice', options: [{ count: 3 }, { count: 2, test: [{ icons: ['[tn]'] }] }] } },
+      ]);
       expect(row.steps).toEqual([destroyEvent()]);
     }
     expect(orderCardOf(table(), 'rep', 0)?.model.cost).toEqual([COST]);

@@ -57,10 +57,9 @@ const data = (() => {
     .filter(Boolean)
     .map((line) => line.split('\t').map((cell) => cell.replace(/^"|"$/g, '').replace(/""/g, '"')));
   return rows.map((r) => {
-    const row = Object.fromEntries(head.map((h, i) => [h.toLowerCase(), (r[i] ?? '').toLowerCase()])) as Record<
-      string,
-      string
-    > & { name: string };
+    const row = Object.fromEntries(head.map((h, i) => [h.toLowerCase(), (r[i] ?? '').toLowerCase()])) as Record<string, string> & {
+      name: string;
+    };
     row.originalName = r[head.indexOf('Name')];
     return row;
   });
@@ -68,8 +67,7 @@ const data = (() => {
 
 const ATTRIBUTE_NAMES = ['integrity', 'cunning', 'strength'];
 
-const affiliationToken = (affiliation: string) =>
-  Object.keys(AFFILIATION_ICONS).find((token) => AFFILIATION_ICONS[token] === affiliation);
+const affiliationToken = (affiliation: string) => Object.keys(AFFILIATION_ICONS).find((token) => AFFILIATION_ICONS[token] === affiliation);
 
 /** One partner test in a form to read in review: "[rom] dissident", "[baj] leadership personnel". */
 const testText = (t: PartnerTest) =>
@@ -115,10 +113,7 @@ function tableText(t: TableCondition): string {
  */
 function gainText(gain: PersonnelGain): string {
   const [i, c, s] = gain.attrs;
-  const attrs =
-    i && i === c && c === s
-      ? [`attributes +${i}`]
-      : gain.attrs.flatMap((d, k) => (d ? [`${ATTRIBUTE_NAMES[k]} +${d}`] : []));
+  const attrs = i && i === c && c === s ? [`attributes +${i}`] : gain.attrs.flatMap((d, k) => (d ? [`${ATTRIBUTE_NAMES[k]} +${d}`] : []));
   const skills = gain.skills.flatMap((n, k) => (n ? [n > 1 ? `${n} ${BOT_SKILLS[k]}` : BOT_SKILLS[k]] : []));
   const m = gain.mission;
   const mission = m
@@ -160,13 +155,19 @@ const row = (abilities: AbilityInput[], skills = '', attrs: [number, number, num
 const gainsOf = (...abilities: AbilityInput[]) => personnelGainsOf(row(abilities)).map(gainText);
 
 /** "While this personnel is facing a dilemma, …": an invented clause with `gain`. */
-const facing = (gain: Omit<SelfGain, 'span'>) => selfGain('While this personnel is facing a dilemma, he gains it.', { span: 'facingDilemma', ...gain });
+const facing = (gain: Omit<SelfGain, 'span'>) =>
+  selfGain('While this personnel is facing a dilemma, he gains it.', { span: 'facingDilemma', ...gain });
 /** "While this personnel is attempting a mission, …": an invented clause with `gain`. */
-const attempting = (gain: Omit<SelfGain, 'span'>) => selfGain('While this personnel is attempting a mission, he gains it.', { span: 'attemptingMission', ...gain });
+const attempting = (gain: Omit<SelfGain, 'span'>) =>
+  selfGain('While this personnel is attempting a mission, he gains it.', { span: 'attemptingMission', ...gain });
 const ALL = (n: number) => ({ integrity: n, cunning: n, strength: n });
 
 /** A real card with no gain: its printed profiles, under an invented name with no definition. */
-const printedOf = <C extends object>(card: C) => ({ ...card, name: 'invented personnel with no gain', originalName: 'Invented Personnel With No Gain' });
+const printedOf = <C extends object>(card: C) => ({
+  ...card,
+  name: 'invented personnel with no gain',
+  originalName: 'Invented Personnel With No Gain',
+});
 
 const skillOf = (skills: number[], name: string) => skills[BOT_SKILLS.indexOf(name)];
 
@@ -181,7 +182,11 @@ const pileAttempt = (personnel: PilePersonnel[], requirements: RequirementBranch
   choice: 'best',
 });
 const playTitles = (attempt: PileAttempt, titles: string[], rand: () => number) =>
-  playPileStack(attempt, titles.map((t) => REGISTRY.get(t)!), rand);
+  playPileStack(
+    attempt,
+    titles.map((t) => REGISTRY.get(t)!),
+    rand,
+  );
 /** The table's attempt of `cards` at `mission`, on a table with nothing else on it. */
 const tableAttemptOf = (cards: { card: BotCardRow; stopped?: boolean }[], mission: PileCardRow) =>
   pileAttemptOf({ cards, mission, placedOn: [], underMission: [], missions: [], hand: [], discard: [], turn: 1 }).attempt;
@@ -225,7 +230,10 @@ describe('the projection of the gain rows (#2109)', () => {
   });
 
   it('keeps the rows in their order, reads the loss, and marks the gain of the next ability', () => {
-    const loss = borgSkillLoss('While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.', true);
+    const loss = borgSkillLoss(
+      'While you command a [Bor] non-Dissident personnel, this personnel loses all of his skills and his next ability.',
+      true,
+    );
     const card = row([loss, facing({ skills: ['Honor'], nextAbility: true }), attempting({ skills: ['Law'] })]);
     expect(personnelGainsOf(card).map(gainText)).toEqual(['facing: honor (next ability)', 'attempting: law']);
     expect(lossText(personnelLossOf(card)!)).toBe('loses skills while 1+ [bor] non-dissident commanded, and next ability');
@@ -241,7 +249,11 @@ describe('the projection of the gain rows (#2109)', () => {
 // The rows of the card definitions (#2109): data the bot reads, so each must be in the words it reads.
 describe('the gain rows of the card definitions (#2109)', () => {
   const rows = CARD_DEFINITIONS.flatMap((d) =>
-    d.abilities.flatMap((a) => (a.model?.concern === 'modifier' && (a.model.row.changes.selfGain || a.model.row.changes.skillLoss || a.model.row.changes.keywords) ? [{ title: d.title, clause: a.clause, changes: a.model.row.changes }] : [])),
+    d.abilities.flatMap((a) =>
+      a.model?.concern === 'modifier' && (a.model.row.changes.selfGain || a.model.row.changes.skillLoss || a.model.row.changes.keywords)
+        ? [{ title: d.title, clause: a.clause, changes: a.model.row.changes }]
+        : [],
+    ),
   );
   const tests = rows.flatMap(({ changes }) => [
     ...(changes.selfGain?.partner?.anyOf ?? []),
@@ -264,10 +276,13 @@ describe('the gain rows of the card definitions (#2109)', () => {
     expect(traits.filter((w) => !words.has(w))).toEqual([]);
   });
 
-  it.each(['src/lib/dilemmaBot/gains.ts', 'src/app/decks/practice/attempt.ts', 'src/app/dilemma-lab/page.tsx'])('leaves every card title of these rows out of %s (#2111)', (file) => {
-    const source = readFileSync(join(process.cwd(), file), 'utf-8').toLowerCase();
-    expect(rows.map((r) => r.title).filter((t) => source.includes(t.toLowerCase()))).toEqual([]);
-  });
+  it.each(['src/lib/dilemmaBot/gains.ts', 'src/app/decks/practice/attempt.ts', 'src/app/dilemma-lab/page.tsx'])(
+    'leaves every card title of these rows out of %s (#2111)',
+    (file) => {
+      const source = readFileSync(join(process.cwd(), file), 'utf-8').toLowerCase();
+      expect(rows.map((r) => r.title).filter((t) => source.includes(t.toLowerCase()))).toEqual([]);
+    },
+  );
 
   it('holds the keyword change of Sphere 117 (#2111)', () => {
     expect(rows.filter((r) => r.changes.keywords).map((r) => r.title)).toEqual(['Sphere 117 Renegade Borg Sphere']);
@@ -281,9 +296,7 @@ describe('the gains of the card data', () => {
     expect(personnelGainsOf(byName('Tim Watters Valiant Captain')).map(gainText)).toEqual([
       'facing: attributes +1; diplomacy, 2 leadership, officer, physics',
     ]);
-    expect(personnelGainsOf(byName('Seven of Nine Representative of the Hive')).map(gainText)).toEqual([
-      'facing: strength +2; security',
-    ]);
+    expect(personnelGainsOf(byName('Seven of Nine Representative of the Hive')).map(gainText)).toEqual(['facing: strength +2; security']);
     expect(personnelGainsOf(byName('Kira Nerys Starfleet Emissary'))).toEqual([]);
     expect(personnelGainsOf(byName('Kathryn Janeway Forceful Captain')).map(gainText)).toEqual(['facing [dq]: attributes +4']);
     expect(personnelGainsOf(byName('William T. Riker Wistful Admiral')).map(gainText)).toEqual([
@@ -439,7 +452,10 @@ describe('the two profiles in a play', () => {
     // 3 × 7 = 21 is not above 21; the gained 3 × 9 = 27 would be.
     expect(result.fail).toBe(true);
 
-    const even = { ...attempt, personnel: [row([], '', [5, 5, 8]), row([], '', [5, 5, 8]), row([], '', [5, 5, 8])].map((c) => pilePersonnelOf(c)) };
+    const even = {
+      ...attempt,
+      personnel: [row([], '', [5, 5, 8]), row([], '', [5, 5, 8]), row([], '', [5, 5, 8])].map((c) => pilePersonnelOf(c)),
+    };
     expect(playTitles(even, ['Chula: Move Along Home'], seededRandom(1)).stopped).toBe(3);
   });
 });
@@ -478,9 +494,7 @@ describe('the gains while attempting a mission (#1350)', () => {
     // Move Along Home stops all three when the highest Strength is even: 8 + 1 = 9 is odd.
     const strength = [attempting({ attrs: { strength: 1 }, skills: ['Navigation'], mission: { missiontype: 's' } })];
     const group = (mission: typeof SPACE) =>
-      [row(strength, '', [5, 5, 8]), row(strength, '', [5, 5, 8]), row(strength, '', [5, 5, 8])].map((c) =>
-        pilePersonnelOf(c, mission),
-      );
+      [row(strength, '', [5, 5, 8]), row(strength, '', [5, 5, 8]), row(strength, '', [5, 5, 8])].map((c) => pilePersonnelOf(c, mission));
     // 3 × 8 = 24 is not above 24, and the base crew has no Navigation.
     const attempt = (mission: typeof SPACE) => pileAttempt(group(mission), parseRequirementBranches('Navigation, Strength>24')!);
 
@@ -519,12 +533,12 @@ describe('the gains while present with a partner (#1356)', () => {
 describe('the partner gains of a group (#1356)', () => {
   const byName = (name: string) => ({ ...data.find((c) => c.originalName === name)!, type: 'personnel' }) as unknown as BotCardRow;
   const troi = byName('Deanna Troi Major Rakal');
-  const dissident = byName('N\'Vek Soldier of the Underground'); // [Rom], Dissident
+  const dissident = byName("N'Vek Soldier of the Underground"); // [Rom], Dissident
   const tuvok = byName('Tuvok Undercover');
   const maquis = byName('Cal Hudson Convincing Recruiter'); // [Maq]
   const plain = byName('Jural'); // neither a Dissident nor [Maq]
 
-  it('counts Troi\'s gain in both profiles with a Romulan Dissident, and in neither without one', () => {
+  it("counts Troi's gain in both profiles with a Romulan Dissident, and in neither without one", () => {
     const [withPartner] = withPartnerGains([botPersonnelOf(troi), botPersonnelOf(dissident)]);
     const base = botPersonnelOf(troi);
     expect(withPartner.attrs).toEqual(base.attrs.map((a) => a + 1));
@@ -540,7 +554,7 @@ describe('the partner gains of a group (#1356)', () => {
     expect(skillOf(requirementProfileOf(alone).skills, 'intelligence')).toBe(0);
   });
 
-  it('counts Tuvok\'s gain in the dilemma profile only, with another [Maq] personnel', () => {
+  it("counts Tuvok's gain in the dilemma profile only, with another [Maq] personnel", () => {
     const base = botPersonnelOf(tuvok);
     const [withPartner] = withPartnerGains([botPersonnelOf(tuvok), botPersonnelOf(maquis)]);
     expect(withPartner.attrs).toEqual(base.attrs.map((a) => a + 1));
@@ -591,9 +605,7 @@ describe('the partner gains of a group (#1356)', () => {
   it('needs the count of different partners', () => {
     const jadzia = byName('Jadzia Dax Communications Staffer');
     const pa = byName('Quark Little Green Man'); // not [Pa]
-    const paPersonnel = data
-      .filter((c) => c.type === 'personnel' && c.icons.includes('[pa]'))
-      .slice(0, 3) as unknown as BotCardRow[];
+    const paPersonnel = data.filter((c) => c.type === 'personnel' && c.icons.includes('[pa]')).slice(0, 3) as unknown as BotCardRow[];
     const two = withPartnerGains([jadzia, ...paPersonnel.slice(0, 2), pa].map((c) => botPersonnelOf(c)));
     expect(skillOf(two[0].skills, 'anthropology')).toBe(0);
     const three = withPartnerGains([jadzia, ...paPersonnel].map((c) => botPersonnelOf(c)));
@@ -618,37 +630,54 @@ describe('the partner gains in a play (#1357)', () => {
   // The cases that play a stack are in `pile/chulaPile.test.ts`, on the pile play (#1507).
   const byName = (name: string) => ({ ...data.find((c) => c.originalName === name)!, type: 'personnel' }) as unknown as BotCardRow;
   const troi = byName('Deanna Troi Major Rakal'); // 6/5/4; with a Dissident 7/6/5 and Intelligence, Leadership, Security
-  const dissident = byName('N\'Vek Soldier of the Underground'); // [Rom], Dissident, 4/5/6
+  const dissident = byName("N'Vek Soldier of the Underground"); // [Rom], Dissident, 4/5/6
   const jural = byName('Jural'); // 4/6/5, no Security
   const groupOf = (cards: BotCardRow[]) => partnerGroupOf(cards.map((c) => botPersonnelOf(c)));
 
   it('keeps live data only for the personnel with a gain some partners can meet', () => {
     const { livePartners } = groupOf([troi, dissident, jural]);
-    expect(livePartners).toEqual([expect.objectContaining({ personnel: 0, gains: [expect.objectContaining({ partners: [1], count: 1, attempting: true })] })]);
+    expect(livePartners).toEqual([
+      expect.objectContaining({ personnel: 0, gains: [expect.objectContaining({ partners: [1], count: 1, attempting: true })] }),
+    ]);
     expect(livePartners![0].base.attrs).toEqual([6, 5, 4]);
     // Jural needs a Gul, and nobody is one.
     expect(groupOf([troi, jural]).livePartners).toBeUndefined();
   });
 
   describe('a crew with no "present with" text', () => {
-    const crew = data
-      .filter((c) => c.type === 'personnel' && !c.gametext.includes('present'))
-      .slice(0, 12) as unknown as BotCardRow[];
+    const crew = data.filter((c) => c.type === 'personnel' && !c.gametext.includes('present')).slice(0, 12) as unknown as BotCardRow[];
     const found = data.find((c) => c.type === 'mission' && c.skills && parseRequirementBranches(c.skills))!;
     const mission = { ...found, missiontype: found.mission };
-    const drawn = ['Echoes', 'The Dice', 'Pick One to Save Two', 'The Chandra', 'Trickery', 'Unfortunate Roll', 'The Precipice', 'The Game', 'Move Along Home', 'Echoes', 'The Dice', 'Pick One to Save Two'].map(
-      (t) => `Chula: ${t}`,
-    );
+    const drawn = [
+      'Echoes',
+      'The Dice',
+      'Pick One to Save Two',
+      'The Chandra',
+      'Trickery',
+      'Unfortunate Roll',
+      'The Precipice',
+      'The Game',
+      'Move Along Home',
+      'Echoes',
+      'The Dice',
+      'Pick One to Save Two',
+    ].map((t) => `Chula: ${t}`);
 
     it('carries no partner data, and plays as a hand-built attempt of the same personnel', () => {
-      const table = tableAttemptOf(crew.map((card) => ({ card })), mission);
+      const table = tableAttemptOf(
+        crew.map((card) => ({ card })),
+        mission,
+      );
       expect(table.livePartners).toBeUndefined();
       const hand: PileAttempt = { ...table, personnel: crew.map((c) => pilePersonnelOf(c, attemptedMissionOf(mission))) };
       expect(scorePileStack(table, drawn.slice(0, 6), 200, 3)).toEqual(scorePileStack(hand, drawn.slice(0, 6), 200, 3));
     });
 
     it('chooses a stack for 12 personnel within a generous time bound', () => {
-      const table = tableAttemptOf(crew.map((card) => ({ card })), mission);
+      const table = tableAttemptOf(
+        crew.map((card) => ({ card })),
+        mission,
+      );
       const start = Date.now();
       choosePileStack(table, drawn, 12, 1);
       expect(Date.now() - start).toBeLessThan(20000);
@@ -666,7 +695,10 @@ describe('the gains on the player table (#1352)', () => {
     commanded: [],
     ...overrides,
   });
-  const both = (p: ReturnType<typeof botPersonnelOf>, skill: string) => [skillOf(p.skills, skill), skillOf(requirementProfileOf(p).skills, skill)];
+  const both = (p: ReturnType<typeof botPersonnelOf>, skill: string) => [
+    skillOf(p.skills, skill),
+    skillOf(requirementProfileOf(p).skills, skill),
+  ];
 
   it('gives no gain for a condition on an opponent or the hand', () => {
     expect(personnelGainsOf(byName('Rusot Proud Nationalist'))).toEqual([]);
@@ -775,7 +807,13 @@ describe('the skill loss while you command a [bor] non-dissident personnel (#136
     const aq = data.find((c) => c.type === 'mission' && c.quadrant === 'a')!;
     // Tuvok at mission 0, a Cyber Drone on a ship at mission 1, the ship Sphere 117 unless `ship` says otherwise.
     const tableOf = ({ quadrant = 'd', ship = 'Sphere 117 Renegade Borg Sphere', crew = ['Cyber Drone'] } = {}): TableState => {
-      const slot = (overrides: Partial<MissionSlot>): MissionSlot => ({ mission: null, ships: [], awayTeam: [], underMission: [], ...overrides });
+      const slot = (overrides: Partial<MissionSlot>): MissionSlot => ({
+        mission: null,
+        ships: [],
+        awayTeam: [],
+        underMission: [],
+        ...overrides,
+      });
       const missionOf = (i: number) => ({ id: `m${i}`, card: i === 4 && quadrant !== 'd' ? aq : dq, face: 'up' as const });
       return {
         ...initialTableState,
@@ -800,7 +838,7 @@ describe('the skill loss while you command a [bor] non-dissident personnel (#136
       expect(queen(tableOf({ crew: ['Cyber Drone', 'Borg Queen Bringer of Order'] }))).not.toContain('dissident');
     });
 
-    it('keeps Tuvok\'s skills and his [dq] gain when his only [Bor] non-Dissident is a Drone', () => {
+    it("keeps Tuvok's skills and his [dq] gain when his only [Bor] non-Dissident is a Drone", () => {
       const kept = tuvokAt(tableOf());
       expect(levels(kept)[1]).toEqual(printed.skills);
       expect(skillOf(kept.skills, 'security')).toBe(2);

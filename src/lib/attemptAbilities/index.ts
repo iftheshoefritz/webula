@@ -335,8 +335,11 @@ export const sourceOf = (a: AttemptAbility): AttemptAbilitySource => a.source ??
 export function attemptAbilityRowValid(a: AttemptAbility): boolean {
   const targets = a.steps.flatMap((s) => (s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose' ? [s.target] : []));
   // A change of the faced dilemma's requirements (#2400) goes to no personnel: the row's `who` names the personnel facing it.
-  if (sourceOf(a) === 'hand') return (targets.length > 0 || !!requirementReplaceOf(a)) && targets.every((t) => t === 'chosenPersonnel' || t === 'involved');
-  return sourceOf(a) === 'core' ? targets.every((t) => t === 'chosenPersonnel') : !targets.includes('chosenPersonnel') && !targets.includes('involved');
+  if (sourceOf(a) === 'hand')
+    return (targets.length > 0 || !!requirementReplaceOf(a)) && targets.every((t) => t === 'chosenPersonnel' || t === 'involved');
+  return sourceOf(a) === 'core'
+    ? targets.every((t) => t === 'chosenPersonnel')
+    : !targets.includes('chosenPersonnel') && !targets.includes('involved');
 }
 
 /**
@@ -363,9 +366,9 @@ export const gainsSkill = (a: AttemptAbility): boolean => a.steps.some((s) => s.
 /** The `gain` steps of an ability (#2331, #2398), in order. */
 export const gainStepsOf = (a: AttemptAbility): GainStep[] => a.steps.filter((s): s is GainStep => s.kind === 'gain');
 
-
 /** How long a gain step lasts (#2398): its own `until`, else the end of its row's window. */
-export const gainUntilOf = (a: AttemptAbility, step: GainStep): GainUntil => step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');
+export const gainUntilOf = (a: AttemptAbility, step: GainStep): GainUntil =>
+  step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');
 
 /**
  * The skills of a printed skills cell (#2398), each spelled as `SKILLS` spells it, once per level: "2 Honor Officer" is
@@ -386,17 +389,20 @@ export function skillLevelsOf(cell: string | number | undefined): string[] {
 export const loseStepOf = (a: AttemptAbility): LoseStep | undefined => a.steps.find((s): s is LoseStep => s.kind === 'lose');
 
 /** How long a modify or lose step lasts (#2399): its own `until`, else the end of its row's window. */
-export const stepUntilOf = (a: AttemptAbility, step: ModifyStep | LoseStep): GainUntil => step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');
+export const stepUntilOf = (a: AttemptAbility, step: ModifyStep | LoseStep): GainUntil =>
+  step.until ?? (windowOf(a) === 'facingDilemma' ? 'dilemma' : 'attempt');
 
 /** The `replace` step of an ability that replaces a personnel (#2085), if any. */
-export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined => a.steps.find((s): s is ReplaceStep => s.kind === 'replace' && 'keyword' in s);
+export const replaceStepOf = (a: AttemptAbility): ReplaceStep | undefined =>
+  a.steps.find((s): s is ReplaceStep => s.kind === 'replace' && 'keyword' in s);
 
 /** The `replace` step of an ability that replaces a skill of the faced dilemma's requirements (#2400), if any. */
 export const requirementReplaceOf = (a: AttemptAbility): ReplaceRequirementStep | undefined =>
   a.steps.find((s): s is ReplaceRequirementStep => s.kind === 'replace' && 'of' in s);
 
 /** The `examine` step of an ability (#2194, #2307), if any. */
-export const examineStepOf = (a: AttemptAbility): AttemptExamineStep | undefined => a.steps.find((s): s is AttemptExamineStep => s.kind === 'examine');
+export const examineStepOf = (a: AttemptAbility): AttemptExamineStep | undefined =>
+  a.steps.find((s): s is AttemptExamineStep => s.kind === 'examine');
 
 /** Whether an ability examines the top card of the dilemma stack (#2194), the one examine an attempt ability offers. */
 export const examinesTopDilemma = (a: AttemptAbility): boolean => {

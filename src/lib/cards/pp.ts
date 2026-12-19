@@ -9,7 +9,10 @@ import { defineCard, type CardDefinition } from './model';
 import { modifier, mustCommand, PLAYED, WHILE } from './modifierAbilities';
 
 // Lustful Distraction's "stop two of your [AU][SF] personnel" (#2403): one stop step for each.
-const STOP_AU_SF: CostStep = { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], allIcons: ['[au]', '[sf]'] }], text: 'one of your [AU][SF] personnel' } };
+const STOP_AU_SF: CostStep = {
+  kind: 'stop',
+  of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], allIcons: ['[au]', '[sf]'] }], text: 'one of your [AU][SF] personnel' },
+};
 import { playDownload } from '../playModels/rows';
 import { ordered, whenPlayed } from './effectAbilities';
 import { destroyEvent, eventInPlayToDeck, shuffle } from '../effectSteps';
@@ -26,7 +29,8 @@ const NO_TEMPORAL_EVENT = { holds: (view: TableReader) => !TEMPORAL_EVENT.holds(
 // T'Pol's "While this personnel is at a Region: Delphic Expanse mission, ignore her next ability" (#2185): her 3.g row
 // holds only at a mission of another region.
 const NOT_IN_DELPHIC_EXPANSE = {
-  holds: (view: TableReader, at?: { missionIndex?: number }) => !(missionAt(view, at?.missionIndex)?.regions ?? []).includes('delphic expanse'),
+  holds: (view: TableReader, at?: { missionIndex?: number }) =>
+    !(missionAt(view, at?.missionIndex)?.regions ?? []).includes('delphic expanse'),
   text: () => 'she is not at a Region: Delphic Expanse mission',
 };
 
@@ -41,8 +45,8 @@ export const PP: CardDefinition[] = [
         'self',
         { kind: 'aboutToFaceDilemma', self: true, where: (event) => event.faced === 3 },
         [],
-        { useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }], condition: NOT_IN_DELPHIC_EXPANSE }
-      )
+        { useCost: [{ kind: 'stop', of: { kind: 'thisCard' } }], condition: NOT_IN_DELPHIC_EXPANSE },
+      ),
     ),
   ]),
   defineCard('Travis Mayweather Damaged Navigator', [
@@ -58,12 +62,14 @@ export const PP: CardDefinition[] = [
           when(
             ({ view, slot, rangeOf }) =>
               !!slot &&
-              String(slot.card?.row?.keywords ?? '').toLowerCase().includes('region: delphic expanse') &&
+              String(slot.card?.row?.keywords ?? '')
+                .toLowerCase()
+                .includes('region: delphic expanse') &&
               slot.ships.some((ship) => hasAffiliation(ship, 'starfleet') && rangeOf(ship) - (view.rangeUsed[ship.id] ?? 0) > 5),
-            1
-          )
-        )
-      )
+            1,
+          ),
+        ),
+      ),
     ),
   ]),
   defineCard('Morgan Bateson Confident Commander', [
@@ -71,14 +77,18 @@ export const PP: CardDefinition[] = [
     modifier(
       'While no player commands a Temporal event, this personnel is attributes +1.',
       { while: NO_TEMPORAL_EVENT },
-      rowAt('self', 'self', attributes(1), { condition: NO_TEMPORAL_EVENT })
+      rowAt('self', 'self', attributes(1), { condition: NO_TEMPORAL_EVENT }),
     ),
   ]),
   defineCard('Holding Cell', [mustCommand('event', 6, '[DS9]')]),
   defineCard('Ibboko Kreetassan Chancellor', [
     whenPlayed(
       'When you play this personnel, you may download a Ritual event or a Kreetassan personnel.',
-      playDownload('a Ritual event or a Kreetassan personnel', { types: ['event'], keywords: ['ritual'] }, { types: ['personnel'], species: ['kreetassan'] })
+      playDownload(
+        'a Ritual event or a Kreetassan personnel',
+        { types: ['event'], keywords: ['ritual'] },
+        { types: ['personnel'], species: ['kreetassan'] },
+      ),
     ),
   ]),
   defineCard('Dukat Cardassian Representative', [
@@ -105,7 +115,7 @@ export const PP: CardDefinition[] = [
   defineCard('Giotto Security Chief', [
     costAction(
       'You may play this personnel at cost +2 to prevent and overcome the first dilemma he faces this turn that has a cost of 1 or more and does not require a skill.',
-      mayCostModel(2, 'Prevent a dilemma')
+      mayCostModel(2, 'Prevent a dilemma'),
     ),
   ]),
   defineCard('Trellium-D', [
@@ -114,8 +124,12 @@ export const PP: CardDefinition[] = [
       ownModel(
         'Trellium-D',
         undefined,
-        perMission(-1, inRegion('delphic expanse'), (n) => `you command ${plural(n, 'Delphic Expanse mission', 'Delphic Expanse missions')}`)
-      )
+        perMission(
+          -1,
+          inRegion('delphic expanse'),
+          (n) => `you command ${plural(n, 'Delphic Expanse mission', 'Delphic Expanse missions')}`,
+        ),
+      ),
     ),
   ]),
   defineCard('Lustful Distraction', [
@@ -125,7 +139,12 @@ export const PP: CardDefinition[] = [
     modifier(
       'To play this interrupt, stop two of your [AU][SF] personnel.',
       PLAYED,
-      toPlay(commands(commandedPersonnel({ where: (p) => p.icons.includes('[au]') && p.icons.includes('[sf]') }), '[AU][SF] personnel', { min: 2, text: 'you command two unstopped [AU][SF] personnel' }))
+      toPlay(
+        commands(commandedPersonnel({ where: (p) => p.icons.includes('[au]') && p.icons.includes('[sf]') }), '[AU][SF] personnel', {
+          min: 2,
+          text: 'you command two unstopped [AU][SF] personnel',
+        }),
+      ),
     ),
     // Only the Order clause. Its play from {Watch Dog} and its "When an interrupt is played, prevent that interrupt" wait
     // for a play from a card in play and a prevent of a play (#2057, #1758). An interrupt's order is used from the hand:

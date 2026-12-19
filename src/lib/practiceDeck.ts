@@ -337,9 +337,7 @@ export const PRACTICE_ATTRIBUTES_CORE = ['Dark Dissension', 'Soliton Wave'];
 // acts on the player's cards in place of its own, in slot order Aldea (the planet of the away team),
 // Starbase 718, Bassen Rift (the space mission of the crewed ship), Saturn and Gateway, and Population 9
 // Billion - All Borg in the draw deck, for Saturn's download.
-export const PRACTICE_COMPLETION_TSV = `${PRACTICE_DECK_TSV.split('\n')
-  .slice(0, -5)
-  .join('\n')}
+export const PRACTICE_COMPLETION_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0, -5).join('\n')}
 1\tPopulation 9 Billion - All Borg
 1\tAldea Aid Legendary Civilization
 1\tStarbase 718 Investigate Cryosatellite
@@ -359,9 +357,7 @@ export const PRACTICE_COMPLETION_CREW_TSV = `1\tWeyoun Loyal Subject of the Domi
 // Planetary Recovery in slot 0 (the planet of the away team of 20, of more than four species), Caldos IV
 // Upgrade Colony in slot 1 and Crescent Nebula Take Out the Trash in slot 2 (the space mission of the crewed
 // ship), so every other non-[Fed] mission requires Intelligence.
-export const PRACTICE_SET67_TSV = `${PRACTICE_DECK_TSV.split('\n')
-  .slice(0, -5)
-  .join('\n')}
+export const PRACTICE_SET67_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0, -5).join('\n')}
 1\tCheron Aid Planetary Recovery
 1\tCaldos IV Upgrade Colony
 1\tCrescent Nebula Take Out the Trash
@@ -378,9 +374,7 @@ export const PRACTICE_SET67_TSV = `${PRACTICE_DECK_TSV.split('\n')
 // Tree Ritual and Klingon Tea Ceremony, the Rituals Kreetassa downloads, are just above Felicium. Next turn offers
 // Forge Settlement's chip again, and not Boreth's, Kreetassa's or Levin's, which are for the first turn.
 export const PRACTICE_TURNSTART_TSV = `1\tLevin
-${PRACTICE_DECK_TSV.split('\n')
-  .slice(0, -5)
-  .join('\n')}
+${PRACTICE_DECK_TSV.split('\n').slice(0, -5).join('\n')}
 1\tAlvera Tree Ritual
 1\tKlingon Tea Ceremony
 1\tFelicium
@@ -491,7 +485,15 @@ export const PRACTICE_ORDERS_TSV = `1\tIndebtedness
 // its top four, and offers those four and Kira Nerys to shuffle back into the deck.
 // Biological Distinctiveness (#2448) ends the core's events: every personnel of the table is the player's own, so its
 // order offers no personnel to place.
-export const PRACTICE_ORDERS_CORE = ['Indebtedness', 'Optimism', 'Rule of Acquisition #6', 'Renewal Scroll', 'Foresight', "They're Still Coming Through!", 'Biological Distinctiveness'];
+export const PRACTICE_ORDERS_CORE = [
+  'Indebtedness',
+  'Optimism',
+  'Rule of Acquisition #6',
+  'Renewal Scroll',
+  'Foresight',
+  "They're Still Coming Through!",
+  'Biological Distinctiveness',
+];
 export const PRACTICE_ORDERS_DISCARD = ['Kira Nerys The Intendant'];
 // Borg Nanoprobes (#2013), an equipment, is in the crew, and Limited Welcome, a dilemma with no card on it, ends the
 // core: the order destroys the equipment and removes the dilemma from the game. B'Elanna Torres (#2019) follows in the crew.
@@ -533,7 +535,15 @@ export const PRACTICE_ORDERS_ON_SHIP_TSV = `1\tCrippling Attack
 // Fajo's Menagerie and Grav-Plating Trap (#2403) follow: Fajo's downloads an equipment of the draw deck and draws for
 // each non-Hand Weapon equipment, Borg Nanoprobes in the crew among them; Grav-Plating Trap destroys Borg Nanoprobes to
 // destroy an event of the core.
-export const PRACTICE_ORDERS_HAND = ['Galor', 'Leeta Rebel Supporter', 'Modern Galor', 'Defend It and Hope', 'Old Feelings', "Fajo's Menagerie", 'Grav-Plating Trap'];
+export const PRACTICE_ORDERS_HAND = [
+  'Galor',
+  'Leeta Rebel Supporter',
+  'Modern Galor',
+  'Defend It and Hope',
+  'Old Feelings',
+  "Fajo's Menagerie",
+  'Grav-Plating Trap',
+];
 // Sulan Chief Surgeon (#2022) ends the crew, and Arrest Order, a Capture interrupt, and Torture,
 // a Punishment interrupt, are on top of the draw deck in that order: the order places two hand cards on the bottom of
 // the draw deck and downloads one of them for each completed mission, none until a mission is marked completed.
@@ -575,10 +585,7 @@ export const PRACTICE_ATTEMPT_TRIAL_CORE = ['The Trial Never Ended'];
 export const PRACTICE_ABOUT_TO_FAIL_MISSION = 'Archer IV Survey New World';
 export const PRACTICE_ABOUT_TO_FAIL_TSV = `1\tFive of Twelve Secondary Adjunct of Trimatrix 942`;
 export const PRACTICE_ABOUT_TO_FAIL_CREW = ['Five of Twelve Secondary Adjunct of Trimatrix 942'];
-export const PRACTICE_ABOUT_TO_FAIL_DECK_TSV = PRACTICE_DECK_TSV.replace(
-  '1\tMoab IV Avert Danger',
-  `1\t${PRACTICE_ABOUT_TO_FAIL_MISSION}`
-);
+export const PRACTICE_ABOUT_TO_FAIL_DECK_TSV = PRACTICE_DECK_TSV.replace('1\tMoab IV Avert Danger', `1\t${PRACTICE_ABOUT_TO_FAIL_MISSION}`);
 export const PRACTICE_TRIGGERS_SHIP = 'U.S.S. Enterprise-E Federation Envoy';
 export const PRACTICE_TRIGGERS_SHIP_SLOT = 0;
 export const PRACTICE_DISSIDENT_CORE = 'The New Resistance';
@@ -589,9 +596,7 @@ export const PRACTICE_DISSIDENT_DRAW_TOP = 'Damar Cardassian Liberator';
 // non-headquarters one requiring Diplomacy, in slot order Tarod IX (the planet of the away team), Korma,
 // Tirapet Expanse (the space mission of the crewed ship), Volan III and Qo'noS, a headquarters, K'mtar at the
 // end of the hand, so his play offers the download of up to two events, and three events in the draw deck.
-export const PRACTICE_KMTAR_TSV = `${PRACTICE_DECK_TSV.split('\n')
-  .slice(0, -5)
-  .join('\n')}
+export const PRACTICE_KMTAR_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0, -5).join('\n')}
 1\tThese Are The Voyages
 1\tAt What Cost?
 1\tFerengi Tradition
@@ -612,9 +617,7 @@ export const PRACTICE_KMTAR_HAND = "Alexander Rozhenko K'mtar";
 // After him Requisitions Drone, Lenara Kahn Wormhole Theorist and Keiko O'Brien Botanist (#1809), whose plays
 // examine the top four cards of the draw deck. Then Annexation Drone and DaiMon Solok Cargo Runner (#1812), whose
 // plays score 5 points: every non-headquarters mission is an [AQ] mission, so Annexation Drone's condition holds.
-export const PRACTICE_TAIN_TSV = `${PRACTICE_DECK_TSV.split('\n')
-  .slice(0, -5)
-  .join('\n')}
+export const PRACTICE_TAIN_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0, -5).join('\n')}
 1\tEnabran Tain "Retired" Spymaster
 1\tRequisitions Drone
 1\tLenara Kahn Wormhole Theorist
@@ -681,12 +684,15 @@ export const PRACTICE_60S_TSV = `1\tBlue Skies
 1\tThe Warrior's Anthem
 1\tLatinum Storage`;
 export const PRACTICE_60S_CORE = ['Blue Skies'];
-export const PRACTICE_60S_HAND = ['Tavana Reinvigorated Soldier', 'Qartum Delegation Transport', 'The Crossing', 'Saavik Seeking Possibilities'];
+export const PRACTICE_60S_HAND = [
+  'Tavana Reinvigorated Soldier',
+  'Qartum Delegation Transport',
+  'The Crossing',
+  'Saavik Seeking Possibilities',
+];
 export const PRACTICE_60S_DRAW_TOP = ["The Warrior's Anthem", 'Latinum Storage'];
 
-export const PRACTICE_MISSIONS_TSV = `${PRACTICE_DECK_TSV.split('\n')
-  .slice(0, -5)
-  .join('\n')}
+export const PRACTICE_MISSIONS_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0, -5).join('\n')}
 1\tKorrd Obsolete Consul
 1\tCaithlin Dar Innocent Consul
 1\tRobert Tomlinson
@@ -710,9 +716,7 @@ export const PRACTICE_MISSIONS_HAND = 'Robert Tomlinson';
 // a [Fed] ship may be played, offers the "Damage" chip of the removal of damage at a headquarters, and Haakona, at
 // Metron Arena, no headquarters, does not. Tosk Noble Prey joins the Relativity's crew after Tomlinson (#2189), so at
 // the end of the turn his mandatory "lose 5 points" stands at Earth, with no Skip, and the next-turn button warns.
-export const PRACTICE_PLAYABLE_TSV = `${PRACTICE_DECK_TSV.split('\n')
-  .slice(0, -5)
-  .join('\n')}
+export const PRACTICE_PLAYABLE_TSV = `${PRACTICE_DECK_TSV.split('\n').slice(0, -5).join('\n')}
 1\tRobert Tomlinson
 1\tHaakona
 1\tDeanna Troi Ship's Counselor

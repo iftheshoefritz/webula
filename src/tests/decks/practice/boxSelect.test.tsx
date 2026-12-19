@@ -92,7 +92,10 @@ describe('Practice table: a mouse drag draws a box that selects cards (#993)', (
     render(<Panel onClose={onClose} />);
     const backdrop = screen.getByRole('button', { name: 'Close core' });
 
-    drag(backdrop, [[-50, 200], [250, 100]]);
+    drag(backdrop, [
+      [-50, 200],
+      [250, 100],
+    ]);
     expect(screen.getByTestId('box-select')).toBeInTheDocument();
     expect(selected()).toBe('card-0,card-1');
 
@@ -107,18 +110,31 @@ describe('Practice table: a mouse drag draws a box that selects cards (#993)', (
 
   it('starts a box on the empty space of the grid too', () => {
     render(<Panel />);
-    drag(screen.getByTestId('card-list-panel-core'), [[150, 200], [450, 10]]);
+    drag(screen.getByTestId('card-list-panel-core'), [
+      [150, 200],
+      [450, 10],
+    ]);
     expect(selected()).toBe('card-1,card-2');
   });
 
   it('replaces the selection, and adds to it with Shift held', () => {
     const { unmount } = render(<Panel initial={['card-2']} />);
-    drag(screen.getByRole('button', { name: 'Close core' }), [[-50, 200], [50, 100]]);
+    drag(screen.getByRole('button', { name: 'Close core' }), [
+      [-50, 200],
+      [50, 100],
+    ]);
     expect(selected()).toBe('card-0');
     unmount();
 
     render(<Panel initial={['card-2']} />);
-    drag(screen.getByRole('button', { name: 'Close core' }), [[-50, 200], [50, 100]], { shiftKey: true });
+    drag(
+      screen.getByRole('button', { name: 'Close core' }),
+      [
+        [-50, 200],
+        [50, 100],
+      ],
+      { shiftKey: true },
+    );
     expect(selected()).toBe('card-2,card-0');
   });
 
@@ -127,7 +143,10 @@ describe('Practice table: a mouse drag draws a box that selects cards (#993)', (
     render(<Panel onClose={onClose} />);
     const backdrop = screen.getByRole('button', { name: 'Close core' });
 
-    drag(backdrop, [[-50, 200], [-48, 201]]);
+    drag(backdrop, [
+      [-50, 200],
+      [-48, 201],
+    ]);
     expect(screen.queryByTestId('box-select')).toBeNull();
     release(backdrop, [-48, 201]);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -149,7 +168,10 @@ describe('Practice table: a mouse drag draws a box that selects cards (#993)', (
       );
     }
     render(<Hand />);
-    drag(screen.getByRole('button', { name: 'Close hand' }), [[150, 200], [450, 10]]);
+    drag(screen.getByRole('button', { name: 'Close hand' }), [
+      [150, 200],
+      [450, 10],
+    ]);
     expect(selected()).toBe('card-1,card-2');
   });
 });

@@ -53,7 +53,12 @@ export const shownCountOf = (table: TableState, count: ShownCount): number =>
  * Shows the cards `ids` to `to`, then, with `afterwards`, moves them there (`moveCards`); with none they stay where they
  * came from. Null when a move does not happen, so the caller keeps its table.
  */
-export function showCards(table: TableState, ids: readonly string[], to: ShownTo, afterwards?: MovePlace): { table: TableState; shown: Shown } | null {
+export function showCards(
+  table: TableState,
+  ids: readonly string[],
+  to: ShownTo,
+  afterwards?: MovePlace,
+): { table: TableState; shown: Shown } | null {
   const next = afterwards ? moveCards(table, ids, afterwards) : table;
   return next ? { table: next, shown: { ids: [...ids], to } } : null;
 }

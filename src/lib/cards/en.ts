@@ -23,10 +23,14 @@ import { preventAboutTo, unstoppedPersonnel } from '../triggers/titles/aboutTo';
 import { hasTrait, toPlay } from '../modifiers/builders';
 
 // Coordinated Attack's play requirement (#2403): three unstopped [Kli] personnel with the skill Officer.
-const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(commandedPersonnel({ icon: '[kli]', skill: 'officer' }), '[Kli] Officer personnel', {
-  min: 3,
-  text: 'you must command three [Kli] Officer personnel',
-});
+const COORDINATED_ATTACK_REQUIREMENT: Condition = commands(
+  commandedPersonnel({ icon: '[kli]', skill: 'officer' }),
+  '[Kli] Officer personnel',
+  {
+    min: 3,
+    text: 'you must command three [Kli] Officer personnel',
+  },
+);
 
 export const En: CardDefinition[] = [
   defineCard('Relentless', [
@@ -46,7 +50,7 @@ export const En: CardDefinition[] = [
           return !!p && hasTrait(p, 'klingon') && hasSkill(p, 'honor');
         }),
       [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['interrupt'] }], text: 'an interrupt' } }],
-      { preventsOne: true }
+      { preventsOne: true },
     ),
   ]),
   // (#2264) A user of the completion's cover (`cover: 'user'`). "An opponent's brig" is the bot's, in a bot game; a
@@ -59,8 +63,8 @@ export const En: CardDefinition[] = [
         'table',
         { kind: 'missionCompleted', cover: 'user' },
         [fromDiscardOrBotBrigToHand(1, 'personnel', [{ types: ['personnel'] }])],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
   // "At the end of your turn" (#2190), mandatory: the event destroys itself. Not modelled: its play requirement, and
@@ -70,16 +74,17 @@ export const En: CardDefinition[] = [
     triggered({ turn: 'end' }, triggerRow('At the end of your turn, destroy this event.', 'core', { kind: 'turnEnding' }, [destroyThis()])),
   ]),
   defineCard('Akorem Laan Revered Poet', [
-    selfGain(
-      'While two [Baj] personnel are in your discard pile, this personnel is attributes +2.',
-      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, table: { count: 'discardPile', anyOf: [{ affiliation: 'bajoran', personnel: true }], min: 2 } }
-    ),
+    selfGain('While two [Baj] personnel are in your discard pile, this personnel is attributes +2.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 2, cunning: 2, strength: 2 },
+      table: { count: 'discardPile', anyOf: [{ affiliation: 'bajoran', personnel: true }], min: 2 },
+    }),
   ]),
   defineCard('Thomas Riker Defiant Leader', [
     modifier(
       'While this personnel is aboard your [Fed] ship, it is Range +2.',
       WHILE,
-      rowAt('aboard', 'itsShip', { range: ({ target }) => (hasAffiliation(target, 'federation') ? 2 : 0) })
+      rowAt('aboard', 'itsShip', { range: ({ target }) => (hasAffiliation(target, 'federation') ? 2 : 0) }),
     ),
   ]),
   defineCard('Unexpected Difficulties', [
@@ -94,66 +99,84 @@ export const En: CardDefinition[] = [
         'botDeck',
         { kind: 'dilemmasDrawn', where: (event) => event.bot === true },
         [{ kind: 'botRedrawDilemmas' }],
-        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }], limit: ONCE_PER_GAME, botPolicy: { minDrawn: 4, mode: 'cannot-fail' } }
-      )
+        {
+          may: true,
+          useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+          limit: ONCE_PER_GAME,
+          botPolicy: { minDrawn: 4, mode: 'cannot-fail' },
+        },
+      ),
     ),
   ]),
   // "You cannot complete this mission if your [Maq] personnel is on this planet." is not checked.
   defineCard('Volan III Investigate Maquis Activity', [
-    scoreOnComplete('Volan III', 'When you complete this mission, if you have completed no other missions, score 5 points.', { kind: 'noOtherCompleted' }, 5),
+    scoreOnComplete(
+      'Volan III',
+      'When you complete this mission, if you have completed no other missions, score 5 points.',
+      { kind: 'noOtherCompleted' },
+      5,
+    ),
   ]),
   defineCard('Moab IV Avert Danger', [
     scoreOnComplete(
       'Moab IV',
       'When you complete this mission, if your personnel completing it have 2 Physics or 2 Science, score 5 points.',
-      { kind: 'involvedSkills', anyOf: [{ skill: 'physics', count: 2 }, { skill: 'science', count: 2 }] },
-      5
+      {
+        kind: 'involvedSkills',
+        anyOf: [
+          { skill: 'physics', count: 2 },
+          { skill: 'science', count: 2 },
+        ],
+      },
+      5,
     ),
   ]),
   defineCard('Valt Minor Brute Force', [
-    scoreOnComplete('Valt Minor', 'When you complete this mission, if each of your personnel here is a [Kli] personnel, score 5 points.', { kind: 'hereAll', icon: '[kli]' }, 5),
+    scoreOnComplete(
+      'Valt Minor',
+      'When you complete this mission, if each of your personnel here is a [Kli] personnel, score 5 points.',
+      { kind: 'hereAll', icon: '[kli]' },
+      5,
+    ),
   ]),
   defineCard('Natima Lang Professor of Political Ethics', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
+    whenPlayed('When you play this personnel, discard a card from hand.', discardACard()),
   ]),
   defineCard('Winn Adami Devious Manipulator', [
     whenPlayed(
       'When you play this personnel, you may download a Treachery Bajoran.',
-      playDownload('a Treachery Bajoran', { species: ['bajoran'], skills: ['treachery'] })
+      playDownload('a Treachery Bajoran', { species: ['bajoran'], skills: ['treachery'] }),
     ),
   ]),
   defineCard('Cal Hudson Attache to the Demilitarized Zone', [
     whenPlayed(
       'When you play this personnel, you may download a [Maq] ship.',
-      playDownload('a [Maq] ship', { types: ['ship'], icons: ['[maq]'] })
+      playDownload('a [Maq] ship', { types: ['ship'], icons: ['[maq]'] }),
     ),
   ]),
   defineCard('Kargan Rash Captain', [
     whenPlayed(
       'When you play this personnel, you may download a Maneuver card.',
-      playDownload('a Maneuver card', { keywords: ['maneuver'] })
+      playDownload('a Maneuver card', { keywords: ['maneuver'] }),
     ),
   ]),
   defineCard('Fortune', [
     whenPlayed(
       'When you play this ship, you may download a [NA] Archaeology personnel.',
-      playDownload('a [NA] Archaeology personnel', { types: ['personnel'], affiliations: ['non-aligned'], skills: ['archaeology'] })
+      playDownload('a [NA] Archaeology personnel', { types: ['personnel'], affiliations: ['non-aligned'], skills: ['archaeology'] }),
     ),
   ]),
   defineCard('Niles', [
-    whenPlayed(
-      'When you play this personnel, you may download {Retaliation}.',
-      playDownload('Retaliation', titled('Retaliation'))
-    ),
+    whenPlayed('When you play this personnel, you may download {Retaliation}.', playDownload('Retaliation', titled('Retaliation'))),
   ]),
   defineCard('Khar', [
     // "When you play this personnel, if you command {Kahless}, this personnel's cost is -1." (#1737)
     costAction(
       "When you play this personnel, if you command {Kahless}, this personnel's cost is -1.",
-      withRows({ title: 'Khar', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless'), 1))
+      withRows(
+        { title: 'Khar', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ where: titledPersonnel('kahless') }), 'Kahless'), 1),
+      ),
     ),
   ]),
   defineCard('Athos IV Maquis Base', [
@@ -165,22 +188,24 @@ export const En: CardDefinition[] = [
         'mission',
         { kind: 'turnStarted' },
         [download(1, '{For the Cause}', [titled('For the Cause')]), shuffle()],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] },
+      ),
     ),
     printedHeadquartersRule('You may play [Maq] cards, [NA] cards, and equipment at this mission.'),
   ]),
   defineCard('Varis Sul Tetrarch of the Paqu', [
-    selfGain(
-      'While a [Baj] Leadership personnel is in your discard pile, this personnel gains Diplomacy and Leadership.',
-      { span: 'attemptingMission', skills: ['Diplomacy', 'Leadership'], table: { count: 'discardPile', anyOf: [{ affiliation: 'bajoran', personnel: true, skills: [SKILL_INDEX.leadership] }], min: 1 } }
-    ),
+    selfGain('While a [Baj] Leadership personnel is in your discard pile, this personnel gains Diplomacy and Leadership.', {
+      span: 'attemptingMission',
+      skills: ['Diplomacy', 'Leadership'],
+      table: { count: 'discardPile', anyOf: [{ affiliation: 'bajoran', personnel: true, skills: [SKILL_INDEX.leadership] }], min: 1 },
+    }),
   ]),
   defineCard('Jural', [
-    selfGain(
-      'While this personnel is present with a Gul, he gains Physics.',
-      { span: 'attemptingMission', skills: ['Physics'], partner: { anyOf: [{ traits: ['gul'] }], count: 1 } }
-    ),
+    selfGain('While this personnel is present with a Gul, he gains Physics.', {
+      span: 'attemptingMission',
+      skills: ['Physics'],
+      partner: { anyOf: [{ traits: ['gul'] }], count: 1 },
+    }),
   ]),
   // (#2153) Not modelled: "Your ship here cannot move to a [HQ] mission."
   defineCard('Donatu Corridor Cargo Haul', [
@@ -191,8 +216,21 @@ export const En: CardDefinition[] = [
         'mission',
         { kind: 'shipMoved', where: allOf(movesToHere, destinationIncomplete) },
         [draw(1)],
-        { may: true, useCost: [{ kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], skills: ['acquisition'] }], text: 'one of your Acquisition personnel aboard', present: true } }] }
-      )
+        {
+          may: true,
+          useCost: [
+            {
+              kind: 'stop',
+              of: {
+                kind: 'yourPersonnel',
+                test: [{ types: ['personnel'], skills: ['acquisition'] }],
+                text: 'one of your Acquisition personnel aboard',
+                present: true,
+              },
+            },
+          ],
+        },
+      ),
     ),
   ]),
   defineCard('Stricken Dumb', [

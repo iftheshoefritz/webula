@@ -55,14 +55,20 @@ const TITLES = [
 describe('the cost models of the place of a play (#1702)', () => {
   it('holds an ownCost model for each title, the (BP) Enterprise-E too', () => {
     for (const title of TITLES) expect(costModelOf(title)).toMatchObject({ title, family: 'ownCost' });
-    expect(costModelOf('U.S.S. Enterprise-E Flagship of the Federation (BP)')?.title).toBe('U.S.S. Enterprise-E Flagship of the Federation');
+    expect(costModelOf('U.S.S. Enterprise-E Flagship of the Federation (BP)')?.title).toBe(
+      'U.S.S. Enterprise-E Flagship of the Federation',
+    );
   });
 
   it('charges Ari −1 with a Gul or Legate at this mission, and not at another', () => {
     const ari = card('Ari', 2);
     const gul = person({ keywords: 'Gul.' });
     const legate = person({ keywords: 'Legate.' });
-    const f = facts([mission({ personnel: [gul] }), mission({ personnel: [legate] }), mission({ personnel: [person({ keywords: 'Dissident.' })] })]);
+    const f = facts([
+      mission({ personnel: [gul] }),
+      mission({ personnel: [legate] }),
+      mission({ personnel: [person({ keywords: 'Dissident.' })] }),
+    ]);
     expect(charge(ari, f, { missionIndex: 0 }, 'awayTeam')).toEqual({
       kind: 'play',
       cost: 1,
@@ -76,7 +82,8 @@ describe('the cost models of the place of a play (#1702)', () => {
   it('charges Scimitar −1 for each Reman at this mission', () => {
     const scimitar = card('Scimitar Reman Warbird', 6, 'ship');
     const reman = person({ species: 'Reman' });
-    const f = (n: number) => facts([mission({ personnel: [...times(n, reman), person({ species: 'Human' })] }), mission({ personnel: times(3, reman) })]);
+    const f = (n: number) =>
+      facts([mission({ personnel: [...times(n, reman), person({ species: 'Human' })] }), mission({ personnel: times(3, reman) })]);
     expect(charge(scimitar, f(0), { missionIndex: 0 }, 'shipRow')).toEqual({ kind: 'play', cost: 6 });
     expect(charge(scimitar, f(1), { missionIndex: 0 }, 'shipRow')).toEqual({
       kind: 'play',
@@ -91,7 +98,10 @@ describe('the cost models of the place of a play (#1702)', () => {
     const enterprise = card('U.S.S. Enterprise-E Flagship of the Federation (BP)', 5, 'ship');
     const leader = person({ icons: '[TNG]', skills: 'Leadership' });
     const f = (n: number) =>
-      facts([mission({ personnel: [...times(n, leader), person({ skills: 'Leadership' }), person({ icons: '[TNG]', skills: 'Science' })] }), mission({ personnel: [leader] })]);
+      facts([
+        mission({ personnel: [...times(n, leader), person({ skills: 'Leadership' }), person({ icons: '[TNG]', skills: 'Science' })] }),
+        mission({ personnel: [leader] }),
+      ]);
     expect(charge(enterprise, f(0), { missionIndex: 0 }, 'shipRow')).toEqual({ kind: 'play', cost: 5 });
     expect(charge(enterprise, f(1), { missionIndex: 0 }, 'shipRow')).toEqual({
       kind: 'play',
@@ -104,7 +114,11 @@ describe('the cost models of the place of a play (#1702)', () => {
   it('charges Kamok and the others −1 aboard a [Kli] ship outside the Alpha Quadrant', () => {
     const kli = ship('s1', { affiliation: 'klingon' });
     const fed = ship('s2', { affiliation: 'federation' });
-    const f = facts([mission({ quadrant: 'g', ships: [kli, fed] }), mission({ quadrant: 'a', ships: [ship('s3', { affiliation: 'klingon' })] }), mission({ quadrant: '' , ships: [ship('s4', { affiliation: 'klingon' })] })]);
+    const f = facts([
+      mission({ quadrant: 'g', ships: [kli, fed] }),
+      mission({ quadrant: 'a', ships: [ship('s3', { affiliation: 'klingon' })] }),
+      mission({ quadrant: '', ships: [ship('s4', { affiliation: 'klingon' })] }),
+    ]);
     for (const title of ['Kamok', "Kar'meth", 'Nirok', "M'tokra"]) {
       const c = card(title, 2);
       expect(charge(c, f, { missionIndex: 0, shipId: 's1' })).toEqual({
@@ -201,11 +215,18 @@ describe('costFactsOf by mission slot (#1702)', () => {
     missions[1] = {
       ...empty,
       awayTeam: [instance('p1', 'Away', 'personnel', { species: 'Reman' }), instance('e1', 'Gear', 'equipment')],
-      ships: [{ ...instance('s1', 'Invented Bird *VP', 'ship', { affiliation: 'Klingon', icons: '[TNG]' }), crew: [instance('p2', 'Aboard', 'personnel')] }],
+      ships: [
+        {
+          ...instance('s1', 'Invented Bird *VP', 'ship', { affiliation: 'Klingon', icons: '[TNG]' }),
+          crew: [instance('p2', 'Aboard', 'personnel')],
+        },
+      ],
     };
     const f = costFactsOf({ ...initialTableState, missions, brig: [instance('b1', 'Captive', 'personnel')] });
     expect(f.missions?.[1].personnel?.map((p) => p.name)).toEqual(['away', 'aboard']);
-    expect(f.missions?.[1].ships).toEqual([{ id: 's1', title: 'Invented Bird', cardTitle: 'invented bird', affiliation: 'klingon', icons: ['[tng]'] }]);
+    expect(f.missions?.[1].ships).toEqual([
+      { id: 's1', title: 'Invented Bird', cardTitle: 'invented bird', affiliation: 'klingon', icons: ['[tng]'] },
+    ]);
     expect(f.missions?.[0].personnel).toEqual([]);
     expect(f.commanded.map((p) => p.name)).toEqual(['away', 'aboard']);
   });

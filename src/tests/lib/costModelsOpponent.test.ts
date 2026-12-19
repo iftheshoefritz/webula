@@ -67,12 +67,17 @@ describe('the cost models that depend on the opponent (#1695)', () => {
 
   it('floors a single choice at 0', () => {
     const result = charge('Change of Venue', 'event', 3);
-    expect(result).toEqual(expect.objectContaining({ source: expect.objectContaining({ choice: { label: 'Your score is lower: −4', cost: 0 } }) }));
+    expect(result).toEqual(
+      expect.objectContaining({ source: expect.objectContaining({ choice: { label: 'Your score is lower: −4', cost: 0 } }) }),
+    );
   });
 
   it('gives no choice for a counted model of printed cost 0 that a step could not lower', () => {
     expect(charge('Ptol', 'personnel', 0)).toEqual(
-      expect.objectContaining({ cost: 0, source: expect.objectContaining({ choice: { label: 'Dual dilemmas revealed', step: 1, max: 0, base: 0 } }) })
+      expect.objectContaining({
+        cost: 0,
+        source: expect.objectContaining({ choice: { label: 'Dual dilemmas revealed', step: 1, max: 0, base: 0 } }),
+      }),
     );
   });
 });

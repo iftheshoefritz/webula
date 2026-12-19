@@ -13,7 +13,7 @@ const passes = (m: DilemmaModel, test: RevealedDilemmaTest): boolean =>
 
 /** The missions with a cost change here, by whole title, lowercased: the model backlog reads it. */
 export const MISSION_COST_TITLES: ReadonlySet<string> = new Set(
-  missionModelsWith('onDilemmaReveal').flatMap(({ model, ability }) => (ability.reveal.kind === 'cost' ? [model.title.toLowerCase()] : []))
+  missionModelsWith('onDilemmaReveal').flatMap(({ model, ability }) => (ability.reveal.kind === 'cost' ? [model.title.toLowerCase()] : [])),
 );
 
 /** The cost change of the mission whose row is `mission`, or undefined for any other mission. */

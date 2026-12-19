@@ -35,7 +35,7 @@ export const NO_HEADQUARTERS: Opener = {
 export const reportsToRule = (
   clause: string,
   option: Omit<NoHeadquartersOption, 'cards'>,
-  opens: Opener = { always: true }
+  opens: Opener = { always: true },
 ): AbilityInput => ({
   clause,
   is: 'continuous',

@@ -19,17 +19,7 @@ import type { PlayPlaces } from './playPlaces';
 // Issue #743: `pile`, the draw pile, joins them — it accepts any card type, like `core`/
 // `discard`/`hand`, matching its two top/bottom drop halves (`page.tsx`'s `DrawPileButton`).
 export type ZoneKind =
-  | 'shipRow'
-  | 'mission'
-  | 'ship'
-  | 'core'
-  | 'brig'
-  | 'discard'
-  | 'dilemmaPile'
-  | 'hand'
-  | 'dilemmaHand'
-  | 'dilemmaStack'
-  | 'drawDeck';
+  'shipRow' | 'mission' | 'ship' | 'core' | 'brig' | 'discard' | 'dilemmaPile' | 'hand' | 'dilemmaHand' | 'dilemmaStack' | 'drawDeck';
 
 // `null` means every card type highlights this zone kind.
 const ZONE_ACCEPTS: Record<ZoneKind, readonly string[] | null> = {
@@ -66,12 +56,7 @@ function zoneAccepts(kind: ZoneKind, cardType: string): boolean {
 // in place of `'valid'`, `false` `'dimmed'`. Left undefined, the highlight is the one before.
 export type HighlightState = 'over' | 'eligible' | 'valid' | 'dimmed' | undefined;
 
-export function highlightState(
-  kind: ZoneKind,
-  draggedType: string | null,
-  isOver: boolean,
-  eligible?: boolean
-): HighlightState {
+export function highlightState(kind: ZoneKind, draggedType: string | null, isOver: boolean, eligible?: boolean): HighlightState {
   const accepts = draggedType !== null && zoneAccepts(kind, draggedType);
   if (!accepts) return undefined;
   if (isOver) return 'over';
@@ -88,20 +73,14 @@ export function dragPlayPlaces(places: PlayPlaces | null): PlayPlaces | null {
 // A play-place target of the highlight (#1856): a mission card or a ship row by its slot, a ship by
 // its slot and its instance id.
 export type PlayPlaceTarget =
-  | { kind: 'mission'; slot: number }
-  | { kind: 'shipRow'; slot: number }
-  | { kind: 'ship'; slot: number; shipId: string };
+  { kind: 'mission'; slot: number } | { kind: 'shipRow'; slot: number } | { kind: 'ship'; slot: number; shipId: string };
 
 /**
  * Whether `target` is a place the dragged card may be played, or undefined with no play places. A ship
  * goes to the ship row of a mission card or of a ship it is dropped on, so it asks `shipRows`; a
  * personnel or an equipment asks the away team of a mission card and the crew of a ship.
  */
-export function playPlaceEligible(
-  places: PlayPlaces | null,
-  draggedType: string | null,
-  target: PlayPlaceTarget
-): boolean | undefined {
+export function playPlaceEligible(places: PlayPlaces | null, draggedType: string | null, target: PlayPlaceTarget): boolean | undefined {
   if (!places) return undefined;
   if (draggedType === 'ship') return places.shipRows.has(target.slot);
   if (target.kind === 'mission') return places.awayTeams.has(target.slot);

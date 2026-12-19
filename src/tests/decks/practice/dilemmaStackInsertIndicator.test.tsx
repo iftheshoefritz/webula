@@ -34,7 +34,7 @@ const renderPanel = (location: PanelLocation = 'dilemmaStack', choosingDilemmas 
       onClose={() => {}}
       selectedIds={[]}
       onToggleSelect={() => {}}
-    />
+    />,
   );
 
 const indicator = () => document.body.querySelector('[data-testid="dilemma-stack-insert-indicator"]') as HTMLElement | null;
@@ -112,7 +112,8 @@ describe('Practice draw: the dilemma stack panel marks where a reorder drop land
 
   it('leaves every card where it was while the bar shows', () => {
     renderPanel();
-    const lefts = () => cards.map((c) => (document.querySelector(`[data-card-id="${c.id}"]`)!.closest('.absolute') as HTMLElement).style.left);
+    const lefts = () =>
+      cards.map((c) => (document.querySelector(`[data-card-id="${c.id}"]`)!.closest('.absolute') as HTMLElement).style.left);
     const before = lefts();
     document.body.innerHTML = '';
     mockActive = { id: 'panel:d0' };
@@ -158,11 +159,6 @@ describe('Practice draw: the dilemma stack panel in the facing phase (#1209)', (
   it('gives each card a data-zone equal to its id in the dilemma choice', () => {
     renderPanel('dilemmaStack', true);
     const panel = document.querySelector('[data-testid="card-list-panel-dilemmaStack"]')!;
-    expect(Array.from(panel.querySelectorAll('[data-zone]')).map((el) => el.getAttribute('data-zone'))).toEqual([
-      'd0',
-      'd1',
-      'd2',
-      'd3',
-    ]);
+    expect(Array.from(panel.querySelectorAll('[data-zone]')).map((el) => el.getAttribute('data-zone'))).toEqual(['d0', 'd1', 'd2', 'd3']);
   });
 });

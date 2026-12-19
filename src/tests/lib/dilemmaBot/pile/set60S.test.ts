@@ -8,11 +8,21 @@ import { PileCardRow, pileAttemptOf } from '../../../../lib/dilemmaBot/pile/tabl
 import { seededRandom } from '../../../../lib/dilemmaBot/simulator';
 
 const SET_60S: [string, 'planet' | 'space' | 'dual', number][] = [
-  ['Alice in Wonderland', 'planet', 2], ['Chaotic Space', 'space', 2], ['Cunning Illusion', 'dual', 1],
-  ['Emergency Surgery', 'dual', 1], ['Face Your Fate', 'space', 2], ['Frozen in Place', 'planet', 0],
-  ['Ki-ty-ha', 'planet', 2], ['Major-General\'s Song', 'dual', 2], ['Pandora\'s Box', 'space', 2],
-  ['Pools of Mak\'ala', 'planet', 3], ['Slide Bolt', 'planet', 2], ['Unwarranted Interrogation', 'dual', 3],
-  ['Unwinnable Duel', 'planet', 2], ['Urgent Search', 'dual', 4], ['You Need Therapy!', 'dual', 2],
+  ['Alice in Wonderland', 'planet', 2],
+  ['Chaotic Space', 'space', 2],
+  ['Cunning Illusion', 'dual', 1],
+  ['Emergency Surgery', 'dual', 1],
+  ['Face Your Fate', 'space', 2],
+  ['Frozen in Place', 'planet', 0],
+  ['Ki-ty-ha', 'planet', 2],
+  ["Major-General's Song", 'dual', 2],
+  ["Pandora's Box", 'space', 2],
+  ["Pools of Mak'ala", 'planet', 3],
+  ['Slide Bolt', 'planet', 2],
+  ['Unwarranted Interrogation', 'dual', 3],
+  ['Unwinnable Duel', 'planet', 2],
+  ['Urgent Search', 'dual', 4],
+  ['You Need Therapy!', 'dual', 2],
 ];
 
 interface Crew {
@@ -23,12 +33,30 @@ interface Crew {
 
 const IDS = ['card-1', 'card-2', 'card-3', 'card-4'];
 const NAMES = ['Alpha', 'Beta', 'Gamma', 'Delta'];
-const mission: PileCardRow = { type: 'mission', name: 'mission p', originalName: 'Mission p', missiontype: 'p', skills: 'Physics', points: 35, span: 3 };
+const mission: PileCardRow = {
+  type: 'mission',
+  name: 'mission p',
+  originalName: 'Mission p',
+  missiontype: 'p',
+  skills: 'Physics',
+  points: 35,
+  span: 3,
+};
 
 function setup(crew: Crew[]) {
   return pileAttemptOf({
     cards: crew.map(({ skills = 'Physics', keywords = '', attrs = [5, 5, 5] }, i) => ({
-      card: { type: 'personnel', name: NAMES[i].toLowerCase(), originalName: NAMES[i], skills, keywords, integrity: attrs[0], cunning: attrs[1], strength: attrs[2], cost: 2 },
+      card: {
+        type: 'personnel',
+        name: NAMES[i].toLowerCase(),
+        originalName: NAMES[i],
+        skills,
+        keywords,
+        integrity: attrs[0],
+        cunning: attrs[1],
+        strength: attrs[2],
+        cost: 2,
+      },
       id: IDS[i],
     })),
     mission,
@@ -49,14 +77,18 @@ function resolve(title: string, crew: Crew[], seed = 3) {
   const row = { originalName: title };
   const revealPicks = pileRevealPicksOf(row, attempt, { personnelIds, rand: seededRandom(seed) });
   const r = pileResolveOf(row, attempt, {
-    personnelIds, snapshotIds: IDS.slice(0, crew.length), where: () => ({ at: 'row' as const, stopped: false }), ...(revealPicks ? { revealPicks } : {}),
+    personnelIds,
+    snapshotIds: IDS.slice(0, crew.length),
+    where: () => ({ at: 'row' as const, stopped: false }),
+    ...(revealPicks ? { revealPicks } : {}),
   });
   if (!r.resolvable) throw new Error(r.reason);
   const label = pileLabelOf(row, attempt, { personnelIds, ...(revealPicks ? { revealPicks } : {}) });
   return { r, picks: revealPicks ?? [], label };
 }
 
-const idsOf = (r: ReturnType<typeof resolve>['r'], op: string) => (r.resolvable ? r.changes.filter((c) => c.op === op).flatMap((c) => c.ids) : []);
+const idsOf = (r: ReturnType<typeof resolve>['r'], op: string) =>
+  r.resolvable ? r.changes.filter((c) => c.op === op).flatMap((c) => c.ids) : [];
 const sorted = (ids: string[]) => ids.slice().sort();
 
 describe('the 15 dilemmas of 60S in the registry (#1845)', () => {
@@ -143,7 +175,11 @@ describe('the unless titles of 60S', () => {
     expect(r.resolvable && r.destination).toBe('core');
   });
 
-  it.each([['Face Your Fate', 'Law'], ['Ki-ty-ha', 'Telepathy'], ['Unwinnable Duel', 'Intelligence']])('%s stops nobody with %s, and still goes to your core', (title, skill) => {
+  it.each([
+    ['Face Your Fate', 'Law'],
+    ['Ki-ty-ha', 'Telepathy'],
+    ['Unwinnable Duel', 'Intelligence'],
+  ])('%s stops nobody with %s, and still goes to your core', (title, skill) => {
     const { r } = resolve(title, four({ skills: skill }));
     expect(r.resolvable && r.changes).toEqual([]);
     expect(r.resolvable && r.destination).toBe('core');
@@ -155,23 +191,23 @@ describe('the unless titles of 60S', () => {
     expect(r.resolvable && r.destination).toBe('under');
   });
 
-  it('Major-General\'s Song stops everyone without the skills, and only those who use them otherwise', () => {
-    expect(idsOf(resolve('Major-General\'s Song', four()).r, 'stop')).toHaveLength(4);
+  it("Major-General's Song stops everyone without the skills, and only those who use them otherwise", () => {
+    expect(idsOf(resolve("Major-General's Song", four()).r, 'stop')).toHaveLength(4);
     const crew = [{ skills: 'Biology Geology' }, { skills: 'Science' }, {}, {}];
-    expect(sorted(idsOf(resolve('Major-General\'s Song', crew).r, 'stop'))).toEqual(['card-1', 'card-2']);
+    expect(sorted(idsOf(resolve("Major-General's Song", crew).r, 'stop'))).toEqual(['card-1', 'card-2']);
   });
 
-  it('Pandora\'s Box stops everyone without either set of skills', () => {
-    expect(idsOf(resolve('Pandora\'s Box', four()).r, 'stop')).toHaveLength(4);
-    expect(idsOf(resolve('Pandora\'s Box', four({ skills: 'Intelligence Leadership Officer' })).r, 'stop')).toEqual([]);
+  it("Pandora's Box stops everyone without either set of skills", () => {
+    expect(idsOf(resolve("Pandora's Box", four()).r, 'stop')).toHaveLength(4);
+    expect(idsOf(resolve("Pandora's Box", four({ skills: 'Intelligence Leadership Officer' })).r, 'stop')).toEqual([]);
   });
 
-  it('Pools of Mak\'ala returns one to the hand and stops the rest, unless a Host is there', () => {
-    const { r, picks } = resolve('Pools of Mak\'ala', four());
+  it("Pools of Mak'ala returns one to the hand and stops the rest, unless a Host is there", () => {
+    const { r, picks } = resolve("Pools of Mak'ala", four());
     expect(idsOf(r, 'returnToHand')).toEqual(picks[0]);
     expect(sorted(idsOf(r, 'stop'))).toEqual(sorted(IDS.filter((id) => id !== picks[0][0])));
     const host = [{ keywords: 'Host.' }, {}, {}, {}];
-    expect(resolve('Pools of Mak\'ala', host).r).toMatchObject({ changes: [] });
+    expect(resolve("Pools of Mak'ala", host).r).toMatchObject({ changes: [] });
   });
 
   it('You Need Therapy! labels the discard and stops everyone without 3 Leadership', () => {

@@ -91,7 +91,9 @@ describe('a play requirement (#1916)', () => {
     const kli = (id: string, icons: string) => named(id, `K ${id}`, 'personnel', { affiliation: 'klingon', icons });
     expect(warn(d7, table({ awayTeam: [kli('k1', '[pa]'), kli('k2', '[cmd][pa]')] }))).toEqual([]);
     expect(warn(d7, table({ awayTeam: [kli('k1', '[pa]'), kli('k2', '[cmd]')] }))).toHaveLength(1);
-    expect(warn(named('df', 'Delta Flyer Rebuilt "Hot Rod"', 'ship'))).toEqual(['Delta Flyer Rebuilt "Hot Rod": you must command four space missions']);
+    expect(warn(named('df', 'Delta Flyer Rebuilt "Hot Rod"', 'ship'))).toEqual([
+      'Delta Flyer Rebuilt "Hot Rod": you must command four space missions',
+    ]);
     expect(warn(named('fw', 'Finding Our Way', 'event'))).toEqual(['Finding Our Way: you must not command a headquarters mission']);
     expect(warn(named('fw', 'Finding Our Way', 'event'), table())).toEqual([]);
     expect(warn(named('rh', 'To Rule in Hell', 'event'))).toEqual(['To Rule in Hell: you cannot command a headquarters mission']);
@@ -122,12 +124,14 @@ describe('a spend of counters to draw (#1916)', () => {
 
   it('warns of a charged draw while Rule of Acquisition #6 is in the core, each title once', () => {
     const t = table({ core: [rule6, { ...rule6, id: 'r6b' }] });
-    expect(drawWarningsOf(t)).toEqual([{ rule: 'spendToDraw', title: 'Rule of Acquisition #6', condition: 'you cannot spend counters to draw cards' }]);
+    expect(drawWarningsOf(t)).toEqual([
+      { rule: 'spendToDraw', title: 'Rule of Acquisition #6', condition: 'you cannot spend counters to draw cards' },
+    ]);
     const { state, chosen } = run(t, draw);
     expect(actionWarned(chosen)).toBe(true);
     expect(entryRuleWarnings(state.log[0])).toEqual(drawWarningsOf(t));
     expect(logEntryText(state.log[0])).toBe(
-      'Drew a card from the draw deck into the hand (cost 1); Rule of Acquisition #6: you cannot spend counters to draw cards'
+      'Drew a card from the draw deck into the hand (cost 1); Rule of Acquisition #6: you cannot spend counters to draw cards',
     );
   });
 
@@ -142,11 +146,16 @@ describe('a spend of counters to draw (#1916)', () => {
 
 describe('the saved warnings (#1916)', () => {
   it('reads the old kinds as before and drops a malformed new one', () => {
-    const old = [{ rule: 'unique', title: 'Data' }, { rule: 'limitPerShip', title: 'Inspiring Leader', place: 'Galor' }];
+    const old = [
+      { rule: 'unique', title: 'Data' },
+      { rule: 'limitPerShip', title: 'Inspiring Leader', place: 'Galor' },
+    ];
     expect(ruleWarningsIn(old)).toEqual(old);
     expect(ruleWarningText(old[0] as never)).toBe('Unique: Data is already in play');
     expect(isRuleWarning({ rule: 'playRequirement', title: 'Particle 010' })).toBe(false);
     expect(isRuleWarning({ rule: 'spendToDraw', title: 'Rule of Acquisition #6', condition: 3 })).toBe(false);
-    expect(isRuleWarning({ rule: 'playRequirement', title: 'Particle 010', condition: 'you must command three [Bor] personnel' })).toBe(true);
+    expect(isRuleWarning({ rule: 'playRequirement', title: 'Particle 010', condition: 'you must command three [Bor] personnel' })).toBe(
+      true,
+    );
   });
 });

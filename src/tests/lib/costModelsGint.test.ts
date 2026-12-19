@@ -27,7 +27,12 @@ const empty: MissionSlot = { mission: null, ships: [], awayTeam: [], underMissio
 /** A table with `awayTeam` at mission 0, `ship` with `crew` at mission 1, and `core` and `brig`. */
 const tableOf = (
   awayTeam: CardInstance[],
-  { crew = [], ship = 3, core = [], brig = [] }: { crew?: CardInstance[]; ship?: number; core?: CardInstance[]; brig?: CardInstance[] } = {}
+  {
+    crew = [],
+    ship = 3,
+    core = [],
+    brig = [],
+  }: { crew?: CardInstance[]; ship?: number; core?: CardInstance[]; brig?: CardInstance[] } = {},
 ): TableState => {
   const missions: MissionSlot[] = initialTableState.missions.map(() => empty);
   missions[0] = { ...empty, awayTeam };
@@ -59,13 +64,18 @@ describe("Gint's counter grant (#1768)", () => {
   });
 
   it('grants for the *VP printing too', () => {
-    const table = tableOf([gintCard(false, `${GINT} *VP`), instance('p', 'Invented Officer', 4)], { ship: 4, crew: [instance('q', 'Invented Pilot', 5)] });
+    const table = tableOf([gintCard(false, `${GINT} *VP`), instance('p', 'Invented Officer', 4)], {
+      ship: 4,
+      crew: [instance('q', 'Invented Pilot', 5)],
+    });
     expect(tableLimitGrants(table)).toEqual([grant]);
   });
 
   it('grants nothing with three such cards, or with a cost-3 card as the fourth', () => {
     expect(tableLimitGrants(tableOf([gintCard(), instance('p', 'Invented Officer', 4)], { ship: 5 }))).toEqual([]);
-    expect(tableLimitGrants(tableOf([gintCard(), instance('p', 'Invented Officer', 4), instance('q', 'Invented Ensign', 3)], { ship: 5 }))).toEqual([]);
+    expect(
+      tableLimitGrants(tableOf([gintCard(), instance('p', 'Invented Officer', 4), instance('q', 'Invented Ensign', 3)], { ship: 5 })),
+    ).toEqual([]);
   });
 
   it('grants nothing while Gint is stopped, in the brig or absent', () => {

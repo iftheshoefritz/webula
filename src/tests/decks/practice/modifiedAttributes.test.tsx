@@ -49,14 +49,18 @@ const slotsOf = (slots: Partial<MissionSlot>[]): MissionSlot[] =>
 
 const width = 100;
 const renderPersonnel = (c: CardInstance, onTable?: Parameters<typeof PersonnelOverlay>[0]['onTable']) =>
-  render(<PersonnelOverlay card={c.card} width={width} cropHeight={artCropHeight(width)} border={cardBorderWidth(width)} onTable={onTable} />);
+  render(
+    <PersonnelOverlay card={c.card} width={width} cropHeight={artCropHeight(width)} border={cardBorderWidth(width)} onTable={onTable} />,
+  );
 
 describe('attributesOnTableOf (#1666)', () => {
-  it('gives a [TN] personnel at a mission Dark Dissension\'s values with the setting on', () => {
+  it("gives a [TN] personnel at a mission Dark Dissension's values with the setting on", () => {
     const tn = personnel('Tn Dissident', { icons: '[TN]' });
     const other = personnel('Plain Officer');
     const missions = slotsOf([{ awayTeam: [tn, other] }]);
-    expect(attributesOnTableOf(tableOf(missions, [card('Dark Dissension', 'event')]), true)).toEqual({ [tn.id]: { integrity: 4, cunning: 7 } });
+    expect(attributesOnTableOf(tableOf(missions, [card('Dark Dissension', 'event')]), true)).toEqual({
+      [tn.id]: { integrity: 4, cunning: 7 },
+    });
   });
 
   it('is empty with the setting off', () => {
@@ -84,7 +88,7 @@ describe('attributesOnTableOf (#1666)', () => {
 });
 
 describe('PersonnelOverlay with attributes on the table (#1666)', () => {
-  it('shows Dark Dissension\'s Integrity down, Cunning up and Strength as printed', () => {
+  it("shows Dark Dissension's Integrity down, Cunning up and Strength as printed", () => {
     renderPersonnel(personnel('Tn Dissident'), { integrity: 4, cunning: 7 });
     expect(screen.getByTestId('personnel-integrity')).toHaveTextContent('4');
     expect(screen.getByTestId('personnel-cunning')).toHaveTextContent('7');
@@ -98,7 +102,7 @@ describe('PersonnelOverlay with attributes on the table (#1666)', () => {
     expect(screen.queryByTestId('personnel-strength-modified')).toBeNull();
     expect(screen.getByTestId('personnel-attributes')).toHaveAttribute(
       'aria-label',
-      'Integrity 4, printed 5, Cunning 7, printed 6, Strength 4'
+      'Integrity 4, printed 5, Cunning 7, printed 6, Strength 4',
     );
   });
 
@@ -123,7 +127,7 @@ describe('PersonnelOverlay with attributes on the table (#1666)', () => {
     render(
       <RangeUsedProvider value={{ attributes: { [tn.id]: { cunning: 7 } } }}>
         <TableCard instance={tn} />
-      </RangeUsedProvider>
+      </RangeUsedProvider>,
     );
     expect(screen.getByTestId('personnel-cunning')).toHaveTextContent('7');
     expect(screen.getByTestId('personnel-cunning-modified')).toHaveAttribute('data-direction', 'up');
@@ -145,10 +149,7 @@ describe('ShipOverlay with attributes on the table (#1666)', () => {
     renderShip(ship('Raised'), { onTable: { range: 12 }, rangeLeft: { used: 3, total: 12, left: 9, text: '9' } });
     expect(screen.getByTestId('ship-range')).toHaveTextContent('9');
     expect(screen.getByTestId('ship-range-modified')).toHaveAttribute('data-direction', 'up');
-    expect(screen.getByTestId('ship-attributes')).toHaveAttribute(
-      'aria-label',
-      'Range 9 left of 12, printed 7, Weapons 7, Shields 6'
-    );
+    expect(screen.getByTestId('ship-attributes')).toHaveAttribute('aria-label', 'Range 9 left of 12, printed 7, Weapons 7, Shields 6');
   });
 
   it('marks Weapons up and Shields down, and nothing with no values', () => {
@@ -195,7 +196,15 @@ describe('the whole-card attribute boxes (#1676)', () => {
 
   it('sits over the printed box: the second about 102 scan px right of the first, the third about 203', () => {
     const p = personnel('Tn All');
-    render(<WholeCardAttributeBoxes card={p.card} imageSrc="/x.jpg" width={357} height={496} onTable={{ integrity: 4, cunning: 7, strength: 3 }} />);
+    render(
+      <WholeCardAttributeBoxes
+        card={p.card}
+        imageSrc="/x.jpg"
+        width={357}
+        height={496}
+        onTable={{ integrity: 4, cunning: 7, strength: 3 }}
+      />,
+    );
     const left = (id: string) => parseFloat(screen.getByTestId(id).style.left);
     const right = (id: string) => left(id) + parseFloat(screen.getByTestId(id).style.width);
     expect(left('whole-card-integrity')).toBeGreaterThan(100);
@@ -214,9 +223,11 @@ describe('the whole-card attribute boxes (#1676)', () => {
     expect(Number(arrow.getAttribute('data-arrow-left'))).toBeGreaterThanOrEqual(-0.01);
   });
 
-  it('patches a ship\'s Weapons and Shields, and leaves its Range to the Range box', () => {
+  it("patches a ship's Weapons and Shields, and leaves its Range to the Range box", () => {
     const s = ship('Tn Ship');
-    render(<WholeCardAttributeBoxes card={s.card} imageSrc="/x.jpg" width={357} height={496} onTable={{ range: 9, weapons: 8, shields: 5 }} />);
+    render(
+      <WholeCardAttributeBoxes card={s.card} imageSrc="/x.jpg" width={357} height={496} onTable={{ range: 9, weapons: 8, shields: 5 }} />,
+    );
     expect(screen.getByTestId('whole-card-weapons')).toHaveAttribute('aria-label', 'Weapons 8, printed 7');
     expect(screen.getByTestId('whole-card-shields-modified')).toHaveAttribute('data-direction', 'down');
     expect(screen.queryByTestId('whole-card-range')).toBeNull();
@@ -225,7 +236,7 @@ describe('the whole-card attribute boxes (#1676)', () => {
   it('draws nothing with no values on the table, or the printed ones', () => {
     const p = personnel('Plain');
     const { container, rerender } = render(
-      <WholeCardAttributeBoxes card={p.card} imageSrc="/x.jpg" width={357} height={496} onTable={undefined} />
+      <WholeCardAttributeBoxes card={p.card} imageSrc="/x.jpg" width={357} height={496} onTable={undefined} />,
     );
     expect(container).toBeEmptyDOMElement();
     rerender(<WholeCardAttributeBoxes card={p.card} imageSrc="/x.jpg" width={357} height={496} onTable={{ integrity: 5 }} />);
@@ -237,14 +248,14 @@ describe('the whole-card attribute boxes (#1676)', () => {
     const { unmount } = render(
       <RangeUsedProvider value={{ attributes: { [tn.id]: { cunning: 7 } } }}>
         <TableCard instance={tn} uncropped />
-      </RangeUsedProvider>
+      </RangeUsedProvider>,
     );
     expect(screen.getByTestId('whole-card-cunning')).toHaveAttribute('aria-label', 'Cunning 7, printed 6');
     unmount();
     render(
       <RangeUsedProvider value={{ attributes: { [tn.id]: { cunning: 7 } } }}>
         <TableCard instance={tn} />
-      </RangeUsedProvider>
+      </RangeUsedProvider>,
     );
     expect(screen.queryByTestId('whole-card-cunning')).toBeNull();
   });

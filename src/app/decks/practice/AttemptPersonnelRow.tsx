@@ -146,8 +146,10 @@ export default function AttemptPersonnelRow({
   const draggedType = useDraggedCardType();
   const highlight = highlightState(kind, draggedType, isOver);
   const landedNonce = useLandedNonce(landedKey);
-  const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } =
-    stopButtons(cards, selectedIds);
+  const { selectedPersonnel, allSelectedStopped, unstoppedPersonnel, stoppedPersonnel, allPersonnelStopped } = stopButtons(
+    cards,
+    selectedIds,
+  );
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollDeps = [cards.length, cardWidth, columns, height];
   const scrolls = useScrollsVertically(scrollRef, cards.length > 0, scrollDeps);
@@ -176,7 +178,12 @@ export default function AttemptPersonnelRow({
           <button
             type="button"
             data-testid="attempt-row-stop"
-            onClick={() => onSetStopped(selectedPersonnel.map((instance) => instance.id), !allSelectedStopped)}
+            onClick={() =>
+              onSetStopped(
+                selectedPersonnel.map((instance) => instance.id),
+                !allSelectedStopped,
+              )
+            }
             className={buttonClassName}
           >
             {allSelectedStopped ? 'Unstop' : 'Stop'}
@@ -188,8 +195,14 @@ export default function AttemptPersonnelRow({
             data-testid="attempt-row-stop-all"
             onClick={() =>
               allPersonnelStopped
-                ? onSetStopped(stoppedPersonnel.map((instance) => instance.id), false)
-                : onSetStopped(unstoppedPersonnel.map((instance) => instance.id), true)
+                ? onSetStopped(
+                    stoppedPersonnel.map((instance) => instance.id),
+                    false,
+                  )
+                : onSetStopped(
+                    unstoppedPersonnel.map((instance) => instance.id),
+                    true,
+                  )
             }
             className={buttonClassName}
           >
@@ -197,12 +210,7 @@ export default function AttemptPersonnelRow({
           </button>
         )}
         {cards.length > 0 && (
-          <button
-            type="button"
-            data-testid="attempt-row-select-all"
-            onClick={() => onSelectIds(nextSelection)}
-            className={buttonClassName}
-          >
+          <button type="button" data-testid="attempt-row-select-all" onClick={() => onSelectIds(nextSelection)} className={buttonClassName}>
             {allSelected ? 'Select none' : 'Select all'}
           </button>
         )}
@@ -267,7 +275,7 @@ export default function AttemptPersonnelRow({
               ))}
             </div>
           </>,
-          document.body
+          document.body,
         )}
       <div
         ref={setNodeRef}
@@ -281,9 +289,7 @@ export default function AttemptPersonnelRow({
         } ${highlightClassName(highlight)}`}
         style={{ width, height }}
       >
-        {cards.length === 0 && (
-          <span className="m-auto text-center text-[10px] leading-tight text-text-muted">{label}</span>
-        )}
+        {cards.length === 0 && <span className="m-auto text-center text-[10px] leading-tight text-text-muted">{label}</span>}
         {cards.length > 0 && (
           <div
             ref={scrollRef}
@@ -317,9 +323,7 @@ export default function AttemptPersonnelRow({
                       panY={scrolls}
                     />
                     {/* Inside the card, so the scroller's edge never clips the ring. */}
-                    {selected && (
-                      <span className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-inset ring-accent" />
-                    )}
+                    {selected && <span className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-inset ring-accent" />}
                     {botSelected && (
                       <span
                         data-testid="attempt-row-bot-mark"

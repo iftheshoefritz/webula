@@ -14,7 +14,17 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: type === 'mission' || type === 'personnel' ? 'up' : 'down',
 });
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -74,7 +84,9 @@ describe('the verb place (#2316)', () => {
     expect(ids(ran.table.dilemmaPile)).toEqual(['top', 'pit']);
     expect(ran.record).toEqual({ step: 'overcomeToPile', card: 'pit', mission: 'Rock' });
     const events = gameEventsOf(used(ran.record, 'pit'), ran.table);
-    expect(events.filter((e) => e.kind === 'placed')).toEqual([{ kind: 'placed', cards: [{ id: 'pit', name: 'pit' }], to: 'dilemmaPileBottom', step: 'cards.placed' }]);
+    expect(events.filter((e) => e.kind === 'placed')).toEqual([
+      { kind: 'placed', cards: [{ id: 'pit', name: 'pit' }], to: 'dilemmaPileBottom', step: 'cards.placed' },
+    ]);
     expect(events.some((e) => e.kind === 'played')).toBe(false);
   });
 
@@ -87,8 +99,14 @@ describe('the verb place (#2316)', () => {
     const gone = { ...t, core: [], discard: [card('ev', 'event')] };
     expect(runPlace(gone, undefined, 'ev', beneathMission('Rock'))).toEqual({ table: gone, record: { step: 'beneath', card: 'ev' } });
     // The dilemma is not beneath a mission, or the event names none.
-    expect(runPlace(t, used({ step: 'overcomeToPile' }, 'top'), undefined, overcomeDilemmaToPile())).toEqual({ table: t, record: { step: 'overcomeToPile' } });
-    expect(runPlace(t, used({ step: 'overcomeToPile' }), undefined, overcomeDilemmaToPile())).toEqual({ table: t, record: { step: 'overcomeToPile' } });
+    expect(runPlace(t, used({ step: 'overcomeToPile' }, 'top'), undefined, overcomeDilemmaToPile())).toEqual({
+      table: t,
+      record: { step: 'overcomeToPile' },
+    });
+    expect(runPlace(t, used({ step: 'overcomeToPile' }), undefined, overcomeDilemmaToPile())).toEqual({
+      table: t,
+      record: { step: 'overcomeToPile' },
+    });
     for (const record of [noMission.record, { step: 'overcomeToPile' } as const]) {
       expect(gameEventsOf(used(record), t).filter((e) => e.kind === 'placed')).toEqual([]);
     }
@@ -123,7 +141,15 @@ describe('the verb place (#2316)', () => {
       expect(ran.record).toEqual({ step: 'topOnThis', cards: ['d1', 'd2'] });
       const events = gameEventsOf(used(ran.record), ran.table);
       expect(events.filter((e) => e.kind === 'placed')).toEqual([
-        { kind: 'placed', cards: [{ id: 'd1', name: 'd1' }, { id: 'd2', name: 'd2' }], to: 'onThis', step: 'cards.placed' },
+        {
+          kind: 'placed',
+          cards: [
+            { id: 'd1', name: 'd1' },
+            { id: 'd2', name: 'd2' },
+          ],
+          to: 'onThis',
+          step: 'cards.placed',
+        },
       ]);
       expect(events.some((e) => e.kind === 'played')).toBe(false);
       expect(logEntryText(used(ran.record))).toContain('placed d1 and d2 from the top of the draw deck on this card');
@@ -148,7 +174,10 @@ describe('the verb place (#2316)', () => {
         { kind: 'placed', cards: [{ id: 'top', name: 'top' }], to: 'onThis', step: 'cards.placed' },
       ]);
       // A pick of none places none; a pick of a card that is no candidate, or too many, is refused.
-      expect(runPlace(t, undefined, 'ev', unchosenOnThis(1, 'unchosen dilemma'), { ids: [], candidates })).toEqual({ table: t, record: { step: 'unchosenOnThis', cards: [] } });
+      expect(runPlace(t, undefined, 'ev', unchosenOnThis(1, 'unchosen dilemma'), { ids: [], candidates })).toEqual({
+        table: t,
+        record: { step: 'unchosenOnThis', cards: [] },
+      });
       expect(runPlace(t, undefined, 'ev', unchosenOnThis(1, 'unchosen dilemma'), { ids: ['pit'], candidates })).toBeNull();
       expect(runPlace(t, undefined, 'ev', unchosenOnThis(0, 'unchosen dilemma'), { ids: ['top'], candidates })).toBeNull();
       expect(runPlace({ ...t, core: [] }, undefined, 'ev', unchosenOnThis(1, 'unchosen dilemma'), { ids: ['top'], candidates })).toBeNull();

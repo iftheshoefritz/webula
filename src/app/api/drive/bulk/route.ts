@@ -1,5 +1,5 @@
 import * as google from '@googleapis/drive';
-import { getToken } from "next-auth/jwt"
+import { getToken } from 'next-auth/jwt';
 import { refreshAccessToken } from '../../auth/refreshToken';
 import { writeDeckIdempotent } from '../idempotentWrite';
 
@@ -8,9 +8,15 @@ import { writeDeckIdempotent } from '../idempotentWrite';
 // is written idempotently via its trekccDeckId (see idempotentWrite.ts), so re-running
 // an import updates existing files instead of duplicating them.
 
-async function tokenDecode(req): Promise<{ accessToken: string; accessTokenExpires: number; refreshToken: string | undefined} | undefined> {
+async function tokenDecode(
+  req,
+): Promise<{ accessToken: string; accessTokenExpires: number; refreshToken: string | undefined } | undefined> {
   try {
-    const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET }) as {accessToken: string, accessTokenExpires: number, refreshToken: string | undefined}
+    const token = (await getToken({ req, secret: process.env.NEXTAUTH_SECRET })) as {
+      accessToken: string;
+      accessTokenExpires: number;
+      refreshToken: string | undefined;
+    };
     if (token && token.accessToken && token.accessTokenExpires > Date.now()) {
       return {
         accessToken: token.accessToken,
@@ -18,7 +24,7 @@ async function tokenDecode(req): Promise<{ accessToken: string; accessTokenExpir
         refreshToken: token.refreshToken,
       };
     } else {
-      return refreshAccessToken(token)
+      return refreshAccessToken(token);
     }
   } catch (error) {
     console.error('Error decoding token:', error);
@@ -85,20 +91,21 @@ export async function POST(req: Request) {
     const clientId = process.env.NEXTAUTH_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_SECRET;
     const auth = new google.auth.OAuth2({
-      clientId, clientSecret,
-    })
-    auth.setCredentials({ access_token: tokenDetails.accessToken })
+      clientId,
+      clientSecret,
+    });
+    auth.setCredentials({ access_token: tokenDetails.accessToken });
 
     const drive = google.drive({
       version: 'v3',
       auth: auth,
-    })
+    });
 
     // targetParentId applies to every deck in the batch (there's a single destination-folder
     // prompt for the whole import, not one per file); it only affects newly created files,
     // mirroring /api/drive's own POST handler, which defaults to the appDataFolder root when
     // it's absent.
-    const { decks, targetParentId } = await req.json() as { decks: DeckPayload[]; targetParentId?: string };
+    const { decks, targetParentId } = (await req.json()) as { decks: DeckPayload[]; targetParentId?: string };
     if (!Array.isArray(decks) || decks.length === 0) {
       return new Response(JSON.stringify({ error: 'No decks provided' }), {
         status: 400,
@@ -145,12 +152,12 @@ export async function POST(req: Request) {
     return new Response(stream, {
       status: 200,
       headers: { 'Content-Type': 'application/x-ndjson' },
-    })
+    });
   } catch (error: any) {
     console.error('Google API returned an error:', error);
     return new Response(JSON.stringify({ error: 'Google API error' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
-    })
+    });
   }
 }

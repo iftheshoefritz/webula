@@ -36,7 +36,7 @@ const renderPanel = () =>
       selectedIds={[]}
       onToggleSelect={() => {}}
       onSetStopped={() => {}}
-    />
+    />,
   );
 
 describe('Practice draw: the card list panel is a selector, not a drop target (#861)', () => {

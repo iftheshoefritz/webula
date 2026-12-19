@@ -58,7 +58,11 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
  */
 export function commandedCardsOf(table: TableState, { stopped = false }: { stopped?: boolean } = {}): CardInstance[] {
   const cards = [
-    ...table.missions.flatMap((m) => [...(m.mission?.placedOn ?? []), ...m.awayTeam, ...m.ships.flatMap((ship) => [ship, ...(ship.crew ?? [])])]),
+    ...table.missions.flatMap((m) => [
+      ...(m.mission?.placedOn ?? []),
+      ...m.awayTeam,
+      ...m.ships.flatMap((ship) => [ship, ...(ship.crew ?? [])]),
+    ]),
     ...table.core,
   ];
   // A card in play the bot commands (#2449, `commanderOf`) is not the player's.
@@ -72,4 +76,5 @@ export function commandedCardsOf(table: TableState, { stopped = false }: { stopp
  * that card" (Glossary › stopped, p. 19). Placing a card uses none of its characteristics, the reason #1751 left
  * stopped cards out of `commandedCardsOf`. Biological Distinctiveness's "a personnel you command but do not own".
  */
-export const commandedNotOwnedOf = (table: TableState): CardInstance[] => commandedCardsOf(table, { stopped: true }).filter((c) => ownerOf(c) !== 'player');
+export const commandedNotOwnedOf = (table: TableState): CardInstance[] =>
+  commandedCardsOf(table, { stopped: true }).filter((c) => ownerOf(c) !== 'player');

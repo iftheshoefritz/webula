@@ -21,7 +21,12 @@ afterAll(() => {
 
 const card = (id: string, name: string, cost = '2', affiliation = 'federation'): CardInstance =>
   ({ id, key: id, face: 'up', card: { type: 'personnel', name: name.toLowerCase(), originalName: name, cost, affiliation } as any }) as any;
-const EVENT = { id: 'ev', key: 'ev', face: 'up', card: { type: 'event', name: 'invented event', originalName: 'Invented Event', cost: '1' } } as any as CardInstance;
+const EVENT = {
+  id: 'ev',
+  key: 'ev',
+  face: 'up',
+  card: { type: 'event', name: 'invented event', originalName: 'Invented Event', cost: '1' },
+} as any as CardInstance;
 
 const ANN = card('ann', 'Ann Invented', '3');
 const BO = card('bo', 'Bo Invented', '1', 'bajoran');
@@ -46,7 +51,8 @@ const carousel = () => screen.getByTestId('pile-carousel');
 const middle = () => carousel().querySelector('[data-carousel-distance="0"] button') as HTMLElement;
 // Brings the named card to the middle (a tap on a side card), then picks it.
 function pickInCarousel(name: string) {
-  if (!middle().getAttribute('aria-label')?.includes(name)) fireEvent.click(within(carousel()).getByRole('button', { name: `Show ${name}` }));
+  if (!middle().getAttribute('aria-label')?.includes(name))
+    fireEvent.click(within(carousel()).getByRole('button', { name: `Show ${name}` }));
   expect(middle().getAttribute('aria-label')).toContain(name);
   fireEvent.click(middle());
 }
@@ -64,7 +70,7 @@ const renderPanel = (step: ResolveStep, carouselOn: boolean, onCancel = jest.fn(
       onViewTable={() => {}}
       step={step}
       carouselOn={carouselOn}
-    />
+    />,
   );
 
 describe('the draw step in the carousel (#2381, Miracle Working)', () => {
@@ -173,7 +179,7 @@ describe('the exchange step in the carousel (#2381)', () => {
     expect(viaCarousel).toHaveBeenCalledWith('h1', 'cy');
   });
 
-  it("greys the personnel that do not match the hand pick (The Crossing)", () => {
+  it('greys the personnel that do not match the hand pick (The Crossing)', () => {
     const onExchange = jest.fn();
     const affiliationOf = (id: string) => [...HAND, ANN, BO, CY].find((c) => c.id === id)!.card.affiliation;
     const matches = (handId: string, tableId: string) => affiliationOf(handId) === affiliationOf(tableId);

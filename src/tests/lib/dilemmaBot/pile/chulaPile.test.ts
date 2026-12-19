@@ -61,7 +61,12 @@ const attemptOf = (
 ): PileAttempt => ({ personnel, requirements, mission: PLANET, table: onMissionOf(gameOnMission), choice });
 
 const play = (attempt: PileAttempt, titles: string[], rand: () => number, trace?: (line: string) => void): PileResult =>
-  playPileStack(attempt, titles.map((t) => REGISTRY.get(t)!), rand, trace);
+  playPileStack(
+    attempt,
+    titles.map((t) => REGISTRY.get(t)!),
+    rand,
+    trace,
+  );
 
 /** The average result of 500 plays. */
 function average(personnel: PilePersonnel[], titles: string[], options: Parameters<typeof attemptOf>[1] = {}) {
@@ -213,7 +218,9 @@ const data = (() => {
     .filter(Boolean)
     .map((line) => line.split('\t').map((cell) => cell.replace(/^"|"$/g, '').replace(/""/g, '"')));
   return rows.map((r) => {
-    const row = Object.fromEntries(head.map((h, i) => [h.toLowerCase(), (r[i] ?? '').toLowerCase()])) as Record<string, string> & { name: string };
+    const row = Object.fromEntries(head.map((h, i) => [h.toLowerCase(), (r[i] ?? '').toLowerCase()])) as Record<string, string> & {
+      name: string;
+    };
     row.originalName = r[head.indexOf('Name')];
     return row;
   });
@@ -223,7 +230,7 @@ type Row = Parameters<typeof pilePersonnelOf>[0];
 describe('the partner gains in a play (#1357)', () => {
   const byName = (name: string) => ({ ...data.find((c) => c.originalName === name)!, type: 'personnel' }) as unknown as Row;
   const troi = byName('Deanna Troi Major Rakal'); // 6/5/4; with a Dissident 7/6/5 and Intelligence, Leadership, Security
-  const dissident = byName('N\'Vek Soldier of the Underground'); // [Rom], Dissident, 4/5/6
+  const dissident = byName("N'Vek Soldier of the Underground"); // [Rom], Dissident, 4/5/6
   const jural = byName('Jural'); // 4/6/5, no Security
   const tuvok = byName('Tuvok Undercover'); // 6/7/7; facing with a [Maq] 7/8/8 and Intelligence
   const maquis = byName('Cal Hudson Convincing Recruiter'); // [Maq], 4/6/6
@@ -232,7 +239,10 @@ describe('the partner gains in a play (#1357)', () => {
   )! as unknown as Row;
 
   /** `rand` that returns `values` in turn, then 0. */
-  const scripted = (...values: number[]) => () => values.shift() ?? 0;
+  const scripted =
+    (...values: number[]) =>
+    () =>
+      values.shift() ?? 0;
   const branch = (skill: string): RequirementBranch[] => [{ skills: BOT_SKILLS.map((s) => (s === skill ? 1 : 0)), attrs: [-1, -1, -1] }];
   const partnerAttempt = (cards: Row[], requirements: RequirementBranch[] = [], gameOnMission = 0): PileAttempt => ({
     ...partnerGroupOf(cards.map((c) => pilePersonnelOf(c))),
@@ -247,7 +257,7 @@ describe('the partner gains in a play (#1357)', () => {
     return { ...result, lines };
   };
 
-  it('counts Troi\'s gain at the first dilemma, with the Dissident unstopped', () => {
+  it("counts Troi's gain at the first dilemma, with the Dissident unstopped", () => {
     const { lines } = traceOf(partnerAttempt([troi, dissident, jural]), [ROLL], scripted());
     expect(lines.some((l) => l.includes('total Integrity 15: stops Deanna Troi'))).toBe(true);
   });
@@ -265,11 +275,11 @@ describe('the partner gains in a play (#1357)', () => {
 
   it('drops the gain at the dilemma after Chula: The Game stops the Dissident', () => {
     const { lines } = traceOf(partnerAttempt([troi, dissident, jural], [], 1), [ROLL], scripted(0.4));
-    expect(lines.some((l) => l.includes('Chula: The Game on the mission stops N\'Vek'))).toBe(true);
+    expect(lines.some((l) => l.includes("Chula: The Game on the mission stops N'Vek"))).toBe(true);
     expect(lines.some((l) => l.includes('total Integrity 10: even, no effect'))).toBe(true);
   });
 
-  it('meets a requirement only Troi\'s gain gives while the Dissident is unstopped after the last dilemma', () => {
+  it("meets a requirement only Troi's gain gives while the Dissident is unstopped after the last dilemma", () => {
     const security = branch('security');
     expect(play(partnerAttempt([troi, dissident, jural], security), [], scripted()).fail).toBe(false);
     expect(play(partnerAttempt([troi, dissident, jural], security, 1), [GAME], scripted(0.4)).fail).toBe(true);
@@ -285,11 +295,11 @@ describe('the partner gains in a play (#1357)', () => {
   it('drops the gain from the next dilemma on, after Pick One returns the Dissident', () => {
     const attempt = { ...partnerAttempt([troi, dissident, jural]), choice: 'random' as const };
     const { lines } = traceOf(attempt, [PICK_ONE, ROLL], scripted(0, 0, 0, 0.5));
-    expect(lines.some((l) => l.includes('the player returns N\'Vek'))).toBe(true);
+    expect(lines.some((l) => l.includes("the player returns N'Vek"))).toBe(true);
     expect(lines.some((l) => l.includes('total Integrity 10: even, no effect'))).toBe(true);
   });
 
-  it('drops Tuvok\'s gain in the dilemma checks when his [Maq] partner is stopped, and never counts it in the requirements', () => {
+  it("drops Tuvok's gain in the dilemma checks when his [Maq] partner is stopped, and never counts it in the requirements", () => {
     const lowIntegrity = pilePersonnelOf(low).attrs[0];
     const { fail, lines } = traceOf(partnerAttempt([tuvok, maquis, low], branch('intelligence'), 1), [ROLL], scripted(0.4));
     expect(lines.some((l) => l.includes('Chula: The Game on the mission stops Cal Hudson'))).toBe(true);

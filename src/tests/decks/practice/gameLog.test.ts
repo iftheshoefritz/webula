@@ -11,8 +11,24 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { GameAction, GameState, initialGameState } from '../../../app/decks/practice/game/state';
 import { RecordEntry, isRecordEntry } from '../../../app/decks/practice/game/record/entries';
-import { effectiveRecord, turnCharges, turnCounters, turnCounterLimit, tableLimitGrants, tableLimits, pendingDiscountsOf, turnPlaysOf } from '../../../app/decks/practice/game/record/facts';
-import { gameLogText, logEntryText, cardsText, EMPTY_LOG_TEXT, segmentCounters, segmentTotalText } from '../../../app/decks/practice/gameLogText';
+import {
+  effectiveRecord,
+  turnCharges,
+  turnCounters,
+  turnCounterLimit,
+  tableLimitGrants,
+  tableLimits,
+  pendingDiscountsOf,
+  turnPlaysOf,
+} from '../../../app/decks/practice/game/record/facts';
+import {
+  gameLogText,
+  logEntryText,
+  cardsText,
+  EMPTY_LOG_TEXT,
+  segmentCounters,
+  segmentTotalText,
+} from '../../../app/decks/practice/gameLogText';
 
 jest.mock('../../../app/decks/deckBuilderUtils', () => ({
   ...jest.requireActual('../../../app/decks/deckBuilderUtils'),
@@ -84,7 +100,7 @@ describe('gameReducer: which actions make an entry (#1065)', () => {
     const state = run(
       table({ hand: [data, worf], missions: slots([{ mission: excavation }]), segment: 'orders' }),
       { type: 'move', id: 'c1', to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } },
-      { type: 'move', id: 'c2', to: { zone: 'missionPile', missionIndex: 1, pile: 'awayTeam' } }
+      { type: 'move', id: 'c2', to: { zone: 'missionPile', missionIndex: 1, pile: 'awayTeam' } },
     );
     expect(state.log.map(logEntryText)).toEqual([
       'Moved Data from the hand to the away team at Excavation',
@@ -113,7 +129,7 @@ describe('gameReducer: which actions make an entry (#1065)', () => {
       ],
     });
     expect(logEntryText(onlyEntry(state))).toBe(
-      'Moved Data from the core to the away team at Excavation; Enterprise from the core to Excavation'
+      'Moved Data from the core to the away team at Excavation; Enterprise from the core to Excavation',
     );
   });
 
@@ -167,7 +183,7 @@ describe('gameReducer: which actions make an entry (#1065)', () => {
           { type: 'move', id: 'c1', to: 'hand' },
           { type: 'move', id: 'c2', to: 'hand' },
         ],
-      }).log
+      }).log,
     ).toEqual([]);
   });
 
@@ -213,7 +229,7 @@ describe('gameReducer: which actions make an entry (#1065)', () => {
   it('logs a reorder of the dilemma stack without card names, and none for a drop on itself', () => {
     const start = table({ dilemmaStack: [instance('x1', 'A', 'down'), instance('x2', 'B', 'down')] });
     expect(logEntryText(onlyEntry(run(start, { type: 'reorder', zone: 'dilemmaStack', id: 'x1', overId: 'x2' })))).toBe(
-      'Reordered the dilemma stack'
+      'Reordered the dilemma stack',
     );
     expect(run(start, { type: 'reorder', zone: 'dilemmaStack', id: 'x1', overId: 'x1' }).log).toEqual([]);
   });
@@ -229,7 +245,7 @@ describe('gameReducer: which actions make an entry (#1065)', () => {
     const state = run(start, { type: 'setRemovedFromGame', ids: ['c1', 'c2'], removedFromGame: true });
     expect(logEntryText(onlyEntry(state))).toBe('Removed Data from the game');
     expect(logEntryText(onlyEntry(run(start, { type: 'setRemovedFromGame', ids: ['c2'], removedFromGame: false })))).toBe(
-      'Returned Worf to the game'
+      'Returned Worf to the game',
     );
     expect(run(table({ discard: [data] }), { type: 'setRemovedFromGame', ids: ['c1'], removedFromGame: false }).log).toEqual([]);
   });
@@ -264,7 +280,10 @@ describe('gameReducer: which actions make an entry (#1065)', () => {
   });
 
   it('takes the log a restore carries, with no undo snapshot (#1400)', () => {
-    const saved: RecordEntry[] = [{ kind: 'nextTurn', turn: 2 }, { kind: 'score', delta: 5, score: 5, turn: 2 }];
+    const saved: RecordEntry[] = [
+      { kind: 'nextTurn', turn: 2 },
+      { kind: 'score', delta: 5, score: 5, turn: 2 },
+    ];
     const restored = gameReducer(initialGameState(table()), { type: 'restore', state: table({ hand: [data] }), log: saved });
     expect(restored.log).toEqual(saved);
     expect(restored.undo).toEqual([]);
@@ -291,17 +310,13 @@ describe('the text of the game log (#1065)', () => {
           { cards: ['Data'], from: { kind: 'crew', ship: 'Enterprise' }, to: { kind: 'underMission', mission: 'Excavation' } },
           { cards: ['Worf'], from: { kind: 'brig' }, to: { kind: 'dilemmaPile' }, position: 'bottom' },
         ],
-      })
-    ).toBe(
-      'Moved Data from the crew of Enterprise to the pile under Excavation; Worf from the brig to the bottom of the dilemma pile'
-    );
+      }),
+    ).toBe('Moved Data from the crew of Enterprise to the pile under Excavation; Worf from the brig to the bottom of the dilemma pile');
     expect(text({ kind: 'stopped', turn: 1, cards: ['Data', 'Worf'], stopped: false })).toBe('Unstopped Data and Worf');
-    expect(text({ kind: 'missionCompleted', turn: 1, mission: 'Excavation', completed: false })).toBe(
-      'Marked Excavation not complete'
-    );
+    expect(text({ kind: 'missionCompleted', turn: 1, mission: 'Excavation', completed: false })).toBe('Marked Excavation not complete');
     expect(text({ kind: 'reorder', turn: 1, zone: 'drawDeck' })).toBe('Reordered the top of the draw deck');
     expect(text({ kind: 'shuffle', turn: 1, place: { kind: 'awayTeam', mission: 'Excavation' } })).toBe(
-      'Shuffled the away team at Excavation'
+      'Shuffled the away team at Excavation',
     );
   });
 
@@ -323,7 +338,7 @@ describe('the text of the game log (#1065)', () => {
         'Play and Draw Cards',
         '- Started turn 2',
         '- Score +5 (now 5)',
-      ].join('\n')
+      ].join('\n'),
     );
   });
 
@@ -444,7 +459,7 @@ describe('gameReducer: undo (#1194)', () => {
       { type: 'move', id: 'c1', to: 'core' },
       { type: 'move', id: 'nope', to: 'core' },
       { type: 'shuffle', location: 'drawDeck' },
-      { type: 'drawCard', from: 'drawDeck', to: 'hand' }
+      { type: 'drawCard', from: 'drawDeck', to: 'hand' },
     );
     expect(state.log).toHaveLength(3);
     expect(state.undo).toHaveLength(3);
@@ -538,7 +553,7 @@ describe('the cost of a play and a draw (#1606)', () => {
       start(),
       { type: 'move', id: 'c1', to: awayTeam },
       { type: 'move', id: 's1', to: { zone: 'shipRow', missionIndex: 0 } },
-      { type: 'move', id: 'i1', to: 'core' }
+      { type: 'move', id: 'i1', to: 'core' },
     );
     expect(state.log.map(logEntryText)).toEqual([
       'Played Goran at Earth (cost 3)',
@@ -551,12 +566,9 @@ describe('the cost of a play and a draw (#1606)', () => {
     const state = run(
       start({ hand: [goran, worf], missions: slots([{ mission: earth, ships: [enterprise] }]) }),
       { type: 'move', id: 'c1', to: { zone: 'crew', shipId: 's1' } },
-      { type: 'move', id: 'c2', to: { zone: 'on', targetId: 'm1' } }
+      { type: 'move', id: 'c2', to: { zone: 'on', targetId: 'm1' } },
     );
-    expect(state.log.map(logEntryText)).toEqual([
-      'Played Goran to the crew of Enterprise (cost 3)',
-      'Played Worf on Earth (cost 2)',
-    ]);
+    expect(state.log.map(logEntryText)).toEqual(['Played Goran to the crew of Enterprise (cost 3)', 'Played Worf on Earth (cost 2)']);
   });
 
   it('gives a group drag one entry that lists the cost of each card', () => {
@@ -601,10 +613,11 @@ describe('the cost of a play and a draw (#1606)', () => {
         'Drew a card from the draw deck into the hand',
       ]);
     }
-    const fromTable = run(
-      start({ hand: [], missions: slots([{ mission: earth, ships: [enterprise], awayTeam: [goran] }]) }),
-      { type: 'move', id: 'c1', to: { zone: 'crew', shipId: 's1' } }
-    );
+    const fromTable = run(start({ hand: [], missions: slots([{ mission: earth, ships: [enterprise], awayTeam: [goran] }]) }), {
+      type: 'move',
+      id: 'c1',
+      to: { zone: 'crew', shipId: 's1' },
+    });
     expect(logEntryText(onlyEntry(fromTable))).toBe('Moved Goran from the away team at Earth to the crew of Enterprise');
   });
 
@@ -617,11 +630,11 @@ describe('the cost of a play and a draw (#1606)', () => {
     const played = run(
       start(),
       { type: 'move', id: 's1', to: { zone: 'shipRow', missionIndex: 0 } },
-      { type: 'drawCard', from: 'drawDeck', to: 'hand' }
+      { type: 'drawCard', from: 'drawDeck', to: 'hand' },
     );
     expect(segmentCounters(played.log)).toEqual({ cards: 4, draws: 1 });
     expect(gameLogText(played.log)).toBe(
-      'Turn 1\nPlay and Draw Cards\n5 counters: 4 on cards, 1 on draws\n- Played Enterprise at Earth (cost 4)\n- Drew a card from the draw deck into the hand (cost 1)'
+      'Turn 1\nPlay and Draw Cards\n5 counters: 4 on cards, 1 on draws\n- Played Enterprise at Earth (cost 4)\n- Drew a card from the draw deck into the hand (cost 1)',
     );
     const undone = gameReducer(played, { type: 'undo' });
     expect(segmentCounters(undone.log)).toEqual({ cards: 4, draws: 0 });
@@ -635,12 +648,12 @@ describe('the cost of a play and a draw (#1606)', () => {
       { type: 'advanceSegment' },
       { type: 'move', id: 'c1', to: awayTeam },
       { type: 'nextTurn' },
-      { type: 'move', id: 'c2', to: 'discard' }
+      { type: 'move', id: 'c2', to: 'discard' },
     );
     expect(gameLogText(state.log)).toBe(
       'Turn 1\nPlay and Draw Cards\n1 counter: 0 on cards, 1 on draws\n- Drew a card from the draw deck into the hand (cost 1)\n' +
         'Execute Orders\n- Went to orders\n- Moved Goran from the hand to the away team at Earth\n\n' +
-        'Turn 2\nPlay and Draw Cards\n- Started turn 2\n- Moved Worf from the hand to the discard pile'
+        'Turn 2\nPlay and Draw Cards\n- Started turn 2\n- Moved Worf from the hand to the discard pile',
     );
   });
 
@@ -653,7 +666,7 @@ describe('the cost of a play and a draw (#1606)', () => {
   });
 });
 
-describe('the corrections of the turn\'s counters (#1607)', () => {
+describe("the corrections of the turn's counters (#1607)", () => {
   const goran = instance('c1', 'Goran', 'up', 'personnel', { cost: '3' });
   const worf = instance('c2', 'Worf', 'up', 'personnel', { cost: '2' });
   const enterprise = instance('s1', 'Enterprise', 'up', 'ship', { cost: '4' });
@@ -669,13 +682,19 @@ describe('the corrections of the turn\'s counters (#1607)', () => {
     run(
       start(),
       { type: 'move', id: 's1', to: { zone: 'shipRow', missionIndex: 0 } },
-      { type: 'batch', actions: [{ type: 'move', id: 'c1', to: awayTeam }, { type: 'move', id: 'c2', to: awayTeam }] },
-      { type: 'drawCard', from: 'drawDeck', to: 'hand' }
+      {
+        type: 'batch',
+        actions: [
+          { type: 'move', id: 'c1', to: awayTeam },
+          { type: 'move', id: 'c2', to: awayTeam },
+        ],
+      },
+      { type: 'drawCard', from: 'drawDeck', to: 'hand' },
     );
   const apply = (state: GameState, ...actions: GameAction[]) =>
     actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a)), state);
 
-  it('counts the turn\'s charges against a limit of 7', () => {
+  it("counts the turn's charges against a limit of 7", () => {
     const state = played();
     expect(turnCounters(state.log, 1)).toEqual({ spent: 10, limit: 7, grants: [] });
     expect(turnCharges(state.log, 1).map((c) => [c.draw ? 'draw' : c.card, c.cost])).toEqual([
@@ -700,7 +719,7 @@ describe('the corrections of the turn\'s counters (#1607)', () => {
     const state = apply(
       played(),
       { type: 'correctCharge', target: { entry: 1, move: 0, card: 1 }, cost: 3 },
-      { type: 'correctCharge', target: { entry: 2 }, cost: 0 }
+      { type: 'correctCharge', target: { entry: 2 }, cost: 0 },
     );
     const log = effectiveRecord(state.log);
     expect(logEntryText(log[1])).toBe('Played Goran and Worf at Earth (Goran cost 3; Worf cost 3)');
@@ -713,7 +732,7 @@ describe('the corrections of the turn\'s counters (#1607)', () => {
     const state = apply(
       played(),
       { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 2 },
-      { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: -1 }
+      { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: -1 },
     );
     expect(state.log.map(logEntryText).slice(3)).toEqual([
       'Charged Enterprise 2 counters (was 4)',
@@ -766,7 +785,7 @@ describe('the corrections of the turn\'s counters (#1607)', () => {
     const state = apply(
       played(),
       { type: 'correctCharge', target: { entry: 0, move: 0, card: 0 }, cost: 0 },
-      { type: 'adjustCounterLimit', delta: 1 }
+      { type: 'adjustCounterLimit', delta: 1 },
     );
     const saved = JSON.parse(JSON.stringify(state.log));
     expect(saved.every(isRecordEntry)).toBe(true);
@@ -793,14 +812,22 @@ describe('the cost models in the log (#1654)', () => {
   // Each action as the page dispatches it, with the log of the turn.
   const play = (state: GameState, ...actions: GameAction[]) =>
     actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
-  const download = (id: string): GameAction => ({ type: 'batch', actions: [{ type: 'move', id, to: 'hand' }, { type: 'shuffle', location: 'drawDeck' }] });
+  const download = (id: string): GameAction => ({
+    type: 'batch',
+    actions: [
+      { type: 'move', id, to: 'hand' },
+      { type: 'shuffle', location: 'drawDeck' },
+    ],
+  });
 
   it('charges Borg Nanoprobes 3 with its source, and names it in the text', () => {
     const state = play(initialGameState(start()), { type: 'move', id: 'c1', to: { zone: 'crew', shipId: 's1' } });
     expect(turnCharges(state.log, 1)).toEqual([
       expect.objectContaining({ card: 'Borg Nanoprobes', cost: 3, source: { title: 'Borg Nanoprobes', reason: 'you command a Borg' } }),
     ]);
-    expect(logEntryText(state.log[0])).toBe('Played Borg Nanoprobes to the crew of Enterprise (cost 3, Borg Nanoprobes: you command a Borg)');
+    expect(logEntryText(state.log[0])).toBe(
+      'Played Borg Nanoprobes to the crew of Enterprise (cost 3, Borg Nanoprobes: you command a Borg)',
+    );
     const plain = play(initialGameState(start(false)), { type: 'move', id: 'c1', to: { zone: 'crew', shipId: 's1' } });
     expect(turnCharges(plain.log, 1)[0]).toEqual(expect.objectContaining({ cost: 5 }));
     expect(turnCharges(plain.log, 1)[0].source).toBeUndefined();
@@ -844,7 +871,14 @@ describe('the cost models in the log (#1654)', () => {
     expect(logEntryText(old)).toBe('Played Data to the core (cost 3)');
     const malformed = { ...old, moves: [{ ...old.moves[0], sources: [{ title: 3 }] }] } as unknown as RecordEntry;
     expect(logEntryText(malformed)).toBe('Played Data to the core (cost 3)');
-    const correction: RecordEntry = { kind: 'chargeCorrected', target: { entry: 0, move: 0, card: 0 }, card: 'Data', from: 3, to: 2, turn: 1 };
+    const correction: RecordEntry = {
+      kind: 'chargeCorrected',
+      target: { entry: 0, move: 0, card: 0 },
+      card: 'Data',
+      from: 3,
+      to: 2,
+      turn: 1,
+    };
     expect(logEntryText(correction)).toBe('Charged Data 2 counters (was 3)');
   });
 });
@@ -925,14 +959,20 @@ describe("Common Purpose's choice of personnel (#1712)", () => {
     table({
       hand: [purpose],
       brig: [garak],
-      missions: slots([{ mission: earth, awayTeam: [data, riker] }, { mission: bilana, ships: [ship] }]),
+      missions: slots([
+        { mission: earth, awayTeam: [data, riker] },
+        { mission: bilana, ships: [ship] },
+      ]),
     });
   const play = (state: GameState, ...actions: GameAction[]) =>
     actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
   const counters = (state: GameState) => turnCounters(state.log, state.table.turn, tableLimitGrants(state.table));
   const played = () => play(initialGameState(start()), { type: 'move', id: 'c1', to: 'core' });
   const stoppedIds = (state: GameState) =>
-    state.table.missions.flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew ?? [])]).filter((c) => c.stopped).map((c) => c.id);
+    state.table.missions
+      .flatMap((m) => [...m.awayTeam, ...m.ships.flatMap((s) => s.crew ?? [])])
+      .filter((c) => c.stopped)
+      .map((c) => c.id);
 
   it('charges the printed cost and offers the choice', () => {
     const [charge] = turnCharges(played().log, 1);
@@ -950,10 +990,16 @@ describe("Common Purpose's choice of personnel (#1712)", () => {
     const chosen = play(before, { type: 'choosePersonnel', ids: ['p1', 'p2', 'p3'], source: 'Common Purpose', target: charge.target });
     expect(chosen.log).toHaveLength(2);
     expect(chosen.log[1]).toEqual(
-      expect.objectContaining({ kind: 'counterLimit', delta: 2, limit: 9, source: 'Common Purpose', stopped: ['Data', 'Riker', 'Kira Nerys'] })
+      expect.objectContaining({
+        kind: 'counterLimit',
+        delta: 2,
+        limit: 9,
+        source: 'Common Purpose',
+        stopped: ['Data', 'Riker', 'Kira Nerys'],
+      }),
     );
     expect(logEntryText(chosen.log[1])).toBe(
-      "Stopped Data, Riker, Kira Nerys (2 affiliations): set this turn's counters to 9 (Common Purpose)"
+      "Stopped Data, Riker, Kira Nerys (2 affiliations): set this turn's counters to 9 (Common Purpose)",
     );
     expect(stoppedIds(chosen).sort()).toEqual(['p1', 'p2', 'p3', 'p4']);
     expect(counters(chosen).limit).toBe(9);
@@ -1005,7 +1051,7 @@ describe('the cost models that cap the limit or offer a choice of the turn (#170
     const start = table({ hand: [party, ushaan, tricia], missions: slots([{ mission: earth }]) });
     const capped = play(initialGameState(start), { type: 'move', id: 'e1', to: 'core' }, { type: 'move', id: 'u1', to: 'core' });
     expect(counters(capped)).toEqual(
-      expect.objectContaining({ limit: 7, uncapped: 8, caps: [{ title: 'Code of the Ushaan', amount: 7, reason: 'in your core' }] })
+      expect.objectContaining({ limit: 7, uncapped: 8, caps: [{ title: 'Code of the Ushaan', amount: 7, reason: 'in your core' }] }),
     );
     const raised = play(capped, { type: 'move', id: 't1', to: awayTeam });
     const charge = turnCharges(raised.log, 1)[2];
@@ -1084,10 +1130,10 @@ describe('a pending discount of a cost model (#1656)', () => {
         card: 'Jadzia Dax Problem Solver',
         cost: 1,
         source: { title: 'Sarish Rez', reason: '\u22122 on the next [Fed][DS9] personnel', discount: origin },
-      })
+      }),
     );
     expect(logEntryText(discounted.log[1])).toBe(
-      'Played Jadzia Dax Problem Solver at Earth (cost 1, Sarish Rez: \u22122 on the next [Fed][DS9] personnel)'
+      'Played Jadzia Dax Problem Solver at Earth (cost 1, Sarish Rez: \u22122 on the next [Fed][DS9] personnel)',
     );
     expect(pendingDiscountsOf(discounted.log, 1)).toEqual([]);
     // Used once: the next [Fed][DS9] personnel pays its printed cost.
@@ -1156,8 +1202,7 @@ describe("McCoy's choice and his pending discount (#1699)", () => {
     actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
   const toAway = (id: string): GameAction => ({ type: 'move', id, to: awayTeam });
   const origin = { entry: 0, move: 0, card: 0 };
-  const takeChoice = (state: GameState): GameState =>
-    play(state, { type: 'correctCharge', target: origin, cost: 2, source: 'McCoy' });
+  const takeChoice = (state: GameState): GameState => play(state, { type: 'correctCharge', target: origin, cost: 2, source: 'McCoy' });
 
   it('opens his discount, and a taken choice closes it until an undo', () => {
     const played = play(initialGameState(start()), toAway('k1'));
@@ -1208,7 +1253,7 @@ describe('a counted choice in the log (#1695)', () => {
     const once = count(played(), 1, 2);
     expect(once.log[1]).toEqual(expect.objectContaining({ kind: 'chargeCorrected', from: 4, to: 2, count: 1 }));
     expect(logEntryText(once.log[1])).toBe(
-      'Charged Tacking Into the Wind 2 counters (was 4) (Tacking Into the Wind, completed missions of the opponent: 1)'
+      'Charged Tacking Into the Wind 2 counters (was 4) (Tacking Into the Wind, completed missions of the opponent: 1)',
     );
     const twice = count(once, 2, 0);
     expect(turnCharges(twice.log, 1)[0]).toEqual(expect.objectContaining({ cost: 0, choiceCount: 2 }));
@@ -1236,7 +1281,10 @@ describe('a counted choice in the log (#1695)', () => {
     const state = played();
     const move = state.log[0] as Extract<RecordEntry, { kind: 'move' }>;
     const broken = [
-      { ...move, moves: [{ ...move.moves[0], sources: [{ title: 'Tacking Into the Wind', reason: 'x', choice: { label: 'x', step: 'two' } }] }] },
+      {
+        ...move,
+        moves: [{ ...move.moves[0], sources: [{ title: 'Tacking Into the Wind', reason: 'x', choice: { label: 'x', step: 'two' } }] }],
+      },
     ] as unknown as RecordEntry[];
     const [charge] = turnCharges(broken, 1);
     expect(charge.choiceCount).toBeUndefined();
@@ -1264,7 +1312,7 @@ describe('the place a card is played in the cost models (#1702)', () => {
   it('counts the personnel of the slot a ship lands in, and no other slot', () => {
     const state = play(initialGameState(start()), { type: 'move', id: 'c1', to: { zone: 'shipRow', missionIndex: 0 } });
     expect(turnCharges(state.log, 1)[0]).toEqual(
-      expect.objectContaining({ cost: 4, source: { title: 'Scimitar', reason: '2 Remans at this mission' } })
+      expect.objectContaining({ cost: 4, source: { title: 'Scimitar', reason: '2 Remans at this mission' } }),
     );
     const there = play(initialGameState(start()), { type: 'move', id: 'c1', to: { zone: 'shipRow', missionIndex: 1 } });
     expect(turnCharges(there.log, 1)[0]).toEqual(expect.objectContaining({ cost: 5 }));
@@ -1272,8 +1320,14 @@ describe('the place a card is played in the cost models (#1702)', () => {
 
   it('reads the ship a personnel boards, and not the away team', () => {
     const aboard = play(initialGameState(start()), { type: 'move', id: 'c2', to: { zone: 'crew', shipId: 's1' } });
-    expect(turnCharges(aboard.log, 1)[0]).toEqual(expect.objectContaining({ cost: 5, source: { title: 'Worf', reason: 'aboard a [TNG] ship' } }));
-    const down = play(initialGameState(start()), { type: 'move', id: 'c2', to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' } });
+    expect(turnCharges(aboard.log, 1)[0]).toEqual(
+      expect.objectContaining({ cost: 5, source: { title: 'Worf', reason: 'aboard a [TNG] ship' } }),
+    );
+    const down = play(initialGameState(start()), {
+      type: 'move',
+      id: 'c2',
+      to: { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' },
+    });
     expect(turnCharges(down.log, 1)[0]).toEqual(expect.objectContaining({ cost: 3 }));
     expect(turnCharges(down.log, 1)[0].source).toBeUndefined();
   });
@@ -1281,7 +1335,10 @@ describe('the place a card is played in the cost models (#1702)', () => {
 
 describe('the missions that price a play, in the log (#1752)', () => {
   const kelsid = { ...instance('m1', 'Kelsid II Establish Settlement', 'up', 'mission', { quadrant: 'D' }) };
-  const quatal = instance('m2', 'Quatal Prime Quiet Mining Colony', 'up', 'mission', { quadrant: 'A', keywords: 'Region: Demilitarized Zone.' });
+  const quatal = instance('m2', 'Quatal Prime Quiet Mining Colony', 'up', 'mission', {
+    quadrant: 'A',
+    keywords: 'Region: Demilitarized Zone.',
+  });
   const settlerA = instance('p1', 'A Settler', 'up', 'personnel', { cost: '3', species: 'Human', skills: '2 Diplomacy' });
   const settlerB = instance('p2', 'Another Settler', 'up', 'personnel', { cost: '3' });
   const event = instance('e1', 'An Invented Event', 'up', 'event', { cost: '2' });
@@ -1295,11 +1352,22 @@ describe('the missions that price a play, in the log (#1752)', () => {
     });
   const play = (state: GameState, ...actions: GameAction[]) =>
     actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
-  const toAway = (id: string, missionIndex: number): GameAction => ({ type: 'move', id, to: { zone: 'missionPile', missionIndex, pile: 'awayTeam' } });
+  const toAway = (id: string, missionIndex: number): GameAction => ({
+    type: 'move',
+    id,
+    to: { zone: 'missionPile', missionIndex, pile: 'awayTeam' },
+  });
 
   it('records the species, the skills and the landing quadrant of a play, and Kelsid II discounts only the first at the [DQ] mission', () => {
     const state = play(initialGameState(start()), toAway('p1', 0), toAway('p2', 0));
-    expect(turnPlaysOf(state.log, 1)[0]).toEqual({ type: 'personnel', unique: false, icons: [], species: ['human'], skills: ['diplomacy'], quadrant: 'd' });
+    expect(turnPlaysOf(state.log, 1)[0]).toEqual({
+      type: 'personnel',
+      unique: false,
+      icons: [],
+      species: ['human'],
+      skills: ['diplomacy'],
+      quadrant: 'd',
+    });
     expect(turnCharges(state.log, 1).map((c) => c.cost)).toEqual([2, 3]);
     expect(turnCharges(state.log, 1)[0].source).toEqual({ title: 'Kelsid II', reason: 'first personnel at a [DQ] mission this turn' });
     // A personnel at the other mission does not use up the first.
@@ -1313,7 +1381,9 @@ describe('the missions that price a play, in the log (#1752)', () => {
     expect(turnCharges(state.log, 1)[0]).toEqual(expect.objectContaining({ cost: 2 }));
     const allDmz = { ...start(), missions: start().missions.map((s, i) => (i === 0 ? { ...s, mission: null } : s)) };
     const both = play(initialGameState(allDmz), { type: 'move', id: 'e1', to: { zone: 'on', targetId: 'm2' } });
-    expect(turnCharges(both.log, 1)[0]).toEqual(expect.objectContaining({ cost: 1, source: expect.objectContaining({ title: 'Quatal Prime' }) }));
+    expect(turnCharges(both.log, 1)[0]).toEqual(
+      expect.objectContaining({ cost: 1, source: expect.objectContaining({ title: 'Quatal Prime' }) }),
+    );
   });
 });
 
@@ -1329,12 +1399,12 @@ describe('the standing rules of the core in the log (#1703)', () => {
     actions.reduce((s, a) => gameReducer(s, withShuffleOrders(s.table, a, s.log)), state);
   const toAway = (id: string): GameAction => ({ type: 'move', id, to: awayTeam });
 
-  it('records the traits of each play, and reads the turn\'s plays from the log', () => {
+  it("records the traits of each play, and reads the turn's plays from the log", () => {
     const state = play(initialGameState(start()), toAway('p3'), toAway('p1'));
     expect(state.log[0]).toEqual(
       expect.objectContaining({
         moves: [expect.objectContaining({ plays: [{ type: 'personnel', unique: false, icons: ['[stf]'], species: [], skills: [] }] })],
-      })
+      }),
     );
     expect(turnPlaysOf(state.log, 1)).toEqual([
       { type: 'personnel', unique: false, icons: ['[stf]'], species: [], skills: [] },
@@ -1346,7 +1416,7 @@ describe('the standing rules of the core in the log (#1703)', () => {
   it('discounts only the first unique personnel of the turn, and an undo and a redo agree', () => {
     const first = play(initialGameState(start()), toAway('p1'));
     expect(turnCharges(first.log, 1)[0]).toEqual(
-      expect.objectContaining({ cost: 1, source: { title: 'Disadvantage Into Advantage', reason: 'first unique personnel this turn' } })
+      expect.objectContaining({ cost: 1, source: { title: 'Disadvantage Into Advantage', reason: 'first unique personnel this turn' } }),
     );
     const second = play(first, toAway('p2'));
     expect(turnCharges(second.log, 1)[1].cost).toBe(3);
@@ -1376,8 +1446,13 @@ describe('the standing rules of the core in the log (#1703)', () => {
   });
 
   it('gives Energize −2 for each card placed on it', () => {
-    const energize = { ...instance('e1', 'Energize', 'up', 'event', { cost: '3' }), placedOn: [instance('x1', 'A', 'down'), instance('x2', 'B', 'down')] };
+    const energize = {
+      ...instance('e1', 'Energize', 'up', 'event', { cost: '3' }),
+      placedOn: [instance('x1', 'A', 'down'), instance('x2', 'B', 'down')],
+    };
     const state = play(initialGameState(start([energize])), toAway('p3'));
-    expect(turnCharges(state.log, 1)[0]).toEqual(expect.objectContaining({ cost: 0, source: expect.objectContaining({ title: 'Energize' }) }));
+    expect(turnCharges(state.log, 1)[0]).toEqual(
+      expect.objectContaining({ cost: 0, source: expect.objectContaining({ title: 'Energize' }) }),
+    );
   });
 });

@@ -9,15 +9,7 @@ import { GameState, initialGameState } from '../../../app/decks/practice/game/st
 import { isRecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { ResolvingPanel } from '../../../app/decks/practice/ResolvingPanel';
-import {
-  examineCount,
-  examineTakeMax,
-  examineTakeMin,
-  examineTakes,
-  playModelOf,
-  PlayModel,
-  playStagesOf,
-} from '../../../lib/playModels';
+import { examineCount, examineTakeMax, examineTakeMin, examineTakes, playModelOf, PlayModel, playStagesOf } from '../../../lib/playModels';
 import { recordStepName } from '../../../app/decks/practice/game/runStage';
 import { examinesDrawDeck, stepOf, type ExamineDrawDeckStep } from '../../../lib/effectSteps';
 
@@ -51,7 +43,8 @@ const DECK = [
   deckCard('d6', 'ship', 3),
 ];
 
-const mission = (i: number) => card(`m${i}`, { type: 'mission', name: `mission ${i}`, originalName: `Mission ${i}`, missiontype: 'p', skills: '' });
+const mission = (i: number) =>
+  card(`m${i}`, { type: 'mission', name: `mission ${i}`, originalName: `Mission ${i}`, missiontype: 'p', skills: '' });
 
 function table(drawDeck: CardInstance[] = DECK): TableState {
   return {
@@ -81,13 +74,29 @@ describe('the examine models (#1809)', () => {
     expect(drone).toMatchObject({ kind: 'examine', count: 4, mustTake: true });
     expect(stageSummary(playModelOf('Requisitions Drone *VP')!)).toEqual([{ step: 'examine', may: true }]);
     expect(DECK.slice(0, 4).every((c) => examineTakes(drone, c.card))).toBe(true);
-    expect(examineTakeMin(drone, DECK.slice(0, 4).map((c) => c.card), 1)).toBe(1);
+    expect(
+      examineTakeMin(
+        drone,
+        DECK.slice(0, 4).map((c) => c.card),
+        1,
+      ),
+    ).toBe(1);
   });
 
   it('Lenara Kahn takes only an event, and may take none', () => {
     const lenara = model('Lenara Kahn Wormhole Theorist');
-    expect(DECK.slice(0, 4).filter((c) => examineTakes(lenara, c.card)).map((c) => c.id)).toEqual(['d2']);
-    expect(examineTakeMin(lenara, DECK.map((c) => c.card), 1)).toBe(0);
+    expect(
+      DECK.slice(0, 4)
+        .filter((c) => examineTakes(lenara, c.card))
+        .map((c) => c.id),
+    ).toEqual(['d2']);
+    expect(
+      examineTakeMin(
+        lenara,
+        DECK.map((c) => c.card),
+        1,
+      ),
+    ).toBe(0);
   });
 
   it("Keiko O'Brien takes only a card with a cost of 4 or more", () => {
@@ -183,10 +192,25 @@ describe('the examine panel (#1809)', () => {
           hidden={false}
           escapeActive={false}
           onViewTable={jest.fn()}
-          step={{ step: 'examineTake', examined, min: 0, max: 1, takes: (c) => examineTakes(lenara, c.card), testText: 'an event', onApply }}
-          played={{ text: playModelOf('Lenara Kahn Wormhole Theorist')!.text, condition: null, started: false, endable: true, skippable: true, onEnd: jest.fn() }}
+          step={{
+            step: 'examineTake',
+            examined,
+            min: 0,
+            max: 1,
+            takes: (c) => examineTakes(lenara, c.card),
+            testText: 'an event',
+            onApply,
+          }}
+          played={{
+            text: playModelOf('Lenara Kahn Wormhole Theorist')!.text,
+            condition: null,
+            started: false,
+            endable: true,
+            skippable: true,
+            onEnd: jest.fn(),
+          }}
         />
-      </DndContext>
+      </DndContext>,
     );
     const cards = screen.getAllByTestId('resolve-examine-card');
     expect(cards.map((c) => c.hasAttribute('disabled'))).toEqual([true, false, true, true]);
@@ -208,9 +232,16 @@ describe('the examine panel (#1809)', () => {
           escapeActive={false}
           onViewTable={jest.fn()}
           step={{ step: 'examineTake', examined: DECK.slice(0, 2), min: 1, max: 1, takes: () => true, onApply: jest.fn() }}
-          played={{ text: playModelOf('Requisitions Drone')!.text, condition: null, started: false, endable: true, skippable: true, onEnd: jest.fn() }}
+          played={{
+            text: playModelOf('Requisitions Drone')!.text,
+            condition: null,
+            started: false,
+            endable: true,
+            skippable: true,
+            onEnd: jest.fn(),
+          }}
         />
-      </DndContext>
+      </DndContext>,
     );
     expect(screen.getByTestId('resolve-examine-apply')).toBeDisabled();
     fireEvent.click(screen.getAllByTestId('resolve-examine-card')[0]);

@@ -24,7 +24,10 @@ if (process.env.COST_EQUIVALENCE === 'record') {
   const titles = [...COST_REGISTRY.keys()].map((t) => t.toLowerCase()).sort();
   const fixtures = Object.fromEntries(costFixtureTables().map(([name, t]) => [name, digest(costValuesOf(t))]));
   const random = Object.fromEntries(SEEDS.map((seed) => [seed, digest(costValuesOf(costTable(Number(seed), titles)))]));
-  const lines = (o: Record<string, unknown>) => Object.entries(o).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n');
+  const lines = (o: Record<string, unknown>) =>
+    Object.entries(o)
+      .map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
+      .join(',\n');
   const text = `{\n "titles": ${JSON.stringify(titles)},\n "fixtures": {\n${lines(fixtures)}\n },\n "random": {\n${lines(random)}\n }\n}\n`;
   writeFileSync(join(process.cwd(), 'src/tests/fixtures/costEquivalence.json'), text);
 }
@@ -35,7 +38,9 @@ describe('the cost rows give what the hook readers gave (#1888)', () => {
   });
 
   it('on 200 seeded random tables of the cost-modelled cards', () => {
-    const differ = Object.entries(equivalence.random).filter(([seed, recorded]) => digest(costValuesOf(costTable(Number(seed), equivalence.titles))) !== recorded);
+    const differ = Object.entries(equivalence.random).filter(
+      ([seed, recorded]) => digest(costValuesOf(costTable(Number(seed), equivalence.titles))) !== recorded,
+    );
     expect(differ.map(([seed]) => seed)).toEqual([]);
   });
 });
@@ -56,20 +61,28 @@ describe('the cost rows (#1888)', () => {
 
   it('refuses a cost row no evaluator reads, a discount out of its scope, and a mission or personnel row read per copy', () => {
     expect(() => rowsByTitle([row('Nowhere', 'shipRow', 'play', { cost: off(1) })])).toThrow('a place no evaluator reads');
-    expect(() => rowsByTitle([row('Nowhere', 'played', 'play', { cost: { label: 'next', amount: 1, applies: () => true } })])).toThrow('needs the scope nextPlay');
-    expect(() => rowsByTitle([{ ...row('Nowhere', 'core', 'play', { cost: off(1) }), scope: 'nextPlay' }])).toThrow('a discount of its own play alone');
+    expect(() => rowsByTitle([row('Nowhere', 'played', 'play', { cost: { label: 'next', amount: 1, applies: () => true } })])).toThrow(
+      'needs the scope nextPlay',
+    );
+    expect(() => rowsByTitle([{ ...row('Nowhere', 'core', 'play', { cost: off(1) }), scope: 'nextPlay' }])).toThrow(
+      'a discount of its own play alone',
+    );
     expect(() => rowsByTitle([row('Nowhere', 'mission', 'play', { cost: off(1) })])).toThrow('counts each title once');
-    expect(() => costRegistryOf([withRows({ title: 'Twice', family: 'ownCost' }, own(off(1)), own(off(2)))])).toThrow('two rows of "Twice" change cost from played');
-    expect(() => costRegistryOf([withRows({ title: 'Both', family: 'ownCost', playCost: () => null }, own(off(1)))])).toThrow('a cost row of played and its hook');
+    expect(() => costRegistryOf([withRows({ title: 'Twice', family: 'ownCost' }, own(off(1)), own(off(2)))])).toThrow(
+      'two rows of "Twice" change cost from played',
+    );
+    expect(() => costRegistryOf([withRows({ title: 'Both', family: 'ownCost', playCost: () => null }, own(off(1)))])).toThrow(
+      'a cost row of played and its hook',
+    );
     expect(() =>
       costRegistryOf([
         withRows(
           { title: 'Fine', family: 'limit' },
           inCore(off(1)),
           onLimit('core', { grant: () => ({ amount: 1, reason: 'in your core' }) }),
-          nextPlay({ label: 'next event', amount: 1, applies: () => true })
+          nextPlay({ label: 'next event', amount: 1, applies: () => true }),
         ),
-      ])
+      ]),
     ).not.toThrow();
   });
 });
@@ -79,10 +92,15 @@ describe('Hollow Pleasantries (#1888)', () => {
   const facts = (core: string[]): CostFacts => ({ commanded: [], core, hand: [] });
   const vorta = { name: 'an invented vorta', originalName: 'An Invented Vorta', type: 'personnel', cost: '3', species: 'Vorta' };
   const human = { ...vorta, name: 'an invented human', originalName: 'An Invented Human', species: 'Human' };
-  const charge = (card: typeof vorta, core: string[]) => moveCharge('playAndDraw', 'hand', 'awayTeam', card, facts(core), 'c0', { missionIndex: 0 });
+  const charge = (card: typeof vorta, core: string[]) =>
+    moveCharge('playAndDraw', 'hand', 'awayTeam', card, facts(core), 'c0', { missionIndex: 0 });
 
   it('makes a Vorta played from the hand cost −1 while it is in the core', () => {
-    expect(charge(vorta, ['Hollow Pleasantries'])).toEqual({ kind: 'play', cost: 2, source: { title: 'Hollow Pleasantries', reason: '−1 on a Vorta' } });
+    expect(charge(vorta, ['Hollow Pleasantries'])).toEqual({
+      kind: 'play',
+      cost: 2,
+      source: { title: 'Hollow Pleasantries', reason: '−1 on a Vorta' },
+    });
     expect(costModelOf('Hollow Pleasantries')).toMatchObject({ title: 'Hollow Pleasantries', family: 'standingRule' });
   });
 

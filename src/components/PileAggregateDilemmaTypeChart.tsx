@@ -27,7 +27,7 @@ function dilemmaTypeCounts(rows: Array<Record<string, any>>) {
 export default function PileAggregateDilemmaTypeChart({
   currentDeckRows,
   compareDeckRows,
-  compareLabel
+  compareLabel,
 }: PileAggregateDilemmaTypeChartProps) {
   const { labels, series } = useMemo(() => {
     const primaryCounts = dilemmaTypeCounts(currentDeckRows);
@@ -37,13 +37,11 @@ export default function PileAggregateDilemmaTypeChart({
     const values = unionAlignValues(seriesCounts, rawLabels);
     const labels = rawLabels.map((type) => DILEMMA_TYPE_LABELS[type] ?? type);
     const series = values.map((v, i) => ({
-      label: i === 0 ? '# of Occurrences' : compareLabel ?? 'Comparison deck',
+      label: i === 0 ? '# of Occurrences' : (compareLabel ?? 'Comparison deck'),
       values: v,
     }));
     return { labels, series };
   }, [currentDeckRows, compareDeckRows, compareLabel]);
 
-  return (
-      <BarChart labels={labels} series={series}/>
-  );
+  return <BarChart labels={labels} series={series} />;
 }

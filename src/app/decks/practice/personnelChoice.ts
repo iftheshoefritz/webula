@@ -30,7 +30,7 @@ const candidatesOf = (cards: CardInstance[], stopped = false): PersonnelCandidat
   cards.flatMap((c) =>
     c.card?.type === 'personnel' && !!c.stopped === stopped
       ? [{ id: c.id, name: cardDisplayName(c.card), affiliation: String(inPlayRowOf(c).affiliation ?? '').trim(), card: c }]
-      : []
+      : [],
   );
 
 // The unstopped personnel of the away teams and the crews, never the brig. These Are The Voyages ("the cost of one
@@ -54,7 +54,12 @@ export function personnelCandidateGroups(table: TableState, stopped = false): Pe
       const cards = candidatesOf(ship.crew ?? [], stopped);
       if (cards.length) {
         const shipName = cardDisplayName(ship.card);
-        groups.push({ key: `crew-${ship.id}`, label: `Crew of ${shipName} at ${mission}`, place: `${cardTitleOf(shipName)} at ${cardTitleOf(mission)}`, cards });
+        groups.push({
+          key: `crew-${ship.id}`,
+          label: `Crew of ${shipName} at ${mission}`,
+          place: `${cardTitleOf(shipName)} at ${cardTitleOf(mission)}`,
+          cards,
+        });
       }
     }
   });
@@ -99,7 +104,6 @@ export interface ExchangeCandidates {
   hand: CardInstance[];
   groups: PersonnelCandidateGroup[];
 }
-
 
 // Whether the personnel `hand` of the hand may take the place of `onTable` (#1826): with a fixed `affiliation`
 // any two of its candidates; with none, two personnel of the same affiliation (The Crossing).

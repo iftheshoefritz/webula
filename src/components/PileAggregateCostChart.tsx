@@ -15,9 +15,10 @@ interface PileAggregateCostChartProps {
 }
 
 function costCounts(rows: Array<Record<string, any>>, filterFunction: (row: Record<string, any>) => boolean) {
-  return rows
-    .filter(filterFunction)
-    .reduce<Record<string, number>>((acc, row) => { acc[row.cost] = (acc[row.cost] || 0) + row.count; return acc }, {});
+  return rows.filter(filterFunction).reduce<Record<string, number>>((acc, row) => {
+    acc[row.cost] = (acc[row.cost] || 0) + row.count;
+    return acc;
+  }, {});
 }
 
 export default function PileAggregateCostChart({ decks, filterFunction, type }: PileAggregateCostChartProps) {
@@ -32,7 +33,5 @@ export default function PileAggregateCostChart({ decks, filterFunction, type }: 
     return { labels, series };
   }, [decks, filterFunction]);
 
-  return (
-      <BarChart labels={labels} series={series} type={type}/>
-  );
+  return <BarChart labels={labels} series={series} type={type} />;
 }

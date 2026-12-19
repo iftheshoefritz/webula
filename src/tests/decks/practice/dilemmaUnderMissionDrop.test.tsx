@@ -67,7 +67,15 @@ import useDataFetching from '../../../hooks/useDataFetching';
 import { extractDrawDeck } from '../../../app/decks/deckBuilderUtils';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const mockDilemmaCard = {
@@ -208,7 +216,7 @@ describe('Practice table: a dilemma dropped on a mission goes under it (#606, #7
     expect(screen.queryByTestId('mission-under-0-stack')).toBeNull();
   });
 
-  it('moves the discard pile\'s top dilemma under a mission when dragged there (#606 review)', async () => {
+  it("moves the discard pile's top dilemma under a mission when dragged there (#606 review)", async () => {
     const firstId = await setupDilemmaPile();
 
     // Discard the dilemma from the dilemma pile first, so it sits on top of the discard pile.

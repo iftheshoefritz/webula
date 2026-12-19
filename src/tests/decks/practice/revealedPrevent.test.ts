@@ -15,7 +15,8 @@ const HAVEN = 'Invented Haven';
 const ability = preventRevealed(
   'Each dilemma your personnel face here is prevented and overcome.',
   'mission',
-  (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext) => event.missionIndex !== undefined && context.sourceSlot?.index === event.missionIndex
+  (event: GameEventOf<'dilemmaRevealed'>, context: TriggerContext) =>
+    event.missionIndex !== undefined && context.sourceSlot?.index === event.missionIndex,
 );
 const HAVEN_ROW = { title: HAVEN, ...(ability.model as { row: Omit<TriggerRow, 'title'> }).row } as TriggerRow;
 
@@ -23,7 +24,8 @@ jest.mock('../../../lib/triggers', () => {
   const actual = jest.requireActual('../../../lib/triggers');
   return {
     ...actual,
-    triggerRowsAt: (event: GameEvent) => (event.kind === 'dilemmaRevealed' ? [...actual.triggerRowsAt(event), HAVEN_ROW] : actual.triggerRowsAt(event)),
+    triggerRowsAt: (event: GameEvent) =>
+      event.kind === 'dilemmaRevealed' ? [...actual.triggerRowsAt(event), HAVEN_ROW] : actual.triggerRowsAt(event),
     triggerRowsOf: (name: string) => (name.startsWith(HAVEN) ? [HAVEN_ROW] : actual.triggerRowsOf(name)),
     responseOfRow: (row: TriggerRow): RowResponse => (row === HAVEN_ROW ? { kind: 'prevent', mandatory: true } : actual.responseOfRow(row)),
   };
@@ -37,11 +39,21 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const person = (id: string, name: string) =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, skills: 'Physics', integrity: 5, cunning: 5, strength: 5, cost: '2' });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    skills: 'Physics',
+    integrity: 5,
+    cunning: 5,
+    strength: 5,
+    cost: '2',
+  });
 const mission = (title: string) =>
   card('m0', { type: 'mission', name: title.toLowerCase(), originalName: title, missiontype: 'p', skills: 'Physics', points: 35, span: 3 });
 // Racial Tension: a dilemma of the bot's registry, cost 2, a check of species.
-const dilemma = (id: string) => card(id, { type: 'dilemma', name: 'racial tension', originalName: 'Racial Tension', cost: '2', gametext: '' }, { face: 'down' });
+const dilemma = (id: string) =>
+  card(id, { type: 'dilemma', name: 'racial tension', originalName: 'Racial Tension', cost: '2', gametext: '' }, { face: 'down' });
 
 function attemptTable(missionTitle: string): TableState {
   const crew = [person('p1', 'Alpha'), person('p2', 'Beta'), person('p3', 'Gamma')];
@@ -49,9 +61,26 @@ function attemptTable(missionTitle: string): TableState {
   return {
     ...initialTableState,
     opponent: 'bot',
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: i === 0 ? mission(missionTitle) : null, ships: [], awayTeam: i === 0 ? crew : [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? mission(missionTitle) : null,
+      ships: [],
+      awayTeam: i === 0 ? crew : [],
+      underMission: [],
+    })),
     dilemmaStack: stack,
-    attempt: { missionIndex: 0, personnel: 3, subtract: 0, draw: 9, spend: 9, phase: 'face', drawn: 0, botDraw: 9, botSpend: 9, botStack: stack.map((c) => c.id), botRevealed: [] },
+    attempt: {
+      missionIndex: 0,
+      personnel: 3,
+      subtract: 0,
+      draw: 9,
+      spend: 9,
+      phase: 'face',
+      drawn: 0,
+      botDraw: 9,
+      botSpend: 9,
+      botStack: stack.map((c) => c.id),
+      botRevealed: [],
+    },
   };
 }
 
@@ -68,7 +97,9 @@ describe('a whole-dilemma prevent row of an invented mission (#2140)', () => {
     expect(botResolveStepOf(game)?.preview).toBe(`Prevented and overcome (${HAVEN})`);
     const resolved = gameReducer(game, botResolveStepOf(game)!.press);
     expect(resolved.table.missions[0].underMission.map((c) => c.id)).toEqual(['d1']);
-    expect(logEntryText(resolved.log[resolved.log.length - 1])).toBe(`Resolved Racial Tension: prevented and overcome (${HAVEN}); it goes under ${HAVEN}`);
+    expect(logEntryText(resolved.log[resolved.log.length - 1])).toBe(
+      `Resolved Racial Tension: prevented and overcome (${HAVEN}); it goes under ${HAVEN}`,
+    );
   });
 
   it('does nothing at another mission', () => {

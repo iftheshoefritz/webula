@@ -52,8 +52,10 @@ describe('the client card data', () => {
     const { result } = renderHook(() => useCardData());
     expect(result.current.status).toBe('loading');
     await waitFor(() => expect(result.current.status).toBe('loaded'));
-    expect(result.current.status === 'loaded' && result.current.data.map((r) => r.originalName))
-      .toEqual(['Invented Officer', 'Invented Planet']);
+    expect(result.current.status === 'loaded' && result.current.data.map((r) => r.originalName)).toEqual([
+      'Invented Officer',
+      'Invented Planet',
+    ]);
   });
 
   it('is not available when the fetch rejects, and tries again on the next mount', async () => {

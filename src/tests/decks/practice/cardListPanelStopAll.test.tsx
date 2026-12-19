@@ -18,7 +18,14 @@ describe('CardListPanel: Stop all (#995)', () => {
     const onSetStopped = jest.fn();
     const cards = [instance('a', 'personnel'), instance('b', 'personnel', true), instance('c', 'equipment'), instance('d', 'personnel')];
     render(
-      <CardListPanel location={location} cards={cards} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onSetStopped={onSetStopped} />
+      <CardListPanel
+        location={location}
+        cards={cards}
+        onClose={() => {}}
+        selectedIds={[]}
+        onToggleSelect={() => {}}
+        onSetStopped={onSetStopped}
+      />,
     );
     const stopAll = within(screen.getByTestId('panel-controls')).getByRole('button', { name: 'Stop all' });
     expect(stopAll).toBeEnabled();
@@ -32,14 +39,21 @@ describe('CardListPanel: Stop all (#995)', () => {
       const onSetStopped = jest.fn();
       const cards = [instance('a', 'personnel', true), instance('c', 'equipment'), instance('d', 'personnel', true)];
       render(
-        <CardListPanel location={location} cards={cards} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onSetStopped={onSetStopped} />
+        <CardListPanel
+          location={location}
+          cards={cards}
+          onClose={() => {}}
+          selectedIds={[]}
+          onToggleSelect={() => {}}
+          onSetStopped={onSetStopped}
+        />,
       );
       expect(screen.queryByRole('button', { name: 'Stop all' })).toBeNull();
       const unstopAll = within(screen.getByTestId('panel-controls')).getByRole('button', { name: 'Unstop all' });
       expect(unstopAll).toBeEnabled();
       fireEvent.click(unstopAll);
       expect(onSetStopped).toHaveBeenCalledWith(['a', 'd'], false);
-    }
+    },
   );
 
   it('is disabled when the panel holds no personnel card', () => {
@@ -51,7 +65,7 @@ describe('CardListPanel: Stop all (#995)', () => {
         selectedIds={[]}
         onToggleSelect={() => {}}
         onSetStopped={() => {}}
-      />
+      />,
     );
     expect(screen.getByRole('button', { name: 'Stop all' })).toBeDisabled();
   });
@@ -65,7 +79,7 @@ describe('CardListPanel: Stop all (#995)', () => {
         selectedIds={[]}
         onToggleSelect={() => {}}
         onSetStopped={() => {}}
-      />
+      />,
     );
     expect(screen.queryByRole('button', { name: 'Stop all' })).toBeNull();
     rerender(
@@ -76,7 +90,7 @@ describe('CardListPanel: Stop all (#995)', () => {
         selectedIds={[]}
         onToggleSelect={() => {}}
         onSetStopped={() => {}}
-      />
+      />,
     );
     expect(screen.queryByRole('button', { name: 'Unstop all' })).toBeNull();
   });

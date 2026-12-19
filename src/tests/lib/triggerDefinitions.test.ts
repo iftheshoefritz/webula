@@ -37,7 +37,9 @@ const IKATIKA = "Ikat'ika Honorable Warrior";
 
 // The delayed kill that `titles/delayed.ts` derived from each attempt ability with `killAtEndOfTurn`.
 const delayed = (title: string): TriggerRow => ({
-  ...trigger(title, 'If you do this, he is killed at the end of this turn.', 'table', { kind: 'turnEnding' }, [], { useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }] }),
+  ...trigger(title, 'If you do this, he is killed at the end of this turn.', 'table', { kind: 'turnEnding' }, [], {
+    useCost: [{ kind: 'kill', of: { kind: 'thisCard' } }],
+  }),
   afterAbility: 0,
 });
 
@@ -47,7 +49,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'When you complete a mission that has a different quadrant icon than this mission, score 5 points.',
     'missionCard',
     { kind: 'missionCompleted', where: (event, { sourceSlot }) => !!sourceSlot && event.quadrant !== sourceSlot.quadrant },
-    [score(5)]
+    [score(5)],
   ),
   trigger(
     'Mission Accomplished',
@@ -55,7 +57,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'core',
     { kind: 'missionCompleted' },
     [score(5)],
-    { condition: shipWithCommanderAt() }
+    { condition: shipWithCommanderAt() },
   ),
   trigger(
     'Hurried Departure',
@@ -63,7 +65,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'core',
     { kind: 'missionCompleted', where: (event, { view }) => isNebula(view.missions[event.missionIndex]) },
     [score(10)],
-    { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] }
+    { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] },
   ),
   trigger(
     'Debate Over Dinner',
@@ -71,7 +73,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'missionCard',
     { kind: 'missionCompleted', where: (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex },
     [score(5)],
-    { may: true }
+    { may: true },
   ),
   trigger(
     'U.S.S. Enterprise-E Federation Envoy',
@@ -82,7 +84,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
       mission: { type: 'p', where: (m) => m.icons.includes('[fed]') },
       where: (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex,
     },
-    [score(5)]
+    [score(5)],
   ),
   trigger(
     'U.S.S. Enterprise-D Explorer',
@@ -93,7 +95,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
       mission: { type: 's', where: (m) => requiresSkill(m, 'diplomacy') },
       where: (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex,
     },
-    [score(10)]
+    [score(10)],
   ),
   trigger(
     'Enrique Muniz Dependable Troubleshooter',
@@ -109,7 +111,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
       },
     },
     [draw(1, { may: true })],
-    { may: true, limit: ONCE_EACH_TURN }
+    { may: true, limit: ONCE_EACH_TURN },
   ),
   trigger(
     'VIP Welcome',
@@ -117,7 +119,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'core',
     { kind: 'played', where: (event, { view }) => (playedPersonnel(event, view)?.cost ?? 0) >= 3 },
     [draw(1, { may: true })],
-    { may: true }
+    { may: true },
   ),
   trigger(
     'Quintessence',
@@ -132,7 +134,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
       shuffle(),
       discardTopByDownloadedCost(),
     ],
-    { may: true }
+    { may: true },
   ),
   trigger(
     'Six of Ten Invalidation Drone',
@@ -140,18 +142,22 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'table',
     { kind: 'turnStarted' },
     [discardFromHand(1, true, COST_4_OR_MORE), download(1, 'a card that has a cost of 4 or more', COST_4_OR_MORE), shuffle()],
-    { may: true }
+    { may: true },
   ),
-  trigger('Li Nalas Legend of Bajor', 'When this personnel is killed, you must discard a card from hand.', 'self', { kind: 'killed', self: true }, [
-    discardFromHand(1),
-  ]),
+  trigger(
+    'Li Nalas Legend of Bajor',
+    'When this personnel is killed, you must discard a card from hand.',
+    'self',
+    { kind: 'killed', self: true },
+    [discardFromHand(1)],
+  ),
   trigger(
     'Sonak Recommended Science Officer',
     'When this personnel is killed, you may download a [TOS] personnel.',
     'self',
     { kind: 'killed', self: true },
     [download(1, 'a [TOS] personnel', [{ types: ['personnel'], icons: ['[tos]'] }]), shuffle()],
-    { may: true }
+    { may: true },
   ),
   trigger(
     SELECT_AGAIN_TITLE,
@@ -159,7 +165,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'core',
     { kind: 'dilemmaRevealed', where: (event) => event.dilemmaType === 'p' && rolled(event) },
     [{ kind: 'selectAgain' }],
-    { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] }
+    { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] },
   ),
   trigger(
     REPLACE_PICK_TITLE,
@@ -167,7 +173,7 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     'hand',
     { kind: 'dilemmaRevealed', where: (event, context) => rolled(event) && replaceable(event, context) },
     [{ kind: 'replacePick' }],
-    { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] }
+    { may: true, useCost: [{ kind: 'discard', of: { kind: 'thisCard' } }] },
   ),
   trigger(
     'Unexpected Difficulties',
@@ -176,7 +182,12 @@ const OLD_TRIGGER_ROWS: TriggerRow[] = [
     { kind: 'dilemmasDrawn', where: (event) => event.bot === true },
     [{ kind: 'botRedrawDilemmas' }],
     // The once-a-game limit and the bot's policy, on the row since #2113.
-    { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }], limit: { per: 'game', times: 1 }, botPolicy: { minDrawn: 4, mode: 'cannot-fail' } }
+    {
+      may: true,
+      useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }],
+      limit: { per: 'game', times: 1 },
+      botPolicy: { minDrawn: 4, mode: 'cannot-fail' },
+    },
   ),
   delayed(STORIL),
   delayed(WORF),
@@ -216,7 +227,13 @@ const OLD_ATTEMPT_ABILITIES: AttemptAbility[] = [
     label: 'Gain a skill',
     window: 'facingDilemma',
     source: 'core',
-    cost: [{ kind: 'place', of: { kind: 'fromHand', count: 1, test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' }, to: { kind: 'onThis' } }],
+    cost: [
+      {
+        kind: 'place',
+        of: { kind: 'fromHand', count: 1, test: [{ affiliations: ['federation'] }], text: 'a [Fed] card from hand' },
+        to: { kind: 'onThis' },
+      },
+    ],
     steps: [{ kind: 'gain', target: 'chosenPersonnel', of: { kind: 'skillItHas' } }],
   },
   {
@@ -277,10 +294,20 @@ const VIEW = tableViewOf(TABLE);
 const viewCard = (id: string): ViewCard | null => personnel(VIEW, { unstopped: false }).find((p) => p.id === id) ?? null;
 
 const EVENTS: GameEvent[] = [
-  ...VIEW.missions.slice(0, 4).map(
-    (m): GameEvent => ({ kind: 'missionCompleted', missionIndex: m.index, quadrant: m.quadrant, type: m.type, requirements: m.requirements, involved: [] })
-  ),
-  ...[DS9_HUMAN, DS9_ALIEN, PLAIN].map((c): GameEvent => ({ kind: 'played', card: { id: c.id, name: c.id }, type: 'personnel', place: 'awayTeam' })),
+  ...VIEW.missions.slice(0, 4).map((m): GameEvent => ({
+    kind: 'missionCompleted',
+    missionIndex: m.index,
+    quadrant: m.quadrant,
+    type: m.type,
+    requirements: m.requirements,
+    involved: [],
+  })),
+  ...[DS9_HUMAN, DS9_ALIEN, PLAIN].map((c): GameEvent => ({
+    kind: 'played',
+    card: { id: c.id, name: c.id },
+    type: 'personnel',
+    place: 'awayTeam',
+  })),
   { kind: 'dilemmaRevealed', dilemma: { name: 'Invented Snare' }, dilemmaType: 'p', picks: [['plain']] },
   { kind: 'dilemmaRevealed', dilemma: { name: 'Invented Snare' }, dilemmaType: 's', picks: [['staff']] },
   { kind: 'dilemmaRevealed', dilemma: { name: 'Invented Snare' }, dilemmaType: 'p', picks: [[]] },
@@ -363,21 +390,44 @@ const MODULE_ROWS_SINCE = ['Tristan Adams Deranged Psychiatrist', 'Self-Replicat
 // The rows of mission abilities that became trigger rows since the move: Sigma Iotia II's prevent (#2140).
 const MISSION_ROWS_SINCE = ['Sigma Iotia II Assess Contamination'];
 // The rows of step 2.a, "about to draw dilemmas" (#2152).
-const ABOUT_TO_DRAW_SINCE = ['Damar Useful Adjutant', "I Don't Like to Lose", 'Not Easily Avoided', 'Surprise Snag', 'Temporal Delineation'];
+const ABOUT_TO_DRAW_SINCE = [
+  'Damar Useful Adjutant',
+  "I Don't Like to Lose",
+  'Not Easily Avoided',
+  'Surprise Snag',
+  'Temporal Delineation',
+];
 // Shran's return of an overcome dilemma (#2166), and The Trial Never Ended's "about to be overcome" exchange (#2170),
 // modelled after the move.
 const OVERCOME_SINCE = ["Shran In Archer's Debt", 'The Trial Never Ended'];
 // The rows of step 2.e, "when … chosen dilemmas" (#2177).
 const CHOSEN_SINCE = ['Storage Compartment', 'Heightened Perception', 'Cold Calculations'];
 // The rows of step 3.g, "about to face … dilemma" (#2185).
-const ABOUT_TO_FACE_SINCE = ["T'Pol Damaged Science Officer", 'Empok Nor Deadly Salvage', 'Math is Just Another Language', "Telle Macet's Aide"];
+const ABOUT_TO_FACE_SINCE = [
+  "T'Pol Damaged Science Officer",
+  'Empok Nor Deadly Salvage',
+  'Math is Just Another Language',
+  "Telle Macet's Aide",
+];
 // The rows of step 3.b, "about to be revealed" (#2186), in definition order: Ge, BG, TM.
-const ABOUT_TO_REVEAL_SINCE = ['James T. Kirk Original Thinker', 'Jean-Luc Picard Bearer of Ill Tidings', 'Benjamin Sisko Corporeal Intercessor'];
+const ABOUT_TO_REVEAL_SINCE = [
+  'James T. Kirk Original Thinker',
+  'Jean-Luc Picard Bearer of Ill Tidings',
+  'Benjamin Sisko Corporeal Intercessor',
+];
 // The rows of step 5.c, "when … fail a mission attempt" (#2195), and "about to fail" (#2196).
 // The interrupts of the hand that copy another personnel while facing a dilemma (#2398).
 const COPY_SINCE = ['The Promise', 'Covenant', 'The Enemy of My Enemy', 'Fitting In', 'Honatta', 'Neural Transceiver'];
 // The interrupts of #2399, a named skill, a counted change or a loss while facing a dilemma.
-const NAMED_GAIN_SINCE = ['Natural Instincts', 'Driven', 'Infinite Combinations', 'Common Enemy', 'Relative Dimensions', 'Stricken Dumb', 'Strength for Our Struggle'];
+const NAMED_GAIN_SINCE = [
+  'Natural Instincts',
+  'Driven',
+  'Infinite Combinations',
+  'Common Enemy',
+  'Relative Dimensions',
+  'Stricken Dumb',
+  'Strength for Our Struggle',
+];
 // The interrupts that replace a skill in a dilemma's requirements (#2400).
 const REQUIREMENT_SINCE = ['Ascertain', 'Rule of Acquisition #33'];
 
@@ -395,7 +445,15 @@ const FAILED_SINCE = [
 // The mandatory clauses and the flips of the end of the turn (#2189).
 const TURN_END_FLIP_SINCE = ['Meridian Explore Extradimensional World', 'Neutral Sector Support Gorkon Initiative', 'Tosk Noble Prey'];
 // The end-of-turn events of the core (#2190), and A Sight for Sore Eyes's start of the turn, in set order.
-const TURN_END_EVENTS_SINCE = ['Rule of Acquisition #102', 'Sensing a Trap', 'A Sight for Sore Eyes', 'Sickbay', 'Learning Curve', 'Oo-mox', 'Duranja'];
+const TURN_END_EVENTS_SINCE = [
+  'Rule of Acquisition #102',
+  'Sensing a Trap',
+  'A Sight for Sore Eyes',
+  'Sickbay',
+  'Learning Curve',
+  'Oo-mox',
+  'Duranja',
+];
 const TURN_END_SINCE = ['Tellarite Cargo Lane Automated Repair Station', ...TURN_END_FLIP_SINCE, ...TURN_END_EVENTS_SINCE];
 // The rows that read the cover of a completion (#2262).
 // The cards that count or read the users of the cover (#2283).
@@ -443,19 +501,56 @@ const PLACED_DILEMMAS_SINCE = ['Nanite Attack', 'Programmed Compulsion', 'Instig
 
 describe('the registries hold the same rows after their move into the card definitions (#1999)', () => {
   it('the trigger rows', () => {
-    expectSameRegistry(OLD_TRIGGER_ROWS, TRIGGER_ROWS.filter((r) => ![...ADDED_SINCE, ...MOVED_SINCE, ...TURN_START_SINCE, ...MODULE_ROWS_SINCE, ...MISSION_ROWS_SINCE, ...ABOUT_TO_DRAW_SINCE, ...OVERCOME_SINCE, ...CHOSEN_SINCE, ...ABOUT_TO_FACE_SINCE, ...ABOUT_TO_REVEAL_SINCE, ...FAILED_SINCE, ...TURN_END_SINCE, ...COVER_SINCE, ...INTERRUPTS_SINCE, ...ATTEMPT_STARTED_SINCE].includes(r.title)), {
-      args: ARGS,
-      orderFree:
-        'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',
-    });
+    expectSameRegistry(
+      OLD_TRIGGER_ROWS,
+      TRIGGER_ROWS.filter(
+        (r) =>
+          ![
+            ...ADDED_SINCE,
+            ...MOVED_SINCE,
+            ...TURN_START_SINCE,
+            ...MODULE_ROWS_SINCE,
+            ...MISSION_ROWS_SINCE,
+            ...ABOUT_TO_DRAW_SINCE,
+            ...OVERCOME_SINCE,
+            ...CHOSEN_SINCE,
+            ...ABOUT_TO_FACE_SINCE,
+            ...ABOUT_TO_REVEAL_SINCE,
+            ...FAILED_SINCE,
+            ...TURN_END_SINCE,
+            ...COVER_SINCE,
+            ...INTERRUPTS_SINCE,
+            ...ATTEMPT_STARTED_SINCE,
+          ].includes(r.title),
+      ),
+      {
+        args: ARGS,
+        orderFree:
+          'every reader asks the rows of one kind of event (`triggerRowsFor`, `triggerRowsAtStep`), whose order "the order of the trigger chips" pins, or the rows of one title (`triggerRowsOf`), in definition order (#2097)',
+      },
+    );
   });
 
   it('the attempt abilities', () => {
     // Cavit's ability (#2197), Bashir's examine (#2194) and the interrupts of #2398, #2399, #2400 and #2401 came after the move.
-    expectSameRegistry(OLD_ATTEMPT_ABILITIES, ATTEMPT_ABILITIES.filter((a) => ![...FAILED_SINCE, ...COPY_SINCE, ...NAMED_GAIN_SINCE, ...REQUIREMENT_SINCE, ...HAND_INTERRUPTS_SINCE, 'Julian Bashir Displaced Doctor'].includes(a.title)), {
-      orderFree:
-        'every reader looks an ability up by title (`attemptAbilitiesOfTitle`), in `index` order, and the model backlog reads `ATTEMPT_ABILITY_TITLES` as a set',
-    });
+    expectSameRegistry(
+      OLD_ATTEMPT_ABILITIES,
+      ATTEMPT_ABILITIES.filter(
+        (a) =>
+          ![
+            ...FAILED_SINCE,
+            ...COPY_SINCE,
+            ...NAMED_GAIN_SINCE,
+            ...REQUIREMENT_SINCE,
+            ...HAND_INTERRUPTS_SINCE,
+            'Julian Bashir Displaced Doctor',
+          ].includes(a.title),
+      ),
+      {
+        orderFree:
+          'every reader looks an ability up by title (`attemptAbilitiesOfTitle`), in `index` order, and the model backlog reads `ATTEMPT_ABILITY_TITLES` as a set',
+      },
+    );
     expect(attemptAbilitiesOfTitle(WORF).map((a) => a.label)).toEqual(['Attributes +2']);
   });
 
@@ -467,7 +562,14 @@ describe('the registries hold the same rows after their move into the card defin
   it('the functions of the rows give both answers on the invented table, and the harness sees a changed one', () => {
     const outputs = (r: TriggerRow) =>
       EVENTS.filter((e) => e.kind === r.event.kind).flatMap((e) => CONTEXTS.map((c) => r.event.where?.(e as never, c)));
-    for (const title of ['Distant Exploration', 'Hurried Departure', 'Enrique Muniz Dependable Troubleshooter', 'VIP Welcome', SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]) {
+    for (const title of [
+      'Distant Exploration',
+      'Hurried Departure',
+      'Enrique Muniz Dependable Troubleshooter',
+      'VIP Welcome',
+      SELECT_AGAIN_TITLE,
+      REPLACE_PICK_TITLE,
+    ]) {
       const row = TRIGGER_ROWS.find((r) => r.title === title)!;
       expect([title, new Set(outputs(row))]).toEqual([title, new Set([true, false])]);
     }
@@ -477,7 +579,8 @@ describe('the registries hold the same rows after their move into the card defin
 
   it('leaves no row list in `triggers/titles/` and none in `attemptAbilities/index.ts`', () => {
     const dir = join(process.cwd(), 'src/lib/triggers/titles');
-    for (const f of readdirSync(dir)) expect([f, /\btrigger\(|TriggerRow\[\]/.test(readFileSync(join(dir, f), 'utf-8'))]).toEqual([f, false]);
+    for (const f of readdirSync(dir))
+      expect([f, /\btrigger\(|TriggerRow\[\]/.test(readFileSync(join(dir, f), 'utf-8'))]).toEqual([f, false]);
     expect(readFileSync(join(process.cwd(), 'src/lib/attemptAbilities/index.ts'), 'utf-8')).not.toMatch(/title: '/);
   });
 });
@@ -546,31 +649,47 @@ describe('the order of the trigger chips (#1999)', () => {
     ['killed', ['Li Nalas Legend of Bajor', 'Sonak Recommended Science Officer']],
     // The mandatory rows first (`RESPONSE_STAGES`): the prevent before the return, which is no chip (`onRevealedCard`).
     // Adapt (#2397), an optional prevent, after the mandatory ones, then the return, which is no chip.
-    ['dilemmaRevealed', [...MISSION_ROWS_SINCE, 'Tristan Adams Deranged Psychiatrist', 'Adapt', 'Self-Replicating Roadblock', SELECT_AGAIN_TITLE, REPLACE_PICK_TITLE]],
+    [
+      'dilemmaRevealed',
+      [
+        ...MISSION_ROWS_SINCE,
+        'Tristan Adams Deranged Psychiatrist',
+        'Adapt',
+        'Self-Replicating Roadblock',
+        SELECT_AGAIN_TITLE,
+        REPLACE_PICK_TITLE,
+      ],
+    ],
     ['dilemmasDrawn', ['Unexpected Difficulties']],
     // The rule of the table last (#2188): the removal of damage at a headquarters.
-    ['turnEnding', [
-      STORIL,
-      WORF,
-      // The end-of-turn events (#2190) take their places by set file, among the rows before them.
-      'Rule of Acquisition #102',
-      'Sensing a Trap',
-      IKATIKA,
-      'A Sight for Sore Eyes',
-      'Sickbay',
-      'Learning Curve',
-      'Neutral Sector Support Gorkon Initiative',
-      'Meridian Explore Extradimensional World',
-      'Meridian Explore Extradimensional World',
-      'Tosk Noble Prey',
-      'Oo-mox',
-      'Tellarite Cargo Lane Automated Repair Station',
-      'Duranja',
-      'Damage',
-      ...PLACED_DILEMMAS_SINCE,
-    ]],
+    [
+      'turnEnding',
+      [
+        STORIL,
+        WORF,
+        // The end-of-turn events (#2190) take their places by set file, among the rows before them.
+        'Rule of Acquisition #102',
+        'Sensing a Trap',
+        IKATIKA,
+        'A Sight for Sore Eyes',
+        'Sickbay',
+        'Learning Curve',
+        'Neutral Sector Support Gorkon Initiative',
+        'Meridian Explore Extradimensional World',
+        'Meridian Explore Extradimensional World',
+        'Tosk Noble Prey',
+        'Oo-mox',
+        'Tellarite Cargo Lane Automated Repair Station',
+        'Duranja',
+        'Damage',
+        ...PLACED_DILEMMAS_SINCE,
+      ],
+    ],
     // Relam's `rank` first, then in set order (#2397): En, IMD, RTS, SE.
-    ['aboutTo', ['Relam', 'Relentless', 'Revised Chakotay Imposturous First Officer', "Bridge Officer's Test", 'Escape', 'The Central Command']],
+    [
+      'aboutTo',
+      ['Relam', 'Relentless', 'Revised Chakotay Imposturous First Officer', "Bridge Officer's Test", 'Escape', 'The Central Command'],
+    ],
     ['attemptStarted', ATTEMPT_STARTED_SINCE],
     ['aboutToFaceDilemma', ABOUT_TO_FACE_SINCE],
     ['aboutToRevealDilemma', ABOUT_TO_REVEAL_SINCE],
@@ -584,7 +703,10 @@ describe('the order of the trigger chips (#1999)', () => {
   const invented = (rank?: number): CardDefinition =>
     defineCard('Invented Drone', [
       {
-        ...triggered({ turn: 'start' }, triggerRow('At the start of your turn, you may draw a card.', 'core', { kind: 'turnStarted' }, [draw(1)], { may: true })),
+        ...triggered(
+          { turn: 'start' },
+          triggerRow('At the start of your turn, you may draw a card.', 'core', { kind: 'turnStarted' }, [draw(1)], { may: true }),
+        ),
         ...(rank === undefined ? {} : { rank }),
       },
     ]);
@@ -603,8 +725,14 @@ describe('the order of the trigger chips (#1999)', () => {
 
   it('puts a prevent before a mandatory row, and a mandatory row before an optional one, of one kind, whatever their ranks', () => {
     const row = (title: string, may: boolean, response: 'prevent' | 'other', rank: number) =>
-      defineCard(title, [{ ...triggered({ when: 'play.played' }, triggerRow('Invented.', 'core', { kind: 'played' }, [], { may }), response), rank }]);
-    const definitions = [row('Invented Optional', true, 'other', 1), row('Invented Mandatory', false, 'other', 2), row('Invented Prevent', true, 'prevent', 3)];
+      defineCard(title, [
+        { ...triggered({ when: 'play.played' }, triggerRow('Invented.', 'core', { kind: 'played' }, [], { may }), response), rank },
+      ]);
+    const definitions = [
+      row('Invented Optional', true, 'other', 1),
+      row('Invented Mandatory', false, 'other', 2),
+      row('Invented Prevent', true, 'prevent', 3),
+    ];
     expect(inChipOrder(definitions).map((r) => r.title)).toEqual(['Invented Prevent', 'Invented Mandatory', 'Invented Optional']);
   });
 

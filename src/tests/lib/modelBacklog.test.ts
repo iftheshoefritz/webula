@@ -58,8 +58,8 @@ describe('the clauses of a card text', () => {
       row(
         'Someone',
         'Personnel',
-        'When you play this personnel, draw two cards. She is cost -1. Order - Discard a card from hand to stop a personnel. While at a planet, Strength +2. When this personnel is stopped, score 5 points. You may play this personnel aboard your [Kli] ship.'
-      )
+        'When you play this personnel, draw two cards. She is cost -1. Order - Discard a card from hand to stop a personnel. While at a planet, Strength +2. When this personnel is stopped, score 5 points. You may play this personnel aboard your [Kli] ship.',
+      ),
     ).map((c) => c.concern);
     expect(concerns).toEqual(['whenPlayed', 'cost', 'order', 'attributes', 'response', 'place']);
   });
@@ -68,8 +68,13 @@ describe('the clauses of a card text', () => {
     expect(clausesOf(row('Pitfall', 'Dilemma', 'Randomly select a personnel to be killed. Then stop all.'))).toEqual([
       { concern: 'dilemma', text: 'Randomly select a personnel to be killed. Then stop all.' },
     ]);
-    expect(clausesOf(row('Boon', 'Event', 'This event is cost -2. Draw three cards.')).map((c) => c.concern)).toEqual(['cost', 'eventResolve']);
-    expect(clausesOf(row('Standing', 'Event', 'Plays in your core. Each of your personnel is Cunning +1.')).map((c) => c.concern)).toEqual(['attributes']);
+    expect(clausesOf(row('Boon', 'Event', 'This event is cost -2. Draw three cards.')).map((c) => c.concern)).toEqual([
+      'cost',
+      'eventResolve',
+    ]);
+    expect(clausesOf(row('Standing', 'Event', 'Plays in your core. Each of your personnel is Cunning +1.')).map((c) => c.concern)).toEqual([
+      'attributes',
+    ]);
   });
 
   it('files a mission text under the mission, its "you may play" under the place', () => {
@@ -96,7 +101,10 @@ describe('the sentences of an ongoing clause (#1915)', () => {
       ['To play this event, your opponent must command a ship at a non-headquarters mission.', 'opponent'],
       ['To command this ship, you must command {To Rule in Hell}.', 'command'],
       ['That personnel cannot be stopped until the end of this turn.', 'stopImmunity'],
-      ['You may use a card which begins an engagement to begin one involving this ship even if it is at a headquarters mission.', 'engagement'],
+      [
+        'You may use a card which begins an engagement to begin one involving this ship even if it is at a headquarters mission.',
+        'engagement',
+      ],
       ['To play this personnel, remove two of your personnel at this mission from the game.', 'playCost'],
       ['Voyager}.', 'fragment'],
       ['You may do this only once each turn.', 'fragment'],
@@ -109,18 +117,29 @@ describe('the sentences of an ongoing clause (#1915)', () => {
 
   it('names two groups in Coordinated Counterattack', () => {
     expect(
-      ongoingSentencesOf('To play this event, you must command six [TOS] personnel. Personnel an opponent commands cannot gain skills.').map((s) => s.group)
+      ongoingSentencesOf(
+        'To play this event, you must command six [TOS] personnel. Personnel an opponent commands cannot gain skills.',
+      ).map((s) => s.group),
     ).toEqual(['playRequirement', 'opponent']);
   });
 
   it('shows the primitives of a missing ongoing clause, and its reach', () => {
     const cards = [
-      row('Gated', 'Event', 'Plays in your core. To play this event, you must command three [Bor] personnel. (You do not need to spend all your counters during each of your turns.)'),
+      row(
+        'Gated',
+        'Event',
+        'Plays in your core. To play this event, you must command three [Bor] personnel. (You do not need to spend all your counters during each of your turns.)',
+      ),
       row('Hostile', 'Event', 'Plays in your core. Personnel an opponent commands cannot gain skills.'),
       row('Trellium', 'Equipment', 'Plays aboard your ship.'),
     ];
     const decks = ['Deck:\n1\tGated\n1\tHostile\n1\tTrellium\n'];
-    const report = coverageReport(cards, decks, () => false, (_t, _c, s) => s.group === 'reminder');
+    const report = coverageReport(
+      cards,
+      decks,
+      () => false,
+      (_t, _c, s) => s.group === 'reminder',
+    );
     expect(report.rows.map((r) => [r.title, r.missing, r.withinReach])).toEqual([
       ['Gated', ['ongoing'], true],
       ['Hostile', ['ongoing'], false],
@@ -165,7 +184,9 @@ describe('the tags of a trigger or a "While" clause (#2003)', () => {
 
   it('reads a modelled clause from its ability: Security Drills', () => {
     const card = rows.find((r) => r.name === 'Security Drills')!;
-    expect(clausesOf(card, cardDefinitionOf('Security Drills')).map((c) => [c.concern, c.span])).toEqual([['whileAction', 'facingDilemma']]);
+    expect(clausesOf(card, cardDefinitionOf('Security Drills')).map((c) => [c.concern, c.span])).toEqual([
+      ['whileAction', 'facingDilemma'],
+    ]);
   });
 
   // Self-Replicating Roadblock's clauses are a play row and a trigger row since #2114; Tristan Adams keeps a module.
@@ -174,7 +195,9 @@ describe('the tags of a trigger or a "While" clause (#2003)', () => {
       const card = rows.find((r) => r.name === title)!;
       return clausesOf(card, cardDefinitionOf(title)).map((c) => [
         c.concern,
-        c.concern === 'ongoing' ? ongoingModelledToday(title, card, { text: c.text, group: ongoingGroupOf(c.text) }) : modelledToday(c.concern, title, card, c.text),
+        c.concern === 'ongoing'
+          ? ongoingModelledToday(title, card, { text: c.text, group: ongoingGroupOf(c.text) })
+          : modelledToday(c.concern, title, card, c.text),
       ]);
     };
     expect(modelledOf('Self-Replicating Roadblock')).toEqual([
@@ -260,7 +283,19 @@ describe('the coverage report', () => {
     const drafts = process.env.CARD_DRAFTS;
     if (drafts) {
       const all = process.env.CARD_DRAFTS_SCOPE === 'all';
-      const scope = all ? coverageReport(cardRows(), [`Deck:\n${cardRows().map((r) => `1\t${r.name}`).join('\n')}\n`], modelledToday, ongoingModelledToday, cardDefinitionOf) : report;
+      const scope = all
+        ? coverageReport(
+            cardRows(),
+            [
+              `Deck:\n${cardRows()
+                .map((r) => `1\t${r.name}`)
+                .join('\n')}\n`,
+            ],
+            modelledToday,
+            ongoingModelledToday,
+            cardDefinitionOf,
+          )
+        : report;
       const md = draftMarkdown(draftReport(scope));
       if (drafts.endsWith('.md')) writeFileSync(resolve(process.cwd(), drafts), md);
       else console.log(md);

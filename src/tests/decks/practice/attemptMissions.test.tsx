@@ -85,7 +85,7 @@ const table = (mission = RIGEL, awayTeam: CardInstance[] = many(6, (i) => person
   drawDeck: [deckCard('c1'), deckCard('c2'), deckCard('c3')],
   hand: [],
   missions: Array.from({ length: MISSION_SLOTS }, (_, i) =>
-    slot(i === 0 ? { mission: { id: 'm0', card: mission, face: 'up' }, awayTeam } : {})
+    slot(i === 0 ? { mission: { id: 'm0', card: mission, face: 'up' }, awayTeam } : {}),
   ),
 });
 
@@ -93,11 +93,18 @@ describe('startAttempt keeps the draw and the spend (#1759)', () => {
   it('stores N when the action names neither, and the bot numbers in a bot game', () => {
     const plain = tableReducer(table(), { type: 'startAttempt', missionIndex: 0, personnel: 6, subtract: 1 }).attempt!;
     expect(plain).toMatchObject({ draw: 5, spend: 5 });
-    const bot = tableReducer(table(), { type: 'startAttempt', missionIndex: 0, personnel: 6, subtract: 1, botDraw: 7, botSpend: 4 }).attempt!;
+    const bot = tableReducer(table(), {
+      type: 'startAttempt',
+      missionIndex: 0,
+      personnel: 6,
+      subtract: 1,
+      botDraw: 7,
+      botSpend: 4,
+    }).attempt!;
     expect(bot).toMatchObject({ draw: 7, spend: 4 });
   });
 
-  it('draws Rigel X\'s cards into the hand, free, and fewer when the draw deck is short', () => {
+  it("draws Rigel X's cards into the hand, free, and fewer when the draw deck is short", () => {
     const start = { type: 'startAttempt', missionIndex: 0, personnel: 6, subtract: 0, draw: 7, spend: 7, drawCards: 2 } as const;
     const t = tableReducer(table(), start);
     expect(t.hand.map((c) => c.id)).toEqual(['c1', 'c2']);
@@ -122,7 +129,7 @@ describe('startAttempt keeps the draw and the spend (#1759)', () => {
     });
     expect(started.log).toHaveLength(1);
     expect(logEntryText(started.log[0])).toBe(
-      'Attempted Rigel X Locate Mysterious Contact: 6 personnel − 0 = draw/spend 7 (Rigel X: draw +1, spend +1; drew 2 cards)'
+      'Attempted Rigel X Locate Mysterious Contact: 6 personnel − 0 = draw/spend 7 (Rigel X: draw +1, spend +1; drew 2 cards)',
     );
     const undone = gameReducer(started, { type: 'undo' });
     expect(undone.table.attempt).toBeUndefined();
@@ -141,10 +148,10 @@ describe('startAttempt keeps the draw and the spend (#1759)', () => {
       changes: ['Mouth of the Wormhole: spend −1'],
     });
     expect(logEntryText(started.log[0])).toBe(
-      'Attempted Mouth of the Wormhole Form Labor Union: 6 personnel − 0 = draw 6, spend 5 (Mouth of the Wormhole: spend −1)'
+      'Attempted Mouth of the Wormhole Form Labor Union: 6 personnel − 0 = draw 6, spend 5 (Mouth of the Wormhole: spend −1)',
     );
     expect(logEntryText({ turn: 1, kind: 'attemptStarted', mission: 'Moab IV', personnel: 12, subtract: 3 })).toBe(
-      'Attempted Moab IV: 12 personnel − 3 = draw/spend 9'
+      'Attempted Moab IV: 12 personnel − 3 = draw/spend 9',
     );
   });
 });
@@ -156,7 +163,7 @@ describe('the save of the draw and the spend (#1759)', () => {
   const dealt = (): TableState => ({
     ...initialTableState,
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) =>
-      slot({ mission: i === 0 ? { id: 'card-1', card: { ...deck.mission.row }, face: 'up' } : null })
+      slot({ mission: i === 0 ? { id: 'card-1', card: { ...deck.mission.row }, face: 'up' } : null }),
     ),
   });
   const restore = (attempt: object) => {
@@ -178,8 +185,8 @@ describe('the save of the draw and the spend (#1759)', () => {
   });
 });
 
-describe('the attempt popup names the mission\'s change (#1759)', () => {
-  it('reads the panel\'s cards, so a stopped personnel never counts', () => {
+describe("the attempt popup names the mission's change (#1759)", () => {
+  it("reads the panel's cards, so a stopped personnel never counts", () => {
     const t = table(CLASS_9, [person('a', 'klingon'), person('b', 'federation', '', true)]);
     expect(attemptMissionRulesOf(t, { kind: 'awayTeam', missionIndex: 0 }).auto).toBeDefined();
   });
@@ -196,7 +203,10 @@ describe('the attempt popup names the mission\'s change (#1759)', () => {
 
   it('Mouth of the Wormhole: Spend −1 lowers only the spend when taken', () => {
     const onStart = jest.fn();
-    const rules = attemptMissionRules(MOUTH, many(6, (i) => person(`d${i}`, 'ferengi', 'waiter.')));
+    const rules = attemptMissionRules(
+      MOUTH,
+      many(6, (i) => person(`d${i}`, 'ferengi', 'waiter.')),
+    );
     render(<AttemptDialog mission="Mouth" personnel={6} subtract={0} rules={rules} onStart={onStart} onCancel={() => {}} />);
     expect(screen.getByTestId('attempt-result')).toHaveTextContent(/^draw\/spend 6$/);
     fireEvent.click(screen.getByTestId('attempt-mission-offer-mouth-of-the-wormhole'));
@@ -207,7 +217,10 @@ describe('the attempt popup names the mission\'s change (#1759)', () => {
 
   it('Rigel X in a bot game: the fields start at the changed numbers, stay editable, and Start draws 2', () => {
     const onStart = jest.fn();
-    const rules = attemptMissionRules(RIGEL, many(6, (i) => person(`p${i}`, 'bajoran')));
+    const rules = attemptMissionRules(
+      RIGEL,
+      many(6, (i) => person(`p${i}`, 'bajoran')),
+    );
     render(<AttemptDialog mission="Rigel X" personnel={6} subtract={0} rules={rules} bot onStart={onStart} onCancel={() => {}} />);
     fireEvent.click(screen.getByTestId('attempt-mission-offer-rigel-x'));
     expect(screen.getByTestId('attempt-bot-draw')).toHaveValue('7');

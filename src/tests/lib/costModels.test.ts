@@ -1,4 +1,11 @@
-import { COST_REGISTRY, costModelOf, costRegistryOf, limitGrantsOf, pendingDiscountOf, pendingDiscountText } from '../../lib/costModels/registry';
+import {
+  COST_REGISTRY,
+  costModelOf,
+  costRegistryOf,
+  limitGrantsOf,
+  pendingDiscountOf,
+  pendingDiscountText,
+} from '../../lib/costModels/registry';
 import { CostFacts, CostModel, differentAffiliations, isPersonnelChoice } from '../../lib/costModels/model';
 import { moveCharge } from '../../lib/playCost';
 import { partnerTraitsOf } from '../../lib/dilemmaBot/simulator';
@@ -51,7 +58,10 @@ describe('moveCharge with the facts of the cost models (#1654)', () => {
     });
     const self = { id: 'g1', title: 'Goran', type: 'personnel' };
     const personnel = { id: 'c2', title: 'Data', type: 'personnel' };
-    expect(moveCharge('playAndDraw', 'hand', 'awayTeam', goran, facts({ hand: [self, personnel] }), 'g1')).toEqual({ kind: 'play', cost: 2 });
+    expect(moveCharge('playAndDraw', 'hand', 'awayTeam', goran, facts({ hand: [self, personnel] }), 'g1')).toEqual({
+      kind: 'play',
+      cost: 2,
+    });
     const event = { id: 'c3', title: 'Surprise Party', type: 'event' };
     expect(moveCharge('playAndDraw', 'hand', 'awayTeam', goran, facts({ hand: [self, event] }), 'g1')?.kind).toBe('play');
     expect(moveCharge('playAndDraw', 'hand', 'awayTeam', goran, facts({ hand: [self, event] }), 'g1')).toHaveProperty('source.choice');
@@ -77,7 +87,11 @@ describe('the limit models (#1655)', () => {
     expect(moveCharge('playAndDraw', 'hand', 'awayTeam', tricia, facts())).toEqual({
       kind: 'play',
       cost: 2,
-      source: { title: 'Tricia Jenkins', reason: 'you may spend 5 more counters this turn', choice: { label: 'Raise the limit: +5', limit: 5 } },
+      source: {
+        title: 'Tricia Jenkins',
+        reason: 'you may spend 5 more counters this turn',
+        choice: { label: 'Raise the limit: +5', limit: 5 },
+      },
     });
   });
 
@@ -107,7 +121,14 @@ describe('the limit models (#1655)', () => {
 
 describe('the pending discount models (#1656)', () => {
   const origin = { entry: 0, move: 0, card: 0 };
-  const jadzia = { name: 'jadzia dax', originalName: 'Jadzia Dax Problem Solver', type: 'personnel', cost: '3', affiliation: 'federation', icons: '[stf][ds9]' };
+  const jadzia = {
+    name: 'jadzia dax',
+    originalName: 'Jadzia Dax Problem Solver',
+    type: 'personnel',
+    cost: '3',
+    affiliation: 'federation',
+    icons: '[stf][ds9]',
+  };
 
   it('makes the discount of Sarish Rez, with its text', () => {
     const discount = pendingDiscountOf('Sarish Rez Ministerial Adjutant', origin)!;
@@ -119,21 +140,39 @@ describe('the pending discount models (#1656)', () => {
   it('takes the discount off a [Fed][DS9] personnel only, never below 0', () => {
     const pending = [pendingDiscountOf('Sarish Rez Ministerial Adjutant', origin)!];
     expect(moveCharge('playAndDraw', 'hand', 'awayTeam', jadzia, facts({ pending }))).toEqual(
-      expect.objectContaining({ cost: 1, source: expect.objectContaining({ title: 'Sarish Rez', discount: origin }) })
+      expect.objectContaining({ cost: 1, source: expect.objectContaining({ title: 'Sarish Rez', discount: origin }) }),
     );
     expect(moveCharge('playAndDraw', 'hand', 'awayTeam', { ...jadzia, cost: '1' }, facts({ pending }))?.cost).toBe(0);
-    expect(moveCharge('playAndDraw', 'hand', 'awayTeam', { ...jadzia, icons: '[stf]' }, facts({ pending }))).toEqual({ kind: 'play', cost: 3 });
-    expect(moveCharge('playAndDraw', 'hand', 'awayTeam', { ...jadzia, affiliation: 'bajoran' }, facts({ pending }))).toEqual({ kind: 'play', cost: 3 });
+    expect(moveCharge('playAndDraw', 'hand', 'awayTeam', { ...jadzia, icons: '[stf]' }, facts({ pending }))).toEqual({
+      kind: 'play',
+      cost: 3,
+    });
+    expect(moveCharge('playAndDraw', 'hand', 'awayTeam', { ...jadzia, affiliation: 'bajoran' }, facts({ pending }))).toEqual({
+      kind: 'play',
+      cost: 3,
+    });
     expect(moveCharge('playAndDraw', 'hand', 'core', { ...jadzia, type: 'event' }, facts({ pending }))).toEqual({ kind: 'play', cost: 3 });
   });
 });
 
 describe('the next card of a kind is cheaper, batch 6 (#1699)', () => {
   const origin = { entry: 0, move: 0, card: 0 };
-  const personnel = (extra: Record<string, string> = {}) => ({ name: 'invented', originalName: 'Invented', type: 'personnel', cost: '4', ...extra });
+  const personnel = (extra: Record<string, string> = {}) => ({
+    name: 'invented',
+    originalName: 'Invented',
+    type: 'personnel',
+    cost: '4',
+    ...extra,
+  });
   const discount = (title: string) => pendingDiscountOf(title, origin)!;
   const applies = (title: string, card: Record<string, string>) => {
-    const charge = moveCharge('playAndDraw', 'hand', card.type === 'event' ? 'core' : 'awayTeam', card, facts({ pending: [discount(title)] }));
+    const charge = moveCharge(
+      'playAndDraw',
+      'hand',
+      card.type === 'event' ? 'core' : 'awayTeam',
+      card,
+      facts({ pending: [discount(title)] }),
+    );
     return charge?.kind === 'play' && charge.source?.discount === origin;
   };
 
@@ -151,7 +190,7 @@ describe('the next card of a kind is cheaper, batch 6 (#1699)', () => {
   it("gives Icheb's discount to a Temporal event only, read from the Keywords column", () => {
     const event = { name: 'invented', type: 'event', cost: '3', keywords: 'Temporal. Treaty.' };
     expect(moveCharge('playAndDraw', 'hand', 'core', event, facts({ pending: [discount('Icheb Second Officer')] }))).toEqual(
-      expect.objectContaining({ cost: 1, source: expect.objectContaining({ title: 'Icheb', discount: origin }) })
+      expect.objectContaining({ cost: 1, source: expect.objectContaining({ title: 'Icheb', discount: origin }) }),
     );
     expect(applies('Icheb Second Officer', { ...event, type: 'interrupt' })).toBe(false);
     expect(applies('Icheb Second Officer', { ...event, keywords: 'Treaty.' })).toBe(false);
@@ -178,7 +217,13 @@ describe('the next card of a kind is cheaper, batch 6 (#1699)', () => {
   it("gives McCoy's discount to a [TOS] personnel only, and offers his −2 choice at his printed cost", () => {
     expect(applies('Leonard H. McCoy Experienced Advisor', personnel({ icons: '[Stf][TOS]' }))).toBe(true);
     expect(applies('Leonard H. McCoy Experienced Advisor', { name: 'invented', type: 'ship', cost: '4', icons: '[TOS]' })).toBe(false);
-    const mccoy = { name: 'leonard h. mccoy', originalName: 'Leonard H. McCoy Experienced Advisor', type: 'personnel', cost: '4', icons: '[Stf][TOS][Pa]' };
+    const mccoy = {
+      name: 'leonard h. mccoy',
+      originalName: 'Leonard H. McCoy Experienced Advisor',
+      type: 'personnel',
+      cost: '4',
+      icons: '[Stf][TOS][Pa]',
+    };
     expect(moveCharge('playAndDraw', 'hand', 'awayTeam', mccoy, facts())).toEqual({
       kind: 'play',
       cost: 4,
@@ -187,7 +232,13 @@ describe('the next card of a kind is cheaper, batch 6 (#1699)', () => {
   });
 
   it("stacks a pending discount onto a model's own cost and its choice, each never below 0", () => {
-    const mccoy = { name: 'leonard h. mccoy', originalName: 'Leonard H. McCoy Experienced Advisor', type: 'personnel', cost: '4', icons: '[Stf][TOS][Pa]' };
+    const mccoy = {
+      name: 'leonard h. mccoy',
+      originalName: 'Leonard H. McCoy Experienced Advisor',
+      type: 'personnel',
+      cost: '4',
+      icons: '[Stf][TOS][Pa]',
+    };
     const pending = [discount('Leonard H. McCoy Experienced Advisor')];
     expect(moveCharge('playAndDraw', 'hand', 'awayTeam', mccoy, facts({ pending }))).toEqual({
       kind: 'play',
@@ -205,9 +256,11 @@ describe('the next card of a kind is cheaper, batch 6 (#1699)', () => {
       expect.objectContaining({
         cost: 0,
         source: expect.objectContaining({ title: 'Goran', choice: { label: 'Discard a card: −2', cost: 0 }, discount: origin }),
-      })
+      }),
     );
     // A discount that does not apply leaves the model's answer alone.
-    expect(moveCharge('playAndDraw', 'hand', 'awayTeam', goran, facts({ hand: [tricorder], pending: sarish }), 'g1')).not.toHaveProperty('source.discount');
+    expect(moveCharge('playAndDraw', 'hand', 'awayTeam', goran, facts({ hand: [tricorder], pending: sarish }), 'g1')).not.toHaveProperty(
+      'source.discount',
+    );
   });
 });

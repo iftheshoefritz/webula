@@ -23,7 +23,17 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string, extra: Partial<CardInstance> = {}, row: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...row } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...row,
+  } as CardInstance['card'],
   face: 'up',
   ...extra,
 });
@@ -37,7 +47,10 @@ const table = (): TableState => ({
   core: [card('ev', 'event', { placedOn: [card('on1', 'equipment')] }), card('ev2', 'event')],
   missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
     mission: i < 3 ? card(`m${i}`, 'mission', {}, { quadrant: 'a', missiontype: 'p' }) : null,
-    ships: i === 1 ? [card('sh', 'ship', { crew: [card('p1', 'personnel', { stopped: true }), card('p2', 'personnel', { stopped: true })] })] : [],
+    ships:
+      i === 1
+        ? [card('sh', 'ship', { crew: [card('p1', 'personnel', { stopped: true }), card('p2', 'personnel', { stopped: true })] })]
+        : [],
     awayTeam: i === 0 ? [card('p3', 'personnel', { stopped: true })] : [],
     underMission: [],
   })),
@@ -79,7 +92,9 @@ describe('destroy of the events in play (#2014, #2282)', () => {
     expect(ids(ran.table.core)).toEqual(['ev2']);
     expect(ids(ran.table.discard)).toEqual(expect.arrayContaining(['ev', 'on1']));
     expect(ran.record).toEqual({ step: 'destroy', cards: ['ev'] });
-    expect(eventsOf(ran.record, ran.table, 'destroyed')).toEqual([{ kind: 'destroyed', cards: [{ id: 'ev', name: 'ev' }], step: 'cards.destroyed' }]);
+    expect(eventsOf(ran.record, ran.table, 'destroyed')).toEqual([
+      { kind: 'destroyed', cards: [{ id: 'ev', name: 'ev' }], step: 'cards.destroyed' },
+    ]);
     expect(logEntryText(used(ran.record))).toContain('destroyed ev');
   });
 
@@ -142,7 +157,14 @@ describe('unstop on the set primitive (#2020, #2197)', () => {
     expect(ran.table.missions[0].awayTeam[0].stopped).toBeFalsy();
     expect(ran.record).toEqual({ step: 'unstop', cards: ['p1', 'p3'] });
     expect(eventsOf(ran.record, ran.table, 'unstopped')).toEqual([
-      { kind: 'unstopped', cards: [{ id: 'p1', name: 'p1' }, { id: 'p3', name: 'p3' }], step: 'unstopped' },
+      {
+        kind: 'unstopped',
+        cards: [
+          { id: 'p1', name: 'p1' },
+          { id: 'p3', name: 'p3' },
+        ],
+        step: 'unstopped',
+      },
     ]);
     expect(eventsOf(ran.record, ran.table, 'stopped')).toEqual([]);
     expect(logEntryText(used(ran.record))).toContain('unstopped p1 and p3');
@@ -211,7 +233,9 @@ describe("place of the cost's ship on a mission's ship row (#2021)", () => {
     const t = runPlace(table(), undefined, undefined, step, pickOf(table(), 0))!.table;
     const saved = { step: 'place', ship: 'sh', mission: 'm0' } as EffectStepRecord;
     expect(logEntryText(used(saved))).toContain('placed sh at m0');
-    expect(eventsOf(saved, t, 'placed')).toEqual([{ kind: 'placed', cards: [{ id: 'sh', name: 'sh' }], to: 'shipRow', missionIndex: 0, step: 'cards.placed' }]);
+    expect(eventsOf(saved, t, 'placed')).toEqual([
+      { kind: 'placed', cards: [{ id: 'sh', name: 'sh' }], to: 'shipRow', missionIndex: 0, step: 'cards.placed' },
+    ]);
   });
 });
 
@@ -222,7 +246,12 @@ describe('a saved order replays through the game reducer to the same table and r
     card(id, 'personnel', {}, { name: name.toLowerCase(), originalName: name, cost: '4', affiliation: 'federation' });
 
   it("Brunt FCA Liquidator's destroy writes the record of the kind it replaced", () => {
-    const start = initialGameState({ ...table(), missions: table().missions.map((m, i) => (i === 1 ? { ...m, ships: [{ ...m.ships[0], crew: [person('brunt', 'Brunt FCA Liquidator')] }] } : m)) });
+    const start = initialGameState({
+      ...table(),
+      missions: table().missions.map((m, i) =>
+        i === 1 ? { ...m, ships: [{ ...m.ships[0], crew: [person('brunt', 'Brunt FCA Liquidator')] }] } : m,
+      ),
+    });
     const done = dispatch(dispatch(start, { type: 'useOrder', id: 'brunt', order: 0 }), { type: 'effectStep', ids: ['ev2'] });
     const entry = done.log[done.log.length - 1] as Extract<RecordEntry, { kind: 'orderUsed' }>;
     expect(entry.effect?.steps).toEqual([{ step: 'destroy', cards: ['ev2'] }]);
@@ -232,7 +261,10 @@ describe('a saved order replays through the game reducer to the same table and r
 
   it("Geordi La Forge Battleship Engineer's place writes the record of the kind it replaced", () => {
     const geordi = person('geordi', 'Geordi La Forge Battleship Engineer');
-    const start = initialGameState({ ...table(), missions: table().missions.map((m, i) => (i === 1 ? { ...m, ships: [{ ...m.ships[0], crew: [geordi] }] } : m)) });
+    const start = initialGameState({
+      ...table(),
+      missions: table().missions.map((m, i) => (i === 1 ? { ...m, ships: [{ ...m.ships[0], crew: [geordi] }] } : m)),
+    });
     const done = dispatch(dispatch(start, { type: 'useOrder', id: 'geordi', order: 0 }), { type: 'effectStep', missionIndex: 0 });
     const entry = done.log[done.log.length - 1] as Extract<RecordEntry, { kind: 'orderUsed' }>;
     expect(entry.effect?.steps).toEqual([{ step: 'place', ship: 'sh', mission: 'm0' }]);

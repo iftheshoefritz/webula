@@ -42,7 +42,9 @@ const attemptableBy = (m: RequirementMission, icon: string): boolean =>
 
 // A mission with requirements: no headquarters, and a requirement text.
 const hasRequirements = (m: RequirementMission): boolean =>
-  String(m.missiontype ?? '').toLowerCase().charAt(0) !== 'h' && String(m.skills ?? '').trim() !== '';
+  String(m.missiontype ?? '')
+    .toLowerCase()
+    .charAt(0) !== 'h' && String(m.skills ?? '').trim() !== '';
 
 /** A card in play that is no mission, as a requirement row reads it: its whole title and its recorded choice. */
 export interface RequirementCard {
@@ -90,7 +92,7 @@ function cardAdds(cards: readonly (RequirementCard | null | undefined)[]): strin
  */
 export function addedRequirements(
   missions: readonly (RequirementMission | null | undefined)[],
-  cards: readonly (RequirementCard | null | undefined)[] = []
+  cards: readonly (RequirementCard | null | undefined)[] = [],
 ): string[][] {
   const fromCards = cardAdds(cards);
   // The slots of the missions with a `requirements` ability, each with its change.
@@ -111,7 +113,9 @@ export function addedRequirements(
 }
 
 /** The replacement of a mission's own requirements (#1909), or undefined for a mission with none. */
-export function requirementReplacementOf(m: RequirementMission | null | undefined): { icon: string; affiliation: string; skills: string } | undefined {
+export function requirementReplacementOf(
+  m: RequirementMission | null | undefined,
+): { icon: string; affiliation: string; skills: string } | undefined {
   const change = abilityOf(missionModelOfCard(m), 'requirements')?.requirements;
   return change?.kind === 'replace' ? { icon: change.icon, affiliation: change.affiliation, skills: change.skills } : undefined;
 }
@@ -137,7 +141,7 @@ export const requirementTextWith = (skills: string, added: readonly string[]): s
 /** The requirement text of each mission of `missions` on the table, as the cards in play change it. */
 export const requirementTextsOf = (
   missions: readonly (RequirementMission | null | undefined)[],
-  cards: readonly (RequirementCard | null | undefined)[] = []
+  cards: readonly (RequirementCard | null | undefined)[] = [],
 ): string[] => {
   const added = addedRequirements(missions, cards);
   return missions.map((m, i) => requirementTextWith(String(m?.skills ?? ''), added[i]));

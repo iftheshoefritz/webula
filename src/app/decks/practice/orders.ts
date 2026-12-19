@@ -5,9 +5,28 @@
 
 import { cardDisplayName } from '../../../lib/cardCount';
 import { rowPrintedCardTitleOf } from '../../../lib/cardTitle';
-import { downloadTakes, isDamageCard, type DownloadTest, type ChooseValueOf, type NameCardOf, type ShipRowTo, type RemoveDamageStep, type ScoreStep, type UnstopStep } from '../../../lib/effectSteps';
+import {
+  downloadTakes,
+  isDamageCard,
+  type DownloadTest,
+  type ChooseValueOf,
+  type NameCardOf,
+  type ShipRowTo,
+  type RemoveDamageStep,
+  type ScoreStep,
+  type UnstopStep,
+} from '../../../lib/effectSteps';
 import { SKILLS } from '../../../lib/missionRequirements';
-import { costOptionsOf, costPickCount, pickStepsOf, stepIsRandom, stepNeedsPick, type Cost, type CostStep, type HandPick } from '../../../lib/costSteps';
+import {
+  costOptionsOf,
+  costPickCount,
+  pickStepsOf,
+  stepIsRandom,
+  stepNeedsPick,
+  type Cost,
+  type CostStep,
+  type HandPick,
+} from '../../../lib/costSteps';
 import { OrderModel, orderModelsOf } from '../../../lib/orderModels';
 import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
@@ -72,9 +91,17 @@ export const discardPileCards = (table: TableState): CardInstance[] => table.dis
 
 // The cards of the hand that pass the test of a pick of the hand, never the source itself (Sulan Chief Surgeon #2022,
 // Security Drills #1957).
-const handPicks = (table: TableState, of: Pick<HandPick, 'test' | 'notSpeciesOfTarget'>, sourceId: string, targetId?: string): CardInstance[] =>
+const handPicks = (
+  table: TableState,
+  of: Pick<HandPick, 'test' | 'notSpeciesOfTarget'>,
+  sourceId: string,
+  targetId?: string,
+): CardInstance[] =>
   table.hand.filter(
-    (c) => c.id !== sourceId && (!of.test || downloadTakes({ test: of.test }, c.card)) && (!of.notSpeciesOfTarget || targetId === undefined || !sharesSpecies(table, c, targetId)),
+    (c) =>
+      c.id !== sourceId &&
+      (!of.test || downloadTakes({ test: of.test }, c.card)) &&
+      (!of.notSpeciesOfTarget || targetId === undefined || !sharesSpecies(table, c, targetId)),
   );
 
 /** The species of a card row, lowercased, each of a "Human/Vulcan" cell. */
@@ -97,7 +124,14 @@ function sharesSpecies(table: TableState, c: CardInstance, targetId: string): bo
  * with no pick, such as a discard of the top of the deck (#2012). For a step with options (#2016), the cards of the
  * option `option`, none with no option chosen.
  */
-export function costCandidates(table: TableState, step: CostStep, sourceId: string, group?: CardInstance[], option?: number, targetId?: string): CardInstance[] {
+export function costCandidates(
+  table: TableState,
+  step: CostStep,
+  sourceId: string,
+  group?: CardInstance[],
+  option?: number,
+  targetId?: string,
+): CardInstance[] {
   if (step.kind === 'discard') {
     // A pick relative to the use's target (#2399, Infinite Combinations) reads `targetId`; with none, every card.
     if (step.of.kind === 'fromHand') return handPicks(table, step.of, sourceId, targetId);
@@ -164,7 +198,12 @@ export interface CostCounts {
  * a step with options one option the hand can pay, the top of the draw deck its count of cards (#2083, #2152), and a
  * random step a candidate (#2083, #2196). A trigger's lost points and its stop of its own card are offered as before.
  */
-export const costPayable = (table: TableState, cost: Cost, sourceId?: string, opts: { handPicks?: boolean; counts?: CostCounts; targetId?: string } = {}): boolean =>
+export const costPayable = (
+  table: TableState,
+  cost: Cost,
+  sourceId?: string,
+  opts: { handPicks?: boolean; counts?: CostCounts; targetId?: string } = {},
+): boolean =>
   cost.every((step) => {
     const { counts } = opts;
     if (counts) {
@@ -175,11 +214,13 @@ export const costPayable = (table: TableState, cost: Cost, sourceId?: string, op
       return true;
     }
     if (step.kind === 'score') return step.points >= 0 || table.score > 0;
-    if (step.kind === 'stop' && step.of.kind === 'thisCard') return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
+    if (step.kind === 'stop' && step.of.kind === 'thisCard')
+      return sourceId === undefined || !findInstanceAnywhere(table, sourceId)?.instance.stopped;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'fromHand')
       return costCandidates(table, step, sourceId ?? '', undefined, undefined, opts.targetId).length >= step.of.count;
     // A pick of the discard pile (#2398, Covenant) needs a card to pick; so does the top of the deck its count of cards.
-    if (opts.handPicks && step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return costCandidates(table, step, sourceId ?? '').length > 0;
+    if (opts.handPicks && step.kind === 'remove' && step.of.kind === 'fromDiscardPile')
+      return costCandidates(table, step, sourceId ?? '').length > 0;
     if (opts.handPicks && step.kind === 'discard' && step.of.kind === 'drawDeckTop') return table.drawDeck.length >= step.of.count;
     return true;
   });
@@ -197,14 +238,16 @@ export function unstopCandidates(table: TableState, step: UnstopStep, sourceId: 
   const at = step.atMissions ? new Set(personnelAtMissions(table, step.atMissions)) : null;
   return personnelCandidateGroups(table, true)
     .flatMap((g) => g.cards.map((c) => c.card))
-    .filter((c) => c.id !== sourceId && (!present || present.has(c.id)) && (!at || at.has(c.id)) && downloadTakes({ test: step.test }, c.card));
+    .filter(
+      (c) => c.id !== sourceId && (!present || present.has(c.id)) && (!at || at.has(c.id)) && downloadTakes({ test: step.test }, c.card),
+    );
 }
 
 /** The ids of the personnel in the away teams and the crews at the missions that pass `at` (#2402), in slot order. */
 function personnelAtMissions(table: TableState, at: NonNullable<ShipRowTo['at']>): string[] {
   const ids = (cards: CardInstance[]) => cards.filter((c) => typeOf(c) === 'personnel').map((c) => c.id);
   return table.missions.flatMap((slot) =>
-    slot.mission && missionPasses(slot.mission.card, at) ? [...ids(slot.awayTeam), ...slot.ships.flatMap((sh) => ids(sh.crew ?? []))] : []
+    slot.mission && missionPasses(slot.mission.card, at) ? [...ids(slot.awayTeam), ...slot.ships.flatMap((sh) => ids(sh.crew ?? []))] : [],
   );
 }
 
@@ -213,7 +256,10 @@ function personnelAtMissions(table: TableState, at: NonNullable<ShipRowTo['at']>
  * type among the player's, Homeward Bound's "if you command a planet mission, lose 5 points".
  */
 export const scoreStepPoints = (table: TableState, step: Pick<ScoreStep, 'points' | 'ifCommandsMission'>): number =>
-  !step.ifCommandsMission || table.missions.some((slot) => !!slot.mission && missionPasses(slot.mission.card, { missionType: step.ifCommandsMission })) ? step.points : 0;
+  !step.ifCommandsMission ||
+  table.missions.some((slot) => !!slot.mission && missionPasses(slot.mission.card, { missionType: step.ifCommandsMission }))
+    ? step.points
+    : 0;
 
 /**
  * The personnel a trigger's `unstop` stage may pick from (#2197), read when the use is taken, before its cost moves
@@ -222,7 +268,12 @@ export const scoreStepPoints = (table: TableState, step: Pick<ScoreStep, 'points
  * (p. 13) reads it: "If a card is aboard a ship, it is present with any other personnel and equipment aboard the same
  * ship." Undefined for a step with neither.
  */
-export function triggerUnstopScopeOf(table: TableState, step: UnstopStep, missionIndex: number | undefined, sourceId: string | undefined): string[] | undefined {
+export function triggerUnstopScopeOf(
+  table: TableState,
+  step: UnstopStep,
+  missionIndex: number | undefined,
+  sourceId: string | undefined,
+): string[] | undefined {
   const ids = (cards: CardInstance[]) => cards.filter((c) => typeOf(c) === 'personnel').map((c) => c.id);
   if (step.at === 'eventMission') {
     const slot = missionIndex !== undefined ? table.missions[missionIndex] : undefined;
@@ -242,7 +293,11 @@ export function scopedUnstopCandidates(table: TableState, step: UnstopStep, scop
   const within = scope ? new Set(scope) : null;
   return personnelCandidateGroups(table, true)
     .flatMap((g) => g.cards.map((c) => c.card))
-    .filter((c) => (!within || within.has(c.id)) && (downloadTakes({ test: step.test }, c.card) || (!!step.pairedWith && downloadTakes({ test: step.pairedWith.test }, c.card))));
+    .filter(
+      (c) =>
+        (!within || within.has(c.id)) &&
+        (downloadTakes({ test: step.test }, c.card) || (!!step.pairedWith && downloadTakes({ test: step.pairedWith.test }, c.card))),
+    );
 }
 
 /**
@@ -250,7 +305,7 @@ export function scopedUnstopCandidates(table: TableState, step: UnstopStep, scop
  * on a mission card of any slot, with no card placed on them. A dilemma under a mission is beneath it, not on it.
  */
 export function removableDilemmasOf(table: TableState, of: { inCore?: true } = {}): CardInstance[] {
-  const free = (c: CardInstance) => typeOf(c) === 'dilemma' && !(c.placedOn?.length);
+  const free = (c: CardInstance) => typeOf(c) === 'dilemma' && !c.placedOn?.length;
   // `inCore` (#2402, Old Feelings): "a dilemma that has no cards on it in your core", none on a mission card.
   return [...table.core.filter(free), ...(of.inCore ? [] : table.missions.flatMap((s) => (s.mission?.placedOn ?? []).filter(free)))];
 }
@@ -283,7 +338,10 @@ export function chooseAffiliationOptions(table: TableState, of: Extract<ChooseVa
     const affiliation = affiliationOf(card);
     if (affiliation) counts.set(affiliation, (counts.get(affiliation) ?? 0) + 1);
   }
-  return [...counts].filter(([, n]) => n >= of.min).map(([a]) => a).sort();
+  return [...counts]
+    .filter(([, n]) => n >= of.min)
+    .map(([a]) => a)
+    .sort();
 }
 
 /**
@@ -340,7 +398,8 @@ export function nameCardTitles(table: TableState, of: Extract<NameCardOf, { kind
  * card is one when it is an event in the core. With `test` (#2282), only the events that pass it.
  */
 export function destroyEventCandidates(table: TableState, test?: DownloadTest[]): CardInstance[] {
-  const events = (cards: CardInstance[]) => cards.filter((c) => !c.notInPlay && typeOf(c) === 'event' && (!test || downloadTakes({ test }, c.card)));
+  const events = (cards: CardInstance[]) =>
+    cards.filter((c) => !c.notInPlay && typeOf(c) === 'event' && (!test || downloadTakes({ test }, c.card)));
   return [...events(table.core), ...table.missions.flatMap((slot) => events(slot.mission?.placedOn ?? []))];
 }
 
@@ -358,7 +417,10 @@ export function inPlayPlaceOf(table: TableState, id: string): string | undefined
   return undefined;
 }
 
-const lower = (value: unknown): string => String(value ?? '').trim().toLowerCase();
+const lower = (value: unknown): string =>
+  String(value ?? '')
+    .trim()
+    .toLowerCase();
 
 /**
  * The mission slots a place to a ship row (#2021, #2347, `PlaceTo` `shipRow`) may put the ship `shipId` at, in slot
@@ -402,7 +464,9 @@ export const completedPlanetMissionCount = (table: TableState): number =>
  */
 export function withCopyBeneathPlanetMission(table: TableState, cards: CardInstance[]): CardInstance[] {
   const beneath = new Set(
-    table.missions.filter(isPlanetSlot).flatMap((slot) => slot.underMission.filter((c) => typeOf(c) === 'dilemma').map((c) => dilemmaTitleOf(c.card))),
+    table.missions
+      .filter(isPlanetSlot)
+      .flatMap((slot) => slot.underMission.filter((c) => typeOf(c) === 'dilemma').map((c) => dilemmaTitleOf(c.card))),
   );
   return cards.filter((c) => beneath.has(dilemmaTitleOf(c.card)));
 }

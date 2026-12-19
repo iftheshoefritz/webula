@@ -10,14 +10,14 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // Capture the props passed to SkillsCompareTable so we can assert on the loaded decks.
@@ -253,7 +253,7 @@ describe('DeckReportsClient', () => {
       expect.objectContaining({
         scope: expect.stringContaining('https://www.googleapis.com/auth/drive.appdata'),
         include_granted_scopes: 'true',
-      })
+      }),
     );
   });
 
@@ -573,7 +573,7 @@ describe('DeckReportsClient – saved Reports', () => {
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ name: 'My Report', decks: [{ id: 'file-1', name: 'My Deck' }] }),
-      })
+      }),
     );
   });
 
@@ -632,7 +632,7 @@ describe('DeckReportsClient – saved Reports', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/drive/report-1',
-      expect.objectContaining({ method: 'PUT', body: JSON.stringify({ fileName: 'Renamed Report' }) })
+      expect.objectContaining({ method: 'PUT', body: JSON.stringify({ fileName: 'Renamed Report' }) }),
     );
   });
 
@@ -771,9 +771,11 @@ describe('DeckReportsClient – Championship decks (#1311)', () => {
   it('shows a signed-out user the authorizedUse decks (#1327)', async () => {
     const permitted = { ...ledos, authorizedUse: true };
     const other = { ...ledos, event: 'Other event', file: 'other.txt' };
-    fetchMock.mockImplementation((url: string) => url === '/api/championship-decks'
-      ? Promise.resolve({ ok: true, json: async () => [permitted, other] })
-      : Promise.resolve({ ok: true, json: async () => ({ files: [] }) }));
+    fetchMock.mockImplementation((url: string) =>
+      url === '/api/championship-decks'
+        ? Promise.resolve({ ok: true, json: async () => [permitted, other] })
+        : Promise.resolve({ ok: true, json: async () => ({ files: [] }) }),
+    );
     (getSession as jest.Mock).mockResolvedValueOnce(null);
     await openDeckPicker();
     await waitFor(() => expect(capturedPropsByMode['compare-multi'].showChampionshipDecks).toBe(true));

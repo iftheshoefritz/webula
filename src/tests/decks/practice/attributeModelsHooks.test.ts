@@ -52,9 +52,16 @@ const tableOf = (missions: MissionSlot[], extra: Partial<AttributeTable> = {}): 
 });
 // One away team at mission 0, and a ship's crew at mission 1.
 const awayTeam = (cards: CardInstance[], crew: CardInstance[] = [], extra: Partial<AttributeTable> = {}) =>
-  tableOf(slotsOf([{ mission: mission('Here'), awayTeam: cards }, { mission: mission('There'), ships: [ship('Ship', crew)] }]), extra);
+  tableOf(
+    slotsOf([
+      { mission: mission('Here'), awayTeam: cards },
+      { mission: mission('There'), ships: [ship('Ship', crew)] },
+    ]),
+    extra,
+  );
 // A table with `s` on the ship row of the first slot.
-const withShip = (s: CardInstance, extra: Partial<AttributeTable> = {}) => tableOf(slotsOf([{ mission: mission('Here'), ships: [s] }]), extra);
+const withShip = (s: CardInstance, extra: Partial<AttributeTable> = {}) =>
+  tableOf(slotsOf([{ mission: mission('Here'), ships: [s] }]), extra);
 
 const PRINTED = { integrity: 5, cunning: 6, strength: 4 };
 const plus = (n: number) => ({ integrity: 5 + n, cunning: 6 + n, strength: 4 + n });
@@ -191,7 +198,12 @@ describe('Tog Lecherous DaiMon (#1683)', () => {
   const under = (n: number) => Array.from({ length: n }, () => card('Dilemma', 'dilemma'));
   // The mission's card title, which Tog names (#1985): "Ferenginar" for Ferenginar Financial Hub.
   const tableWith = (t: CardInstance, name: string, n: number) =>
-    tableOf(slotsOf([{ mission: mission('Here'), awayTeam: [t] }, { mission: card(name, 'mission', { points: '35', missiontype: 'p', title: name.split(' ')[0] }), underMission: under(n) }]));
+    tableOf(
+      slotsOf([
+        { mission: mission('Here'), awayTeam: [t] },
+        { mission: card(name, 'mission', { points: '35', missiontype: 'p', title: name.split(' ')[0] }), underMission: under(n) },
+      ]),
+    );
 
   it('is attributes +1 with four cards beneath Ferenginar', () => {
     const t = tog();
@@ -234,10 +246,9 @@ describe('Jasad (#1683)', () => {
 
   it('makes his [Car] ship attributes +1 for each different Capture card and each different Punishment card', () => {
     const s = { ...ship('Ship', [jasad()], { affiliation: 'cardassian' }), placedOn: [punishment('Punish B')] };
-    const table = tableOf(
-      slotsOf([{ mission: { ...mission('Here'), placedOn: [capture('Capture C')] }, ships: [s] }]),
-      { core: [capture('Capture A'), capture('Capture A'), punishment('Punish A'), event('Both', { keywords: 'capture. punishment.' })] }
-    );
+    const table = tableOf(slotsOf([{ mission: { ...mission('Here'), placedOn: [capture('Capture C')] }, ships: [s] }]), {
+      core: [capture('Capture A'), capture('Capture A'), punishment('Punish A'), event('Both', { keywords: 'capture. punishment.' })],
+    });
     // Captures A, C and Both; Punishments A, B and Both.
     expect(read(table, s)).toEqual(shipPlus(6));
     expect(read(table, s, false)).toEqual(SHIP_PRINTED);

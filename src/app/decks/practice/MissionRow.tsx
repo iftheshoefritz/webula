@@ -160,11 +160,7 @@ export function missionSlotWidth(scale: number, desktop = false, slotBudget = In
   return Math.max(cardWidth, Math.min(fullCardHeight(cardWidth), Math.floor(slotBudget)));
 }
 
-export function turnedMissionScale(
-  scale: number,
-  desktop = false,
-  slotWidth = missionSlotWidth(scale, desktop),
-): number {
+export function turnedMissionScale(scale: number, desktop = false, slotWidth = missionSlotWidth(scale, desktop)): number {
   const cardWidth = scaled(TABLE_CARD_WIDTH, scale);
   const cardHeight = missionCardHeight(scale, desktop);
   return Math.min(1, slotWidth / cardHeight, cardHeight / cardWidth);
@@ -174,10 +170,8 @@ export function turnedMissionScale(
 // card. They differ only for a dilemma: the top half puts it under the mission (#917), the bottom
 // half places it on the mission card. Every other type routes the same way from either half.
 export type MissionHalf = 'on' | 'under';
-export const missionHalfDropId = (missionIndex: number, half: MissionHalf): string =>
-  `mission-${half}-${missionIndex}`;
-export const underMissionStackTestId = (missionIndex: number): string =>
-  `${missionHalfDropId(missionIndex, 'under')}-stack`;
+export const missionHalfDropId = (missionIndex: number, half: MissionHalf): string => `mission-${half}-${missionIndex}`;
+export const underMissionStackTestId = (missionIndex: number): string => `${missionHalfDropId(missionIndex, 'under')}-stack`;
 export const shipRowDropId = (missionIndex: number): string => `ship-row-${missionIndex}`;
 // A ship's own droppable, over its art. A personnel or an equipment dropped here boards the crew
 // (#600, #893); any other card is placed on the ship (#812).
@@ -187,8 +181,7 @@ export const crewDropId = (shipId: string): string => `crew-${shipId}`;
 // `data-testid` of the away team badge. It is not a drop id (#924): the badge strip is part of the
 // mission's bottom half, `missionHalfDropId(missionIndex, 'on')`, so a drop there routes by the
 // card's type and no drag files a card into the away team by the badge alone.
-export const missionPileDropId = (missionIndex: number, pile: MissionPileName): string =>
-  `mission-pile-${pile}-${missionIndex}`;
+export const missionPileDropId = (missionIndex: number, pile: MissionPileName): string => `mission-pile-${pile}-${missionIndex}`;
 
 // Both a drop on the mission card and a drop on its ship row resolve to the same mission index
 // (#599's plan); this parses either droppable id back to that index.
@@ -260,12 +253,7 @@ function ShipCard({
       />
       {/* An order of the ship (#1866), at the bottom left, clear of the crew badge and the placed-on pill. */}
       <TableCardUseBadge id={ship.id} corner="bottomLeft" />
-      <ShipCrewBadge
-        shipName={cardDisplayName(ship.card)}
-        count={crewCount}
-        height={badgeHeight}
-        landedNonce={crewLandedNonce}
-      />
+      <ShipCrewBadge shipName={cardDisplayName(ship.card)} count={crewCount} height={badgeHeight} landedNonce={crewLandedNonce} />
       {onCount > 0 && (
         <ShipPlacedOnPill name={cardDisplayName(ship.card)} count={onCount} height={badgeHeight} landedNonce={onLandedNonce} />
       )}
@@ -274,16 +262,14 @@ function ShipCard({
   );
 }
 
-const placedOnLabel = (name: string, count: number, noun = 'card'): string =>
-  `${name}, ${count} ${noun}${count === 1 ? '' : 's'} on it`;
+const placedOnLabel = (name: string, count: number, noun = 'card'): string => `${name}, ${count} ${noun}${count === 1 ? '' : 's'} on it`;
 
 // The two groups of the cards placed on a mission card (#1081): the dilemmas, and every other card,
 // which the badge strip calls the events. The split is a filter by `card.type`, not a zone of its
 // own, so a saved game (#976) needs no migration.
 export type PlacedOnGroup = 'events' | 'dilemmas';
 
-export const placedOnGroupOf = (instance: CardInstance): PlacedOnGroup =>
-  instance.card.type === 'dilemma' ? 'dilemmas' : 'events';
+export const placedOnGroupOf = (instance: CardInstance): PlacedOnGroup => (instance.card.type === 'dilemma' ? 'dilemmas' : 'events');
 
 export const PLACED_ON_GROUP: Record<PlacedOnGroup, { icon: { src: string }; noun: string }> = {
   events: { icon: eventIcon, noun: 'event' },
@@ -403,7 +389,10 @@ export const PLACED_ON_STRIP_OVERHANG = 3; // px past the mission card's edge, a
 // share of its own width, and the rest lies over the veiled neighbour slot.
 export const LEANED_PLACED_ON_STRIP_OVERLAP = 0.1;
 
-export function placedOnStripLayout(scale: number, leaned = false): {
+export function placedOnStripLayout(
+  scale: number,
+  leaned = false,
+): {
   top: number;
   bottom: number;
   overhang: number;
@@ -536,7 +525,10 @@ export function missionSpanLayout(scale: number): {
 // left half of the quadrant icon's chrome (`missionSpanLayout`), so it covers the icon and the span
 // and the point box shows to its right. Every offset is from the card's top left; `below` is how far
 // it reaches past the card's bottom edge.
-export function leanedAwayTeamPileLayout(scale: number, uncropped: boolean): {
+export function leanedAwayTeamPileLayout(
+  scale: number,
+  uncropped: boolean,
+): {
   top: number;
   left: number;
   width: number;
@@ -585,8 +577,7 @@ const MISSION_SPAN_PLATE_IMAGE = 'linear-gradient(to bottom, #d4d5d8, #b9babe)';
 // The silver ring: brighter at the top left, darker at the bottom right.
 const MISSION_SPAN_RING = 'linear-gradient(135deg, #ffffff 0%, #d1d5db 35%, #6b7280 75%, #374151 100%)';
 // The grey sphere of a headquarters' point box: a shaded ball lit from the upper left.
-const MISSION_SPAN_HQ_SPHERE =
-  'radial-gradient(circle at 35% 30%, #f9fafb 0%, #d1d5db 22%, #9ca3af 50%, #4b5563 85%, #1f2937 100%)';
+const MISSION_SPAN_HQ_SPHERE = 'radial-gradient(circle at 35% 30%, #f9fafb 0%, #d1d5db 22%, #9ca3af 50%, #4b5563 85%, #1f2937 100%)';
 // The numeral is upright and skewed about its own centre, as the card's numerals lean. An italic
 // font, or the slant a browser makes of an upright one, leans about the baseline, which moves the
 // digit off the centre of the ring by a different amount in every font. The box is trimmed to the
@@ -637,8 +628,7 @@ function MissionSpan({
   // uncut across the whole width.
   const chromeCut = (y: number): CSSProperties => {
     if (ap) return {};
-    const cut = (x: string) =>
-      `radial-gradient(circle at ${x} ${y}px, transparent ${chromeRadius}px, black ${chromeRadius + 0.5}px)`;
+    const cut = (x: string) => `radial-gradient(circle at ${x} ${y}px, transparent ${chromeRadius}px, black ${chromeRadius + 0.5}px)`;
     const mask = `${cut('0px')}, ${cut('100%')}`;
     return { maskImage: mask, WebkitMaskImage: mask, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' };
   };
@@ -748,8 +738,7 @@ function MissionSpan({
   );
 }
 
-export const placedOnStripTestId = (missionIndex: number, group: PlacedOnGroup): string =>
-  `mission-on-${group}-strip-${missionIndex}`;
+export const placedOnStripTestId = (missionIndex: number, group: PlacedOnGroup): string => `mission-on-${group}-strip-${missionIndex}`;
 
 // One strip. It is not a droppable and has no `data-zone`: a drop on it lands on the mission half
 // under it, the same as anywhere else on the card (#917). Its small cards have no `data-card-id`,
@@ -822,12 +811,7 @@ function PlacedOnStripCard({
 }) {
   const holdListeners = useCardHold(card.id);
   return (
-    <div
-      data-testid="placed-on-strip-card"
-      className="absolute inset-x-0"
-      style={{ top, zIndex }}
-      {...holdListeners}
-    >
+    <div data-testid="placed-on-strip-card" className="absolute inset-x-0" style={{ top, zIndex }} {...holdListeners}>
       <TableCardImage instance={card} width={width} height={height} className="rounded-sm" />
     </div>
   );
@@ -837,15 +821,7 @@ function PlacedOnStripCard({
 // It sits on the corner of the card as drawn, upright or turned (#1060), and stays upright itself.
 // It is a sibling `<button>` of the card's own button, not a droppable, so a drop on it lands on the mission card's drop half beneath. It
 // shows only for a mission with a `backimagefile`.
-function MissionFlipButton({
-  mission,
-  height,
-  onFlip,
-}: {
-  mission: CardInstance;
-  height: number;
-  onFlip: (missionId: string) => void;
-}) {
+function MissionFlipButton({ mission, height, onFlip }: { mission: CardInstance; height: number; onFlip: (missionId: string) => void }) {
   return (
     <button
       type="button"
@@ -1123,8 +1099,7 @@ function BadgeStrip({ marginTop, ...props }: MissionCountsProps & { marginTop?: 
 const MISSION_AFFILIATION_ICON_SHARE = 42 / 499;
 const MISSION_COUNTS_BOTTOM_SHARE = 50 / 499;
 const MISSION_COUNTS_RIGHT_SHARE = 24 / 357;
-export const missionCountIconHeight = (cardHeight: number): number =>
-  Math.max(8, Math.round(cardHeight * MISSION_AFFILIATION_ICON_SHARE));
+export const missionCountIconHeight = (cardHeight: number): number => Math.max(8, Math.round(cardHeight * MISSION_AFFILIATION_ICON_SHARE));
 
 // `cardWidth` and `cardHeight` are the card's box as drawn, turned or upright; `uprightHeight` is
 // the upright card's height, so a turned mission keeps the size of its icons.
@@ -1177,10 +1152,7 @@ const UNDER_MISSION_SLIVER_FRACTION = 0.1;
 const DESKTOP_ATTEMPT_SLIVER_FRACTION = UNDER_MISSION_SLIVER_FRACTION / 2;
 
 const underMissionSliver = (cardArtHeight: number, halfSlivers = false): number =>
-  Math.max(
-    1,
-    Math.round(cardArtHeight * (halfSlivers ? DESKTOP_ATTEMPT_SLIVER_FRACTION : UNDER_MISSION_SLIVER_FRACTION)),
-  );
+  Math.max(1, Math.round(cardArtHeight * (halfSlivers ? DESKTOP_ATTEMPT_SLIVER_FRACTION : UNDER_MISSION_SLIVER_FRACTION)));
 
 // How far, in px, the stack of slivers pokes out above the mission card: 0 for an empty pile.
 const underMissionStackHeight = (cardArtHeight: number, count: number, halfSlivers = false): number =>
@@ -1269,9 +1241,7 @@ function UnderMissionStack({
           event.stopPropagation();
           onOpen(missionIndex, 'underMission');
         }}
-        aria-label={`${PILE_NOUN.underMission}, ${cards.length} card${
-          cards.length === 1 ? '' : 's'
-        }, tap to open`}
+        aria-label={`${PILE_NOUN.underMission}, ${cards.length} card${cards.length === 1 ? '' : 's'}, tap to open`}
         className="sr-only"
       />
       {/* The same count badge as the hands (#996). The draw deck, the dilemma pile and the
@@ -1378,8 +1348,7 @@ export function ShipRow({
   // `eligible` (#1856), so a ship's play place shows on an empty row too, and never `dimmed`.
   const eligible = playPlaceEligible(usePlayPlaces(), draggedType, { kind: 'shipRow', slot: missionIndex });
   const rawHighlight = highlightState('shipRow', draggedType, isOver, eligible);
-  const highlight =
-    ships.length === 0 && (rawHighlight === 'valid' || rawHighlight === 'dimmed') ? undefined : rawHighlight;
+  const highlight = ships.length === 0 && (rawHighlight === 'valid' || rawHighlight === 'dimmed') ? undefined : rawHighlight;
   const landedNonce = useLandedNonce(shipRowDropId(missionIndex));
   const shipCardWidth = scaled(SMALL_CARD_WIDTH, scale);
   const shipCardArtHeight = shipRowLineHeight(scale, desktop);
@@ -1424,11 +1393,7 @@ export function ShipRow({
               style={{ width: rowWidth, height: shipCardArtHeight }}
             >
               {rowShips.map((ship, idx) => (
-                <div
-                  key={ship.id}
-                  className="absolute top-0"
-                  style={{ left: idx * offset, zIndex: first + idx + 1 }}
-                >
+                <div key={ship.id} className="absolute top-0" style={{ left: idx * offset, zIndex: first + idx + 1 }}>
                   <ShipCard
                     ship={ship}
                     missionIndex={missionIndex}
@@ -1529,11 +1494,7 @@ function MissionHalfTarget({
       className={`absolute inset-x-0 h-1/2 pointer-events-none ${half === 'under' ? 'top-0 rounded-t-lg' : 'bottom-0 rounded-b-lg'} ${
         split ? highlightClassName(highlight) : ''
       }`}
-      style={
-        reach > 0
-          ? { [half === 'under' ? 'top' : 'bottom']: -reach, height: `calc(50% + ${reach}px)` }
-          : undefined
-      }
+      style={reach > 0 ? { [half === 'under' ? 'top' : 'bottom']: -reach, height: `calc(50% + ${reach}px)` } : undefined}
     >
       {split && isOver && (
         <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white bg-black/60 rounded">
@@ -1711,9 +1672,7 @@ export function MissionCard({
     <>
       <div
         data-landed={onLandedNonce !== null || undefined}
-        className={`relative w-full flex items-center justify-center rounded ${
-          split ? '' : highlightClassName(highlight)
-        }`}
+        className={`relative w-full flex items-center justify-center rounded ${split ? '' : highlightClassName(highlight)}`}
       >
         {/* Dilemmas under the mission (#606), stacked behind it and poking out above (#641) */}
         <UnderMissionStack
@@ -1783,17 +1742,18 @@ export function MissionCard({
                   transform: `translate(-50%, -50%)${completed ? ` rotate(90deg) scale(${turnedScale})` : ''}`,
                 }}
               >
-                {!placedOnColumn && (['events', 'dilemmas'] as const).map((group) => (
-                  <PlacedOnStrip
-                    key={group}
-                    missionIndex={missionIndex}
-                    group={group}
-                    name={cardDisplayName(mission.card)}
-                    cards={placedOn.filter((c) => placedOnGroupOf(c) === group)}
-                    layout={stripLayout}
-                    onTap={onStripTap}
-                  />
-                ))}
+                {!placedOnColumn &&
+                  (['events', 'dilemmas'] as const).map((group) => (
+                    <PlacedOnStrip
+                      key={group}
+                      missionIndex={missionIndex}
+                      group={group}
+                      name={cardDisplayName(mission.card)}
+                      cards={placedOn.filter((c) => placedOnGroupOf(c) === group)}
+                      layout={stripLayout}
+                      onTap={onStripTap}
+                    />
+                  ))}
                 {/* The span, which the touch crop cuts off (#1133), with the quadrant icon and the
                     point box as large as it (#1397, #1272). It turns with the card. */}
                 {!uncropped && mission.card.span && (
@@ -1837,17 +1797,10 @@ export function MissionCard({
                 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
                 style={{ width: visualWidth, height: visualHeight }}
               >
-                {mission.card.backimagefile && (
-                  <MissionFlipButton mission={mission} height={badgeHeight} onFlip={onFlipMission} />
-                )}
+                {mission.card.backimagefile && <MissionFlipButton mission={mission} height={badgeHeight} onFlip={onFlipMission} />}
                 <MissionSpendButton missionIndex={missionIndex} height={badgeHeight} />
                 {countsOnCard && (
-                  <MissionCountsOnCard
-                    {...counts}
-                    cardWidth={visualWidth}
-                    cardHeight={visualHeight}
-                    uprightHeight={cardArtHeight}
-                  />
+                  <MissionCountsOnCard {...counts} cardWidth={visualWidth} cardHeight={visualHeight} uprightHeight={cardArtHeight} />
                 )}
               </div>
               {/* The attempt in progress (#1163), above the card and its drop halves, upright on a
@@ -1887,12 +1840,7 @@ export function MissionCard({
               />
               {/* An empty slot of the whole-card table keeps its away team count, on the outline. */}
               {countsOnCard && (
-                <MissionCountsOnCard
-                  {...counts}
-                  cardWidth={cardWidth}
-                  cardHeight={cardArtHeight}
-                  uprightHeight={cardArtHeight}
-                />
+                <MissionCountsOnCard {...counts} cardWidth={cardWidth} cardHeight={cardArtHeight} uprightHeight={cardArtHeight} />
               )}
             </div>
           )}
@@ -2033,52 +1981,50 @@ export default function MissionRow({
       {missions.map((slot, idx) => {
         const veiled = leaned !== undefined && idx !== leaned.missionIndex;
         return (
-        // Each column sits in a box of its own, with or without a lean, so a lean mounts nothing again.
-        // The attempted column rises above the veils, so its strips lie over the neighbours (#2247).
-        <div key={idx} className={`relative ${leaned && !veiled ? 'z-30' : ''}`}>
-        <MissionColumn
-          missionIndex={idx}
-          scale={scale}
-          shipRows={shipRows}
-          desktop={desktop}
-          slotWidth={slotWidth}
-          slot={slot}
-          onOpenPile={onOpenPile}
-          onShipClick={onShipClick}
-          onOpenShipRow={onOpenShipRow}
-          onOpenPlacedOn={onOpenPlacedOn}
-          onFlipMission={onFlipMission}
-          onSetMissionCompleted={onSetMissionCompleted}
-          attemptOverlay={
-            !leaned && attempt?.missionIndex === idx ? <BackToAttemptButton onBack={onBackToAttempt} /> : undefined
-          }
-          leaned={leaned ? (veiled ? 'veiled' : leaned.awayTeam ? 'attempted-away-team' : 'attempted') : undefined}
-        />
-        {veiled && (
-          // The veil over every other mission (#2247): about 85% of the felt's colour. It takes the
-          // pointer, so nothing behind it reacts to a tap; View full table reaches the rest.
-          <div
-            data-testid={`lean-veil-${idx}`}
-            aria-hidden
-            className="absolute z-20 rounded-lg"
-            style={{
-              top: -underMissionHeadroom(scale, desktop),
-              bottom: 0,
-              left: -LEAN_VEIL_BLEED,
-              right: -LEAN_VEIL_BLEED,
-              backgroundColor: LEAN_VEIL_COLOR,
-            }}
-            onClick={(event) => event.stopPropagation()}
-            onPointerDown={(event) => event.stopPropagation()}
-          />
-        )}
-        {leaned && leaned.stackSlot === idx && (
-          // The dilemma stack lies on the next slot, centred, as tall as the mission card, above the veil.
-          <div data-testid="lean-stack" className="absolute left-1/2 top-0 z-30 -translate-x-1/2">
-            {leaned.stack}
+          // Each column sits in a box of its own, with or without a lean, so a lean mounts nothing again.
+          // The attempted column rises above the veils, so its strips lie over the neighbours (#2247).
+          <div key={idx} className={`relative ${leaned && !veiled ? 'z-30' : ''}`}>
+            <MissionColumn
+              missionIndex={idx}
+              scale={scale}
+              shipRows={shipRows}
+              desktop={desktop}
+              slotWidth={slotWidth}
+              slot={slot}
+              onOpenPile={onOpenPile}
+              onShipClick={onShipClick}
+              onOpenShipRow={onOpenShipRow}
+              onOpenPlacedOn={onOpenPlacedOn}
+              onFlipMission={onFlipMission}
+              onSetMissionCompleted={onSetMissionCompleted}
+              attemptOverlay={!leaned && attempt?.missionIndex === idx ? <BackToAttemptButton onBack={onBackToAttempt} /> : undefined}
+              leaned={leaned ? (veiled ? 'veiled' : leaned.awayTeam ? 'attempted-away-team' : 'attempted') : undefined}
+            />
+            {veiled && (
+              // The veil over every other mission (#2247): about 85% of the felt's colour. It takes the
+              // pointer, so nothing behind it reacts to a tap; View full table reaches the rest.
+              <div
+                data-testid={`lean-veil-${idx}`}
+                aria-hidden
+                className="absolute z-20 rounded-lg"
+                style={{
+                  top: -underMissionHeadroom(scale, desktop),
+                  bottom: 0,
+                  left: -LEAN_VEIL_BLEED,
+                  right: -LEAN_VEIL_BLEED,
+                  backgroundColor: LEAN_VEIL_COLOR,
+                }}
+                onClick={(event) => event.stopPropagation()}
+                onPointerDown={(event) => event.stopPropagation()}
+              />
+            )}
+            {leaned && leaned.stackSlot === idx && (
+              // The dilemma stack lies on the next slot, centred, as tall as the mission card, above the veil.
+              <div data-testid="lean-stack" className="absolute left-1/2 top-0 z-30 -translate-x-1/2">
+                {leaned.stack}
+              </div>
+            )}
           </div>
-        )}
-        </div>
         );
       })}
     </div>

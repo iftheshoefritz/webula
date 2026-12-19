@@ -69,9 +69,7 @@ describe('POST /api/drive/bulk', () => {
     mockFilesList.mockResolvedValue({ data: { files: [] } });
     mockFilesCreate.mockResolvedValue({ data: { id: 'new-file-id' } });
 
-    const res = await POST(
-      makeRequest({ decks: [{ trekccDeckId: '54535', title: 'Deck One', content: '1\tPicard' }] })
-    );
+    const res = await POST(makeRequest({ decks: [{ trekccDeckId: '54535', title: 'Deck One', content: '1\tPicard' }] }));
     const lines = await readNdjson(res);
 
     expect(res.status).toBe(200);
@@ -82,7 +80,7 @@ describe('POST /api/drive/bulk', () => {
           name: 'Deck One',
           appProperties: { trekccDeckId: '54535' },
         }),
-      })
+      }),
     );
     expect(mockFilesUpdate).not.toHaveBeenCalled();
   });
@@ -91,23 +89,19 @@ describe('POST /api/drive/bulk', () => {
     mockFilesList.mockResolvedValue({ data: { files: [{ id: 'existing-file-id' }] } });
     mockFilesUpdate.mockResolvedValue({ data: {} });
 
-    const res = await POST(
-      makeRequest({ decks: [{ trekccDeckId: '54535', title: 'Deck One Renamed', content: '1\tPicard' }] })
-    );
+    const res = await POST(makeRequest({ decks: [{ trekccDeckId: '54535', title: 'Deck One Renamed', content: '1\tPicard' }] }));
     const lines = await readNdjson(res);
 
     expect(res.status).toBe(200);
     expect(lines).toEqual([{ trekccDeckId: '54535', title: 'Deck One Renamed', status: 'updated' }]);
     expect(mockFilesUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ fileId: 'existing-file-id', requestBody: { name: 'Deck One Renamed' } })
+      expect.objectContaining({ fileId: 'existing-file-id', requestBody: { name: 'Deck One Renamed' } }),
     );
     expect(mockFilesCreate).not.toHaveBeenCalled();
   });
 
   it('isolates a failure for one deck and continues saving the rest, surfacing the real error message', async () => {
-    mockFilesList
-      .mockRejectedValueOnce(new Error('Drive unavailable'))
-      .mockResolvedValueOnce({ data: { files: [] } });
+    mockFilesList.mockRejectedValueOnce(new Error('Drive unavailable')).mockResolvedValueOnce({ data: { files: [] } });
     mockFilesCreate.mockResolvedValue({ data: { id: 'second-id' } });
 
     const res = await POST(
@@ -116,7 +110,7 @@ describe('POST /api/drive/bulk', () => {
           { trekccDeckId: '1', title: 'Broken Deck', content: 'x' },
           { trekccDeckId: '2', title: 'Good Deck', content: 'y' },
         ],
-      })
+      }),
     );
     const lines = await readNdjson(res);
 
@@ -133,37 +127,27 @@ describe('POST /api/drive/bulk', () => {
       response: { data: { error: { message: "Invalid query: 'appProperties has ...'" } } },
     });
 
-    const res = await POST(
-      makeRequest({ decks: [{ trekccDeckId: '1', title: 'Broken Deck', content: 'x' }] })
-    );
+    const res = await POST(makeRequest({ decks: [{ trekccDeckId: '1', title: 'Broken Deck', content: 'x' }] }));
     const lines = await readNdjson(res);
 
     expect(res.status).toBe(200);
-    expect(lines).toEqual([
-      { trekccDeckId: '1', title: 'Broken Deck', status: 'failed', error: "Invalid query: 'appProperties has ...'" },
-    ]);
+    expect(lines).toEqual([{ trekccDeckId: '1', title: 'Broken Deck', status: 'failed', error: "Invalid query: 'appProperties has ...'" }]);
   });
 
   it('falls back to "Save failed" when the error has no message', async () => {
     mockFilesList.mockRejectedValueOnce({});
 
-    const res = await POST(
-      makeRequest({ decks: [{ trekccDeckId: '1', title: 'Broken Deck', content: 'x' }] })
-    );
+    const res = await POST(makeRequest({ decks: [{ trekccDeckId: '1', title: 'Broken Deck', content: 'x' }] }));
     const lines = await readNdjson(res);
 
-    expect(lines).toEqual([
-      { trekccDeckId: '1', title: 'Broken Deck', status: 'failed', error: 'Save failed' },
-    ]);
+    expect(lines).toEqual([{ trekccDeckId: '1', title: 'Broken Deck', status: 'failed', error: 'Save failed' }]);
   });
 
   it('returns drive_scope_missing with a 403 status when Google denies access', async () => {
     const scopeError = { code: 403, response: { status: 403 } };
     mockFilesList.mockRejectedValue(scopeError);
 
-    const res = await POST(
-      makeRequest({ decks: [{ trekccDeckId: '1', title: 'Deck', content: 'x' }] })
-    );
+    const res = await POST(makeRequest({ decks: [{ trekccDeckId: '1', title: 'Deck', content: 'x' }] }));
     const body = await res.json();
 
     expect(res.status).toBe(403);
@@ -198,7 +182,7 @@ describe('POST /api/drive/bulk', () => {
       makeRequest({
         decks: [{ title: 'Deck From Disk', content: '1\tPicard' }],
         targetParentId: 'folder-1',
-      })
+      }),
     );
     const lines = await readNdjson(res);
 
@@ -207,7 +191,7 @@ describe('POST /api/drive/bulk', () => {
     expect(mockFilesCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         requestBody: expect.objectContaining({ name: 'Deck From Disk', parents: ['folder-1'] }),
-      })
+      }),
     );
   });
 
@@ -215,15 +199,13 @@ describe('POST /api/drive/bulk', () => {
     mockFilesList.mockResolvedValue({ data: { files: [] } });
     mockFilesCreate.mockResolvedValue({ data: { id: 'new-file-id' } });
 
-    const res = await POST(
-      makeRequest({ decks: [{ title: 'Deck From Disk', content: '1\tPicard' }] })
-    );
+    const res = await POST(makeRequest({ decks: [{ title: 'Deck From Disk', content: '1\tPicard' }] }));
     await readNdjson(res);
 
     expect(mockFilesCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         requestBody: expect.objectContaining({ parents: ['appDataFolder'] }),
-      })
+      }),
     );
   });
 

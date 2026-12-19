@@ -11,7 +11,13 @@ import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
-import { initialTableState, MISSION_SLOTS, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  initialTableState,
+  MISSION_SLOTS,
+  type CardInstance,
+  type MissionSlot,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf } from '../../../app/decks/practice/triggers';
 import { defineCard, indexOf } from '../../../lib/cards';
 import { triggered } from '../../../lib/cards/actionAbilities';
@@ -25,7 +31,17 @@ const WEYOUN = 'Weyoun Loyal Subject of the Dominion';
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, skills: string, extra: Record<string, unknown> = {}): CardInstance =>
@@ -112,11 +128,19 @@ describe('the cover step of a completion (#2269)', () => {
     const invented = defineCard('Invented Cover Scorer', [
       triggered(
         { when: 'mission.completed' },
-        triggerRow('When this personnel uses a skill to complete a mission, score 5 points.', 'table', { kind: 'missionCompleted', cover: 'user' }, [score(5)])
+        triggerRow(
+          'When this personnel uses a skill to complete a mission, score 5 points.',
+          'table',
+          { kind: 'missionCompleted', cover: 'user' },
+          [score(5)],
+        ),
       ),
     ]);
     const rows = indexOf('trigger', [invented]);
-    const game = attempted([person('ann', 'Diplomacy Medical'), person('inv', 'Diplomacy', { name: 'Invented Cover Scorer', originalName: 'Invented Cover Scorer' })]);
+    const game = attempted([
+      person('ann', 'Diplomacy Medical'),
+      person('inv', 'Diplomacy', { name: 'Invented Cover Scorer', originalName: 'Invented Cover Scorer' }),
+    ]);
     expect(asksForCover(game.table, 0, rows)).toBe(true);
     expect(asksForCover(game.table, 0)).toBe(false);
   });

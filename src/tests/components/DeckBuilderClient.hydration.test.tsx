@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -37,12 +35,13 @@ jest.mock('../../components/DrivePickerModal', () => ({
   DrivePickerModal: () => null,
 }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
-
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
@@ -81,7 +80,9 @@ describe('DeckBuilderClient – hydration with a saved deck (#1456)', () => {
     await act(async () => {
       hydrateRoot(container, element, { onRecoverableError });
     });
-    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
 
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalledWith(expect.stringContaining('Hydration'), expect.anything());

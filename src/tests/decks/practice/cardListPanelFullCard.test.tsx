@@ -28,14 +28,11 @@ const makeCard = (n: number, stopped = false): CardInstance =>
     },
   }) as unknown as CardInstance;
 
-const cardImage = (id: string) =>
-  document.body.querySelector(`[data-card-id="${id}"] img`) as HTMLImageElement;
+const cardImage = (id: string) => document.body.querySelector(`[data-card-id="${id}"] img`) as HTMLImageElement;
 
 describe('Practice draw: a panel shows the whole card, not the cropped art (#806)', () => {
   it('draws the full card image at the full-card height', () => {
-    render(
-      <CardListPanel location="drawDeck" cards={[makeCard(0)]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} />
-    );
+    render(<CardListPanel location="drawDeck" cards={[makeCard(0)]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} />);
 
     const image = cardImage('card-0');
     expect(image.getAttribute('src')).toBe('/cardimages/card_0.jpg');
@@ -55,7 +52,7 @@ describe('Practice draw: a panel shows the whole card, not the cropped art (#806
         onToggleSelect={() => {}}
         cardWidth={216}
         cardHeight={301}
-      />
+      />,
     );
 
     const image = cardImage('card-0');
@@ -64,15 +61,7 @@ describe('Practice draw: a panel shows the whole card, not the cropped art (#806
   });
 
   it('keeps the stopped look on the full card', () => {
-    render(
-      <CardListPanel
-        location="drawDeck"
-        cards={[makeCard(0, true)]}
-        onClose={() => {}}
-        selectedIds={[]}
-        onToggleSelect={() => {}}
-      />
-    );
+    render(<CardListPanel location="drawDeck" cards={[makeCard(0, true)]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} />);
 
     expect(cardImage('card-0').className).toMatch(/grayscale/);
   });
@@ -87,7 +76,7 @@ describe('Practice draw: a panel shows the whole card, not the cropped art (#806
         selectedIds={[]}
         onToggleSelect={() => {}}
         onFlip={() => {}}
-      />
+      />,
     );
 
     const image = cardImage('card-0');

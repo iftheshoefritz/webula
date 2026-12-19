@@ -23,7 +23,7 @@ describe('SearchOverlay', () => {
         anchorRef={makeAnchorRef()}
         onSelect={jest.fn()}
         onClose={jest.fn()}
-      />
+      />,
     );
     expect(screen.getByText('diplomacy')).toBeInTheDocument();
   });
@@ -37,7 +37,7 @@ describe('SearchOverlay', () => {
         anchorRef={makeAnchorRef()}
         onSelect={jest.fn()}
         onClose={jest.fn()}
-      />
+      />,
     );
     expect(screen.getByRole('menuitem', { name: 'Bajor' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Cardassia Prime' })).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe('SearchOverlay', () => {
         anchorRef={makeAnchorRef()}
         onSelect={jest.fn()}
         onClose={jest.fn()}
-      />
+      />,
     );
     const items = screen.getAllByRole('menuitem');
     expect(items[items.length - 1]).toHaveTextContent('Any HQ');
@@ -67,7 +67,7 @@ describe('SearchOverlay', () => {
         anchorRef={makeAnchorRef()}
         onSelect={jest.fn()}
         onClose={jest.fn()}
-      />
+      />,
     );
     expect(screen.getByRole('menuitem', { name: 'Playable in this deck' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Any HQ' })).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('SearchOverlay', () => {
         anchorRef={makeAnchorRef()}
         onSelect={onSelect}
         onClose={jest.fn()}
-      />
+      />,
     );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Playable in this deck' }));
     expect(onSelect).toHaveBeenCalledWith('currentDeck');
@@ -99,7 +99,7 @@ describe('SearchOverlay', () => {
         anchorRef={makeAnchorRef()}
         onSelect={onSelect}
         onClose={jest.fn()}
-      />
+      />,
     );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Any HQ' }));
     expect(onSelect).toHaveBeenCalledWith(null);
@@ -115,7 +115,7 @@ describe('SearchOverlay', () => {
         anchorRef={makeAnchorRef()}
         onSelect={onSelect}
         onClose={jest.fn()}
-      />
+      />,
     );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Bajor' }));
     expect(onSelect).toHaveBeenCalledWith('bajor');
@@ -131,7 +131,7 @@ describe('SearchOverlay', () => {
         anchorRef={makeAnchorRef()}
         onSelect={jest.fn()}
         onClose={onClose}
-      />
+      />,
     );
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();
@@ -146,7 +146,7 @@ describe('SearchOverlay', () => {
         anchorRef={makeAnchorRef()}
         onSelect={jest.fn()}
         onClose={jest.fn()}
-      />
+      />,
     );
     const items = screen.getAllByRole('menuitem');
     expect(items[0]).toHaveTextContent('Bajor');
@@ -162,7 +162,7 @@ describe('SearchOverlay', () => {
         anchorRef={makeAnchorRef()}
         onSelect={jest.fn()}
         onClose={onClose}
-      />
+      />,
     );
     fireEvent.mouseDown(document.body);
     expect(onClose).toHaveBeenCalled();

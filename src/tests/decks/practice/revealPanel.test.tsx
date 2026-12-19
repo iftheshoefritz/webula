@@ -69,7 +69,15 @@ import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 // 11 cards: the test draws 7 into the hand, leaving "Card 8" to "Card 11" in the draw deck,
@@ -96,8 +104,7 @@ const handSize = () => {
   return Number(/hand, (\d+) cards?/.exec(label)![1]);
 };
 // The names of the cards in the reveal panel, left to right.
-const panelNames = () =>
-  Array.from(screen.getByTestId(PANEL).querySelectorAll('[data-card-id] img')).map((img) => img.getAttribute('alt'));
+const panelNames = () => Array.from(screen.getByTestId(PANEL).querySelectorAll('[data-card-id] img')).map((img) => img.getAttribute('alt'));
 const panelId = (name: string) =>
   within(screen.getByTestId(PANEL)).getByRole('button', { name }).closest('[data-card-id]')!.getAttribute('data-card-id')!;
 

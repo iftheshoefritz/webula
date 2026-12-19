@@ -14,7 +14,7 @@ describe('the "when you play" model backlog', () => {
   const backlog = backlogOf(
     cards.filter(isPlayEffectCard).map((c) => cardTitleOf(c.name)),
     shippedDecks(),
-    (t) => modelled.has(t.toLowerCase())
+    (t) => modelled.has(t.toLowerCase()),
   );
 
   it('finds Enabran Tain, and lists the shipped backlog without the modelled titles', () => {
@@ -32,7 +32,7 @@ describe('the "when you play" model backlog', () => {
     if (process.env.PLAY_BACKLOG) {
       console.log(
         `"When you play" titles with no play model, by the decks that play them (${backlog.length}):\n` +
-          backlog.map((b) => `${String(b.decks).padStart(3)}  ${b.title}`).join('\n')
+          backlog.map((b) => `${String(b.decks).padStart(3)}  ${b.title}`).join('\n'),
       );
     }
   });

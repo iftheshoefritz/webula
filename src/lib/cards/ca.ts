@@ -36,14 +36,17 @@ export const CA: CardDefinition[] = [
       'When your [Bor] personnel is facing a dilemma, if a copy of that dilemma is overcome at a mission you command, prevent and overcome that dilemma.',
       'hand',
       (event, context) => facingPasses((p) => hasAffiliation(p, 'borg'))(event, context) && copyOvercomeAtYourMission(event, context),
-      { may: true }
+      { may: true },
     ),
   ]),
   // "At the end of each of your turns" (#2190), mandatory: the name is kept on the event (`named`), and a second end of
   // the turn replaces it. "When an opponent plays that card, score 10 points." does nothing here: the solo table has no
   // opponent who plays a card, and the bot plays none. The play requirement is not modelled.
   defineCard('Sensing a Trap', [
-    triggered({ turn: 'end' }, triggerRow('At the end of each of your turns, name a card.', 'core', { kind: 'turnEnding' }, [nameCard({ kind: 'cardTitle' })])),
+    triggered(
+      { turn: 'end' },
+      triggerRow('At the end of each of your turns, name a card.', 'core', { kind: 'turnEnding' }, [nameCard({ kind: 'cardTitle' })]),
+    ),
   ]),
   defineCard('Borg Queen Guardian of the Hive', [
     // A "While … facing a dilemma" action (#2085). A Drone is a personnel with the keyword Drone (67 rows of the card
@@ -62,7 +65,19 @@ export const CA: CardDefinition[] = [
     modifier(
       'When this ship is about to move between a {Region: Badlands} mission and a non-Region: Badlands mission, subtract 1 from the Range required.',
       ABOUT_TO_MOVE,
-      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, (c) => inRegion(c, 'badlands'), (c) => !inRegion(c, 'badlands')), 1))
+      rowAt(
+        'moveShip',
+        'move',
+        subtractWhen(
+          (m) =>
+            movesBetween(
+              m,
+              (c) => inRegion(c, 'badlands'),
+              (c) => !inRegion(c, 'badlands'),
+            ),
+          1,
+        ),
+      ),
     ),
   ]),
   defineCard('Computation Drone', [
@@ -71,7 +86,7 @@ export const CA: CardDefinition[] = [
       ALWAYS,
       rowAt('group', 'group', {
         cunning: when(({ source, target }) => target.id !== source.id && isPersonnel(target) && hasWord(target.row?.species, 'borg'), 1),
-      })
+      }),
     ),
   ]),
   defineCard('Tahna Los Voice of the Kohn-Ma', [
@@ -82,11 +97,19 @@ export const CA: CardDefinition[] = [
       rowAt('self', 'self', {
         integrity: counted(nonBajorans, -1, -3),
         strength: counted(nonBajorans, 1, 3),
-      })
+      }),
     ),
   ]),
   defineCard('Norah Satie Starfleet Investigator', [
-    modifier('For each mission you have completed, this personnel is attributes +1.', ALWAYS, rowAt('self', 'self', attributes(({ view }) => completedCount(view)))),
+    modifier(
+      'For each mission you have completed, this personnel is attributes +1.',
+      ALWAYS,
+      rowAt(
+        'self',
+        'self',
+        attributes(({ view }) => completedCount(view)),
+      ),
+    ),
   ]),
   defineCard("Ikat'ika Honorable Warrior", [
     usedInAttempt({
@@ -101,8 +124,15 @@ export const CA: CardDefinition[] = [
     scoreOnComplete(
       'Idran System',
       'When you complete this mission, if your personnel completing it have Acquisition, Diplomacy, or Treachery, score 5 points.',
-      { kind: 'involvedSkills', anyOf: [{ skill: 'acquisition', count: 1 }, { skill: 'diplomacy', count: 1 }, { skill: 'treachery', count: 1 }] },
-      5
+      {
+        kind: 'involvedSkills',
+        anyOf: [
+          { skill: 'acquisition', count: 1 },
+          { skill: 'diplomacy', count: 1 },
+          { skill: 'treachery', count: 1 },
+        ],
+      },
+      5,
     ),
   ]),
   defineCard('Gelyan Moon Harness Omega Particle', [
@@ -118,76 +148,48 @@ export const CA: CardDefinition[] = [
           affiliation: 'federation',
           skills: 'Engineer, Medical, Officer, Physics, Science, Security, Transporters, and Cunning>48',
         },
-      }
+      },
     ),
   ]),
-  defineCard('Kira Nerys Reformed Collaborator', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
-  defineCard('Odo Wayward Link', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
-  defineCard('Quark Resistance Informant', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
+  defineCard('Kira Nerys Reformed Collaborator', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
+  defineCard('Odo Wayward Link', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
+  defineCard('Quark Resistance Informant', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
   defineCard('Rom Undercover Spy', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
+    whenPlayed('When you play this personnel, discard a card from hand.', discardACard()),
     // The card data misspells Engineer "Enginner": the clause quotes it as printed, and the row reads Engineer.
-    selfGain(
-      'While this personnel is present with your Dissident, he gains Astrometrics, Enginner, and Programming.',
-      { span: 'attemptingMission', skills: ['Astrometrics', 'Engineer', 'Programming'], partner: { anyOf: [{ traits: ['dissident'] }], count: 1 } }
-    ),
+    selfGain('While this personnel is present with your Dissident, he gains Astrometrics, Enginner, and Programming.', {
+      span: 'attemptingMission',
+      skills: ['Astrometrics', 'Engineer', 'Programming'],
+      partner: { anyOf: [{ traits: ['dissident'] }], count: 1 },
+    }),
   ]),
-  defineCard('Tora Ziyal Beloved Daughter', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
+  defineCard('Tora Ziyal Beloved Daughter', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
   defineCard('Mavek Science Officer', [
     // "When you play this personnel, if your non-Cardassian is at this mission, you may download an equipment."
-    whenPlayed(
-      'When you play this personnel, if your non-Cardassian is at this mission, you may download an equipment.',
-      {
-        ...playDownload('an equipment', { types: ['equipment'] }),
-        condition: otherSpeciesHere('cardassian', 'Cardassian'),
-      }
-    ),
+    whenPlayed('When you play this personnel, if your non-Cardassian is at this mission, you may download an equipment.', {
+      ...playDownload('an equipment', { types: ['equipment'] }),
+      condition: otherSpeciesHere('cardassian', 'Cardassian'),
+    }),
   ]),
   defineCard('Founder Leader Forbidding Judge', [
-    whenPlayed(
-      'When you play this personnel, you may download a Changeling.',
-      playDownload('a Changeling', { species: ['changeling'] })
-    ),
+    whenPlayed('When you play this personnel, you may download a Changeling.', playDownload('a Changeling', { species: ['changeling'] })),
   ]),
   defineCard('Jorem', [
     costAction(
       'When you play this personnel, for each Assault event you command, he is cost -1.',
-      withRows({ title: 'Jorem', family: 'ownCost' }, minusPerEvent('assault', 'Assault'))
+      withRows({ title: 'Jorem', family: 'ownCost' }, minusPerEvent('assault', 'Assault')),
     ),
   ]),
   defineCard('Mullen', [
     costAction(
       'When you play this personnel, for each Maneuver event you command, he is cost -1.',
-      withRows({ title: 'Mullen', family: 'ownCost' }, minusPerEvent('maneuver', 'Maneuver'))
+      withRows({ title: 'Mullen', family: 'ownCost' }, minusPerEvent('maneuver', 'Maneuver')),
     ),
   ]),
   defineCard('Nerot', [
     costAction(
       'When you play this personnel, for each Punishment event you command, he is cost -1.',
-      withRows({ title: 'Nerot', family: 'ownCost' }, minusPerEvent('punishment', 'Punishment'))
+      withRows({ title: 'Nerot', family: 'ownCost' }, minusPerEvent('punishment', 'Punishment')),
     ),
   ]),
   defineCard("Founders' Homeworld Home of the Great Link", [
@@ -196,29 +198,36 @@ export const CA: CardDefinition[] = [
   defineCard('Mouth of the Wormhole Terok Nor', [
     printedHeadquartersRule('You may play [TN] cards, [NA] cards, and equipment at this mission.'),
   ]),
-  defineCard('Unicomplex Root of the Hive Mind', [
-    printedHeadquartersRule('You may play [Bor] cards and equipment at this mission.'),
-  ]),
+  defineCard('Unicomplex Root of the Hive Mind', [printedHeadquartersRule('You may play [Bor] cards and equipment at this mission.')]),
   defineCard('Seven of Nine Representative of the Hive', [
-    selfGain(
-      'While this personnel is facing a dilemma, she is Strength +2 and gains Security.',
-      { span: 'facingDilemma', attrs: { strength: 2 }, skills: ['Security'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, she is Strength +2 and gains Security.', {
+      span: 'facingDilemma',
+      attrs: { strength: 2 },
+      skills: ['Security'],
+    }),
   ]),
   defineCard('Weyoun Instrument of the Founders', [
-    selfGain(
-      'While this personnel is present with a Founder, he is attributes +2 and gains Security.',
-      { span: 'attemptingMission', attrs: { integrity: 2, cunning: 2, strength: 2 }, skills: ['Security'], partner: { anyOf: [{ traits: ['founder'] }], count: 1 } }
-    ),
+    selfGain('While this personnel is present with a Founder, he is attributes +2 and gains Security.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 2, cunning: 2, strength: 2 },
+      skills: ['Security'],
+      partner: { anyOf: [{ traits: ['founder'] }], count: 1 },
+    }),
   ]),
   // (#2269) "Uses a skill to complete a mission": he is a user of the completion's cover (`cover: 'user'`), which the
   // completion then asks the player for.
   defineCard('Weyoun Loyal Subject of the Dominion', [
     triggered(
       { when: 'mission.completed' },
-      triggerRow('When this personnel uses a skill to complete a mission, you may draw a card.', 'table', { kind: 'missionCompleted', cover: 'user' }, [draw(1)], {
-        may: true,
-      })
+      triggerRow(
+        'When this personnel uses a skill to complete a mission, you may draw a card.',
+        'table',
+        { kind: 'missionCompleted', cover: 'user' },
+        [draw(1)],
+        {
+          may: true,
+        },
+      ),
     ),
   ]),
   defineCard('Damar Useful Adjutant', [
@@ -233,8 +242,8 @@ export const CA: CardDefinition[] = [
         'table',
         { kind: 'aboutToDrawDilemmas', self: true },
         [changeDraw(-1)],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }], limit: ONCE_EACH_TURN }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }], limit: ONCE_EACH_TURN },
+      ),
     ),
   ]),
   defineCard("I Don't Like to Lose", [
@@ -249,8 +258,8 @@ export const CA: CardDefinition[] = [
         'core',
         { kind: 'aboutToDrawDilemmas', where: (event) => event.bot !== true },
         drawToSpend(3),
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } }] },
+      ),
     ),
   ]),
   defineCard('The Trial Never Ended', [
@@ -268,8 +277,8 @@ export const CA: CardDefinition[] = [
         'core',
         { kind: 'aboutToOvercome' },
         [exchangeWithPileTop()],
-        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] }
-      )
+        { may: true, useCost: [{ kind: 'destroy', of: { kind: 'thisCard' } }] },
+      ),
     ),
   ]),
   // (#2283) Only "you may draw a card", one for each Vorta of the cover's users (`cover: 'any'`): the opponent's discard
@@ -282,8 +291,8 @@ export const CA: CardDefinition[] = [
         'core',
         { kind: 'missionCompleted', cover: 'any', where: coverUserPasses([{ species: ['vorta'] }]) },
         [drawPerUser([{ species: ['vorta'] }])],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
 ];

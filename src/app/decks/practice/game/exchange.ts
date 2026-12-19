@@ -65,7 +65,12 @@ function eventDilemmaOf(used: RecordEntry | undefined): EventDilemma | undefined
 }
 
 /** Where a card goes to take `place`, for a card coming from elsewhere; null where the place takes no card. */
-function placeTarget(table: TableState, place: ExchangePlace, event: EventDilemma | undefined, group: MoveTarget | undefined): MovePlace | null {
+function placeTarget(
+  table: TableState,
+  place: ExchangePlace,
+  event: EventDilemma | undefined,
+  group: MoveTarget | undefined,
+): MovePlace | null {
   const attempt = table.attempt;
   const under: MoveTarget | null = attempt ? { zone: 'missionPile', missionIndex: attempt.missionIndex, pile: 'underMission' } : null;
   switch (place.kind) {
@@ -101,7 +106,7 @@ export function runExchange(
   log: RecordEntry[],
   used: RecordEntry | undefined,
   step: ExchangeStep,
-  input: EffectStepInput
+  input: EffectStepInput,
 ): { table: TableState; record: EffectStepRecord } | null {
   const pair = `${step.original.place.kind}>${step.replacement.place.kind}`;
   const attempt = table.attempt;
@@ -153,7 +158,12 @@ export function runExchange(
     const deckIds = [...new Set(input.deckIds)];
     const allowed = new Set(discardPileCards(table).map((c) => c.id));
     if (ids.length !== input.ids.length || ids.length > (step.original.upTo ?? 1) || !ids.every((id) => allowed.has(id))) return null;
-    if (deckIds.length !== input.deckIds.length || deckIds.length !== ids.length || !deckIds.every((id) => table.drawDeck.some((c) => c.id === id))) return null;
+    if (
+      deckIds.length !== input.deckIds.length ||
+      deckIds.length !== ids.length ||
+      !deckIds.every((id) => table.drawDeck.some((c) => c.id === id))
+    )
+      return null;
     original = ids;
     replacement = deckIds;
   } else return null;
@@ -162,7 +172,8 @@ export function runExchange(
   const went = original.length > 0 && replacement.length > 0;
   if (went) {
     const toOriginal = placeTarget(table, step.original.place, event, group);
-    const toReplacement = step.originalTo === 'discard' ? { to: 'discard' as const } : placeTarget(table, step.replacement.place, event, group);
+    const toReplacement =
+      step.originalTo === 'discard' ? { to: 'discard' as const } : placeTarget(table, step.replacement.place, event, group);
     if (!toOriginal || !toReplacement) return null;
     const took = moveCards(table, replacement, toOriginal);
     const put = took && moveCards(took, original, toReplacement);
@@ -172,9 +183,21 @@ export function runExchange(
   const names = (ids: string[]) => ids.map((id) => cardName(table, id));
   switch (pair) {
     case 'eventDilemma>dilemmaPileTop':
-      return { table: next, record: { step: 'exchangeDilemma', ...(went ? { card: cardName(table, original[0]), took: cardName(table, replacement[0]), ...mission } : {}) } };
+      return {
+        table: next,
+        record: {
+          step: 'exchangeDilemma',
+          ...(went ? { card: cardName(table, original[0]), took: cardName(table, replacement[0]), ...mission } : {}),
+        },
+      };
     case 'eventDilemma>beneathMission':
-      return { table: next, record: { step: 'exchangeFacedDilemma', ...(went ? { card: cardName(table, original[0]), took: cardName(table, replacement[0]), ...mission } : {}) } };
+      return {
+        table: next,
+        record: {
+          step: 'exchangeFacedDilemma',
+          ...(went ? { card: cardName(table, original[0]), took: cardName(table, replacement[0]), ...mission } : {}),
+        },
+      };
     case 'hand>drawDeckTop':
       return { table: next, record: { step: 'exchangeTop', ...(went ? { card: cardName(table, original[0]) } : {}) } };
     case 'discardPile>drawDeck':
@@ -204,5 +227,7 @@ function transferred(table: TableState, original: string, event: EventDilemma | 
     return { ...table, attempt: { ...rest, botRevealed: (rest.botRevealed ?? []).filter((id) => id !== original) } };
   }
   const snapshot = attempt.revealSnapshot;
-  return snapshot?.dilemmaId === original && !snapshot.resolved ? { ...table, attempt: { ...attempt, revealSnapshot: { ...snapshot, resolved: true } } } : table;
+  return snapshot?.dilemmaId === original && !snapshot.resolved
+    ? { ...table, attempt: { ...attempt, revealSnapshot: { ...snapshot, resolved: true } } }
+    : table;
 }

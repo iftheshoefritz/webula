@@ -23,7 +23,13 @@ const pileText = (file: string) => readFileSync(join(ROOT, file), 'utf-8');
 
 function person(
   name: string,
-  { attrs = [5, 5, 5] as [number, number, number], skills = {} as Record<string, number>, cost = 3, species = ['human'], affiliation = 'federation' } = {},
+  {
+    attrs = [5, 5, 5] as [number, number, number],
+    skills = {} as Record<string, number>,
+    cost = 3,
+    species = ['human'],
+    affiliation = 'federation',
+  } = {},
 ): PilePersonnel {
   const levels = BOT_SKILLS.map((s) => skills[s] ?? 0);
   return {
@@ -39,7 +45,10 @@ function person(
   };
 }
 
-function attemptOf(personnel: PilePersonnel[], over: Partial<Omit<PileAttempt, 'requirements'>> & { requirements?: string } = {}): PileAttempt {
+function attemptOf(
+  personnel: PilePersonnel[],
+  over: Partial<Omit<PileAttempt, 'requirements'>> & { requirements?: string } = {},
+): PileAttempt {
   const { requirements = 'Cunning>0', ...rest } = over;
   return {
     personnel,
@@ -61,12 +70,16 @@ function attemptOf(personnel: PilePersonnel[], over: Partial<Omit<PileAttempt, '
 }
 
 const play = (attempt: PileAttempt, titles: string[], seed = 1): PileResult =>
-  playPileStack(attempt, titles.map((t) => REGISTRY.get(t)!), seededRandom(seed));
+  playPileStack(
+    attempt,
+    titles.map((t) => REGISTRY.get(t)!),
+    seededRandom(seed),
+  );
 
 const group = (n: number, opts: Parameters<typeof person>[1] = {}) => Array.from({ length: n }, (_, k) => person(`P${k}`, opts));
 
 describe('the registry against the pilot piles', () => {
-  it('has a model for every title of Think Tank 50\'s and Cardassian in Gamma Quadrant', () => {
+  it("has a model for every title of Think Tank 50's and Cardassian in Gamma Quadrant", () => {
     for (const file of [THINK_TANK, CARDASSIAN]) {
       const pile = botPileOf(pileText(file));
       expect(pile.missing).toEqual([]);
@@ -96,7 +109,10 @@ describe('the registry against the pilot piles', () => {
     const cell = (c: string) => c.replace(/^"|"$/g, '').replace(/""/g, '"');
     const head = lines[0].split('\t').map(cell);
     const at = (name: string) => head.indexOf(name);
-    const rows = lines.slice(1).filter(Boolean).map((l) => l.split('\t').map(cell));
+    const rows = lines
+      .slice(1)
+      .filter(Boolean)
+      .map((l) => l.split('\t').map(cell));
     const data = rows
       .filter((r) => r[at('Type')] === 'Dilemma')
       .map((r) => ({ originalName: r[at('Name')], dilemmatype: r[at('DilemmaType')].toLowerCase(), cost: r[at('Cost')] }));
@@ -114,10 +130,11 @@ describe('the assumptions of #1320', () => {
   const attempt = attemptOf(group(6));
 
   it('costs Tsiolkovsky Infection, Whisper in the Dark, Sylvia and The Killing Game 2: the core holds 6 events', () => {
-    for (const t of ['Tsiolkovsky Infection', 'Whisper in the Dark', 'Sylvia', 'The Killing Game']) expect(costOf(REGISTRY.get(t)!, attempt)).toBe(2);
+    for (const t of ['Tsiolkovsky Infection', 'Whisper in the Dark', 'Sylvia', 'The Killing Game'])
+      expect(costOf(REGISTRY.get(t)!, attempt)).toBe(2);
   });
 
-  it('costs Inequitable Exchange 6 (the bot\'s brig is empty) and Shaken Confidence 4 (no Paranoia event)', () => {
+  it("costs Inequitable Exchange 6 (the bot's brig is empty) and Shaken Confidence 4 (no Paranoia event)", () => {
     expect(costOf(REGISTRY.get('Inequitable Exchange')!, attempt)).toBe(6);
     expect(costOf(REGISTRY.get('Shaken Confidence')!, attempt)).toBe(4);
   });
@@ -141,8 +158,8 @@ describe('the assumptions of #1320', () => {
   });
 });
 
-describe('the variable costs that read the attempt and the player\'s table', () => {
-  it('The Alien\'s Graveyard costs 1 less for each attempting personnel of cost 2 or less', () => {
+describe("the variable costs that read the attempt and the player's table", () => {
+  it("The Alien's Graveyard costs 1 less for each attempting personnel of cost 2 or less", () => {
     const model = REGISTRY.get("The Alien's Graveyard")!;
     expect(costOf(model, attemptOf([...group(2, { cost: 1 }), ...group(3)]))).toBe(4);
   });
@@ -182,14 +199,19 @@ describe('the plays, worked out by hand', () => {
   });
 
   it('Where No One Has Gone Before loses the ship with every personnel aboard', () => {
-    const result = play(attemptOf(group(4), { mission: { kind: 'space', points: 35, span: 2, nebula: false } }), ['Where No One Has Gone Before']);
+    const result = play(attemptOf(group(4), { mission: { kind: 'space', points: 35, span: 2, nebula: false } }), [
+      'Where No One Has Gone Before',
+    ]);
     expect(result.shipLost).toBe(4);
     expect(lastingDamage(result)).toBe(4);
   });
 
   it('Where No One Has Gone Before takes every personnel aboard, the stopped ones too', () => {
     const space = { kind: 'space' as const, points: 35, span: 2, nebula: false };
-    const result = play(attemptOf(group(4, { skills: { officer: 1 } }), { mission: space }), ['Personal Duty', 'Where No One Has Gone Before']);
+    const result = play(attemptOf(group(4, { skills: { officer: 1 } }), { mission: space }), [
+      'Personal Duty',
+      'Where No One Has Gone Before',
+    ]);
     expect(result.stopped).toBe(3);
     expect(result.shipLost).toBe(4);
   });
@@ -266,7 +288,15 @@ describe('legality', () => {
   });
 
   it('ranks several hundred thousand scores without overflowing the call stack', () => {
-    const scores = Array.from({ length: 300000 }, (_, i) => ({ stack: [], pFail: (i % 7) / 10, damage: 0, under: 0, stopped: 0, fetchedNothing: 0, plays: 1 }));
+    const scores = Array.from({ length: 300000 }, (_, i) => ({
+      stack: [],
+      pFail: (i % 7) / 10,
+      damage: 0,
+      under: 0,
+      stopped: 0,
+      fetchedNothing: 0,
+      plays: 1,
+    }));
     expect(rankPileScores(scores).ranked[0].pFail).toBe(0.6);
   });
 });

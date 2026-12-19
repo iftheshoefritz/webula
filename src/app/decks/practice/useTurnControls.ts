@@ -74,8 +74,7 @@ export function useTurnControls({
   const currentCounters = currentLimits
     ? turnCounters(game.log, turn, currentLimits.grants, currentLimits.caps, currentLimits.choices)
     : null;
-  const chipCharges =
-    chargeChip && game.log[chargeChip.entry]?.turn === turn ? entryCharges(game.log, chargeChip.entry) : [];
+  const chipCharges = chargeChip && game.log[chargeChip.entry]?.turn === turn ? entryCharges(game.log, chargeChip.entry) : [];
   // The warnings of the play rules the chip's entry broke (#1821): they show with Counters on or off.
   const chipWarnings = chargeChip && game.log[chargeChip.entry]?.turn === turn ? entryRuleWarnings(game.log[chargeChip.entry]) : [];
   const chargeChipShown = (turnCountersOn && chipCharges.length > 0) || chipWarnings.length > 0;

@@ -19,7 +19,7 @@ module.exports = {
         'text-disabled': '#555555',
 
         // Primary Accent (Sage Green)
-        'accent': {
+        accent: {
           DEFAULT: '#7a9e7a',
           light: '#9cb89c',
           dark: '#4a6a4a',
@@ -27,7 +27,7 @@ module.exports = {
         },
 
         // Category Colors
-        'cat': {
+        cat: {
           missions: '#7a9e7a',
           dilemmas: '#9e7a7a',
           personnel: '#7a7a9e',
@@ -37,7 +37,7 @@ module.exports = {
         },
 
         // Stats
-        'stat': {
+        stat: {
           integrity: '#7a9e7a',
           cunning: '#9e9a7a',
           strength: '#9e7a7a',
@@ -55,9 +55,20 @@ module.exports = {
         // older stack with no ui-sans-serif or system-ui, which changes the page's
         // default font and font-sans on Linux and Android (#375).
         sans: [
-          'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"',
-          'Roboto', '"Helvetica Neue"', 'Arial', '"Noto Sans"', 'sans-serif',
-          '"Apple Color Emoji"', '"Segoe UI Emoji"', '"Segoe UI Symbol"', '"Noto Color Emoji"',
+          'ui-sans-serif',
+          'system-ui',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          '"Segoe UI"',
+          'Roboto',
+          '"Helvetica Neue"',
+          'Arial',
+          '"Noto Sans"',
+          'sans-serif',
+          '"Apple Color Emoji"',
+          '"Segoe UI Emoji"',
+          '"Segoe UI Symbol"',
+          '"Noto Color Emoji"',
         ],
         display: ['Oswald', 'sans-serif'],
         body: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
@@ -65,30 +76,30 @@ module.exports = {
       },
 
       fontSize: {
-        'xxs': ['9px', { lineHeight: '1' }],
-        'xs': ['10px', { lineHeight: '1.2' }],
-        'sm': ['11px', { lineHeight: '1.5' }],
-        'base': ['12px', { lineHeight: '1.5' }],
-        'md': ['13px', { lineHeight: '1.5' }],
-        'lg': ['14px', { lineHeight: '1.4' }],
-        'xl': ['15px', { lineHeight: '1.4' }],
+        xxs: ['9px', { lineHeight: '1' }],
+        xs: ['10px', { lineHeight: '1.2' }],
+        sm: ['11px', { lineHeight: '1.5' }],
+        base: ['12px', { lineHeight: '1.5' }],
+        md: ['13px', { lineHeight: '1.5' }],
+        lg: ['14px', { lineHeight: '1.4' }],
+        xl: ['15px', { lineHeight: '1.4' }],
         '2xl': ['22px', { lineHeight: '1.2' }],
         '3xl': ['28px', { lineHeight: '1.1' }],
       },
 
       letterSpacing: {
-        'tight': '0.02em',
-        'normal': '0.05em',
-        'wide': '0.08em',
-        'wider': '0.1em',
-        'widest': '0.15em',
+        tight: '0.02em',
+        normal: '0.05em',
+        wide: '0.08em',
+        wider: '0.1em',
+        widest: '0.15em',
       },
 
       borderRadius: {
-        'sm': '3px',
-        'md': '4px',
-        'lg': '6px',
-        'xl': '8px',
+        sm: '3px',
+        md: '4px',
+        lg: '6px',
+        xl: '8px',
       },
 
       backgroundImage: {
@@ -99,10 +110,10 @@ module.exports = {
       },
 
       transitionDuration: {
-        'fast': '100ms',
-        'default': '150ms',
-        'slow': '200ms',
-        'expand': '300ms',
+        fast: '100ms',
+        default: '150ms',
+        slow: '200ms',
+        expand: '300ms',
       },
 
       // The large card preview fades in when it opens (#763). A face-down pile riffles when
@@ -145,4 +156,4 @@ module.exports = {
     },
   },
   plugins: [],
-}
+};

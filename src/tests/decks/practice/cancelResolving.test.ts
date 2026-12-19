@@ -49,7 +49,7 @@ const table = (overrides: Partial<TableState> = {}): TableState => ({
 const run = (start: TableState | GameState, ...actions: GameAction[]): GameState =>
   actions.reduce(
     (state, action) => gameReducer(state, withShuffleOrders(state.table, action, state.log)),
-    'log' in start ? start : initialGameState(start)
+    'log' in start ? start : initialGameState(start),
   );
 const play = { type: 'move', id: 'card-1', to: 'resolving' } as const;
 const cancel = { type: 'cancelResolving' } as const;
@@ -126,7 +126,12 @@ describe('cancelResolving (#1728)', () => {
         segment: 'playAndDraw',
       },
     ];
-    const state: GameState = { table: table({ hand: [inst('card-2', atWhatCost)], resolving: inst('card-1', voyages) }), log, undo: [], redo: [] };
+    const state: GameState = {
+      table: table({ hand: [inst('card-2', atWhatCost)], resolving: inst('card-1', voyages) }),
+      log,
+      undo: [],
+      redo: [],
+    };
     expect(pendingDiscountsOf(state.log, 1)).toEqual([]);
     const cancelled = gameReducer(state, cancel);
     expect(pendingDiscountsOf(cancelled.log, 1).map((d) => d.origin)).toEqual([origin]);

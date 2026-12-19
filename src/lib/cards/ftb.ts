@@ -25,30 +25,27 @@ export const FTB: CardDefinition[] = [
           where: (event) => event.dilemmaType === 'd' && (event.underUnfaced ?? []).some((c) => c.dilemmaType === 'd'),
         },
         [exchangeWithDualUnder()],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 3, text: 'three cards' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 3, text: 'three cards' } }] },
+      ),
     ),
   ]),
   defineCard('Helen Noel Enterprise Psychiatrist', [
     costAction(
       "You may play this personnel at cost +3 to reveal the top four dilemmas of an opponent's dilemma pile and remove each dilemma that has a cost of 1 or more and does not require a skill from the game.",
-      mayCostModel(3, 'Remove dilemmas')
+      mayCostModel(3, 'Remove dilemmas'),
     ),
   ]),
   defineCard('Delivery Boy', [
     // "Plays in your core. When you are about to play a Q event or a Temporal event, you may destroy this
     // event to play that event at cost -3."
     {
-      ...costAction(
-        'When you are about to play a Q event or a Temporal event, you may destroy this event to play that event at cost -3.',
-        {
-          family: 'standingRule',
-          usesForPlay: (play, facts) =>
-            play.type === 'event' && (play.keywords ?? []).some((k) => k === 'q' || k === 'temporal')
-              ? coreIds('Delivery Boy', facts).map((id) => ({ id, amount: 3, effect: 'destroy' as const }))
-              : [],
-        }
-      ),
+      ...costAction('When you are about to play a Q event or a Temporal event, you may destroy this event to play that event at cost -3.', {
+        family: 'standingRule',
+        usesForPlay: (play, facts) =>
+          play.type === 'event' && (play.keywords ?? []).some((k) => k === 'q' || k === 'temporal')
+            ? coreIds('Delivery Boy', facts).map((id) => ({ id, amount: 3, effect: 'destroy' as const }))
+            : [],
+      }),
       rank: 20,
     },
   ]),

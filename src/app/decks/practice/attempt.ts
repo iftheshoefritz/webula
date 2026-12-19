@@ -55,7 +55,15 @@ import { returnedNamesAt, type SkillUse } from '../../../lib/triggers';
 import { modifierCardOf, tableReadOf, tableViewOf } from './tableView';
 import { inPlayRowOf } from './keptAffiliation';
 import { isHeadquarters } from '../../../lib/playPlaces/words';
-import { PERSONNEL_QUANTITIES, attributeOf, skillsGainedOf, tableFactsOf, timedSkillLossOf, timedSkillsOf, type OwnGains } from '../../../lib/modifiers';
+import {
+  PERSONNEL_QUANTITIES,
+  attributeOf,
+  skillsGainedOf,
+  tableFactsOf,
+  timedSkillLossOf,
+  timedSkillsOf,
+  type OwnGains,
+} from '../../../lib/modifiers';
 import type { TableView, ViewMission, ViewTableCard } from '../../../lib/tableView';
 
 // The panel the Attempt button would sit in: a mission's away team, or a ship's crew.
@@ -153,7 +161,8 @@ export function revealedPileAttemptOf(table: TableState) {
 export function botLabelOf(table: TableState): string | null {
   const play = revealedPlayOf(table);
   const snapshot = table.attempt?.revealSnapshot;
-  const picks = play && snapshot?.picks && snapshot.dilemmaId === play.top.id ? { personnelIds: play.personnelIds, revealPicks: snapshot.picks } : {};
+  const picks =
+    play && snapshot?.picks && snapshot.dilemmaId === play.top.id ? { personnelIds: play.personnelIds, revealPicks: snapshot.picks } : {};
   return play && pileLabelOf(play.top.card, play.attempt, { revealed: play.revealed, rest: play.rest, ...picks });
 }
 
@@ -165,7 +174,11 @@ function resolveWhereOf(table: TableState, id: string): PileResolveWhere {
   if (inRow) return { at: 'row', stopped: !!inRow.stopped };
   const found = findInstanceAnywhere(table, id);
   if (!found) return { at: 'gone' };
-  return { at: 'zone', zone: typeof found.zone === 'string' ? found.zone : found.zone.zone, removedFromGame: !!found.instance.removedFromGame };
+  return {
+    at: 'zone',
+    zone: typeof found.zone === 'string' ? found.zone : found.zone.zone,
+    removedFromGame: !!found.instance.removedFromGame,
+  };
 }
 
 // The Resolve of the revealed top card (#1588): what the dilemma does to the personnel of `snapshot`,
@@ -268,13 +281,21 @@ function botResolveWithActionsOf(
   rand?: Rand,
 ): { resolve: BotResolve; actions?: PileAction[]; branchPicks?: string[][] } {
   const play = snapshot && revealedPlayOf(table, snapshot);
-  if (!snapshot || !play || play.top.id !== snapshot.dilemmaId) return { resolve: { resolvable: false, reason: 'the snapshot is not for the revealed dilemma' } };
+  if (!snapshot || !play || play.top.id !== snapshot.dilemmaId)
+    return { resolve: { resolvable: false, reason: 'the snapshot is not for the revealed dilemma' } };
   // A dilemma prevented and overcome (#1761, `revealedPreventionOf` in `triggers.ts`): no effect, whatever its model, and it goes
   // beneath the mission. A prevent between its actions (#2397, Bridge Officer's Test) keeps the actions it applied before.
   if (prevented) {
     const move = resolveMoveOf(table, 'under');
     return {
-      resolve: { resolvable: true, preview: `Prevented and overcome (${prevented})`, changes: [], notes: [], prevented, ...(move ? { move } : {}) },
+      resolve: {
+        resolvable: true,
+        preview: `Prevented and overcome (${prevented})`,
+        changes: [],
+        notes: [],
+        prevented,
+        ...(move ? { move } : {}),
+      },
       actions: [...(snapshot.applied ?? []), { kind: 'overcome', ids: [] }],
     };
   }
@@ -286,7 +307,14 @@ function botResolveWithActionsOf(
     const returned = returning.row.title;
     const move = resolveMoveOf(table, 'pileBottom');
     return {
-      resolve: { resolvable: true, preview: `Named by ${returned}: no effect; returns to the dilemma pile`, changes: [], notes: [], returned, ...(move ? { move } : {}) },
+      resolve: {
+        resolvable: true,
+        preview: `Named by ${returned}: no effect; returns to the dilemma pile`,
+        changes: [],
+        notes: [],
+        returned,
+        ...(move ? { move } : {}),
+      },
       actions: [{ kind: 'return', ids: [] }],
     };
   }
@@ -329,7 +357,11 @@ function botResolveWithActionsOf(
       };
     })(),
   };
-  return { resolve: botResolve, ...(resolve.actions ? { actions: resolve.actions } : {}), ...(resolve.branchPicks ? { branchPicks: resolve.branchPicks } : {}) };
+  return {
+    resolve: botResolve,
+    ...(resolve.actions ? { actions: resolve.actions } : {}),
+    ...(resolve.branchPicks ? { branchPicks: resolve.branchPicks } : {}),
+  };
 }
 
 // The roll of an "if you cannot" branch (#2077): the snapshot's kept roll with each random select past it rolled with
@@ -441,7 +473,16 @@ export function botResolveSplitOf(
         return card?.originalName ?? cardDisplayName(card);
       });
       return {
-        press: { type: 'resolveDilemma', dilemmaId: whole.dilemmaId, dilemma: whole.dilemma, changes: [], notes: [], actions: [], total: whole.total, chosen },
+        press: {
+          type: 'resolveDilemma',
+          dilemmaId: whole.dilemmaId,
+          dilemma: whole.dilemma,
+          changes: [],
+          notes: [],
+          actions: [],
+          total: whole.total,
+          chosen,
+        },
         stops: true,
         preview: `Next: chooses ${names.join(', ')}`,
       };
@@ -496,7 +537,10 @@ export function botResolveSplitOf(
   const missionName = mission ? cardDisplayName(mission.card) : 'the mission';
   // The answered action is named (#2076), whatever the roll: the response is about those personnel.
   const words = answered
-    ? [pileActionsText(pressed.slice(0, 1), nameOf, false, missionName), ...(pressed.length > 1 ? [pileActionsText(pressed.slice(1), nameOf, rolled, missionName)] : [])].join('; ')
+    ? [
+        pileActionsText(pressed.slice(0, 1), nameOf, false, missionName),
+        ...(pressed.length > 1 ? [pileActionsText(pressed.slice(1), nameOf, rolled, missionName)] : []),
+      ].join('; ')
     : pileActionsText(pressed, nameOf, rolled, missionName);
   return { press, stops, preview: `Next: ${[words, press.modifiersClause].filter(Boolean).join('; ')}` };
 }
@@ -585,7 +629,12 @@ export function revealPicksOf(table: TableState, rand: Rand): string[][] | undef
   const snapshot = table.attempt?.revealSnapshot;
   const play = snapshot && revealedPlayOf(table, snapshot);
   if (!snapshot || !play || play.top.id !== snapshot.dilemmaId) return undefined;
-  return pileRevealPicksOf(play.top.card, play.attempt, { personnelIds: play.personnelIds, revealed: play.revealed, rest: play.rest, rand });
+  return pileRevealPicksOf(play.top.card, play.attempt, {
+    personnelIds: play.personnelIds,
+    revealed: play.revealed,
+    rest: play.rest,
+    rand,
+  });
 }
 
 /**
@@ -598,10 +647,20 @@ export function revealPicksOf(table: TableState, rand: Rand): string[][] | undef
 export function faceHooksOf(table: TableState, rand: Rand, prevented: string | null = null): FaceHookStop[] {
   const snapshot = table.attempt?.revealSnapshot;
   const play = snapshot && revealedPlayOf(table, snapshot);
-  if (prevented || !snapshot || !play || play.top.id !== snapshot.dilemmaId || !(play.attempt.table.onMission?.length || play.attempt.table.onShip?.length)) return [];
-  return pileFaceHooksOf(play.top.card, play.attempt, { personnelIds: play.personnelIds, revealed: play.revealed, rest: play.rest, rand }).filter((h) =>
-    h.ids.every(Boolean)
-  );
+  if (
+    prevented ||
+    !snapshot ||
+    !play ||
+    play.top.id !== snapshot.dilemmaId ||
+    !(play.attempt.table.onMission?.length || play.attempt.table.onShip?.length)
+  )
+    return [];
+  return pileFaceHooksOf(play.top.card, play.attempt, {
+    personnelIds: play.personnelIds,
+    revealed: play.revealed,
+    rest: play.rest,
+    rand,
+  }).filter((h) => h.ids.every(Boolean));
 }
 
 const NO_OWN_GAINS: OwnGains = { gains: false };
@@ -614,7 +673,12 @@ const NO_OWN_GAINS: OwnGains = { gains: false };
 // are not listed skills: `listedSkills` keeps the printed ones, for the pile's first skill.
 // The personnel's own gains, its `selfGain` rows, stay out of the row (#2110): the bot counts each of them itself, from
 // the rows (`personnelGainsOf`), once, and settles the partner gains again before each dilemma (#1357).
-function personnelRowOnTable(table: TableState, card: CardInstance | undefined, row: CardInstance['card'], cardText: boolean): CardInstance['card'] {
+function personnelRowOnTable(
+  table: TableState,
+  card: CardInstance | undefined,
+  row: CardInstance['card'],
+  cardText: boolean,
+): CardInstance['card'] {
   if (!cardText || !card || row?.type !== 'personnel') return row;
   const { view } = tableReadOf(table);
   const target = modifierCardOf(card);
@@ -622,13 +686,22 @@ function personnelRowOnTable(table: TableState, card: CardInstance | undefined, 
   const printed = String(row.skills ?? '').trim();
   // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none, printed or gained.
   const lost = timedSkillLossOf(view, card.id);
-  const skills = lost ? { skills: '', listedSkills: '' } : gained.length ? { skills: [printed, ...gained].filter(Boolean).join(' '), listedSkills: printed } : {};
+  const skills = lost
+    ? { skills: '', listedSkills: '' }
+    : gained.length
+      ? { skills: [printed, ...gained].filter(Boolean).join(' '), listedSkills: printed }
+      : {};
   const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, attributeOf(view, target, q, NO_OWN_GAINS)]));
   return { ...row, ...attributes, ...skills };
 }
 
 // A ship's row with its Range, Weapons and Shields on the table (#1665) when `cardText` is on.
-function shipRowOnTable(table: TableState, ship: CardInstance | undefined, row: CardInstance['card'], cardText: boolean): CardInstance['card'] {
+function shipRowOnTable(
+  table: TableState,
+  ship: CardInstance | undefined,
+  row: CardInstance['card'],
+  cardText: boolean,
+): CardInstance['card'] {
   if (!cardText || !ship || !row) return row;
   return {
     ...row,
@@ -646,7 +719,7 @@ function missionRowOnTable(view: TableView, missionIndex: number, attempting: re
   if (!card) return card;
   const added = addedRequirements(
     view.missions.map((m) => m.card?.row),
-    view.core
+    view.core,
   )[missionIndex];
   const skills = replacedRequirementsOf(card, attempting) ?? String(card.skills ?? '');
   return added.length || skills !== String(card.skills ?? '') ? { ...card, skills: requirementTextWith(skills, added) } : card;
@@ -657,7 +730,7 @@ function missionRowOnTable(view: TableView, missionIndex: number, attempting: re
 function attemptingViewCards(mission: ViewMission | undefined, shipId?: string): ViewTableCard[] {
   if (!mission) return [];
   if (shipId === undefined) return mission.type === 'p' ? mission.awayTeam : [];
-  return mission.type === 's' ? mission.ships.find((s) => s.id === shipId)?.crew ?? [] : [];
+  return mission.type === 's' ? (mission.ships.find((s) => s.id === shipId)?.crew ?? []) : [];
 }
 
 // What `pileAttemptOf` reads of the table for an attempt at `missionIndex` with `shipId` (#1508): the
@@ -671,7 +744,7 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
   const mission = view.missions[missionIndex];
   const ship = mission?.ships.find((s) => s.id === shipId);
   // The instances the attribute models read, by id, only with `cardText` on.
-  const instances = cardText ? attemptingCards(table, missionIndex, shipId) ?? [] : [];
+  const instances = cardText ? (attemptingCards(table, missionIndex, shipId) ?? []) : [];
   const instanceOf = (id: string) => instances.find((c) => c.id === id);
   const shipInstance = cardText && ship ? table.missions[missionIndex]?.ships.find((s) => s.id === ship.id) : undefined;
   const attempting = attemptingViewCards(mission, shipId).filter((c) => c.type === 'personnel' && !c.stopped);
@@ -681,7 +754,11 @@ export function pileTableInputOf(table: TableState, missionIndex: number, shipId
       card: personnelRowOnTable(table, instanceOf(c.id), c.row, cardText),
       stopped: c.stopped,
     })),
-    mission: missionRowOnTable(view, missionIndex, attempting.map((c) => String(c.row.affiliation ?? ''))),
+    mission: missionRowOnTable(
+      view,
+      missionIndex,
+      attempting.map((c) => String(c.row.affiliation ?? '')),
+    ),
     ship: ship && shipRowOnTable(table, shipInstance, ship.row, cardText),
     placedOn: (mission?.placedOn ?? []).map((c) => c.row),
     // The cards on the attempting ship (#2187): the bot's dilemmas there act on the group aboard (Quantum Filament).
@@ -744,7 +821,11 @@ export function coverChoiceOf(table: TableState, missionIndex: number): CoverCho
   const input: PileTableInput = {
     ...live,
     cards: involved.map((c) => ({ id: c.id, card: personnelRowOnTable(table, c, inPlayRowOf(c), true) })),
-    mission: missionRowOnTable(view, missionIndex, involved.map((c) => String(inPlayRowOf(c)?.affiliation ?? ''))),
+    mission: missionRowOnTable(
+      view,
+      missionIndex,
+      involved.map((c) => String(inPlayRowOf(c)?.affiliation ?? '')),
+    ),
   };
   const { attempt, random, personnelIds } = pileAttemptOf(input);
   const branches = attempt.requirements;
@@ -830,8 +911,7 @@ export function attemptMoveDestinations(table: TableState): AttemptMoveDestinati
   return destinations;
 }
 
-const unstoppedPersonnel = (cards: CardInstance[]): number =>
-  cards.filter((c) => c.card?.type === 'personnel' && !c.stopped).length;
+const unstoppedPersonnel = (cards: CardInstance[]): number => cards.filter((c) => c.card?.type === 'personnel' && !c.stopped).length;
 
 // Whether the panel shows the Attempt button: no attempt in progress, a mission card of the right
 // type that is not completed, and at least one unstopped personnel in the panel.
@@ -846,7 +926,7 @@ export function canAttempt(table: TableState, panel: AttemptPanel): boolean {
 // stopped personnel left out), and the dilemmas under the mission. Null when the panel cannot attempt.
 export function attemptDefaults(
   table: TableState,
-  panel: AttemptPanel
+  panel: AttemptPanel,
 ): { missionIndex: number; shipId?: string; personnel: number; subtract: number } | null {
   const found = attemptCards(table, panel);
   if (!found) return null;
@@ -890,9 +970,7 @@ export function fixtureAttempt(table: TableState, awayTeamSlot?: number): Extrac
 // as the stack takes them. `resetWithPiles` deals no stack, since the stack holds cards only during
 // an attempt, so the attempt fixture fills it once the attempt has started.
 export function fixtureAttemptStack(table: TableState): Extract<TableAction, { type: 'move' }>[] {
-  return table.dilemmaPile
-    .slice(0, FIXTURE_DILEMMA_STACK)
-    .map((c) => ({ type: 'move', id: c.id, to: 'dilemmaStack' }));
+  return table.dilemmaPile.slice(0, FIXTURE_DILEMMA_STACK).map((c) => ({ type: 'move', id: c.id, to: 'dilemmaStack' }));
 }
 
 // The bot attempt of `/decks/practice?fixture=bot-label` (#1519), on the `?fixture=bot` table with a
@@ -1003,12 +1081,20 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // The Needs of the Many, "Randomly select a personnel who has [Cmd] or Science to be killed", at Bilana System's
   // crew, with Tragic Turn placed on Bilana System (#2169): the preview reads "Kills 1; overcome; kills 1", and the
   // Resolve kills the one of the kept roll, overcomes it, then kills a second, Tragic Turn's, also of the kept roll.
-  'bot-tragic-turn': { title: 'The Needs of the Many', collectorsInfo: '29V013', placed: { title: 'Tragic Turn', collectorsInfo: '5P003' } },
+  'bot-tragic-turn': {
+    title: 'The Needs of the Many',
+    collectorsInfo: '29V013',
+    placed: { title: 'Tragic Turn', collectorsInfo: '5P003' },
+  },
   // Dead Weight, "No effect" at Bilana System's crew (#1598), with Programmed Compulsion placed on Bilana System (#2191):
   // after the attempt, the end of the turn offers its "If you have a staffed ship at this mission, you may remove this
   // dilemma from the game", which the crewed ship there meets. A fixture's title is its key here, so it is not Conflict
   // of Interests, `bot-resolve-noeffect`'s.
-  'bot-compulsion': { title: 'Dead Weight', collectorsInfo: '36V005', placed: { title: 'Programmed Compulsion', collectorsInfo: '24V007' } },
+  'bot-compulsion': {
+    title: 'Dead Weight',
+    collectorsInfo: '36V005',
+    placed: { title: 'Programmed Compulsion', collectorsInfo: '24V007' },
+  },
   // Chula: Echoes, "Randomly select three personnel. If the highest Cunning among those personnel is even, all three of
   // them are stopped.", at Empok Nor Deadly Salvage in slot 0 with Moab IV's away team (#2185): step 3.g stands after
   // the reveal, with Empok Nor's mandatory offer, "When your personnel are about to face a dilemma here, randomly
@@ -1026,14 +1112,20 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
 
 // `stops`: the fixture's stops of the attempting group (#2452), which the caller dispatches before `start`; `start`
 // reads its defaults from the table they leave.
-export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTURE_BOT_LABEL_DILEMMA, spend?: number, awayTeamSlot?: number): {
+export function fixtureBotLabelAttempt(
+  table: TableState,
+  title: string = FIXTURE_BOT_LABEL_DILEMMA,
+  spend?: number,
+  awayTeamSlot?: number,
+): {
   stops: Extract<TableAction, { type: 'setStopped' }>[];
   start: Extract<TableAction, { type: 'startAttempt' }>;
   stack: Extract<TableAction, { type: 'move' }>[];
   revealId: string;
 } | null {
   const fixture = Object.values(BOT_REVEAL_FIXTURES).find((f) => f.title === title);
-  const group = awayTeamSlot !== undefined ? (table.missions[awayTeamSlot]?.awayTeam ?? []) : (table.missions[FIXTURE_SHIP_SLOT]?.ships[0]?.crew ?? []);
+  const group =
+    awayTeamSlot !== undefined ? (table.missions[awayTeamSlot]?.awayTeam ?? []) : (table.missions[FIXTURE_SHIP_SLOT]?.ships[0]?.crew ?? []);
   const stoppedIds = group.filter((c) => fixture?.stopped?.some((t) => c.card?.originalName?.includes(t))).map((c) => c.id);
   const stops = stoppedIds.length ? [{ type: 'setStopped' as const, ids: stoppedIds, stopped: true }] : [];
   const start = fixtureAttempt(stops.reduce(tableReducer, table), awayTeamSlot);
@@ -1045,7 +1137,9 @@ export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTUR
   const next = nextTitle ? table.dilemmaPile.find((c) => c.id !== labelled.id && c.card?.originalName?.includes(nextTitle)) : undefined;
   // The fixture's dilemma on the attempted mission (#2169), if it has one.
   const placedTitle = fixture?.placed?.title;
-  const placed = placedTitle ? table.dilemmaPile.find((c) => c.id !== labelled.id && c.card?.originalName?.includes(placedTitle)) : undefined;
+  const placed = placedTitle
+    ? table.dilemmaPile.find((c) => c.id !== labelled.id && c.card?.originalName?.includes(placedTitle))
+    : undefined;
   // The fixture's copy of the revealed dilemma beneath the attempted mission (#2397), if it has one.
   const copy = fixture?.beneath ? table.dilemmaPile.find((c) => c.id !== labelled.id && c.card?.originalName?.includes(title)) : undefined;
   const mission = table.missions[start.missionIndex]?.mission;
@@ -1056,7 +1150,15 @@ export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTUR
     start: { ...start, botDraw: n, botSpend: spend ?? n, ...(fixture?.cardText ? { cardText: true as const } : {}) },
     stack: [
       ...(placed && mission ? [{ type: 'move' as const, id: placed.id, to: { zone: 'on' as const, targetId: mission.id } }] : []),
-      ...(copy ? [{ type: 'move' as const, id: copy.id, to: { zone: 'missionPile' as const, missionIndex: start.missionIndex, pile: 'underMission' as const } }] : []),
+      ...(copy
+        ? [
+            {
+              type: 'move' as const,
+              id: copy.id,
+              to: { zone: 'missionPile' as const, missionIndex: start.missionIndex, pile: 'underMission' as const },
+            },
+          ]
+        : []),
       ...[labelled, ...under].map((c) => ({ type: 'move' as const, id: c.id, to: 'dilemmaStack' as const })),
     ],
     revealId: labelled.id,
@@ -1075,9 +1177,7 @@ export function fixtureAttemptPlacedOn(table: TableState): Extract<TableAction, 
   if (!mission) return [];
   const to = { zone: 'on' as const, targetId: mission.id };
   const dilemmas = table.dilemmaPile.slice(FIXTURE_DILEMMA_STACK, FIXTURE_DILEMMA_STACK + FIXTURE_ATTEMPT_PLACED);
-  const events = [...table.drawDeck, ...table.core]
-    .filter((c) => c.card.type === 'event')
-    .slice(0, FIXTURE_ATTEMPT_PLACED);
+  const events = [...table.drawDeck, ...table.core].filter((c) => c.card.type === 'event').slice(0, FIXTURE_ATTEMPT_PLACED);
   return [...dilemmas, ...events].map((c) => ({ type: 'move', id: c.id, to }));
 }
 

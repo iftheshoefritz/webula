@@ -25,7 +25,7 @@ export const Ph: CardDefinition[] = [
     modifier(
       'When a ship is about to move between this mission and a non-[AQ] mission, do not add 2 to the span total of those missions.',
       ABOUT_TO_MOVE,
-      rowAt('moveMission', 'move', { quadrantWaiver: (m) => quadrantOf(otherEnd(m)) !== 'a' })
+      rowAt('moveMission', 'move', { quadrantWaiver: (m) => quadrantOf(otherEnd(m)) !== 'a' }),
     ),
   ]),
   defineCard('Bridon', [
@@ -33,28 +33,41 @@ export const Ph: CardDefinition[] = [
     modifier(
       'While you do not command a completed mission, each of your [Vid] personnel present is attributes +1.',
       WHILE,
-      rowAt('group', 'group', attributes(when(({ view, target }) => isPersonnel(target) && hasAffiliation(target, 'vidiian') && completedCount(view) === 0, 1)))
+      rowAt(
+        'group',
+        'group',
+        attributes(when(({ view, target }) => isPersonnel(target) && hasAffiliation(target, 'vidiian') && completedCount(view) === 0, 1)),
+      ),
     ),
   ]),
   defineCard('Drenol', [
     modifier(
       'This personnel is Cunning +1 and Strength +1 for each incomplete non-headquarters mission you command.',
       ALWAYS,
-      rowAt('self', 'self', each(['cunning', 'strength'], ({ view }) => incompleteNonHeadquarters(view)))
+      rowAt(
+        'self',
+        'self',
+        each(['cunning', 'strength'], ({ view }) => incompleteNonHeadquarters(view)),
+      ),
     ),
   ]),
   defineCard('Motura Eminent Sculptor', [
-    selfGain(
-      'While you command fewer than two completed missions, this personnel is attributes +1.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, table: { count: 'completedMissions', max: 1 } }
-    ),
+    selfGain('While you command fewer than two completed missions, this personnel is attributes +1.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      table: { count: 'completedMissions', max: 1 },
+    }),
   ]),
   defineCard('Nirata', [
     // Read as Drenol.
     modifier(
       'This personnel is Integrity +1 and Cunning +1 for each incomplete non-headquarters mission you command.',
       ALWAYS,
-      rowAt('self', 'self', each(['integrity', 'cunning'], ({ view }) => incompleteNonHeadquarters(view)))
+      rowAt(
+        'self',
+        'self',
+        each(['integrity', 'cunning'], ({ view }) => incompleteNonHeadquarters(view)),
+      ),
     ),
   ]),
   defineCard('Vidiian Cruiser', [modifier(VIDIIAN_SHIP, ALWAYS, rowAt('self', 'self', vidiian))]),
@@ -64,7 +77,7 @@ export const Ph: CardDefinition[] = [
     modifier(
       'When this ship is about to move between two missions, those missions are considered to be in the same quadrant and cards an opponent owns cannot increase their span total.',
       ABOUT_TO_MOVE,
-      rowAt('moveShip', 'move', { quadrantWaiver: () => true })
+      rowAt('moveShip', 'move', { quadrantWaiver: () => true }),
     ),
   ]),
   defineCard('Face Off', [mustCommand('event', 3, '[Vid]')]),
@@ -73,7 +86,8 @@ export const Ph: CardDefinition[] = [
   // data writes the keywords "Capture." and "Punishment.".
   defineCard('Sulan Chief Surgeon', [
     {
-      clause: 'Order - Place two cards from hand on the bottom of your deck to download a Capture or Punishment card for each completed mission you command.',
+      clause:
+        'Order - Place two cards from hand on the bottom of your deck to download a Capture or Punishment card for each completed mission you command.',
       is: 'action',
       opens: { order: true },
       model: {
@@ -81,25 +95,41 @@ export const Ph: CardDefinition[] = [
         row: {
           text: 'Place two cards from hand on the bottom of your deck to download a Capture or Punishment card for each completed mission you command.',
           cost: [{ kind: 'place', of: { kind: 'fromHand', count: 2, text: 'two cards' }, to: { kind: 'drawDeckBottom' } }],
-          steps: [download({ kind: 'perCompletedMission', each: 1 }, 'a Capture or Punishment card', [{ keywords: ['capture', 'punishment'] }]), shuffle()],
+          steps: [
+            download({ kind: 'perCompletedMission', each: 1 }, 'a Capture or Punishment card', [{ keywords: ['capture', 'punishment'] }]),
+            shuffle(),
+          ],
         },
       },
     },
   ]),
   defineCard('Ilari Oust Warlord', [
-    scoreOnComplete('Ilari', 'When you complete this mission, if each of your personnel here is of the same affiliation, score 5 points.', { kind: 'hereOneAffiliation' }, 5),
+    scoreOnComplete(
+      'Ilari',
+      'When you complete this mission, if each of your personnel here is of the same affiliation, score 5 points.',
+      { kind: 'hereOneAffiliation' },
+      5,
+    ),
   ]),
   defineCard('Class 9 Nebula Bypass Disputed Region', [
     missionAbility(
       'Class 9 Nebula',
       'When you begin a mission attempt here, if all of your personnel involved are of the same affiliation, subtract one from the number of dilemmas your opponent may draw and one from the total cost they may spend on dilemmas.',
       ATTEMPT_BEGINS,
-      { trigger: 'onAttemptStart', condition: { kind: 'attempting', query: { oneAffiliation: true } }, change: { steps: [changeDraw(-1), changeSpend(-1)] } }
+      {
+        trigger: 'onAttemptStart',
+        condition: { kind: 'attempting', query: { oneAffiliation: true } },
+        change: { steps: [changeDraw(-1), changeSpend(-1)] },
+      },
     ),
   ]),
   defineCard('Vidiia Locus of Infection', [
     printedHeadquartersRule('You may play [Vid] cards, [NA] cards, and equipment at this mission.'),
-    standingCost('Vidiia', 'While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2.', WHILE_COST),
+    standingCost(
+      'Vidiia',
+      'While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2.',
+      WHILE_COST,
+    ),
     // "While you command fewer than seven personnel, the first [Vid] personnel you play each turn is cost -2."
     // (#1750) The count is the unstopped personnel of every away team and crew before the play, never the
     // brig (`CostFacts.commanded`).
@@ -112,7 +142,7 @@ export const Ph: CardDefinition[] = [
           ? minusFor(play, 2, `${firstVidiianPersonnel.text(source)}, ${n} personnel commanded`)
           : null;
       }),
-      WHILE_COST
+      WHILE_COST,
     ),
   ]),
   defineCard('Danara Pel Loving Life', [
@@ -135,10 +165,16 @@ export const Ph: CardDefinition[] = [
   defineCard('Downfallen Civilization', [
     // "To play this event, you must command a Medical Vidiian. Discard a card from hand to draw two cards (or
     // draw three cards if you do not command a completed mission). Destroy this event."
-    resolvedAs('To play this event, you must command a Medical Vidiian. Discard a card from hand to draw two cards (or draw three cards if you do not command a completed mission). Destroy this event.', [discardFromHand(1), draw(2, { withoutCompleted: 3 })]),
+    resolvedAs(
+      'To play this event, you must command a Medical Vidiian. Discard a card from hand to draw two cards (or draw three cards if you do not command a completed mission). Destroy this event.',
+      [discardFromHand(1), draw(2, { withoutCompleted: 3 })],
+    ),
   ]),
   defineCard('Vidiian Organ Bank', [
-    resolvedAs('To play this event, you must command three [Vid] personnel. Exchange a [Vid] personnel in hand with a [Vid] personnel you command and own. Destroy this event. While you command two completed missions, this card gains Recall: 1. <i>(While this event is in your discard pile, you may play it from your discard pile at cost +1, then remove it from the game.)</i>', [exchangePersonnelFromHand({ affiliation: 'vidiian' })]),
+    resolvedAs(
+      'To play this event, you must command three [Vid] personnel. Exchange a [Vid] personnel in hand with a [Vid] personnel you command and own. Destroy this event. While you command two completed missions, this card gains Recall: 1. <i>(While this event is in your discard pile, you may play it from your discard pile at cost +1, then remove it from the game.)</i>',
+      [exchangePersonnelFromHand({ affiliation: 'vidiian' })],
+    ),
     costRule(
       'While you command two completed missions, this card gains Recall: 1. <i>(While this event is in your discard pile, you may play it from your discard pile at cost +1, then remove it from the game.)</i>',
       {
@@ -146,7 +182,7 @@ export const Ph: CardDefinition[] = [
         family: 'ownCost',
         recall: (facts) => ((facts.missions ?? []).filter((m) => m.completed).length >= 2 ? 1 : null),
       },
-      WHILE_COST
+      WHILE_COST,
     ),
   ]),
   defineCard('Ledos Preserve Isolated Culture', [
@@ -165,7 +201,7 @@ export const Ph: CardDefinition[] = [
           if (missionsShareSkill(missions)) return null;
           return { amount: 5, reason: 'fewer than two headquarters, and no two missions require the same skill' };
         },
-      }
+      },
     ),
   ]),
   defineCard('Honatta', [
@@ -182,7 +218,19 @@ export const Ph: CardDefinition[] = [
         {
           kind: 'gain',
           target: 'chosenPersonnel',
-          of: { kind: 'copy', from: [{ of: { kind: 'present', test: [{ affiliations: ['vidiian'], skills: ['medical'] }], text: 'a [Vid] Medical personnel present' }, take: { all: ['skills'] } }] },
+          of: {
+            kind: 'copy',
+            from: [
+              {
+                of: {
+                  kind: 'present',
+                  test: [{ affiliations: ['vidiian'], skills: ['medical'] }],
+                  text: 'a [Vid] Medical personnel present',
+                },
+                take: { all: ['skills'] },
+              },
+            ],
+          },
           until: 'attempt',
         },
         {

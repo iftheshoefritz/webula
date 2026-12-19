@@ -7,8 +7,7 @@ type DriveFile = { id: string; name: string; mimeType?: string; parents?: string
 // Folders only ever live at the appDataFolder root today (no nesting), so an item is a
 // root item when it has no parents info (folders weren't requested) or its parents
 // include the appDataFolder root.
-const isRootItem = (file: { parents?: string[] }) =>
-  !file.parents || file.parents.includes('appDataFolder');
+const isRootItem = (file: { parents?: string[] }) => !file.parents || file.parents.includes('appDataFolder');
 
 type SaveAsDialogProps = {
   deckTitle: string;
@@ -23,14 +22,7 @@ type SaveAsDialogProps = {
   onClose: () => void;
 };
 
-export const SaveAsDialog: React.FC<SaveAsDialogProps> = ({
-  deckTitle,
-  driveFiles,
-  inProgress,
-  onConfirm,
-  onCreateFolder,
-  onClose,
-}) => {
+export const SaveAsDialog: React.FC<SaveAsDialogProps> = ({ deckTitle, driveFiles, inProgress, onConfirm, onCreateFolder, onClose }) => {
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
 
@@ -61,11 +53,7 @@ export const SaveAsDialog: React.FC<SaveAsDialogProps> = ({
             <span className="text-2xl font-bold mt-4 mb-2 block text-text-primary truncate" title={deckTitle}>
               Save &quot;{deckTitle}&quot; to&hellip;
             </span>
-            <button
-              type="button"
-              className="text-text-primary hover:text-text-secondary"
-              onClick={onClose}
-            >
+            <button type="button" className="text-text-primary hover:text-text-secondary" onClick={onClose}>
               <span className="text-2xl">&times;</span>
             </button>
           </div>
@@ -92,7 +80,8 @@ export const SaveAsDialog: React.FC<SaveAsDialogProps> = ({
                       onClick={() => onConfirm(folder.id)}
                       title={folder.name}
                     >
-                      <FaFolder className="inline mr-2" />{folder.name}
+                      <FaFolder className="inline mr-2" />
+                      {folder.name}
                     </button>
                   </li>
                 ))}
@@ -117,7 +106,7 @@ export const SaveAsDialog: React.FC<SaveAsDialogProps> = ({
                         className="text-text-primary hover:text-text-secondary font-bold py-1 px-2"
                         onClick={confirmCreateFolder}
                       >
-                        <FaCheck/>
+                        <FaCheck />
                       </button>
                       <button
                         type="button"
@@ -125,7 +114,7 @@ export const SaveAsDialog: React.FC<SaveAsDialogProps> = ({
                         className="text-text-primary hover:text-text-secondary font-bold py-1 px-2"
                         onClick={cancelCreateFolder}
                       >
-                        <FaTimes/>
+                        <FaTimes />
                       </button>
                     </>
                   ) : (
@@ -134,7 +123,8 @@ export const SaveAsDialog: React.FC<SaveAsDialogProps> = ({
                       className="flex-1 min-w-0 px-3 text-left text-text-primary hover:text-text-secondary"
                       onClick={startCreateFolder}
                     >
-                      <FaFolderPlus className="inline mr-2" />New folder
+                      <FaFolderPlus className="inline mr-2" />
+                      New folder
                     </button>
                   )}
                 </li>

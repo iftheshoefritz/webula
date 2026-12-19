@@ -10,12 +10,7 @@ jest.mock('react-virtuoso', () => ({
     const ListComp = components?.List || 'div';
     const ItemComp = components?.Item || 'div';
     return (
-      <ListComp
-        className={listClassName}
-        style={style}
-        data-testid="virtuoso-grid"
-        data-use-window-scroll={useWindowScroll}
-      >
+      <ListComp className={listClassName} style={style} data-testid="virtuoso-grid" data-use-window-scroll={useWindowScroll}>
         {Array.from({ length: totalCount }, (_, i) => (
           <ItemComp key={i}>{itemContent(i)}</ItemComp>
         ))}
@@ -24,11 +19,7 @@ jest.mock('react-virtuoso', () => ({
   },
   Virtuoso: ({ totalCount, itemContent, style, useWindowScroll, ...rest }: any) => {
     return (
-      <div
-        style={style}
-        data-testid="virtuoso-list"
-        data-use-window-scroll={useWindowScroll}
-      >
+      <div style={style} data-testid="virtuoso-list" data-use-window-scroll={useWindowScroll}>
         {Array.from({ length: totalCount }, (_, i) => (
           <div key={i}>{itemContent(i)}</div>
         ))}
@@ -83,36 +74,21 @@ describe('SearchResults', () => {
     });
 
     it('applies custom grid classes when gridClassName is provided', () => {
-      render(
-        <SearchResults
-          filteredData={[cardFixture()]}
-          gridClassName="grid grid-cols-1 lg:grid-cols-2 gap-4"
-        />
-      );
+      render(<SearchResults filteredData={[cardFixture()]} gridClassName="grid grid-cols-1 lg:grid-cols-2 gap-4" />);
 
       const grid = screen.getByTestId('virtuoso-grid');
       expect(grid.className).toContain('lg:grid-cols-2');
     });
 
     it('applies height styling when useWindowScroll is false', () => {
-      render(
-        <SearchResults
-          filteredData={[cardFixture()]}
-          useWindowScroll={false}
-        />
-      );
+      render(<SearchResults filteredData={[cardFixture()]} useWindowScroll={false} />);
 
       const grid = screen.getByTestId('virtuoso-grid');
       expect(grid).toHaveStyle({ height: '100%', flex: '1 1 auto' });
     });
 
     it('does not apply height styling when useWindowScroll is true (default)', () => {
-      render(
-        <SearchResults
-          filteredData={[cardFixture()]}
-          useWindowScroll={true}
-        />
-      );
+      render(<SearchResults filteredData={[cardFixture()]} useWindowScroll={true} />);
 
       const grid = screen.getByTestId('virtuoso-grid');
       expect(grid).not.toHaveStyle({ height: '100%' });
@@ -124,12 +100,7 @@ describe('SearchResults', () => {
       const card = cardFixture();
       const onCardSelected = jest.fn();
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          onCardSelected={onCardSelected}
-        />
-      );
+      render(<SearchResults filteredData={[card]} onCardSelected={onCardSelected} />);
 
       fireEvent.click(screen.getByAltText('Test Card'));
       expect(onCardSelected).toHaveBeenCalledWith(card);
@@ -149,12 +120,7 @@ describe('SearchResults', () => {
       const card = cardFixture();
       const onCardDeselected = jest.fn();
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          onCardDeselected={onCardDeselected}
-        />
-      );
+      render(<SearchResults filteredData={[card]} onCardDeselected={onCardDeselected} />);
 
       fireEvent.contextMenu(screen.getByAltText('Test Card'));
       expect(onCardDeselected).toHaveBeenCalledTimes(1);
@@ -176,19 +142,19 @@ describe('SearchResults', () => {
     it('shows enlarged image on mouse enter when withHover is true', () => {
       const card = cardFixture({ collectorsinfo: '1R001', imagefile: 'hover_card' });
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          withHover={true}
-        />
-      );
+      render(<SearchResults filteredData={[card]} withHover={true} />);
 
       const img = screen.getByAltText('Test Card');
 
       // Mock getBoundingClientRect for positioning
       Object.defineProperty(img, 'getBoundingClientRect', {
         value: () => ({
-          top: 100, bottom: 329, left: 50, right: 215, width: 165, height: 229,
+          top: 100,
+          bottom: 329,
+          left: 50,
+          right: 215,
+          width: 165,
+          height: 229,
         }),
       });
 
@@ -206,12 +172,7 @@ describe('SearchResults', () => {
     it('does not show hover popup when withHover is false', () => {
       const card = cardFixture();
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          withHover={false}
-        />
-      );
+      render(<SearchResults filteredData={[card]} withHover={false} />);
 
       fireEvent.mouseEnter(screen.getByAltText('Test Card'));
 
@@ -222,17 +183,17 @@ describe('SearchResults', () => {
     it('hides hover popup on mouse leave after timeout', () => {
       const card = cardFixture({ collectorsinfo: '1R002', imagefile: 'card2' });
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          withHover={true}
-        />
-      );
+      render(<SearchResults filteredData={[card]} withHover={true} />);
 
       const img = screen.getByAltText('Test Card');
       Object.defineProperty(img, 'getBoundingClientRect', {
         value: () => ({
-          top: 100, bottom: 329, left: 50, right: 215, width: 165, height: 229,
+          top: 100,
+          bottom: 329,
+          left: 50,
+          right: 215,
+          width: 165,
+          height: 229,
         }),
       });
 
@@ -240,7 +201,9 @@ describe('SearchResults', () => {
       expect(screen.getAllByAltText('Test Card').length).toBe(2);
 
       fireEvent.mouseLeave(img);
-      act(() => { jest.advanceTimersByTime(150); });
+      act(() => {
+        jest.advanceTimersByTime(150);
+      });
 
       expect(screen.getAllByAltText('Test Card').length).toBe(1);
     });
@@ -252,17 +215,17 @@ describe('SearchResults', () => {
       Object.defineProperty(window, 'innerWidth', { value: 600, writable: true });
       Object.defineProperty(window, 'innerHeight', { value: 800, writable: true });
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          withHover={true}
-        />
-      );
+      render(<SearchResults filteredData={[card]} withHover={true} />);
 
       const img = screen.getByAltText('Test Card');
       Object.defineProperty(img, 'getBoundingClientRect', {
         value: () => ({
-          top: 100, bottom: 329, left: 300, right: 465, width: 165, height: 229,
+          top: 100,
+          bottom: 329,
+          left: 300,
+          right: 465,
+          width: 165,
+          height: 229,
         }),
       });
 
@@ -333,14 +296,7 @@ describe('SearchResults', () => {
       const onCardSelected = jest.fn();
       const onCardDeselected = jest.fn();
       const card = cardFixture();
-      render(
-        <SearchResults
-          filteredData={[card]}
-          withHover={true}
-          onCardSelected={onCardSelected}
-          onCardDeselected={onCardDeselected}
-        />
-      );
+      render(<SearchResults filteredData={[card]} withHover={true} onCardSelected={onCardSelected} onCardDeselected={onCardDeselected} />);
       const img = screen.getByAltText('Test Card');
       mockRect(img, 884);
 
@@ -364,9 +320,7 @@ describe('SearchResults', () => {
     });
 
     it('fits the hover image to a short window', () => {
-      expect(gridHoverImageWidth({ width: 144, height: 200 }, 800)).toBe(
-        Math.floor((499 * 120) / 167),
-      );
+      expect(gridHoverImageWidth({ width: 144, height: 200 }, 800)).toBe(Math.floor((499 * 120) / 167));
       const short = gridHoverImageWidth({ width: 144, height: 200 }, 400);
       expect(short).toBe(Math.floor((400 * 0.9 * 120) / 167));
       expect(gridHoverImageWidth({ width: 300, height: 418 }, 800)).toBeNull();
@@ -412,12 +366,7 @@ describe('SearchResults', () => {
         '1R010': { row: { ...card, count: 2 }, count: 2 },
       };
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} />);
 
       expect(screen.getByText('2')).toBeInTheDocument();
     });
@@ -426,12 +375,7 @@ describe('SearchResults', () => {
       const card = cardFixture({ collectorsinfo: '1R011' });
       const deck: DeckList = {};
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} />);
 
       expect(screen.queryByText('0')).not.toBeInTheDocument();
       expect(screen.queryByLabelText('Remove one')).not.toBeInTheDocument();
@@ -440,9 +384,7 @@ describe('SearchResults', () => {
     it('does not show badge when currentDeck is not provided', () => {
       const card = cardFixture();
 
-      render(
-        <SearchResults filteredData={[card]} />
-      );
+      render(<SearchResults filteredData={[card]} />);
 
       expect(screen.queryByLabelText('Remove one')).not.toBeInTheDocument();
       expect(screen.queryByLabelText('Add one')).not.toBeInTheDocument();
@@ -454,12 +396,7 @@ describe('SearchResults', () => {
         '1R012': { row: { ...card, count: 1 }, count: 1 },
       };
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} />);
 
       expect(screen.getByLabelText('Remove one')).toBeInTheDocument();
       expect(screen.getByLabelText('Add one')).toBeInTheDocument();
@@ -473,13 +410,7 @@ describe('SearchResults', () => {
       };
       const onCardDeselected = jest.fn();
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-          onCardDeselected={onCardDeselected}
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} onCardDeselected={onCardDeselected} />);
 
       fireEvent.click(screen.getByLabelText('Remove one'));
       expect(onCardDeselected).toHaveBeenCalledTimes(1);
@@ -493,13 +424,7 @@ describe('SearchResults', () => {
       };
       const onCardSelected = jest.fn();
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-          onCardSelected={onCardSelected}
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} onCardSelected={onCardSelected} />);
 
       fireEvent.click(screen.getByLabelText('Add one'));
       expect(onCardSelected).toHaveBeenCalledWith(card);
@@ -511,12 +436,7 @@ describe('SearchResults', () => {
         '1R015': { row: { ...card, count: 3 }, count: 3 },
       };
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} />);
 
       expect(screen.getByLabelText('Add one')).toBeDisabled();
       expect(screen.getByLabelText('Remove one')).not.toBeDisabled();
@@ -554,13 +474,7 @@ describe('SearchResults', () => {
       const card = cardFixture({ name: 'Clickable Card' });
       const onCardSelected = jest.fn();
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          onCardSelected={onCardSelected}
-          viewMode="list"
-        />
-      );
+      render(<SearchResults filteredData={[card]} onCardSelected={onCardSelected} viewMode="list" />);
 
       fireEvent.click(screen.getByText('Clickable Card'));
       expect(onCardSelected).toHaveBeenCalledWith(card);
@@ -570,13 +484,7 @@ describe('SearchResults', () => {
       const card = cardFixture({ name: 'Right Click Card' });
       const onCardDeselected = jest.fn();
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          onCardDeselected={onCardDeselected}
-          viewMode="list"
-        />
-      );
+      render(<SearchResults filteredData={[card]} onCardDeselected={onCardDeselected} viewMode="list" />);
 
       fireEvent.contextMenu(screen.getByText('Right Click Card'));
       expect(onCardDeselected).toHaveBeenCalledTimes(1);
@@ -589,13 +497,7 @@ describe('SearchResults', () => {
         '1R010': { row: { ...card, count: 3 }, count: 3 },
       };
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-          viewMode="list"
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} viewMode="list" />);
 
       expect(screen.getByText('3')).toBeInTheDocument();
     });
@@ -606,13 +508,7 @@ describe('SearchResults', () => {
         '1R020': { row: { ...card, count: 2 }, count: 2 },
       };
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-          viewMode="list"
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} viewMode="list" />);
 
       expect(screen.getByLabelText('Remove one')).toBeInTheDocument();
       expect(screen.getByLabelText('Add one')).toBeInTheDocument();
@@ -623,13 +519,7 @@ describe('SearchResults', () => {
       const card = cardFixture({ collectorsinfo: '1R021' });
       const deck: DeckList = {};
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-          viewMode="list"
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} viewMode="list" />);
 
       expect(screen.queryByLabelText('Remove one')).not.toBeInTheDocument();
     });
@@ -641,14 +531,7 @@ describe('SearchResults', () => {
       };
       const onCardDeselected = jest.fn();
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-          onCardDeselected={onCardDeselected}
-          viewMode="list"
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} onCardDeselected={onCardDeselected} viewMode="list" />);
 
       fireEvent.click(screen.getByLabelText('Remove one'));
       expect(onCardDeselected).toHaveBeenCalledTimes(1);
@@ -661,13 +544,7 @@ describe('SearchResults', () => {
         '1R023': { row: { ...card, count: 3 }, count: 3 },
       };
 
-      render(
-        <SearchResults
-          filteredData={[card]}
-          currentDeck={deck}
-          viewMode="list"
-        />
-      );
+      render(<SearchResults filteredData={[card]} currentDeck={deck} viewMode="list" />);
 
       expect(screen.getByLabelText('Add one')).toBeDisabled();
     });
@@ -754,13 +631,7 @@ describe('SearchResults', () => {
     });
 
     it('applies height styling in list view when useWindowScroll is false', () => {
-      render(
-        <SearchResults
-          filteredData={[cardFixture()]}
-          viewMode="list"
-          useWindowScroll={false}
-        />
-      );
+      render(<SearchResults filteredData={[cardFixture()]} viewMode="list" useWindowScroll={false} />);
 
       const list = screen.getByTestId('virtuoso-list');
       expect(list).toHaveStyle({ height: '100%', flex: '1 1 auto' });
@@ -934,15 +805,11 @@ describe('SearchResults', () => {
         '1R300': { row: { ...card, count: 3 }, count: 3 },
       };
 
-      const { rerender } = render(
-        <SearchResults filteredData={[card]} currentDeck={emptyDeck} />
-      );
+      const { rerender } = render(<SearchResults filteredData={[card]} currentDeck={emptyDeck} />);
       // Count of 0 means no control is shown
       expect(screen.queryByLabelText('Remove one')).not.toBeInTheDocument();
 
-      rerender(
-        <SearchResults filteredData={[card]} currentDeck={updatedDeck} />
-      );
+      rerender(<SearchResults filteredData={[card]} currentDeck={updatedDeck} />);
       expect(screen.getByText('3')).toBeInTheDocument();
       expect(screen.getByLabelText('Remove one')).toBeInTheDocument();
     });
@@ -975,8 +842,11 @@ describe('SearchResults playtest badge (#1614)', () => {
 
   it('shows the title and the subtitle apart in the list view (#1975)', () => {
     const card = cardFixture({
-      name: 'zarn tavik restless pilot', originalName: 'Zarn Tavik Restless Pilot',
-      originalTitle: 'Zarn Tavik', originalSubtitle: 'Restless Pilot', unique: 'y',
+      name: 'zarn tavik restless pilot',
+      originalName: 'Zarn Tavik Restless Pilot',
+      originalTitle: 'Zarn Tavik',
+      originalSubtitle: 'Restless Pilot',
+      unique: 'y',
     });
     render(<SearchResults filteredData={[card]} viewMode="list" />);
     expect(screen.getByTestId('card-name-title')).toHaveTextContent('Zarn Tavik');

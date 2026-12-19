@@ -118,7 +118,7 @@ describe('SearchBar (styled variant)', () => {
     // debounced call with the stale localSearchQuery, restoring the removed pill.
     const firstSetSearchQuery = jest.fn();
     const { rerender } = render(
-      <SearchBar searchQuery="affiliation:federation type:personnel" setSearchQuery={firstSetSearchQuery} variant="styled" />
+      <SearchBar searchQuery="affiliation:federation type:personnel" setSearchQuery={firstSetSearchQuery} variant="styled" />,
     );
 
     // Flush the initial debounce triggered by mounting with a non-empty searchQuery
@@ -130,9 +130,7 @@ describe('SearchBar (styled variant)', () => {
     // - setSearchQuery prop is a NEW function reference (recreated useCallback)
     const newSetSearchQuery = jest.fn();
     act(() => {
-      rerender(
-        <SearchBar searchQuery="type:personnel" setSearchQuery={newSetSearchQuery} variant="styled" />
-      );
+      rerender(<SearchBar searchQuery="type:personnel" setSearchQuery={newSetSearchQuery} variant="styled" />);
     });
 
     // Flush the debounce window
@@ -152,16 +150,12 @@ describe('SearchBar (styled variant)', () => {
   });
 
   it('shows the count label inside the search bar when provided', () => {
-    render(
-      <SearchBar searchQuery="" setSearchQuery={jest.fn()} variant="styled" countLabel="38 titles, 42 cards" />
-    );
+    render(<SearchBar searchQuery="" setSearchQuery={jest.fn()} variant="styled" countLabel="38 titles, 42 cards" />);
     expect(screen.getByText('38 titles, 42 cards')).toBeInTheDocument();
   });
 
   it('still shows the count label alongside the clear button when the input has a value', () => {
-    render(
-      <SearchBar searchQuery="picard" setSearchQuery={jest.fn()} variant="styled" countLabel="1 card, 1 version" />
-    );
+    render(<SearchBar searchQuery="picard" setSearchQuery={jest.fn()} variant="styled" countLabel="1 card, 1 version" />);
     expect(screen.getByText('1 card, 1 version')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /clear search/i })).toBeInTheDocument();
   });

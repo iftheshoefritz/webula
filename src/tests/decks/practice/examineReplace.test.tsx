@@ -9,7 +9,14 @@ import { ResolvingPanel, ResolveStep } from '../../../app/decks/practice/Resolvi
 
 const card = (id: string): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    type: 'event',
+    name: `card ${id}`,
+    originalName: `Card ${id}`,
+    cost: '1',
+  } as CardInstance['card'],
   face: 'down',
 });
 const SOURCE: CardInstance = { ...card('src'), face: 'up' };
@@ -18,7 +25,7 @@ function renderStep(step: Extract<ResolveStep, { step: 'examineReplace' }>) {
   render(
     <DndContext>
       <ResolvingPanel instance={SOURCE} hidden={false} escapeActive={false} onViewTable={jest.fn()} step={step} />
-    </DndContext>
+    </DndContext>,
   );
 }
 const apply = () => screen.getByTestId('resolve-examine-apply');

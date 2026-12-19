@@ -28,7 +28,9 @@ const ship = (id: string, name: string, extra: Partial<CardInstance> = {}): Card
   ...extra,
 });
 
-function table(over: Partial<TableState> & { awayTeam?: CardInstance[]; ships?: CardInstance[][]; missionCards?: CardInstance[] }): TableState {
+function table(
+  over: Partial<TableState> & { awayTeam?: CardInstance[]; ships?: CardInstance[][]; missionCards?: CardInstance[] },
+): TableState {
   const { awayTeam = [], ships = [], missionCards, ...rest } = over;
   return {
     ...initialTableState,
@@ -62,7 +64,11 @@ describe('inPlayCards (#1821)', () => {
       discard: [common('d', 'D')],
       brig: [common('b', 'B')],
     });
-    expect(inPlayCards(t).map((c) => c.id).sort()).toEqual(['a', 'c', 'core', 'p', 'ps', 's'].sort());
+    expect(
+      inPlayCards(t)
+        .map((c) => c.id)
+        .sort(),
+    ).toEqual(['a', 'c', 'core', 'p', 'ps', 's'].sort());
   });
 });
 
@@ -71,7 +77,9 @@ describe('ruleWarningsOf (#1821)', () => {
 
   it('warns of a unique card whose title is in an away team', () => {
     const t = table({ awayTeam: [unique('a1', 'Data')], hand: [data] });
-    expect(ruleWarningsOf(t, data, { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' }, true)).toEqual([{ rule: 'unique', title: 'Data' }]);
+    expect(ruleWarningsOf(t, data, { zone: 'missionPile', missionIndex: 0, pile: 'awayTeam' }, true)).toEqual([
+      { rule: 'unique', title: 'Data' },
+    ]);
   });
 
   it('warns of another version of the title in play', () => {
@@ -101,7 +109,10 @@ describe('ruleWarningsOf (#1821)', () => {
 
   it('warns of a "(limit one per mission)" card on a mission card that holds one, and not on another', () => {
     const second = limited('r2', 'Roadblock', 'mission');
-    const t = table({ missionCards: [mission('m0', 'Mission 0', [limited('r1', 'Roadblock', 'mission')]), mission('m1', 'Mission 1')], hand: [second] });
+    const t = table({
+      missionCards: [mission('m0', 'Mission 0', [limited('r1', 'Roadblock', 'mission')]), mission('m1', 'Mission 1')],
+      hand: [second],
+    });
     expect(ruleWarningsOf(t, second, { zone: 'on', targetId: 'm0' }, true)).toEqual([
       { rule: 'limitPerMission', title: 'Roadblock', place: 'Mission 0' },
     ]);
@@ -120,7 +131,9 @@ describe('ruleWarningsOf (#1821)', () => {
       ships: [[ship('s1', 'First', { placedOn: [limited('l1', 'Leader', 'ship')] }), ship('s2', 'Second')]],
       hand: [second],
     });
-    expect(ruleWarningsOf(t, second, { zone: 'on', targetId: 's1' }, true)).toEqual([{ rule: 'limitPerShip', title: 'Leader', place: 'First' }]);
+    expect(ruleWarningsOf(t, second, { zone: 'on', targetId: 's1' }, true)).toEqual([
+      { rule: 'limitPerShip', title: 'Leader', place: 'First' },
+    ]);
     expect(ruleWarningsOf(t, second, { zone: 'on', targetId: 's2' }, true)).toEqual([]);
     // The per-ship text says nothing of a mission card.
     expect(ruleWarningsOf(t, second, { zone: 'on', targetId: 'm0' }, true)).toEqual([]);
@@ -183,7 +196,7 @@ describe('ruleWarningsOf (#1821)', () => {
   it('words each warning', () => {
     expect(ruleWarningText({ rule: 'unique', title: 'Data' })).toBe('Unique: Data is already in play');
     expect(ruleWarningText({ rule: 'limitPerMission', title: 'Roadblock', place: 'Moab IV' })).toBe(
-      'Limit one per mission: Roadblock is already on Moab IV'
+      'Limit one per mission: Roadblock is already on Moab IV',
     );
   });
 });

@@ -27,7 +27,12 @@ export interface CoverOptions {
  * branch's skill levels to personnel: an augmenting path finds the largest, so a pool that can meet the branch under the
  * limit always does, where a greedy pick could take the one personnel a rarer skill needed. The users keep pool order.
  */
-export function coverOf(branch: RequirementBranch, pool: readonly number[], skill: (k: number, i: number) => number, options: CoverOptions = {}): CoverUse[] {
+export function coverOf(
+  branch: RequirementBranch,
+  pool: readonly number[],
+  skill: (k: number, i: number) => number,
+  options: CoverOptions = {},
+): CoverUse[] {
   if (options.oneSkillEach) return matchedCover(branch, pool, skill);
   const need = branch.skills.slice();
   const users: CoverUse[] = [];
@@ -74,7 +79,12 @@ function matchedCover(branch: RequirementBranch, pool: readonly number[], skill:
 }
 
 /** Whether the users of `cover` provide every skill level of `branch`. */
-export function coverMeets(branch: RequirementBranch, cover: readonly CoverUse[], skill: (k: number, i: number) => number, options: CoverOptions = {}): boolean {
+export function coverMeets(
+  branch: RequirementBranch,
+  cover: readonly CoverUse[],
+  skill: (k: number, i: number) => number,
+  options: CoverOptions = {},
+): boolean {
   const have = branch.skills.map(() => 0);
   for (const u of cover) for (const i of u.skills) have[i] += options.oneSkillEach ? 1 : skill(u.k, i);
   return branch.skills.every((n, i) => have[i] >= n);
@@ -89,10 +99,11 @@ export function metBranchCovered(
   attrs: number[],
   pool: readonly number[],
   skill: (k: number, i: number) => number,
-  options: CoverOptions
+  options: CoverOptions,
 ): RequirementBranch | undefined {
   return branches.find(
-    (b) => [0, 1, 2].every((a) => b.attrs[a] < 0 || attrs[a] > b.attrs[a]) && coverMeets(b, coverOf(b, pool, skill, options), skill, options)
+    (b) =>
+      [0, 1, 2].every((a) => b.attrs[a] < 0 || attrs[a] > b.attrs[a]) && coverMeets(b, coverOf(b, pool, skill, options), skill, options),
   );
 }
 

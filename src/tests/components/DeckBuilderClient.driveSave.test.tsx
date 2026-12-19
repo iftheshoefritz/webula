@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -37,10 +35,12 @@ jest.mock('../../components/DrivePickerModal', () => ({
   DrivePickerModal: () => null,
 }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -63,8 +63,7 @@ function mockSession() {
 function getSaveButton(): HTMLElement {
   const buttons = screen.getAllByRole('button');
   const btn = buttons.find(
-    (b) => b.getAttribute('data-tooltip-content') === 'Save to G Drive' ||
-           b.getAttribute('data-tooltip-content') === 'Saving...'
+    (b) => b.getAttribute('data-tooltip-content') === 'Save to G Drive' || b.getAttribute('data-tooltip-content') === 'Saving...',
   );
   if (!btn) throw new Error('Save button not found');
   return btn;
@@ -106,12 +105,8 @@ describe('DeckBuilderClient – Drive save deduplication', () => {
 
     // Should have called PUT on the existing ID, not POST to create a new file, and no
     // Save As dialog should have appeared (already-saved decks update in place).
-    const putCalls = mockFetch.mock.calls.filter(
-      ([url, opts]) => url === '/api/drive/existing-drive-id' && opts?.method === 'PUT'
-    );
-    const postCalls = mockFetch.mock.calls.filter(
-      ([url, opts]) => url === '/api/drive' && opts?.method === 'POST'
-    );
+    const putCalls = mockFetch.mock.calls.filter(([url, opts]) => url === '/api/drive/existing-drive-id' && opts?.method === 'PUT');
+    const postCalls = mockFetch.mock.calls.filter(([url, opts]) => url === '/api/drive' && opts?.method === 'POST');
 
     expect(putCalls.length).toBe(1);
     expect(postCalls.length).toBe(0);
@@ -135,9 +130,7 @@ describe('DeckBuilderClient – Drive save deduplication', () => {
     });
 
     expect(screen.getByRole('button', { name: 'Save to Root' })).toBeInTheDocument();
-    const postCalls = mockFetch.mock.calls.filter(
-      ([url, opts]) => url === '/api/drive' && opts?.method === 'POST'
-    );
+    const postCalls = mockFetch.mock.calls.filter(([url, opts]) => url === '/api/drive' && opts?.method === 'POST');
     expect(postCalls.length).toBe(0);
   });
 
@@ -146,8 +139,13 @@ describe('DeckBuilderClient – Drive save deduplication', () => {
 
     localStorage.setItem('deckTitle', JSON.stringify('My Deck'));
 
-    const mockFetch = jest.fn()
-      .mockResolvedValueOnce(driveListResponse([{ id: 'folder-1', name: 'My Folder', mimeType: 'application/vnd.google-apps.folder', parents: ['appDataFolder'] }]))
+    const mockFetch = jest
+      .fn()
+      .mockResolvedValueOnce(
+        driveListResponse([
+          { id: 'folder-1', name: 'My Folder', mimeType: 'application/vnd.google-apps.folder', parents: ['appDataFolder'] },
+        ]),
+      )
       .mockResolvedValueOnce({ ok: true, json: async () => ({ file: { id: 'new-drive-id' } }) })
       .mockResolvedValue({ ok: true, json: async () => ({ file: { id: 'new-drive-id' } }) });
     global.fetch = mockFetch;
@@ -164,13 +162,9 @@ describe('DeckBuilderClient – Drive save deduplication', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save to My Folder' }));
     });
 
-    const postCalls = mockFetch.mock.calls.filter(
-      ([url, opts]) => url === '/api/drive' && opts?.method === 'POST'
-    );
+    const postCalls = mockFetch.mock.calls.filter(([url, opts]) => url === '/api/drive' && opts?.method === 'POST');
     expect(postCalls.length).toBe(1);
-    expect(JSON.parse(postCalls[0][1].body)).toEqual(
-      expect.objectContaining({ fileName: 'My Deck', targetParentId: 'folder-1' })
-    );
+    expect(JSON.parse(postCalls[0][1].body)).toEqual(expect.objectContaining({ fileName: 'My Deck', targetParentId: 'folder-1' }));
     expect(screen.queryByRole('button', { name: 'Save to Root' })).not.toBeInTheDocument();
 
     // Saving again should PUT to the newly created file, not open the dialog or POST again.
@@ -178,13 +172,9 @@ describe('DeckBuilderClient – Drive save deduplication', () => {
       fireEvent.click(getSaveButton());
     });
 
-    const putCalls = mockFetch.mock.calls.filter(
-      ([url, opts]) => url === '/api/drive/new-drive-id' && opts?.method === 'PUT'
-    );
+    const putCalls = mockFetch.mock.calls.filter(([url, opts]) => url === '/api/drive/new-drive-id' && opts?.method === 'PUT');
     expect(putCalls.length).toBe(1);
-    expect(mockFetch.mock.calls.filter(
-      ([url, opts]) => url === '/api/drive' && opts?.method === 'POST'
-    ).length).toBe(1);
+    expect(mockFetch.mock.calls.filter(([url, opts]) => url === '/api/drive' && opts?.method === 'POST').length).toBe(1);
   });
 
   it('closes the Save As dialog without saving when canceled', async () => {
@@ -208,9 +198,7 @@ describe('DeckBuilderClient – Drive save deduplication', () => {
     });
 
     expect(screen.queryByRole('button', { name: 'Save to Root' })).not.toBeInTheDocument();
-    const postCalls = mockFetch.mock.calls.filter(
-      ([url, opts]) => url === '/api/drive' && opts?.method === 'POST'
-    );
+    const postCalls = mockFetch.mock.calls.filter(([url, opts]) => url === '/api/drive' && opts?.method === 'POST');
     expect(postCalls.length).toBe(0);
   });
 
@@ -220,9 +208,12 @@ describe('DeckBuilderClient – Drive save deduplication', () => {
     localStorage.setItem('deckTitle', JSON.stringify('My Deck'));
 
     let resolveSave: (value: unknown) => void;
-    const savePromise = new Promise((res) => { resolveSave = res; });
+    const savePromise = new Promise((res) => {
+      resolveSave = res;
+    });
 
-    const mockFetch = jest.fn()
+    const mockFetch = jest
+      .fn()
       .mockResolvedValueOnce(driveListResponse())
       .mockReturnValueOnce(savePromise) // the POST triggered by confirming "Root" hangs
       .mockResolvedValue({ ok: true, json: async () => ({ file: { id: 'new-id' } }) });
@@ -249,9 +240,7 @@ describe('DeckBuilderClient – Drive save deduplication', () => {
       resolveSave!({ ok: true, json: async () => ({ file: { id: 'new-id' } }) });
     });
 
-    const postCalls = mockFetch.mock.calls.filter(
-      ([url, opts]) => url === '/api/drive' && opts?.method === 'POST'
-    );
+    const postCalls = mockFetch.mock.calls.filter(([url, opts]) => url === '/api/drive' && opts?.method === 'POST');
     expect(postCalls.length).toBe(1);
   });
 });

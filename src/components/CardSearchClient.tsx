@@ -65,7 +65,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
       }
       router.replace(`?${params.toString()}`, { scroll: false });
     },
-    [router]
+    [router],
   );
   const filteredData = useFilterData(false, data, columns, searchQuery);
   const cardCountLabel = useMemo(() => formatCardCountLabel(getCardCounts(filteredData)), [filteredData]);
@@ -125,22 +125,20 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
       transition: 'opacity 300ms ease, transform 300ms ease',
       pointerEvents: (isVisible ? 'auto' : 'none') as React.CSSProperties['pointerEvents'],
     }),
-    [isVisible]
+    [isVisible],
   );
 
   // Compact bar summary text
   const compactBarSummary = useMemo(() => {
     const textPortion = extractTextPortion(searchQuery);
-    const fieldFilters = parseFilters(searchQuery).filter(f => f.key !== '');
+    const fieldFilters = parseFilters(searchQuery).filter((f) => f.key !== '');
     const parts: string[] = [];
     if (textPortion) parts.push(`"${textPortion}"`);
     if (fieldFilters.length > 0) parts.push(`${fieldFilters.length} filter${fieldFilters.length !== 1 ? 's' : ''}`);
     return parts.join(' · ');
   }, [searchQuery]);
 
-  const paddingTop = isMobile
-    ? (isMobileSearchOpen ? mobileOverlayHeight : compactBarHeight)
-    : overlayHeight;
+  const paddingTop = isMobile ? (isMobileSearchOpen ? mobileOverlayHeight : compactBarHeight) : overlayHeight;
 
   return (
     // Use inline utilities rather than 'page-container' because that class applies
@@ -153,17 +151,8 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
         <div className="px-4 py-4">
           <div className="max-w-7xl mx-auto">
             <div className="flex items-start gap-2">
-              <div
-                className="flex-1"
-                onFocus={() => setIsSearchFocused(true)}
-                onBlur={() => setIsSearchFocused(false)}
-              >
-                <SearchBar
-                  searchQuery={searchQuery}
-                  setSearchQuery={setSearchQuery}
-                  variant="styled"
-                  countLabel={cardCountLabel}
-                />
+              <div className="flex-1" onFocus={() => setIsSearchFocused(true)} onBlur={() => setIsSearchFocused(false)}>
+                <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} variant="styled" countLabel={cardCountLabel} />
               </div>
               {/* A plain link: the splash decides on a fresh load of `/?home=1`, which a soft navigation from `/` is not. */}
               <a
@@ -174,20 +163,13 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
                 Build a deck · Practice
               </a>
             </div>
-            <SearchPills
-              searchQuery={searchQuery}
-              setSearchQuery={setSearchQuery}
-              onPopoverOpenChange={setIsPopoverOpen}
-            />
+            <SearchPills searchQuery={searchQuery} setSearchQuery={setSearchQuery} onPopoverOpenChange={setIsPopoverOpen} />
           </div>
         </div>
       </div>
 
       {/* Mobile compact bar - always visible on mobile, hidden on desktop */}
-      <div
-        ref={compactBarRef}
-        className="fixed top-0 left-0 right-0 z-50 bg-gradient-page sm:hidden px-4 py-2"
-      >
+      <div ref={compactBarRef} className="fixed top-0 left-0 right-0 z-50 bg-gradient-page sm:hidden px-4 py-2">
         <PreviewBanner isPreview={isPreview} />
         <button
           onClick={() => setIsMobileSearchOpen(true)}
@@ -223,18 +205,8 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
             </button>
           </div>
           <div className="px-4 py-4">
-            <SearchBar
-              searchQuery={searchQuery}
-              setSearchQuery={setSearchQuery}
-              variant="styled"
-              autoFocus
-              countLabel={cardCountLabel}
-            />
-            <SearchPills
-              searchQuery={searchQuery}
-              setSearchQuery={setSearchQuery}
-              onPopoverOpenChange={setIsPopoverOpen}
-            />
+            <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} variant="styled" autoFocus countLabel={cardCountLabel} />
+            <SearchPills searchQuery={searchQuery} setSearchQuery={setSearchQuery} onPopoverOpenChange={setIsPopoverOpen} />
           </div>
         </div>
       )}
@@ -245,13 +217,7 @@ export default function CardSearchClient({ data: givenData, columns: givenColumn
             {notice}
           </p>
         )}
-        <SearchResults
-          filteredData={filteredData}
-          variant="styled"
-          useWindowScroll={true}
-          viewMode={viewMode}
-          withHover={finePointer}
-        />
+        <SearchResults filteredData={filteredData} variant="styled" useWindowScroll={true} viewMode={viewMode} withHover={finePointer} />
       </div>
 
       <HomeSplash initialQuery={initialQuery} initialHome={initialHome} initialSearch={initialSearch} />

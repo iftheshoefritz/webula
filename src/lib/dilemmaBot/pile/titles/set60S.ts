@@ -27,33 +27,62 @@ const isHost = keywordIs('host');
 
 // ---- Random selections ----
 
-dilemma('Alice in Wonderland', P, 2, 'random-select', selectRandom(3, (s, sel) => s.stop(sel)), {
-  gap: 'the exchange with personnel aboard your ship is the player\'s, done by hand',
-});
+dilemma(
+  'Alice in Wonderland',
+  P,
+  2,
+  'random-select',
+  selectRandom(3, (s, sel) => s.stop(sel)),
+  {
+    gap: "the exchange with personnel aboard your ship is the player's, done by hand",
+  },
+);
 
 // No family fits: the bot chooses the parity of Cunning that stops more of the three, even on a tie.
-dilemma('Cunning Illusion', D, 1, 'random-select', selectRandom(3, (s, sel) => {
-  const even = sel.filter((k) => s.attr(k, 1) % 2 === 0);
-  const odd = sel.filter((k) => s.attr(k, 1) % 2 !== 0);
-  const hit = odd.length > even.length ? odd : even;
-  s.label(`Chose ${hit === odd ? 'odd' : 'even'} Cunning`);
-  s.stop(hit);
-}));
+dilemma(
+  'Cunning Illusion',
+  D,
+  1,
+  'random-select',
+  selectRandom(3, (s, sel) => {
+    const even = sel.filter((k) => s.attr(k, 1) % 2 === 0);
+    const odd = sel.filter((k) => s.attr(k, 1) % 2 !== 0);
+    const hit = odd.length > even.length ? odd : even;
+    s.label(`Chose ${hit === odd ? 'odd' : 'even'} Cunning`);
+    s.stop(hit);
+  }),
+);
 
-dilemma('Emergency Surgery', D, 1, 'random-select', selectRandom(3, (s, sel) => {
-  const met = s.check(sel, sel.map((k) => s.hasSkill(k, sk('biology'), sk('medical'))), 'Biology or Medical');
-  if (met.some(Boolean)) {
-    s.trace?.('  one of the selected has Biology or Medical: no effect');
-    return;
-  }
-  s.kill(s.botChoice(sel));
-}));
+dilemma(
+  'Emergency Surgery',
+  D,
+  1,
+  'random-select',
+  selectRandom(3, (s, sel) => {
+    const met = s.check(
+      sel,
+      sel.map((k) => s.hasSkill(k, sk('biology'), sk('medical'))),
+      'Biology or Medical',
+    );
+    if (met.some(Boolean)) {
+      s.trace?.('  one of the selected has Biology or Medical: no effect');
+      return;
+    }
+    s.kill(s.botChoice(sel));
+  }),
+);
 
-dilemma('Frozen in Place', P, 0, 'random-select', selectRandom(2, (s, sel) => {
-  const total = sel.reduce((sum, k) => sum + ATTRS.reduce((t, a) => t + s.attr(k, a), 0), 0);
-  if (s.checkTogether(sel, total < 36, 'total attributes<36', 'the selected personnel')) s.stop(sel);
-  else s.kill(s.botChoice(sel));
-}));
+dilemma(
+  'Frozen in Place',
+  P,
+  0,
+  'random-select',
+  selectRandom(2, (s, sel) => {
+    const total = sel.reduce((sum, k) => sum + ATTRS.reduce((t, a) => t + s.attr(k, a), 0), 0);
+    if (s.checkTogether(sel, total < 36, 'total attributes<36', 'the selected personnel')) s.stop(sel);
+    else s.kill(s.botChoice(sel));
+  }),
+);
 
 dilemma('Slide Bolt', P, 2, 'random-select', (s) => {
   const n = s.unstopped().filter((k) => s.hasSkill(k, sk('physics')) && s.attr(k, 1) < 7).length;
@@ -90,85 +119,123 @@ dilemma('Chaotic Space', S, 2, 'unless', unless('2 Anthropology and 2 Physics or
 
 // goesUnder: false, never beneath this mission: each is placed in your core.
 dilemma('Face Your Fate', S, 2, 'unless', unless('Law', stopRandom(1)), {
-  goesUnder: false, placement: 'core',
+  goesUnder: false,
+  placement: 'core',
   gap: 'the limit of seven counters acts past the attempt (#1478)',
 });
 
 dilemma('Ki-ty-ha', P, 2, 'unless', unless('Telepathy', stopRandom(1)), {
-  goesUnder: false, placement: 'core',
+  goesUnder: false,
+  placement: 'core',
   gap: 'its discard that prevents a stop acts past the attempt (#1478)',
 });
 
 dilemma('Unwinnable Duel', P, 2, 'unless', unless('Intelligence', stopRandom(1)), {
-  goesUnder: false, placement: 'core',
+  goesUnder: false,
+  placement: 'core',
   gap: 'its return of a dilemma beneath your mission acts past the attempt (#1478)',
 });
 
 // No family fits: with the skills, the personnel who use them are stopped, as Overwhelmed does.
-dilemma('Major-General\'s Song', D, 2, 'own', (() => {
-  const branches = req('Biology, Geology, and Science');
-  return (s) => {
-    if (!s.has(branches)) s.stopAll();
-    else s.stop(s.skillUsers(branches[0]));
-  };
-})());
+dilemma(
+  "Major-General's Song",
+  D,
+  2,
+  'own',
+  (() => {
+    const branches = req('Biology, Geology, and Science');
+    return (s) => {
+      if (!s.has(branches)) s.stopAll();
+      else s.stop(s.skillUsers(branches[0]));
+    };
+  })(),
+);
 
-dilemma('Pandora\'s Box', S, 2, 'unless', unless('Diplomacy, Navigation, and Treachery or Intelligence, Leadership, and Officer', stopAll), {
+dilemma("Pandora's Box", S, 2, 'unless', unless('Diplomacy, Navigation, and Treachery or Intelligence, Leadership, and Officer', stopAll), {
   assumption: 'the bot commands no ship at the mission, so it goes under',
 });
 
-dilemma('Pools of Mak\'ala', P, 3, 'unless', (() => {
-  const branches = req('2 Exobiology and Cunning>32');
-  return unlessGroup(
-    (s) => s.has(branches) || s.unstopped().some((k) => isHost(s, k)),
-    (s) => {
-      s.returnToHand(s.select(1));
-      s.stopAll();
-    },
-    '2 Exobiology and Cunning>32 or a Host',
-  );
-})());
+dilemma(
+  "Pools of Mak'ala",
+  P,
+  3,
+  'unless',
+  (() => {
+    const branches = req('2 Exobiology and Cunning>32');
+    return unlessGroup(
+      (s) => s.has(branches) || s.unstopped().some((k) => isHost(s, k)),
+      (s) => {
+        s.returnToHand(s.select(1));
+        s.stopAll();
+      },
+      '2 Exobiology and Cunning>32 or a Host',
+    );
+  })(),
+);
 
-dilemma('You Need Therapy!', D, 2, 'unless', (() => {
-  const branches = req('3 Leadership');
-  return (s) => {
-    s.label('Discarded an Infiltrator');
-    if (s.has(branches)) s.trace?.('  the group has 3 Leadership: no effect');
-    else s.stopAll();
-  };
-})(), {
-  category: '4f',
-  assumption: 'the bot always discards an Infiltrator whose skills, except Intelligence, the group lacks',
-});
+dilemma(
+  'You Need Therapy!',
+  D,
+  2,
+  'unless',
+  (() => {
+    const branches = req('3 Leadership');
+    return (s) => {
+      s.label('Discarded an Infiltrator');
+      if (s.has(branches)) s.trace?.('  the group has 3 Leadership: no effect');
+      else s.stopAll();
+    };
+  })(),
+  {
+    category: '4f',
+    assumption: 'the bot always discards an Infiltrator whose skills, except Intelligence, the group lacks',
+  },
+);
 
 // ---- A new fact of the table or a new Resolve op (#1846) ----
 
 // goesUnder: false: it is placed on the mission, as Insurrection is.
-dilemma('Crossroads', D, 1, 'changes-later', (s) => {
-  const icons = s.attempt.mission.affiliationIcons ?? 0;
-  if (!icons) return;
-  s.requirements = s.requirements.map((b) => ({ ...b, attrs: b.attrs.map((t) => (t >= 0 ? t + 2 * icons : t)) as [number, number, number] }));
-  s.trace?.(`  each attribute requirement is ${2 * icons} more`);
-}, {
-  goesUnder: false, placement: 'placedOn',
-  gap: 'it is overcome when you complete the mission, which is past the attempt',
-});
+dilemma(
+  'Crossroads',
+  D,
+  1,
+  'changes-later',
+  (s) => {
+    const icons = s.attempt.mission.affiliationIcons ?? 0;
+    if (!icons) return;
+    s.requirements = s.requirements.map((b) => ({
+      ...b,
+      attrs: b.attrs.map((t) => (t >= 0 ? t + 2 * icons : t)) as [number, number, number],
+    }));
+    s.trace?.(`  each attribute requirement is ${2 * icons} more`);
+  },
+  {
+    goesUnder: false,
+    placement: 'placedOn',
+    gap: 'it is overcome when you complete the mission, which is past the attempt',
+  },
+);
 
 /** "Unless you have three personnel who do not have an attribute>6." */
-const threeOfSixOrLess = (s: PlayState) =>
-  s.unstopped().filter((k) => ATTRS.every((a) => s.attr(k, a) <= 6)).length >= 3;
+const threeOfSixOrLess = (s: PlayState) => s.unstopped().filter((k) => ATTRS.every((a) => s.attr(k, a) <= 6)).length >= 3;
 
 /** The missions that count for the mirror pair (#1846): the player's of `mine`, and the bot's incomplete ones of the other kind. */
 const missionCount = (a: PileAttempt, mine: 'planet' | 'space') =>
-  (mine === 'planet' ? a.table.planetMissions ?? 0 : a.table.spaceMissions ?? 0) +
+  (mine === 'planet' ? (a.table.planetMissions ?? 0) : (a.table.spaceMissions ?? 0)) +
   (a.botMissions?.[mine === 'planet' ? 'space' : 'planet'] ?? 0);
 
-const BOT_MISSIONS_GAP = 'the bot\'s missions are those of its deck\'s Missions: section, all incomplete; the Chula pile has no deck, so the bot commands none';
+const BOT_MISSIONS_GAP =
+  "the bot's missions are those of its deck's Missions: section, all incomplete; the Chula pile has no deck, so the bot commands none";
 
-const mirror = (mine: 'planet' | 'space') => unlessGroup(threeOfSixOrLess, (s) => {
-  const n = missionCount(s.attempt, mine);
-  if (n) s.stop(s.select(n));
-}, 'three personnel with no attribute>6');
+const mirror = (mine: 'planet' | 'space') =>
+  unlessGroup(
+    threeOfSixOrLess,
+    (s) => {
+      const n = missionCount(s.attempt, mine);
+      if (n) s.stop(s.select(n));
+    },
+    'three personnel with no attribute>6',
+  );
 
 const cost3WhenEmpty = (a: PileAttempt) => (a.table.underMission.length ? 6 : 3);
 
@@ -176,21 +243,41 @@ dilemma('Interdimensional Aperture', S, 6, 'unless', mirror('planet'), { cost: c
 
 dilemma('Stupid Cave Mission', P, 6, 'unless', mirror('space'), { cost: cost3WhenEmpty, gap: BOT_MISSIONS_GAP });
 
-dilemma('Status Report', D, 3, 'choose', playerStops((s) => (s.attempt.table.songsUnderMissions ?? 0) + (s.attempt.botSongCards ?? 0)), {
-  gap: 'the bot\'s Song cards are the different ones of its deck\'s Deck: section, taken as in its core or discard pile; the Chula pile has none',
-});
+dilemma(
+  'Status Report',
+  D,
+  3,
+  'choose',
+  playerStops((s) => (s.attempt.table.songsUnderMissions ?? 0) + (s.attempt.botSongCards ?? 0)),
+  {
+    gap: "the bot's Song cards are the different ones of its deck's Deck: section, taken as in its core or discard pile; the Chula pile has none",
+  },
+);
 
 // The player destroys the events by hand before the Resolve, which reads the core as it stands.
-dilemma('Kobayashi Maru Scenario', D, 2, 'choose', (s) => {
-  const n = s.attempt.table.coreNonRitualEvents ?? 0;
-  if (n) s.kill(s.playerChooses(s.unstopped(), n));
-}, {
-  gap: 'you destroy any events of your core by hand before the Resolve, which reads the core as it stands',
-});
+dilemma(
+  'Kobayashi Maru Scenario',
+  D,
+  2,
+  'choose',
+  (s) => {
+    const n = s.attempt.table.coreNonRitualEvents ?? 0;
+    if (n) s.kill(s.playerChooses(s.unstopped(), n));
+  },
+  {
+    gap: 'you destroy any events of your core by hand before the Resolve, which reads the core as it stands',
+  },
+);
 
-dilemma('Jailbreak', D, 3, 'own', both(
-  unlessSelected(2, 'Physics or Cunning>13', (s, sel) => s.topOfDeck(sel)),
-  unless('Law or 3 Security', stopAll),
-));
+dilemma(
+  'Jailbreak',
+  D,
+  3,
+  'own',
+  both(
+    unlessSelected(2, 'Physics or Cunning>13', (s, sel) => s.topOfDeck(sel)),
+    unless('Law or 3 Security', stopAll),
+  ),
+);
 
 export const SET_60S_MODELS = models;

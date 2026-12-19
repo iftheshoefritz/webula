@@ -21,16 +21,14 @@ export function usePracticeDrive() {
   const [loading, setLoading] = useState(false);
   // The rows of the two public folders (#1389), the Championship rows with the email they were
   // fetched for (#1327).
-  const [fetchedChampionshipDecks, setFetchedChampionshipDecks] =
-    useState<{ email: string; decks: ChampionshipDeck[] } | null>(null);
+  const [fetchedChampionshipDecks, setFetchedChampionshipDecks] = useState<{ email: string; decks: ChampionshipDeck[] } | null>(null);
   const [allBeginnerDecks, setAllBeginnerDecks] = useState<BeginnerDeck[]>([]);
   const email = session?.user?.email ?? '';
 
   // The route filters the Championship index already; the filter here is a second line, as in
   // useDriveSync. Rows fetched for another email do not show.
-  const championshipDecks = fetchedChampionshipDecks?.email === email
-    ? visibleChampionshipDecks(fetchedChampionshipDecks.decks, email)
-    : [];
+  const championshipDecks =
+    fetchedChampionshipDecks?.email === email ? visibleChampionshipDecks(fetchedChampionshipDecks.decks, email) : [];
   const championshipEvents = groupChampionshipDecks(championshipDecks);
   const beginnerDecks = visibleBeginnerDecks(allBeginnerDecks, email);
 

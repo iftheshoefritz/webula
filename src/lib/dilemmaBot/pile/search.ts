@@ -116,9 +116,13 @@ export function legalPileStacks(attempt: PileAttempt, drawn: ReadonlyArray<strin
  * `repeatable` title (Infestation) has more stacks: the lab and the pilot script read it only as a size.
  */
 export function countPileStacks(attempt: PileAttempt, drawn: ReadonlyArray<string>, n: number): number {
-  const options = Array.from(new Set(modelsOf(drawn).filter((m) => fitsMission(m, attempt) && !m.leads).map((m) => m.title))).map((t) =>
-    costOf(REGISTRY.get(t)!, attempt),
-  );
+  const options = Array.from(
+    new Set(
+      modelsOf(drawn)
+        .filter((m) => fitsMission(m, attempt) && !m.leads)
+        .map((m) => m.title),
+    ),
+  ).map((t) => costOf(REGISTRY.get(t)!, attempt));
   const lead = leadOf(attempt, drawn, n);
   const memo = new Map<string, number>();
   const count = (mask: number, budget: number): number => {
@@ -151,7 +155,13 @@ export interface PileStackScore {
 
 export const underOf = (stack: ReadonlyArray<string>) => stack.filter((t) => REGISTRY.get(t)?.goesUnder !== false).length;
 
-export function scorePileStack(attempt: PileAttempt, stack: string[], plays: number, seed: number, drawnCount = stack.length): PileStackScore {
+export function scorePileStack(
+  attempt: PileAttempt,
+  stack: string[],
+  plays: number,
+  seed: number,
+  drawnCount = stack.length,
+): PileStackScore {
   const models = stack.map((t) => REGISTRY.get(t)!);
   let fails = 0;
   let damage = 0;
@@ -168,7 +178,15 @@ export function scorePileStack(attempt: PileAttempt, stack: string[], plays: num
   }
   // A dilemma that returned to the pile (#1518) or that its effect placed elsewhere (#1534) in a play did
   // not go beneath the mission.
-  return { stack, pFail: fails / plays, damage: damage / plays, under: underOf(stack) - back / plays, stopped: stopped / plays, fetchedNothing: nothing / plays, plays };
+  return {
+    stack,
+    pFail: fails / plays,
+    damage: damage / plays,
+    under: underOf(stack) - back / plays,
+    stopped: stopped / plays,
+    fetchedNothing: nothing / plays,
+    plays,
+  };
 }
 
 const byDamage = (a: PileStackScore, b: PileStackScore) => b.damage - a.damage || a.under - b.under;
@@ -279,7 +297,9 @@ export function beamPileSearch(
     }
     beam = scored.filter((x) => kept.has(x.score));
   }
-  const top = rankPileScores(candidates).ranked.slice(0, finalists).map((c) => c.stack);
+  const top = rankPileScores(candidates)
+    .ranked.slice(0, finalists)
+    .map((c) => c.stack);
   let finals = top.map((stack) => scorePileStack(attempt, stack, finalPlays, seed, drawn.length)).filter(fetchesSomething);
   total += top.length * finalPlays;
   // A finalist can fetch nothing in a play its shorter scoring did not make: the start stack fetches nothing.

@@ -3,7 +3,13 @@
 // card afterward, return it to where it came from." Glossary › reveal (p. 19): "that card is shown to all players."
 // The records keep the shapes of the kinds they replace (`examineStack`, `examineUnchosen`, `revealHand`), so a save
 // from before loads and prints the same lines. The cards are invented.
-import { examinedByAbility, examineRecordName, revealRecordName, runExamineInPlace, runReveal } from '../../../app/decks/practice/game/examine';
+import {
+  examinedByAbility,
+  examineRecordName,
+  revealRecordName,
+  runExamineInPlace,
+  runReveal,
+} from '../../../app/decks/practice/game/examine';
 import { isPlayEffectRecord, type EffectStepRecord, type RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { runStage } from '../../../app/decks/practice/game/runStage';
 import { showCards, shownCardsOf } from '../../../app/decks/practice/game/show';
@@ -18,7 +24,16 @@ jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, type: string, face: 'up' | 'down' = 'down'): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+  } as CardInstance['card'],
   face,
 });
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -142,7 +157,7 @@ describe('the events cardsExamined and cardsRevealed (#2307)', () => {
   const t = table();
   const shownOf = (entry: RecordEntry) => gameEventsOf(entry, t).filter((e) => e.kind === 'cardsExamined' || e.kind === 'cardsRevealed');
 
-  it('are their own steps of the timing sequences, not the bot attempt\'s dilemmaRevealed', () => {
+  it("are their own steps of the timing sequences, not the bot attempt's dilemmaRevealed", () => {
     expect(STEP_OF_EVENT.cardsExamined).toBe('cards.examined');
     expect(STEP_OF_EVENT.cardsRevealed).toBe('cards.revealed');
     expect(STEP_OF_EVENT.dilemmaRevealed).not.toBe(STEP_OF_EVENT.cardsRevealed);
@@ -165,14 +180,30 @@ describe('the events cardsExamined and cardsRevealed (#2307)', () => {
   });
 
   it("give an attempt ability's examine of the top dilemma by its id alone", () => {
-    const entry: RecordEntry = { kind: 'attemptAbilityUsed', turn: 1, id: 'src', card: 'src', ability: 0, target: 'src', changes: {}, dilemmaId: 's1', examinedTop: true };
+    const entry: RecordEntry = {
+      kind: 'attemptAbilityUsed',
+      turn: 1,
+      id: 'src',
+      card: 'src',
+      ability: 0,
+      target: 'src',
+      changes: {},
+      dilemmaId: 's1',
+      examinedTop: true,
+    };
     expect(shownOf(entry)).toEqual([{ kind: 'cardsExamined', from: 'dilemmaStack', count: 1, ids: ['s1'], step: 'cards.examined' }]);
     const other: RecordEntry = { ...entry, examinedTop: undefined };
     expect(shownOf(other)).toEqual([]);
   });
 
   it('give a reveal with its cards named and found in the hand', () => {
-    const entry: RecordEntry = { kind: 'triggerUsed', turn: 1, target, card: 'src', effect: effect({ step: 'revealHand', cards: ['h1', 'h2'] }) };
+    const entry: RecordEntry = {
+      kind: 'triggerUsed',
+      turn: 1,
+      target,
+      card: 'src',
+      effect: effect({ step: 'revealHand', cards: ['h1', 'h2'] }),
+    };
     expect(shownOf(entry)).toEqual([
       {
         kind: 'cardsRevealed',
@@ -187,7 +218,14 @@ describe('the events cardsExamined and cardsRevealed (#2307)', () => {
   });
 
   it("give an examine of the draw deck from an order's record, and none for a skipped stage", () => {
-    const entry: RecordEntry = { kind: 'orderUsed', turn: 1, id: 'src', card: 'src', order: 0, effect: effect({ step: 'examine', taken: ['k1'], bottom: 2 }) };
+    const entry: RecordEntry = {
+      kind: 'orderUsed',
+      turn: 1,
+      id: 'src',
+      card: 'src',
+      order: 0,
+      effect: effect({ step: 'examine', taken: ['k1'], bottom: 2 }),
+    };
     expect(shownOf(entry)).toEqual([{ kind: 'cardsExamined', from: 'drawDeckTop', count: 3, step: 'cards.examined' }]);
     const skipped: RecordEntry = { ...entry, effect: effect({ step: 'examineStack', skipped: true } as EffectStepRecord) };
     expect(shownOf(skipped)).toEqual([]);

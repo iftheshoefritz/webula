@@ -46,7 +46,8 @@ export function OfflineDeckList({
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2 px-1 pb-1">
           <button type="button" aria-label="Back" className={TEXT_BUTTON_CLASS} onClick={() => setBotDeck(null)}>
-            <FaArrowLeft className="inline mr-1" />Back
+            <FaArrowLeft className="inline mr-1" />
+            Back
           </button>
           <span className="min-w-0 truncate text-sm text-text-muted">The bot&apos;s dilemma pile for {botDeck.name}</span>
         </div>
@@ -85,7 +86,7 @@ export function OfflineDeckList({
                   className="btn-icon btn-icon-sm"
                   onClick={() => setBotDeck(d)}
                 >
-                  <FaRobot/>
+                  <FaRobot />
                 </button>
               )}
               {onPlayEdit && d.pendingEdit && !d.botOnly && (
@@ -100,13 +101,8 @@ export function OfflineDeckList({
                 </button>
               )}
               {!d.botOnly && (
-                <button
-                  type="button"
-                  aria-label={`Play ${d.name}`}
-                  className="btn-icon btn-icon-sm"
-                  onClick={() => onChoose(d)}
-                >
-                  <FaPlay/>
+                <button type="button" aria-label={`Play ${d.name}`} className="btn-icon btn-icon-sm" onClick={() => onChoose(d)}>
+                  <FaPlay />
                 </button>
               )}
             </div>

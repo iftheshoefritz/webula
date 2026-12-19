@@ -57,14 +57,12 @@ describe('instrumentation onRequestError', () => {
         route: '/api/test-error',
         routeType: 'route',
         routerKind: 'App Router',
-      })
+      }),
     );
   });
 
   it('extracts a distinct_id from the PostHog browser cookie when present', async () => {
-    const cookieValue = encodeURIComponent(
-      JSON.stringify({ distinct_id: 'user_abc_123' })
-    );
+    const cookieValue = encodeURIComponent(JSON.stringify({ distinct_id: 'user_abc_123' }));
     const request: ErrorRequest = {
       ...baseRequest,
       headers: {
@@ -74,11 +72,7 @@ describe('instrumentation onRequestError', () => {
 
     await onRequestError(new Error('boom'), request, baseContext);
 
-    expect(captureExceptionImmediate).toHaveBeenCalledWith(
-      expect.any(Error),
-      'user_abc_123',
-      expect.any(Object)
-    );
+    expect(captureExceptionImmediate).toHaveBeenCalledWith(expect.any(Error), 'user_abc_123', expect.any(Object));
   });
 
   it('still captures the error when the PostHog cookie is malformed', async () => {
@@ -92,11 +86,7 @@ describe('instrumentation onRequestError', () => {
     await onRequestError(new Error('boom'), request, baseContext);
 
     expect(captureExceptionImmediate).toHaveBeenCalledTimes(1);
-    expect(captureExceptionImmediate).toHaveBeenCalledWith(
-      expect.any(Error),
-      undefined,
-      expect.any(Object)
-    );
+    expect(captureExceptionImmediate).toHaveBeenCalledWith(expect.any(Error), undefined, expect.any(Object));
   });
 
   it('does nothing when running in the edge runtime', async () => {

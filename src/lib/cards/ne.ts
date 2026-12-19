@@ -40,7 +40,7 @@ export const NE: CardDefinition[] = [
         ['stop'],
         (_event, { view, source }) => !!unstoppedPersonnel(view, source?.id),
         [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['event'] }], text: 'an event' } }],
-        { self: true }
+        { self: true },
       ),
       rank: 10,
     },
@@ -56,26 +56,38 @@ export const NE: CardDefinition[] = [
     // printing shares the title, and the row.
     triggered(
       { when: 'attempt.aboutToFail' },
-      triggerRow('When you fail a mission attempt involving this personnel, he is not stopped.', 'self', { kind: 'aboutToFail', self: true }, []),
-      'prevent'
+      triggerRow(
+        'When you fail a mission attempt involving this personnel, he is not stopped.',
+        'self',
+        { kind: 'aboutToFail', self: true },
+        [],
+      ),
+      'prevent',
     ),
   ]),
   defineCard('Lore The One', [cannotBeStoppedFacingDilemma('While this personnel is facing a dilemma, he cannot be stopped.')]),
   defineCard('Jadzia Dax Sworn Ally', [
-    selfGain(
-      'While this personnel is present with an Honor Klingon, she is attributes +1 and gains Honor.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Honor'], partner: { anyOf: [{ traits: ['klingon'], skills: [SKILL_INDEX.honor] }], count: 1 } }
-    ),
+    selfGain('While this personnel is present with an Honor Klingon, she is attributes +1 and gains Honor.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      skills: ['Honor'],
+      partner: { anyOf: [{ traits: ['klingon'], skills: [SKILL_INDEX.honor] }], count: 1 },
+    }),
   ]),
   defineCard('The Sword of Kahless', [
     // An equipment's group row: a Klingon with Honor gets it once.
     modifier(
       'Each of your Klingons and Honor personnel present is Integrity -2, Cunning +1, and Strength +2.',
       ALWAYS,
-      rowAt('group', 'group', (() => {
-        const klingonOrHonor = ({ target }: AmountContext) => isPersonnel(target) && (hasTrait(target, 'klingon') || hasSkill(target, 'honor'));
-        return { integrity: when(klingonOrHonor, -2), cunning: when(klingonOrHonor, 1), strength: when(klingonOrHonor, 2) };
-      })())
+      rowAt(
+        'group',
+        'group',
+        (() => {
+          const klingonOrHonor = ({ target }: AmountContext) =>
+            isPersonnel(target) && (hasTrait(target, 'klingon') || hasSkill(target, 'honor'));
+          return { integrity: when(klingonOrHonor, -2), cunning: when(klingonOrHonor, 1), strength: when(klingonOrHonor, 2) };
+        })(),
+      ),
     ),
   ]),
   defineCard('Biological Distinctiveness', [
@@ -87,9 +99,9 @@ export const NE: CardDefinition[] = [
         'core',
         'any',
         attributes(({ view, source, target }) =>
-          isPersonnel(target) && hasAffiliation(target, 'borg') && commanded(view, target) ? source.placedOn.filter(isPersonnel).length : 0
-        )
-      )
+          isPersonnel(target) && hasAffiliation(target, 'borg') && commanded(view, target) ? source.placedOn.filter(isPersonnel).length : 0,
+        ),
+      ),
     ),
     // Its order (#2448): the placed personnel stays in play under the player's command, "If a card you place on an event
     // comes from anywhere under a player's command, it remains under that player's command" (Glossary › play and place,
@@ -102,7 +114,13 @@ export const NE: CardDefinition[] = [
         concern: 'order',
         row: {
           text: 'Place a personnel you command but do not own on this event.',
-          cost: [{ kind: 'place', of: { kind: 'commandedNotOwned', test: [{ types: ['personnel'] }], text: 'a personnel you command but do not own' }, to: { kind: 'onThis' } }],
+          cost: [
+            {
+              kind: 'place',
+              of: { kind: 'commandedNotOwned', test: [{ types: ['personnel'] }], text: 'a personnel you command but do not own' },
+              to: { kind: 'onThis' },
+            },
+          ],
           steps: [],
         },
       },
@@ -113,7 +131,11 @@ export const NE: CardDefinition[] = [
     modifier(
       'This ship is attributes +1 for each of your Cadets aboard (limit +4).',
       ALWAYS,
-      rowAt('self', 'self', shipAttributes(counted(({ source }) => crewPersonnel(source).filter((p) => hasKeyword(p, 'cadet')).length, 1, 4)))
+      rowAt(
+        'self',
+        'self',
+        shipAttributes(counted(({ source }) => crewPersonnel(source).filter((p) => hasKeyword(p, 'cadet')).length, 1, 4)),
+      ),
     ),
   ]),
   defineCard('VIP Welcome', [
@@ -122,7 +144,7 @@ export const NE: CardDefinition[] = [
     drawOnPlay(
       'When a player plays a personnel who costs 3 or more, he or she may draw a card.',
       'core',
-      (event, { view }) => (playedPersonnel(event, view)?.cost ?? 0) >= 3
+      (event, { view }) => (playedPersonnel(event, view)?.cost ?? 0) >= 3,
     ),
   ]),
   defineCard('Getting Under Your Skin', [mustCommand('event', 3, '[Rom]')]),
@@ -134,46 +156,55 @@ export const NE: CardDefinition[] = [
       'core',
       {},
       5,
-      { condition: shipWithCommanderAt() }
+      { condition: shipWithCommanderAt() },
     ),
   ]),
   defineCard('Jake Sisko Reporter Behind the Lines', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
+    whenPlayed('When you play this personnel, discard a card from hand.', discardACard()),
   ]),
-  defineCard('Leeta Rebel Supporter', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
+  defineCard('Leeta Rebel Supporter', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
   defineCard('Lenara Kahn Wormhole Theorist', [
     // "… you may examine the top four cards of your deck. You may reveal one event and take it into hand. …"
     whenPlayed(
       'When you play this personnel, you may examine the top four cards of your deck. You may reveal one event and take it into hand. Place the remaining cards on the bottom of your deck in any order.',
       {
-        steps: [{ kind: 'examine', count: 4, take: { kind: 'fixed', count: 1 }, mustTake: false, test: [{ types: ['event'] }], testText: 'an event', rest: 'bottomOrdered', may: true }],
+        steps: [
+          {
+            kind: 'examine',
+            count: 4,
+            take: { kind: 'fixed', count: 1 },
+            mustTake: false,
+            test: [{ types: ['event'] }],
+            testText: 'an event',
+            rest: 'bottomOrdered',
+            may: true,
+          },
+        ],
         text: 'You may examine the top four cards of your deck. You may reveal one event and take it into hand. Place the remaining cards on the bottom of your deck in any order.',
-      }
+      },
     ),
   ]),
   defineCard("O'Brien Founder Agent Provocateur", [
     whenPlayed(
       'When you play this personnel, you may download an Infiltration card.',
-      playDownload('an Infiltration card', { keywords: ['infiltration'] })
+      playDownload('an Infiltration card', { keywords: ['infiltration'] }),
     ),
   ]),
   defineCard('Reconnaissance Drone', [
     // "When you play this personnel, you may download a non-Drone personnel, then place that personnel on top of your deck."
-    whenPlayed(
-      'When you play this personnel, you may download a non-Drone personnel, then place that personnel on top of your deck.',
-      {
-        steps: [{ kind: 'download', of: { kind: 'test', test: [{ types: ['personnel'], notKeywords: ['drone'] }], testText: 'a non-Drone personnel' }, upTo: 1, to: { kind: 'drawDeckTop' }, may: true }, shuffle()],
-        text: 'You may download a non-Drone personnel, then place that personnel on top of your deck.',
-      }
-    ),
+    whenPlayed('When you play this personnel, you may download a non-Drone personnel, then place that personnel on top of your deck.', {
+      steps: [
+        {
+          kind: 'download',
+          of: { kind: 'test', test: [{ types: ['personnel'], notKeywords: ['drone'] }], testText: 'a non-Drone personnel' },
+          upTo: 1,
+          to: { kind: 'drawDeckTop' },
+          may: true,
+        },
+        shuffle(),
+      ],
+      text: 'You may download a non-Drone personnel, then place that personnel on top of your deck.',
+    }),
   ]),
   // Krim (#2026): in a bot game only (`needsOpponentDilemmaPile`), where the table's dilemma pile is the bot's; "Lose 5
   // points" then "stop this personnel", one payment; the name, the take beneath a completed mission and the shuffle in
@@ -181,7 +212,10 @@ export const NE: CardDefinition[] = [
   defineCard('Krim Thoughtful Tactician', [
     ordered({
       text: 'Lose 5 points and stop this personnel to name a dilemma. Choose an opponent to take each copy of that dilemma from his or her dilemma pile, place them beneath your completed mission, then shuffle and replace his or her dilemma pile face down.',
-      cost: [{ kind: 'score', points: -5 }, { kind: 'stop', of: { kind: 'thisCard' } }],
+      cost: [
+        { kind: 'score', points: -5 },
+        { kind: 'stop', of: { kind: 'thisCard' } },
+      ],
       steps: [takeNamedDilemmas()],
       needsOpponentDilemmaPile: true,
     }),
@@ -189,50 +223,46 @@ export const NE: CardDefinition[] = [
   defineCard('At What Cost?', [
     // "Lose 5 points to spend 7 additional counters this turn. Destroy this event." The printed cost, and the
     // choice of +7. The points and the destroy stay by hand.
-    costRule(
-      'Lose 5 points to spend 7 additional counters this turn.',
-      {
-        family: 'limit',
-        playCost: (play) => ({
-          cost: play.printed,
-          reason: 'you may lose 5 points to spend 7 more counters this turn',
-          choice: { label: 'Raise the limit: +7', limit: 7 },
-        }),
-      }
-    ),
+    costRule('Lose 5 points to spend 7 additional counters this turn.', {
+      family: 'limit',
+      playCost: (play) => ({
+        cost: play.printed,
+        reason: 'you may lose 5 points to spend 7 more counters this turn',
+        choice: { label: 'Raise the limit: +7', limit: 7 },
+      }),
+    }),
   ]),
   defineCard('Treyam Militia Soldier', [
     // "For each event in your discard pile, he is cost -1."
     costAction(
       'When you play this personnel, for each event in your discard pile, he is cost -1.',
-      withRows({ title: 'Treyam Militia Soldier', label: 'Treyam', family: 'ownCost' }, own(forEachEventInDiscard))
+      withRows({ title: 'Treyam Militia Soldier', label: 'Treyam', family: 'ownCost' }, own(forEachEventInDiscard)),
     ),
-    selfGain(
-      'While you have a Medical personnel in your discard pile, this personnel gains Medical.',
-      { span: 'attemptingMission', skills: ['Medical'], table: { count: 'discardPile', anyOf: [{ personnel: true, skills: [SKILL_INDEX.medical] }], min: 1 } }
-    ),
+    selfGain('While you have a Medical personnel in your discard pile, this personnel gains Medical.', {
+      span: 'attemptingMission',
+      skills: ['Medical'],
+      table: { count: 'discardPile', anyOf: [{ personnel: true, skills: [SKILL_INDEX.medical] }], min: 1 },
+    }),
   ]),
   defineCard('Kulan Militia Soldier', [
     costAction(
       'When you play this personnel, for each event in your discard pile, he is cost -1.',
-      withRows({ title: 'Kulan Militia Soldier', label: 'Kulan', family: 'ownCost' }, own(forEachEventInDiscard))
+      withRows({ title: 'Kulan Militia Soldier', label: 'Kulan', family: 'ownCost' }, own(forEachEventInDiscard)),
     ),
-    selfGain(
-      'While you have a Navigation personnel in your discard pile, this personnel gains Navigation.',
-      { span: 'attemptingMission', skills: ['Navigation'], table: { count: 'discardPile', anyOf: [{ personnel: true, skills: [SKILL_INDEX.navigation] }], min: 1 } }
-    ),
+    selfGain('While you have a Navigation personnel in your discard pile, this personnel gains Navigation.', {
+      span: 'attemptingMission',
+      skills: ['Navigation'],
+      table: { count: 'discardPile', anyOf: [{ personnel: true, skills: [SKILL_INDEX.navigation] }], min: 1 },
+    }),
   ]),
   defineCard('Aaron Conor Born Leader', [
     // "When you play this personnel, choose an opponent. For each headquarters mission he or she commands,
     // this personnel is cost -1."
-    costRule(
-      'For each headquarters mission he or she commands, this personnel is cost -1.',
-      {
-        label: 'Aaron Conor',
-        family: 'ownCost',
-        playCost: forEachChosen(1, 5, 'Headquarters of the opponent', `${MINUS}1 for each headquarters mission the opponent commands`),
-      }
-    ),
+    costRule('For each headquarters mission he or she commands, this personnel is cost -1.', {
+      label: 'Aaron Conor',
+      family: 'ownCost',
+      playCost: forEachChosen(1, 5, 'Headquarters of the opponent', `${MINUS}1 for each headquarters mission the opponent commands`),
+    }),
   ]),
   defineCard('Captain on the Bridge', [
     // "Plays in your core. You may play a Commander that corresponds with your ship aboard that ship. When
@@ -247,8 +277,8 @@ export const NE: CardDefinition[] = [
           return ship && isCommanderOf((play.keywords ?? []).join('. '), ship.cardTitle ?? cardTitleOf(ship.title))
             ? { cost: play.printed - 1, reason: `commands ${ship.title}` }
             : null;
-        })
-      )
+        }),
+      ),
     ),
   ]),
   defineCard('Hollow Pleasantries', [
@@ -263,45 +293,56 @@ export const NE: CardDefinition[] = [
           return n > 0 && play.type === 'personnel' && (play.species ?? []).includes('vorta')
             ? { cost: play.printed - n, reason: `${MINUS}${n} on a Vorta${times(n)}` }
             : null;
-        })
-      )
+        }),
+      ),
     ),
   ]),
   defineCard('Anneli', [
-    selfGain(
-      'While you command an event in your core, this personnel is attributes +1.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, table: { count: 'coreEvents', min: 1 } }
-    ),
+    selfGain('While you command an event in your core, this personnel is attributes +1.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      table: { count: 'coreEvents', min: 1 },
+    }),
   ]),
   defineCard('Dorian Collins Acting Chief Petty Officer', [
     selfGain(
       'While this personnel is facing a dilemma, she is attributes +1 and gains Anthropology, Engineer, Geology, Honor and Transporters.',
-      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Anthropology', 'Engineer', 'Geology', 'Honor', 'Transporters'] }
+      {
+        span: 'facingDilemma',
+        attrs: { integrity: 1, cunning: 1, strength: 1 },
+        skills: ['Anthropology', 'Engineer', 'Geology', 'Honor', 'Transporters'],
+      },
     ),
   ]),
   defineCard('Karen Farris Rigorous Leader', [
     selfGain(
       'While this personnel is facing a dilemma, she is attributes +1 and gains Astrometrics, Engineer, Leadership, Officer, and Security.',
-      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Astrometrics', 'Engineer', 'Leadership', 'Officer', 'Security'] }
+      {
+        span: 'facingDilemma',
+        attrs: { integrity: 1, cunning: 1, strength: 1 },
+        skills: ['Astrometrics', 'Engineer', 'Leadership', 'Officer', 'Security'],
+      },
     ),
   ]),
   defineCard('Riley Shepard Confident Cadet', [
-    selfGain(
-      'While this personnel is facing a dilemma, he is attributes +1 and gains Biology, 2 Navigation, Programming and Security.',
-      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Biology', 'Navigation', 'Navigation', 'Programming', 'Security'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, he is attributes +1 and gains Biology, 2 Navigation, Programming and Security.', {
+      span: 'facingDilemma',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      skills: ['Biology', 'Navigation', 'Navigation', 'Programming', 'Security'],
+    }),
   ]),
   defineCard('Seth Matthews Red Squad Cadet', [
-    selfGain(
-      'While this personnel is facing a dilemma, he gains Exobiology and Science.',
-      { span: 'facingDilemma', skills: ['Exobiology', 'Science'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, he gains Exobiology and Science.', {
+      span: 'facingDilemma',
+      skills: ['Exobiology', 'Science'],
+    }),
   ]),
   defineCard('Tim Watters Valiant Captain', [
-    selfGain(
-      'While this personnel is facing a dilemma, he is attributes +1 and gains Diplomacy, 2 Leadership, Officer and Physics.',
-      { span: 'facingDilemma', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Diplomacy', 'Leadership', 'Leadership', 'Officer', 'Physics'] }
-    ),
+    selfGain('While this personnel is facing a dilemma, he is attributes +1 and gains Diplomacy, 2 Leadership, Officer and Physics.', {
+      span: 'facingDilemma',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      skills: ['Diplomacy', 'Leadership', 'Leadership', 'Officer', 'Physics'],
+    }),
   ]),
   defineCard('Storage Compartment', [
     // Rulebook v4, Glossary › attempting missions, p. 16: "d. Opponent selects any number (0 or more) of dilemmas from
@@ -317,8 +358,8 @@ export const NE: CardDefinition[] = [
         'core',
         { kind: 'dilemmasChosen', where: (event) => event.bot !== true && event.unchosen.length > 0 },
         [unchosenOnThis(1, 'unused planet dilemma or space dilemma', ['planet', 'space'])],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
   // (#2283) Involved in the completion, and one of the cover's users (`cover: 'any'`) is a Kai, a Vedek or a Prylar other
@@ -333,10 +374,12 @@ export const NE: CardDefinition[] = [
           kind: 'missionCompleted',
           cover: 'any',
           where: (event, context) =>
-            !!context.source && event.involved.includes(context.source.id) && coverUserPasses([{ keywords: ['kai', 'prylar', 'vedek'] }], { others: true })(event, context),
+            !!context.source &&
+            event.involved.includes(context.source.id) &&
+            coverUserPasses([{ keywords: ['kai', 'prylar', 'vedek'] }], { others: true })(event, context),
         },
-        [score(5)]
-      )
+        [score(5)],
+      ),
     ),
   ]),
   defineCard('Natural Instincts', [

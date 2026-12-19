@@ -16,7 +16,9 @@ describe('the trigger rows by step (#2005)', () => {
 
 describe('the spans of the attempt abilities (#2005)', () => {
   it("opens each attempt ability during the span of its row's window", () => {
-    const wrong = ATTEMPT_ABILITIES.filter((a) => spanOfAttemptAbility(a) !== (windowOf(a) === 'facingDilemma' ? 'facingDilemma' : 'attemptingMission'));
+    const wrong = ATTEMPT_ABILITIES.filter(
+      (a) => spanOfAttemptAbility(a) !== (windowOf(a) === 'facingDilemma' ? 'facingDilemma' : 'attemptingMission'),
+    );
     expect(wrong.map((a) => `${a.title} ${a.index}`)).toEqual([]);
     expect(ATTEMPT_ABILITIES.length).toBeGreaterThan(0);
   });

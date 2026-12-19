@@ -60,7 +60,8 @@ describe('?fixture=bot-space-seed (#2452)', () => {
 describe('commandLost from the ops of a dilemma entry (#2452)', () => {
   const { table } = dealRevealFixtureWithDeck('bot-space-seed', true);
   const name = table.missions[0].awayTeam[0].card.originalName;
-  const entryOf = (op: string) => ({ kind: 'dilemmaResolved', dilemma: 'Invented Dilemma', dilemmaId: 'd1', ops: [{ op, cards: [name] }] }) as unknown as RecordEntry;
+  const entryOf = (op: string) =>
+    ({ kind: 'dilemmaResolved', dilemma: 'Invented Dilemma', dilemmaId: 'd1', ops: [{ op, cards: [name] }] }) as unknown as RecordEntry;
 
   it.each(['stop', 'kill', 'remove', 'brig'])('gives none for a %s', (op) => {
     expect(gameEventsOf(entryOf(op), table).some((e) => e.kind === 'commandLost')).toBe(false);

@@ -40,99 +40,101 @@ export function extractFieldPortion(query: string, textPortion: string): string 
   return result.trim().replace(/\s+/g, ' ');
 }
 
-const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(
-  function SearchBar({ searchQuery, setSearchQuery, variant = "legacy", autoFocus, countLabel }, ref) {
-    // Show only the free-text portion of the query in the input
-    const [localTextQuery, setLocalTextQuery] = useState(() => extractTextPortion(searchQuery));
-    // Store field-filter portion separately so we can reconstruct the full query
-    const fieldQueryRef = useRef(extractFieldPortion(searchQuery, extractTextPortion(searchQuery)));
-    const lastSentQueryRef = useRef(searchQuery);
+const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(function SearchBar(
+  { searchQuery, setSearchQuery, variant = 'legacy', autoFocus, countLabel },
+  ref,
+) {
+  // Show only the free-text portion of the query in the input
+  const [localTextQuery, setLocalTextQuery] = useState(() => extractTextPortion(searchQuery));
+  // Store field-filter portion separately so we can reconstruct the full query
+  const fieldQueryRef = useRef(extractFieldPortion(searchQuery, extractTextPortion(searchQuery)));
+  const lastSentQueryRef = useRef(searchQuery);
 
-    const debouncedSetSearchQuery = useMemo(
-      () => debounce((fullQuery: string) => {
+  const debouncedSetSearchQuery = useMemo(
+    () =>
+      debounce((fullQuery: string) => {
         lastSentQueryRef.current = fullQuery;
         setSearchQuery(fullQuery);
       }, 500),
-      [setSearchQuery]
-    );
+    [setSearchQuery],
+  );
 
-    const debouncedSetSearchQueryRef = useRef(debouncedSetSearchQuery);
-    useEffect(() => {
-      debouncedSetSearchQueryRef.current = debouncedSetSearchQuery;
-    });
+  const debouncedSetSearchQueryRef = useRef(debouncedSetSearchQuery);
+  useEffect(() => {
+    debouncedSetSearchQueryRef.current = debouncedSetSearchQuery;
+  });
 
-    // When text portion changes, reconstruct full query and debounce setSearchQuery
-    useEffect(() => {
-      const fullQuery = [fieldQueryRef.current, localTextQuery].filter(Boolean).join(' ');
-      debouncedSetSearchQueryRef.current(fullQuery);
-    }, [localTextQuery]);
+  // When text portion changes, reconstruct full query and debounce setSearchQuery
+  useEffect(() => {
+    const fullQuery = [fieldQueryRef.current, localTextQuery].filter(Boolean).join(' ');
+    debouncedSetSearchQueryRef.current(fullQuery);
+  }, [localTextQuery]);
 
-    // Sync local state when parent changes searchQuery externally (e.g., from SearchPills removing a filter)
-    useEffect(() => {
-      if (searchQuery === lastSentQueryRef.current) {
-        return; // Our own debounced update reflected back — ignore
-      }
-      const textPortion = extractTextPortion(searchQuery);
-      fieldQueryRef.current = extractFieldPortion(searchQuery, textPortion);
-      setLocalTextQuery(textPortion);
-    }, [searchQuery]);
-
-    const handleClear = () => {
-      debouncedSetSearchQuery.cancel();
-      setLocalTextQuery('');
-      setSearchQuery(fieldQueryRef.current);
-    };
-
-    if (variant === "styled") {
-      return (
-        <div className="relative">
-          <input
-            ref={ref}
-            type="text"
-            placeholder="Search cards..."
-            value={localTextQuery}
-            onChange={(e) => {
-              setLocalTextQuery(e.target.value);
-            }}
-            autoFocus={autoFocus}
-            className={`input-search${countLabel ? ' pr-44' : ''}`}
-          />
-          {countLabel && (
-            <span className="absolute right-9 top-1/2 -translate-y-1/2 text-text-muted text-xs whitespace-nowrap pointer-events-none">
-              {countLabel}
-            </span>
-          )}
-          <span className="input-search-icon">⌕</span>
-          {localTextQuery && (
-            <button
-              aria-label="Clear search"
-              onClick={handleClear}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary leading-none"
-            >
-              ×
-            </button>
-          )}
-        </div>
-      );
+  // Sync local state when parent changes searchQuery externally (e.g., from SearchPills removing a filter)
+  useEffect(() => {
+    if (searchQuery === lastSentQueryRef.current) {
+      return; // Our own debounced update reflected back — ignore
     }
+    const textPortion = extractTextPortion(searchQuery);
+    fieldQueryRef.current = extractFieldPortion(searchQuery, textPortion);
+    setLocalTextQuery(textPortion);
+  }, [searchQuery]);
 
+  const handleClear = () => {
+    debouncedSetSearchQuery.cancel();
+    setLocalTextQuery('');
+    setSearchQuery(fieldQueryRef.current);
+  };
+
+  if (variant === 'styled') {
     return (
-      <>
-        <div className="flex items-center">
-          <input
-            ref={ref}
-            type="text"
-            placeholder="Search cards by name e.g. 'Odo'"
-            value={localTextQuery}
-            onChange={(e) => {
-              setLocalTextQuery(e.target.value);
-            }}
-            className="bg-white text-black text-[16px] font-bold py-2 px-4 rounded my-0 border border-gray-600 w-full"
-          />
-        </div>
-      </>
+      <div className="relative">
+        <input
+          ref={ref}
+          type="text"
+          placeholder="Search cards..."
+          value={localTextQuery}
+          onChange={(e) => {
+            setLocalTextQuery(e.target.value);
+          }}
+          autoFocus={autoFocus}
+          className={`input-search${countLabel ? ' pr-44' : ''}`}
+        />
+        {countLabel && (
+          <span className="absolute right-9 top-1/2 -translate-y-1/2 text-text-muted text-xs whitespace-nowrap pointer-events-none">
+            {countLabel}
+          </span>
+        )}
+        <span className="input-search-icon">⌕</span>
+        {localTextQuery && (
+          <button
+            aria-label="Clear search"
+            onClick={handleClear}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary leading-none"
+          >
+            ×
+          </button>
+        )}
+      </div>
     );
   }
-);
+
+  return (
+    <>
+      <div className="flex items-center">
+        <input
+          ref={ref}
+          type="text"
+          placeholder="Search cards by name e.g. 'Odo'"
+          value={localTextQuery}
+          onChange={(e) => {
+            setLocalTextQuery(e.target.value);
+          }}
+          className="bg-white text-black text-[16px] font-bold py-2 px-4 rounded my-0 border border-gray-600 w-full"
+        />
+      </div>
+    </>
+  );
+});
 
 export default SearchBar;

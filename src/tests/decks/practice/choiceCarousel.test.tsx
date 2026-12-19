@@ -6,7 +6,7 @@ import PileCarousel, { type CarouselChoice, nextChoicePicks } from '../../../app
 import type { CardInstance } from '../../../app/decks/practice/tableReducer';
 
 const card = (id: string, name: string): CardInstance =>
-  ({ id, key: id, card: { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '2' } as any } as any);
+  ({ id, key: id, card: { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '2' } as any }) as any;
 // jsdom lays nothing out: give every element a size, so the carousel has room for its cards.
 const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
 const clientHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');

@@ -23,7 +23,7 @@ describe('sameDeckRecord (#2285)', () => {
   const romulans = record('r', 'My Romulans', { driveFileId: 'drive-r' });
   const local = record('l', 'Local deck');
 
-  it('matches the record of the builder\'s Drive file', () => {
+  it("matches the record of the builder's Drive file", () => {
     expect(sameDeckRecord([romulans, klingons, local], { driveFileId: 'drive-k', title: 'Renamed' })).toBe(klingons);
   });
 

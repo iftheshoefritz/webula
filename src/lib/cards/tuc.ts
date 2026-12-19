@@ -22,7 +22,11 @@ export const TUC: CardDefinition[] = [
     modifier(
       'When your ship this personnel is aboard is about to move to a mission where you command a ship, subtract 2 from the Range required.',
       ABOUT_TO_MOVE,
-      rowAt('aboard', 'move', subtractWhen((m) => shipsAt(m, m.to).length > 0, 2))
+      rowAt(
+        'aboard',
+        'move',
+        subtractWhen((m) => shipsAt(m, m.to).length > 0, 2),
+      ),
     ),
   ]),
   defineCard('Debate Over Dinner', [
@@ -32,7 +36,7 @@ export const TUC: CardDefinition[] = [
       'missionCard',
       { where: (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex },
       5,
-      { may: true }
+      { may: true },
     ),
   ]),
   defineCard('Aldea Aid Legendary Civilization', [
@@ -41,7 +45,7 @@ export const TUC: CardDefinition[] = [
       'Aldea',
       "When you complete this mission, place up to 12 total cost of your personnel involved beneath their owners' decks.",
       COMPLETED,
-      { trigger: 'onComplete', completion: { kind: 'toDeckBottom', cap: 12 } }
+      { trigger: 'onComplete', completion: { kind: 'toDeckBottom', cap: 12 } },
     ),
   ]),
   defineCard('Gaila Arms Dealer', [
@@ -60,7 +64,7 @@ export const TUC: CardDefinition[] = [
             (facts.missions ?? []).some((m) => cardTitleOf(m.name) === 'Ferenginar Financial Hub')
               ? [{ label: 'Equipment from Ferenginar: +4', limit: 4 }]
               : [],
-        }
+        },
       ),
       rank: 10,
     },
@@ -68,10 +72,11 @@ export const TUC: CardDefinition[] = [
   defineCard('Kes Experienced Ocampa', [
     // "When you play this personnel, you may discard an equipment or event card from hand to make this
     // personnel cost -2." As Goran.
-    costAction(
-      'When you play this personnel, you may discard an equipment or event from hand to make this personnel cost -2.',
-      { label: 'Kes', family: 'ownCost', playCost: discardEquipmentOrEventCost }
-    ),
+    costAction('When you play this personnel, you may discard an equipment or event from hand to make this personnel cost -2.', {
+      label: 'Kes',
+      family: 'ownCost',
+      playCost: discardEquipmentOrEventCost,
+    }),
     // (#2284) A user of the completion's cover (`cover: 'user'`) at a [DQ] mission. "Each player": the player's own
     // download only. "That skill" is a skill she provided to the cover (`usedSkill`); with two, either.
     triggered(
@@ -81,14 +86,14 @@ export const TUC: CardDefinition[] = [
         'table',
         { kind: 'missionCompleted', cover: 'user', mission: { quadrant: 'd' } },
         [downloadWithUsedSkill('personnel with that skill', [{ types: ['personnel'] }])],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
   defineCard('Laurence T. Stone Portmaster', [
     costAction(
       "You may play this personnel at cost +3 to place up to three of your [TOS] personnel who have a cost of 1 or less on the bottom of their owner's decks.",
-      mayCostModel(3, 'Place three personnel')
+      mayCostModel(3, 'Place three personnel'),
     ),
   ]),
   // (#2282) A user of the cover, offered while the player commands three Assault and/or Maneuver events in the core or on
@@ -102,11 +107,12 @@ export const TUC: CardDefinition[] = [
         {
           kind: 'missionCompleted',
           cover: 'user',
-          where: (_, { view }) => view.events.filter((e) => e.place !== 'ship' && e.keywords.some((k) => ASSAULT_OR_MANEUVER.includes(k))).length >= 3,
+          where: (_, { view }) =>
+            view.events.filter((e) => e.place !== 'ship' && e.keywords.some((k) => ASSAULT_OR_MANEUVER.includes(k))).length >= 3,
         },
         [destroyEvents(3, 'Assault and/or Maneuver events', [{ types: ['event'], keywords: ASSAULT_OR_MANEUVER }]), score(10)],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
 ];

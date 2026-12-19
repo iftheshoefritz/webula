@@ -311,7 +311,8 @@ export function lastingDamage(r: Omit<PileResult, 'fail' | 'labels' | 'stopped' 
 }
 
 /** The categories of #1320 for a dilemma that reads the bot's side of the game. */
-export type BotSideCategory = '1' | '2' | '3' | '4a' | '4b' | '4c' | '4d' | '4e' | '4f' | '4g' | '5a' | '5b' | '5c' | '5d' | '6' | '7' | '8';
+export type BotSideCategory =
+  '1' | '2' | '3' | '4a' | '4b' | '4c' | '4d' | '4e' | '4f' | '4g' | '5a' | '5b' | '5c' | '5d' | '6' | '7' | '8';
 
 /** What a verb of a personnel result records (#1579): `ks` index `attempt.personnel`. */
 /** `topOfDeck` puts the personnel on top of its owner's draw deck (#1846): it counts as a kill in `PileResult`. */
@@ -336,43 +337,44 @@ export type PlayEffect = {
    * faced dilemma, before its own play. The table applies it with the reveal (`pileFaceHooksOf`).
    */
   hook?: true;
-} & (
+} &
   /**
    * `prevented` (#2076): the personnel a prevent left untouched, out of `ks`, with `PlayContext.prevented`;
    * `cannotBeStopped` (#2167): those of a stop it ignored, out of `ks`, since they cannot be stopped.
    */
-  | { op: PersonnelOp; ks: number[]; prevented?: number[]; cannotBeStopped?: number[] }
-  /** Every personnel aboard, stopped ones too, and the count of `PileResult` it filled. */
-  | { op: 'loseShip'; ks: number[]; count: 'shipLost' | 'moved' }
-  | { op: 'returnsToPile' }
-  /** `to`: where it goes (#2191), the core when absent. */
-  | { op: 'notPlacedUnder'; where: string; to?: DilemmaPlacement }
-  /** The title put on top of the stack, or null when the fetch fetched nothing. */
-  | { op: 'addBestOnTop'; added: string | null }
-  | { op: 'endStack' }
-  /** Revealed over the cost the bot may spend (#1555, #1760): it and every later dilemma are overcome. */
-  | { op: 'overcome' }
-  | { op: 'label'; label: string }
-  /**
-   * A random selection (#1588): `count` asked, from `pool`, and the `ks` it picked. `order` marks a
-   * selection of the whole pool as a random order, whose use depends on the roll (Chula: The Precipice).
-   */
-  | { op: 'select'; count: number; pool: number[]; ks: number[]; order?: true }
-  /**
-   * A call of `playerChooses` (#1593): `count` asked, from the live candidates `pool`, and the `ks` it
-   * returned. With no `pool`, a choice the player makes in the play's place that is not a choice of
-   * personnel (`playerChoice`, Chula: Pick One to Save Two), which the table cannot make (#1588).
-   */
-  | { op: 'playerChooses'; count?: number; pool?: number[]; ks?: number[] }
-  /** A roll of the random function outside `select` (#1588), such as the cards Reflections reveals. */
-  | { op: 'roll' }
-  /**
-   * A test of each selected personnel (#1628): `met[i]` says whether `ks[i]` meets `text`, such as
-   * "Integrity, Cunning or Strength > 6". With `subject`, a test of the requirements on those personnel
-   * together, such as "the selected personnel", and every `met` is the one result. It changes nothing.
-   */
-  | { op: 'check'; ks: number[]; met: boolean[]; text: string; subject?: string }
-);
+  (
+    | { op: PersonnelOp; ks: number[]; prevented?: number[]; cannotBeStopped?: number[] }
+    /** Every personnel aboard, stopped ones too, and the count of `PileResult` it filled. */
+    | { op: 'loseShip'; ks: number[]; count: 'shipLost' | 'moved' }
+    | { op: 'returnsToPile' }
+    /** `to`: where it goes (#2191), the core when absent. */
+    | { op: 'notPlacedUnder'; where: string; to?: DilemmaPlacement }
+    /** The title put on top of the stack, or null when the fetch fetched nothing. */
+    | { op: 'addBestOnTop'; added: string | null }
+    | { op: 'endStack' }
+    /** Revealed over the cost the bot may spend (#1555, #1760): it and every later dilemma are overcome. */
+    | { op: 'overcome' }
+    | { op: 'label'; label: string }
+    /**
+     * A random selection (#1588): `count` asked, from `pool`, and the `ks` it picked. `order` marks a
+     * selection of the whole pool as a random order, whose use depends on the roll (Chula: The Precipice).
+     */
+    | { op: 'select'; count: number; pool: number[]; ks: number[]; order?: true }
+    /**
+     * A call of `playerChooses` (#1593): `count` asked, from the live candidates `pool`, and the `ks` it
+     * returned. With no `pool`, a choice the player makes in the play's place that is not a choice of
+     * personnel (`playerChoice`, Chula: Pick One to Save Two), which the table cannot make (#1588).
+     */
+    | { op: 'playerChooses'; count?: number; pool?: number[]; ks?: number[] }
+    /** A roll of the random function outside `select` (#1588), such as the cards Reflections reveals. */
+    | { op: 'roll' }
+    /**
+     * A test of each selected personnel (#1628): `met[i]` says whether `ks[i]` meets `text`, such as
+     * "Integrity, Cunning or Strength > 6". With `subject`, a test of the requirements on those personnel
+     * together, such as "the selected personnel", and every `met` is the one result. It changes nothing.
+     */
+    | { op: 'check'; ks: number[]; met: boolean[]; text: string; subject?: string }
+  );
 
 export interface PlayContext {
   attempt: PileAttempt;

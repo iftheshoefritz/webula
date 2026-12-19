@@ -12,9 +12,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -36,10 +34,16 @@ jest.mock('../../components/DrivePickerModal', () => ({
   DrivePickerModal: () => null,
 }));
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href, ...rest }: { children: React.ReactNode; href: string }) {
-    return <a href={href} {...rest}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href, ...rest }: { children: React.ReactNode; href: string }) {
+      return (
+        <a href={href} {...rest}>
+          {children}
+        </a>
+      );
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -57,12 +61,18 @@ describe('DeckBuilderClient – the Stats link (#1417)', () => {
     localStorage.clear();
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => [] }) as unknown as typeof fetch;
   });
-  afterAll(() => { process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = original; });
+  afterAll(() => {
+    process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = original;
+  });
 
   async function renderWith(email: string | null) {
     (getSession as jest.Mock).mockResolvedValue(email ? { user: { name: 'U', email } } : null);
-    await act(async () => { render(<DeckBuilderClient data={[]} columns={[]} />); });
-    await act(async () => { fireEvent.click(screen.getAllByLabelText('More deck actions')[0]); });
+    await act(async () => {
+      render(<DeckBuilderClient data={[]} columns={[]} />);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getAllByLabelText('More deck actions')[0]);
+    });
   }
 
   it('shows the Stats link to an early-access user', async () => {
@@ -92,8 +102,12 @@ describe('DeckBuilderClient – no link to the card search page (#1640)', () => 
   it('has no Search cards link in the menu or the desktop header, and no link to /', async () => {
     (getSession as jest.Mock).mockResolvedValue(null);
     let container!: HTMLElement;
-    await act(async () => { ({ container } = render(<DeckBuilderClient data={[]} columns={[]} />)); });
-    await act(async () => { fireEvent.click(screen.getAllByLabelText('More deck actions')[0]); });
+    await act(async () => {
+      ({ container } = render(<DeckBuilderClient data={[]} columns={[]} />));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getAllByLabelText('More deck actions')[0]);
+    });
     expect(screen.queryByTestId('search-link')).not.toBeInTheDocument();
     expect(screen.queryByTestId('search-link-desktop')).not.toBeInTheDocument();
     expect(screen.queryByText('Search cards')).not.toBeInTheDocument();

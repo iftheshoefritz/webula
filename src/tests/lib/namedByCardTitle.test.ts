@@ -6,8 +6,20 @@ import { rowCardTitleOf } from '../../lib/cardTitle';
 import { rowIsNamed } from '../../lib/modifiers/words';
 import { commandsCardTitled, missions } from '../../lib/tableView';
 
-const remusWatchPost = { type: 'mission', name: 'remus watch post', originalName: 'Remus Watch Post', title: 'remus', originalTitle: 'Remus' };
-const remusStation = { type: 'mission', name: 'remus station', originalName: 'Remus Station', title: 'remus station', originalTitle: 'Remus Station' };
+const remusWatchPost = {
+  type: 'mission',
+  name: 'remus watch post',
+  originalName: 'Remus Watch Post',
+  title: 'remus',
+  originalTitle: 'Remus',
+};
+const remusStation = {
+  type: 'mission',
+  name: 'remus station',
+  originalName: 'Remus Station',
+  title: 'remus station',
+  originalTitle: 'Remus Station',
+};
 
 describe('rowCardTitleOf', () => {
   it('reads the row title, lowercased', () => {

@@ -13,7 +13,11 @@ export const metadata: Metadata = { title: 'Webula', robots: { index: false, fol
 // `PLAYTEST_ADMIN_EMAILS`, so the server decides: a signed-out visitor gets a sign-in button, a
 // signed-in visitor who is not an owner the 404 page, and an owner the page. The page reads the
 // cookies, so it renders at request time and never at build time.
-export default async function PlaytestAdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function PlaytestAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const realNames = () => loadCards().data.map((card) => card.originalName);
   // The known titles of the split of a playtest card's name (#1971).
   const realTitles = () => [...new Set(loadCards().data.map((card) => card.originalTitle))];

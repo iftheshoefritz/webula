@@ -57,9 +57,7 @@ function Harness({
           setSelectedIds([]);
         }}
         selectedIds={selectedIds}
-        onToggleSelect={(id) =>
-          setSelectedIds((ids) => (ids.includes(id) ? ids.filter((cardId) => cardId !== id) : [...ids, id]))
-        }
+        onToggleSelect={(id) => setSelectedIds((ids) => (ids.includes(id) ? ids.filter((cardId) => cardId !== id) : [...ids, id]))}
       />
     </>
   );
@@ -85,7 +83,7 @@ describe('CardHand', () => {
     expect(fan.style.top).toBe('');
   });
 
-  it('defaults the bottom inset to a card list panel\'s default (#895)', () => {
+  it("defaults the bottom inset to a card list panel's default (#895)", () => {
     render(<Harness instances={makeInstances(3)} initialOpen />);
 
     const fan = document.body.querySelector('[data-zone="hand"]') as HTMLElement;
@@ -138,8 +136,7 @@ describe('CardHand', () => {
 
   // #1489: the small fan spans at most two cards of the core, however many cards the hand holds.
   it('keeps the closed fan within CLOSED_FAN_CORE_CARDS core cards as the card count grows', () => {
-    const closedWidth = () =>
-      parseFloat((screen.getByRole('button', { name: /tap to open$/i }) as HTMLElement).style.width);
+    const closedWidth = () => parseFloat((screen.getByRole('button', { name: /tap to open$/i }) as HTMLElement).style.width);
     const { rerender } = render(<Harness instances={makeInstances(2)} />);
     const smallWidth = closedWidth();
 
@@ -364,15 +361,7 @@ describe('CardHand', () => {
     it('forwards a tap on the passthrough zone to it, instead of closing the hand', () => {
       const onPassthroughClick = jest.fn();
       const target = renderWithPassthroughTarget(onPassthroughClick);
-      render(
-        <CardHand
-          instances={makeInstances(3)}
-          open
-          onOpen={() => {}}
-          onClose={() => {}}
-          passthroughZone="drawDeck"
-        />
-      );
+      render(<CardHand instances={makeInstances(3)} open onOpen={() => {}} onClose={() => {}} passthroughZone="drawDeck" />);
 
       fireEvent.click(screen.getByRole('button', { name: /^close hand$/i }), { clientX: 120, clientY: 120 });
 
@@ -385,15 +374,7 @@ describe('CardHand', () => {
       const onPassthroughClick = jest.fn();
       const onClose = jest.fn();
       const target = renderWithPassthroughTarget(onPassthroughClick);
-      render(
-        <CardHand
-          instances={makeInstances(3)}
-          open
-          onOpen={() => {}}
-          onClose={onClose}
-          passthroughZone="drawDeck"
-        />
-      );
+      render(<CardHand instances={makeInstances(3)} open onOpen={() => {}} onClose={onClose} passthroughZone="drawDeck" />);
 
       fireEvent.click(screen.getByRole('button', { name: /^close hand$/i }), { clientX: 0, clientY: 0 });
 
@@ -415,7 +396,7 @@ describe('CardHand', () => {
           onOpen={() => {}}
           onClose={() => {}}
           passthroughZone={['drawDeck', 'dilemma-pile-top', 'dilemma-pile-bottom']}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole('button', { name: /^close hand$/i }), { clientX: 120, clientY: 120 });
@@ -437,7 +418,7 @@ describe('CardHand', () => {
           onOpen={() => {}}
           onClose={onClose}
           passthroughZone={['drawDeck', 'dilemma-pile-top', 'dilemma-pile-bottom']}
-        />
+        />,
       );
 
       fireEvent.click(screen.getByRole('button', { name: /^close hand$/i }), { clientX: 0, clientY: 0 });
@@ -497,14 +478,7 @@ describe('CardHand', () => {
   // as they do at 568 x 320, and a tap on the lower half of a button lands on a card.
   it('stacks the top and bottom buttons above every card of the fan (#1013)', () => {
     render(
-      <CardHand
-        instances={makeInstances(3)}
-        open
-        onOpen={() => {}}
-        onClose={() => {}}
-        selectedIds={['c1']}
-        onSendSelected={() => {}}
-      />,
+      <CardHand instances={makeInstances(3)} open onOpen={() => {}} onClose={() => {}} selectedIds={['c1']} onSendSelected={() => {}} />,
     );
     const rowZ = Number(screen.getByTestId('hand-controls').parentElement!.style.zIndex);
     const cardZ = screen
@@ -536,7 +510,17 @@ describe('CardHand as an arc (#1125)', () => {
     left.getBoundingClientRect = () => ({ left: 0, right: 100, top: 0, bottom: 0, width: 100, height: 0, x: 0, y: 0, toJSON: () => ({}) });
     const right = document.createElement('div');
     right.setAttribute('data-testid', 'right-pile');
-    right.getBoundingClientRect = () => ({ left: 900, right: 1000, top: 0, bottom: 0, width: 100, height: 0, x: 900, y: 0, toJSON: () => ({}) });
+    right.getBoundingClientRect = () => ({
+      left: 900,
+      right: 1000,
+      top: 0,
+      bottom: 0,
+      width: 100,
+      height: 0,
+      x: 900,
+      y: 0,
+      toJSON: () => ({}),
+    });
     document.body.append(left, right);
 
     render(
@@ -576,7 +560,17 @@ describe('CardHand arc on a touch screen (#1149)', () => {
     left.getBoundingClientRect = () => ({ left: 0, right: 100, top: 0, bottom: 0, width: 100, height: 0, x: 0, y: 0, toJSON: () => ({}) });
     const right = document.createElement('div');
     right.setAttribute('data-testid', 'right-pile');
-    right.getBoundingClientRect = () => ({ left: 900, right: 1000, top: 0, bottom: 0, width: 100, height: 0, x: 900, y: 0, toJSON: () => ({}) });
+    right.getBoundingClientRect = () => ({
+      left: 900,
+      right: 1000,
+      top: 0,
+      bottom: 0,
+      width: 100,
+      height: 0,
+      x: 900,
+      y: 0,
+      toJSON: () => ({}),
+    });
     document.body.append(left, right);
     return () => {
       left.remove();
@@ -586,57 +580,68 @@ describe('CardHand arc on a touch screen (#1149)', () => {
 
   // The bounds `useArcBounds` measures from the two stubbed piles.
   const layout = (options: Partial<typeof ARC_TOUCH_OPTIONS & { lower: number; maxVisible: number }>) =>
-    handArcLayout({ count: 3, cardWidth: 108, maxStep: Math.round((108 * 60) / 56), left: 104, right: 896, bottom: window.innerHeight, ...options });
-
-  it.each(['hand', 'dilemmaHand'] as const)('draws the touch arc of the %s, and moves its controls row, with a coarse pointer only (#1149, #1380)', (zone) => {
-    const tops: Record<string, { cards: number[]; controls: string }> = {};
-    for (const finePointer of [true, false]) {
-      const cleanup = stubPiles();
-      const { unmount } = render(
-        <CardHand
-          instances={makeInstances(3)}
-          open
-          onOpen={() => {}}
-          onClose={() => {}}
-          zone={zone}
-          openCardWidth={108}
-          selectedIds={['c1']}
-          onSendSelected={() => {}}
-          arcBetween={{ left: '[data-testid="left-pile"]', right: '[data-testid="right-pile"]' }}
-          finePointer={finePointer}
-        />,
-      );
-      const wrappers = (Array.from(screen.getByTestId(`${zone}-arc`).children) as HTMLElement[]).slice(0, 3);
-      tops[String(finePointer)] = {
-        cards: wrappers.map((wrapper) => parseFloat(wrapper.style.top)),
-        controls: screen.getByTestId(`${zone}-controls`).style.top,
-      };
-      unmount();
-      cleanup();
-    }
-
-    const plain = layout({});
-    const desktop = layout({ lower: -ARC_DESKTOP_RAISE, maxVisible: window.innerHeight - VIEWER_TOP_INSET - 44 });
-    const touch = layout(ARC_TOUCH_OPTIONS);
-    // The desktop arc sits higher than the plain arc (#1495), and higher than the raise of 0.5 before
-    // #1542, but no card's bottom edge leaves the screen's, so it may rise less than the full raise.
-    expect(desktop.visibleHeight).toBeGreaterThan(1.5 * plain.visibleHeight);
-    expect(desktop.visibleHeight).toBeLessThanOrEqual((1 + ARC_DESKTOP_RAISE) * plain.visibleHeight + 0.01);
-    // The touch arc has no sag, so its ends sit as high as its middle.
-    expect(touch.cards[0].centerY).toBeCloseTo(touch.cards[1].centerY);
-    expect(plain.cards[0].centerY).toBeGreaterThan(plain.cards[1].centerY);
-    tops.true.cards.forEach((top, i) => expect(top).toBeCloseTo(desktop.cards[i].centerY - desktop.cardHeight / 2));
-    tops.false.cards.forEach((top, i) => expect(top).toBeCloseTo(touch.cards[i].centerY - touch.cardHeight / 2));
-    // Every touch card keeps its lowest top corner at least the floor above the bottom edge.
-    touch.cards.forEach((card) => {
-      const rad = (Math.abs(card.angle) * Math.PI) / 180;
-      const lowestTop = card.centerY + (touch.cardWidth / 2) * Math.sin(rad) - (touch.cardHeight / 2) * Math.cos(rad);
-      expect(window.innerHeight - lowestTop).toBeGreaterThanOrEqual(ARC_TOUCH_MIN_VISIBLE - 0.01);
+    handArcLayout({
+      count: 3,
+      cardWidth: 108,
+      maxStep: Math.round((108 * 60) / 56),
+      left: 104,
+      right: 896,
+      bottom: window.innerHeight,
+      ...options,
     });
-    // The row's top is `calc(100% - (visibleHeight + the row's height))`, so it follows the arc.
-    const offset = (top: string) => parseFloat(top.match(/100% - ([\d.]+)px/)![1]);
-    expect(offset(tops.true.controls) - offset(tops.false.controls)).toBeCloseTo(desktop.visibleHeight - touch.visibleHeight);
-  });
+
+  it.each(['hand', 'dilemmaHand'] as const)(
+    'draws the touch arc of the %s, and moves its controls row, with a coarse pointer only (#1149, #1380)',
+    (zone) => {
+      const tops: Record<string, { cards: number[]; controls: string }> = {};
+      for (const finePointer of [true, false]) {
+        const cleanup = stubPiles();
+        const { unmount } = render(
+          <CardHand
+            instances={makeInstances(3)}
+            open
+            onOpen={() => {}}
+            onClose={() => {}}
+            zone={zone}
+            openCardWidth={108}
+            selectedIds={['c1']}
+            onSendSelected={() => {}}
+            arcBetween={{ left: '[data-testid="left-pile"]', right: '[data-testid="right-pile"]' }}
+            finePointer={finePointer}
+          />,
+        );
+        const wrappers = (Array.from(screen.getByTestId(`${zone}-arc`).children) as HTMLElement[]).slice(0, 3);
+        tops[String(finePointer)] = {
+          cards: wrappers.map((wrapper) => parseFloat(wrapper.style.top)),
+          controls: screen.getByTestId(`${zone}-controls`).style.top,
+        };
+        unmount();
+        cleanup();
+      }
+
+      const plain = layout({});
+      const desktop = layout({ lower: -ARC_DESKTOP_RAISE, maxVisible: window.innerHeight - VIEWER_TOP_INSET - 44 });
+      const touch = layout(ARC_TOUCH_OPTIONS);
+      // The desktop arc sits higher than the plain arc (#1495), and higher than the raise of 0.5 before
+      // #1542, but no card's bottom edge leaves the screen's, so it may rise less than the full raise.
+      expect(desktop.visibleHeight).toBeGreaterThan(1.5 * plain.visibleHeight);
+      expect(desktop.visibleHeight).toBeLessThanOrEqual((1 + ARC_DESKTOP_RAISE) * plain.visibleHeight + 0.01);
+      // The touch arc has no sag, so its ends sit as high as its middle.
+      expect(touch.cards[0].centerY).toBeCloseTo(touch.cards[1].centerY);
+      expect(plain.cards[0].centerY).toBeGreaterThan(plain.cards[1].centerY);
+      tops.true.cards.forEach((top, i) => expect(top).toBeCloseTo(desktop.cards[i].centerY - desktop.cardHeight / 2));
+      tops.false.cards.forEach((top, i) => expect(top).toBeCloseTo(touch.cards[i].centerY - touch.cardHeight / 2));
+      // Every touch card keeps its lowest top corner at least the floor above the bottom edge.
+      touch.cards.forEach((card) => {
+        const rad = (Math.abs(card.angle) * Math.PI) / 180;
+        const lowestTop = card.centerY + (touch.cardWidth / 2) * Math.sin(rad) - (touch.cardHeight / 2) * Math.cos(rad);
+        expect(window.innerHeight - lowestTop).toBeGreaterThanOrEqual(ARC_TOUCH_MIN_VISIBLE - 0.01);
+      });
+      // The row's top is `calc(100% - (visibleHeight + the row's height))`, so it follows the arc.
+      const offset = (top: string) => parseFloat(top.match(/100% - ([\d.]+)px/)![1]);
+      expect(offset(tops.true.controls) - offset(tops.false.controls)).toBeCloseTo(desktop.visibleHeight - touch.visibleHeight);
+    },
+  );
 });
 
 // #1872: the closed hand's cards are `CLOSED_FAN_CARD_SHARE` of the open card, and about half of
@@ -656,7 +661,7 @@ describe('CardHand closed fan card size', () => {
         openCardWidth={168}
         finePointer={finePointer}
         rowScale={1.5}
-      />
+      />,
     );
     const width = Math.round(CLOSED_FAN_CARD_SHARE * 168);
     const height = Math.round((width * 167) / 120);

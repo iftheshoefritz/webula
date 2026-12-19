@@ -27,7 +27,7 @@ type DeckListItemProps = {
   // the row for `document.body`, so the modal's scroll box does not clip it, and it takes this
   // layer, so it draws above the modal.
   previewLayer?: string;
-}
+};
 
 // a typescript and functional version of the DeckListItem component
 const DeckListItem: React.FC<DeckListItemProps> = ({
@@ -47,7 +47,7 @@ const DeckListItem: React.FC<DeckListItemProps> = ({
   const [isTapped, setIsTapped] = React.useState(false);
   const [imageStyle, setImageStyle] = React.useState<React.CSSProperties>({
     top: '100%',
-    bottom: 'auto'
+    bottom: 'auto',
   });
 
   const handleHover = (event: SyntheticEvent) => {
@@ -57,9 +57,11 @@ const DeckListItem: React.FC<DeckListItemProps> = ({
 
     if (previewLayer) {
       // The image is fixed to the viewport, so place it from the row's own rect.
-      setImageStyle(liCenter < viewportHeight / 2
-        ? { left: liRect.left, top: liRect.bottom }
-        : { left: liRect.left, bottom: viewportHeight - liRect.top });
+      setImageStyle(
+        liCenter < viewportHeight / 2
+          ? { left: liRect.left, top: liRect.bottom }
+          : { left: liRect.left, bottom: viewportHeight - liRect.top },
+      );
     } else if (liCenter < viewportHeight / 2) {
       // If the center of the li is in the top half of the viewport,
       // position the image below the li
@@ -70,31 +72,20 @@ const DeckListItem: React.FC<DeckListItemProps> = ({
     }
 
     setIsHovering(true);
-  }
+  };
 
   const handleUnhover = () => {
     setIsHovering(false);
-  }
+  };
 
   const handleTouchStart = () => {
     setIsTapped(true);
-  }
+  };
 
   const hoverImage = (
-    <div
-      className={previewLayer ? `fixed ${previewLayer} pointer-events-none` : 'absolute left-0 z-50'}
-      style={imageStyle}
-    >
+    <div className={previewLayer ? `fixed ${previewLayer} pointer-events-none` : 'absolute left-0 z-50'} style={imageStyle}>
       <div className="relative">
-        <img
-          src={imageSrc}
-          onError={showCardMissing}
-          alt={name}
-          width={288}
-          height={400}
-          loading="lazy"
-          className="rounded-xl block"
-        />
+        <img src={imageSrc} onError={showCardMissing} alt={name} width={288} height={400} loading="lazy" className="rounded-xl block" />
         <div className="absolute inset-0 rounded-xl shadow-[inset_0_0_0_6px_black] pointer-events-none" />
       </div>
     </div>
@@ -107,32 +98,27 @@ const DeckListItem: React.FC<DeckListItemProps> = ({
     >
       <div className="flex gap-x-2 items-center">
         {incrementIncluded && decrementIncluded ? (
-        <div className="flex items-center self-stretch gap-x-1">
-          <button
-            onClick={decrementIncluded}
-            className="flex items-center justify-center w-8 h-7 cursor-pointer hover:text-text-secondary rounded"
-            aria-label="Decrease quantity"
-          >
-            <FaMinus />
-          </button>
-          <span className="w-6 text-center">{count}x</span>
-          <button
-            onClick={incrementIncluded}
-            className="flex items-center justify-center w-8 h-7 cursor-pointer hover:text-text-secondary rounded"
-            aria-label="Increase quantity"
-          >
-            <FaPlus />
-          </button>
-        </div>
+          <div className="flex items-center self-stretch gap-x-1">
+            <button
+              onClick={decrementIncluded}
+              className="flex items-center justify-center w-8 h-7 cursor-pointer hover:text-text-secondary rounded"
+              aria-label="Decrease quantity"
+            >
+              <FaMinus />
+            </button>
+            <span className="w-6 text-center">{count}x</span>
+            <button
+              onClick={incrementIncluded}
+              className="flex items-center justify-center w-8 h-7 cursor-pointer hover:text-text-secondary rounded"
+              aria-label="Increase quantity"
+            >
+              <FaPlus />
+            </button>
+          </div>
         ) : (
           <span className="w-6 text-center">{count}x</span>
         )}
-        <div
-          onMouseEnter={handleHover}
-          onMouseLeave={handleUnhover}
-          onTouchStart={handleTouchStart}
-          className="text-sm"
-        >
+        <div onMouseEnter={handleHover} onMouseLeave={handleUnhover} onTouchStart={handleTouchStart} className="text-sm">
           <CardName title={originalTitle} subtitle={originalSubtitle} name={name} unique={unique} />
           {playtest && <PlaytestBadge />}
         </div>
@@ -140,16 +126,9 @@ const DeckListItem: React.FC<DeckListItemProps> = ({
 
       {isHovering && (previewLayer ? ReactDOM.createPortal(hoverImage, document.body) : hoverImage)}
 
-      {isTapped && (
-        <CardPreviewModal
-          imageSrc={imageSrc}
-          name={name}
-          layer={previewLayer}
-          onClose={() => setIsTapped(false)}
-        />
-      )}
+      {isTapped && <CardPreviewModal imageSrc={imageSrc} name={name} layer={previewLayer} onClose={() => setIsTapped(false)} />}
     </li>
   );
-}
+};
 
 export default DeckListItem;

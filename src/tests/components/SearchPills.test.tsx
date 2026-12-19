@@ -151,12 +151,7 @@ describe('SearchPills', () => {
   describe('combined filters', () => {
     it('renders pills for mixed filter types with expanded abbreviations', () => {
       const setSearchQuery = jest.fn();
-      render(
-        <SearchPills
-          searchQuery="Picard type:personnel cost:2-5 -a:borg"
-          setSearchQuery={setSearchQuery}
-        />
-      );
+      render(<SearchPills searchQuery="Picard type:personnel cost:2-5 -a:borg" setSearchQuery={setSearchQuery} />);
 
       // Component normalizes to lowercase and expands abbreviations
       expect(screen.getByText('picard')).toBeInTheDocument();
@@ -845,12 +840,7 @@ describe('SearchPills', () => {
 
     it('editing one filter preserves other filters', () => {
       const setSearchQuery = jest.fn();
-      render(
-        <SearchPills
-          searchQuery="type:personnel skills:Diplomacy"
-          setSearchQuery={setSearchQuery}
-        />
-      );
+      render(<SearchPills searchQuery="type:personnel skills:Diplomacy" setSearchQuery={setSearchQuery} />);
       fireEvent.click(screen.getByRole('button', { name: /edit type:personnel filter/i }));
       fireEvent.click(screen.getByRole('option', { name: /^Ship$/i }));
       const newQuery = setSearchQuery.mock.calls[0][0];

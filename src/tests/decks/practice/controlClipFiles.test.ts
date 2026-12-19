@@ -14,7 +14,7 @@ const files = CONTROL_ROWS.flatMap((row) =>
   COLUMNS.flatMap((column) => {
     const clip = clipFiles(row, column);
     return clip ? Object.values(clip).map((file) => [row.id, column, file] as const) : [];
-  })
+  }),
 );
 
 describe('the committed clips of the Controls panel', () => {

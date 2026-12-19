@@ -10,7 +10,14 @@ import type { RecordEntry } from '../../../app/decks/practice/game/record/entrie
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { initialTableState, MISSION_SLOTS, tableReducer, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  initialTableState,
+  MISSION_SLOTS,
+  tableReducer,
+  type CardInstance,
+  type MissionSlot,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { cardData } from '../../fixtures/botFixtureTables';
 
@@ -26,7 +33,17 @@ const TPOL = "Elder T'Pol Displaced Survivor";
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, skills: string, extra: Record<string, unknown> = {}): CardInstance =>
@@ -36,7 +53,8 @@ const real = (id: string, name: string): CardInstance => {
   if (!row) throw new Error(`no row ${name}`);
   return { id, card: { ...row, count: 1 }, face: 'up' };
 };
-const planet = (id: string, skills: string, extra: Record<string, unknown> = {}) => card(id, 'mission', { missiontype: 'p', quadrant: 'a', points: '30', skills, ...extra });
+const planet = (id: string, skills: string, extra: Record<string, unknown> = {}) =>
+  card(id, 'mission', { missiontype: 'p', quadrant: 'a', points: '30', skills, ...extra });
 
 function soloTable(slots: Partial<MissionSlot>[], rest: Partial<TableState> = {}): TableState {
   return {
@@ -54,10 +72,13 @@ function completed(mission: CardInstance, team: CardInstance[], rest: Partial<Ta
   return run(
     initialGameState(soloTable([{ mission, awayTeam: team }], rest)),
     { type: 'startAttempt', missionIndex: 0, personnel: attempting, subtract: 0 },
-    { type: 'setMissionCompleted', missionIndex: 0, completed: true }
+    { type: 'setMissionCompleted', missionIndex: 0, completed: true },
   );
 }
-const usersOf = (game: GameState) => (game.log.findLast((e) => e.kind === 'missionCompleted') as Extract<RecordEntry, { kind: 'missionCompleted' }>).usedSkills?.map((u) => u.id);
+const usersOf = (game: GameState) =>
+  (game.log.findLast((e) => e.kind === 'missionCompleted') as Extract<RecordEntry, { kind: 'missionCompleted' }>).usedSkills?.map(
+    (u) => u.id,
+  );
 const offerOf = (game: GameState, name: string): TriggerOffer | undefined => pendingTriggersOf(game).find((o) => o.name === name);
 const withTable = (game: GameState, table: TableState): GameState => ({ ...game, table });
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -123,14 +144,21 @@ describe('Jonathan Archer Covetous Commander (#2282)', () => {
   });
 
   it('is offered nothing with a card in hand, or when he used no skill', () => {
-    expect(offerOf(completed(planet('rock', 'Treachery'), [real('archer', ARCHER)], { hand: [card('h', 'event')] }), ARCHER)).toBeUndefined();
+    expect(
+      offerOf(completed(planet('rock', 'Treachery'), [real('archer', ARCHER)], { hand: [card('h', 'event')] }), ARCHER),
+    ).toBeUndefined();
     expect(offerOf(completed(planet('rock', 'Medical'), [real('archer', ARCHER), person('ann', 'Medical')]), ARCHER)).toBeUndefined();
   });
 });
 
 describe('Azetbur Visionary Chancellor (#2282)', () => {
   // "you may destroy three of your Assault and/or Maneuver events to score 10 points."
-  const events = [card('as', 'event', { keywords: 'Assault.' }), card('ma', 'event', { keywords: 'Maneuver.' }), card('am', 'event', { keywords: 'Assault. Maneuver.' }), card('ot', 'event')];
+  const events = [
+    card('as', 'event', { keywords: 'Assault.' }),
+    card('ma', 'event', { keywords: 'Maneuver.' }),
+    card('am', 'event', { keywords: 'Assault. Maneuver.' }),
+    card('ot', 'event'),
+  ];
 
   it('destroys three Assault and/or Maneuver events to score 10', () => {
     const game = completed(planet('rock', 'Law'), [real('az', AZETBUR)], { core: events });
@@ -147,7 +175,9 @@ describe('Azetbur Visionary Chancellor (#2282)', () => {
 
   it('is offered nothing with two such events, or when she used no skill', () => {
     expect(offerOf(completed(planet('rock', 'Law'), [real('az', AZETBUR)], { core: events.slice(1) }), AZETBUR)).toBeUndefined();
-    expect(offerOf(completed(planet('rock', 'Medical'), [real('az', AZETBUR), person('ann', 'Medical')], { core: events }), AZETBUR)).toBeUndefined();
+    expect(
+      offerOf(completed(planet('rock', 'Medical'), [real('az', AZETBUR), person('ann', 'Medical')], { core: events }), AZETBUR),
+    ).toBeUndefined();
   });
 });
 
@@ -165,7 +195,9 @@ describe("Telek R'Mor Anachronistic Visitor (#2282)", () => {
 
   it('is offered nothing at an [AQ] mission, or when he used no skill', () => {
     expect(offerOf(completed(planet('rock', 'Transporters', { quadrant: 'a' }), [real('telek', TELEK)]), TELEK)).toBeUndefined();
-    expect(offerOf(completed(planet('rock', 'Medical', { quadrant: 'd' }), [real('telek', TELEK), person('ann', 'Medical')]), TELEK)).toBeUndefined();
+    expect(
+      offerOf(completed(planet('rock', 'Medical', { quadrant: 'd' }), [real('telek', TELEK), person('ann', 'Medical')]), TELEK),
+    ).toBeUndefined();
   });
 });
 
@@ -188,8 +220,12 @@ describe('Observation Drone (#2282)', () => {
   });
 
   it('is offered nothing at a [DQ] mission, or when it used no skill', () => {
-    expect(offerOf(completed(planet('rock', 'Biology', { quadrant: 'd' }), [real('drone', DRONE)], { discard, drawDeck }), DRONE)).toBeUndefined();
-    expect(offerOf(completed(planet('rock', 'Law'), [real('drone', DRONE), person('ann', 'Law')], { discard, drawDeck }), DRONE)).toBeUndefined();
+    expect(
+      offerOf(completed(planet('rock', 'Biology', { quadrant: 'd' }), [real('drone', DRONE)], { discard, drawDeck }), DRONE),
+    ).toBeUndefined();
+    expect(
+      offerOf(completed(planet('rock', 'Law'), [real('drone', DRONE), person('ann', 'Law')], { discard, drawDeck }), DRONE),
+    ).toBeUndefined();
   });
 });
 

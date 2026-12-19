@@ -28,12 +28,7 @@ const iconProps = {
 
 describe('IconCompareTable', () => {
   it('renders an img for a known icon key in the row label', () => {
-    render(
-      <IconCompareTable
-        decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ icons: '[cmd]', count: 2 })] }]}
-        {...iconProps}
-      />
-    );
+    render(<IconCompareTable decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ icons: '[cmd]', count: 2 })] }]} {...iconProps} />);
     const img = screen.getByRole('img', { name: 'cmd' });
     expect(img).toHaveAttribute('src', CARD_ICON_IMAGES['cmd']);
     const row = img.closest('tr')!;
@@ -42,22 +37,14 @@ describe('IconCompareTable', () => {
 
   it('falls back to bracketed text for an unmapped icon key', () => {
     render(
-      <IconCompareTable
-        decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ icons: '[unknownicon]', count: 1 })] }]}
-        {...iconProps}
-      />
+      <IconCompareTable decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ icons: '[unknownicon]', count: 1 })] }]} {...iconProps} />,
     );
     expect(screen.getByText('[unknownicon]')).toBeInTheDocument();
     expect(screen.queryByRole('img')).toBeNull();
   });
 
   it('applies hover/rounded row styling matching the deck builder list rows', () => {
-    render(
-      <IconCompareTable
-        decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ icons: '[cmd]', count: 1 })] }]}
-        {...iconProps}
-      />
-    );
+    render(<IconCompareTable decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ icons: '[cmd]', count: 1 })] }]} {...iconProps} />);
     const img = screen.getByRole('img', { name: 'cmd' });
     const row = img.closest('tr')!;
     expect(row.className).toContain('group');
@@ -74,15 +61,11 @@ describe('IconCompareTable', () => {
           {
             id: 'a',
             name: 'Deck A',
-            rows: [
-              makeRow({ icons: '[cmd]', count: 1 }),
-              makeRow({ icons: '[tng]', count: 5 }),
-              makeRow({ icons: '[stf]', count: 3 }),
-            ],
+            rows: [makeRow({ icons: '[cmd]', count: 1 }), makeRow({ icons: '[tng]', count: 5 }), makeRow({ icons: '[stf]', count: 3 })],
           },
         ]}
         {...iconProps}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Deck A (9)' }));
@@ -107,7 +90,7 @@ describe('IconCompareTable', () => {
           },
         ]}
         {...iconProps}
-      />
+      />,
     );
 
     expect(screen.getByText('Deck A (5)')).toBeInTheDocument();
@@ -119,7 +102,7 @@ describe('IconCompareTable', () => {
         decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ icons: '[cmd]', count: 1 })] }]}
         {...iconProps}
         renderIcon={(key) => <span data-testid="custom-icon">{key}</span>}
-      />
+      />,
     );
     expect(screen.getByTestId('custom-icon')).toHaveTextContent('cmd');
     expect(screen.queryByRole('img')).toBeNull();

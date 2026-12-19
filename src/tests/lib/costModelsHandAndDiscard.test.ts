@@ -74,7 +74,9 @@ describe('the cost models of the hand and the discard pile (#1700)', () => {
 
   describe('Kes Experienced Ocampa', () => {
     it('offers −2 while another equipment or event is in the hand', () => {
-      expect(charge('Kes Experienced Ocampa', 'personnel', 4, facts({ hand: [card('played', 'personnel'), card('h1', 'equipment')] }))).toEqual({
+      expect(
+        charge('Kes Experienced Ocampa', 'personnel', 4, facts({ hand: [card('played', 'personnel'), card('h1', 'equipment')] })),
+      ).toEqual({
         kind: 'play',
         cost: 4,
         source: { title: 'Kes', reason: 'you may discard an equipment or event', choice: { label: 'Discard a card: −2', cost: 2 } },
@@ -82,7 +84,10 @@ describe('the cost models of the hand and the discard pile (#1700)', () => {
     });
 
     it('costs the printed cost with no other equipment or event in the hand', () => {
-      expect(charge('Kes Experienced Ocampa', 'personnel', 4, facts({ hand: [card('h1', 'personnel')] }))).toEqual({ kind: 'play', cost: 4 });
+      expect(charge('Kes Experienced Ocampa', 'personnel', 4, facts({ hand: [card('h1', 'personnel')] }))).toEqual({
+        kind: 'play',
+        cost: 4,
+      });
     });
   });
 
@@ -121,7 +126,12 @@ describe('the cost models of the hand and the discard pile (#1700)', () => {
 });
 
 describe('costFactsOf of the discard pile, the ships and the score (#1700)', () => {
-  const inst = (id: string, type: string, extra: Partial<CardInstance> = {}): CardInstance => ({ id, face: 'up', card: { name: id, type }, ...extra });
+  const inst = (id: string, type: string, extra: Partial<CardInstance> = {}): CardInstance => ({
+    id,
+    face: 'up',
+    card: { name: id, type },
+    ...extra,
+  });
 
   it('reads the discard pile by title and type, the removed cards left out, the ships of every ship row and the score', () => {
     const f = costFactsOf({

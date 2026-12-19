@@ -33,7 +33,7 @@ function renderRow(desktop?: boolean) {
       onOpenShipRow={() => {}}
       onOpenPlacedOn={() => {}}
       desktop={desktop}
-    />
+    />,
   );
 }
 

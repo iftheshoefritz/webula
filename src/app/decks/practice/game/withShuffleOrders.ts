@@ -1,7 +1,16 @@
 // What the page fills in before a dispatch (#2219): the random orders of a shuffle, the charges of a play
 // or a draw, and the rule warnings, so `gameReducer` and `tableReducer` stay pure.
 
-import { cardsAt, drawReshuffles, shuffledIds, findInstanceAnywhere, TableAction, TableState, TableZone, tableReducer } from '../tableReducer';
+import {
+  cardsAt,
+  drawReshuffles,
+  shuffledIds,
+  findInstanceAnywhere,
+  TableAction,
+  TableState,
+  TableZone,
+  tableReducer,
+} from '../tableReducer';
 import { attemptWarningsOf } from '../attemptRules';
 import { drawWarningsOf, ruleWarningsOf } from '../playRules';
 import { branchPicksOf, faceHooksOf, revealPicksOf } from '../attempt';
@@ -9,7 +18,14 @@ import { CostPlace, drawCharge, moveCharge } from '../../../../lib/playCost';
 import { completedMissionSlots, namedDilemmaCopies } from '../orders';
 import { revealedThisWayOf } from './examine';
 import { stepOf } from '../../../../lib/effectSteps';
-import { dilemmaPreventionOf, faceKillCandidatesOf, offerInWindow, revealedPreventionOf, triggerRandomCandidatesOf, type TriggerOffer } from '../triggers';
+import {
+  dilemmaPreventionOf,
+  faceKillCandidatesOf,
+  offerInWindow,
+  revealedPreventionOf,
+  triggerRandomCandidatesOf,
+  type TriggerOffer,
+} from '../triggers';
 import { stepIsRandom } from '../../../../lib/costSteps';
 import { downloadCopyOf } from '../personnelChoice';
 import type { CostTurnPlay, PendingDiscount } from '../../../../lib/costModels/model';
@@ -98,7 +114,7 @@ function withCharge(table: TableState, action: TableAction, turnFacts: TurnFacts
             found.instance.card,
             costFactsOf(table, pending, plays),
             action.id,
-            costDestination(next, landed.zone)
+            costDestination(next, landed.zone),
           )
         : null;
     if (charge?.kind === 'play')
@@ -161,7 +177,13 @@ function withRuleWarnings(table: TableState, actions: TableAction[]): TableActio
   });
 }
 
-const withOrderAndCharge = (table: TableState, action: TableAction, turnFacts: TurnFacts, cardText: boolean, checkRules: boolean): TableAction[] => {
+const withOrderAndCharge = (
+  table: TableState,
+  action: TableAction,
+  turnFacts: TurnFacts,
+  cardText: boolean,
+  checkRules: boolean,
+): TableAction[] => {
   const chosen = withCharge(table, withShuffleOrder(table, withCardText(action, cardText)), turnFacts);
   return checkRules ? withRuleWarnings(table, chosen) : chosen;
 };
@@ -174,7 +196,7 @@ export function withShuffleOrders(
   action: GameAction,
   log: RecordEntry[] = [],
   cardText = false,
-  checkRules = false
+  checkRules = false,
 ): GameAction {
   if (
     action.type === 'undo' ||
@@ -229,7 +251,10 @@ export function withShuffleOrders(
       return { ...rolled, order: shuffledIds(table.dilemmaStack) };
     }
     // A use that shuffles the dilemma pile at once (#2152, Temporal Delineation) carries the order.
-    if (!rolled.order && offerInWindow({ table, log }, rolled.target)?.row.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile')) {
+    if (
+      !rolled.order &&
+      offerInWindow({ table, log }, rolled.target)?.row.steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile')
+    ) {
       return { ...rolled, order: shuffledIds(table.dilemmaPile) };
     }
     const before = table.attempt?.revealSnapshot?.preventedActions?.length ?? 0;
@@ -257,7 +282,12 @@ export function withShuffleOrders(
     if (!action.order && (takesNamed || steps.some((s) => s.kind === 'shuffle' && s.pile === 'dilemmaPile'))) {
       const name = typeof action.name === 'string' ? action.name.trim() : '';
       const leaving = new Set(
-        (takesNamed ? (completedMissionSlots(table).length ? namedDilemmaCopies(table, name) : []) : revealedThisWayOf(table, steps).removed).map((c) => c.id),
+        (takesNamed
+          ? completedMissionSlots(table).length
+            ? namedDilemmaCopies(table, name)
+            : []
+          : revealedThisWayOf(table, steps).removed
+        ).map((c) => c.id),
       );
       return { ...action, order: shuffledIds(table.dilemmaPile.filter((c) => !leaving.has(c.id))) };
     }
@@ -282,7 +312,10 @@ export function withShuffleOrders(
     }
     // A download played aboard a ship (#1811) is a play, so it checks uniqueness (#1821).
     const card = download && action.shipId && action.ids?.length === 1 ? table.drawDeck.find((c) => c.id === action.ids![0]) : undefined;
-    const warnings = checkRules && card && action.shipId && !action.ruleWarnings ? ruleWarningsOf(table, card, { zone: 'crew', shipId: action.shipId }, true) : [];
+    const warnings =
+      checkRules && card && action.shipId && !action.ruleWarnings
+        ? ruleWarningsOf(table, card, { zone: 'crew', shipId: action.shipId }, true)
+        : [];
     return warnings.length ? { ...out, ruleWarnings: warnings } : out;
   }
   if (action.type === 'downloadForCharge') {
@@ -317,13 +350,24 @@ export function withShuffleOrders(
     const ordered = { ...action, downloadOrder: shuffledIds(table.drawDeck.filter((c) => c.id !== downloadId)) };
     return checkRules ? withRuleWarnings(table, [ordered])[0] : ordered;
   }
-  const chosen = withOrderAndCharge(table, action, action.type === 'move' ? turnFactsOf(log, table.turn) : noTurnFacts(), cardText, checkRules);
+  const chosen = withOrderAndCharge(
+    table,
+    action,
+    action.type === 'move' ? turnFactsOf(log, table.turn) : noTurnFacts(),
+    cardText,
+    checkRules,
+  );
   return chosen.length === 1 ? chosen[0] : { type: 'batch', actions: chosen };
 }
 
 // The rolls of a 3.g response (#2185), made here so the reducer rolls nothing: the personnel a random kill takes
 // (`faceKillCandidatesOf`), and the kept roll of the dilemma again over the group the response leaves.
-function withFaceRolls(table: TableState, log: RecordEntry[], action: Extract<GameAction, { type: 'useTrigger' }>, offer: TriggerOffer): GameAction {
+function withFaceRolls(
+  table: TableState,
+  log: RecordEntry[],
+  action: Extract<GameAction, { type: 'useTrigger' }>,
+  offer: TriggerOffer,
+): GameAction {
   let out = action;
   if (!out.ids && offer.row.steps.some((s) => s.kind === 'kill' && s.of.kind === 'randomAboutToFace')) {
     const candidates = faceKillCandidatesOf(table);

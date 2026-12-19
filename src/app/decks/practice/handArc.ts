@@ -153,8 +153,7 @@ export function handArcLayout({
   const touching = ts
     .slice(1)
     .reduce(
-      (min, t, i) =>
-        Math.min(min, touchingStep(width, height, ts[i] * endAngle, t * endAngle, sag * (t * t - ts[i] * ts[i]))),
+      (min, t, i) => Math.min(min, touchingStep(width, height, ts[i] * endAngle, t * endAngle, sag * (t * t - ts[i] * ts[i]))),
       Infinity,
     );
   const step = count > 1 ? Math.max(0, Math.min(maxStep, touching, range / (count - 1))) : 0;

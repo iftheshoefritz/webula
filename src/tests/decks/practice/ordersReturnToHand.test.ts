@@ -19,7 +19,8 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   face: 'up',
   ...extra,
 });
-const person = (id: string, name: string) => card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '4', affiliation: 'federation' });
+const person = (id: string, name: string) =>
+  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: '4', affiliation: 'federation' });
 const ship = (id: string, crew: CardInstance[]) =>
   ({ ...card(id, { type: 'ship', name: `ship ${id}`, originalName: `Ship ${id}`, cost: '3', range: '8' }), crew }) as CardInstance;
 const mission = (i: number, quadrant: string, missiontype: string) =>
@@ -52,7 +53,11 @@ const dispatch = (game: GameState, action: Parameters<typeof withShuffleOrders>[
   gameReducer(game, withShuffleOrders(game.table, action, game.log));
 const lastText = (game: GameState) => logEntryText(game.log[game.log.length - 1]);
 const shipSlot = (t: TableState) => t.missions.findIndex((m) => m.ships.some((s) => s.id === 'ship'));
-const crewOf = (t: TableState) => t.missions.flatMap((m) => m.ships).find((s) => s.id === 'ship')?.crew?.map((c) => c.id);
+const crewOf = (t: TableState) =>
+  t.missions
+    .flatMap((m) => m.ships)
+    .find((s) => s.id === 'ship')
+    ?.crew?.map((c) => c.id);
 
 // The ship rows of the verb place (#2347), the destination of each order's step.
 const geordiStep = (orderModelsOf('Geordi La Forge Battleship Engineer')[0].steps[0] as PlaceStep).to as ShipRowTo;
@@ -79,7 +84,9 @@ describe('the cost "return this personnel to hand" and the step "place that ship
     expect(done.table.rangeUsed).toBeUndefined();
     expect(pendingOrderOf(done)).toBeNull();
     expect(done.log).toHaveLength(1);
-    expect(lastText(done)).toBe("Used Geordi La Forge Battleship Engineer's order: returned Geordi La Forge Battleship Engineer to hand, placed Ship ship at Mission 0 (condition not checked)");
+    expect(lastText(done)).toBe(
+      "Used Geordi La Forge Battleship Engineer's order: returned Geordi La Forge Battleship Engineer to hand, placed Ship ship at Mission 0 (condition not checked)",
+    );
     const undone = dispatch(done, { type: 'undo' });
     expect(undone.table).toBe(start.table);
     expect(undone.log).toEqual([]);
@@ -97,7 +104,9 @@ describe('the cost "return this personnel to hand" and the step "place that ship
     expect(dispatch(used, { type: 'effectStep', missionIndex: 2 })).toBe(used);
     const done = dispatch(used, { type: 'effectStep' });
     expect(shipSlot(done.table)).toBe(1);
-    expect(lastText(done)).toBe("Used Geordi La Forge Battleship Engineer's order: returned Geordi La Forge Battleship Engineer to hand, placed no ship (condition not checked)");
+    expect(lastText(done)).toBe(
+      "Used Geordi La Forge Battleship Engineer's order: returned Geordi La Forge Battleship Engineer to hand, placed no ship (condition not checked)",
+    );
   });
 
   it('reads back a restored log the same', () => {
@@ -108,7 +117,9 @@ describe('the cost "return this personnel to hand" and the step "place that ship
     expect(logEntryText(restored)).toBe(logEntryText(done.log[0]));
     // A malformed place record is no record of the order's steps.
     const broken = { ...restored, effect: { ...restored.effect, steps: [{ step: 'place', ship: 'Ship ship' }] } };
-    expect(logEntryText(broken)).toBe("Used Geordi La Forge Battleship Engineer's order: returned Geordi La Forge Battleship Engineer to hand");
+    expect(logEntryText(broken)).toBe(
+      "Used Geordi La Forge Battleship Engineer's order: returned Geordi La Forge Battleship Engineer to hand",
+    );
   });
 });
 
@@ -131,14 +142,20 @@ describe('Brunt FCA Liquidator (#2021): return him to hand to destroy an event',
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('destroy');
     const done = dispatch(used, { type: 'effectStep', ids: ['e1'] });
     expect(done.table.discard.map((c) => c.id)).toEqual(['e1']);
-    expect(lastText(done)).toBe("Used Brunt FCA Liquidator's order: returned Brunt FCA Liquidator to hand, destroyed Event e1 (condition not checked)");
+    expect(lastText(done)).toBe(
+      "Used Brunt FCA Liquidator's order: returned Brunt FCA Liquidator to hand, destroyed Event e1 (condition not checked)",
+    );
     expect(dispatch(done, { type: 'undo' }).table).toBe(start.table);
   });
 });
 
 describe('the draft of the cost (#2021)', () => {
   it('reads "return this personnel to his owner\'s hand" and "return him to his owner\'s hand"', () => {
-    expect(draftOf('order', "Order - Return this personnel to his owner's hand to draw two cards.")?.row).toMatchObject({ cost: [{ kind: 'return', of: { kind: 'thisCard' } }] });
-    expect(draftOf('order', "Order - Return him to his owner's hand to draw two cards.")?.row).toMatchObject({ cost: [{ kind: 'return', of: { kind: 'thisCard' } }] });
+    expect(draftOf('order', "Order - Return this personnel to his owner's hand to draw two cards.")?.row).toMatchObject({
+      cost: [{ kind: 'return', of: { kind: 'thisCard' } }],
+    });
+    expect(draftOf('order', "Order - Return him to his owner's hand to draw two cards.")?.row).toMatchObject({
+      cost: [{ kind: 'return', of: { kind: 'thisCard' } }],
+    });
   });
 });

@@ -18,14 +18,20 @@ import recorded from '../fixtures/costDefinitions.json';
 const TABLES = costFixtureTables().map(([, t]) => t.table);
 const FACTS: CostFacts[] = TABLES.map((t) => costFactsOf(t));
 // Each table's first six hand cards, as plays, with that table's facts.
-const PLAYS: [CostPlay, CostFacts][] = TABLES.flatMap((t, i) => t.hand.slice(0, 6).map((c): [CostPlay, CostFacts] => [costPlayOf(c.card, c.id), FACTS[i]]));
+const PLAYS: [CostPlay, CostFacts][] = TABLES.flatMap((t, i) =>
+  t.hand.slice(0, 6).map((c): [CostPlay, CostFacts] => [costPlayOf(c.card, c.id), FACTS[i]]),
+);
 
 // A value as JSON, each object's keys sorted: \`defineCard\` stamps the title last, and the order of keys is no output.
 const sorted = (x: unknown): unknown =>
   typeof x === 'function'
     ? '[function]'
     : x && typeof x === 'object' && !Array.isArray(x)
-      ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, (x as Record<string, unknown>)[k]]))
+      ? Object.fromEntries(
+          Object.keys(x)
+            .sort()
+            .map((k) => [k, (x as Record<string, unknown>)[k]]),
+        )
       : x;
 const plain = (v: unknown): unknown => (v === undefined ? null : JSON.parse(JSON.stringify(v, (_k, x) => sorted(x))));
 const attempt = (f: () => unknown): unknown => {
@@ -77,9 +83,21 @@ const ORDERED_BY: Record<string, (m: CostModel) => boolean> = {
 
 const models = () => [...COST_REGISTRY.values()];
 const record = () => ({
-  order: Object.fromEntries(Object.entries(ORDERED_BY).map(([reader, takes]) => [reader, models().filter(takes).map((m) => m.title)])),
+  order: Object.fromEntries(
+    Object.entries(ORDERED_BY).map(([reader, takes]) => [
+      reader,
+      models()
+        .filter(takes)
+        .map((m) => m.title),
+    ]),
+  ),
   models: Object.fromEntries(
-    models().map((m) => [m.title, `${m.family} ${m.label ?? '-'} ${createHash('sha1').update(JSON.stringify(costShapeOf(m))).digest('hex')}`])
+    models().map((m) => [
+      m.title,
+      `${m.family} ${m.label ?? '-'} ${createHash('sha1')
+        .update(JSON.stringify(costShapeOf(m)))
+        .digest('hex')}`,
+    ]),
   ),
 });
 

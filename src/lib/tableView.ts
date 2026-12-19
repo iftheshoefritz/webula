@@ -246,13 +246,19 @@ const coreKeywordsOf = (row: ViewRow): string[] =>
 
 /** The source of a table view. */
 export const viewSource = (view: TableView): TableSource => ({
-  personnelOf: (unstopped) =>
-    view.missions.flatMap(slotTableCards).filter((p) => p.type === 'personnel' && (!unstopped || !p.stopped)),
+  personnelOf: (unstopped) => view.missions.flatMap(slotTableCards).filter((p) => p.type === 'personnel' && (!unstopped || !p.stopped)),
   shipsOf: () => view.missions.flatMap((m) => m.ships),
   eventsOf: () => view.events,
   missionsOf: () => view.missions,
   coreOf: () =>
-    view.core.map((c) => ({ id: c.id, title: c.title, type: c.type, keywords: coreKeywordsOf(c.row), cost: c.cost, placed: c.placedOn.length })),
+    view.core.map((c) => ({
+      id: c.id,
+      title: c.title,
+      type: c.type,
+      keywords: coreKeywordsOf(c.row),
+      cost: c.cost,
+      placed: c.placedOn.length,
+    })),
   playsOf: () => view.plays,
 });
 
@@ -472,7 +478,7 @@ export function missions(reader: TableReader, q: MissionQuery = {}): SourceMissi
         (q.quadrant === undefined || m.quadrant === q.quadrant.toLowerCase()) &&
         (q.title === undefined || cardTitleOf(m.name) === q.title) &&
         (q.titled === undefined || isTitled(missionCardTitleOf(m), q.titled)) &&
-        (!q.where || q.where(m))
+        (!q.where || q.where(m)),
     );
 }
 
@@ -515,7 +521,10 @@ export interface KeywordCardQuery {
   type?: string;
 }
 
-const fieldWords = (field: unknown): string[] => text(field).split(/[^a-z]+/).filter(Boolean);
+const fieldWords = (field: unknown): string[] =>
+  text(field)
+    .split(/[^a-z]+/)
+    .filter(Boolean);
 
 /**
  * The cards the player commands with a keyword (#1683, #1878): the core, then the cards placed on each mission
@@ -620,11 +629,10 @@ export interface ConditionOptions {
 }
 
 /** A condition whose words are `options.text`, or else `words` of the view. */
-const condition = (
-  holds: Condition['holds'],
-  words: Condition['text'],
-  options: ConditionOptions
-): Condition => ({ holds, text: (view, at) => options.text ?? words(view, at) });
+const condition = (holds: Condition['holds'], words: Condition['text'], options: ConditionOptions): Condition => ({
+  holds,
+  text: (view, at) => options.text ?? words(view, at),
+});
 
 /**
  * "If you command <at least `min`> <what>" (`ifCommand` in `costModels/titles/commanded.ts`): "you command a
@@ -635,7 +643,7 @@ export function commands(selection: Selection | Selection[], what: string, optio
   return condition(
     (view) => count(view, selection) >= min,
     (view) => (min === 1 ? `you command ${what}` : `you command ${count(view, selection)} ${what}`),
-    options
+    options,
   );
 }
 
@@ -644,7 +652,11 @@ export function commands(selection: Selection | Selection[], what: string, optio
  * words, so each card gives its own: "you must not command a headquarters mission".
  */
 export function commandsNone(selection: Selection | Selection[], options: Required<ConditionOptions>): Condition {
-  return condition((view) => count(view, selection) === 0, () => options.text, options);
+  return condition(
+    (view) => count(view, selection) === 0,
+    () => options.text,
+    options,
+  );
 }
 
 /**
@@ -656,7 +668,7 @@ export function commandsCardTitled(name: string, options: ConditionOptions = {})
   return condition(
     (reader) => !isSource(reader) && inPlay(reader).some((c) => isTitled(viewCardTitleOf(c), name)),
     () => `you command {${name}}`,
-    options
+    options,
   );
 }
 
@@ -672,7 +684,7 @@ export function commandsEach(selection: Selection, what: string, options: Condit
       const n = count(view, selection);
       return `you command ${n} ${what}${Number.isFinite(limit) && n > limit ? ` (limit ${limit})` : ''}`;
     },
-    options
+    options,
   );
 }
 
@@ -689,7 +701,7 @@ export function commandsEvents(options: ConditionOptions & { keyword?: string; w
       const n = count(view, selection);
       return `you command ${n} ${options.what ? `${options.what} ` : ''}${n === 1 ? 'event' : 'events'}`;
     },
-    options
+    options,
   );
 }
 
@@ -702,12 +714,15 @@ export function commandsKeywordCard(q: KeywordCardQuery, options: ConditionOptio
   return condition(
     (reader) => n(reader) > 0,
     () => `you command a ${q.keyword}${q.type ? ` ${q.type}` : ''}`,
-    options
+    options,
   );
 }
 
-
-const requirementWords = (text: string): string[] => text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+const requirementWords = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean);
 
 /** Whether the requirement text of `mission` names `skill` as a word, either side of an "or" (`missionRequires` of `completedMission.ts`). */
 export const requiresSkill = (mission: Pick<SourceMission, 'requirements'>, skill: string): boolean =>
@@ -723,14 +738,14 @@ export function missionRequires(skill: string, options: ConditionOptions & { eac
     return condition(
       (view) => missions(view, { ...options.query, headquarters: false }).every((m) => requiresSkill(m, skill)),
       () => `each of your non-headquarters missions requires ${skill}`,
-      options
+      options,
     );
   }
   const query = options.query ?? {};
   return condition(
     (view) => missions(view, query).some((m) => requiresSkill(m, skill)),
     () => `a mission requires ${skill}`,
-    options
+    options,
   );
 }
 
@@ -745,7 +760,7 @@ export function completedMissions(options: ConditionOptions & { min?: number; ma
   return condition(
     (view) => n(view) >= min && n(view) <= max,
     (view) => `you completed ${n(view)} ${n(view) === 1 ? 'mission' : 'missions'}`,
-    options
+    options,
   );
 }
 
@@ -767,7 +782,7 @@ export function completedMissionRequiring(skills: string[], options: ConditionOp
       const hit = first(view);
       return hit ? `you completed ${hit[0].name} (requires ${hit[1]})` : `you completed a mission requiring ${skills.join(' or ')}`;
     },
-    options
+    options,
   );
 }
 
@@ -792,7 +807,7 @@ export function atThisMission(q: PersonnelQuery, what: Counted, options: Conditi
   return condition(
     (view, at) => here(view, q, at).length > 0,
     (view, at) => `${phraseOf(what, here(view, q, at).length)} at this mission`,
-    options
+    options,
   );
 }
 
@@ -801,7 +816,7 @@ export function aboardThisShip(q: PersonnelQuery, what: Counted, options: Condit
   return condition(
     (view, at) => aboard(view, q, at).length > 0,
     (view, at) => `${phraseOf(what, aboard(view, q, at).length)} aboard this ship`,
-    options
+    options,
   );
 }
 
@@ -813,7 +828,7 @@ export function firstThisTurn(test: (play: CostTurnPlay) => boolean, what: strin
   return condition(
     (view) => playsThisTurn(view, test).length === 0,
     () => `first ${what} this turn`,
-    options
+    options,
   );
 }
 
@@ -821,8 +836,17 @@ export function firstThisTurn(test: (play: CostTurnPlay) => boolean, what: strin
  * "If you played two or more [Maq] personnel this turn" (#2190, Learning Curve): at least `min` plays of the turn so far
  * pass `test`.
  */
-export function playedThisTurn(test: (play: CostTurnPlay) => boolean, min: number, what: string, options: ConditionOptions = {}): Condition {
-  return condition((view) => playsThisTurn(view, test).length >= min, () => `you played ${what} this turn`, options);
+export function playedThisTurn(
+  test: (play: CostTurnPlay) => boolean,
+  min: number,
+  what: string,
+  options: ConditionOptions = {},
+): Condition {
+  return condition(
+    (view) => playsThisTurn(view, test).length >= min,
+    () => `you played ${what} this turn`,
+    options,
+  );
 }
 
 /**
@@ -830,7 +854,11 @@ export function playedThisTurn(test: (play: CostTurnPlay) => boolean, min: numbe
  * view; a `CostFacts` source knows no score, so it never holds there.
  */
 export function scoreAtLeast(min: number, options: ConditionOptions = {}): Condition {
-  return condition((reader) => !isSource(reader) && reader.score >= min, () => `you have at least ${min} points`, options);
+  return condition(
+    (reader) => !isSource(reader) && reader.score >= min,
+    () => `you have at least ${min} points`,
+    options,
+  );
 }
 
 /**
@@ -843,7 +871,7 @@ export function shipWithCommanderAt(options: ConditionOptions = {}): Condition {
   const found = (reader: TableReader, at: ConditionAt | undefined): boolean => {
     if (isSource(reader) || at?.missionIndex === undefined) return false;
     return (reader.missions[at.missionIndex]?.ships ?? []).some((ship) =>
-      ship.crew.some((c) => c.type === 'personnel' && isCommanderOf(String(c.row?.keywords ?? ''), viewCardTitleOf(ship)))
+      ship.crew.some((c) => c.type === 'personnel' && isCommanderOf(String(c.row?.keywords ?? ''), viewCardTitleOf(ship))),
     );
   };
   return condition(found, () => 'you command a staffed ship at that mission with its Commander aboard', options);
@@ -857,7 +885,10 @@ export function staffedShipAtThisMission(icon: string, what: string, options: Co
   const found = (reader: TableReader, at: ConditionAt | undefined): boolean => {
     if (isSource(reader) || at?.missionIndex === undefined) return false;
     return (reader.missions[at.missionIndex]?.ships ?? []).some(
-      (ship) => String(ship.row?.icons ?? '').toLowerCase().includes(`[${icon}]`) && ship.crew.some((c) => c.type === 'personnel')
+      (ship) =>
+        String(ship.row?.icons ?? '')
+          .toLowerCase()
+          .includes(`[${icon}]`) && ship.crew.some((c) => c.type === 'personnel'),
     );
   };
   return condition(found, () => `your staffed ${what} ship is at this mission`, options);
@@ -884,7 +915,11 @@ export function thisMissionShowsFront(options: ConditionOptions = {}): Condition
 
 /** "This mission shows its back" (#2149): the mission card of the slot `at.missionIndex` is flipped. */
 export function thisMissionShowsBack(options: ConditionOptions = {}): Condition {
-  return condition((reader, at) => thisMission(reader, at)?.flipped === true, () => 'this mission shows its back', options);
+  return condition(
+    (reader, at) => thisMission(reader, at)?.flipped === true,
+    () => 'this mission shows its back',
+    options,
+  );
 }
 
 // The facts of this turn of a table view (#2189); a `CostFacts` source holds none.
@@ -898,7 +933,7 @@ export function attemptedThisMissionThisTurn(options: ConditionOptions = {}): Co
   return condition(
     (reader, at) => at?.missionIndex !== undefined && !!thisTurnOf(reader)?.attempted.includes(at.missionIndex),
     () => 'your personnel attempted this mission this turn',
-    options
+    options,
   );
 }
 
@@ -907,7 +942,7 @@ export function thisMissionNotFlippedThisTurn(options: ConditionOptions = {}): C
   return condition(
     (reader, at) => at?.missionIndex !== undefined && !thisTurnOf(reader)?.flipped.includes(at.missionIndex),
     () => 'this mission has not flipped this turn',
-    options
+    options,
   );
 }
 
@@ -916,7 +951,11 @@ export function thisMissionNotFlippedThisTurn(options: ConditionOptions = {}): C
  * stands, aboard a ship or in an away team, holds a headquarters mission.
  */
 export function atHeadquartersMission(options: ConditionOptions = {}): Condition {
-  return condition((reader, at) => missionAt(reader, at?.missionIndex)?.type === 'h', () => 'he is at a headquarters mission', options);
+  return condition(
+    (reader, at) => missionAt(reader, at?.missionIndex)?.type === 'h',
+    () => 'he is at a headquarters mission',
+    options,
+  );
 }
 
 /** Every condition holds (#2189): a face of a mission and its clause's own "if". The words join theirs with "and". */
@@ -929,7 +968,11 @@ export function allConditions(...conditions: Condition[]): Condition {
 
 /** "This mission is complete" (#2149): the mission of the slot `at.missionIndex` is completed. */
 export function thisMissionComplete(options: ConditionOptions = {}): Condition {
-  return condition((reader, at) => thisMission(reader, at)?.completed === true, () => 'this mission is complete', options);
+  return condition(
+    (reader, at) => thisMission(reader, at)?.completed === true,
+    () => 'this mission is complete',
+    options,
+  );
 }
 
 /**
@@ -939,7 +982,8 @@ export function thisMissionComplete(options: ConditionOptions = {}): Condition {
  */
 export function eachOtherMissionNonHeadquartersIn(quadrant: string, what: string, options: ConditionOptions = {}): Condition {
   const holds = (reader: TableReader, at: ConditionAt | undefined): boolean =>
-    at?.missionIndex !== undefined && missions(reader).every((m) => m.index === at.missionIndex || (m.type !== 'h' && m.quadrant === quadrant));
+    at?.missionIndex !== undefined &&
+    missions(reader).every((m) => m.index === at.missionIndex || (m.type !== 'h' && m.quadrant === quadrant));
   return condition(holds, () => `each of your other missions is a non-headquarters ${what} mission`, options);
 }
 
@@ -949,4 +993,8 @@ export function eachOtherMissionNonHeadquartersIn(quadrant: string, what: string
  * Game, p. 6) The solo table has no opponent and its player always takes turn 1, so no opponent has had a turn before
  * the player's first, and the condition never holds.
  */
-export const anyOpponentHasHadTurn: Condition = condition(() => false, () => 'an opponent has had a turn', {});
+export const anyOpponentHasHadTurn: Condition = condition(
+  () => false,
+  () => 'an opponent has had a turn',
+  {},
+);

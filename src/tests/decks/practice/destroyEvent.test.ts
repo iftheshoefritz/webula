@@ -23,7 +23,11 @@ const ORDER: OrderModel = {
 jest.mock('../../../lib/orderModels', () => {
   const actual = jest.requireActual('../../../lib/orderModels');
   const orderModelsOf = (name: string) => (name === 'Invented Saboteur' ? [ORDER] : actual.orderModelsOf(name));
-  return { ...actual, orderModelsOf, orderModelOf: (name: string, index: number) => orderModelsOf(name).find((m: OrderModel) => m.index === index) };
+  return {
+    ...actual,
+    orderModelsOf,
+    orderModelOf: (name: string, index: number) => orderModelsOf(name).find((m: OrderModel) => m.index === index),
+  };
 });
 
 const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInstance> = {}): CardInstance => ({
@@ -32,9 +36,18 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   face: 'up',
   ...extra,
 });
-const event = (id: string, name: string, extra: Partial<CardInstance> = {}) => card(id, { type: 'event', name: name.toLowerCase(), originalName: name }, extra);
+const event = (id: string, name: string, extra: Partial<CardInstance> = {}) =>
+  card(id, { type: 'event', name: name.toLowerCase(), originalName: name }, extra);
 const person = (id: string, name: string) =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, affiliation: 'federation', integrity: '5', cunning: '5', strength: '5' });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    affiliation: 'federation',
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+  });
 const dilemma = (id: string) => card(id, { type: 'dilemma', name: `snare ${id}`, originalName: `Snare ${id}` });
 
 const SABOTEUR = person('sab', 'Invented Saboteur');
@@ -45,7 +58,11 @@ const BANNER = event('banner', 'Invented Banner', { placedOn: [NOT_IN_PLAY] });
 const OUTPOST = card('outpost', { type: 'equipment', name: 'invented tool', originalName: 'Invented Tool' });
 const MISSION_EVENT = event('m-ev', 'Mission Event');
 const planet = (placedOn: CardInstance[]) =>
-  card('m0', { type: 'mission', name: 'moab iv', originalName: 'Moab IV', missiontype: 'p', quadrant: 'a' }, placedOn.length ? { placedOn } : {});
+  card(
+    'm0',
+    { type: 'mission', name: 'moab iv', originalName: 'Moab IV', missiontype: 'p', quadrant: 'a' },
+    placedOn.length ? { placedOn } : {},
+  );
 
 function table(events: boolean): TableState {
   return {
@@ -77,7 +94,8 @@ describe('the step "destroy an event" (#2014)', () => {
     const used = run(start, use);
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('destroy');
     // A pick outside the candidates, two picks, or no pick changes nothing.
-    for (const ids of [['h-ev'], ['d-ev'], ['outpost'], ['nip'], ['u1'], ['banner', 'm-ev'], []]) expect(run(used, { type: 'effectStep', ids })).toBe(used);
+    for (const ids of [['h-ev'], ['d-ev'], ['outpost'], ['nip'], ['u1'], ['banner', 'm-ev'], []])
+      expect(run(used, { type: 'effectStep', ids })).toBe(used);
     expect(run(used, { type: 'effectStep' })).toBe(used);
     const done = run(used, { type: 'effectStep', ids: ['banner'] });
     expect(done.table.core.map((c) => c.id)).toEqual(['outpost']);

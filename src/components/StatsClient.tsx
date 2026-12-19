@@ -4,19 +4,22 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Bar, Line } from 'react-chartjs-2';
+import { BarController, BarElement, Chart, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip } from 'chart.js';
 import {
-  BarController, BarElement, Chart, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip,
-} from 'chart.js';
-import { CYCLE_TIME_CAP_SECONDS, DEFAULT_CYCLE_TIME_PERIOD, TOKEN_TREND_DAYS, WEEKLY_MIN_RUNS, formatDuration, formatTokens, isoWeek } from '../lib/stats';
+  CYCLE_TIME_CAP_SECONDS,
+  DEFAULT_CYCLE_TIME_PERIOD,
+  TOKEN_TREND_DAYS,
+  WEEKLY_MIN_RUNS,
+  formatDuration,
+  formatTokens,
+  isoWeek,
+} from '../lib/stats';
 import type { CycleTimeHistogram, StatsSummary } from '../lib/stats';
 import { STATS_FIXTURE, statsFixtureAllowed } from '../lib/statsFixture';
 
 Chart.register(LineController, LineElement, PointElement, BarController, BarElement, LinearScale, CategoryScale, Tooltip);
 
-type LoadState =
-  | { kind: 'loading' }
-  | { kind: 'error' }
-  | { kind: 'ready'; stats: StatsSummary };
+type LoadState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; stats: StatsSummary };
 
 /** A distinct colour for series `i` of `n`. */
 function seriesColor(i: number, n: number): string {
@@ -38,7 +41,18 @@ const date = (iso: string | null) => (iso ? iso.slice(0, 10) : '–');
  * A series with a `trend` gets a second, dashed line in its colour (#2368), with no points and no
  * tooltip, hidden with the series by its toggle. One more toggle hides and shows every trend line.
  */
-function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabel, legendTestId, spanGaps = true, xTick, formatTitle }: {
+function LineChart({
+  labels,
+  series,
+  yTitle,
+  unitSeconds,
+  formatPoint,
+  countLabel,
+  legendTestId,
+  spanGaps = true,
+  xTick,
+  formatTitle,
+}: {
   labels: string[];
   /** `counts`, with `countLabel`, adds the count behind each point to its tooltip. */
   series: { label: string; data: (number | null)[]; counts?: number[]; trend?: (number | null)[] }[];
@@ -72,30 +86,38 @@ function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabe
         <Line
           data={{
             labels,
-            datasets: series.map((s, i) => ({
-              label: s.label,
-              data: s.data,
-              borderColor: seriesColor(i, series.length),
-              backgroundColor: seriesColor(i, series.length),
-              spanGaps,
-              tension: 0.2,
-              hidden: hidden.has(s.label),
-            })).concat(series.flatMap((s, i) => (s.trend
-              ? [{
-                  label: `${s.label} trend`,
-                  data: s.trend,
-                  borderColor: seriesColor(i, series.length),
-                  backgroundColor: seriesColor(i, series.length),
-                  spanGaps,
-                  tension: 0.2,
-                  hidden: hidden.has(s.label) || !trendsShown,
-                  borderDash: [6, 4],
-                  borderWidth: 2,
-                  pointRadius: 0,
-                  pointHoverRadius: 0,
-                  pointHitRadius: 0,
-                }]
-              : []))),
+            datasets: series
+              .map((s, i) => ({
+                label: s.label,
+                data: s.data,
+                borderColor: seriesColor(i, series.length),
+                backgroundColor: seriesColor(i, series.length),
+                spanGaps,
+                tension: 0.2,
+                hidden: hidden.has(s.label),
+              }))
+              .concat(
+                series.flatMap((s, i) =>
+                  s.trend
+                    ? [
+                        {
+                          label: `${s.label} trend`,
+                          data: s.trend,
+                          borderColor: seriesColor(i, series.length),
+                          backgroundColor: seriesColor(i, series.length),
+                          spanGaps,
+                          tension: 0.2,
+                          hidden: hidden.has(s.label) || !trendsShown,
+                          borderDash: [6, 4],
+                          borderWidth: 2,
+                          pointRadius: 0,
+                          pointHoverRadius: 0,
+                          pointHitRadius: 0,
+                        },
+                      ]
+                    : [],
+                ),
+              ),
           }}
           options={{
             maintainAspectRatio: false,
@@ -125,24 +147,25 @@ function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabe
             },
             plugins: {
               legend: { display: false },
-              tooltip: unitSeconds || formatPoint
-                ? {
-                    // The trend lines come after the series and have no tooltip of their own.
-                    filter: (item: { datasetIndex: number }) => item.datasetIndex < series.length,
-                    callbacks: {
-                      ...(formatTitle ? { title: (items: { label: string }[]) => formatTitle(items[0]?.label ?? '') } : {}),
-                      label: (ctx) => {
-                        const y = ctx.parsed.y ?? 0;
-                        const value = formatPoint
-                          ? formatPoint(ctx.datasetIndex, ctx.dataIndex, y)
-                          : formatDuration(y * (unitSeconds ?? 1));
-                        const n = series[ctx.datasetIndex]?.counts?.[ctx.dataIndex];
-                        const count = n === undefined || !countLabel ? '' : ` (${n} ${countLabel})`;
-                        return `${ctx.dataset.label}: ${value}${count}`;
+              tooltip:
+                unitSeconds || formatPoint
+                  ? {
+                      // The trend lines come after the series and have no tooltip of their own.
+                      filter: (item: { datasetIndex: number }) => item.datasetIndex < series.length,
+                      callbacks: {
+                        ...(formatTitle ? { title: (items: { label: string }[]) => formatTitle(items[0]?.label ?? '') } : {}),
+                        label: (ctx) => {
+                          const y = ctx.parsed.y ?? 0;
+                          const value = formatPoint
+                            ? formatPoint(ctx.datasetIndex, ctx.dataIndex, y)
+                            : formatDuration(y * (unitSeconds ?? 1));
+                          const n = series[ctx.datasetIndex]?.counts?.[ctx.dataIndex];
+                          const count = n === undefined || !countLabel ? '' : ` (${n} ${countLabel})`;
+                          return `${ctx.dataset.label}: ${value}${count}`;
+                        },
                       },
-                    },
-                  }
-                : {},
+                    }
+                  : {},
             },
           }}
         />
@@ -176,7 +199,11 @@ function LineChart({ labels, series, yTitle, unitSeconds, formatPoint, countLabe
               onClick={() => setTrendsShown((v) => !v)}
               className={`flex items-center gap-1 rounded px-1 py-0.5 hover:bg-white/10 ${trendsShown ? 'text-gray-200' : 'text-gray-500 line-through'}`}
             >
-              <span aria-hidden="true" className="inline-block w-4 border-t-2 border-dashed border-gray-300" style={{ opacity: trendsShown ? 1 : 0.3 }} />
+              <span
+                aria-hidden="true"
+                className="inline-block w-4 border-t-2 border-dashed border-gray-300"
+                style={{ opacity: trendsShown ? 1 : 0.3 }}
+              />
               Trend lines
             </button>
           </li>
@@ -277,11 +304,13 @@ function WeeklyCompletionChart({ completion }: { completion: StatsSummary['weekl
       </label>
       <LineChart
         labels={completion.weeks}
-        series={[{
-          label: 'Median completion time',
-          data: shown.medianSeconds.map((v) => (v === null ? null : Math.round(v / 360) / 10)),
-          counts: shown.counts,
-        }]}
+        series={[
+          {
+            label: 'Median completion time',
+            data: shown.medianSeconds.map((v) => (v === null ? null : Math.round(v / 360) / 10)),
+            counts: shown.counts,
+          },
+        ]}
         yTitle="hours"
         unitSeconds={3600}
         countLabel="issues"
@@ -289,8 +318,8 @@ function WeeklyCompletionChart({ completion }: { completion: StatsSummary['weekl
         spanGaps={false}
       />
       <p className="mt-2 text-xs text-gray-400">
-        Completed issues, from the first label to the close, by the week of the close. An outlier takes more
-        than {CYCLE_TIME_CAP_SECONDS / 86400} days. A week with no issue is a gap.
+        Completed issues, from the first label to the close, by the week of the close. An outlier takes more than{' '}
+        {CYCLE_TIME_CAP_SECONDS / 86400} days. A week with no issue is a gap.
       </p>
     </>
   );
@@ -328,13 +357,11 @@ function DailyTokensChart({ tokens }: { tokens: StatsSummary['dailyTokens'] }) {
         formatTitle={(day) => `${day} (${isoWeek(day)})`}
       />
       <p className="mt-2 text-xs text-gray-400" data-testid="stats-daily-tokens-caption">
-        Input, cache and output tokens together, by the UTC day the run was created; a tick marks the
-        Monday of each ISO week. A workflow needs {WEEKLY_MIN_RUNS} runs with tokens for a line, and the
-        line joins the days with a run across the days with none. A dashed line in the same colour is the
-        trend: the median per run of the {TOKEN_TREND_DAYS} days that end on the day.{' '}
-        {tokens.leftOut} Claude {tokens.leftOut === 1 ? 'run is' : 'runs are'} left out for no token
-        counts: Claude stopped at once, the log printed a short result record, or the run is older than the
-        90 days of log retention and was filed before the cache counts were kept.
+        Input, cache and output tokens together, by the UTC day the run was created; a tick marks the Monday of each ISO week. A workflow
+        needs {WEEKLY_MIN_RUNS} runs with tokens for a line, and the line joins the days with a run across the days with none. A dashed line
+        in the same colour is the trend: the median per run of the {TOKEN_TREND_DAYS} days that end on the day. {tokens.leftOut} Claude{' '}
+        {tokens.leftOut === 1 ? 'run is' : 'runs are'} left out for no token counts: Claude stopped at once, the log printed a short result
+        record, or the run is older than the 90 days of log retention and was filed before the cache counts were kept.
       </p>
     </>
   );
@@ -346,8 +373,8 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
   return (
     <div data-testid="stats-view">
       <p className="mb-6 text-gray-400" data-testid="stats-lag">
-        Latest run: {date(stats.latestRunAt)}. Latest issue snapshot: {date(stats.latestSnapshot?.date ?? null)}.
-        Workflow runs only; cloud sessions are not recorded.
+        Latest run: {date(stats.latestRunAt)}. Latest issue snapshot: {date(stats.latestSnapshot?.date ?? null)}. Workflow runs only; cloud
+        sessions are not recorded.
       </p>
 
       <Section title="Workflows" testId="stats-workflows">
@@ -388,9 +415,9 @@ export function StatsView({ stats }: { stats: StatsSummary }) {
           </table>
         </div>
         <p className="mt-2 text-xs text-gray-400">
-          Duration: from the start of the run to its end. &ldquo;Not success&rdquo; is the share of runs with any
-          conclusion other than success, cancelled runs too. Turns and cost count only the runs where Claude ran.
-          *Cost is an estimate at API prices; the workflows run on a subscription.
+          Duration: from the start of the run to its end. &ldquo;Not success&rdquo; is the share of runs with any conclusion other than
+          success, cancelled runs too. Turns and cost count only the runs where Claude ran. *Cost is an estimate at API prices; the
+          workflows run on a subscription.
         </p>
       </Section>
 
@@ -530,8 +557,12 @@ export default function StatsClient() {
         if (!res.ok) setState({ kind: 'error' });
         else setState({ kind: 'ready', stats: (await res.json()) as StatsSummary });
       })
-      .catch(() => { if (!cancelled) setState({ kind: 'error' }); });
-    return () => { cancelled = true; };
+      .catch(() => {
+        if (!cancelled) setState({ kind: 'error' });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [useFixture]);
 
   let body: React.ReactNode;
@@ -545,7 +576,9 @@ export default function StatsClient() {
       <div className="max-w-5xl mx-auto px-3 py-6 sm:px-4 sm:py-10">
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h1 className="text-2xl font-bold text-white">Agent stats</h1>
-          <Link href="/decks" className="text-sm underline hover:text-white">Deck builder</Link>
+          <Link href="/decks" className="text-sm underline hover:text-white">
+            Deck builder
+          </Link>
         </div>
         {body}
       </div>

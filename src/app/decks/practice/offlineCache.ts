@@ -26,8 +26,7 @@ export const shellPathOf = (url: string | URL): string | null => {
 };
 
 // The version of the card data in a set of headers: the ETag, else the Last-Modified, else ''.
-export const versionOf = (headers: Headers | undefined): string =>
-  headers?.get('ETag') ?? headers?.get('Last-Modified') ?? '';
+export const versionOf = (headers: Headers | undefined): string => headers?.get('ETag') ?? headers?.get('Last-Modified') ?? '';
 
 // Whether a fresh answer for the card data replaces the stored copy (#2253). The worker keeps one
 // copy under the plain URL and writes it only when the version changed, so a deploy with the same
@@ -57,7 +56,5 @@ export const isPublicDeckPath = (pathname: string): boolean =>
 // new index hides. `cachedPaths` are the paths of the cached requests, `files` the index's file names.
 export const staleChampionshipFiles = (cachedPaths: readonly string[], files: readonly string[]): string[] => {
   const listed = new Set(files.map((file) => `${CHAMPIONSHIP_DECKS_INDEX_URL}/${encodeURIComponent(file)}`));
-  return cachedPaths.filter(
-    (path) => path.startsWith(`${CHAMPIONSHIP_DECKS_INDEX_URL}/`) && !listed.has(path),
-  );
+  return cachedPaths.filter((path) => path.startsWith(`${CHAMPIONSHIP_DECKS_INDEX_URL}/`) && !listed.has(path));
 };

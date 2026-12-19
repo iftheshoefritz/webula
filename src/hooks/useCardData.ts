@@ -14,10 +14,7 @@ export interface CardDataSet {
 }
 
 // `unavailable`: the fetch failed or answered an error, offline with no stored copy above all.
-export type CardDataState =
-  | { status: 'loading' }
-  | ({ status: 'loaded' } & CardDataSet)
-  | { status: 'unavailable' };
+export type CardDataState = { status: 'loading' } | ({ status: 'loaded' } & CardDataSet) | { status: 'unavailable' };
 
 const LOADING: CardDataState = { status: 'loading' };
 const UNAVAILABLE: CardDataState = { status: 'unavailable' };
@@ -64,7 +61,9 @@ export function useCardData(given?: CardDataSet): CardDataState {
     loadCardData().then((set) => {
       if (!cancelled) setState(set ? { status: 'loaded', ...set } : UNAVAILABLE);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [fetching]);
 
   return given ? { status: 'loaded', ...given } : state;

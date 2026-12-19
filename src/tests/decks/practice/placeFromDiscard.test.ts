@@ -11,14 +11,30 @@ import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleO
 import { gameEventsOf } from '../../../app/decks/practice/gameEvents';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
-import { fromDiscardToDeck, fromDiscardToDeckTop, isAutomaticStep, type PickedFromSourceOf, type PlaceStep } from '../../../lib/effectSteps';
+import {
+  fromDiscardToDeck,
+  fromDiscardToDeckTop,
+  isAutomaticStep,
+  type PickedFromSourceOf,
+  type PlaceStep,
+} from '../../../lib/effectSteps';
 import { STEP_OF_EVENT } from '../../../lib/triggers/model';
 
 jest.mock('posthog-js', () => ({ capture: jest.fn() }));
 
 const card = (id: string, row: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type: 'event', name: id, originalName: id, ...row } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type: 'event',
+    name: id,
+    originalName: id,
+    ...row,
+  } as CardInstance['card'],
   face: 'up',
 });
 const ids = (cards: CardInstance[]) => cards.map((c) => c.id);
@@ -32,7 +48,8 @@ const table = (): TableState => ({
 });
 
 const of = (step: PlaceStep) => step.of as PickedFromSourceOf;
-const run = (t: TableState, step: PlaceStep, picked: unknown) => runPlace(t, undefined, undefined, step, { ids: picked, candidates: pickedFromSourceCandidates(t, of(step)) });
+const run = (t: TableState, step: PlaceStep, picked: unknown) =>
+  runPlace(t, undefined, undefined, step, { ids: picked, candidates: pickedFromSourceCandidates(t, of(step)) });
 
 const entry = (record: EffectStepRecord): RecordEntry => ({
   kind: 'triggerUsed',
@@ -45,8 +62,16 @@ const placed = (record: EffectStepRecord, t: TableState) => gameEventsOf(entry(r
 
 describe('the verb place from the discard pile into the draw deck (#2359)', () => {
   it('is a row of a selector, with the source `discardPile`, and keeps the record name of the kind it replaced', () => {
-    expect(fromDiscardToDeck(4)).toEqual({ kind: 'place', of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 4 }, to: { kind: 'drawDeck' } });
-    expect(fromDiscardToDeckTop()).toEqual({ kind: 'place', of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 1 }, to: { kind: 'drawDeckTop' } });
+    expect(fromDiscardToDeck(4)).toEqual({
+      kind: 'place',
+      of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 4 },
+      to: { kind: 'drawDeck' },
+    });
+    expect(fromDiscardToDeckTop()).toEqual({
+      kind: 'place',
+      of: { kind: 'pickedFromSource', source: { kind: 'discardPile' }, upTo: 1 },
+      to: { kind: 'drawDeckTop' },
+    });
     expect(recordStepName(fromDiscardToDeck(4))).toBe('fromDiscard');
     expect(recordStepName(fromDiscardToDeckTop())).toBe('fromDiscard');
     expect(isAutomaticStep(fromDiscardToDeck(4))).toBe(false);
@@ -55,7 +80,11 @@ describe('the verb place from the discard pile into the draw deck (#2359)', () =
 
   it('offers the discard pile, never a card removed from the game, and an `orFrom` source after it', () => {
     expect(ids(pickedFromSourceCandidates(table(), of(fromDiscardToDeck(4))))).toEqual(['d1', 'd2']);
-    expect(ids(pickedFromSourceCandidates(table(), { ...of(fromDiscardToDeck(4)), orFrom: { kind: 'botBrig' } }))).toEqual(['d1', 'd2', 'b1']);
+    expect(ids(pickedFromSourceCandidates(table(), { ...of(fromDiscardToDeck(4)), orFrom: { kind: 'botBrig' } }))).toEqual([
+      'd1',
+      'd2',
+      'b1',
+    ]);
   });
 
   it('places the picked cards into the draw deck, and emits a place event', () => {
@@ -64,7 +93,15 @@ describe('the verb place from the discard pile into the draw deck (#2359)', () =
     expect(ids(ran.table.drawDeck).sort()).toEqual(['d1', 'd2', 'k0', 'k1', 'k2']);
     expect(ran.record).toEqual({ step: 'fromDiscard', cards: ['d2', 'd1'] });
     expect(placed(ran.record, ran.table)).toEqual([
-      { kind: 'placed', cards: [{ id: 'd2', name: 'd2' }, { id: 'd1', name: 'd1' }], to: 'drawDeck', step: 'cards.placed' },
+      {
+        kind: 'placed',
+        cards: [
+          { id: 'd2', name: 'd2' },
+          { id: 'd1', name: 'd1' },
+        ],
+        to: 'drawDeck',
+        step: 'cards.placed',
+      },
     ]);
     expect(logEntryText(entry(ran.record))).toContain('took d2 and d1 from the discard pile into the draw deck');
   });
@@ -73,7 +110,9 @@ describe('the verb place from the discard pile into the draw deck (#2359)', () =
     const ran = run(table(), fromDiscardToDeckTop(), ['d2'])!;
     expect(ids(ran.table.drawDeck)).toEqual(['d2', 'k0', 'k1', 'k2']);
     expect(ran.record).toEqual({ step: 'fromDiscard', cards: ['d2'], to: 'deckTop' });
-    expect(placed(ran.record, ran.table)).toEqual([{ kind: 'placed', cards: [{ id: 'd2', name: 'd2' }], to: 'drawDeckTop', step: 'cards.placed' }]);
+    expect(placed(ran.record, ran.table)).toEqual([
+      { kind: 'placed', cards: [{ id: 'd2', name: 'd2' }], to: 'drawDeckTop', step: 'cards.placed' },
+    ]);
     expect(logEntryText(entry(ran.record))).toContain('took d2 from the discard pile onto the top of the draw deck');
   });
 
@@ -87,7 +126,8 @@ describe('the verb place from the discard pile into the draw deck (#2359)', () =
 
   it('refuses more than `upTo`, a card not offered, a repeat or no pick, the table unchanged', () => {
     const t = table();
-    for (const picked of [['d1', 'd2'], ['gone'], ['k0'], ['b1'], ['d1', 'd1'], 'd1', undefined]) expect(run(t, fromDiscardToDeckTop(), picked)).toBeNull();
+    for (const picked of [['d1', 'd2'], ['gone'], ['k0'], ['b1'], ['d1', 'd1'], 'd1', undefined])
+      expect(run(t, fromDiscardToDeckTop(), picked)).toBeNull();
     expect(runPlace(t, undefined, undefined, fromDiscardToDeck(4))).toBeNull();
   });
 
@@ -101,7 +141,15 @@ describe('the verb place from the discard pile into the draw deck (#2359)', () =
 describe('a save from before the verb (#2359)', () => {
   // Three of Nine Tactician Drone's order (#2015) at Moab IV: the row is the card's, the other cards invented.
   const person = (id: string, name: string) =>
-    card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, affiliation: 'borg', integrity: '5', cunning: '5', strength: '5' });
+    card(id, {
+      type: 'personnel',
+      name: name.toLowerCase(),
+      originalName: name,
+      affiliation: 'borg',
+      integrity: '5',
+      cunning: '5',
+      strength: '5',
+    });
   const start = (): GameState =>
     initialGameState({
       ...initialTableState,
@@ -109,7 +157,8 @@ describe('a save from before the verb (#2359)', () => {
       drawDeck: ['k0', 'k1', 'k2', 'k3', 'k4', 'k5'].map((id) => card(id)),
       discard: [card('d1')],
       missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
-        mission: i === 0 ? card('m0', { type: 'mission', name: 'moab iv', originalName: 'Moab IV', missiontype: 'p', quadrant: 'a' }) : null,
+        mission:
+          i === 0 ? card('m0', { type: 'mission', name: 'moab iv', originalName: 'Moab IV', missiontype: 'p', quadrant: 'a' }) : null,
         ships: [],
         awayTeam: i === 0 ? [person('drone', 'Three of Nine Tactician Drone'), person('p1', 'Crewman P1')] : [],
         underMission: [],
@@ -124,19 +173,31 @@ describe('a save from before the verb (#2359)', () => {
     const done = play(used, { type: 'effectStep', ids: ['d1', 'k1'], order });
     expect(ids(done.table.drawDeck)).toEqual(order);
     expect(ids(done.table.discard).sort()).toEqual(['k0', 'k2', 'k3']);
-    expect(done.log[0]).toMatchObject({ kind: 'orderUsed', effect: { steps: [{ step: 'fromDiscard', cards: ['d1', 'k1'], shuffled: true }] } });
+    expect(done.log[0]).toMatchObject({
+      kind: 'orderUsed',
+      effect: { steps: [{ step: 'fromDiscard', cards: ['d1', 'k1'], shuffled: true }] },
+    });
     expect(logEntryText(done.log[0])).toBe(
-      "Used Three of Nine Tactician Drone's order: placed Three of Nine Tactician Drone on the bottom of the draw deck, discarded k0, k1, k2 and k3 from the top of the draw deck, took d1 and k1 from the discard pile into the draw deck, shuffled the draw deck"
+      "Used Three of Nine Tactician Drone's order: placed Three of Nine Tactician Drone on the bottom of the draw deck, discarded k0, k1, k2 and k3 from the top of the draw deck, took d1 and k1 from the discard pile into the draw deck, shuffled the draw deck",
     );
     // The record of the old shape, read back as a save holds it.
     const saved = JSON.parse(JSON.stringify(done.log[0])) as RecordEntry;
     expect(gameEventsOf(saved, done.table).filter((e) => e.kind === 'placed')).toEqual([
-      { kind: 'placed', cards: [{ id: 'd1', name: 'd1' }, { id: 'k1', name: 'k1' }], to: 'drawDeck', step: 'cards.placed' },
+      {
+        kind: 'placed',
+        cards: [
+          { id: 'd1', name: 'd1' },
+          { id: 'k1', name: 'k1' },
+        ],
+        to: 'drawDeck',
+        step: 'cards.placed',
+      },
     ]);
   });
 
   it('refuses a stage the verb does not take, the state unchanged', () => {
     const used = play(start(), withShuffleOrders(start().table, { type: 'useOrder', id: 'drone', order: 0 }, []));
-    for (const picked of [['d1', 'k0', 'k1', 'k2', 'k3'], ['drone'], ['d1', 'd1']]) expect(gameReducer(used, { type: 'effectStep', ids: picked })).toBe(used);
+    for (const picked of [['d1', 'k0', 'k1', 'k2', 'k3'], ['drone'], ['d1', 'd1']])
+      expect(gameReducer(used, { type: 'effectStep', ids: picked })).toBe(used);
   });
 });

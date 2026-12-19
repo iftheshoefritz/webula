@@ -49,9 +49,20 @@ export function pileLabelOf(
   // A label that reads the selection (Cunning Illusion, #1845) plays the roll the reveal kept, as the Resolve does.
   let call = 0;
   const picks = revealPicks
-    ? (count: number, pool: number[]) => (revealPicks[call++] ?? []).map((id) => personnelIds.indexOf(id)).filter((k) => pool.includes(k)).slice(0, count)
+    ? (count: number, pool: number[]) =>
+        (revealPicks[call++] ?? [])
+          .map((id) => personnelIds.indexOf(id))
+          .filter((k) => pool.includes(k))
+          .slice(0, count)
     : undefined;
-  const { labels } = playPileStack(withRevealedCost(attempt, model, revealed), [model, ...modelsOf(rest)], seededRandom(LABEL_SEED), undefined, 0, picks ? { picks } : {});
+  const { labels } = playPileStack(
+    withRevealedCost(attempt, model, revealed),
+    [model, ...modelsOf(rest)],
+    seededRandom(LABEL_SEED),
+    undefined,
+    0,
+    picks ? { picks } : {},
+  );
   const texts = labels.filter((l) => l.title === model.title).map((l) => l.label);
   return texts.length ? texts.join('; ') : null;
 }

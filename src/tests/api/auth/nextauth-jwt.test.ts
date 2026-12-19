@@ -60,8 +60,7 @@ describe('a refresh that Google refuses (#1660)', () => {
 });
 
 describe('the session of a token whose refresh failed', () => {
-  const session = (token: object) =>
-    authOptions.callbacks!.session!({ session: { expires: '' }, token } as any) as any;
+  const session = (token: object) => authOptions.callbacks!.session!({ session: { expires: '' }, token } as any) as any;
 
   it('reports no Drive scope, so the Drive pickers show their sign-in button again', async () => {
     const s = await session({ hasDriveScope: true, error: 'RefreshAccessTokenError' });

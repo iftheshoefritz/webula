@@ -38,7 +38,7 @@ describe('CharacteristicCompareTable', () => {
       <CharacteristicCompareTable
         decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ keywords: 'Diplomat', count: 3 })] }]}
         {...keywordProps}
-      />
+      />,
     );
     expect(screen.getByText('Deck A')).toBeInTheDocument();
     const row = screen.getByText('Diplomat').closest('tr')!;
@@ -57,7 +57,7 @@ describe('CharacteristicCompareTable', () => {
           },
         ]}
         {...keywordProps}
-      />
+      />,
     );
     expect(screen.getByText('Deck A')).toBeInTheDocument();
     expect(screen.getByText('Deck B')).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe('CharacteristicCompareTable', () => {
       <CharacteristicCompareTable
         decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ keywords: 'Diplomat.Scientist', count: 1 })] }]}
         {...keywordProps}
-      />
+      />,
     );
     expect(screen.getByText('Diplomat').closest('tr')).not.toBeNull();
     expect(screen.getByText('Scientist').closest('tr')).not.toBeNull();
@@ -86,7 +86,7 @@ describe('CharacteristicCompareTable', () => {
           { id: 'b', name: 'Deck B', rows: [makeRow({ keywords: 'Scientist', count: 1 })] },
         ]}
         {...keywordProps}
-      />
+      />,
     );
     const row = screen.getByText('Diplomat').closest('tr')!;
     const cells = within(row).getAllByRole('cell');
@@ -99,7 +99,7 @@ describe('CharacteristicCompareTable', () => {
       <CharacteristicCompareTable
         decks={[{ id: 'a', name: 'Deck A', rows: [makeRow({ keywords: 'Diplomat', count: 1 })] }]}
         {...keywordProps}
-      />
+      />,
     );
     const row = screen.getByText('Diplomat').closest('tr')!;
     expect(row.className).toContain('group');
@@ -124,7 +124,7 @@ describe('CharacteristicCompareTable', () => {
           },
         ]}
         {...keywordProps}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Deck A' }));
@@ -149,7 +149,7 @@ describe('CharacteristicCompareTable', () => {
           },
         ]}
         {...keywordProps}
-      />
+      />,
     );
 
     const header = screen.getByRole('button', { name: 'Deck A' });

@@ -107,8 +107,7 @@ const renderFixture = async (fixture: string) => {
   });
 };
 
-const savedTable = (fixture = 'attempt'): SavedTable =>
-  JSON.parse(localStorage.getItem(`practiceGame:fixture=${fixture}`)!).table;
+const savedTable = (fixture = 'attempt'): SavedTable => JSON.parse(localStorage.getItem(`practiceGame:fixture=${fixture}`)!).table;
 const ship = () => savedTable().missions[2].ships[0];
 const crewIds = () => (ship().crew ?? []).map((c) => c.id);
 const undoLabel = () => screen.getByTestId('undo-button').getAttribute('aria-label');

@@ -13,7 +13,8 @@ import { modifierCardOf, type TableRead, tableReadOf } from './tableView';
 // away teams and ships, the core, the hand, the discard pile, the brig (#1684), the score and the Range used.
 // The readers build the table view of it once (#1878), and the modifier rows read the view.
 // The attempt carries the changes an ability made for the rest of it (#1835).
-export type AttributeTable = Pick<TableState, 'missions' | 'core' | 'hand' | 'discard' | 'brig' | 'score' | 'rangeUsed'> & Partial<Pick<TableState, 'attempt'>>;
+export type AttributeTable = Pick<TableState, 'missions' | 'core' | 'hand' | 'discard' | 'brig' | 'score' | 'rangeUsed'> &
+  Partial<Pick<TableState, 'attempt'>>;
 
 export interface PersonnelAttributes {
   integrity: number;
@@ -32,7 +33,7 @@ export interface ShipAttributes {
  */
 export const ATTRIBUTE_REGISTRY: ReadonlyMap<string, { title: string }> = modifierTitles(
   ATTRIBUTE_QUANTITIES,
-  (r) => r.changes.selfGain?.attrs !== undefined && tableCountsGain(r.changes.selfGain)
+  (r) => r.changes.selfGain?.attrs !== undefined && tableCountsGain(r.changes.selfGain),
 );
 
 /** The attribute title of a card, by its title less the version suffix, or undefined for a title with no row. */

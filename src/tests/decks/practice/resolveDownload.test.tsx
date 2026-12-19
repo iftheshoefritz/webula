@@ -45,7 +45,10 @@ function table(deck?: CardInstance[], { boStopped = false }: { boStopped?: boole
     missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
       mission: i === 0 ? card('m0', { type: 'mission', name: 'moab iv', originalName: 'Moab IV', missiontype: 'p' }) : null,
       ships: [],
-      awayTeam: i === 0 ? [person('ann', 'Ann Invented'), person('bo', 'Bo Invented', '[AU][TNG]', { stopped: boStopped }), person('dee', 'Dee Invented')] : [],
+      awayTeam:
+        i === 0
+          ? [person('ann', 'Ann Invented'), person('bo', 'Bo Invented', '[AU][TNG]', { stopped: boStopped }), person('dee', 'Dee Invented')]
+          : [],
       underMission: [],
     })),
     brig: [person('cy', 'Cy Invented')],
@@ -107,7 +110,7 @@ describe('the download (#1746)', () => {
     expect(after.log).toHaveLength(game.log.length + 1);
     const entry = after.log[after.log.length - 1];
     expect(logEntryText(entry)).toBe(
-      'Downloaded Ann Invented (Second Edition), shuffled the draw deck, and Second Edition went to the discard pile'
+      'Downloaded Ann Invented (Second Edition), shuffled the draw deck, and Second Edition went to the discard pile',
     );
     expect(isRecordEntry(JSON.parse(JSON.stringify(entry)))).toBe(true);
 
@@ -127,7 +130,7 @@ describe('the download (#1746)', () => {
     expect(after.table.hand.map((c) => c.id)).toEqual(['h1', 'bo2', 'd4']);
     expect(after.table.drawDeck).toHaveLength(5);
     expect(logEntryText(after.log[after.log.length - 1])).toBe(
-      'Downloaded Bo Invented (Second Edition), shuffled the draw deck, drew 1 card, and Second Edition went to the discard pile'
+      'Downloaded Bo Invented (Second Edition), shuffled the draw deck, drew 1 card, and Second Edition went to the discard pile',
     );
   });
 
@@ -165,14 +168,19 @@ describe('the panel step (#1746)', () => {
               {
                 key: 'awayTeam-0',
                 label: 'Away team at Moab IV',
-                cards: t.missions[0].awayTeam.map((c) => ({ id: c.id, name: String(c.card.originalName), affiliation: 'federation', card: c })),
+                cards: t.missions[0].awayTeam.map((c) => ({
+                  id: c.id,
+                  name: String(c.card.originalName),
+                  affiliation: 'federation',
+                  card: c,
+                })),
               },
             ],
             available: (id) => downloadCopyOf(t, id) !== null,
             onDownload,
           }}
         />
-      </DndContext>
+      </DndContext>,
     );
     const rows = screen.getAllByTestId('resolve-personnel');
     expect(rows.map((r) => r.hasAttribute('disabled'))).toEqual([false, false, true]);

@@ -20,7 +20,8 @@ const card = (id: string, row: Record<string, unknown>): CardInstance => ({
 });
 const named = (id: string, name: string, type: string, extra: Record<string, unknown> = {}) =>
   card(id, { type, name: name.toLowerCase(), originalName: name, ...extra });
-const person = (id: string, skills: string) => named(id, `Crewman ${id}`, 'personnel', { skills, integrity: '5', cunning: '5', strength: '5' });
+const person = (id: string, skills: string) =>
+  named(id, `Crewman ${id}`, 'personnel', { skills, integrity: '5', cunning: '5', strength: '5' });
 const scroll = named('scroll', 'Renewal Scroll', 'event');
 const planet = named('m-p', 'Moab IV', 'mission', { missiontype: 'p', quadrant: 'a', skills: 'Anthropology, Medical' });
 const space = named('m-s', 'Bilana System', 'mission', { missiontype: 's', quadrant: 'a', skills: 'Astrometrics' });
@@ -53,8 +54,12 @@ describe('Renewal Scroll (#1837)', () => {
   const start = () => initialGameState(table([diplomat, person('d2', 'Honor Telepathy')]));
 
   it('is an order row with a cost from the discard pile and a skill choice, and a requirement row', () => {
-    expect(orderModelOf('Renewal Scroll', 0)?.cost).toMatchObject([{ kind: 'place', of: { kind: 'fromDiscardPile' }, to: { kind: 'onThis' } }]);
-    expect(orderModelOf('Renewal Scroll', 0)?.steps).toEqual([{ kind: 'chooseValue', of: { kind: 'skill', exclude: ['Acquisition', 'Intelligence', 'Law', 'Telepathy'] } }]);
+    expect(orderModelOf('Renewal Scroll', 0)?.cost).toMatchObject([
+      { kind: 'place', of: { kind: 'fromDiscardPile' }, to: { kind: 'onThis' } },
+    ]);
+    expect(orderModelOf('Renewal Scroll', 0)?.steps).toEqual([
+      { kind: 'chooseValue', of: { kind: 'skill', exclude: ['Acquisition', 'Intelligence', 'Law', 'Telepathy'] } },
+    ]);
     expect(cardRequirementRowOf('Renewal Scroll')?.add).toBe('named');
     expect(availableOrdersOf(start()).map((o) => o.instance.id)).toEqual(['scroll']);
   });
@@ -65,10 +70,9 @@ describe('Renewal Scroll (#1837)', () => {
     expect(used.table.discard.map((c) => c.id)).toEqual(['d2']);
     expect(scrollOf(used)?.placedOn?.map((c) => c.id)).toEqual(['d1']);
     expect(pendingOrderOf(used)?.stage.lead.kind).toBe('chooseValue');
-    expect(chooseSkillOptions(used.table, 'scroll', { kind: 'skill', exclude: ['Acquisition', 'Intelligence', 'Law', 'Telepathy'] })).toEqual([
-      'Diplomacy',
-      'Leadership',
-    ]);
+    expect(
+      chooseSkillOptions(used.table, 'scroll', { kind: 'skill', exclude: ['Acquisition', 'Intelligence', 'Law', 'Telepathy'] }),
+    ).toEqual(['Diplomacy', 'Leadership']);
     expect(run(used, choose('Law'))).toBe(used);
     expect(run(used, choose('Honor'))).toBe(used);
     const chosen = run(used, choose('Diplomacy'));

@@ -12,9 +12,7 @@ describe('BookmarkletLink', () => {
   });
 
   it('updates the href when the prop changes', () => {
-    const { getByText, rerender } = render(
-      <BookmarkletLink href="javascript:1">Import</BookmarkletLink>
-    );
+    const { getByText, rerender } = render(<BookmarkletLink href="javascript:1">Import</BookmarkletLink>);
     rerender(<BookmarkletLink href="javascript:2">Import</BookmarkletLink>);
     expect(getByText('Import')).toHaveAttribute('href', 'javascript:2');
   });

@@ -3,16 +3,36 @@
 import { useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import searchQueryParser from 'search-query-parser';
 import { textColumns, textAbbreviations, numericColumns, numericAbbreviations } from '../lib/constants';
-import { SKILLS, AFFILIATIONS, SETS, SET_ABBREVIATIONS_TO_NAMES, CARD_TYPES, QUADRANTS, STAFF_OPTIONS, HOF_OPTIONS, UNIQUE_OPTIONS, MISSION_OPTIONS, DILEMMA_TYPES, ICONS, KEYWORDS, AFFILIATION_ICONS, CARD_ICON_IMAGES, DILEMMA_TYPE_ICONS, MISSION_TYPE_ICONS, SHIP_CLASSES, SPECIES } from '../lib/missionRequirements';
+import {
+  SKILLS,
+  AFFILIATIONS,
+  SETS,
+  SET_ABBREVIATIONS_TO_NAMES,
+  CARD_TYPES,
+  QUADRANTS,
+  STAFF_OPTIONS,
+  HOF_OPTIONS,
+  UNIQUE_OPTIONS,
+  MISSION_OPTIONS,
+  DILEMMA_TYPES,
+  ICONS,
+  KEYWORDS,
+  AFFILIATION_ICONS,
+  CARD_ICON_IMAGES,
+  DILEMMA_TYPE_ICONS,
+  MISSION_TYPE_ICONS,
+  SHIP_CLASSES,
+  SPECIES,
+} from '../lib/missionRequirements';
 import { HQ_NAMES } from '../lib/reportsToOptions';
 import { usePlaytestCards, type PlaytestSetInfo } from '../hooks/usePlaytestCards';
 
 // Create reverse mappings: abbreviation → full keyword
 const textAbbreviationToFull: Record<string, string> = Object.fromEntries(
-  Object.entries(textAbbreviations).map(([full, abbrev]) => [abbrev, full])
+  Object.entries(textAbbreviations).map(([full, abbrev]) => [abbrev, full]),
 );
 const numericAbbreviationToFull: Record<string, string> = Object.fromEntries(
-  Object.entries(numericAbbreviations).map(([full, abbrev]) => [abbrev, full])
+  Object.entries(numericAbbreviations).map(([full, abbrev]) => [abbrev, full]),
 );
 
 // Expand an abbreviation to its full keyword, or return as-is if already full
@@ -24,11 +44,16 @@ function expandKeyword(keyword: string): string {
 function getFilterIconSrc(key: string, value: string): string | null {
   const fullKey = expandKeyword(key);
   switch (fullKey) {
-    case 'affiliation': return AFFILIATION_ICONS[value.toLowerCase()] ?? null;
-    case 'icons': return CARD_ICON_IMAGES[value.toLowerCase()] ?? null;
-    case 'dilemmatype': return DILEMMA_TYPE_ICONS[value.toLowerCase()] ?? null;
-    case 'missiontype': return MISSION_TYPE_ICONS[value.toLowerCase()] ?? null;
-    default: return null;
+    case 'affiliation':
+      return AFFILIATION_ICONS[value.toLowerCase()] ?? null;
+    case 'icons':
+      return CARD_ICON_IMAGES[value.toLowerCase()] ?? null;
+    case 'dilemmatype':
+      return DILEMMA_TYPE_ICONS[value.toLowerCase()] ?? null;
+    case 'missiontype':
+      return MISSION_TYPE_ICONS[value.toLowerCase()] ?? null;
+    default:
+      return null;
   }
 }
 
@@ -46,11 +71,16 @@ function getFilterDisplayValue(key: string, value: string, playtestSets: Playtes
 // Look up icon for a typeahead option value (may be original case)
 function getOptionIconSrc(field: string, value: string): string | null {
   switch (field) {
-    case 'affiliation': return AFFILIATION_ICONS[value.toLowerCase()] ?? null;
-    case 'icons': return CARD_ICON_IMAGES[value.toLowerCase()] ?? null;
-    case 'dilemmatype': return DILEMMA_TYPE_ICONS[value.toLowerCase()] ?? null;
-    case 'missiontype': return MISSION_TYPE_ICONS[value.toLowerCase()] ?? null;
-    default: return null;
+    case 'affiliation':
+      return AFFILIATION_ICONS[value.toLowerCase()] ?? null;
+    case 'icons':
+      return CARD_ICON_IMAGES[value.toLowerCase()] ?? null;
+    case 'dilemmatype':
+      return DILEMMA_TYPE_ICONS[value.toLowerCase()] ?? null;
+    case 'missiontype':
+      return MISSION_TYPE_ICONS[value.toLowerCase()] ?? null;
+    default:
+      return null;
   }
 }
 
@@ -89,16 +119,58 @@ const TEXT_INPUT_FILTER_TITLES: Record<string, string> = {
 };
 
 const SIMPLE_TYPEAHEAD_CONFIGS: Record<string, SimpleTypeaheadConfig> = {
-  staff: { field: 'staff', title: 'Select Staff', options: STAFF_OPTIONS, placeholder: 'Search staff...', noMatchText: 'No staff options match' },
+  staff: {
+    field: 'staff',
+    title: 'Select Staff',
+    options: STAFF_OPTIONS,
+    placeholder: 'Search staff...',
+    noMatchText: 'No staff options match',
+  },
   hof: { field: 'hof', title: 'Select Hall of Fame', options: HOF_OPTIONS, placeholder: 'Search...', noMatchText: 'No options match' },
   unique: { field: 'unique', title: 'Select Unique', options: UNIQUE_OPTIONS, placeholder: 'Search...', noMatchText: 'No options match' },
-  missiontype: { field: 'missiontype', title: 'Select Mission Type', options: MISSION_OPTIONS, placeholder: 'Search mission types...', noMatchText: 'No mission types match' },
-  dilemmatype: { field: 'dilemmatype', title: 'Select Dilemma Type', options: DILEMMA_TYPES, placeholder: 'Search dilemma types...', noMatchText: 'No dilemma types match' },
+  missiontype: {
+    field: 'missiontype',
+    title: 'Select Mission Type',
+    options: MISSION_OPTIONS,
+    placeholder: 'Search mission types...',
+    noMatchText: 'No mission types match',
+  },
+  dilemmatype: {
+    field: 'dilemmatype',
+    title: 'Select Dilemma Type',
+    options: DILEMMA_TYPES,
+    placeholder: 'Search dilemma types...',
+    noMatchText: 'No dilemma types match',
+  },
   icons: { field: 'icons', title: 'Select an Icon', options: ICONS, placeholder: 'Search icons...', noMatchText: 'No icons match' },
-  keywords: { field: 'keywords', title: 'Select a Keyword', options: KEYWORDS, placeholder: 'Search keywords...', noMatchText: 'No keywords match' },
-  reportsto: { field: 'reportsto', title: 'Select a Headquarters', options: HQ_NAMES, placeholder: 'Search headquarters...', noMatchText: 'No headquarters match' },
-  class: { field: 'class', title: 'Select a Class', options: SHIP_CLASSES, placeholder: 'Search classes...', noMatchText: 'No classes match' },
-  species: { field: 'species', title: 'Select a Species', options: SPECIES, placeholder: 'Search species...', noMatchText: 'No species match' },
+  keywords: {
+    field: 'keywords',
+    title: 'Select a Keyword',
+    options: KEYWORDS,
+    placeholder: 'Search keywords...',
+    noMatchText: 'No keywords match',
+  },
+  reportsto: {
+    field: 'reportsto',
+    title: 'Select a Headquarters',
+    options: HQ_NAMES,
+    placeholder: 'Search headquarters...',
+    noMatchText: 'No headquarters match',
+  },
+  class: {
+    field: 'class',
+    title: 'Select a Class',
+    options: SHIP_CLASSES,
+    placeholder: 'Search classes...',
+    noMatchText: 'No classes match',
+  },
+  species: {
+    field: 'species',
+    title: 'Select a Species',
+    options: SPECIES,
+    placeholder: 'Search species...',
+    noMatchText: 'No species match',
+  },
 };
 
 const NUMERIC_DEFAULTS: Record<string, number> = {
@@ -207,9 +279,7 @@ export function parseFilters(searchQuery: string): ParsedFilter[] {
     const excluded = parsedQuery.exclude;
     allKeywords.forEach((keyword) => {
       if (excluded[keyword]) {
-        const values = Array.isArray(excluded[keyword])
-          ? excluded[keyword]
-          : [excluded[keyword]];
+        const values = Array.isArray(excluded[keyword]) ? excluded[keyword] : [excluded[keyword]];
         const displayKey = expandKeyword(keyword);
         values.forEach((value: string) => {
           const needsQuotes = value.includes(' ');
@@ -588,52 +658,53 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
       {filters.map((filter, index) => {
         const pillIconSrc = filter.key ? getFilterIconSrc(filter.key, filter.value) : null;
         const fullKey = filter.key ? expandKeyword(filter.key) : '';
-        const pillPrefix = filter.key
-          ? `${filter.isExclude ? '-' : ''}${fullKey}:`
-          : '';
+        const pillPrefix = filter.key ? `${filter.isExclude ? '-' : ''}${fullKey}:` : '';
         return (
-        <span
-          key={`${filter.rawText}-${index}`}
-          className="filter-chip inline-flex items-center gap-1.5 px-2.5 py-1.5
+          <span
+            key={`${filter.rawText}-${index}`}
+            className="filter-chip inline-flex items-center gap-1.5 px-2.5 py-1.5
                      bg-accent/20 border border-accent/40 rounded-lg
                      text-sm font-mono text-text-primary"
-        >
-          <button
-            onClick={() => handleEditFilter(filter)}
-            className={filter.isExclude ? 'text-red-400' : ''}
-            aria-label={`Edit ${filter.rawText} filter`}
           >
-            {pillIconSrc ? (
-              <span className="inline-flex items-center gap-1">
-                <span>{pillPrefix}</span>
-                <img src={pillIconSrc} alt={filter.value} title={filter.value} width={16} height={16} style={{ display: 'inline', verticalAlign: 'middle' }} />
-              </span>
-            ) : filter.key ? (
-              (() => {
-                const displayVal = getFilterDisplayValue(filter.key, filter.value, playtestSets);
-                const needsQuotes = displayVal.includes(' ');
-                return `${filter.isExclude ? '-' : ''}${fullKey}:${needsQuotes ? `"${displayVal}"` : displayVal}`;
-              })()
-            ) : (
-              filter.rawText
-            )}
-          </button>
-          <button
-            onClick={() => handleRemoveFilter(filter)}
-            className="text-text-muted hover:text-text-primary transition-colors ml-0.5"
-            aria-label={`Remove ${filter.rawText} filter`}
-          >
-            ×
-          </button>
-        </span>
+            <button
+              onClick={() => handleEditFilter(filter)}
+              className={filter.isExclude ? 'text-red-400' : ''}
+              aria-label={`Edit ${filter.rawText} filter`}
+            >
+              {pillIconSrc ? (
+                <span className="inline-flex items-center gap-1">
+                  <span>{pillPrefix}</span>
+                  <img
+                    src={pillIconSrc}
+                    alt={filter.value}
+                    title={filter.value}
+                    width={16}
+                    height={16}
+                    style={{ display: 'inline', verticalAlign: 'middle' }}
+                  />
+                </span>
+              ) : filter.key ? (
+                (() => {
+                  const displayVal = getFilterDisplayValue(filter.key, filter.value, playtestSets);
+                  const needsQuotes = displayVal.includes(' ');
+                  return `${filter.isExclude ? '-' : ''}${fullKey}:${needsQuotes ? `"${displayVal}"` : displayVal}`;
+                })()
+              ) : (
+                filter.rawText
+              )}
+            </button>
+            <button
+              onClick={() => handleRemoveFilter(filter)}
+              className="text-text-muted hover:text-text-primary transition-colors ml-0.5"
+              aria-label={`Remove ${filter.rawText} filter`}
+            >
+              ×
+            </button>
+          </span>
         );
       })}
 
-      <button
-        onClick={handleAddFilterClick}
-        className="filter-chip-add"
-        aria-label="Add filter"
-      >
+      <button onClick={handleAddFilterClick} className="filter-chip-add" aria-label="Add filter">
         + Add filter
       </button>
 
@@ -651,19 +722,11 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 <div className="flex flex-col items-center gap-1">
                   <span className="text-xs text-text-muted">Min</span>
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setRangeMin((m) => m - 1)}
-                      className="btn-icon btn-icon-sm"
-                      aria-label="−"
-                    >
+                    <button onClick={() => setRangeMin((m) => m - 1)} className="btn-icon btn-icon-sm" aria-label="−">
                       −
                     </button>
                     <span className="font-mono text-lg min-w-[2ch] text-center">{rangeMin}</span>
-                    <button
-                      onClick={() => setRangeMin((m) => m + 1)}
-                      className="btn-icon btn-icon-sm"
-                      aria-label="+"
-                    >
+                    <button onClick={() => setRangeMin((m) => m + 1)} className="btn-icon btn-icon-sm" aria-label="+">
                       +
                     </button>
                   </div>
@@ -671,19 +734,11 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 <div className="flex flex-col items-center gap-1">
                   <span className="text-xs text-text-muted">Max</span>
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setRangeMax((m) => m - 1)}
-                      className="btn-icon btn-icon-sm"
-                      aria-label="−"
-                    >
+                    <button onClick={() => setRangeMax((m) => m - 1)} className="btn-icon btn-icon-sm" aria-label="−">
                       −
                     </button>
                     <span className="font-mono text-lg min-w-[2ch] text-center">{rangeMax}</span>
-                    <button
-                      onClick={() => setRangeMax((m) => m + 1)}
-                      className="btn-icon btn-icon-sm"
-                      aria-label="+"
-                    >
+                    <button onClick={() => setRangeMax((m) => m + 1)} className="btn-icon btn-icon-sm" aria-label="+">
                       +
                     </button>
                   </div>
@@ -712,9 +767,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 autoFocus
               />
               {(() => {
-                const filtered = SKILLS.filter((s) =>
-                  s.toLowerCase().includes(skillsSearch.toLowerCase())
-                );
+                const filtered = SKILLS.filter((s) => s.toLowerCase().includes(skillsSearch.toLowerCase()));
                 return filtered.length > 0 ? (
                   <ul className="flex flex-col gap-0.5 max-h-48 overflow-y-auto">
                     {filtered.map((skill) => (
@@ -750,27 +803,25 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 autoFocus
               />
               {(() => {
-                const filtered = AFFILIATIONS.filter((a) =>
-                  a.label.toLowerCase().includes(affiliationSearch.toLowerCase())
-                );
+                const filtered = AFFILIATIONS.filter((a) => a.label.toLowerCase().includes(affiliationSearch.toLowerCase()));
                 return filtered.length > 0 ? (
                   <ul className="flex flex-col gap-0.5 max-h-48 overflow-y-auto">
                     {filtered.map((affiliation) => {
                       const iconSrc = getOptionIconSrc('affiliation', affiliation.value);
                       return (
-                      <li
-                        key={affiliation.value}
-                        role="option"
-                        aria-selected={false}
-                        onClick={() => handleSelectAffiliation(affiliation.value)}
-                        className="px-2 py-1 text-sm text-text-secondary hover:text-text-primary
+                        <li
+                          key={affiliation.value}
+                          role="option"
+                          aria-selected={false}
+                          onClick={() => handleSelectAffiliation(affiliation.value)}
+                          className="px-2 py-1 text-sm text-text-secondary hover:text-text-primary
                                    hover:bg-white/[0.08] rounded cursor-pointer transition-colors"
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          {iconSrc && <img src={iconSrc} alt="" width={16} height={16} style={{ display: 'inline' }} />}
-                          {affiliation.label}
-                        </span>
-                      </li>
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            {iconSrc && <img src={iconSrc} alt="" width={16} height={16} style={{ display: 'inline' }} />}
+                            {affiliation.label}
+                          </span>
+                        </li>
                       );
                     })}
                   </ul>
@@ -794,9 +845,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 autoFocus
               />
               {(() => {
-                const filtered = setOptions.filter((s) =>
-                  s.label.toLowerCase().includes(setSearch.toLowerCase())
-                );
+                const filtered = setOptions.filter((s) => s.label.toLowerCase().includes(setSearch.toLowerCase()));
                 return filtered.length > 0 ? (
                   <ul className="flex flex-col gap-0.5 max-h-48 overflow-y-auto">
                     {filtered.map((set) => (
@@ -832,9 +881,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 autoFocus
               />
               {(() => {
-                const filtered = QUADRANTS.filter((q) =>
-                  q.label.toLowerCase().includes(quadrantSearch.toLowerCase())
-                );
+                const filtered = QUADRANTS.filter((q) => q.label.toLowerCase().includes(quadrantSearch.toLowerCase()));
                 return filtered.length > 0 ? (
                   <ul className="flex flex-col gap-0.5 max-h-48 overflow-y-auto">
                     {filtered.map((quadrant) => (
@@ -870,9 +917,7 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 autoFocus
               />
               {(() => {
-                const filtered = CARD_TYPES.filter((t) =>
-                  t.toLowerCase().includes(typeSearch.toLowerCase())
-                );
+                const filtered = CARD_TYPES.filter((t) => t.toLowerCase().includes(typeSearch.toLowerCase()));
                 return filtered.length > 0 ? (
                   <ul className="flex flex-col gap-0.5 max-h-48 overflow-y-auto">
                     {filtered.map((cardType) => (
@@ -908,34 +953,34 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 autoFocus
               />
               {(() => {
-                const filtered = activeSimpleTypeahead.options.filter((o) =>
-                  o.toLowerCase().includes(simpleTypeaheadSearch.toLowerCase())
-                );
+                const filtered = activeSimpleTypeahead.options.filter((o) => o.toLowerCase().includes(simpleTypeaheadSearch.toLowerCase()));
                 return filtered.length > 0 ? (
                   <ul className="flex flex-col gap-0.5 max-h-48 overflow-y-auto">
                     {filtered.map((option) => {
                       const iconSrc = getOptionIconSrc(activeSimpleTypeahead.field, option);
                       return (
-                      <li
-                        key={option}
-                        role="option"
-                        aria-selected={false}
-                        onClick={() => {
-                          const base = getBaseQuery();
-                          const prefix = base.trim() ? `${base.trim()} ` : '';
-                          const excludePrefix = filterMode === 'exclude' ? '-' : '';
-                          const needsQuotes = option.includes(' ');
-                          setSearchQuery(`${prefix}${excludePrefix}${activeSimpleTypeahead.field}:${needsQuotes ? `"${option}"` : option}`);
-                          closePopover();
-                        }}
-                        className="px-2 py-1 text-sm text-text-secondary hover:text-text-primary
+                        <li
+                          key={option}
+                          role="option"
+                          aria-selected={false}
+                          onClick={() => {
+                            const base = getBaseQuery();
+                            const prefix = base.trim() ? `${base.trim()} ` : '';
+                            const excludePrefix = filterMode === 'exclude' ? '-' : '';
+                            const needsQuotes = option.includes(' ');
+                            setSearchQuery(
+                              `${prefix}${excludePrefix}${activeSimpleTypeahead.field}:${needsQuotes ? `"${option}"` : option}`,
+                            );
+                            closePopover();
+                          }}
+                          className="px-2 py-1 text-sm text-text-secondary hover:text-text-primary
                                    hover:bg-white/[0.08] rounded cursor-pointer transition-colors"
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          {iconSrc && <img src={iconSrc} alt="" width={16} height={16} style={{ display: 'inline' }} />}
-                          {option}
-                        </span>
-                      </li>
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            {iconSrc && <img src={iconSrc} alt="" width={16} height={16} style={{ display: 'inline' }} />}
+                            {option}
+                          </span>
+                        </li>
                       );
                     })}
                   </ul>
@@ -952,7 +997,9 @@ export default function SearchPills({ searchQuery, setSearchQuery, onPopoverOpen
                 type="text"
                 value={textInputValue}
                 onChange={(e) => setTextInputValue(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleSubmitTextInputFilter(); }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSubmitTextInputFilter();
+                }}
                 placeholder={`Enter ${activeTextInputFilter}...`}
                 className="w-full px-2 py-1 mb-2 text-[16px] bg-white/[0.05] border border-white/10
                            rounded-md text-text-primary placeholder-text-muted outline-hidden

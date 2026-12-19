@@ -47,7 +47,12 @@ describe('one press of Resolve applies the whole list of actions (#2059)', () =>
     const { table } = dealRevealFixtureWithDeck('bot-resolve-becalmed', true);
     const press = botResolvePressOf(table)!;
     expect(press.total).toBeGreaterThan(1);
-    const first = gameReducer(initialGameState(table), { ...press, changes: [], move: undefined, actions: press.actions!.slice(0, 1) }).table;
+    const first = gameReducer(initialGameState(table), {
+      ...press,
+      changes: [],
+      move: undefined,
+      actions: press.actions!.slice(0, 1),
+    }).table;
     expect(first.attempt?.revealSnapshot?.resolved).toBeUndefined();
     expect(first.attempt?.revealSnapshot?.applied).toEqual(press.actions!.slice(0, 1));
     expect(first.dilemmaStack[0].id).toBe(table.dilemmaStack[0].id);
@@ -66,7 +71,10 @@ describe('the progress in a save (#2059)', () => {
     const { table, deck } = dealRevealFixtureWithDeck('bot-resolve-becalmed', true);
     const press = botResolvePressOf(table)!;
     const applied = press.actions!.slice(0, 2);
-    const progressed: TableState = { ...table, attempt: { ...table.attempt!, revealSnapshot: { ...table.attempt!.revealSnapshot!, applied } } };
+    const progressed: TableState = {
+      ...table,
+      attempt: { ...table.attempt!, revealSnapshot: { ...table.attempt!.revealSnapshot!, applied } },
+    };
     expect(saveAndRestore(progressed, deck).attempt?.revealSnapshot?.applied).toEqual(applied);
 
     const plain = saveAndRestore(table, deck);
@@ -78,7 +86,10 @@ describe('the progress in a save (#2059)', () => {
     const { table, deck } = dealRevealFixtureWithDeck('bot-resolve-becalmed', true);
     const snapshot = table.attempt!.revealSnapshot!;
     expect(snapshot.picks).toBeDefined();
-    const broken = { ...table, attempt: { ...table.attempt!, revealSnapshot: { ...snapshot, applied: [{ kind: 'dance', ids: [] }] } } } as unknown as TableState;
+    const broken = {
+      ...table,
+      attempt: { ...table.attempt!, revealSnapshot: { ...snapshot, applied: [{ kind: 'dance', ids: [] }] } },
+    } as unknown as TableState;
     const restored = saveAndRestore(broken, deck).attempt?.revealSnapshot;
     expect(restored?.applied).toBeUndefined();
     expect(restored?.dilemmaId).toBe(snapshot.dilemmaId);

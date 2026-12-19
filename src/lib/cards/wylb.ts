@@ -2,7 +2,17 @@
 
 import { PERSONNEL_PLUS, triggered, usedInAttempt } from './actionAbilities';
 import { triggerRow } from '../triggers/model';
-import { attributes, others, qelPohCaptive, qelPohRange, rowAt, weaponsAndShields, when, inRegion, subtractWhen } from '../modifiers/builders';
+import {
+  attributes,
+  others,
+  qelPohCaptive,
+  qelPohRange,
+  rowAt,
+  weaponsAndShields,
+  when,
+  inRegion,
+  subtractWhen,
+} from '../modifiers/builders';
 import { crewPersonnel, hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel } from '../modifiers/words';
 import type { ViewMission } from '../tableView';
 import { missionAbility, REVEALED, scoreOnComplete } from './missionAbilities';
@@ -35,8 +45,8 @@ export const WYLB: CardDefinition[] = [
         'mission',
         { kind: 'turnStarted' },
         [draw(5)],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 6, text: 'six cards' } }] }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 6, text: 'six cards' } }] },
+      ),
     ),
   ]),
   defineCard('Kovalaan Nebula Navigate Xindi Corridor', [
@@ -47,8 +57,11 @@ export const WYLB: CardDefinition[] = [
       rowAt(
         'mission',
         'move',
-        subtractWhen(({ to, source, view }) => inRegion(to, 'delphic expanse') && view.missions.some((s) => s.card?.id === source.id && s.completed), 1)
-      )
+        subtractWhen(
+          ({ to, source, view }) => inRegion(to, 'delphic expanse') && view.missions.some((s) => s.card?.id === source.id && s.completed),
+          1,
+        ),
+      ),
     ),
   ]),
   defineCard('Kasidy Yates Conflicted Captain', [
@@ -58,14 +71,18 @@ export const WYLB: CardDefinition[] = [
       WHILE,
       rowAt('group', 'group', {
         strength: when((c) => isPersonnel(c.target) && hasIcon(c.target, 'maq') && others(c, (p) => hasIcon(p, 'maq')) >= 4, 2),
-      })
+      }),
     ),
   ]),
   defineCard('U.S.S. Enterprise-J', [
     modifier(
       'Plays on your mission. While this mission is worth 40 or more points, each of your personnel at this mission is attributes +1.',
       WHILE,
-      rowAt('missionCard', 'any', attributes(({ view, slot, target }) => (isPersonnel(target) && points(slot) >= 40 && hereAt(view, slot!.index, target) ? 1 : 0)))
+      rowAt(
+        'missionCard',
+        'any',
+        attributes(({ view, slot, target }) => (isPersonnel(target) && points(slot) >= 40 && hereAt(view, slot!.index, target) ? 1 : 0)),
+      ),
     ),
   ]),
   defineCard('U.S.S. Pasteur Medical Ship', [
@@ -74,17 +91,21 @@ export const WYLB: CardDefinition[] = [
       WHILE,
       rowAt('self', 'self', {
         range: ({ source }) => (crewPersonnel(source).some((p) => hasAffiliation(p, 'federation') && hasSkill(p, 'medical')) ? 5 : 0),
-      })
+      }),
     ),
   ]),
   defineCard("I.K.S. Qel'Poh H.M.S. Bounty", [
-    modifier('While you command two missions that are worth 40 points or more, this ship is Range +2.', WHILE, rowAt('self', 'self', { range: qelPohRange })),
+    modifier(
+      'While you command two missions that are worth 40 points or more, this ship is Range +2.',
+      WHILE,
+      rowAt('self', 'self', { range: qelPohRange }),
+    ),
   ]),
   defineCard("I.K.S. Qel'Poh Clandestine Vessel", [
     modifier(
       'While you command two missions that are worth 40 points or more, this ship is Range +2. While you have a captive, this ship is attributes +2.',
       WHILE,
-      rowAt('self', 'self', { range: (c) => qelPohRange(c) + qelPohCaptive(c), ...weaponsAndShields(qelPohCaptive) })
+      rowAt('self', 'self', { range: (c) => qelPohRange(c) + qelPohCaptive(c), ...weaponsAndShields(qelPohCaptive) }),
     ),
   ]),
   // (#2283) A user of the cover (`cover: 'any'`) aboard a [SF] ship, at a mission worth 40 or more. The placement is the
@@ -100,15 +121,21 @@ export const WYLB: CardDefinition[] = [
           kind: 'missionCompleted',
           cover: 'any',
           where: (event, { view }) =>
-            (view.missions[event.missionIndex]?.points ?? 0) >= 40 && coverUsersOf(event, view).some(({ ship }) => !!ship?.icons.includes('[sf]')),
+            (view.missions[event.missionIndex]?.points ?? 0) >= 40 &&
+            coverUsersOf(event, view).some(({ ship }) => !!ship?.icons.includes('[sf]')),
         },
         [],
-        { may: true, useCost: [{ kind: 'place', of: { kind: 'fromHand', count: 1, text: 'a card' }, to: { kind: 'onThis' } }] }
-      )
+        { may: true, useCost: [{ kind: 'place', of: { kind: 'fromHand', count: 1, text: 'a card' }, to: { kind: 'onThis' } }] },
+      ),
     ),
   ]),
   defineCard('Near Marva IV Elude Federation Forces', [
-    scoreOnComplete('Near Marva IV', 'When you complete this mission, if you command four [Maq] personnel here, score 10 points.', { kind: 'hereAtLeast', icon: '[maq]', count: 4 }, 10),
+    scoreOnComplete(
+      'Near Marva IV',
+      'When you complete this mission, if you command four [Maq] personnel here, score 10 points.',
+      { kind: 'hereAtLeast', icon: '[maq]', count: 4 },
+      10,
+    ),
   ]),
   defineCard('Terlina III Follow Homing Beacon', [
     missionAbility(
@@ -116,24 +143,23 @@ export const WYLB: CardDefinition[] = [
       'When {Unscientific Method} is revealed here, it is cost -2.',
       REVEALED,
       { trigger: 'onDilemmaReveal', reveal: { kind: 'cost', change: -2, dilemma: { title: 'Unscientific Method' } } },
-      'costModifier'
+      'costModifier',
     ),
   ]),
   defineCard('Harrad-Sar Slave of the Situation', [
-    whenPlayed(
-      'When you play this personnel, you may download up to three Thief personnel.',
-      {
-        steps: downloadSteps(3, 'up to three Thief personnel', [{ types: ['personnel'], keywords: ['thief'] }]),
-        text: 'You may download up to three Thief personnel.',
-      }
-    ),
+    whenPlayed('When you play this personnel, you may download up to three Thief personnel.', {
+      steps: downloadSteps(3, 'up to three Thief personnel', [{ types: ['personnel'], keywords: ['thief'] }]),
+      text: 'You may download up to three Thief personnel.',
+    }),
   ]),
   defineCard('Stewart Rivers Patriotic Engineer', [
     // "Order - Discard a Decay event from hand to download an non-Decay event or interrupt. You may do this only once
     // each turn." (#1960) The card data writes the keyword "Decay: 3.", which `downloadTakes` reads as "decay".
     ordered({
       text: 'Discard a Decay event from hand to download an non-Decay event or interrupt. You may do this only once each turn.',
-      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['event'], keywords: ['decay'] }], text: 'a Decay event' } }],
+      cost: [
+        { kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['event'], keywords: ['decay'] }], text: 'a Decay event' } },
+      ],
       limit: ONCE_EACH_TURN,
       steps: [download(1, 'a non-Decay event or interrupt', [{ types: ['event', 'interrupt'], notKeywords: ['decay'] }]), shuffle()],
     }),
@@ -141,25 +167,25 @@ export const WYLB: CardDefinition[] = [
   defineCard('Gowron Celebrated Leader', [
     costAction(
       'When you play this personnel, if you command three events, he is cost -1.',
-      withRows({ title: 'Gowron Celebrated Leader', label: 'Gowron', family: 'ownCost' }, ownWhen(commandsEvents({ min: 3 }), 1))
+      withRows({ title: 'Gowron Celebrated Leader', label: 'Gowron', family: 'ownCost' }, ownWhen(commandsEvents({ min: 3 }), 1)),
     ),
   ]),
   defineCard('Data Lucasian Chair', [
     costAction(
       'When you play this personnel, if you have completed a mission requiring Diplomacy or Leadership, he is cost -4.',
-      completedMissionModel('Data Lucasian Chair', 'Data', 'Diplomacy', 'Leadership')
+      completedMissionModel('Data Lucasian Chair', 'Data', 'Diplomacy', 'Leadership'),
     ),
   ]),
   defineCard('Gorkon Visionary Chancellor', [
     costAction(
       'When you play this personnel, if you have completed a mission requiring Diplomacy or Leadership, he is cost -4.',
-      completedMissionModel('Gorkon Visionary Chancellor', 'Gorkon', 'Diplomacy', 'Leadership')
+      completedMissionModel('Gorkon Visionary Chancellor', 'Gorkon', 'Diplomacy', 'Leadership'),
     ),
   ]),
   defineCard('Sarek Vulcan Delegate', [
     costAction(
       'You may play this personnel at cost +1 to draw a card for each mission you command that is worth 40 or more points.',
-      mayCostModel(1, 'Draw cards')
+      mayCostModel(1, 'Draw cards'),
     ),
   ]),
   defineCard('Benjamin Finney Bitter Records Officer', [
@@ -171,15 +197,19 @@ export const WYLB: CardDefinition[] = [
       'You may play this personnel at cost +2 aboard your [TNG] ship.',
       withRows(
         { title: "Worf Governor of H'atoria", label: 'Worf', family: 'ownCost' },
-        own(({ play, facts }) => (shipOf(play, facts)?.icons.includes('[tng]') ? { cost: play.printed + 2, reason: 'aboard a [TNG] ship' } : null))
-      )
+        own(({ play, facts }) =>
+          shipOf(play, facts)?.icons.includes('[tng]') ? { cost: play.printed + 2, reason: 'aboard a [TNG] ship' } : null,
+        ),
+      ),
     ),
   ]),
   defineCard('Beverly Crusher Captain Picard', [
-    selfGain(
-      'While this personnel is attempting a mission worth 40 or more points, she is attributes +1 and gains Medical.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Medical'], mission: { minPoints: 40 } }
-    ),
+    selfGain('While this personnel is attempting a mission worth 40 or more points, she is attributes +1 and gains Medical.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      skills: ['Medical'],
+      mission: { minPoints: 40 },
+    }),
   ]),
   // (#2262) The species of the cover the completion recorded (`cover: 'any'`), each personnel's whole species value, as
   // Cheron counts. The cover is the default one until the completion asks for it (#2269).
@@ -190,8 +220,8 @@ export const WYLB: CardDefinition[] = [
         'When you complete this mission, score 5 points for each different species of personnel who uses his or her skills to complete this mission.',
         'mission',
         { kind: 'missionCompleted', cover: 'any', where: atThatMission },
-        [scorePerUserSpecies(5)]
-      )
+        [scorePerUserSpecies(5)],
+      ),
     ),
   ]),
   defineCard('Covenant', [
@@ -205,12 +235,22 @@ export const WYLB: CardDefinition[] = [
       window: 'facingDilemma',
       source: 'hand',
       who: [{ affiliations: ['bajoran'], skills: ['treachery'] }],
-      cost: [{ kind: 'remove', of: { kind: 'fromDiscardPile', test: [{ types: ['personnel'], affiliations: ['bajoran'] }], text: 'a [Baj] personnel' } }],
+      cost: [
+        {
+          kind: 'remove',
+          of: { kind: 'fromDiscardPile', test: [{ types: ['personnel'], affiliations: ['bajoran'] }], text: 'a [Baj] personnel' },
+        },
+      ],
       steps: [
         {
           kind: 'gain',
           target: 'chosenPersonnel',
-          of: { kind: 'copy', from: [{ of: { kind: 'costCard', text: 'the [Baj] personnel removed from the game' }, take: { all: ['skills', 'attributes'] } }] },
+          of: {
+            kind: 'copy',
+            from: [
+              { of: { kind: 'costCard', text: 'the [Baj] personnel removed from the game' }, take: { all: ['skills', 'attributes'] } },
+            ],
+          },
           until: 'attempt',
         },
       ],

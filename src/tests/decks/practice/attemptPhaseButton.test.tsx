@@ -203,7 +203,10 @@ describe('the phase button on the table (#1192)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     localStorage.clear();
-    (useDataFetching as jest.Mock).mockReturnValue({ data: [{ collectorsinfo: '1U001', originalName: 'X', type: 'equipment', name: 'x', imagefile: 'x', pile: 'drawDeck', count: 1 }], loading: false });
+    (useDataFetching as jest.Mock).mockReturnValue({
+      data: [{ collectorsinfo: '1U001', originalName: 'X', type: 'equipment', name: 'x', imagefile: 'x', pile: 'drawDeck', count: 1 }],
+      loading: false,
+    });
     (getSession as jest.Mock).mockResolvedValue(null);
     mockAttemptDeck();
   });
@@ -245,4 +248,3 @@ describe('the phase button on the table (#1192)', () => {
     expect(screen.getByTestId('attempt-face-dilemmas')).toBeInTheDocument();
   });
 });
-

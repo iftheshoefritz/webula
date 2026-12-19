@@ -81,9 +81,17 @@ describe('the game events of a log entry (#1903)', () => {
       },
     ]);
     // A move from before #1703 has no `plays`: the play still counts, with no traits.
-    const old = entry({ kind: 'move', moves: [{ cards: ['Alice'], from: { kind: 'hand' }, to: { kind: 'awayTeam', mission: 'Home Base' }, costs: [2] }] });
-    expect(untimed(old, t)).toEqual([{ kind: 'played', card: { id: 'alice', name: 'Alice' }, type: 'personnel', place: 'awayTeam', missionIndex: 0 }]);
-    const drag = entry({ kind: 'move', moves: [{ cards: ['Alice'], from: { kind: 'hand' }, to: { kind: 'awayTeam', mission: 'Home Base' } }] });
+    const old = entry({
+      kind: 'move',
+      moves: [{ cards: ['Alice'], from: { kind: 'hand' }, to: { kind: 'awayTeam', mission: 'Home Base' }, costs: [2] }],
+    });
+    expect(untimed(old, t)).toEqual([
+      { kind: 'played', card: { id: 'alice', name: 'Alice' }, type: 'personnel', place: 'awayTeam', missionIndex: 0 },
+    ]);
+    const drag = entry({
+      kind: 'move',
+      moves: [{ cards: ['Alice'], from: { kind: 'hand' }, to: { kind: 'awayTeam', mission: 'Home Base' } }],
+    });
     expect(untimed(drag, t)).toEqual([]);
   });
 
@@ -100,7 +108,10 @@ describe('the game events of a log entry (#1903)', () => {
 
   it('reads the start of an attempt, and the bot draw of a bot attempt', () => {
     const bob = person('bob', 'Bob', {}, { stopped: true });
-    const t = table({ attempt: { missionIndex: 1, personnel: 1, subtract: 0, phase: 'face', drawn: 0, draw: 1, spend: 1 } }, [{}, { awayTeam: [ALICE, bob] }]);
+    const t = table({ attempt: { missionIndex: 1, personnel: 1, subtract: 0, phase: 'face', drawn: 0, draw: 1, spend: 1 } }, [
+      {},
+      { awayTeam: [ALICE, bob] },
+    ]);
     // An entry from before #1759 has no draw or spend.
     expect(untimed(entry({ kind: 'attemptStarted', mission: 'Far Rock', personnel: 1, subtract: 0 }), t)).toEqual([
       { kind: 'attemptStarted', missionIndex: 1, personnel: ['alice'] },
@@ -140,9 +151,18 @@ describe('the game events of a log entry (#1903)', () => {
       },
     });
     expect(untimed(entry({ kind: 'flip', cards: [{ name: 'Pit', face: 'up' }] }), t)).toEqual([
-      { kind: 'dilemmaRevealed', dilemma: { id: 'dil', name: 'Pit' }, dilemmaType: 'p', picks: [['alice']], cardTitle: 'pit', missionIndex: 1 },
+      {
+        kind: 'dilemmaRevealed',
+        dilemma: { id: 'dil', name: 'Pit' },
+        dilemmaType: 'p',
+        picks: [['alice']],
+        cardTitle: 'pit',
+        missionIndex: 1,
+      },
     ]);
-    expect(untimed(entry({ kind: 'flip', cards: [{ name: 'Pit', face: 'up' }] }), { ...t, attempt: { ...t.attempt!, phase: 'choose' } })).toEqual([]);
+    expect(
+      untimed(entry({ kind: 'flip', cards: [{ name: 'Pit', face: 'up' }] }), { ...t, attempt: { ...t.attempt!, phase: 'choose' } }),
+    ).toEqual([]);
     expect(untimed(entry({ kind: 'flip', cards: [{ name: 'Other', face: 'up' }] }), t)).toEqual([]);
   });
 
@@ -167,12 +187,19 @@ describe('the game events of a log entry (#1903)', () => {
       { kind: 'brigged', cards: [{ id: 'dee', name: 'Dee' }], byDilemma: true },
     ]);
     // A drag of a personnel to the discard pile is no kill.
-    expect(untimed(entry({ kind: 'move', moves: [{ cards: ['Carl'], from: { kind: 'awayTeam', mission: 'Home Base' }, to: { kind: 'discard' } }] }), t)).toEqual([]);
+    expect(
+      untimed(
+        entry({ kind: 'move', moves: [{ cards: ['Carl'], from: { kind: 'awayTeam', mission: 'Home Base' }, to: { kind: 'discard' } }] }),
+        t,
+      ),
+    ).toEqual([]);
   });
 
   it('reads a stop by hand, and no unstop', () => {
     const t = table({}, [{ awayTeam: [person('bob', 'Bob', {}, { stopped: true })] }]);
-    expect(untimed(entry({ kind: 'stopped', cards: ['Bob'], stopped: true }), t)).toEqual([{ kind: 'stopped', cards: [{ id: 'bob', name: 'Bob' }], byDilemma: false }]);
+    expect(untimed(entry({ kind: 'stopped', cards: ['Bob'], stopped: true }), t)).toEqual([
+      { kind: 'stopped', cards: [{ id: 'bob', name: 'Bob' }], byDilemma: false },
+    ]);
     expect(untimed(entry({ kind: 'stopped', cards: ['Bob'], stopped: false }), t)).toEqual([]);
   });
 
@@ -197,18 +224,28 @@ describe('the game events of a log entry (#1903)', () => {
     ]);
     expect(untimed(entry({ kind: 'score', delta: 5, score: 5 }, { segment: 'discard' }), t, discard)).toEqual([]);
     // An attempt started in play and draw moves the turn to orders.
-    expect(kinds(untimed(entry({ kind: 'attemptStarted', mission: 'Far Rock', personnel: 1, subtract: 0 }, { segment: 'orders' }), t, entry({ kind: 'draw', from: 'drawDeck', to: 'hand' })))).toEqual([
-      'attemptStarted',
-      'segmentEnded',
-      'segmentStarted',
+    expect(
+      kinds(
+        untimed(
+          entry({ kind: 'attemptStarted', mission: 'Far Rock', personnel: 1, subtract: 0 }, { segment: 'orders' }),
+          t,
+          entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }),
+        ),
+      ),
+    ).toEqual(['attemptStarted', 'segmentEnded', 'segmentStarted']);
+    expect(untimed(entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }), t, entry({ kind: 'score', delta: 5, score: 5 }))).toEqual([
+      { kind: 'drew', count: 1 },
     ]);
-    expect(untimed(entry({ kind: 'draw', from: 'drawDeck', to: 'hand' }), t, entry({ kind: 'score', delta: 5, score: 5 }))).toEqual([{ kind: 'drew', count: 1 }]);
   });
 });
 
 describe('the trigger registry (#1903)', () => {
   const rows = readFileSync(resolve(process.cwd(), 'public/cards_with_processed_columns.txt'), 'utf8').split('\n').slice(1);
-  const cards = new Map(rows.map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"'))).map((c) => [cardTitleOf(c[0] ?? ''), { type: c[6] ?? '', text: c[26] ?? '' }]));
+  const cards = new Map(
+    rows
+      .map((r) => r.split('\t').map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"')))
+      .map((c) => [cardTitleOf(c[0] ?? ''), { type: c[6] ?? '', text: c[26] ?? '' }]),
+  );
 
   it('quotes a trigger clause of the card data for every row', () => {
     for (const row of TRIGGER_ROWS) {
@@ -228,7 +265,7 @@ describe('the trigger registry (#1903)', () => {
           c.concern === 'interrupt' ||
           (row.source === 'mission' && c.concern === 'mission') ||
           (preventsRevealedDilemma(row) && c.concern === 'ongoing') ||
-          c.concern === 'dilemma'
+          c.concern === 'dilemma',
       );
       // A mission's text is one clause, so its trigger may stand before its other sentences (Ceti Alpha V Find Lifeless
       // World, #2150).
@@ -244,7 +281,8 @@ describe('the trigger registry (#1903)', () => {
   });
 });
 
-const complete = (game: GameState, missionIndex: number): GameState => gameReducer(game, { type: 'setMissionCompleted', missionIndex, completed: true });
+const complete = (game: GameState, missionIndex: number): GameState =>
+  gameReducer(game, { type: 'setMissionCompleted', missionIndex, completed: true });
 const offered = (game: GameState) => pendingTriggersOf(game).map((o) => `${o.name}@${o.target.source}`);
 const DISTANT = event('dx', 'Distant Exploration');
 
@@ -268,7 +306,14 @@ describe('the trigger offers (#1903)', () => {
     const corrected = { ...done, log: [...done.log, entry({ kind: 'chargeCorrected', target: { entry: 0 }, from: 1, to: 0 })] };
     expect(lastActionEntry(corrected.log)).toBe(0);
     expect(offered(corrected)).toEqual(['Distant Exploration@dx']);
-    const later = { ...done, log: [...done.log, entry({ kind: 'score', delta: 1, score: 1 }), entry({ kind: 'chargeCorrected', target: { entry: 0 }, from: 1, to: 0 })] };
+    const later = {
+      ...done,
+      log: [
+        ...done.log,
+        entry({ kind: 'score', delta: 1, score: 1 }),
+        entry({ kind: 'chargeCorrected', target: { entry: 0 }, from: 1, to: 0 }),
+      ],
+    };
     expect(lastActionEntry(later.log)).toBe(-1);
   });
 
@@ -280,7 +325,12 @@ describe('the trigger offers (#1903)', () => {
     expect(isRecordEntry(skipped)).toBe(true);
     expect(logEntryText(skipped)).toBe('Skipped Distant Exploration');
     expect(offered({ ...done, log: [...done.log, skipped] })).toEqual(['Distant Exploration@dx2']);
-    const used = entry({ kind: 'triggerUsed', target: { entry: 0, source: 'dx2', row: 0, event: 0 }, card: 'Distant Exploration', effect: { steps: [{ step: 'score', points: 5 }] } });
+    const used = entry({
+      kind: 'triggerUsed',
+      target: { entry: 0, source: 'dx2', row: 0, event: 0 },
+      card: 'Distant Exploration',
+      effect: { steps: [{ step: 'score', points: 5 }] },
+    });
     expect(logEntryText(used)).toBe('Distant Exploration: scored 5 points');
     expect(offered({ ...done, log: [...done.log, skipped, used] })).toEqual([]);
   });
@@ -304,12 +354,20 @@ describe('the trigger offers (#1903)', () => {
   it("offers Li Nalas's row when a dilemma's Resolve kills him, never for a drag to the discard pile", () => {
     const li = person('li', 'Li Nalas Legend of Bajor');
     const killed = initialGameState(table({ discard: [li] }));
-    const resolved = { ...killed, log: [entry({ kind: 'dilemmaResolved', dilemma: 'Pit', ops: [{ op: 'kill', cards: ['Li Nalas Legend of Bajor'] }] })] };
+    const resolved = {
+      ...killed,
+      log: [entry({ kind: 'dilemmaResolved', dilemma: 'Pit', ops: [{ op: 'kill', cards: ['Li Nalas Legend of Bajor'] }] })],
+    };
     expect(offered(resolved)).toEqual(['Li Nalas Legend of Bajor@li']);
     expect(pendingTriggersOf(resolved)[0].row.may).toBe(false);
     const dragged = {
       ...killed,
-      log: [entry({ kind: 'move', moves: [{ cards: ['Li Nalas Legend of Bajor'], from: { kind: 'awayTeam', mission: 'Home Base' }, to: { kind: 'discard' } }] })],
+      log: [
+        entry({
+          kind: 'move',
+          moves: [{ cards: ['Li Nalas Legend of Bajor'], from: { kind: 'awayTeam', mission: 'Home Base' }, to: { kind: 'discard' } }],
+        }),
+      ],
     };
     expect(offered(dragged)).toEqual([]);
   });

@@ -13,8 +13,9 @@ const { models, dilemma } = dilemmaList();
 // the player keeps the points. goesUnder: false, never beneath this mission: it lies on the mission until the
 // completion's stop.
 dilemma('Hostile Takeover', D, 0, 'no-effect', noEffect, {
-  goesUnder: false, placement: 'placedOn',
-  assumption: 'your score is never lower than the bot\'s, and you keep your 5 points',
+  goesUnder: false,
+  placement: 'placedOn',
+  assumption: "your score is never lower than the bot's, and you keep your 5 points",
   gap: 'the choice to lose 5 points so that it is not placed',
 });
 
@@ -23,7 +24,8 @@ dilemma('Hostile Takeover', D, 0, 'no-effect', noEffect, {
 // the limit holds from the next dilemma of the stack and at the mission's check (`PlayState.oneSkillEach`).
 // goesUnder: false, never beneath this mission: it returns to the dilemma pile at the end of the turn.
 dilemma('Urgency', D, 0, 'no-effect', noEffect, {
-  goesUnder: false, placement: 'placedOn',
+  goesUnder: false,
+  placement: 'placedOn',
   oneSkillEach: true,
   gap: 'it returns to the dilemma pile at the end of the turn (#2092)',
 });

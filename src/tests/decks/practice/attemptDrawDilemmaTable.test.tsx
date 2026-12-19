@@ -126,7 +126,17 @@ describe('Practice table: the Draw dilemma button (#1191)', () => {
     });
     // The backdrop covers the strip, so a real tap on the button lands on the backdrop, which
     // forwards it to the button by its `data-testid`. jsdom has no layout, so the button gets a rect.
-    button.getBoundingClientRect = () => ({ left: 200, top: 20, right: 330, bottom: 50, width: 130, height: 30, x: 200, y: 20, toJSON: () => {} });
+    button.getBoundingClientRect = () => ({
+      left: 200,
+      top: 20,
+      right: 330,
+      bottom: 50,
+      width: 130,
+      height: 30,
+      x: 200,
+      y: 20,
+      toJSON: () => {},
+    });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Close dilemma hand' }), { clientX: 260, clientY: 35 });
     });

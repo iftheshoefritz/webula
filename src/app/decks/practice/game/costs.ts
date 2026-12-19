@@ -4,7 +4,15 @@
 
 import { CardInstance, findInstanceAnywhere, TableState, tableReducer } from '../tableReducer';
 import { costPlayOf } from '../../../../lib/playCost';
-import { costOptionsOf, costPickCount, stepIsRandom, stepNeedsPick, type Cost, type CostPlaceTo, type CostStep } from '../../../../lib/costSteps';
+import {
+  costOptionsOf,
+  costPickCount,
+  stepIsRandom,
+  stepNeedsPick,
+  type Cost,
+  type CostPlaceTo,
+  type CostStep,
+} from '../../../../lib/costSteps';
 import { costCandidates, shipAboardOf } from '../orders';
 import { killMoves } from './toDiscardPile';
 import { moveCards } from './move';
@@ -14,7 +22,17 @@ import type { CostUse } from '../../../../lib/costModels/model';
 import { cappedLimit } from '../../../../lib/costModels/registry';
 import { type ChargeTarget, type RecordEntry, type OrderCostRecord, isIndex, sameTarget } from './record/entries';
 import { cardName } from './record/entryFor';
-import { type RecordCharge, abilityUsable, effectiveRecord, entryCharges, pendingDiscountsOf, tableLimits, turnChoiceTaken, turnCounterLimit, uncappedTurnCounterLimit } from './record/facts';
+import {
+  type RecordCharge,
+  abilityUsable,
+  effectiveRecord,
+  entryCharges,
+  pendingDiscountsOf,
+  tableLimits,
+  turnChoiceTaken,
+  turnCounterLimit,
+  uncappedTurnCounterLimit,
+} from './record/facts';
 import type { GameState } from './state';
 import { playedCardOnTable } from './pending';
 
@@ -26,7 +44,7 @@ const usedAmount = (charge: RecordCharge): number => (charge.uses ?? []).reduce(
 // A counted choice's correction (#1695) names its count, and makes an entry when only the count changes.
 export function chargeCorrectionEntry(
   state: GameState,
-  action: { target: ChargeTarget; cost: number; source?: string; count?: number; named?: string }
+  action: { target: ChargeTarget; cost: number; source?: string; count?: number; named?: string },
 ): RecordEntry | null {
   const charge = entryCharges(state.log, action.target.entry).find((c) => sameTarget(c.target, action.target));
   if (!charge) return null;
@@ -45,7 +63,8 @@ export function chargeCorrectionEntry(
       ? { count: action.count, counted: choice.label }
       : null;
   // A choice not taken yet makes its entry even when the uses already took the cost to where it leads (#1713).
-  const takesChoice = !!action.source && action.source === charge.source?.title && !!choice && !isCountedChoice(choice) && !charge.choiceTaken;
+  const takesChoice =
+    !!action.source && action.source === charge.source?.title && !!choice && !isCountedChoice(choice) && !charge.choiceTaken;
   // A choice that names a dilemma (#1761) takes a title, and makes no entry without one.
   const nameDilemma = takesChoice && !!choice && 'nameDilemma' in choice && choice.nameDilemma === true;
   const named = nameDilemma && typeof action.named === 'string' ? action.named.trim() : '';
@@ -135,7 +154,10 @@ export function choosePersonnelState(state: GameState, action: { ids: string[]; 
 // not taken. The ids must be 1 to the choice's most different cards of its type in the draw deck. They go to
 // the hand, the draw deck shuffles in the carried `order` (a missing or stale one leaves it as it is), and
 // one `eventsDownloaded` entry records them by id, for the discount each leaves (`pendingDiscountsOf`).
-export function downloadForChargeState(state: GameState, action: { ids: string[]; source: string; target: ChargeTarget; order?: string[] }): GameState {
+export function downloadForChargeState(
+  state: GameState,
+  action: { ids: string[]; source: string; target: ChargeTarget; order?: string[] },
+): GameState {
   const charge = entryCharges(state.log, action.target.entry).find((c) => sameTarget(c.target, action.target));
   const choice = charge?.source?.choice;
   if (!charge || charge.choiceTaken || charge.source?.title !== action.source || !isDownloadChoice(choice)) return state;
@@ -164,7 +186,9 @@ export function costUseAvailable(table: TableState, use: Pick<CostUse, 'id' | 'e
   if (use.effect === 'destroy') return table.core.some((c) => c.id === use.id);
   if (use.effect === 'revealTop') return table.core.some((c) => c.id === use.id) && table.drawDeck.length > 0;
   return table.missions.some((slot) =>
-    [...slot.awayTeam, ...slot.ships.flatMap((ship) => ship.crew ?? [])].some((c) => c.id === use.id && c.card?.type === 'personnel' && !c.stopped)
+    [...slot.awayTeam, ...slot.ships.flatMap((ship) => ship.crew ?? [])].some(
+      (c) => c.id === use.id && c.card?.type === 'personnel' && !c.stopped,
+    ),
   );
 }
 
@@ -189,7 +213,11 @@ export function cardUseState(state: GameState, action: { target: ChargeTarget; i
       to: charge.cost,
       source: use.title,
       used: { id: use.id, name: cardName(state.table, use.id), effect: use.effect },
-      revealed: { id: top.id, name: cardName(state.table, top.id), dissident: play.type === 'personnel' && (play.keywords ?? []).includes('dissident') },
+      revealed: {
+        id: top.id,
+        name: cardName(state.table, top.id),
+        dissident: play.type === 'personnel' && (play.keywords ?? []).includes('dissident'),
+      },
       turn: state.table.turn,
       segment: state.table.segment,
     };
@@ -197,7 +225,7 @@ export function cardUseState(state: GameState, action: { target: ChargeTarget; i
   }
   const table = tableReducer(
     state.table,
-    use.effect === 'destroy' ? { type: 'move', id: use.id, to: 'discard' } : { type: 'setStopped', ids: [use.id], stopped: true }
+    use.effect === 'destroy' ? { type: 'move', id: use.id, to: 'discard' } : { type: 'setStopped', ids: [use.id], stopped: true },
   );
   if (table === state.table) return state;
   const entry: RecordEntry = {
@@ -313,7 +341,16 @@ export function costStepsPaid(
   const paid: CostStepPaid[] = [];
   for (const step of steps) {
     const pick = takesIds(step) ? picks[next++] : undefined;
-    const one = costStepPaid(table, step, sourceId, sourceName, groupOf(table), Array.isArray(pick) ? pick : undefined, action.option, payment);
+    const one = costStepPaid(
+      table,
+      step,
+      sourceId,
+      sourceName,
+      groupOf(table),
+      Array.isArray(pick) ? pick : undefined,
+      action.option,
+      payment,
+    );
     if (!one) return null;
     table = one.table;
     paid.push(one.paid);
@@ -325,7 +362,9 @@ export function costStepsPaid(
 function orderCostRecordOf(paid: CostStepPaid): OrderCostRecord {
   const { step, names } = paid;
   if (step.kind === 'discard') {
-    return step.of.kind === 'drawDeckTop' ? { discardedTop: names } : { discarded: names, ...(paid.option !== undefined ? { option: paid.option } : {}) };
+    return step.of.kind === 'drawDeckTop'
+      ? { discardedTop: names }
+      : { discarded: names, ...(paid.option !== undefined ? { option: paid.option } : {}) };
   }
   // A kill and a removal of the card itself are a trigger's costs alone; an order's record would name them destroyed.
   if (step.kind === 'remove' && step.of.kind === 'fromDiscardPile') return { removed: names };
@@ -361,7 +400,13 @@ export function costPaid(
 // is not in play: the `move` sets its `notInPlay` (#1943).
 const placedTo = (table: TableState, ids: string[], to: CostPlaceTo, sourceId: string): TableState =>
   ids.reduce<TableState>(
-    (t, id) => tableReducer(t, to.kind === 'onThis' ? { type: 'move', id, to: { zone: 'on', targetId: sourceId } } : { type: 'move', id, to: 'drawDeck', position: 'bottom' }),
+    (t, id) =>
+      tableReducer(
+        t,
+        to.kind === 'onThis'
+          ? { type: 'move', id, to: { zone: 'on', targetId: sourceId } }
+          : { type: 'move', id, to: 'drawDeck', position: 'bottom' },
+      ),
     table,
   );
 

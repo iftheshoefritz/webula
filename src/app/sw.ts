@@ -69,9 +69,7 @@ const manifest = self.__SW_MANIFEST ?? [];
 
 // The HTML of a navigation is kept per build: an old page asks for chunks the new precache no
 // longer holds. The revision of the pages in the manifest names the build.
-const shellEntry = manifest.find(
-  (entry): entry is PrecacheEntry => typeof entry !== 'string' && SHELL_PATHS.includes(entry.url),
-);
+const shellEntry = manifest.find((entry): entry is PrecacheEntry => typeof entry !== 'string' && SHELL_PATHS.includes(entry.url));
 const shellCacheName = `${SHELL_CACHE_PREFIX}${shellEntry?.revision ?? 'none'}`;
 
 // The page of a navigation from this build's precache.
@@ -107,10 +105,13 @@ async function dropStaleChampionshipFiles(cache: Cache, index: Response): Promis
   if (!Array.isArray(rows)) return;
   const files = rows.map((row) => (row as { file?: unknown })?.file).filter((file): file is string => typeof file === 'string');
   const requests = await cache.keys();
-  const stale = new Set(staleChampionshipFiles(requests.map((request) => new URL(request.url).pathname), files));
-  await Promise.all(
-    requests.filter((request) => stale.has(new URL(request.url).pathname)).map((request) => cache.delete(request)),
+  const stale = new Set(
+    staleChampionshipFiles(
+      requests.map((request) => new URL(request.url).pathname),
+      files,
+    ),
   );
+  await Promise.all(requests.filter((request) => stale.has(new URL(request.url).pathname)).map((request) => cache.delete(request)));
 }
 
 // A public deck or index from the network, stored when it answers OK; the stored answer when the
@@ -140,8 +141,7 @@ const serwist = new Serwist({
   clientsClaim: true,
   runtimeCaching: [
     {
-      matcher: ({ request, url, sameOrigin }) =>
-        sameOrigin && request.mode === 'navigate' && shellPathOf(url) !== null,
+      matcher: ({ request, url, sameOrigin }) => sameOrigin && request.mode === 'navigate' && shellPathOf(url) !== null,
       handler: new NetworkFirst({
         cacheName: shellCacheName,
         plugins: [
@@ -152,8 +152,7 @@ const serwist = new Serwist({
           // from the install. Both caches belong to this build, so the fallback never pairs the
           // HTML of an old build with the chunks of this one.
           {
-            cachedResponseWillBeUsed: async ({ request, cachedResponse }) =>
-              cachedResponse ?? (await precachedShell(request)),
+            cachedResponseWillBeUsed: async ({ request, cachedResponse }) => cachedResponse ?? (await precachedShell(request)),
           },
           { handlerDidError: async ({ request }) => precachedShell(request) },
         ],
@@ -174,9 +173,7 @@ const serwist = new Serwist({
     },
     {
       matcher: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(CARD_IMAGES_PATH),
-      handler: async ({ request }) =>
-        (await caches.match(request, { cacheName: OFFLINE_CACHE_NAME, ignoreVary: true })) ??
-        fetch(request),
+      handler: async ({ request }) => (await caches.match(request, { cacheName: OFFLINE_CACHE_NAME, ignoreVary: true })) ?? fetch(request),
     },
     {
       matcher: ({ url, sameOrigin }) => sameOrigin && url.pathname === PLAYTEST_CARDS_URL,
@@ -192,13 +189,10 @@ const serwist = new Serwist({
     },
     {
       matcher: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(PLAYTEST_API_PATH),
-      handler: async ({ request }) =>
-        (await caches.match(request, { cacheName: OFFLINE_CACHE_NAME, ignoreVary: true })) ??
-        fetch(request),
+      handler: async ({ request }) => (await caches.match(request, { cacheName: OFFLINE_CACHE_NAME, ignoreVary: true })) ?? fetch(request),
     },
     {
-      matcher: ({ request, url, sameOrigin }) =>
-        sameOrigin && request.method === 'GET' && isPublicDeckPath(url.pathname),
+      matcher: ({ request, url, sameOrigin }) => sameOrigin && request.method === 'GET' && isPublicDeckPath(url.pathname),
       handler: async ({ request }) => publicDeckResponse(request),
     },
     {
@@ -227,9 +221,7 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((names) =>
         Promise.all(
-          names
-            .filter((name) => name.startsWith(SHELL_CACHE_PREFIX) && name !== shellCacheName)
-            .map((name) => caches.delete(name)),
+          names.filter((name) => name.startsWith(SHELL_CACHE_PREFIX) && name !== shellCacheName).map((name) => caches.delete(name)),
         ),
       ),
   );

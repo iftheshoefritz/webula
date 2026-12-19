@@ -1,6 +1,14 @@
 import { useState, useRef } from 'react';
 import { useSafeAreaInsets } from './useSafeAreaInsets';
-import { useTableScale, useMissionScale, computeBottomRowScale, useShipRowCount, useAttemptLayout, DESKTOP_RESERVED_SHIP_ROWS, TOUCH_RESERVED_SHIP_ROWS } from './tableScale';
+import {
+  useTableScale,
+  useMissionScale,
+  computeBottomRowScale,
+  useShipRowCount,
+  useAttemptLayout,
+  DESKTOP_RESERVED_SHIP_ROWS,
+  TOUCH_RESERVED_SHIP_ROWS,
+} from './tableScale';
 import { useFullscreen } from './useFullscreen';
 import { useToolbarScrollRoom } from './toolbarScrollRoom';
 import { useFinePointer } from './useFinePointer';
@@ -16,10 +24,8 @@ import type { Dispatch, SetStateAction } from 'react';
 // The height of a mission column with the ship rows `useMissionScale` reserves, on a desktop (#992)
 // and on a touch screen. Defined once at module level, so the hook's effect does not run again on
 // every render.
-const desktopMissionColumnHeight = (scale: number): number =>
-  missionColumnHeight(scale, true, DESKTOP_RESERVED_SHIP_ROWS);
-const touchMissionColumnHeight = (scale: number): number =>
-  missionColumnHeight(scale, false, TOUCH_RESERVED_SHIP_ROWS);
+const desktopMissionColumnHeight = (scale: number): number => missionColumnHeight(scale, true, DESKTOP_RESERVED_SHIP_ROWS);
+const touchMissionColumnHeight = (scale: number): number => missionColumnHeight(scale, false, TOUCH_RESERVED_SHIP_ROWS);
 
 // The layout and the scale of the practice table (#2225): the safe-area insets, the table scale, the mission scale,
 // the bottom row's scale, the widths of the core and the brig, the ship rows, and the attempt view with View full
@@ -102,7 +108,7 @@ export function usePracticeLayout({ table, openHand, setOpenHand, setDismissedBo
   const turnScoreTop = controlsColumnTop(
     (fullscreen.systemExitControl ? 3 : 4) + (finePointer ? 1 : 0),
     fullscreen.isFullscreen && fullscreen.systemControlsInset,
-    finePointer
+    finePointer,
   );
   const shipRows = useShipRowCount(
     missionRows,
@@ -167,9 +173,9 @@ export function usePracticeLayout({ table, openHand, setOpenHand, setDismissedBo
     attemptLayoutShows ? attemptLayoutEl : null,
     attemptLayoutShows ? attemptStrip : null,
     bottomRow,
-    table.attempt ? missions[table.attempt.missionIndex]?.ships.length ?? 0 : 0,
+    table.attempt ? (missions[table.attempt.missionIndex]?.ships.length ?? 0) : 0,
     attemptPersonnelCards ? { count: attemptPersonnelCards.length, space: table.attempt?.shipId !== undefined } : undefined,
-    (table.attempt ? missions[table.attempt.missionIndex]?.mission?.placedOn?.length ?? 0 : 0) > 0,
+    (table.attempt ? (missions[table.attempt.missionIndex]?.mission?.placedOn?.length ?? 0) : 0) > 0,
     desktopMissionColumnHeight,
     touchMissionColumnHeight,
     safeAreaSides,

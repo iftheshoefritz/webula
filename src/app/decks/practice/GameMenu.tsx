@@ -175,11 +175,7 @@ export function GameMenu({
   // counts them at `DESKTOP_CORNER_BUTTON`. Touch keeps the round 24 px buttons, and the attempt
   // layout, with only `MENU_BUTTON_GUTTER` left of the attempt body, the small icons.
   const wideButtons = !touch && turnScoreColumn;
-  const cornerButton = touch
-    ? 'btn-system w-6 h-6 text-xs'
-    : wideButtons
-      ? 'btn-icon w-full h-7'
-      : 'btn-icon btn-icon-sm';
+  const cornerButton = touch ? 'btn-system w-6 h-6 text-xs' : wideButtons ? 'btn-icon w-full h-7' : 'btn-icon btn-icon-sm';
   // The splash opens on the item list every time: the view goes back to the list when it closes,
   // adjusted during render on the change of `open`.
   const [prevOpen, setPrevOpen] = useState(open);
@@ -225,10 +221,7 @@ export function GameMenu({
               />
             </div>
           ) : view === 'settings' ? (
-            <div
-              data-testid="game-menu-settings"
-              className="flex max-h-full w-full max-w-[16rem] flex-col gap-2 overflow-y-auto"
-            >
+            <div data-testid="game-menu-settings" className="flex max-h-full w-full max-w-[16rem] flex-col gap-2 overflow-y-auto">
               <button type="button" onClick={onControls} className={SPLASH_ITEM_CLASS}>
                 Controls
               </button>
@@ -437,10 +430,7 @@ export function GameMenu({
             <FullscreenIcon exit={fullscreen.isFullscreen} />
           </button>
         )}
-        <div
-          data-testid="undo-redo"
-          className={`flex gap-1 ${undoRedoRow ? 'flex-row' : 'flex-col'} ${wideButtons ? 'self-stretch' : ''}`}
-        >
+        <div data-testid="undo-redo" className={`flex gap-1 ${undoRedoRow ? 'flex-row' : 'flex-col'} ${wideButtons ? 'self-stretch' : ''}`}>
           <button
             type="button"
             onClick={onUndo}

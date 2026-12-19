@@ -15,11 +15,7 @@ import { render } from '@testing-library/react';
 import AttemptLayout from '../../../app/decks/practice/AttemptLayout';
 import { MissionCard } from '../../../app/decks/practice/MissionRow';
 import type { Attempt, CardInstance, MissionSlot } from '../../../app/decks/practice/tableReducer';
-import {
-  ATTEMPT_PERSONNEL_BUTTONS_HEIGHT,
-  computeAttemptChoiceLayout,
-  computeAttemptLayout,
-} from '../../../app/decks/practice/tableScale';
+import { ATTEMPT_PERSONNEL_BUTTONS_HEIGHT, computeAttemptChoiceLayout, computeAttemptLayout } from '../../../app/decks/practice/tableScale';
 
 const dilemma = (id: string): CardInstance =>
   ({ id, card: { name: id, originalName: id, type: 'dilemma', imagefile: id }, face: 'up' }) as CardInstance;

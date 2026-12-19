@@ -1,15 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MissionSlot } from './tableReducer';
-import {
-  Camera,
-  LEAN_TILT_DEG,
-  REST_CAMERA,
-  layoutOffsetWithin,
-  hingeOf,
-  layoutPosition,
-  leanMagnification,
-  solveCamera,
-} from './table3d';
+import { Camera, LEAN_TILT_DEG, REST_CAMERA, layoutOffsetWithin, hingeOf, layoutPosition, leanMagnification, solveCamera } from './table3d';
 import { ATTEMPT_GAP, ATTEMPT_STRIP_HEIGHT } from './tableScale';
 
 // The setting "Lean in on a mission" (#2246), off by default: with it off the camera stays at rest

@@ -39,7 +39,7 @@ describe('Practice draw: a card list panel with many cards scrolls instead of ru
         onToggleSelect={() => {}}
         onShuffle={() => {}}
         onSetStopped={() => {}}
-      />
+      />,
     );
 
     const grid = document.body.querySelector('[data-testid="card-list-panel-drawDeck"]') as HTMLElement;
@@ -66,7 +66,7 @@ describe('Practice draw: a card list panel with many cards scrolls instead of ru
 
   it('draws each card at 1.5x the table card by default (#802)', () => {
     render(
-      <CardListPanel location="drawDeck" cards={manyCards.slice(0, 2)} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} />
+      <CardListPanel location="drawDeck" cards={manyCards.slice(0, 2)} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} />,
     );
     const card = document.body.querySelector('[data-card-id="card-0"]')!.parentElement as HTMLElement;
     expect(card.style.width).toBe('108px');
@@ -83,7 +83,7 @@ describe('Practice draw: a card list panel with many cards scrolls instead of ru
         onToggleSelect={() => {}}
         onShuffle={() => {}}
         onSetStopped={() => {}}
-      />
+      />,
     );
 
     screen.getByRole('button', { name: 'Close draw deck' }).click();

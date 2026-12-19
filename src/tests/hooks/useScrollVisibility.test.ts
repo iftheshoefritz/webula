@@ -212,7 +212,7 @@ describe('useScrollVisibility', () => {
     setWindowScrollY(100);
     const { result, rerender } = renderHook(
       ({ suspended }: { suspended: boolean }) => useScrollVisibility({ hideDelay: 1000, suspended }),
-      { initialProps: { suspended: false } }
+      { initialProps: { suspended: false } },
     );
 
     // Scroll down to start the hide timer.
@@ -240,7 +240,7 @@ describe('useScrollVisibility', () => {
     setWindowScrollY(100);
     const { result, rerender } = renderHook(
       ({ suspended }: { suspended: boolean }) => useScrollVisibility({ hideDelay: 1000, suspended }),
-      { initialProps: { suspended: true } }
+      { initialProps: { suspended: true } },
     );
 
     // Scroll while suspended — no timer should be set.
@@ -275,18 +275,25 @@ describe('useScrollVisibility', () => {
 
   it('keeps the header past 3 s of a scroll while the input has focus, and hides it after a blur (#1470)', () => {
     setWindowScrollY(200);
-    const { result, rerender } = renderHook(
-      ({ suspended }: { suspended: boolean }) => useScrollVisibility({ suspended }),
-      { initialProps: { suspended: true } }
-    );
+    const { result, rerender } = renderHook(({ suspended }: { suspended: boolean }) => useScrollVisibility({ suspended }), {
+      initialProps: { suspended: true },
+    });
 
-    act(() => { window.dispatchEvent(new Event('scroll')); });
-    act(() => { jest.advanceTimersByTime(4000); });
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    act(() => {
+      jest.advanceTimersByTime(4000);
+    });
     expect(result.current).toBe(true);
 
     rerender({ suspended: false });
-    act(() => { window.dispatchEvent(new Event('scroll')); });
-    act(() => { jest.advanceTimersByTime(3000); });
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    act(() => {
+      jest.advanceTimersByTime(3000);
+    });
     expect(result.current).toBe(false);
   });
 

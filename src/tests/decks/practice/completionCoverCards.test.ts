@@ -10,7 +10,14 @@ import type { RecordEntry } from '../../../app/decks/practice/game/record/entrie
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { findInstanceAnywhere, initialTableState, MISSION_SLOTS, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  findInstanceAnywhere,
+  initialTableState,
+  MISSION_SLOTS,
+  type CardInstance,
+  type MissionSlot,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { completionReadsCover, pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import { cardData } from '../../fixtures/botFixtureTables';
 
@@ -26,7 +33,17 @@ const AKRITIRIAN = 'Akritirian Detention Facility Prison Break';
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, skills: string, extra: Record<string, unknown> = {}): CardInstance =>
@@ -39,7 +56,10 @@ const real = (id: string, name: string, extra: Partial<CardInstance> = {}): Card
 // A planet mission, or with `missiontype: 's'` a space mission, which a crew attempts.
 const mission = (id: string, skills: string, extra: Record<string, unknown> = {}) =>
   card(id, 'mission', { missiontype: 'p', quadrant: 'a', points: '30', skills, ...extra });
-const ship = (id: string, crew: CardInstance[], extra: Record<string, unknown> = {}): CardInstance => ({ ...card(id, 'ship', extra), crew });
+const ship = (id: string, crew: CardInstance[], extra: Record<string, unknown> = {}): CardInstance => ({
+  ...card(id, 'ship', extra),
+  crew,
+});
 
 function tableOf(slots: Partial<MissionSlot>[], extra: Partial<TableState> = {}): TableState {
   return {
@@ -63,7 +83,9 @@ function completed(table: TableState): GameState {
   return run(initialGameState(table), start, complete);
 }
 const usersOf = (game: GameState) =>
-  (game.log.filter((e) => e.kind === 'missionCompleted').pop() as Extract<RecordEntry, { kind: 'missionCompleted' }>).usedSkills?.map((u) => u.id);
+  (game.log.filter((e) => e.kind === 'missionCompleted').pop() as Extract<RecordEntry, { kind: 'missionCompleted' }>).usedSkills?.map(
+    (u) => u.id,
+  );
 const offerOf = (game: GameState, name: string): TriggerOffer | undefined => pendingTriggersOf(game).find((o) => o.name === name);
 const use = (game: GameState, offer: TriggerOffer, extra: Partial<Extract<GameAction, { type: 'useTrigger' }>> = {}) =>
   dispatch(game, { type: 'useTrigger', target: offer.target, ...extra });
@@ -74,7 +96,11 @@ describe('Solbor Faithful Attendant (#2283)', () => {
   const rock = () => mission('rock', 'Anthropology, Diplomacy');
 
   it('scores 5 when a Vedek of the completion used a skill', () => {
-    const game = completed(tableOf([{ mission: rock(), awayTeam: [real('sol', SOLBOR), person('ved', 'Diplomacy', { keywords: 'Vedek.', affiliation: 'Bajoran' })] }]));
+    const game = completed(
+      tableOf([
+        { mission: rock(), awayTeam: [real('sol', SOLBOR), person('ved', 'Diplomacy', { keywords: 'Vedek.', affiliation: 'Bajoran' })] },
+      ]),
+    );
     expect(usersOf(game)).toEqual(['sol', 'ved']);
     const offer = offerOf(game, SOLBOR)!;
     expect(offer.row.may).toBe(false);
@@ -83,7 +109,9 @@ describe('Solbor Faithful Attendant (#2283)', () => {
 
   it('is offered nothing when the Vedek used no skill, or Solbor himself is the only Prylar', () => {
     const idle = completed(
-      tableOf([{ mission: rock(), awayTeam: [real('sol', SOLBOR), person('ann', 'Diplomacy'), person('ved', 'Medical', { keywords: 'Vedek.' })] }])
+      tableOf([
+        { mission: rock(), awayTeam: [real('sol', SOLBOR), person('ann', 'Diplomacy'), person('ved', 'Medical', { keywords: 'Vedek.' })] },
+      ]),
     );
     expect(usersOf(idle)).toEqual(['sol', 'ann']);
     expect(offerOf(idle, SOLBOR)).toBeUndefined();
@@ -94,7 +122,7 @@ describe('Solbor Faithful Attendant (#2283)', () => {
       tableOf([
         { mission: rock(), awayTeam: [person('ann', 'Anthropology'), person('ved', 'Diplomacy', { keywords: 'Vedek.' })] },
         { mission: mission('moon', 'Honor'), awayTeam: [real('sol', SOLBOR)] },
-      ])
+      ]),
     );
     expect(offerOf(game, SOLBOR)).toBeUndefined();
   });
@@ -103,18 +131,25 @@ describe('Solbor Faithful Attendant (#2283)', () => {
 describe('Parada II Expose Security Threat (#2283)', () => {
   // "… if you have copies of two or more different personnel that each used a skill to complete this mission in your
   // discard pile, score 10 points." Its requirement: Anthropology, Diplomacy, Leadership, Security, and Integrity>30.
-  const team = () => [person('ann', 'Anthropology Diplomacy', { integrity: '16' }), person('bob', 'Leadership Security', { integrity: '16' })];
+  const team = () => [
+    person('ann', 'Anthropology Diplomacy', { integrity: '16' }),
+    person('bob', 'Leadership Security', { integrity: '16' }),
+  ];
   const copy = (id: string, of: string) => card(id, 'personnel', { name: of, originalName: of });
 
   it('scores 10 with a copy of each of two users in the discard pile', () => {
-    const game = completed(tableOf([{ mission: real('parada', PARADA), awayTeam: team() }], { discard: [copy('ann2', 'ann'), copy('bob2', 'bob')] }));
+    const game = completed(
+      tableOf([{ mission: real('parada', PARADA), awayTeam: team() }], { discard: [copy('ann2', 'ann'), copy('bob2', 'bob')] }),
+    );
     expect(usersOf(game)).toEqual(['ann', 'bob']);
     const offer = offerOf(game, PARADA)!;
     expect(use(game, offer).table.score - game.table.score).toBe(10);
   });
 
   it('is offered nothing with a copy of one user only', () => {
-    const game = completed(tableOf([{ mission: real('parada', PARADA), awayTeam: team() }], { discard: [copy('ann2', 'ann'), copy('ann3', 'ann')] }));
+    const game = completed(
+      tableOf([{ mission: real('parada', PARADA), awayTeam: team() }], { discard: [copy('ann2', 'ann'), copy('ann3', 'ann')] }),
+    );
     expect(offerOf(game, PARADA)).toBeUndefined();
   });
 });
@@ -125,7 +160,10 @@ describe("Nuu'Bari Space Liberate Photonic Servants (#2283)", () => {
   const space = () => real('nuu', NUUBARI);
 
   it('offers the download when a Hologram used a skill', () => {
-    const crew = [person('doc', 'Anthropology Officer', { species: 'Hologram', cunning: '20' }), person('ann', 'Security Treachery', { cunning: '20' })];
+    const crew = [
+      person('doc', 'Anthropology Officer', { species: 'Hologram', cunning: '20' }),
+      person('ann', 'Security Treachery', { cunning: '20' }),
+    ];
     const game = completed(tableOf([{ mission: space(), ships: [ship('ship', crew)] }]));
     expect(usersOf(game)).toEqual(['doc', 'ann']);
     const offer = offerOf(game, NUUBARI)!;
@@ -148,10 +186,18 @@ describe('Straight and Steady (#2283)', () => {
   // "When your personnel aboard a [SF] ship uses a skill to complete a mission worth 40 or more points, you may place a
   // card from hand on this event."
   const table = (points: string, icons: string) =>
-    tableOf([{ mission: mission('rock', 'Diplomacy', { points, missiontype: 's' }), ships: [ship('ship', [person('ann', 'Diplomacy')], { icons })] }], {
-      core: [real('steady', STRAIGHT)],
-      hand: [card('h1', 'event')],
-    });
+    tableOf(
+      [
+        {
+          mission: mission('rock', 'Diplomacy', { points, missiontype: 's' }),
+          ships: [ship('ship', [person('ann', 'Diplomacy')], { icons })],
+        },
+      ],
+      {
+        core: [real('steady', STRAIGHT)],
+        hand: [card('h1', 'event')],
+      },
+    );
 
   it('places a card from hand on the event when its user is aboard a [SF] ship at a mission worth 40', () => {
     const game = completed(table('40', '[SF]'));
@@ -177,7 +223,9 @@ describe("Tenak'talar Vanguard of the Occupation (#2283)", () => {
     tableOf([
       {
         mission: mission('rock', 'Treachery', { affiliation, missiontype: 's' }),
-        ships: [real('tenak', TENAKTALAR, { crew: [person('gul', 'Treachery', { unique, species: 'Cardassian', affiliation: 'Cardassian' })] })],
+        ships: [
+          real('tenak', TENAKTALAR, { crew: [person('gul', 'Treachery', { unique, species: 'Cardassian', affiliation: 'Cardassian' })] }),
+        ],
       },
     ]);
 
@@ -202,7 +250,12 @@ describe('Building a Bridge (#2283)', () => {
 
   it('draws a card for each Vorta of the cover', () => {
     const team = [vorta('v1', 'Diplomacy'), vorta('v2', 'Science'), person('ann', 'Medical')];
-    const game = completed(tableOf([{ mission: mission('rock', 'Diplomacy, Science, Medical'), awayTeam: team }], { core: [real('bridge', BRIDGE)], drawDeck: deck() }));
+    const game = completed(
+      tableOf([{ mission: mission('rock', 'Diplomacy, Science, Medical'), awayTeam: team }], {
+        core: [real('bridge', BRIDGE)],
+        drawDeck: deck(),
+      }),
+    );
     expect(usersOf(game)).toEqual(['v1', 'v2', 'ann']);
     const offer = offerOf(game, BRIDGE)!;
     expect(offer.row.may).toBe(true);
@@ -211,7 +264,9 @@ describe('Building a Bridge (#2283)', () => {
 
   it('is offered nothing when no Vorta used a skill', () => {
     const team = [vorta('v1', 'Honor'), person('ann', 'Diplomacy')];
-    const game = completed(tableOf([{ mission: mission('rock', 'Diplomacy'), awayTeam: team }], { core: [real('bridge', BRIDGE)], drawDeck: deck() }));
+    const game = completed(
+      tableOf([{ mission: mission('rock', 'Diplomacy'), awayTeam: team }], { core: [real('bridge', BRIDGE)], drawDeck: deck() }),
+    );
     expect(offerOf(game, BRIDGE)).toBeUndefined();
   });
 });
@@ -220,11 +275,17 @@ describe('Akritirian Detention Facility Prison Break (#2283)', () => {
   // "When you complete this mission, for each personnel that used a skill to complete this mission, take one of your
   // personnel from your opponent's brig and place him or her aboard your ship here." Its requirement: Navigation,
   // Programming, and (Diplomacy and Cunning>32 or Security and Strength>32).
-  const crew = () => [person('nav', 'Navigation Programming', { cunning: '20' }), person('dip', 'Diplomacy', { cunning: '20' }), person('med', 'Medical')];
+  const crew = () => [
+    person('nav', 'Navigation Programming', { cunning: '20' }),
+    person('dip', 'Diplomacy', { cunning: '20' }),
+    person('med', 'Medical'),
+  ];
   const brig = () => ['p1', 'p2', 'p3'].map((id) => person(id, 'Honor'));
 
   it("in a bot game, takes one personnel from the bot's brig aboard the ship for each user", () => {
-    const game = completed(tableOf([{ mission: real('akr', AKRITIRIAN), ships: [ship('ship', crew())] }], { opponent: 'bot', botBrig: brig() }));
+    const game = completed(
+      tableOf([{ mission: real('akr', AKRITIRIAN), ships: [ship('ship', crew())] }], { opponent: 'bot', botBrig: brig() }),
+    );
     expect(usersOf(game)).toEqual(['nav', 'dip']);
     const offer = offerOf(game, AKRITIRIAN)!;
     expect(offer.row.may).toBe(false);

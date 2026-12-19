@@ -35,7 +35,7 @@ describe('CardsInCommonTable', () => {
           },
           { id: 'b', name: 'Deck B', rows: [makeRow({ name: 'Riker', count: 3 })] },
         ]}
-      />
+      />,
     );
 
     decreaseThreshold(); // default threshold is 2 (deck count); lower it to 1
@@ -55,7 +55,7 @@ describe('CardsInCommonTable', () => {
           { id: 'b', name: 'Deck B', rows: [makeRow({ name: 'Riker', count: 1 })] },
           { id: 'c', name: 'Deck C', rows: [makeRow({ name: 'Picard', count: 1 })] },
         ]}
-      />
+      />,
     );
 
     decreaseThreshold(2); // default threshold is 3 (deck count); lower it to 1
@@ -73,7 +73,7 @@ describe('CardsInCommonTable', () => {
           { id: 'b', name: 'Deck B', rows: [makeRow({ name: 'Riker' })] },
           { id: 'c', name: 'Deck C', rows: [makeRow({ name: 'Riker' })] },
         ]}
-      />
+      />,
     );
 
     expect(getThresholdValue()).toBe('3');
@@ -90,7 +90,7 @@ describe('CardsInCommonTable', () => {
           },
           { id: 'b', name: 'Deck B', rows: [makeRow({ name: 'Riker' })] },
         ]}
-      />
+      />,
     );
 
     // Default threshold is 2 (deck count); the strict `>` comparison means nothing
@@ -116,7 +116,7 @@ describe('CardsInCommonTable', () => {
           },
           { id: 'b', name: 'Deck B', rows: [makeRow({ name: 'Riker' })] },
         ]}
-      />
+      />,
     );
 
     decreaseThreshold(5); // attempt to go well below the minimum of 1
@@ -134,7 +134,7 @@ describe('CardsInCommonTable', () => {
           { id: 'a', name: 'Deck A', rows: [makeRow({ name: 'Riker' })] },
           { id: 'b', name: 'Deck B', rows: [makeRow({ name: 'Riker' })] },
         ]}
-      />
+      />,
     );
 
     increaseThreshold(5); // attempt to go well above the deck count of 2
@@ -149,7 +149,7 @@ describe('CardsInCommonTable', () => {
           { id: 'a', name: 'Deck A', rows: [makeRow({ name: 'Riker' })] },
           { id: 'b', name: 'Deck B', rows: [makeRow({ name: 'Riker' })] },
         ]}
-      />
+      />,
     );
 
     decreaseThreshold();
@@ -169,23 +169,15 @@ describe('CardsInCommonTable', () => {
           {
             id: 'a',
             name: 'Deck A',
-            rows: [
-              makeRow({ name: 'Riker', count: 1 }),
-              makeRow({ name: 'Picard', count: 5 }),
-              makeRow({ name: 'Data', count: 3 }),
-            ],
+            rows: [makeRow({ name: 'Riker', count: 1 }), makeRow({ name: 'Picard', count: 5 }), makeRow({ name: 'Data', count: 3 })],
           },
           {
             id: 'b',
             name: 'Deck B',
-            rows: [
-              makeRow({ name: 'Riker', count: 1 }),
-              makeRow({ name: 'Picard', count: 1 }),
-              makeRow({ name: 'Data', count: 1 }),
-            ],
+            rows: [makeRow({ name: 'Riker', count: 1 }), makeRow({ name: 'Picard', count: 1 }), makeRow({ name: 'Data', count: 1 })],
           },
         ]}
-      />
+      />,
     );
 
     decreaseThreshold();
@@ -203,23 +195,15 @@ describe('CardsInCommonTable', () => {
           {
             id: 'a',
             name: 'Deck A',
-            rows: [
-              makeRow({ name: 'Riker', count: 1 }),
-              makeRow({ name: 'Picard', count: 5 }),
-              makeRow({ name: 'Data', count: 3 }),
-            ],
+            rows: [makeRow({ name: 'Riker', count: 1 }), makeRow({ name: 'Picard', count: 5 }), makeRow({ name: 'Data', count: 3 })],
           },
           {
             id: 'b',
             name: 'Deck B',
-            rows: [
-              makeRow({ name: 'Riker', count: 1 }),
-              makeRow({ name: 'Picard', count: 1 }),
-              makeRow({ name: 'Data', count: 1 }),
-            ],
+            rows: [makeRow({ name: 'Riker', count: 1 }), makeRow({ name: 'Picard', count: 1 }), makeRow({ name: 'Data', count: 1 })],
           },
         ]}
-      />
+      />,
     );
 
     decreaseThreshold();
@@ -248,7 +232,7 @@ describe('CardsInCommonTable', () => {
           },
           { id: 'c', name: 'Deck C', rows: [makeRow({ name: 'Riker' })] },
         ]}
-      />
+      />,
     );
 
     decreaseThreshold(2);
@@ -266,22 +250,16 @@ describe('CardsInCommonTable', () => {
           {
             id: 'a',
             name: 'Deck A',
-            rows: [
-              makeRow({ name: 'Riker', count: 1, pile: 'drawDeck' }),
-              makeRow({ name: 'Kobayashi Maru', count: 1, pile: 'mission' }),
-            ],
+            rows: [makeRow({ name: 'Riker', count: 1, pile: 'drawDeck' }), makeRow({ name: 'Kobayashi Maru', count: 1, pile: 'mission' })],
           },
           {
             id: 'b',
             name: 'Deck B',
-            rows: [
-              makeRow({ name: 'Riker', count: 1, pile: 'drawDeck' }),
-              makeRow({ name: 'Kobayashi Maru', count: 1, pile: 'mission' }),
-            ],
+            rows: [makeRow({ name: 'Riker', count: 1, pile: 'drawDeck' }), makeRow({ name: 'Kobayashi Maru', count: 1, pile: 'mission' })],
           },
         ]}
         filterFunction={(row) => row.pile === 'mission'}
-      />
+      />,
     );
 
     decreaseThreshold();
@@ -305,7 +283,7 @@ describe('CardsInCommonTable', () => {
             rows: [makeRow({ name: 'Riker' }), makeRow({ name: 'Picard' })],
           },
         ]}
-      />
+      />,
     );
 
     decreaseThreshold();

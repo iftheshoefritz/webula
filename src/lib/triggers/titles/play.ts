@@ -14,5 +14,13 @@ export function playedPersonnel(event: GameEventOf<'played'>, view: TableView): 
 }
 
 /** "When … plays a …, you may draw a card.": the row of `text`, from `source`, on a play `where` passes. */
-export const drawOnPlay = (text: string, source: TriggerSource, where: TriggerEvent<'played'>['where'], extra: TriggerExtra = {}): AbilityInput =>
-  triggered({ when: 'play.played' }, triggerRow(text, source, { kind: 'played', where }, [draw(1, { may: true })], { may: true, ...extra }));
+export const drawOnPlay = (
+  text: string,
+  source: TriggerSource,
+  where: TriggerEvent<'played'>['where'],
+  extra: TriggerExtra = {},
+): AbilityInput =>
+  triggered(
+    { when: 'play.played' },
+    triggerRow(text, source, { kind: 'played', where }, [draw(1, { may: true })], { may: true, ...extra }),
+  );

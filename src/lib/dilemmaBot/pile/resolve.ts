@@ -13,13 +13,19 @@ import { attemptModifiersOf, attemptRowsOf } from '../../modifiers/attempt';
 /** The ops a Resolve applies to a card. A `move` has no destination on the table yet (#1578). */
 export type PileResolveOp = Exclude<PersonnelOp, 'move'>;
 
-const RESOLVE_OPS: ReadonlyArray<PileResolveOp> = ['stop', 'kill', 'remove', 'brig', 'takeCommand', 'holdInCore', 'returnToHand', 'topOfDeck'];
+const RESOLVE_OPS: ReadonlyArray<PileResolveOp> = [
+  'stop',
+  'kill',
+  'remove',
+  'brig',
+  'takeCommand',
+  'holdInCore',
+  'returnToHand',
+  'topOfDeck',
+];
 
 /** Where a card of the snapshot is now: still in the attempting row, in a zone of the table, or nowhere. */
-export type PileResolveWhere =
-  | { at: 'row'; stopped: boolean }
-  | { at: 'zone'; zone: string; removedFromGame?: boolean }
-  | { at: 'gone' };
+export type PileResolveWhere = { at: 'row'; stopped: boolean } | { at: 'zone'; zone: string; removedFromGame?: boolean } | { at: 'gone' };
 
 export interface PileResolveInput {
   /** The card id of each entry of `attempt.personnel`, from `pileAttemptOf`. */
@@ -247,13 +253,20 @@ function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value && typeof value === 'object') {
     const entries = Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== undefined);
-    return `{${entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(',')}}`;
+    return `{${entries
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`)
+      .join(',')}}`;
   }
   return JSON.stringify(value);
 }
 
 /** The play's modifiers by card id when they differ from the ones it started from, or undefined (#1597). */
-function changedModifiers(attempt: PileAttempt, after: PlayModifiers | undefined, personnelIds: ReadonlyArray<string | undefined>): PileModifiers | undefined {
+function changedModifiers(
+  attempt: PileAttempt,
+  after: PlayModifiers | undefined,
+  personnelIds: ReadonlyArray<string | undefined>,
+): PileModifiers | undefined {
   if (!after) return undefined;
   const now = pileModifiersOf(after, personnelIds);
   const before = pileModifiersOf(attempt.modifiers ?? {}, personnelIds);
@@ -299,7 +312,8 @@ export function modifierParts(m: PileModifiers, nameOf: (id: string) => string):
   if (numeric.attrBonus) parts.push(`${signed(numeric.attrBonus)} attributes`);
   const byLoss = new Map<number, string[]>();
   for (const [id, loss] of Object.entries(numeric.attrLoss ?? {})) byLoss.set(loss, [...(byLoss.get(loss) ?? []), nameOf(id)]);
-  for (const [loss, names] of Array.from(byLoss).sort((a, b) => a[0] - b[0])) parts.push(`${signed(-loss)} attributes: ${names.join(', ')}`);
+  for (const [loss, names] of Array.from(byLoss).sort((a, b) => a[0] - b[0]))
+    parts.push(`${signed(-loss)} attributes: ${names.join(', ')}`);
   if (m.stopsSkillUsers) parts.push(m.stopsSkillUsers);
   if (m.requirements) parts.push('Requirements changed');
   return parts;
@@ -391,7 +405,8 @@ function recordPlay(
 
 type ChoiceEffect = Extract<PlayEffect, { op: 'playerChooses' }>;
 /** A `playerChooses` call of personnel (#1593), which the player makes with the row selection. */
-const isChoice = (e: PlayEffect): e is ChoiceEffect & { count: number; pool: number[]; ks: number[] } => e.op === 'playerChooses' && !!e.pool;
+const isChoice = (e: PlayEffect): e is ChoiceEffect & { count: number; pool: number[]; ks: number[] } =>
+  e.op === 'playerChooses' && !!e.pool;
 
 /**
  * The reason of a dilemma whose requirements the player's cards changed (#2400), when its model reads them skill by
@@ -463,7 +478,12 @@ function checkText(e: CheckEffect): string {
  * the clauses after it, in counts and with no names, which the row's marks show (#1632). "1 of 3 has
  * Integrity, Cunning or Strength > 6: stops 1". The selection itself shows in no clause.
  */
-function previewOf(attempt: PileAttempt, own: PlayEffect[], done: { op: PileResolveOp; done: number; of: number }[], rolled: boolean): string {
+function previewOf(
+  attempt: PileAttempt,
+  own: PlayEffect[],
+  done: { op: PileResolveOp; done: number; of: number }[],
+  rolled: boolean,
+): string {
   const nameAll = (ks: number[]) => (rolled ? String(ks.length) : ks.map((k) => attempt.personnel[k].name).join(', '));
   const hit = new Set<number>();
   const clauses: string[] = [];
@@ -529,7 +549,12 @@ export function stepsOf(actions: ReadonlyArray<PileAction>): PileSteps {
  * dilemma in the words of the log's destination clause, "overcome; it goes under Bilana System". A select shows in no
  * clause. `nameOf` names a personnel by card id, and `mission` is the attempted mission's name.
  */
-export function pileActionsText(actions: ReadonlyArray<PileAction>, nameOf: (id: string) => string, rolled: boolean, mission: string): string {
+export function pileActionsText(
+  actions: ReadonlyArray<PileAction>,
+  nameOf: (id: string) => string,
+  rolled: boolean,
+  mission: string,
+): string {
   const clauses: string[] = [];
   let check: string | null = null;
   const push = (clause: string) => {
@@ -555,19 +580,27 @@ export function pileActionsText(actions: ReadonlyArray<PileAction>, nameOf: (id:
       // A personnel that cannot be stopped (#2167): "Lore The One cannot be stopped".
       const immune = a.cannotBeStopped?.length ? `${a.cannotBeStopped.map(nameOf).join(', ')} cannot be stopped` : '';
       const untouched = [prevented, immune].filter(Boolean);
-      const done = a.ids.length || !untouched.length ? `${verb.toLowerCase()} ${rolled ? a.ids.length : a.ids.map(nameOf).join(', ')}${tail}` : '';
+      const done =
+        a.ids.length || !untouched.length ? `${verb.toLowerCase()} ${rolled ? a.ids.length : a.ids.map(nameOf).join(', ')}${tail}` : '';
       // A stop of one that a response prevented has no `done` (#2397): "Martok not stopped (prevented)", no leading comma.
       push([done, ...untouched].filter(Boolean).join(', '));
     } else if (a.fetched) push(`adds ${a.fetched} on top of the stack`);
     else if (a.kind === 'overcome') push(`overcome; it goes under ${mission}`);
-    else if (a.kind === 'return') push(a.endsStack ? 'returns to the dilemma pile with the rest of the stack' : 'returns to the dilemma pile');
+    else if (a.kind === 'return')
+      push(a.endsStack ? 'returns to the dilemma pile with the rest of the stack' : 'returns to the dilemma pile');
     else if (a.to) push(DESTINATION_TEXT[a.to]);
   }
   if (check) clauses.push(check);
   return clauses.join('; ') || 'no effect';
 }
 
-const PLACE_OPS: Partial<Record<PersonnelOp, true>> = { remove: true, takeCommand: true, holdInCore: true, returnToHand: true, topOfDeck: true };
+const PLACE_OPS: Partial<Record<PersonnelOp, true>> = {
+  remove: true,
+  takeCommand: true,
+  holdInCore: true,
+  returnToHand: true,
+  topOfDeck: true,
+};
 
 /**
  * The actions of a play's records (#2059), in play order, then the fetch and the dilemma's own
@@ -593,19 +626,27 @@ function actionsOf(
     const to = e.afterOvercome ? after : actions;
     if (e.op === 'select') to.push({ kind: 'select', ids: ids(e.ks) });
     else if (e.op === 'check') {
-      to.push({ kind: 'check', ids: ids(e.ks), met: ids(e.ks.filter((_, i) => e.met[i])), text: e.text, ...(e.subject ? { subject: e.subject } : {}) });
+      to.push({
+        kind: 'check',
+        ids: ids(e.ks),
+        met: ids(e.ks.filter((_, i) => e.met[i])),
+        text: e.text,
+        ...(e.subject ? { subject: e.subject } : {}),
+      });
     } else if (e.op === 'stop' || e.op === 'kill' || e.op === 'brig') to.push({ kind: e.op, op: e.op, ids: ids(e.ks), ...preventedOf(e) });
     else if (PLACE_OPS[e.op] && isResolveOp(e)) to.push({ kind: 'place', op: e.op, ids: ids(e.ks), ...preventedOf(e) });
   }
   if (change.fetched) actions.push({ kind: 'place', ids: [], fetched: change.fetched.title });
   if (destination === 'under') actions.push({ kind: 'overcome', ids: [] });
-  else if (destination === 'pileBottom') actions.push({ kind: 'return', ids: [], ...(change.endsStack ? { endsStack: true as const } : {}) });
+  else if (destination === 'pileBottom')
+    actions.push({ kind: 'return', ids: [], ...(change.endsStack ? { endsStack: true as const } : {}) });
   else if (destination) actions.push({ kind: 'place', ids: [], to: destination });
   return [...actions, ...after];
 }
 
 /** Is `a` the end of a dilemma: its fetch, or where it goes? */
-const isEndAction = (a: PileAction): boolean => a.kind === 'overcome' || a.kind === 'return' || (a.kind === 'place' && (!!a.to || !!a.fetched));
+const isEndAction = (a: PileAction): boolean =>
+  a.kind === 'overcome' || a.kind === 'return' || (a.kind === 'place' && (!!a.to || !!a.fetched));
 
 /**
  * A list of actions in its three parts (#2087): the dilemma's own actions, its end (`isEndAction`), and the actions
@@ -645,7 +686,14 @@ export function isPileAction(value: unknown): value is PileAction {
 export function isPreventedAction(value: unknown): value is PreventedAction {
   if (!value || typeof value !== 'object') return false;
   const a = value as Record<string, unknown>;
-  return typeof a.index === 'number' && Number.isInteger(a.index) && a.index >= 0 && (RESOLVE_OPS as ReadonlyArray<unknown>).includes(a.op) && isIds(a.ids) && (a.instead === undefined || a.instead === 'stop');
+  return (
+    typeof a.index === 'number' &&
+    Number.isInteger(a.index) &&
+    a.index >= 0 &&
+    (RESOLVE_OPS as ReadonlyArray<unknown>).includes(a.op) &&
+    isIds(a.ids) &&
+    (a.instead === undefined || a.instead === 'stop')
+  );
 }
 
 /**
@@ -705,7 +753,8 @@ function choiceOf(input: PileResolveInput, ops: (PileResolveOp | undefined)[]) {
     ks.push(...byHand().slice(0, need - ks.length));
     if (!input.chosen) bySelection();
     ks.forEach((k) => taken.add(idOf(k) ?? ''));
-    if (ks.length < need) short.push({ op, missing: need - ks.length, pool: pool.map(idOf).filter((id): id is string => !!id && !taken.has(id)) });
+    if (ks.length < need)
+      short.push({ op, missing: need - ks.length, pool: pool.map(idOf).filter((id): id is string => !!id && !taken.has(id)) });
     return ks;
   };
   return { chooses, short, taken };
@@ -780,7 +829,9 @@ export function pileFaceHooksOf(
   // of a later copy of the same title from the top's (#2187, three Chula: Echoes stopped three for one Quantum Filament).
   playPileStack(withRevealedCost(attempt, model, input.revealed ?? []), [model], input.rand, undefined, 0, { effects: (e) => all.push(e) });
   return all.flatMap((e) =>
-    e.title === model.title && e.hook && e.op === 'stop' && e.why && e.ks.length ? [{ by: e.why, ids: e.ks.map((k) => input.personnelIds[k] ?? '') }] : []
+    e.title === model.title && e.hook && e.op === 'stop' && e.why && e.ks.length
+      ? [{ by: e.why, ids: e.ks.map((k) => input.personnelIds[k] ?? '') }]
+      : [],
   );
 }
 
@@ -871,7 +922,8 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
         const whom = rolled && c.pool.length && c.pool.every((id) => rolledIds.has(id)) ? 'of the selected' : 'personnel';
         return `Choose ${c.missing} ${whom}${c.op ? ` to be ${PAST[c.op]}` : ''}`;
       });
-      if (stray.length) tasks.push(`${stray.length === 1 ? 'A selected personnel' : `${stray.length} selected personnel`} cannot be chosen`);
+      if (stray.length)
+        tasks.push(`${stray.length === 1 ? 'A selected personnel' : `${stray.length} selected personnel`} cannot be chosen`);
       const candidates = Array.from(new Set(choice.short.flatMap((c) => c.pool)));
       return { resolvable: true, preview: tasks.join('; '), changes: [], done: [], byTable: [], pending: { candidates } };
     }
@@ -885,7 +937,12 @@ export function pileResolveOf(row: LabelRow, attempt: PileAttempt, input: PileRe
   // actions after the overcome (#2087) follow it.
   const play = partsOf(fromPlay);
   const done = partsOf(applied);
-  const actions = [...applied, ...play.body.slice(done.body.length), ...play.ends.slice(done.ends.length), ...play.after.slice(done.after.length)];
+  const actions = [
+    ...applied,
+    ...play.body.slice(done.body.length),
+    ...play.ends.slice(done.ends.length),
+    ...play.after.slice(done.after.length),
+  ];
   const previewResult = reconcile(actions, input);
   const effects = previewOf(played, preview.own, previewResult.done, rolled);
   const previewModifiers = changedModifiers(played, preview.modifiers, input.personnelIds);

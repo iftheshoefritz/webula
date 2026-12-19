@@ -43,11 +43,7 @@ export type PlaceClause =
   | { kind: 'atThisMission'; conditions: PlaceCondition[]; cards: CardSpec[] };
 
 /** What one "you may play" sentence is to the model. */
-export type SentenceClass =
-  | { kind: 'place'; clause: PlaceClause }
-  | { kind: 'costOnly' }
-  | { kind: 'notAPlace' }
-  | { kind: 'unread' };
+export type SentenceClass = { kind: 'place'; clause: PlaceClause } | { kind: 'costOnly' } | { kind: 'notAPlace' } | { kind: 'unread' };
 
 /**
  * The sentences of a game text, lowercased, its `<em>` tags and quotes dropped. A full stop inside a
@@ -98,7 +94,9 @@ export function conditionOf(text: string): PlaceCondition | null {
 /** One place of the played card's own text, or null for one the parser does not read. */
 function ownPlaceOf(text: string): OwnPlace | null {
   let m: RegExpMatchArray | null;
-  if ((m = text.match(/^aboard your (non-)?((?:\[[a-z0-9]+\])+(?: or (?:\[[a-z0-9]+\])+)*) ship(?: at an? (non-)?(\[[a-z0-9]+\]) mission)?$/))) {
+  if (
+    (m = text.match(/^aboard your (non-)?((?:\[[a-z0-9]+\])+(?: or (?:\[[a-z0-9]+\])+)*) ship(?: at an? (non-)?(\[[a-z0-9]+\]) mission)?$/))
+  ) {
     const any = m[2].split(' or ').map(iconsOf);
     // "non-" negates the one token it is attached to: "non-[Bor][Voy]" is a [Voy] ship that is not [Bor] (Telek R'Mor
     // Anachronistic Visitor), and a lone "non-[Fed]" is a ship that is not [Fed].
@@ -113,7 +111,8 @@ function ownPlaceOf(text: string): OwnPlace | null {
   if ((m = text.match(/^(?:at|to) the same mission as your \{([^}]+)\}$/))) return { kind: 'sameMissionAsShip', title: m[1].trim() };
   if ((m = text.match(/^(?:at|to) (?:your )?((?:\[[a-z0-9]+\] ?)*)\{([^}]+)\}$/)))
     return { kind: 'atMission', title: m[2].trim(), icons: iconsOf(m[1]) };
-  if ((m = text.match(/^(?:at|to) (?:your )?((?:\[[a-z0-9]+\])+) mission$/))) return { kind: 'atMission', title: null, icons: iconsOf(m[1]) };
+  if ((m = text.match(/^(?:at|to) (?:your )?((?:\[[a-z0-9]+\])+) mission$/)))
+    return { kind: 'atMission', title: null, icons: iconsOf(m[1]) };
   return null;
 }
 
@@ -133,13 +132,17 @@ const TYPE_NOUNS: Record<string, CardSpec['type']> = {
  * is any card of that kind. A cost in the list ("[NA] Dissidents at cost +1") is the cost registry's.
  */
 export function cardSpecsOf(text: string): CardSpec[] | null {
-  const items = text.replace(COST, ' ').split(/,? (?:and|or) |, /).map((s) => s.trim()).filter(Boolean);
+  const items = text
+    .replace(COST, ' ')
+    .split(/,? (?:and|or) |, /)
+    .map((s) => s.trim())
+    .filter(Boolean);
   const specs: (Omit<CardSpec, 'type'> & { type: CardSpec['type'] | null })[] = [];
   for (const item of items) {
     const icons = item.match(ICONS);
     const rest = item.slice(icons?.[1].length ?? 0).trim();
     const words = rest ? rest.split(/\s+/) : [];
-    const type = words.length ? TYPE_NOUNS[words[words.length - 1]] ?? null : null;
+    const type = words.length ? (TYPE_NOUNS[words[words.length - 1]] ?? null) : null;
     const qualifier = (type ? words.slice(0, -1) : words).join(' ');
     if (/[{}]/.test(qualifier) || (!icons && !qualifier && !type)) return null;
     specs.push({ icons: icons ? iconsOf(icons[1]) : [], qualifier: qualifier || null, type: type ?? (qualifier ? 'any' : null) });
@@ -153,7 +156,11 @@ export function cardSpecsOf(text: string): CardSpec[] | null {
   return specs.length ? (specs as CardSpec[]) : null;
 }
 
-const HOST_KINDS: Record<string, HostClause['kind']> = { 'aboard this ship': 'aboardThisShip', here: 'here', 'at this mission': 'atThisMission' };
+const HOST_KINDS: Record<string, HostClause['kind']> = {
+  'aboard this ship': 'aboardThisShip',
+  here: 'here',
+  'at this mission': 'atThisMission',
+};
 
 type HostClause = Exclude<PlaceClause, { kind: 'own' }>;
 
@@ -179,14 +186,19 @@ export function classifySentence(sentence: string): SentenceClass {
   if (own) {
     // The cost and what the cost buys ("at cost +2 … to reveal an opponent's hand") are the cost
     // registry's; a parenthesis ("(it becomes [Kli])") changes no place.
-    let place = own[2].replace(/\([^)]*\)/g, ' ').replace(COST, ' ').trim();
+    let place = own[2]
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(COST, ' ')
+      .trim();
     if (hasCost) place = place.replace(/\s*\bto (?!the same mission\b)(?![[{]).*$/, '').trim();
     if (NOT_A_PLACE.test(place)) return { kind: 'notAPlace' };
     if (!place) return hasCost ? { kind: 'costOnly' } : { kind: 'unread' };
     if (!readConditions()) return { kind: 'unread' };
     // "at [HQ]{Bajor} or [HQ]{Cardassia Prime}": a place with no preposition takes the one before it.
     const parts = place.split(/ or (?=at |to |aboard |(?:\[[a-z0-9]+\] ?)*\{)/);
-    const places = parts.map((p, i) => ownPlaceOf(i && /^[[{]/.test(p) ? `${parts[i - 1].match(/^(?:at|to) (?:your )?/)?.[0] ?? ''}${p}` : p));
+    const places = parts.map((p, i) =>
+      ownPlaceOf(i && /^[[{]/.test(p) ? `${parts[i - 1].match(/^(?:at|to) (?:your )?/)?.[0] ?? ''}${p}` : p),
+    );
     if (places.some((p) => !p)) return { kind: 'unread' };
     return { kind: 'place', clause: { kind: 'own', conditions, places: places as OwnPlace[] } };
   }

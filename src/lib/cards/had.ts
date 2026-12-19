@@ -16,7 +16,11 @@ const isUnique = (p: ViewCard) => String(p.row?.unique ?? '').toLowerCase() === 
 export const HaD: CardDefinition[] = [
   defineCard('Artim Inspirational Child', [
     // Artim, unique, is +1 himself.
-    modifier('Each unique personnel present is attributes +1.', ALWAYS, rowAt('group', 'group', attributes(when(({ target }) => isPersonnel(target) && isUnique(target), 1)))),
+    modifier(
+      'Each unique personnel present is attributes +1.',
+      ALWAYS,
+      rowAt('group', 'group', attributes(when(({ target }) => isPersonnel(target) && isUnique(target), 1))),
+    ),
     mustPlayToBakuPlanet(),
   ]),
   defineCard('Anij Guiding Light', [
@@ -24,7 +28,12 @@ export const HaD: CardDefinition[] = [
     // "Order - Stop one of your personnel present to draw a card." (#1960) Present: in her away team or crew, she too.
     ordered({
       text: 'Stop one of your personnel present to draw a card.',
-      cost: [{ kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel present', present: true } }],
+      cost: [
+        {
+          kind: 'stop',
+          of: { kind: 'yourPersonnel', test: [{ types: ['personnel'] }], text: 'one of your personnel present', present: true },
+        },
+      ],
       steps: [draw(1)],
     }),
   ]),
@@ -32,7 +41,7 @@ export const HaD: CardDefinition[] = [
     mustPlayToBakuPlanet(),
     whenPlayed(
       "When you play this personnel, you may download a Dissident or a Son'a.",
-      playDownload("a Dissident or a Son'a", { keywords: ['dissident'] }, { species: ["son'a"] })
+      playDownload("a Dissident or a Son'a", { keywords: ['dissident'] }, { species: ["son'a"] }),
     ),
   ]),
   defineCard("Ba'ku Planet Collect Metaphasic Particles", [
@@ -41,7 +50,16 @@ export const HaD: CardDefinition[] = [
       "Ba'ku Planet",
       'When you complete this mission, you may kill up to three of your [NA] Honor personnel at this mission. Score 5 points for each.',
       COMPLETED,
-      { trigger: 'onComplete', completion: { kind: 'kill', steps: [kill(3, '[NA] Honor personnel', [{ types: ['personnel'], affiliations: ['non-aligned'], skills: ['honor'] }]), scorePerPick(5)] } }
+      {
+        trigger: 'onComplete',
+        completion: {
+          kind: 'kill',
+          steps: [
+            kill(3, '[NA] Honor personnel', [{ types: ['personnel'], affiliations: ['non-aligned'], skills: ['honor'] }]),
+            scorePerPick(5),
+          ],
+        },
+      },
     ),
   ]),
   defineCard("Cousteau Captain's Yacht", [
@@ -63,7 +81,7 @@ export const HaD: CardDefinition[] = [
     },
     whenPlayed(
       'When you play this ship, you may download a [TNG] Dissident.',
-      playDownload('a [TNG] Dissident', { icons: ['[tng]'], keywords: ['dissident'] })
+      playDownload('a [TNG] Dissident', { icons: ['[tng]'], keywords: ['dissident'] }),
     ),
   ]),
 ];

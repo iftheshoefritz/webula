@@ -12,7 +12,10 @@ import { CardInstance, TableAction, TableState, drawFromDilemmaPile } from './ta
 export type BotAttemptAction = Extract<TableAction, { type: 'botAttempt' }>;
 // The bot's draw of a split Start (#2151).
 export type BotDrawAction = Extract<TableAction, { type: 'botDrawDilemmas' }>;
-export type BotStartFields = Pick<BotAttemptAction, 'missionIndex' | 'shipId' | 'personnel' | 'subtract' | 'botDraw' | 'botSpend' | 'drawCards' | 'changes' | 'downloadId'>;
+export type BotStartFields = Pick<
+  BotAttemptAction,
+  'missionIndex' | 'shipId' | 'personnel' | 'subtract' | 'botDraw' | 'botSpend' | 'drawCards' | 'changes' | 'downloadId'
+>;
 
 // A new seed for each bot attempt, so two attempts at the same table need not choose alike.
 export const newBotSeed = (): number => Math.floor(Math.random() * 2 ** 31);
@@ -58,7 +61,7 @@ export function useBotAttemptStart(
   table: TableState,
   onAction: (action: BotAttemptAction | BotDrawAction) => void,
   cardText = false,
-  redrawRow: TriggerRow | null = null
+  redrawRow: TriggerRow | null = null,
 ) {
   const [choosing, setChoosing] = useState(false);
   const pending = useRef<Pending | null>(null);
@@ -115,7 +118,7 @@ export function useBotAttemptStart(
     () => {
       const p = pending.current;
       if (p) answer(p.id, answerSearch(p.request).result, true);
-    }
+    },
   );
 
   // The draw of `count` dilemmas and the search with `spend` at the mission `missionIndex`, handed over as `base` with
@@ -127,7 +130,7 @@ export function useBotAttemptStart(
     missionIndex: number,
     shipId: string | undefined,
     seed: number,
-    withText: boolean
+    withText: boolean,
   ) => {
     if (pending.current) return;
     const { drawn, pile } = drawFromDilemmaPile(table.dilemmaPile, count);
@@ -159,14 +162,30 @@ export function useBotAttemptStart(
   // The setting "Apply card text to attributes" (#1668): the search reads the attributes on the table
   // with it on, and the action stamps it, so the attempt keeps it for the label and the Resolve (#1665).
   const start = (fields: BotStartFields, seed: number = newBotSeed()) =>
-    run({ type: 'botAttempt', ...fields, ...(cardText ? { cardText: true as const } : {}) }, fields.botDraw, fields.botSpend, fields.missionIndex, fields.shipId, seed, cardText);
+    run(
+      { type: 'botAttempt', ...fields, ...(cardText ? { cardText: true as const } : {}) },
+      fields.botDraw,
+      fields.botSpend,
+      fields.missionIndex,
+      fields.shipId,
+      seed,
+      cardText,
+    );
 
   // The attempt's own setting, which its start stamped.
   const draw = (seed: number = newBotSeed()) => {
     const attempt = table.attempt;
     if (!attempt || attempt.botSpend === undefined) return;
     const withText = attempt.cardText === true;
-    run({ type: 'botDrawDilemmas', ...(withText ? { cardText: true as const } : {}) }, attempt.draw, attempt.spend, attempt.missionIndex, attempt.shipId, seed, withText);
+    run(
+      { type: 'botDrawDilemmas', ...(withText ? { cardText: true as const } : {}) },
+      attempt.draw,
+      attempt.spend,
+      attempt.missionIndex,
+      attempt.shipId,
+      seed,
+      withText,
+    );
   };
 
   return { choosing, start, draw, cancel: clear };

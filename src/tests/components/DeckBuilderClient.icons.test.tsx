@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -36,19 +34,23 @@ jest.mock('../../components/Help', () => () => null);
 jest.mock('../../components/SkillsChart', () => () => null);
 jest.mock('../../components/PileAggregateCostChart', () => () => null);
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // Spy on IconPill so we can assert how many times it's rendered and with what props
 const mockIconPill = jest.fn();
-jest.mock('../../components/IconPill', () =>
-  function MockIconPill(props: { icon: string; count: number; onSearch?: (icon: string, hq: string | null) => void; hqOptions?: any[] }) {
-    mockIconPill(props);
-    return <div data-testid="icon-pill" data-icon={props.icon} />;
-  }
+jest.mock(
+  '../../components/IconPill',
+  () =>
+    function MockIconPill(props: { icon: string; count: number; onSearch?: (icon: string, hq: string | null) => void; hqOptions?: any[] }) {
+      mockIconPill(props);
+      return <div data-testid="icon-pill" data-icon={props.icon} />;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -92,9 +94,9 @@ describe('DeckBuilderClient – Icons section', () => {
       JSON.stringify({
         '1U001': { count: 1, row: cardA },
         '1U002': { count: 1, row: cardB },
-      })
+      }),
     );
-    localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': true, 'Icons': false, 'Costs': true }));
+    localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: true, Icons: false, Costs: true }));
 
     await act(async () => {
       render(<DeckBuilderClient data={[cardA, cardB] as any} columns={[]} />);
@@ -114,9 +116,9 @@ describe('DeckBuilderClient – Icons section', () => {
       JSON.stringify({
         '1U001': { count: 2, row: { ...cardA, count: 2 } },
         '1U002': { count: 3, row: { ...cardB, count: 3 } },
-      })
+      }),
     );
-    localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': true, 'Icons': false, 'Costs': true }));
+    localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: true, Icons: false, Costs: true }));
 
     await act(async () => {
       render(<DeckBuilderClient data={[cardA, cardB] as any} columns={[]} />);
@@ -138,11 +140,8 @@ describe('DeckBuilderClient – Icons section', () => {
     it('passes an onSearch function to IconPill', async () => {
       const card = makePersonnel('1U001', '[Cmd]');
 
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '1U001': { count: 1, row: card } })
-      );
-      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': true, 'Icons': false, 'Costs': true }));
+      localStorage.setItem('currentDeck', JSON.stringify({ '1U001': { count: 1, row: card } }));
+      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: true, Icons: false, Costs: true }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[card] as any} columns={[]} />);
@@ -155,11 +154,8 @@ describe('DeckBuilderClient – Icons section', () => {
     it('fires a personnel icons search when onSearch is called with null hq', async () => {
       const card = makePersonnel('1U001', '[Cmd]');
 
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '1U001': { count: 1, row: card } })
-      );
-      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': true, 'Icons': false, 'Costs': true }));
+      localStorage.setItem('currentDeck', JSON.stringify({ '1U001': { count: 1, row: card } }));
+      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: true, Icons: false, Costs: true }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[card] as any} columns={[]} />);
@@ -177,11 +173,8 @@ describe('DeckBuilderClient – Icons section', () => {
     it('includes reportsto in the query when onSearch is called with a specific HQ', async () => {
       const card = makePersonnel('1U001', '[Cmd]');
 
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '1U001': { count: 1, row: card } })
-      );
-      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': true, 'Icons': false, 'Costs': true }));
+      localStorage.setItem('currentDeck', JSON.stringify({ '1U001': { count: 1, row: card } }));
+      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: true, Icons: false, Costs: true }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[card] as any} columns={[]} />);
@@ -199,11 +192,8 @@ describe('DeckBuilderClient – Icons section', () => {
     it('includes playable:currentDeck in the query when onSearch is called with hq "currentDeck"', async () => {
       const card = makePersonnel('1U001', '[Cmd]');
 
-      localStorage.setItem(
-        'currentDeck',
-        JSON.stringify({ '1U001': { count: 1, row: card } })
-      );
-      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, 'Keywords': true, 'Icons': false, 'Costs': true }));
+      localStorage.setItem('currentDeck', JSON.stringify({ '1U001': { count: 1, row: card } }));
+      localStorage.setItem('analysisCollapsed', JSON.stringify({ 'Personnel skills': true, Keywords: true, Icons: false, Costs: true }));
 
       await act(async () => {
         render(<DeckBuilderClient data={[card] as any} columns={[]} />);

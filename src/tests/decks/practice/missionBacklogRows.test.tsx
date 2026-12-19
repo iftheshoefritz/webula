@@ -7,7 +7,14 @@ import { CompletionEffectPanel } from '../../../app/decks/practice/CompletionEff
 import { gameReducer } from '../../../app/decks/practice/game/gameReducer';
 import { initialGameState } from '../../../app/decks/practice/game/state';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableAction, TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  CardInstance,
+  initialTableState,
+  MISSION_SLOTS,
+  MissionSlot,
+  TableAction,
+  TableState,
+} from '../../../app/decks/practice/tableReducer';
 
 // The mission rows of #1908 that fit the triggers and steps of today: Alpha 5 Approach on every attempt, and the
 // completions that score under a condition. Every mission row is invented but its title; every other card is
@@ -15,7 +22,8 @@ import { CardInstance, initialTableState, MISSION_SLOTS, MissionSlot, TableActio
 
 let next = 0;
 const inst = (card: any, more: Partial<CardInstance> = {}): CardInstance => ({ id: `c${++next}`, card, face: 'up', ...more });
-const mission = (title: string, missiontype = 'p') => inst({ name: title.toLowerCase(), originalName: title, type: 'mission', missiontype });
+const mission = (title: string, missiontype = 'p') =>
+  inst({ name: title.toLowerCase(), originalName: title, type: 'mission', missiontype });
 const person = (name: string, extra: Record<string, string> = {}, more: Partial<CardInstance> = {}) =>
   inst({ name, originalName: name, type: 'personnel', affiliation: 'federation', cost: '2', skills: '', ...extra }, more);
 const slotsOf = (slots: Partial<MissionSlot>[]): MissionSlot[] =>
@@ -47,12 +55,20 @@ describe('Alpha 5 Approach Transport Crash Survivor (#1908)', () => {
   it('joins the attempted mission’s own change', () => {
     const nebula = mission('Class 9 Nebula Bypass Disputed Region', 's');
     const place = { underMission: [], drawDeck: [], missions: [ALPHA.card, nebula.card] };
-    expect(attemptMissionRules(nebula.card, team(3), place).auto).toEqual({ source: 'Class 9 Nebula, Alpha 5 Approach', draw: 5, spend: 5 });
+    expect(attemptMissionRules(nebula.card, team(3), place).auto).toEqual({
+      source: 'Class 9 Nebula, Alpha 5 Approach',
+      draw: 5,
+      spend: 5,
+    });
   });
 
   it('reads the slots of the table', () => {
     const table = tableOf([{ mission: ALPHA }, { mission: OTHER, awayTeam: team(4) }]);
-    expect(attemptMissionRulesOf(table, { kind: 'awayTeam', missionIndex: 1 }).auto).toEqual({ source: 'Alpha 5 Approach', draw: 6, spend: 6 });
+    expect(attemptMissionRulesOf(table, { kind: 'awayTeam', missionIndex: 1 }).auto).toEqual({
+      source: 'Alpha 5 Approach',
+      draw: 6,
+      spend: 6,
+    });
   });
 });
 
@@ -86,7 +102,13 @@ describe('the completions that score under a condition (#1908)', () => {
   });
 
   it('Ocampa System, Moab IV, Idran System and Lapideas System: the skills of the personnel completing it', () => {
-    const at = (title: string, skills: string[]) => tableOf([completedBy(title, skills.map((s, i) => person(`p${i}`, { skills: s })))]);
+    const at = (title: string, skills: string[]) =>
+      tableOf([
+        completedBy(
+          title,
+          skills.map((s, i) => person(`p${i}`, { skills: s })),
+        ),
+      ]);
     expect(holds(at('Ocampa System Salvage Debris', ['archaeology']))).toBe(true);
     expect(holds(at('Ocampa System Salvage Debris', ['engineer', 'engineer']))).toBe(true);
     expect(holds(at('Ocampa System Salvage Debris', ['engineer medical']))).toBe(false);
@@ -100,7 +122,8 @@ describe('the completions that score under a condition (#1908)', () => {
 
   it('Ilari, Valt Minor and Near Marva IV: the personnel here', () => {
     const at = (title: string, team: CardInstance[]) => tableOf([completedBy(title, team)]);
-    const kli = (extra: Record<string, string> = {}, more: Partial<CardInstance> = {}) => person('k', { affiliation: 'klingon', ...extra }, more);
+    const kli = (extra: Record<string, string> = {}, more: Partial<CardInstance> = {}) =>
+      person('k', { affiliation: 'klingon', ...extra }, more);
     expect(holds(at('Ilari Oust Warlord', [kli(), kli()]))).toBe(true);
     // A stopped personnel here counts.
     expect(holds(at('Ilari Oust Warlord', [kli(), person('f', {}, { stopped: true })]))).toBe(false);
@@ -127,7 +150,7 @@ describe('the completions that score under a condition (#1908)', () => {
     const actions: TableAction[][] = [];
     render(<CompletionEffectPanel table={table} missionIndex={0} effect={effect} onComplete={(a) => actions.push(a)} onClose={() => {}} />);
     expect(screen.getByTestId('completion-effect-condition').textContent).toBe(
-      'Condition met: the personnel completing it have 2 Physics or 2 Science.'
+      'Condition met: the personnel completing it have 2 Physics or 2 Science.',
     );
     fireEvent.click(screen.getByTestId('completion-effect-confirm'));
     expect(actions).toEqual([scoreActions(effect)]);
@@ -139,7 +162,15 @@ describe('the completions that score under a condition (#1908)', () => {
 
   it('disables the score when the condition does not hold, and names what is not checked', () => {
     const table = tableOf([completedBy("Ba'ku Planet Safeguard Civilization", [person('a', { skills: 'treachery' })])]);
-    render(<CompletionEffectPanel table={table} missionIndex={0} effect={completionEffectOf(table, 0)!} onComplete={() => {}} onClose={() => {}} />);
+    render(
+      <CompletionEffectPanel
+        table={table}
+        missionIndex={0}
+        effect={completionEffectOf(table, 0)!}
+        onComplete={() => {}}
+        onClose={() => {}}
+      />,
+    );
     expect(screen.getByTestId('completion-effect-condition').getAttribute('data-met')).toBe('false');
     expect(screen.getByTestId('completion-effect-not-checked').textContent).toBe("Not checked: each opponent's 5 points.");
     expect((screen.getByTestId('completion-effect-confirm') as HTMLButtonElement).disabled).toBe(true);

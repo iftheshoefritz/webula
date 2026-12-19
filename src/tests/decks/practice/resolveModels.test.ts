@@ -22,7 +22,8 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
 const person = (id: string, name: string, cost: number, extra: Partial<CardInstance> = {}) =>
   card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, cost: String(cost), affiliation: 'federation' }, extra);
 const deckCard = (id: string) => card(id, { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' }, { face: 'down' });
-const event = (id: string, name: string) => card(id, { type: 'event', name: name.toLowerCase(), originalName: name, cost: '1', gametext: 'draw.' });
+const event = (id: string, name: string) =>
+  card(id, { type: 'event', name: name.toLowerCase(), originalName: name, cost: '1', gametext: 'draw.' });
 
 const TATV = event('tatv', 'These Are The Voyages');
 const MIRACLE = event('miracle', 'Miracle Working');
@@ -120,7 +121,7 @@ describe('the bottom step (#1739)', () => {
     expect(placed.table.resolving).toBeNull();
     expect(placed.log).toHaveLength(start.log.length + 1);
     expect(logEntryText(placed.log[placed.log.length - 1])).toBe(
-      'Put 3 cards on the bottom of the draw deck, and These Are The Voyages went to the discard pile'
+      'Put 3 cards on the bottom of the draw deck, and These Are The Voyages went to the discard pile',
     );
     expect(spent(placed)).toBe(spent(start));
     const undone = gameReducer(placed, { type: 'undo' });
@@ -143,7 +144,7 @@ describe('the bottom step (#1739)', () => {
     const placed = gameReducer(empty, { type: 'effectStep', ids: ['h1'] });
     expect(placed.table.drawDeck.map((c) => c.id)).toEqual(['h1']);
     expect(logEntryText(placed.log[placed.log.length - 1])).toBe(
-      'Put 1 card on the bottom of the draw deck, and These Are The Voyages went to the discard pile'
+      'Put 1 card on the bottom of the draw deck, and These Are The Voyages went to the discard pile',
     );
   });
 });

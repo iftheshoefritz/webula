@@ -13,9 +13,7 @@ import DilemmaLabPage from '../../../app/dilemma-lab/page';
 import type { LabDeck } from '../../../components/DilemmaLabClient';
 import type { ChampionshipDeck } from '../../../lib/championshipDecks';
 
-const rows = JSON.parse(
-  readFileSync(join(process.cwd(), 'championship-decks', 'index.json'), 'utf-8'),
-) as ChampionshipDeck[];
+const rows = JSON.parse(readFileSync(join(process.cwd(), 'championship-decks', 'index.json'), 'utf-8')) as ChampionshipDeck[];
 const label = (row: ChampionshipDeck) => `${row.event}: ${row.deckName} (${row.player})`;
 
 describe('the dilemma lab page (#1327)', () => {

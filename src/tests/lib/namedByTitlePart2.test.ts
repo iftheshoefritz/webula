@@ -8,7 +8,7 @@ const titled = { name: 'remus watch post', title: 'remus', subtitle: 'watch post
 const prefixed = { name: 'remus station', title: 'remus station', subtitle: '', type: 'personnel' };
 
 describe('a named card by its card title (#1986)', () => {
-  it('passesPartnerTest reads the partner\'s card title', () => {
+  it("passesPartnerTest reads the partner's card title", () => {
     expect(passesPartnerTest({ title: 'remus' }, partnerTraitsOf(titled))).toBe(true);
     expect(passesPartnerTest({ title: 'remus' }, partnerTraitsOf(prefixed))).toBe(false);
   });
@@ -24,7 +24,7 @@ describe('a named card by its card title (#1986)', () => {
     expect(downloadTakes({ test: [{ titles: ['remus'] }] }, { name: 'remus', type: 'event' })).toBe(true);
   });
 
-  it('isCommanderOf compares the keyword with the ship\'s card title', () => {
+  it("isCommanderOf compares the keyword with the ship's card title", () => {
     expect(isCommanderOf('Commander: Invented Bird.', 'Invented Bird')).toBe(true);
     expect(isCommanderOf('Commander: Invented Bird.', 'Invented Bird Of Prey')).toBe(false);
   });

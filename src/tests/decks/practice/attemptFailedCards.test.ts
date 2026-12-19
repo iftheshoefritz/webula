@@ -11,7 +11,13 @@ import { pendingTriggerOf, triggerUnstopCandidatesOf } from '../../../app/decks/
 import { initialGameState, type GameAction, type GameState } from '../../../app/decks/practice/game/state';
 import { withShuffleOrders } from '../../../app/decks/practice/game/withShuffleOrders';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { initialTableState, MISSION_SLOTS, type CardInstance, type MissionSlot, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  initialTableState,
+  MISSION_SLOTS,
+  type CardInstance,
+  type MissionSlot,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { pendingTriggersOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
 import type { UnstopStep } from '../../../lib/effectSteps';
 import { cardData } from '../../fixtures/botFixtureTables';
@@ -25,7 +31,17 @@ const CAVIT = 'Cavit Apprehensive First Officer';
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, extra: Record<string, unknown> = {}, stopped = false): CardInstance => ({
@@ -117,7 +133,7 @@ describe('Fel Hands-on (#2197)', () => {
       initialGameState(soloTable([{ mission: planet('rock'), awayTeam: team() }])),
       plantAttempt(6),
       { type: 'setMissionCompleted', missionIndex: 0, completed: true },
-      fail
+      fail,
     );
     expect(offerOf(game, FEL)).toBeUndefined();
   });
@@ -128,9 +144,14 @@ describe('Savar Alien Pawn (#2197)', () => {
   // mission, you may kill him to unstop each of your stopped Bluegill personnel present."
   const failed = (under: CardInstance[], slots: Partial<MissionSlot>[] = []) =>
     run(
-      initialGameState(soloTable([{ mission: planet('rock'), awayTeam: [real('savar', SAVAR), bluegill('holmes'), person('ann')], underMission: under }, ...slots])),
+      initialGameState(
+        soloTable([
+          { mission: planet('rock'), awayTeam: [real('savar', SAVAR), bluegill('holmes'), person('ann')], underMission: under },
+          ...slots,
+        ]),
+      ),
       plantAttempt(3),
-      fail
+      fail,
     );
 
   it('with one or less dilemmas overcome there, kills him and unstops each stopped Bluegill present, with no pick', () => {
@@ -160,7 +181,12 @@ describe('U.S.S. Phoenix Wayward Starship (#2197)', () => {
       drawDeck: [tng('d0'), card('d1', 'event'), card('d2', 'event'), card('d3', 'event')],
       discard: [tng('old'), card('plain', 'event')],
     });
-  const failed = () => run(initialGameState(table(space('void'))), { type: 'startAttempt', missionIndex: 0, shipId: 'phoenix', personnel: 2, subtract: 0 }, fail);
+  const failed = () =>
+    run(
+      initialGameState(table(space('void'))),
+      { type: 'startAttempt', missionIndex: 0, shipId: 'phoenix', personnel: 2, subtract: 0 },
+      fail,
+    );
 
   it('discards the top three cards of the deck, then takes a [TNG] card of the discard pile into hand', () => {
     const game = failed();
@@ -183,10 +209,10 @@ describe('U.S.S. Phoenix Wayward Starship (#2197)', () => {
       initialGameState(
         soloTable([{ mission: planet('rock'), awayTeam: [person('ann')], ships: [{ ...real('phoenix', PHOENIX), crew: [] }] }], {
           drawDeck: [card('d1', 'event'), card('d2', 'event'), card('d3', 'event')],
-        })
+        }),
       ),
       plantAttempt(1),
-      fail
+      fail,
     );
     expect(offerOf(game, PHOENIX)).toBeUndefined();
   });
@@ -197,7 +223,10 @@ describe('Cavit Apprehensive First Officer (#2197)', () => {
   // you do this and fail this mission attempt, kill this personnel. Otherwise he is stopped. You may do this only once
   // each turn."
   const attempting = () =>
-    run(initialGameState(soloTable([{ mission: planet('gamma', { quadrant: 'd' }), awayTeam: [real('cavit', CAVIT), person('ann')] }])), plantAttempt(2));
+    run(
+      initialGameState(soloTable([{ mission: planet('gamma', { quadrant: 'd' }), awayTeam: [real('cavit', CAVIT), person('ann')] }])),
+      plantAttempt(2),
+    );
   const ability: GameAction = { type: 'useAttemptAbility', id: 'cavit', index: 0 };
   const complete: GameAction = { type: 'setMissionCompleted', missionIndex: 0, completed: true };
 

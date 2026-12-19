@@ -7,22 +7,22 @@ import { isEarlyAccessUser } from './featureFlags';
 import { fetchPublicDeckFile, publicDeckFileUrl, publicDeckIndex } from './publicDeckFolder';
 
 export type BeginnerDeck = {
-  deckId: number
-  deckName: string
-  player: string
-  file: string
+  deckId: number;
+  deckName: string;
+  player: string;
+  file: string;
   // The trekcc.org decklist of the deck.
-  source: string
+  source: string;
   // The complexity level, 1 to 5.
-  complexity: number
-  style: string
+  complexity: number;
+  style: string;
   // The strategy article of the deck. The picker does not link it (#1325).
-  article: string
-  articleUrl: string
+  article: string;
+  articleUrl: string;
   // True when the deck's author gave permission for Webula to show it to every user, not only to
   // the users with early access.
-  authorizedUse: boolean
-}
+  authorizedUse: boolean;
+};
 
 const BEGINNER_ID_PREFIX = 'beginner:';
 const BEGINNER_DECKS_PATH = '/beginner-decks';
@@ -32,16 +32,13 @@ export const beginnerDeckId = (deck: Pick<BeginnerDeck, 'file'>) => `${BEGINNER_
 export const isBeginnerDeckId = (id: string) => id.startsWith(BEGINNER_ID_PREFIX);
 
 // The file name an id names; null for an id that is not a Beginner Deck's.
-export const beginnerDeckFile = (id: string): string | null =>
-  isBeginnerDeckId(id) ? id.slice(BEGINNER_ID_PREFIX.length) : null;
+export const beginnerDeckFile = (id: string): string | null => (isBeginnerDeckId(id) ? id.slice(BEGINNER_ID_PREFIX.length) : null);
 
 // The title a loaded Beginner Deck gets: `<deckName> - <player>`.
-export const beginnerDeckTitle = (deck: Pick<BeginnerDeck, 'deckName' | 'player'>) =>
-  `${deck.deckName} - ${deck.player}`;
+export const beginnerDeckTitle = (deck: Pick<BeginnerDeck, 'deckName' | 'player'>) => `${deck.deckName} - ${deck.player}`;
 
 // The secondary text of a deck's row in the picker: "Level 1 · Mission Solver/Speed".
-export const beginnerDeckDetails = (deck: Pick<BeginnerDeck, 'complexity' | 'style'>) =>
-  `Level ${deck.complexity} · ${deck.style}`;
+export const beginnerDeckDetails = (deck: Pick<BeginnerDeck, 'complexity' | 'style'>) => `Level ${deck.complexity} · ${deck.style}`;
 
 export function findBeginnerDeck(decks: BeginnerDeck[], id: string) {
   const file = beginnerDeckFile(id);

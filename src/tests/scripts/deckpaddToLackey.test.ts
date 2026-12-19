@@ -29,7 +29,7 @@ const cards = [
   card('Elim Garak Plain, Simple Tailor (SS)', '59V021', 'Personnel'),
   card('Odo "Kodrak the Unenthused"', '52V010', 'Personnel'),
   card('Enrique Muniz Dependable Troubleshooter', '26V033', 'Personnel'),
-  card('T\'Rul Guarded Attache', '33V045', 'Personnel'),
+  card("T'Rul Guarded Attache", '33V045', 'Personnel'),
   card('Adopted Authority (SS)', '59V001', 'Dilemma'),
   card('Adopted Authority *VP', '0VP280', 'Dilemma'),
   card('Bareil Antos Esteemed Vedek', '1R208', 'Personnel'),
@@ -57,10 +57,10 @@ describe('decodeHtmlEntities', () => {
 
 describe('normalizeCardName', () => {
   it('gives the DeckPADD name and the card data name the same form', () => {
-    expect(normalizeCardName('Enrique Mu&ntilde;iz Dependable Troubleshooter'))
-      .toBe(normalizeCardName('Enrique Muniz Dependable Troubleshooter'));
-    expect(normalizeCardName('Jadzia Dax Conversant Veteran'))
-      .toBe(normalizeCardName('•Jadzia Dax, Conversant Veteran'));
+    expect(normalizeCardName('Enrique Mu&ntilde;iz Dependable Troubleshooter')).toBe(
+      normalizeCardName('Enrique Muniz Dependable Troubleshooter'),
+    );
+    expect(normalizeCardName('Jadzia Dax Conversant Veteran')).toBe(normalizeCardName('•Jadzia Dax, Conversant Veteran'));
     expect(normalizeCardName('Adopted Authority')).toBe(normalizeCardName('Adopted Authority (SS)'));
     expect(normalizeCardName('Timescape')).toBe(normalizeCardName('Timescape *VP'));
   });
@@ -77,9 +77,7 @@ describe('normalizeCollectorId', () => {
 describe('parseDeckpadd', () => {
   it('reads CRLF lines and reports a line that is not a DeckPADD line', () => {
     const { entries, unmatched, totalLines } = parseDeckpadd('33V22\tCommon Enemy\r\nnonsense\r\n\r\n');
-    expect(entries).toEqual([
-      { lineNumber: 1, line: '33V22\tCommon Enemy', collectorId: '33V22', name: 'Common Enemy' },
-    ]);
+    expect(entries).toEqual([{ lineNumber: 1, line: '33V22\tCommon Enemy', collectorId: '33V22', name: 'Common Enemy' }]);
     expect(unmatched).toEqual([expect.objectContaining({ lineNumber: 2, line: 'nonsense' })]);
     expect(totalLines).toBe(2);
   });
@@ -97,14 +95,11 @@ describe('convertDeckpadd', () => {
       '33V22\tCommon Enemy',
     ]);
     expect(result.unmatched).toEqual([]);
-    expect(result.lackey).toBe([
-      'Deck:',
-      '3\tCommon Enemy',
-      'Dilemmas:',
-      '1\tAdopted Authority (SS)',
-      'Missions:',
-      '1\tMouth of the Wormhole Deep Space 9 *VP',
-    ].join('\n'));
+    expect(result.lackey).toBe(
+      ['Deck:', '3\tCommon Enemy', 'Dilemmas:', '1\tAdopted Authority (SS)', 'Missions:', '1\tMouth of the Wormhole Deep Space 9 *VP'].join(
+        '\n',
+      ),
+    );
   });
 
   it('uses the collector ID to tell two printings with one name apart', () => {
@@ -120,7 +115,7 @@ describe('convertDeckpadd', () => {
       '59V21\tElim Garak Plain, Simple Tailor',
       '52V10\tOdo "Kodrak the Unenthused"',
       '26V33\tEnrique Mu&ntilde;iz Dependable Troubleshooter',
-      '33V45\tT\'Rul Guarded Attach&eacute;',
+      "33V45\tT'Rul Guarded Attach&eacute;",
       '60AP13\tBareil Antos Selfless Scapegoat',
       '62V10\tNimbus III Staff Backwater Embassy',
     ]);
@@ -129,7 +124,7 @@ describe('convertDeckpadd', () => {
       'Elim Garak Plain, Simple Tailor (SS)',
       'Odo "Kodrak the Unenthused"',
       'Enrique Muniz Dependable Troubleshooter',
-      'T\'Rul Guarded Attache',
+      "T'Rul Guarded Attache",
       'Bareil Antos Selfless Scapegoat',
       'Nimbus III Staff Backwater Embassy',
     ]);
@@ -147,11 +142,7 @@ describe('convertDeckpadd', () => {
   });
 
   it('takes the printing of the DeckPADD set and rarity when the collector ID differs', () => {
-    const result = convert([
-      '0B5\tU.S.S. Excelsior',
-      '0B6\tU.S.S. Voyager Home Away From Home',
-      '6R49\tMachinations',
-    ]);
+    const result = convert(['0B5\tU.S.S. Excelsior', '0B6\tU.S.S. Voyager Home Away From Home', '6R49\tMachinations']);
     expect(result.matches.map((m) => [m.card.name, m.method])).toEqual([
       ['U.S.S. Excelsior (BP)', 'name'],
       ['U.S.S. Voyager Home Away From Home (BP)', 'name'],
@@ -161,9 +152,7 @@ describe('convertDeckpadd', () => {
 
   it('accepts a small typo in the name when the collector ID agrees', () => {
     const result = convert(['14U54\tNear Marva IV Elude Federation Forces']);
-    expect(result.matches.map((m) => [m.card.name, m.method])).toEqual([
-      ['Near Marva V Elude Federation Forces', 'idCloseName'],
-    ]);
+    expect(result.matches.map((m) => [m.card.name, m.method])).toEqual([['Near Marva V Elude Federation Forces', 'idCloseName']]);
   });
 
   it('reports a line it cannot match, with the line number and a reason', () => {
@@ -179,29 +168,25 @@ describe('convertDeckpadd', () => {
 
 describe('parseCardData', () => {
   it('removes the quotes of the card data file', () => {
-    const tsv = [
-      '"Name"\t"Set"\t"CollectorsInfo"\t"Type"',
-      '"The Caretaker\'s ""Guests"" *VP"\t"VP"\t"0VP035"\t"Dilemma"',
-    ].join('\n');
-    expect(parseCardData(tsv)).toEqual([
-      { name: 'The Caretaker\'s "Guests" *VP', set: 'VP', collectorsInfo: '0VP035', type: 'Dilemma' },
-    ]);
+    const tsv = ['"Name"\t"Set"\t"CollectorsInfo"\t"Type"', '"The Caretaker\'s ""Guests"" *VP"\t"VP"\t"0VP035"\t"Dilemma"'].join('\n');
+    expect(parseCardData(tsv)).toEqual([{ name: 'The Caretaker\'s "Guests" *VP', set: 'VP', collectorsInfo: '0VP035', type: 'Dilemma' }]);
   });
 });
 
 describe('the real card data', () => {
-  const cardData = parseCardData(
-    fs.readFileSync(path.join(process.cwd(), 'public', 'cards_with_processed_columns.txt'), 'utf8')
-  );
+  const cardData = parseCardData(fs.readFileSync(path.join(process.cwd(), 'public', 'cards_with_processed_columns.txt'), 'utf8'));
 
   it('matches a DeckPADD sample by collector ID', () => {
-    const result = convertDeckpadd([
-      '0VP35\tThe Caretaker\'s "Guests"',
-      '30V8\t"Rapid Progress"',
-      '7C110\tVarria Lavishly Rewarded Aide',
-      '26V33\tEnrique Mu&ntilde;iz Dependable Troubleshooter',
-      '0VP272\tMouth of the Wormhole Deep Space 9',
-    ].join('\r\n'), cardData);
+    const result = convertDeckpadd(
+      [
+        '0VP35\tThe Caretaker\'s "Guests"',
+        '30V8\t"Rapid Progress"',
+        '7C110\tVarria Lavishly Rewarded Aide',
+        '26V33\tEnrique Mu&ntilde;iz Dependable Troubleshooter',
+        '0VP272\tMouth of the Wormhole Deep Space 9',
+      ].join('\r\n'),
+      cardData,
+    );
     expect(result.unmatched).toEqual([]);
     expect(result.matches.map((m) => m.method)).toEqual(['id', 'id', 'id', 'id', 'id']);
   });

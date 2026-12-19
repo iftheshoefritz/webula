@@ -13,8 +13,11 @@ describe('unionSortedLabels', () => {
 
   it('unions labels from two series, sorted', () => {
     const labels = unionSortedLabels(
-      [{ a: 1, c: 2 }, { b: 3, c: 4 }],
-      (x, y) => x.localeCompare(y)
+      [
+        { a: 1, c: 2 },
+        { b: 3, c: 4 },
+      ],
+      (x, y) => x.localeCompare(y),
     );
     expect(labels).toEqual(['a', 'b', 'c']);
   });
@@ -25,16 +28,7 @@ describe('unionSortedLabels', () => {
   });
 
   it('unions and de-duplicates labels across five series', () => {
-    const labels = unionSortedLabels(
-      [
-        { a: 1, e: 1 },
-        { b: 2 },
-        { c: 3, a: 3 },
-        { d: 4 },
-        { e: 5, b: 5 },
-      ],
-      (x, y) => x.localeCompare(y)
-    );
+    const labels = unionSortedLabels([{ a: 1, e: 1 }, { b: 2 }, { c: 3, a: 3 }, { d: 4 }, { e: 5, b: 5 }], (x, y) => x.localeCompare(y));
     expect(labels).toEqual(['a', 'b', 'c', 'd', 'e']);
   });
 });
@@ -60,8 +54,11 @@ describe('unionAlignValues', () => {
 
   it('keeps both value arrays index-aligned with the shared label list', () => {
     const result = unionAlignValues(
-      [{ a: 1, c: 3 }, { b: 2, c: 4 }],
-      ['a', 'b', 'c']
+      [
+        { a: 1, c: 3 },
+        { b: 2, c: 4 },
+      ],
+      ['a', 'b', 'c'],
     );
     expect(result).toEqual([
       [1, 0, 3],
@@ -70,16 +67,7 @@ describe('unionAlignValues', () => {
   });
 
   it('index-aligns five series against the shared label list', () => {
-    const result = unionAlignValues(
-      [
-        { a: 1 },
-        { b: 2 },
-        { c: 3 },
-        { d: 4 },
-        { e: 5 },
-      ],
-      ['a', 'b', 'c', 'd', 'e']
-    );
+    const result = unionAlignValues([{ a: 1 }, { b: 2 }, { c: 3 }, { d: 4 }, { e: 5 }], ['a', 'b', 'c', 'd', 'e']);
     expect(result).toEqual([
       [1, 0, 0, 0, 0],
       [0, 2, 0, 0, 0],

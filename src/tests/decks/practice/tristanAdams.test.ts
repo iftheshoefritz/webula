@@ -39,12 +39,29 @@ const card = (id: string, row: Record<string, unknown>, extra: Partial<CardInsta
   ...extra,
 });
 const person = (id: string, name: string) =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, skills: 'Physics', integrity: 5, cunning: 5, strength: 5, cost: '2' });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    skills: 'Physics',
+    integrity: 5,
+    cunning: 5,
+    strength: 5,
+    cost: '2',
+  });
 const tristan = (id: string): CardInstance => ({ id, card: tristanRow, face: 'up' });
 const dilemma = (id: string, title: string) =>
   card(id, { type: 'dilemma', name: title.toLowerCase(), originalName: title, cost: '2', gametext: '' }, { face: 'down' });
 const MOAB = 'Moab IV';
-const mission = card('m0', { type: 'mission', name: MOAB.toLowerCase(), originalName: MOAB, missiontype: 'p', skills: 'Physics', points: 35, span: 3 });
+const mission = card('m0', {
+  type: 'mission',
+  name: MOAB.toLowerCase(),
+  originalName: MOAB,
+  missiontype: 'p',
+  skills: 'Physics',
+  points: 35,
+  span: 3,
+});
 const ship = card('s1', { type: 'ship', name: 'invented ship', originalName: 'Invented Ship', cost: '3', range: 8 });
 
 // Racial Tension: a check of species. Environmental Contaminants: a check of skills.
@@ -100,10 +117,12 @@ function attempting(game: GameState, titles: string[], { stop = [] as string[], 
 }
 
 // The flip of the top card of the stack, logged as the page's.
-const flip = (game: GameState): GameState => gameReducer(game, withShuffleOrders(game.table, { type: 'flip', id: game.table.dilemmaStack[0].id }));
+const flip = (game: GameState): GameState =>
+  gameReducer(game, withShuffleOrders(game.table, { type: 'flip', id: game.table.dilemmaStack[0].id }));
 const resolve = (game: GameState) => gameReducer(game, botResolveStepOf(game)!.press);
 const instance = (game: GameState, id: string) => game.table.missions[0].awayTeam.find((c) => c.id === id);
-const tristanOffers = (game: GameState, id: string) => pendingTriggersOf(game).filter((o) => o.row.title === TRISTAN && o.source?.id === id);
+const tristanOffers = (game: GameState, id: string) =>
+  pendingTriggersOf(game).filter((o) => o.row.title === TRISTAN && o.source?.id === id);
 
 describe('Tristan Adams (#1761, #2141)', () => {
   it('keeps the name and its turn on his card, and one undo takes back both', () => {
@@ -142,7 +161,9 @@ describe('Tristan Adams (#1761, #2141)', () => {
     expect(tristanOffers(game, 't1')[0].row.may).toBe(false);
     const resolved = resolve(game);
     expect(resolved.table.missions[0].underMission.map((c) => c.id)).toEqual(['d1']);
-    expect(logEntryText(resolved.log[resolved.log.length - 1])).toBe(`Resolved ${NAMED}: prevented and overcome (Tristan Adams); it goes under ${MOAB}`);
+    expect(logEntryText(resolved.log[resolved.log.length - 1])).toBe(
+      `Resolved ${NAMED}: prevented and overcome (Tristan Adams); it goes under ${MOAB}`,
+    );
     // The second copy too.
     expect(dilemmaPreventionOf(flip(resolved))).toBe(TRISTAN_ADAMS);
   });

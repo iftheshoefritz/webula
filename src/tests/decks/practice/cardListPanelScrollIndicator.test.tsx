@@ -61,7 +61,13 @@ describe('A card list panel that overflows always shows that it scrolls (#932, #
 
   it('shows no indicator on a grid that fits', () => {
     render(
-      <CardListPanel location="drawDeck" cards={[makeCard(0), makeCard(1)]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} />
+      <CardListPanel
+        location="drawDeck"
+        cards={[makeCard(0), makeCard(1)]}
+        onClose={() => {}}
+        selectedIds={[]}
+        onToggleSelect={() => {}}
+      />,
     );
     const grid = document.body.querySelector('[data-testid="card-list-panel-drawDeck"]') as HTMLElement;
     expect(grid.className).toMatch(/overflow-y-auto/);
@@ -70,7 +76,13 @@ describe('A card list panel that overflows always shows that it scrolls (#932, #
 
   it('leaves the dilemma stack popup overflow-hidden, with no indicator', () => {
     render(
-      <CardListPanel location="dilemmaStack" cards={[makeCard(0), makeCard(1)]} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} />
+      <CardListPanel
+        location="dilemmaStack"
+        cards={[makeCard(0), makeCard(1)]}
+        onClose={() => {}}
+        selectedIds={[]}
+        onToggleSelect={() => {}}
+      />,
     );
     const grid = document.body.querySelector('[data-testid="card-list-panel-dilemmaStack"]') as HTMLElement;
     expect(grid.className).toMatch(/overflow-hidden/);

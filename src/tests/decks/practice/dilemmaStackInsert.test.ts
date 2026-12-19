@@ -11,9 +11,7 @@ import {
 } from '../../../app/decks/practice/dilemmaStackInsert';
 
 const ids = ['d0', 'd1', 'd2', 'd3', 'd4'];
-const stack = ids.map(
-  (id) => ({ id, card: { collectorsinfo: id, name: id }, face: 'down', stopped: false }) as unknown as CardInstance
-);
+const stack = ids.map((id) => ({ id, card: { collectorsinfo: id, name: id }, face: 'down', stopped: false }) as unknown as CardInstance);
 
 const indexAfterDrop = (id: string, overId: string) =>
   tableReducer({ ...initialTableState, dilemmaStack: stack }, { type: 'reorder', zone: 'dilemmaStack', id, overId })

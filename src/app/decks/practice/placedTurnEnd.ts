@@ -21,11 +21,13 @@ export interface PlacedTurnEndDilemma {
 }
 
 /** What a `turn.end` hook did, in call order, by instance id. */
-export type PlacedTurnEndOp = { op: 'select'; ids: string[] } | { op: 'kill'; ids: string[] } | { op: 'reveal'; ids: string[] } | { op: 'removeFromGame' };
+export type PlacedTurnEndOp =
+  { op: 'select'; ids: string[] } | { op: 'kill'; ids: string[] } | { op: 'reveal'; ids: string[] } | { op: 'removeFromGame' };
 
 const isDilemma = (c: CardInstance): boolean => String(c.card?.type ?? '').toLowerCase() === 'dilemma';
 const nameOf = (c: CardInstance): string => (c.card ? cardDisplayName(c.card) : c.id);
-const hookOf = (c: CardInstance): PlacedTurnEndHook | undefined => (c.card ? modelOf(cardDisplayName(c.card))?.placed?.['turn.end'] : undefined);
+const hookOf = (c: CardInstance): PlacedTurnEndHook | undefined =>
+  c.card ? modelOf(cardDisplayName(c.card))?.placed?.['turn.end'] : undefined;
 
 /**
  * The dilemmas of a bot game placed on a mission card or a ship of the player's whose pile model has a `turn.end` hook,
@@ -39,8 +41,8 @@ export function placedTurnEndDilemmasOf(table: TableState): PlacedTurnEndDilemma
       (on.placedOn ?? []).flatMap((instance) => {
         const hook = isDilemma(instance) ? hookOf(instance) : undefined;
         return hook ? [{ instance, slot: i, on, hook }] : [];
-      })
-    )
+      }),
+    ),
   );
 }
 
@@ -64,7 +66,12 @@ function onOf(table: TableState, placed: PlacedTurnEndDilemma): PlacedTurnEndOn 
  * when given, filtered to its pool, or rolls with `rand`, or, with neither, takes the first of its pool: the dry run
  * that decides whether the table offers it.
  */
-export function placedTurnEndOpsOf(table: TableState, placed: PlacedTurnEndDilemma, picks?: string[][], rand?: () => number): PlacedTurnEndOp[] {
+export function placedTurnEndOpsOf(
+  table: TableState,
+  placed: PlacedTurnEndDilemma,
+  picks?: string[][],
+  rand?: () => number,
+): PlacedTurnEndOp[] {
   const ops: PlacedTurnEndOp[] = [];
   const on = onOf(table, placed);
   const playable = (c: CardInstance): boolean => {
@@ -131,7 +138,11 @@ export interface PlacedTurnEndRecord {
  * The use of the offer of the placed dilemma `id` (#2191): its hook run with `picks`, the kills to the discard pile, the
  * dilemma removed from the game, the reveals named only. Null when the dilemma is not placed on the table any more.
  */
-export function applyPlacedTurnEnd(table: TableState, id: string, picks: string[][] = []): { table: TableState; record: PlacedTurnEndRecord } | null {
+export function applyPlacedTurnEnd(
+  table: TableState,
+  id: string,
+  picks: string[][] = [],
+): { table: TableState; record: PlacedTurnEndRecord } | null {
   const placed = placedTurnEndDilemmasOf(table).find((p) => p.instance.id === id);
   if (!placed) return null;
   const name = (cardId: string): string => {

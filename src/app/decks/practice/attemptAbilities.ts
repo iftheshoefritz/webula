@@ -89,7 +89,11 @@ export const modifyStepOf = (a: AttemptAbility): ModifyStep | undefined => a.ste
 
 /** Whether an ability's change goes to a personnel of the group the player chooses, one offer each. */
 export const targetsChosenPersonnel = (a: AttemptAbility): boolean =>
-  a.steps.some((s) => (s.kind === 'replace' && 'keyword' in s) || ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel'));
+  a.steps.some(
+    (s) =>
+      (s.kind === 'replace' && 'keyword' in s) ||
+      ((s.kind === 'modify' || s.kind === 'gain' || s.kind === 'lose') && s.target === 'chosenPersonnel'),
+  );
 
 /** Whether an ability changes each personnel it names (#2401), `involved`. */
 export const targetsInvolved = (a: AttemptAbility): boolean => a.steps.some((s) => s.kind === 'modify' && s.target === 'involved');
@@ -109,7 +113,9 @@ function hasKeywordOnTable(table: TableState, id: string, keyword: string): bool
  * step's printed keyword, never one removed from the game. The reducer checks the player's pick against it.
  */
 export const replaceOptionsOf = (table: TableState, step: ReplaceStep): CardInstance[] =>
-  discardPileCards(table).filter((c) => downloadTakes({ test: [{ types: ['personnel'], keywords: [step.keyword.toLowerCase()] }] }, c.card));
+  discardPileCards(table).filter((c) =>
+    downloadTakes({ test: [{ types: ['personnel'], keywords: [step.keyword.toLowerCase()] }] }, c.card),
+  );
 
 const isPersonnelCard = (c: CardInstance): boolean => !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel';
 
@@ -121,7 +127,9 @@ function skillTextOf(table: TableState, card: CardInstance): string {
   const { view } = tableReadOf(table);
   // A personnel that lost all of its skills for a time (#2399, Stricken Dumb) has none.
   if (timedSkillLossOf(view, card.id)) return '';
-  return [String(card.card?.skills ?? ''), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)].join(' ').toLowerCase();
+  return [String(card.card?.skills ?? ''), ...skillsGainedOf(view, modifierCardOf(card)), ...timedSkillsOf(view, card.id)]
+    .join(' ')
+    .toLowerCase();
 }
 
 const skillsIn = (text: string): string[] => SKILLS.filter((s) => new RegExp(`\\b${s.toLowerCase()}\\b`).test(text));
@@ -187,10 +195,20 @@ const printedKeywordsOf = (c: CardInstance): string[] =>
  * The cards a `GainSource` reads (#2398), each with whether it is in play, never the target and never a stopped card.
  * `costIds` are the cards the use's cost took, for `costCard`; none before the cost is paid.
  */
-function gainSourceCards(table: TableState, of: GainSource, targetId: string, costIds: readonly string[]): { card: CardInstance; inPlay: boolean }[] {
-  const passes = (c: CardInstance) => c.id !== targetId && isPersonnelCard(c) && !c.stopped && ('test' in of ? downloadTakes({ test: of.test }, c.card) : true);
-  if (of.kind === 'discardPile') return discardPileCards(table).filter(passes).map((card) => ({ card, inPlay: false }));
-  if (of.kind === 'costCard') return table.discard.filter((c) => costIds.includes(c.id) && isPersonnelCard(c)).map((card) => ({ card, inPlay: false }));
+function gainSourceCards(
+  table: TableState,
+  of: GainSource,
+  targetId: string,
+  costIds: readonly string[],
+): { card: CardInstance; inPlay: boolean }[] {
+  const passes = (c: CardInstance) =>
+    c.id !== targetId && isPersonnelCard(c) && !c.stopped && ('test' in of ? downloadTakes({ test: of.test }, c.card) : true);
+  if (of.kind === 'discardPile')
+    return discardPileCards(table)
+      .filter(passes)
+      .map((card) => ({ card, inPlay: false }));
+  if (of.kind === 'costCard')
+    return table.discard.filter((c) => costIds.includes(c.id) && isPersonnelCard(c)).map((card) => ({ card, inPlay: false }));
   const slot = table.attempt ? table.missions[table.attempt.missionIndex] : undefined;
   const cards =
     of.kind === 'present'
@@ -208,15 +226,25 @@ function gainSourceCards(table: TableState, of: GainSource, targetId: string, co
  * changes in force and the skills and keywords it gained ("a skill that one of your personnel has"); a card out of
  * play by its printed card alone, "all skills and attributes on a [Kli] personnel in your discard pile".
  */
-function characteristicsOf(table: TableState, card: CardInstance, inPlay: boolean): { attributes: Record<PersonnelQuantity, number>; skills: string[]; keywords: string[] } {
+function characteristicsOf(
+  table: TableState,
+  card: CardInstance,
+  inPlay: boolean,
+): { attributes: Record<PersonnelQuantity, number>; skills: string[]; keywords: string[] } {
   const printed = skillLevelsOf(card.card?.skills);
   if (!inPlay) {
-    const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, Number(card.card?.[q]) || 0])) as Record<PersonnelQuantity, number>;
+    const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, Number(card.card?.[q]) || 0])) as Record<
+      PersonnelQuantity,
+      number
+    >;
     return { attributes, skills: printed, keywords: printedKeywordsOf(card) };
   }
   const { view } = tableReadOf(table);
   const target = modifierCardOf(card);
-  const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, attributeOf(view, target, q)])) as Record<PersonnelQuantity, number>;
+  const attributes = Object.fromEntries(PERSONNEL_QUANTITIES.map((q) => [q, attributeOf(view, target, q)])) as Record<
+    PersonnelQuantity,
+    number
+  >;
   const place = groupOf(view, card.id);
   return {
     attributes,
@@ -259,7 +287,14 @@ function copyOptionsOf(table: TableState, from: CopyFrom, targetId: string, cost
         from: name,
       }));
     }
-    return [...new Set(has.skills)].map((skill) => ({ key: `skill:${skill}`, text: `gains ${skill} (${name})`, changes: {}, skills: [skill], keywords: [], from: name }));
+    return [...new Set(has.skills)].map((skill) => ({
+      key: `skill:${skill}`,
+      text: `gains ${skill} (${name})`,
+      changes: {},
+      skills: [skill],
+      keywords: [],
+      from: name,
+    }));
   });
 }
 
@@ -294,7 +329,14 @@ function valueOptionsOf(table: TableState, of: GainStep['of'], targetId: string,
   if (of.kind === 'skill') {
     // "Name a skill that none of your personnel facing that dilemma has" (#2399): the unstopped attempting personnel.
     const held = of.noneFacingHas
-      ? new Set(skillsIn((attemptingGroupOf(table)?.cards ?? []).filter((c) => !c.stopped && isPersonnelCard(c)).map((c) => skillTextOf(table, c)).join(' ')))
+      ? new Set(
+          skillsIn(
+            (attemptingGroupOf(table)?.cards ?? [])
+              .filter((c) => !c.stopped && isPersonnelCard(c))
+              .map((c) => skillTextOf(table, c))
+              .join(' '),
+          ),
+        )
       : new Set<string>();
     return SKILLS.filter((s) => !of.exclude.includes(s) && !held.has(s)).map(skill);
   }
@@ -307,7 +349,10 @@ function valueOptionsOf(table: TableState, of: GainStep['of'], targetId: string,
     return [{ key: 'attributes', text: `is ${changesText(changes)}`, changes, skills: [], keywords: [] }];
   }
   const seen = new Set<string>();
-  const options = of.kind === 'oneOf' ? of.of.flatMap((v) => valueOptionsOf(table, v, targetId, costIds)) : of.from.flatMap((from) => copyOptionsOf(table, from, targetId, costIds));
+  const options =
+    of.kind === 'oneOf'
+      ? of.of.flatMap((v) => valueOptionsOf(table, v, targetId, costIds))
+      : of.from.flatMap((from) => copyOptionsOf(table, from, targetId, costIds));
   return options.filter((o) => !seen.has(o.key) && !!seen.add(o.key));
 }
 
@@ -341,7 +386,8 @@ export function requirementSkillOptionsOf(table: TableState): string[] {
 }
 
 /** Whether an ability's requirement replace (#2400), if any, has a skill of the faced dilemma's requirements to pick. */
-export const requirementPickable = (table: TableState, a: AttemptAbility): boolean => !requirementReplaceOf(a) || requirementSkillOptionsOf(table).length > 0;
+export const requirementPickable = (table: TableState, a: AttemptAbility): boolean =>
+  !requirementReplaceOf(a) || requirementSkillOptionsOf(table).length > 0;
 
 /**
  * The "While ... facing a dilemma" offers of the table (#2070), as the revealed dilemma shows them: a `gain` one
@@ -350,7 +396,10 @@ export const requirementPickable = (table: TableState, a: AttemptAbility): boole
  */
 export function facingDilemmaOffersOf(state: { table: TableState; log: RecordEntry[] }): AttemptAbilityOffer[] {
   return attemptAbilitiesOf(state).filter(
-    (o) => windowOf(o.ability) === 'facingDilemma' && gainPickable(state.table, o.ability, o.targetId) && requirementPickable(state.table, o.ability),
+    (o) =>
+      windowOf(o.ability) === 'facingDilemma' &&
+      gainPickable(state.table, o.ability, o.targetId) &&
+      requirementPickable(state.table, o.ability),
   );
 }
 
@@ -362,7 +411,12 @@ export function facingDilemmaOffersOf(state: { table: TableState; log: RecordEnt
 export function spanOfAttemptAbility(a: AttemptAbility): Span | undefined {
   const ability = cardDefinitionOf(a.title)?.abilities.filter((x) => x.model?.concern === 'attemptAbility')[a.index];
   // A "When … is facing a dilemma" interrupt (#2398) opens at `dilemma.action`, the moments of the facing.
-  if (ability) return 'while' in ability.opens ? ability.opens.during : 'when' in ability.opens && ability.opens.when === 'dilemma.action' ? 'facingDilemma' : undefined;
+  if (ability)
+    return 'while' in ability.opens
+      ? ability.opens.during
+      : 'when' in ability.opens && ability.opens.when === 'dilemma.action'
+        ? 'facingDilemma'
+        : undefined;
   return windowOf(a) === 'facingDilemma' ? 'facingDilemma' : 'attemptingMission';
 }
 
@@ -381,7 +435,8 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
   // A row's own `per: 'dilemma'` limit counts the uses on the faced dilemma (#2075).
   const faced = facedDilemmaOf(table)?.id;
   let view: ReturnType<typeof tableViewOf> | null = null;
-  const missionPasses = (a: AttemptAbility) => !a.mission || missions((view ??= tableViewOf(table)), { ...a.mission, index: missionIndex }).length > 0;
+  const missionPasses = (a: AttemptAbility) =>
+    !a.mission || missions((view ??= tableViewOf(table)), { ...a.mission, index: missionIndex }).length > 0;
   const personnel = group.cards.filter((c) => !c.stopped && !!c.card && String(c.card.type ?? '').toLowerCase() === 'personnel');
   // "Present with three of your personnel who each have a cost of 2" (#2194, #2312): the others of the group that pass
   // the card test, read on the printed card: a cost modifier changes the cost of a play, not a card in play.
@@ -447,8 +502,10 @@ export function attemptAbilitiesOf(state: { table: TableState; log: RecordEntry[
       // A gain needs a value to give the target (`gainPickable`), a skill or a personnel to copy (#2398); a cost relative
       // to the target, a card to pay it with for that target (#2399, Infinite Combinations' "a personnel of a different
       // species").
-      const payableFor = (target: CardInstance) => !ability.cost || costPayable(table, ability.cost, card.id, { handPicks: true, targetId: target.id });
-      for (const target of personnel) if (may(ability, target) && gainPickable(table, ability, target.id) && payableFor(target)) offer(card, ability, target);
+      const payableFor = (target: CardInstance) =>
+        !ability.cost || costPayable(table, ability.cost, card.id, { handPicks: true, targetId: target.id });
+      for (const target of personnel)
+        if (may(ability, target) && gainPickable(table, ability, target.id) && payableFor(target)) offer(card, ability, target);
     }
   }
   return offers;

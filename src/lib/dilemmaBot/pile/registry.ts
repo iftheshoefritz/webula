@@ -21,7 +21,20 @@ export { CORE_EVENTS, discardCap } from './define';
 // file of titles adds its list here. Each entry names its family, so `familyReport` can count how far the
 // families reach.
 
-const MODELS: DilemmaModel[] = [...THINK_TANK_MODELS, ...CARDASSIAN_GQ_MODELS, ...CHULA_MODELS, ...BEGINNER_DECK_MODELS, ...CHAMPIONSHIP_BATCH_1_MODELS, ...CHAMPIONSHIP_BATCH_2_MODELS, ...CHAMPIONSHIP_BATCH_3_MODELS, ...SET_60S_MODELS, ...PREMIERE_MODELS, ...END_OF_TURN_MODELS, ...PLACED_ON_SHIP_MODELS, ...COMPLETION_COVER_MODELS];
+const MODELS: DilemmaModel[] = [
+  ...THINK_TANK_MODELS,
+  ...CARDASSIAN_GQ_MODELS,
+  ...CHULA_MODELS,
+  ...BEGINNER_DECK_MODELS,
+  ...CHAMPIONSHIP_BATCH_1_MODELS,
+  ...CHAMPIONSHIP_BATCH_2_MODELS,
+  ...CHAMPIONSHIP_BATCH_3_MODELS,
+  ...SET_60S_MODELS,
+  ...PREMIERE_MODELS,
+  ...END_OF_TURN_MODELS,
+  ...PLACED_ON_SHIP_MODELS,
+  ...COMPLETION_COVER_MODELS,
+];
 
 /**
  * The title of the model that covers a deck line's card name, less its version suffix (`cardTitleOf`,
@@ -38,7 +51,6 @@ export const REGISTRY: ReadonlyMap<string, DilemmaModel> = (() => {
   return map;
 })();
 setModelLookup((title) => REGISTRY.get(title));
-
 
 /** The model of a card name, by its title less the version suffix, or undefined for a title the registry lacks. */
 export function modelOf(name: string): DilemmaModel | undefined {

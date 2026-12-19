@@ -15,7 +15,8 @@ import { offerSkippable, type TriggerOffer } from './triggers';
 import { useEscapeLayer } from './useEscapeLayer';
 import { SAFE_INSET_CSS } from './useSafeAreaInsets';
 
-const offerKey = (o: TriggerOffer): string => `${o.target.entry}:${o.target.source}:${o.target.row}:${o.target.event}${o.target.rule ? ':rule' : ''}`;
+const offerKey = (o: TriggerOffer): string =>
+  `${o.target.entry}:${o.target.source}:${o.target.row}:${o.target.event}${o.target.rule ? ':rule' : ''}`;
 
 export function TriggerOffers({
   offers,
@@ -50,9 +51,12 @@ export function TriggerOffers({
     setPrevKey(key);
     setCollapsed(false);
   }
-  useEscapeLayer(() => {
-    if (!hidden) setCollapsed(true);
-  }, escapeActive && offers.length > 0 && !collapsed);
+  useEscapeLayer(
+    () => {
+      if (!hidden) setCollapsed(true);
+    },
+    escapeActive && offers.length > 0 && !collapsed,
+  );
   const chipBottom = useChargeChipBottom(chipShown);
   if (!offers.length) return null;
   const style: React.CSSProperties = {
@@ -94,7 +98,12 @@ export function TriggerOffers({
               {offer.row.text}
             </p>
           </div>
-          <button type="button" data-testid="trigger-offer-use" className="btn-primary h-7 shrink-0 px-2 text-xs" onClick={() => onUse(offer)}>
+          <button
+            type="button"
+            data-testid="trigger-offer-use"
+            className="btn-primary h-7 shrink-0 px-2 text-xs"
+            onClick={() => onUse(offer)}
+          >
             Use
           </button>
           {/* A mandatory clause of the end of the turn has no Skip (#2189, `offerSkippable`). */}
@@ -118,7 +127,12 @@ export function TriggerOffers({
             </p>
           )}
           {passable && onPass && (
-            <button type="button" data-testid="trigger-offers-pass" className="btn-primary h-7 shrink-0 bg-none bg-white/[0.05] px-2 text-xs" onClick={onPass}>
+            <button
+              type="button"
+              data-testid="trigger-offers-pass"
+              className="btn-primary h-7 shrink-0 bg-none bg-white/[0.05] px-2 text-xs"
+              onClick={onPass}
+            >
               Pass
             </button>
           )}

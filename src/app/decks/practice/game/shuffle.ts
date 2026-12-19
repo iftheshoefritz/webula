@@ -15,9 +15,19 @@ import { moveCards } from './move';
  * pile. Null where it is refused: the hand holds a card of the type `unlessHandHolds` (#2175, Briori Sector's "If you
  * do not reveal an interrupt"), or a move of a hand card the table refuses. `hand` is the count of the hand that joined.
  */
-export function runShuffle(table: TableState, step: ShuffleStep, order: readonly string[] | undefined): { table: TableState; hand?: number } | null {
+export function runShuffle(
+  table: TableState,
+  step: ShuffleStep,
+  order: readonly string[] | undefined,
+): { table: TableState; hand?: number } | null {
   if (step.unlessHandHolds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === step.unlessHandHolds)) return null;
-  const joined = step.withHand ? moveCards(table, table.hand.map((c) => c.id), { to: 'drawDeck', position: 'bottom' }) : table;
+  const joined = step.withHand
+    ? moveCards(
+        table,
+        table.hand.map((c) => c.id),
+        { to: 'drawDeck', position: 'bottom' },
+      )
+    : table;
   if (!joined) return null;
   const shuffled = tableReducer(joined, { type: 'shuffle', location: step.pile ?? 'drawDeck', ...(order ? { order: [...order] } : {}) });
   return { table: shuffled, ...(step.withHand ? { hand: table.hand.length } : {}) };

@@ -75,7 +75,10 @@ describe('the cost models of a completed mission requiring a skill (#1694)', () 
   });
 
   it('does not match a skill inside another word', () => {
-    expect(charge('Kathryn Janeway Regretful Leader', 4, facts(mission('Moab IV', 'Engineering, Sciences')))).toEqual({ kind: 'play', cost: 4 });
+    expect(charge('Kathryn Janeway Regretful Leader', 4, facts(mission('Moab IV', 'Engineering, Sciences')))).toEqual({
+      kind: 'play',
+      cost: 4,
+    });
   });
 });
 
@@ -98,7 +101,7 @@ describe('costFactsOf missions (#1694)', () => {
             }),
             underMission: [inst('d1', { type: 'dilemma' }), inst('d2', { type: 'dilemma' }), inst('e', { type: 'event' })],
           }
-        : s
+        : s,
     );
     const result = costFactsOf({ ...initialTableState, missions }).missions;
     expect(result).toHaveLength(initialTableState.missions.length);
@@ -116,6 +119,18 @@ describe('costFactsOf missions (#1694)', () => {
       personnel: [],
       ships: [],
     });
-    expect(result?.[1]).toEqual({ completed: false, name: '', requirements: '', points: 0, type: '', icons: [], quadrant: '', dilemmasUnder: 0, regions: [], personnel: [], ships: [] });
+    expect(result?.[1]).toEqual({
+      completed: false,
+      name: '',
+      requirements: '',
+      points: 0,
+      type: '',
+      icons: [],
+      quadrant: '',
+      dilemmasUnder: 0,
+      regions: [],
+      personnel: [],
+      ships: [],
+    });
   });
 });

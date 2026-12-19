@@ -58,9 +58,7 @@ describe('GET /api/drive/reports', () => {
 
     expect(res.status).toBe(200);
     expect(body).toEqual({ files: [{ id: 'r1', name: 'My Report' }] });
-    expect(mockFilesList).toHaveBeenCalledWith(
-      expect.objectContaining({ q: `mimeType='${REPORT_MIME_TYPE}'` })
-    );
+    expect(mockFilesList).toHaveBeenCalledWith(expect.objectContaining({ q: `mimeType='${REPORT_MIME_TYPE}'` }));
   });
 });
 
@@ -79,7 +77,10 @@ describe('POST /api/drive/reports', () => {
   it('creates a file tagged with the Report mimeType and the given deck refs as content', async () => {
     mockFilesCreate.mockResolvedValue({ data: { id: 'new-report-id' } });
 
-    const decks = [{ id: 'd1', name: 'Deck One' }, { id: 'd2', name: 'Deck Two' }];
+    const decks = [
+      { id: 'd1', name: 'Deck One' },
+      { id: 'd2', name: 'Deck Two' },
+    ];
     const res = await POST(makePostRequest({ name: 'My Report', decks }));
     const body = await res.json();
 
@@ -92,7 +93,7 @@ describe('POST /api/drive/reports', () => {
           mimeType: REPORT_MIME_TYPE,
           body: JSON.stringify({ decks }),
         }),
-      })
+      }),
     );
   });
 });

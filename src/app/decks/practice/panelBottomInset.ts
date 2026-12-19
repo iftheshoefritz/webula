@@ -28,8 +28,7 @@ export function usePanelBottomInset(gameLayer: HTMLElement | null, bottomRow: HT
 
   useEffect(() => {
     if (!gameLayer || !bottomRow) return;
-    const measure = () =>
-      setInset(panelBottomInset(gameLayer.getBoundingClientRect().bottom, bottomRow.getBoundingClientRect().top));
+    const measure = () => setInset(panelBottomInset(gameLayer.getBoundingClientRect().bottom, bottomRow.getBoundingClientRect().top));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(gameLayer);

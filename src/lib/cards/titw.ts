@@ -2,7 +2,17 @@
 
 import { mayCostModel } from '../costModels/titles/mayCost';
 import { bottomFromHand, draw, fromDiscardToHand } from '../effectSteps';
-import { attributes, completedCount, rowAt, shipAttributes, toPlay, when, inRegion, movesBetween, subtractWhen } from '../modifiers/builders';
+import {
+  attributes,
+  completedCount,
+  rowAt,
+  shipAttributes,
+  toPlay,
+  when,
+  inRegion,
+  movesBetween,
+  subtractWhen,
+} from '../modifiers/builders';
 import { hasAffiliation, hasIcon, hasSkill, hereAt, isPersonnel, vornCrewed } from '../modifiers/words';
 import { commands, type ViewCard } from '../tableView';
 import { defineCard, type CardDefinition } from './model';
@@ -33,8 +43,8 @@ export const TITW: CardDefinition[] = [
         'table',
         { kind: 'attemptFailed', mission: { type: 's' }, where: (event, { sourceSlot }) => sourceSlot?.index === event.missionIndex },
         [fromDiscardToHand(1, '[TNG] card', [{ icons: ['[tng]'] }])],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }], limit: ONCE_EACH_TURN }
-      )
+        { may: true, useCost: [{ kind: 'discard', of: { kind: 'drawDeckTop', count: 3 } }], limit: ONCE_EACH_TURN },
+      ),
     ),
   ]),
   defineCard('Xhosa Sponsored Transport', [
@@ -42,14 +52,30 @@ export const TITW: CardDefinition[] = [
     modifier(
       'While this ship is about to move between a Region: Bajor System mission and a non-Region: Bajor System mission, subtract 1 from the Range required.',
       WHILE,
-      rowAt('moveShip', 'move', subtractWhen((m) => movesBetween(m, (c) => inRegion(c, 'bajor system'), (c) => !inRegion(c, 'bajor system')), 1))
+      rowAt(
+        'moveShip',
+        'move',
+        subtractWhen(
+          (m) =>
+            movesBetween(
+              m,
+              (c) => inRegion(c, 'bajor system'),
+              (c) => !inRegion(c, 'bajor system'),
+            ),
+          1,
+        ),
+      ),
     ),
   ]),
   defineCard('Neelix Valued Guide', [
     modifier(
       'This personnel is attributes +1 for each of your completed space missions.',
       ALWAYS,
-      rowAt('self', 'self', attributes(({ view }) => completedCount(view, 's')))
+      rowAt(
+        'self',
+        'self',
+        attributes(({ view }) => completedCount(view, 's')),
+      ),
     ),
   ]),
   defineCard('Jonathan Archer Defiant Commander', [
@@ -59,8 +85,11 @@ export const TITW: CardDefinition[] = [
       WHILE,
       rowAt('group', 'group', {
         cunning: when(({ view, target }) => view.hand.length === 0 && isPersonnel(target) && auSf(target), 1),
-        integrity: when(({ view, target, ship }) => view.hand.length === 0 && isPersonnel(target) && auSf(target) && !!ship && auSf(ship), 1),
-      })
+        integrity: when(
+          ({ view, target, ship }) => view.hand.length === 0 && isPersonnel(target) && auSf(target) && !!ship && auSf(ship),
+          1,
+        ),
+      }),
     ),
   ]),
   defineCard('Groumall Inauspicious Command', [
@@ -68,11 +97,23 @@ export const TITW: CardDefinition[] = [
     modifier(
       'While you have a ship in your discard pile, this ship is attributes +2.',
       WHILE,
-      rowAt('self', 'self', shipAttributes(({ view }) => (view.discard.some((c) => c.type === 'ship') ? 2 : 0)))
+      rowAt(
+        'self',
+        'self',
+        shipAttributes(({ view }) => (view.discard.some((c) => c.type === 'ship') ? 2 : 0)),
+      ),
     ),
   ]),
   defineCard('I.K.S. Vorn Ship of Traitors', [
-    modifier(`${VORN} this ship is attributes +2.`, WHILE, rowAt('self', 'self', shipAttributes(({ source }) => (vornCrewed(source) ? 2 : 0)))),
+    modifier(
+      `${VORN} this ship is attributes +2.`,
+      WHILE,
+      rowAt(
+        'self',
+        'self',
+        shipAttributes(({ source }) => (vornCrewed(source) ? 2 : 0)),
+      ),
+    ),
     // At this mission: the away team and the crews of the ships here, as #1664 reads it, the three aboard too.
     modifier(
       `${VORN} each of your Treachery personnel at this mission is attributes +1.`,
@@ -80,22 +121,24 @@ export const TITW: CardDefinition[] = [
       rowAt(
         'shipRow',
         'any',
-        attributes(({ view, source, slot, target }) => (isPersonnel(target) && hasSkill(target, 'treachery') && vornCrewed(source) && hereAt(view, slot!.index, target) ? 1 : 0))
-      )
+        attributes(({ view, source, slot, target }) =>
+          isPersonnel(target) && hasSkill(target, 'treachery') && vornCrewed(source) && hereAt(view, slot!.index, target) ? 1 : 0,
+        ),
+      ),
     ),
   ]),
   defineCard("U.S.S. Exeter Fleet's Finest", [
     mustCommand('ship', 4, '[TOS]'),
     costAction(
       'You may play this ship at cost +2 to take up to two equipment cards from your discard pile into hand.',
-      mayCostModel(2, 'Take two equipment')
+      mayCostModel(2, 'Take two equipment'),
     ),
   ]),
   defineCard('Delta Flyer Rebuilt "Hot Rod"', [
     modifier(
       'To play this ship, you must command four space missions.',
       PLAYED,
-      toPlay(commands({ of: 'missions', type: 's' }, 'space missions', { min: 4, text: 'you must command four space missions' }))
+      toPlay(commands({ of: 'missions', type: 's' }, 'space missions', { min: 4, text: 'you must command four space missions' })),
     ),
   ]),
   defineCard('Starship Defiant Ripe for the Taking', [
@@ -111,20 +154,25 @@ export const TITW: CardDefinition[] = [
       clause: 'Order - Place a card from hand on the bottom of your deck.',
       is: 'action',
       opens: { order: true },
-      model: { concern: 'order', row: { text: 'Place a card from hand on the bottom of your deck.', cost: [], steps: [bottomFromHand(1)] } },
+      model: {
+        concern: 'order',
+        row: { text: 'Place a card from hand on the bottom of your deck.', cost: [], steps: [bottomFromHand(1)] },
+      },
     },
   ]),
   defineCard('Kira Nerys Ambitious Ally', [
-    whenPlayed(
-      'When you play this personnel, you may download a ship.',
-      playDownload('a ship', { types: ['ship'] })
-    ),
+    whenPlayed('When you play this personnel, you may download a ship.', playDownload('a ship', { types: ['ship'] })),
   ]),
   defineCard('Damar Ambitious Glinn', [
     // "Order - Discard a [Car] ship from hand to draw three cards. You may do this only once each turn."
     ordered({
       text: 'Discard a [Car] ship from hand to draw three cards. You may do this only once each turn.',
-      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['ship'], affiliations: ['cardassian'] }], text: 'a [Car] ship' } }],
+      cost: [
+        {
+          kind: 'discard',
+          of: { kind: 'fromHand', count: 1, test: [{ types: ['ship'], affiliations: ['cardassian'] }], text: 'a [Car] ship' },
+        },
+      ],
       limit: ONCE_EACH_TURN,
       steps: [draw(3)],
     }),
@@ -139,16 +187,13 @@ export const TITW: CardDefinition[] = [
         own(({ play, facts }) =>
           (facts.ships ?? []).length === 0 && !facts.hand.some((c) => c.id !== play.id && c.type === 'ship')
             ? { cost: play.printed - 3, reason: 'no ship on the table or in hand' }
-            : null
-        )
-      )
+            : null,
+        ),
+      ),
     ),
   ]),
   defineCard('Ronald Tracey Delusional Captain', [
-    costAction(
-      'You may play this personnel at cost +1 to download a non-Artifact equipment.',
-      mayCostModel(1, 'Download an equipment')
-    ),
+    costAction('You may play this personnel at cost +1 to download a non-Artifact equipment.', mayCostModel(1, 'Download an equipment')),
   ]),
   defineCard('Tom Paris Competitive Pilot', [
     // "When you play this personnel, if you command four space missions, he is cost -3." Four or more.
@@ -157,7 +202,7 @@ export const TITW: CardDefinition[] = [
       ownModel('Tom Paris Competitive Pilot', 'Tom Paris', ({ play, facts }) => {
         const n = countOf(facts, isSpace);
         return n >= 4 ? { cost: play.printed - 3, reason: `you command ${n} space missions` } : null;
-      })
+      }),
     ),
   ]),
 ];

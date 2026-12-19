@@ -62,7 +62,15 @@ import useDataFetching from '../../../hooks/useDataFetching';
 import { deckFromTsv, extractDrawDeck, shuffleArray } from '../../../app/decks/deckBuilderUtils';
 
 const mockCardData = [
-  { collectorsinfo: '1U001', originalName: 'Tricorder', type: 'equipment', name: 'tricorder', imagefile: 'tricorder', pile: 'drawDeck', count: 1 },
+  {
+    collectorsinfo: '1U001',
+    originalName: 'Tricorder',
+    type: 'equipment',
+    name: 'tricorder',
+    imagefile: 'tricorder',
+    pile: 'drawDeck',
+    count: 1,
+  },
 ];
 
 const card = (collectorsinfo: string, name: string, type: string, pile: string) => ({
@@ -82,7 +90,7 @@ const mockMission = card('1R100', 'first contact', 'mission', 'mission');
 const mockDilemma = card('1R200', 'cardassian trap', 'dilemma', 'dilemmaPile');
 
 const mockDeck = Object.fromEntries(
-  [mockPersonnel, mockEvent, mockShip, mockMission, mockDilemma].map((c) => [c.collectorsinfo, { count: 1, row: c }])
+  [mockPersonnel, mockEvent, mockShip, mockMission, mockDilemma].map((c) => [c.collectorsinfo, { count: 1, row: c }]),
 );
 
 // Issue #871: the mission card has two drop halves. Since #917 the bottom half (`mission-on-<i>`)

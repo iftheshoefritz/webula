@@ -13,9 +13,7 @@ jest.mock('next-auth/react', () => ({
   signIn: jest.fn(),
 }));
 
-jest.mock('react-icons/fa', () =>
-  new Proxy({}, { get: () => () => null })
-);
+jest.mock('react-icons/fa', () => new Proxy({}, { get: () => () => null }));
 
 jest.mock('react-tooltip', () => ({ Tooltip: () => null }));
 
@@ -36,10 +34,12 @@ jest.mock('../../components/SkillsChart', () => () => null);
 jest.mock('../../components/PileAggregateCostChart', () => () => null);
 jest.mock('../../components/IconPill', () => () => null);
 
-jest.mock('next/link', () =>
-  function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
-    return <a href={href}>{children}</a>;
-  }
+jest.mock(
+  'next/link',
+  () =>
+    function MockLink({ children, href }: { children: React.ReactNode; href: string }) {
+      return <a href={href}>{children}</a>;
+    },
 );
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -83,13 +83,13 @@ describe('DeckBuilderClient – Mission sort with undefined missiontype', () => 
       JSON.stringify({
         '1U001': { count: 1, row: m1 },
         '1U002': { count: 1, row: m2 },
-      })
+      }),
     );
 
     await expect(
       act(async () => {
         render(<DeckBuilderClient data={[m1, m2] as any} columns={[]} />);
-      })
+      }),
     ).resolves.not.toThrow();
 
     // The missions tab should still render without crashing
@@ -105,13 +105,13 @@ describe('DeckBuilderClient – Mission sort with undefined missiontype', () => 
       JSON.stringify({
         '1U001': { count: 1, row: m1 },
         '1U002': { count: 1, row: m2 },
-      })
+      }),
     );
 
     await expect(
       act(async () => {
         render(<DeckBuilderClient data={[m1, m2] as any} columns={[]} />);
-      })
+      }),
     ).resolves.not.toThrow();
 
     expect(screen.getAllByAltText('Mission Beta').length).toBeGreaterThan(0);

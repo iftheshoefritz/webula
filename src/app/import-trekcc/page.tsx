@@ -57,10 +57,9 @@ export default function ImportTrekccPage() {
               while signed in.
             </li>
             <li>
-              Click the &quot;Import from TrekCC&quot; bookmarklet. If you have more than one deck, select the ones
-              you want (or &quot;Select all&quot;) from the popup and click &quot;Import selected&quot;. Webula opens
-              in a new tab — with a single deck already loaded for you to review and save, or with several decks
-              saved straight to your Google Drive.
+              Click the &quot;Import from TrekCC&quot; bookmarklet. If you have more than one deck, select the ones you want (or
+              &quot;Select all&quot;) from the popup and click &quot;Import selected&quot;. Webula opens in a new tab — with a single deck
+              already loaded for you to review and save, or with several decks saved straight to your Google Drive.
             </li>
           </ol>
         </section>
@@ -68,11 +67,10 @@ export default function ImportTrekccPage() {
         <section className="mb-8">
           <h2 className="text-lg font-semibold mb-3 text-white">How it works</h2>
           <p>
-            The bookmarklet runs on trekcc.org while you&apos;re signed in, so it can grab your deck the same way
-            trekcc.org already lets you export it. For a single deck, it opens that deck in Webula for you to review
-            and save. For several selected decks, it saves them straight to your Google Drive (signing you in first
-            if needed) — re-importing the same deck later updates its existing file instead of creating a duplicate.
-            Nothing is stored on trekcc.org, and Webula never sees your trekcc.org login.
+            The bookmarklet runs on trekcc.org while you&apos;re signed in, so it can grab your deck the same way trekcc.org already lets
+            you export it. For a single deck, it opens that deck in Webula for you to review and save. For several selected decks, it saves
+            them straight to your Google Drive (signing you in first if needed) — re-importing the same deck later updates its existing file
+            instead of creating a duplicate. Nothing is stored on trekcc.org, and Webula never sees your trekcc.org login.
           </p>
         </section>
 

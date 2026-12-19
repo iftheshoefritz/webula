@@ -22,8 +22,9 @@ export function useBotPiles(beginnerDecks: BeginnerDeck[], championshipEvents: C
   const championshipDecks = championshipEvents.flatMap((e) => e.decks);
 
   const load = () => {
-    const ids = [...beginnerDecks.map(beginnerDeckId), ...championshipDecks.map(championshipDeckId)]
-      .filter((id) => !texts.has(id) && !inFlight.has(id));
+    const ids = [...beginnerDecks.map(beginnerDeckId), ...championshipDecks.map(championshipDeckId)].filter(
+      (id) => !texts.has(id) && !inFlight.has(id),
+    );
     if (ids.length === 0) return;
     setPending((n) => n + ids.length);
     for (const id of ids) {

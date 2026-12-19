@@ -21,7 +21,8 @@ import { ONCE_EACH_TURN } from '../useLimit';
 
 const quadrant = (c: { row: any }) => rowQuadrant(c.row);
 
-const BRUNT_ORDER = "If an opponent commands more events in his or her core than you, return this personnel to his owner's hand to destroy an event.";
+const BRUNT_ORDER =
+  "If an opponent commands more events in his or her core than you, return this personnel to his owner's hand to destroy an event.";
 
 export const SW: CardDefinition[] = [
   // (#2264) "Uses a skill to complete a mission": he is a user of the completion's cover (`cover: 'user'`), which the
@@ -32,7 +33,7 @@ export const SW: CardDefinition[] = [
       'table',
       { cover: 'user', mission: { where: (m) => !m.icons.includes('[rom]') } },
       5,
-      { limit: ONCE_EACH_TURN }
+      { limit: ONCE_EACH_TURN },
     ),
   ]),
   defineCard("Duran'Adar Attentive Sixth", [
@@ -41,21 +42,27 @@ export const SW: CardDefinition[] = [
       'table',
       { cover: 'user', mission: { quadrant: 'a' } },
       5,
-      { limit: ONCE_EACH_TURN }
+      { limit: ONCE_EACH_TURN },
     ),
   ]),
   defineCard('Bruce Maddox Chair of Robotics', [
-    selfGain(
-      'While this personnel is present with an Android, he is attributes +1 and gains Exobiology and Science.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Exobiology', 'Science'], partner: { anyOf: [{ traits: ['android'] }], count: 1 } }
-    ),
+    selfGain('While this personnel is present with an Android, he is attributes +1 and gains Exobiology and Science.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      skills: ['Exobiology', 'Science'],
+      partner: { anyOf: [{ traits: ['android'] }], count: 1 },
+    }),
   ]),
   defineCard('Calisthenics Opponent', [
     // He has Security, so he counts himself.
     modifier(
       'This personnel is attributes +1 for each of your Security personnel present.',
       ALWAYS,
-      rowAt('self', 'self', attributes(({ group }) => (group ?? []).filter((p) => isPersonnel(p) && hasSkill(p, 'security')).length))
+      rowAt(
+        'self',
+        'self',
+        attributes(({ group }) => (group ?? []).filter((p) => isPersonnel(p) && hasSkill(p, 'security')).length),
+      ),
     ),
   ]),
   defineCard('Quark True Ferengi', [
@@ -63,18 +70,22 @@ export const SW: CardDefinition[] = [
     modifier(
       'This personnel is Cunning +1 for each Rule you command that has a different card title.',
       ALWAYS,
-      rowAt('self', 'self', { cunning: ({ view }) => distinctTitleCount(view.core.filter((c) => hasKeyword(c, 'rule'))) })
+      rowAt('self', 'self', { cunning: ({ view }) => distinctTitleCount(view.core.filter((c) => hasKeyword(c, 'rule'))) }),
     ),
   ]),
   defineCard('Exceed Engine Output', [
     // While it is placed on the ship.
-    modifier('Damage - This ship is Weapons -2 and Shields -2.', ALWAYS, rowAt('placedOnShip', 'itsShip', each(['weapons', 'shields'], -2))),
+    modifier(
+      'Damage - This ship is Weapons -2 and Shields -2.',
+      ALWAYS,
+      rowAt('placedOnShip', 'itsShip', each(['weapons', 'shields'], -2)),
+    ),
   ]),
   defineCard('Aurulent', [
     modifier(
       'When this ship is about to move between a non-[GQ] mission and a [GQ] mission, do not add 2 to the span total of those missions.',
       ABOUT_TO_MOVE,
-      rowAt('moveShip', 'move', { quadrantWaiver: ({ from, to }) => (quadrant(from) === 'g') !== (quadrant(to) === 'g') })
+      rowAt('moveShip', 'move', { quadrantWaiver: ({ from, to }) => (quadrant(from) === 'g') !== (quadrant(to) === 'g') }),
     ),
   ]),
   defineCard('Rule of Acquisition #6', [
@@ -85,7 +96,12 @@ export const SW: CardDefinition[] = [
     // "Order - Stop one of your [Fer] personnel to draw a card."
     ordered({
       text: 'Stop one of your [Fer] personnel to draw a card.',
-      cost: [{ kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], affiliations: ['ferengi'] }], text: 'one of your [Fer] personnel' } }],
+      cost: [
+        {
+          kind: 'stop',
+          of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], affiliations: ['ferengi'] }], text: 'one of your [Fer] personnel' },
+        },
+      ],
       steps: [draw(1)],
     }),
   ]),
@@ -102,7 +118,11 @@ export const SW: CardDefinition[] = [
         concern: 'order',
         row: {
           text: BRUNT_ORDER,
-          condition: { kind: 'unchecked', needs: "needs the opponent's core", text: 'an opponent commands more events in his or her core than you' },
+          condition: {
+            kind: 'unchecked',
+            needs: "needs the opponent's core",
+            text: 'an opponent commands more events in his or her core than you',
+          },
           cost: [{ kind: 'return', of: { kind: 'thisCard' } }],
           steps: [destroyEvent()],
         },
@@ -113,55 +133,49 @@ export const SW: CardDefinition[] = [
     keywordEvent('Braslota System', 'When you play a Maneuver event, if this mission is complete, that event is cost -1'),
     costAction(
       'When you play a Maneuver event, if this mission is complete, that event is cost -1',
-      keywordEventRule('Braslota System Advanced Battle Simulation', 'Braslota System', 'maneuver')
+      keywordEventRule('Braslota System Advanced Battle Simulation', 'Braslota System', 'maneuver'),
     ),
   ]),
   defineCard('Levinius V Advanced Combat Training', [
     keywordEvent('Levinius V', 'When you play an Assault event, if this mission is complete, that event is cost -1.'),
     costAction(
       'When you play an Assault event, if this mission is complete, that event is cost -1.',
-      keywordEventRule('Levinius V Advanced Combat Training', 'Levinius V', 'assault')
+      keywordEventRule('Levinius V Advanced Combat Training', 'Levinius V', 'assault'),
     ),
   ]),
   defineCard('Duronom Deliver Prisoners', [
     keywordEvent('Duronom', 'When you play a Capture or Punishment event, if this mission is complete, that event is cost -1.'),
     costAction(
       'When you play a Capture or Punishment event, if this mission is complete, that event is cost -1.',
-      keywordEventRule('Duronom Deliver Prisoners', 'Duronom', 'capture', 'punishment')
+      keywordEventRule('Duronom Deliver Prisoners', 'Duronom', 'capture', 'punishment'),
     ),
   ]),
-  defineCard('Tekeny Ghemor Prominent Official', [
-    whenPlayed(
-      'When you play this personnel, discard a card from hand.',
-      discardACard()
-    ),
-  ]),
+  defineCard('Tekeny Ghemor Prominent Official', [whenPlayed('When you play this personnel, discard a card from hand.', discardACard())]),
   defineCard('Par Lenor Lascivious Emissary', [
     // "At the start of each of your turns, you may destroy one of your Rule events to spend additional counters
     // this turn equal to that event's cost." A choice of the turn per Rule event in the core, while Par Lenor
     // is commanded, at the event's printed cost; one of them a turn. The destroy stays by hand.
-    costRule(
-      "you may destroy one of your Rule events to spend additional counters this turn equal to that event's cost.",
-      {
-        label: 'Par Lenor',
-        family: 'limit',
-        turnChoices: (facts) =>
-          withAbility('par lenor lascivious emissary', facts)
-            ? (facts.coreCards ?? []).flatMap((c) =>
-                c.type === 'event' && c.keywords.includes('rule') && c.cost > 0 ? [{ label: `Destroy ${c.title}: +${c.cost}`, limit: c.cost }] : []
-              )
-            : [],
-      }
-    ),
+    costRule("you may destroy one of your Rule events to spend additional counters this turn equal to that event's cost.", {
+      label: 'Par Lenor',
+      family: 'limit',
+      turnChoices: (facts) =>
+        withAbility('par lenor lascivious emissary', facts)
+          ? (facts.coreCards ?? []).flatMap((c) =>
+              c.type === 'event' && c.keywords.includes('rule') && c.cost > 0
+                ? [{ label: `Destroy ${c.title}: +${c.cost}`, limit: c.cost }]
+                : [],
+            )
+          : [],
+    }),
   ]),
-  defineCard('Ferenginar Financial Hub', [
-    printedHeadquartersRule('You may play [Fer] cards, [NA] cards, and equipment at this mission.'),
-  ]),
+  defineCard('Ferenginar Financial Hub', [printedHeadquartersRule('You may play [Fer] cards, [NA] cards, and equipment at this mission.')]),
   defineCard('Dr. Leah Brahms Holographic Representation', [
-    selfGain(
-      'While this personnel is attempting a space mission, she is attributes +1 and gains Engineer.',
-      { span: 'attemptingMission', attrs: { integrity: 1, cunning: 1, strength: 1 }, skills: ['Engineer'], mission: { missiontype: 's' } }
-    ),
+    selfGain('While this personnel is attempting a space mission, she is attributes +1 and gains Engineer.', {
+      span: 'attemptingMission',
+      attrs: { integrity: 1, cunning: 1, strength: 1 },
+      skills: ['Engineer'],
+      mission: { missiontype: 's' },
+    }),
   ]),
   // (#2282) A user of the cover at an [AQ] mission: up to three cards of the discard pile into the draw deck, as many of
   // the draw deck to the discard pile, then the shuffle.
@@ -173,8 +187,8 @@ export const SW: CardDefinition[] = [
         'table',
         { kind: 'missionCompleted', cover: 'user', mission: { quadrant: 'a' } },
         [exchangeDiscardWithDeck(3), shuffle()],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
   ]),
   defineCard('Ascertain', [
@@ -191,7 +205,10 @@ export const SW: CardDefinition[] = [
       who: [{ types: ['personnel'], keywords: ['drone'] }],
       cost: [
         { kind: 'discard', of: { kind: 'fromHand', count: 1, text: 'a card' } },
-        { kind: 'stop', of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], keywords: ['drone'] }], text: 'that Drone', present: true } },
+        {
+          kind: 'stop',
+          of: { kind: 'yourPersonnel', test: [{ types: ['personnel'], keywords: ['drone'] }], text: 'that Drone', present: true },
+        },
       ],
       steps: [{ kind: 'replace', of: { kind: 'dilemmaRequirementSkill' }, with: { skill: 'Programming', level: 2 } }],
     }),

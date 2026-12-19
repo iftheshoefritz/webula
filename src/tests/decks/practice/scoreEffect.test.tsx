@@ -91,7 +91,7 @@ describe('the score models (#1812)', () => {
     const met = { missions: [costMission('p'), costMission('s'), costMission('h', { quadrant: 'g' }), costMission('')] };
     expect(status('Annexation Drone', met)).toBe('met');
     expect(playConditionLine(model('Annexation Drone'), playConditionOf(model('Annexation Drone'), met)!)).toBe(
-      'Condition met: each of your non-headquarters missions is an [AQ] mission'
+      'Condition met: each of your non-headquarters missions is an [AQ] mission',
     );
     expect(status('Annexation Drone', { missions: [costMission('p'), costMission('s', { quadrant: 'd' })] })).toBe('notMet');
   });
@@ -106,11 +106,17 @@ describe('the score models (#1812)', () => {
   it('Opaka: Bajor and no other headquarters mission', () => {
     const bajor = costMission('h', { name: 'Bajor Gift of the Prophets', cardTitle: 'bajor' });
     expect(status('Opaka Collaborator', { missions: [costMission('p'), bajor] })).toBe('met');
-    expect(status('Opaka Collaborator', { missions: [bajor, costMission('h', { name: 'Cardassia Prime Hardscrabble World' })] })).toBe('notMet');
-    expect(status('Opaka Collaborator', { missions: [costMission('h', { name: 'Bajoran Exosphere Deliver Evidence', cardTitle: 'bajoran exosphere' })] })).toBe('notMet');
+    expect(status('Opaka Collaborator', { missions: [bajor, costMission('h', { name: 'Cardassia Prime Hardscrabble World' })] })).toBe(
+      'notMet',
+    );
+    expect(
+      status('Opaka Collaborator', {
+        missions: [costMission('h', { name: 'Bajoran Exosphere Deliver Evidence', cardTitle: 'bajoran exosphere' })],
+      }),
+    ).toBe('notMet');
   });
 
-  it('Kira Taban: not checked, it needs the opponent\'s score', () => {
+  it("Kira Taban: not checked, it needs the opponent's score", () => {
     const kira = model('Kira Taban Husband and Father');
     const state = playConditionOf(kira, { missions: [] })!;
     expect(state.status).toBe('unchecked');
@@ -118,7 +124,12 @@ describe('the score models (#1812)', () => {
   });
 
   it('Eris, Klaa and Brunt read the commanded species, the events and the missions', () => {
-    expect(status('Eris Harbinger of the Dominion', { missions: [], commanded: [commanded('dominion', ['founder']), commanded('dominion', ['vorta'])] })).toBe('met');
+    expect(
+      status('Eris Harbinger of the Dominion', {
+        missions: [],
+        commanded: [commanded('dominion', ['founder']), commanded('dominion', ['vorta'])],
+      }),
+    ).toBe('met');
     expect(status('Eris Harbinger of the Dominion', { missions: [], commanded: [commanded('dominion', ['founder'])] })).toBe('notMet');
     expect(status('Klaa Dauntless Hunter *VP', { missions: [], events: [{ title: 'Ambush', keywords: ['maneuver'] }] })).toBe('met');
     expect(status('Klaa Dauntless Hunter', { missions: [], events: [] })).toBe('notMet');
@@ -129,7 +140,9 @@ describe('the score models (#1812)', () => {
 
   it('the play-model backlog loses the score titles', () => {
     const row = (name: string) => ({ name, type: 'Personnel', gametext: 'When you play this personnel, score 5 points.' });
-    const { modelled, missing } = playModelCoverage(['Annexation Drone', 'DaiMon Solok Cargo Runner', 'Opaka Collaborator', 'Kira Taban Husband and Father'].map(row));
+    const { modelled, missing } = playModelCoverage(
+      ['Annexation Drone', 'DaiMon Solok Cargo Runner', 'Opaka Collaborator', 'Kira Taban Husband and Father'].map(row),
+    );
     expect(missing).toEqual([]);
     expect(modelled).toHaveLength(4);
   });
@@ -142,7 +155,7 @@ describe('the score step (#1812)', () => {
     expect(pendingPlayEffectOf(played('drone', table(['a', 'g', 'a', 'a', 'a'])))?.condition?.status).toBe('notMet');
   });
 
-  it('Score adds 5 points in the play\'s own entry, and one undo puts back the score and the card in the hand', () => {
+  it("Score adds 5 points in the play's own entry, and one undo puts back the score and the card in the hand", () => {
     const start = played();
     const before = start.undo[start.undo.length - 1];
     const done = dispatch(start, { type: 'effectStep' });
@@ -199,7 +212,7 @@ describe('the score panel (#1812)', () => {
             onEnd: jest.fn(),
           }}
         />
-      </DndContext>
+      </DndContext>,
     );
     expect(screen.getByTestId('resolve-condition')).toHaveTextContent("Condition not checked: needs the opponent's score");
     expect(screen.getByTestId('resolving-skip')).toBeInTheDocument();

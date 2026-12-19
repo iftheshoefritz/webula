@@ -63,8 +63,8 @@ const makeDeck = (prefix: string, counts: { mission: number; equipment: number; 
       Array.from({ length: n }, (_, i) => {
         const key = `${prefix}-${type}-${i + 1}`;
         return [key, { count: 1, row: { collectorsinfo: key, name: key, originalName: key, imagefile: key, type, pile: pileOf(type) } }];
-      })
-    )
+      }),
+    ),
   );
 
 const builderDeck = makeDeck('U', { mission: 1, equipment: 10, dilemma: 1 });
@@ -75,8 +75,7 @@ const fileB = { id: 'b', name: 'Deck B' };
 
 const session = { expires: new Date(Date.now() + 3600_000).toISOString(), hasDriveScope: true };
 
-const keysOf = (deck: DeckList, prefix: string, type: string) =>
-  Object.keys(deck).filter((k) => k.startsWith(`${prefix}-${type}-`));
+const keysOf = (deck: DeckList, prefix: string, type: string) => Object.keys(deck).filter((k) => k.startsWith(`${prefix}-${type}-`));
 
 const save = () => JSON.parse(localStorage.getItem('practiceGame')!);
 
@@ -167,7 +166,7 @@ describe('the two-step Load deck (#1114)', () => {
     });
   });
 
-  it('deals A\'s missions and draw deck with B\'s dilemmas after one confirmation, and Reset deals it again', async () => {
+  it("deals A's missions and draw deck with B's dilemmas after one confirmation, and Reset deals it again", async () => {
     await renderPage();
     await openPicker();
     await click('Load the missions and draw deck of Deck A');
@@ -197,7 +196,7 @@ describe('the two-step Load deck (#1114)', () => {
     expect(keysOf(save().dealtDeck, 'U', 'equipment')).toHaveLength(10);
   });
 
-  it('with a game dealt from A, keeps its missions and draw deck and takes B\'s dilemmas', async () => {
+  it("with a game dealt from A, keeps its missions and draw deck and takes B's dilemmas", async () => {
     await renderPage();
     await openPicker();
     await loadWholeDeck('Deck A');
@@ -334,7 +333,7 @@ describe('Play against the bot in the two-step Load deck (#1290)', () => {
     expect(s.table.opponent).toBe('bot');
   };
 
-  it('deals A\'s missions and draw deck with the Chula pile after one confirm, and Reset deals a bot game again', async () => {
+  it("deals A's missions and draw deck with the Chula pile after one confirm, and Reset deals a bot game again", async () => {
     await renderPage();
     await openPicker();
     await click('Load the missions and draw deck of Deck A');
@@ -413,7 +412,7 @@ describe('Play against the bot in the two-step Load deck (#1290)', () => {
   });
 
   // The save keeps the deck's own dilemmas, so Make available offline keeps a plain game (#2120).
-  describe('the deck\'s own dilemmas in a bot game (#2120)', () => {
+  describe("the deck's own dilemmas in a bot game (#2120)", () => {
     const playBot = async () => {
       await click('Play against the bot');
       await click('Play against the bot with the dilemmas of Chula');
@@ -462,7 +461,9 @@ describe('Play against the bot in the two-step Load deck (#1290)', () => {
     const TSV_B = 'Deck:\n5\tUnseen Card\n\nDilemmas:\n1\tOther Dilemma';
 
     beforeEach(() => {
-      (deckFromTsv as jest.Mock).mockImplementation((tsv: string) => ({ [TSV_A]: deckA, [TSV_B]: deckB, 'tsv-a': deckA, 'tsv-b': deckB })[tsv]);
+      (deckFromTsv as jest.Mock).mockImplementation(
+        (tsv: string) => ({ [TSV_A]: deckA, [TSV_B]: deckB, 'tsv-a': deckA, 'tsv-b': deckB })[tsv],
+      );
       global.fetch = jest.fn((url: string) => {
         if (url.startsWith('/api/drive?')) {
           return Promise.resolve({ ok: true, json: () => Promise.resolve({ files: [fileA, fileB] }) });

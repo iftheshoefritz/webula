@@ -33,7 +33,7 @@ function insetBoxFor(location: PanelLocation, bottomInset?: number): HTMLElement
       selectedIds={[]}
       onToggleSelect={() => {}}
       bottomInset={bottomInset}
-    />
+    />,
   );
   const grid = document.body.querySelector(`[data-testid="card-list-panel-${location}"]`) as HTMLElement;
   expect(grid).not.toBeNull();

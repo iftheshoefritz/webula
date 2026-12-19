@@ -40,7 +40,12 @@ export const ATTEMPT_MISSION_MIN_PERSONNEL = 6;
 
 // The card data is lowercased; the keywords read "dabo girl. dissident.".
 const keywordsOf = (card: { keywords?: string } | undefined): string[] =>
-  typeof card?.keywords === 'string' ? card.keywords.split('.').map((k) => k.trim().toLowerCase()).filter(Boolean) : [];
+  typeof card?.keywords === 'string'
+    ? card.keywords
+        .split('.')
+        .map((k) => k.trim().toLowerCase())
+        .filter(Boolean)
+    : [];
 
 /** The cards of the attempted slot and the draw deck, for the rules that read more than the personnel. */
 export interface AttemptMissionPlace {
@@ -98,7 +103,11 @@ const mergeChanges = (changes: AttemptMissionChange[]): AttemptMissionChange | u
 };
 
 // The changes of the attempted mission's own ability, `mission` its card.
-function ownRules(mission: { name?: string; originalName?: string } | undefined, personnel: CardInstance[], place: AttemptMissionPlace): AttemptMissionRules {
+function ownRules(
+  mission: { name?: string; originalName?: string } | undefined,
+  personnel: CardInstance[],
+  place: AttemptMissionPlace,
+): AttemptMissionRules {
   const name = mission?.originalName ?? mission?.name;
   if (typeof name !== 'string') return NONE;
   const model = missionModelOf(name);
@@ -132,7 +141,7 @@ function anywhereChanges(personnel: CardInstance[], place: AttemptMissionPlace):
 export function attemptMissionRules(
   mission: { name?: string; originalName?: string } | undefined,
   involved: CardInstance[],
-  place: AttemptMissionPlace = { underMission: [], drawDeck: [] }
+  place: AttemptMissionPlace = { underMission: [], drawDeck: [] },
 ): AttemptMissionRules {
   const personnel = involved.filter((c) => c.card?.type === 'personnel' && !c.stopped);
   const own = ownRules(mission, personnel, place);
@@ -148,9 +157,6 @@ export const changesNumbers = (change: AttemptMissionChange): boolean => change.
 /** The text of a change, "Class 9 Nebula: draw −1, spend −1", for the popup and the log. */
 export function attemptChangeText(change: AttemptMissionChange): string {
   const signed = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
-  const parts = [
-    ...(change.draw ? [`draw ${signed(change.draw)}`] : []),
-    ...(change.spend ? [`spend ${signed(change.spend)}`] : []),
-  ];
+  const parts = [...(change.draw ? [`draw ${signed(change.draw)}`] : []), ...(change.spend ? [`spend ${signed(change.spend)}`] : [])];
   return `${change.source}: ${parts.join(', ')}`;
 }

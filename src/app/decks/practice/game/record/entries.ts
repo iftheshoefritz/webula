@@ -10,7 +10,6 @@
 // The record never imports the game model (`game/`) or the text of the log (`gameLogText.ts`).
 // Rename only TypeScript names here: the save holds each entry's `kind` and fields.
 
-
 import { ReorderZone, AttemptPhase, TurnSegment, TURN_SEGMENTS, ResolveNote, ResolveOp, Zone } from '../../tableReducer';
 import { ruleWarningsIn, type RuleWarning } from '../../playRules';
 import { PlayConditionStatus } from '../../../../../lib/playModels';
@@ -72,7 +71,45 @@ export interface RecordMove {
 }
 
 // The names of the stages a record holds (#1863), by the kind of the stage's first step (`recordStepName`).
-export type EffectRecordStepName = 'draw' | 'discard' | 'bottom' | 'examine' | 'download' | 'shuffle' | 'score' | 'exchange' | 'kill' | 'choose' | 'affiliation' | 'name' | 'removeDamage' | 'unstop' | 'fromDiscard' | 'destroy' | 'remove' | 'option' | 'exchangeTop' | 'place' | 'takeDilemmas' | 'revealDilemmas' | 'attemptChange' | 'searchDilemmas' | 'overcomeToPile' | 'unchosenOnThis' | 'examineUnchosen' | 'revealHand' | 'exchangeDilemma' | 'flipMission' | 'killRandom' | 'topOnThis' | 'beneath' | 'unrevealedDilemma' | 'examineStack' | 'exchangeFacedDilemma' | 'stopUsers' | 'fromBotBrig';
+export type EffectRecordStepName =
+  | 'draw'
+  | 'discard'
+  | 'bottom'
+  | 'examine'
+  | 'download'
+  | 'shuffle'
+  | 'score'
+  | 'exchange'
+  | 'kill'
+  | 'choose'
+  | 'affiliation'
+  | 'name'
+  | 'removeDamage'
+  | 'unstop'
+  | 'fromDiscard'
+  | 'destroy'
+  | 'remove'
+  | 'option'
+  | 'exchangeTop'
+  | 'place'
+  | 'takeDilemmas'
+  | 'revealDilemmas'
+  | 'attemptChange'
+  | 'searchDilemmas'
+  | 'overcomeToPile'
+  | 'unchosenOnThis'
+  | 'examineUnchosen'
+  | 'revealHand'
+  | 'exchangeDilemma'
+  | 'flipMission'
+  | 'killRandom'
+  | 'topOnThis'
+  | 'beneath'
+  | 'unrevealedDilemma'
+  | 'examineStack'
+  | 'exchangeFacedDilemma'
+  | 'stopUsers'
+  | 'fromBotBrig';
 
 // What the steps of a stage did after its first (#1863): the cards an automatic draw drew, and whether the draw
 // deck was shuffled. A download is read as shuffled unless `shuffled` is false, as every download before #1863 was.
@@ -91,9 +128,9 @@ export interface EffectStepTail {
 // The record of one stage of an effect (#1800, #1863), the same for a "when you play" effect and a resolving
 // event: the cards it drew, the names of the cards it discarded, or the stage skipped.
 export type EffectStepRecord = EffectStepTail &
+  // A draw: the personnel whose printed cost set it (#1739), for These Are The Voyages.
+  // `noneChosen` (#2365): a "may" draw of a personnel's cost where the player chose no personnel.
   (
-    // A draw: the personnel whose printed cost set it (#1739), for These Are The Voyages.
-    // `noneChosen` (#2365): a "may" draw of a personnel's cost where the player chose no personnel.
     | { step: 'draw'; count: number; personnel?: string; personnelCost?: number; botNoEffect?: true; noneChosen?: true }
     // The hand revealed (#2175, Briori Sector): the names of its cards, in hand order.
     | { step: 'revealHand'; cards: string[] }
@@ -143,7 +180,14 @@ export type EffectStepRecord = EffectStepTail &
     // With `fromDeck` (#2282, Observation Drone), the cards of the draw deck it exchanged them with; `fromBotBrig`
     // (#2264, Kira Nerys): those of `cards` taken from the bot's brig instead.
     // `to: 'deckBottom'` (#2402): on the bottom of the draw deck. `to: 'attempt'` (#2401, Accession): into the attempting group, joining the attempt.
-    | { step: 'fromDiscard'; cards: string[]; to?: 'hand' | 'deckTop' | 'deckBottom' | 'attempt'; fromDeck?: string[]; fromBotBrig?: string[]; fromPlay?: true }
+    | {
+        step: 'fromDiscard';
+        cards: string[];
+        to?: 'hand' | 'deckTop' | 'deckBottom' | 'attempt';
+        fromDeck?: string[];
+        fromBotBrig?: string[];
+        fromPlay?: true;
+      }
     // The cards a place of the top of the draw deck (#2190, #2317) put on the trigger's card, top first.
     | { step: 'topOnThis'; cards: string[] }
     // The event a `beneathMission` step placed beneath a mission (#2190, Oo-mox); no `mission` when none was there.
@@ -225,319 +269,333 @@ export interface RecordRange {
 
 // `segment` (#1605) is the segment of the turn after the action, as `turn` is; an entry from before
 // #1605 has none and reads as play and draw.
-export type RecordEntry = { turn: number; segment?: TurnSegment } & (
+export type RecordEntry = { turn: number; segment?: TurnSegment } &
   // A draw that reached a face-up dilemma shuffled the dilemma pile first (#1283), and `shuffled`
   // says so.
   // `cost` is the 1 counter a draw from the draw deck costs in the play and draw segment (#1606).
-  | {
-      kind: 'draw';
-      from: 'drawDeck' | 'dilemmaPile';
-      to: 'hand' | 'dilemmaHand';
-      shuffled?: true;
-      cost?: number;
-      // The play rules a charged draw broke (#1916): Rule of Acquisition #6's "You cannot spend counters to draw cards".
-      warnings?: RuleWarning[];
-    }
-  // One player action, so one entry, even when its cards went to more than one place (a group
-  // dropped on a mission sends a ship to the ship row and a personnel to the away team). A
-  // download shuffles the pile after its moves, and `shuffled` names it.
-  // A play of a "when you play" effect after a correction of its charge (#1811, the Enterprise's play aboard
-  // itself) records the step in `effectOf`, the play it belongs to, so the step and the second play are one
-  // entry and one undo.
-  | { kind: 'move'; moves: RecordMove[]; shuffled?: RecordPlace; effectOf?: { target: ChargeTarget; card: string; effect: PlayEffectRecord } }
-  // `hooks` (#2185): the stops of the placed dilemmas' 3.g hooks the reveal applied, by the placed dilemma's name.
-  | { kind: 'flip'; cards: { name: string; face: 'up' | 'down' }[]; hooks?: { by: string; cards: string[] }[] }
-  | { kind: 'flipMission'; mission: string; flipped: boolean }
-  | { kind: 'shuffle'; place: RecordPlace }
-  | { kind: 'reorder'; zone: ReorderZone }
-  | { kind: 'stopped'; cards: string[]; stopped: boolean }
-  | { kind: 'removedFromGame'; cards: string[]; removedFromGame: boolean }
-  // A completion with its effect on the player's cards (#1757) names what the effect did: its moves, the
-  // shuffle after them, and the flip of the mission. Absent for a plain completion.
-  // `usedSkills` and `branch` (#2262): the cover of a completion, the personnel by instance id, which the
-  // `missionCompleted` event carries. Absent when no one used a skill, and in an entry from before.
-  | { kind: 'missionCompleted'; mission: string; completed: boolean; effect?: CompletionRecord; usedSkills?: SkillUse[]; branch?: number }
-  | { kind: 'nextTurn' }
-  // "Draw 7" drew the opening hand (#1736), `count` cards, at no cost.
-  // `grants`: the grants of the cost models to the first turn's limit (#1755, Ledos), decided at the tap
-  // and kept here, so a later change to the table leaves them, and an undo of the tap takes them back.
-  | { kind: 'openingHand'; count: number; grants?: LimitGrant[] }
-  // The next-turn button moved the turn to another segment of the same turn (#1605).
-  | { kind: 'segment'; to: TurnSegment }
-  | { kind: 'score'; delta: number; score: number }
-  // A mission attempt (#1163): the ship only at a space mission.
-  // The draw and the spend (#1759), the mission's changes and the cards its draw step drew; an entry from
-  // before #1759 has none of them, and reads as N.
-  | {
-      kind: 'attemptStarted';
-      mission: string;
-      ship?: string;
-      personnel: number;
-      subtract: number;
-      draw?: number;
-      spend?: number;
-      changes?: string[];
-      drewCards?: number;
-      downloaded?: string;
-      // The rules the attempt broke as it began (#1917).
-      warnings?: RuleWarning[];
-      // The start of a bot game's attempt that waits in step 2.a for a response before the bot draws (#2151):
-      // its `botDrew` entry follows.
-      bot?: true;
-    }
-  // The dilemmas still in the stack that Attempt done moved under the mission (#1170), when any.
-  // A fail (#2195): Attempt done while the mission is not completed. `involved` names the personnel involved (the
-  // unstopped ones of the row, as `MissionSlot.involved` keeps them) and `involvedIds` holds their instance ids, so the
-  // `attemptFailed` event finds them wherever they go next; `stopped` names the ones the fail stopped (5.c). An attempt
-  // with no one left fails too, with none involved.
-  // The attempt is about to fail (#2196): Attempt done on a mission that is not completed, while a "When … about to
-  // fail a mission attempt" response answers it. Its offers stand at this entry (`aboutToFailTriggersOf`), and the next
-  // Attempt done writes the fail's `attemptEnded`.
-  | { kind: 'attemptFailing'; mission: string }
-  | {
-      kind: 'attemptEnded';
-      mission: string;
-      moved?: string[];
-      failed?: true;
-      involved?: string[];
-      involvedIds?: string[];
-      stopped?: string[];
-      // A dilemma placed on the mission began the discard segment on the fail (#2198).
-      discardSegment?: true;
-    }
-  // A change of the attempt's phase (#1189). Choose -> face names the dilemmas it sent from the
-  // dilemma hand to the bottom of the dilemma pile, when any, and `unchosen` holds their instance ids
-  // (#2176), so the 2.e event finds them by id wherever they go next. An entry from before #2176 has none.
-  | { kind: 'attemptPhase'; mission: string; phase: AttemptPhase; returned?: string[]; unchosen?: string[] }
-  // Start in a bot game (#1299): the bot's draw and its stack, counted and never named, since the
-  // stack is face down. `returned` counts the drawn dilemmas the bot did not choose, which went to the
-  // bottom of the dilemma pile face up, and never names them: the player does not see them (#1561). A
-  // log saved before #1561 holds their names, and the text gives only how many. `redrew` counts the
-  // dilemmas the bot put back with a `botDeck` row before it drew again (#1563), and `trigger` is that use
-  // (#2113): the row's card title and its index among the card's `botDeck` rows (`botDeckRowsOf`). An
-  // entry from before #2113 has `redrew` and no `trigger`: it counts as one use of the `botDeck` row on
-  // `dilemmasDrawn`. `unchosen` holds the instance ids of the returned dilemmas (#2176), for the 2.e event:
-  // ids, not names, so the entry still names none of them. An entry from before #2176 has none.
-  | {
-      kind: 'botAttempt';
-      mission: string;
-      ship?: string;
-      personnel: number;
-      subtract: number;
-      draw?: number;
-      spend?: number;
-      changes?: string[];
-      drewCards?: number;
-      downloaded?: string;
-      drew: number;
-      stacked: number;
-      random?: true;
-      returned?: number | string[];
-      unchosen?: string[];
-      redrew?: number;
-      trigger?: BotDeckUse;
-      // The rules the attempt broke as it began (#1917).
-      warnings?: RuleWarning[];
-    }
-  // The bot's draw of a split Start (#2151), after its `attemptStarted` entry with `bot` and the 2.a responses:
-  // `botAttempt`'s fields of the draw and the stack, and the draw and the spend the bot drew and searched with.
-  | {
-      kind: 'botDrew';
-      mission: string;
-      draw: number;
-      spend: number;
-      drew: number;
-      stacked: number;
-      random?: true;
-      returned?: number;
-      unchosen?: string[];
-      redrew?: number;
-      trigger?: BotDeckUse;
-    }
-  // The effects of a bot game's revealed dilemma (#1587): the cards of each op the table applied, in
-  // the action's order, and the notes the page gave.
-  // `modifiers`: what the dilemma changed for the rest of the attempt (#1598), "abilities off for the rest of the attempt".
-  // `went`: where the dilemma went (#1599), "goes under Bilana System", only when it left the stack.
-  // `selected` and `checks`: the steps of a kept roll (#1629), the names of each random select and of
-  // the personnel who met each check, captured at dispatch. An entry from before #1629 has neither.
-  // `warnings`: the limit its placement broke (#1821), only when it left the stack.
-  | ({ kind: 'dilemmaResolved' } & DilemmaResolvedFields)
-  // The later actions of a dilemma resolved in several dispatches (#2069) that could not amend its `dilemmaResolved`
-  // entry, because another entry came after it (a move by hand, a correction): the entry `target`, and the parts of
-  // this entry, which later dispatches and uses amend, so its undo takes back those parts only. As `orderEffect`, it
-  // follows its target (`followsEntry`), so `lastActionEntry` never lands on it and it gives no `dilemmaResolved`
-  // event, even when its dispatch completes the dilemma; #2070 adds those events if its offers need them.
-  | ({ kind: 'dilemmaContinued'; target: number } & DilemmaResolvedFields)
-  // A correction of one charge by the player (#1607): `target` names the charge, `card` its card
-  // (null for an unseen card, absent for a draw), `from` and `to` the cost before and after.
-  // `source` is the title of the model whose choice the player took (#1654), "Goran". `count` is the
-  // count of a counted choice (#1695), and `counted` the label of what it counts. `used` is the card on
-  // the table whose use made the correction (#1713): its instance id, its name and what the use did to it.
-  | {
-      kind: 'chargeCorrected';
-      target: ChargeTarget;
-      card?: RecordCard;
-      draw?: true;
-      from: number;
-      to: number;
-      source?: string;
-      count?: number;
-      counted?: string;
-      used?: RecordUsedCard;
-      // The dilemma title a `nameDilemma` choice named (#1761), "Wavefront". The played card keeps it too (#2141).
-      named?: string;
-      // The cards a `discardTop` choice discarded from the top of the draw deck (#1744), top first.
-      discarded?: string[];
-      // The top card of the draw deck a `revealTop` use revealed (#1763), and whether it is a Dissident
-      // personnel, decided at the reveal, so the play from the draw deck it allows reads from the log alone.
-      revealed?: { id: string; name: string; dissident: boolean };
-    }
-  // A change of the turn's limit of counters by the player (#1607), and the limit it left.
-  // `source` names the model whose choice raised the limit (#1655), "Tricia Jenkins", and `target` the
-  // charge of the play that offered it. `stopped` names the personnel a choice of personnel stopped
-  // (#1712), Common Purpose's, and `affiliations` their different affiliations.
-  | {
-      kind: 'counterLimit';
-      delta: number;
-      limit: number;
-      source?: string;
-      target?: ChargeTarget;
-      stopped?: string[];
-      affiliations?: number;
-    }
-  // The player dismissed a pending discount (#1656): `target` names the charge of the play that made
-  // it, `source` the model's name, "Sarish Rez".
-  | { kind: 'discountDismissed'; target: ChargeTarget; source: string }
-  | { kind: 'eventsDownloaded'; target: ChargeTarget; source: string; cards: { id: string; name: string }[] }
-  // A Cancel of the resolving event (#1728): the event went back to the hand, and `target` names the
-  // charge of its play, absent for a move into the resolving zone that charged nothing. The effective
-  // log reads that play as no play from then on.
-  // A recalled event (#1764) went back to the discard pile instead: `returnedTo` is `'discard'`.
-  | { kind: 'playCancelled'; card: string; target?: ChargeTarget; returnedTo?: 'discard' }
-  // The free draw of the resolving event's text (#1739): `count` cards drawn, and the personnel whose
-  // printed cost set it, for These Are The Voyages. No counter is charged.
-  | { kind: 'resolveDrew'; event: string; count: number; personnel?: string; personnelCost?: number }
-  // The last step of the resolving event's text (#1739): `count` cards of the hand went to the bottom of
-  // the draw deck, and the event to the discard pile.
-  // A recalled event (#1764) was removed from the game instead (`removed`), here and in the three below.
-  | { kind: 'resolveBottom'; event: string; count: number; removed?: true }
-  // The one step of a "discard a card from hand to draw" event (#1745): `discarded` went from the hand to the
-  // discard pile, `count` cards were drawn free, and the event went to the discard pile.
-  | { kind: 'resolveDiscardDraw'; event: string; discarded: string; count: number; removed?: true }
-  // The one step of Second Edition (#1746): a copy of `personnel` downloaded from the draw deck, the deck
-  // shuffled, `count` cards drawn free (1 for an [AU] personnel), and the event to the discard pile.
-  | { kind: 'resolveDownloaded'; event: string; personnel: string; count: number; removed?: true }
-  | { kind: 'resolveExchanged'; event: string; fromHand: string; fromTable: string; removed?: true; replaced?: true }
-  // One stage of the resolving event's resolve model (#1863), the generic entry that replaces the five above for a
-  // new game: `step` is what the stage did, and `ended` that it was the last, so the event went to the discard
-  // pile (or, recalled, was removed from the game: `removed`).
-  | { kind: 'effectStep'; event: string; step: EffectStepRecord; ended?: true; removed?: true }
-  // A spend of counters a mission's text allows (#1754, #2098): what the steps of its `spend` row did, one record
-  // each stage, such as a draw of 2 or a download into its away team. `cost` is the charge, which the chip and the
-  // list correct as any other. An entry of a save from before #2098 is mapped on load (`savedGame.ts`).
-  | { kind: 'missionSpend'; mission: string; cost: number; steps: EffectStepRecord[] }
-  // Steps of a "when you play" effect (#1800) that could not amend the play's entry, because a correction of a
-  // charge came after it: the play at `target`, its card, and the steps of this entry. Its undo takes back
-  // those steps only.
-  | { kind: 'playEffect'; target: ChargeTarget; card: string; effect: PlayEffectRecord }
-  // A card named a card after its placement's entry (#1789): a card placed on the card `on`, named again from the
-  // badge in a card list panel (`NamedCardContext`), or, in a save from before #2114, named after another action.
-  | { kind: 'cardNamed'; card: string; named: string; on?: string }
-  // Let's Try That Again, Shall We? (#1847): the event `card` went to the discard pile, and the revealed
-  // `dilemma` selected again.
-  | { kind: 'selectedAgain'; card: string; dilemma: string }
-  // Dessert Disaster (#1847): the interrupt `card` went to the discard pile, and `to` took the place of
-  // `from` in the selection of the revealed `dilemma`.
-  | { kind: 'pickReplaced'; card: string; dilemma: string; from: string; to: string }
-  // An order of a card on the table (#1866): the card's instance id and name, which of its orders, what the cost
-  // did, and the record of its steps. Each stage of the order amends this entry while it is the last of the log,
-  // so the cost and every step are one entry and one undo.
-  // `played`: the order of an interrupt in the hand (#2402) played it, to the discard pile or out of the game.
-  | { kind: 'orderUsed'; id: string; card: string; order: number; cost?: OrderCostRecord; played?: 'discarded' | 'removed'; effect: PlayEffectRecord }
-  // Stages of an order that could not amend its entry, because another entry came after it: the order's entry
-  // `target`, its card, and the stages of this entry. Its undo takes back those stages only.
-  | { kind: 'orderEffect'; target: number; card: string; effect: PlayEffectRecord }
-  // A trigger the player took (#1903): the offer at `target`, its card's name and the record of its steps. No
-  // action makes it yet; `pendingTriggersOf` reads it, so a taken offer is no offer.
-  // `useTrigger` (#1904) writes it: the use cost (`cost`), then each stage amends it while it is the last entry.
-  // `dilemmaId` (#2075): the dilemma faced when it was taken (`facedDilemmaOf`), which a per-dilemma limit counts by.
-  // `prevented` (#2076): the pending action of a dilemma a prevent response prevented, its op and the names it left
-  // untouched, and `instead` the action the prevent did to them in its place (#2083, Escape's stop). A use between the actions of a dilemma in progress nests in its entry (`uses`), as an attempt ability's does.
-  // `eventDilemma` (#2166): the instance id of the dilemma the offer's event named, which `overcomeDilemmaToPile` moves,
-  // and the exchange of the dilemma about to be overcome exchanges (#2170, #2302).
-  // `eventUsers` (#2262): the instance ids of the personnel of the cover of a `missionCompleted` event, which a score
-  // per species of them (`perUserSpecies`) reads. `eventSkills` (#2284): the skills the trigger's card used in that
-  // cover, which a download "with that skill" (`usedSkill`) reads.
-  // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
-  // `unchosenOnThis` and an examine of the unchosen dilemmas (#2307) read. Ids, not names, as the `botAttempt` entry records them.
-  // `unstopScope` (#2197): the ids of the personnel a trigger's `unstop` stage may pick from, read when the use was
-  // taken, before its cost: the source's group (`present`) or every personnel at the event's mission (`at`).
-  // `placedDilemma` (#2191): what the end-of-turn clause of a bot dilemma placed on the table did, by name.
-  | {
-      kind: 'triggerUsed';
-      target: TriggerTarget;
-      card: string;
-      cost?: TriggerCostRecord;
-      effect: PlayEffectRecord;
-      dilemmaId?: string;
-      prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' };
-      eventDilemma?: string;
-      eventUnchosen?: string[];
-      eventUsers?: string[];
-      eventSkills?: string[];
-      unstopScope?: string[];
-      placedDilemma?: PlacedTurnEndRecord;
-    }
-  // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
-  // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
-  | { kind: 'triggerEffect'; target: TriggerTarget; card: string; effect: PlayEffectRecord }
-  // A trigger the player skipped (#1903, `skipTrigger` of #1904): the offer at `target` and its card's name, so the
-  // skip is undone and survives a reload.
-  | { kind: 'triggerSkipped'; target: TriggerTarget; card: string }
-  // A Pass in a response window (#2006): the optional offers at `targets`, skipped at once, with their cards' names.
-  | { kind: 'triggersPassed'; targets: TriggerTarget[]; cards: string[] }
-  // An attempt ability the player used (#1835): the card's id and name, the ability's index, the name of the card it
-  // changed and the change, for the rest of the attempt, and whether it set up the kill at the end of the turn, which
-  // the delayed trigger rows read (`afterAbility`). A use in the `facingDilemma` window (#1956) also records the faced
-  // dilemma, its id and its name: its change lasts until the end of that dilemma. A `gain` use (#1958, #2331) records
-  // the skill the target gained.
-  | {
-      kind: 'attemptAbilityUsed';
-      id: string;
-      card: string;
-      ability: number;
-      target: string;
-      changes: Partial<Record<AmountQuantity, number>>;
-      // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`.
-      changed?: string[];
-      // An interrupt of the hand played by its use (#2401): to the discard pile.
-      played?: 'discarded';
-      skill?: string;
-      // A gain of more than one skill, or of a copy (#2398): each skill gained, once per level, the keywords gained, and
-      // the personnel copied, by name. `changes` holds the copied attributes too.
-      skills?: string[];
-      keywords?: string[];
-      // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
-      lostSkills?: true;
-      // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
-      // `with`, in the requirements of `dilemma`, until its end.
-      requirement?: { skill: string; with: string; level: number };
-      from?: string[];
-      // A gain "until the end of the turn" (#2398), or one of a facing row "until the end of this mission attempt".
-      untilTurnEnd?: true;
-      untilAttempt?: true;
-      killAtEndOfTurn?: true;
-      dilemmaId?: string;
-      dilemma?: string;
-      // What the row's cost did (#1957), as an order's.
-      cost?: OrderCostRecord;
-      // A `replace` use (#2085): the card from the discard pile that took the target's place, by name.
-      replacement?: string;
-      // An `examine` use of the top dilemma (#2194, #2307): it examined the face-down top card of the stack, `dilemmaId`,
-      // by id alone.
-      examinedTop?: true;
-    }
-);
+  (
+    | {
+        kind: 'draw';
+        from: 'drawDeck' | 'dilemmaPile';
+        to: 'hand' | 'dilemmaHand';
+        shuffled?: true;
+        cost?: number;
+        // The play rules a charged draw broke (#1916): Rule of Acquisition #6's "You cannot spend counters to draw cards".
+        warnings?: RuleWarning[];
+      }
+    // One player action, so one entry, even when its cards went to more than one place (a group
+    // dropped on a mission sends a ship to the ship row and a personnel to the away team). A
+    // download shuffles the pile after its moves, and `shuffled` names it.
+    // A play of a "when you play" effect after a correction of its charge (#1811, the Enterprise's play aboard
+    // itself) records the step in `effectOf`, the play it belongs to, so the step and the second play are one
+    // entry and one undo.
+    | {
+        kind: 'move';
+        moves: RecordMove[];
+        shuffled?: RecordPlace;
+        effectOf?: { target: ChargeTarget; card: string; effect: PlayEffectRecord };
+      }
+    // `hooks` (#2185): the stops of the placed dilemmas' 3.g hooks the reveal applied, by the placed dilemma's name.
+    | { kind: 'flip'; cards: { name: string; face: 'up' | 'down' }[]; hooks?: { by: string; cards: string[] }[] }
+    | { kind: 'flipMission'; mission: string; flipped: boolean }
+    | { kind: 'shuffle'; place: RecordPlace }
+    | { kind: 'reorder'; zone: ReorderZone }
+    | { kind: 'stopped'; cards: string[]; stopped: boolean }
+    | { kind: 'removedFromGame'; cards: string[]; removedFromGame: boolean }
+    // A completion with its effect on the player's cards (#1757) names what the effect did: its moves, the
+    // shuffle after them, and the flip of the mission. Absent for a plain completion.
+    // `usedSkills` and `branch` (#2262): the cover of a completion, the personnel by instance id, which the
+    // `missionCompleted` event carries. Absent when no one used a skill, and in an entry from before.
+    | { kind: 'missionCompleted'; mission: string; completed: boolean; effect?: CompletionRecord; usedSkills?: SkillUse[]; branch?: number }
+    | { kind: 'nextTurn' }
+    // "Draw 7" drew the opening hand (#1736), `count` cards, at no cost.
+    // `grants`: the grants of the cost models to the first turn's limit (#1755, Ledos), decided at the tap
+    // and kept here, so a later change to the table leaves them, and an undo of the tap takes them back.
+    | { kind: 'openingHand'; count: number; grants?: LimitGrant[] }
+    // The next-turn button moved the turn to another segment of the same turn (#1605).
+    | { kind: 'segment'; to: TurnSegment }
+    | { kind: 'score'; delta: number; score: number }
+    // A mission attempt (#1163): the ship only at a space mission.
+    // The draw and the spend (#1759), the mission's changes and the cards its draw step drew; an entry from
+    // before #1759 has none of them, and reads as N.
+    | {
+        kind: 'attemptStarted';
+        mission: string;
+        ship?: string;
+        personnel: number;
+        subtract: number;
+        draw?: number;
+        spend?: number;
+        changes?: string[];
+        drewCards?: number;
+        downloaded?: string;
+        // The rules the attempt broke as it began (#1917).
+        warnings?: RuleWarning[];
+        // The start of a bot game's attempt that waits in step 2.a for a response before the bot draws (#2151):
+        // its `botDrew` entry follows.
+        bot?: true;
+      }
+    // The dilemmas still in the stack that Attempt done moved under the mission (#1170), when any.
+    // A fail (#2195): Attempt done while the mission is not completed. `involved` names the personnel involved (the
+    // unstopped ones of the row, as `MissionSlot.involved` keeps them) and `involvedIds` holds their instance ids, so the
+    // `attemptFailed` event finds them wherever they go next; `stopped` names the ones the fail stopped (5.c). An attempt
+    // with no one left fails too, with none involved.
+    // The attempt is about to fail (#2196): Attempt done on a mission that is not completed, while a "When … about to
+    // fail a mission attempt" response answers it. Its offers stand at this entry (`aboutToFailTriggersOf`), and the next
+    // Attempt done writes the fail's `attemptEnded`.
+    | { kind: 'attemptFailing'; mission: string }
+    | {
+        kind: 'attemptEnded';
+        mission: string;
+        moved?: string[];
+        failed?: true;
+        involved?: string[];
+        involvedIds?: string[];
+        stopped?: string[];
+        // A dilemma placed on the mission began the discard segment on the fail (#2198).
+        discardSegment?: true;
+      }
+    // A change of the attempt's phase (#1189). Choose -> face names the dilemmas it sent from the
+    // dilemma hand to the bottom of the dilemma pile, when any, and `unchosen` holds their instance ids
+    // (#2176), so the 2.e event finds them by id wherever they go next. An entry from before #2176 has none.
+    | { kind: 'attemptPhase'; mission: string; phase: AttemptPhase; returned?: string[]; unchosen?: string[] }
+    // Start in a bot game (#1299): the bot's draw and its stack, counted and never named, since the
+    // stack is face down. `returned` counts the drawn dilemmas the bot did not choose, which went to the
+    // bottom of the dilemma pile face up, and never names them: the player does not see them (#1561). A
+    // log saved before #1561 holds their names, and the text gives only how many. `redrew` counts the
+    // dilemmas the bot put back with a `botDeck` row before it drew again (#1563), and `trigger` is that use
+    // (#2113): the row's card title and its index among the card's `botDeck` rows (`botDeckRowsOf`). An
+    // entry from before #2113 has `redrew` and no `trigger`: it counts as one use of the `botDeck` row on
+    // `dilemmasDrawn`. `unchosen` holds the instance ids of the returned dilemmas (#2176), for the 2.e event:
+    // ids, not names, so the entry still names none of them. An entry from before #2176 has none.
+    | {
+        kind: 'botAttempt';
+        mission: string;
+        ship?: string;
+        personnel: number;
+        subtract: number;
+        draw?: number;
+        spend?: number;
+        changes?: string[];
+        drewCards?: number;
+        downloaded?: string;
+        drew: number;
+        stacked: number;
+        random?: true;
+        returned?: number | string[];
+        unchosen?: string[];
+        redrew?: number;
+        trigger?: BotDeckUse;
+        // The rules the attempt broke as it began (#1917).
+        warnings?: RuleWarning[];
+      }
+    // The bot's draw of a split Start (#2151), after its `attemptStarted` entry with `bot` and the 2.a responses:
+    // `botAttempt`'s fields of the draw and the stack, and the draw and the spend the bot drew and searched with.
+    | {
+        kind: 'botDrew';
+        mission: string;
+        draw: number;
+        spend: number;
+        drew: number;
+        stacked: number;
+        random?: true;
+        returned?: number;
+        unchosen?: string[];
+        redrew?: number;
+        trigger?: BotDeckUse;
+      }
+    // The effects of a bot game's revealed dilemma (#1587): the cards of each op the table applied, in
+    // the action's order, and the notes the page gave.
+    // `modifiers`: what the dilemma changed for the rest of the attempt (#1598), "abilities off for the rest of the attempt".
+    // `went`: where the dilemma went (#1599), "goes under Bilana System", only when it left the stack.
+    // `selected` and `checks`: the steps of a kept roll (#1629), the names of each random select and of
+    // the personnel who met each check, captured at dispatch. An entry from before #1629 has neither.
+    // `warnings`: the limit its placement broke (#1821), only when it left the stack.
+    | ({ kind: 'dilemmaResolved' } & DilemmaResolvedFields)
+    // The later actions of a dilemma resolved in several dispatches (#2069) that could not amend its `dilemmaResolved`
+    // entry, because another entry came after it (a move by hand, a correction): the entry `target`, and the parts of
+    // this entry, which later dispatches and uses amend, so its undo takes back those parts only. As `orderEffect`, it
+    // follows its target (`followsEntry`), so `lastActionEntry` never lands on it and it gives no `dilemmaResolved`
+    // event, even when its dispatch completes the dilemma; #2070 adds those events if its offers need them.
+    | ({ kind: 'dilemmaContinued'; target: number } & DilemmaResolvedFields)
+    // A correction of one charge by the player (#1607): `target` names the charge, `card` its card
+    // (null for an unseen card, absent for a draw), `from` and `to` the cost before and after.
+    // `source` is the title of the model whose choice the player took (#1654), "Goran". `count` is the
+    // count of a counted choice (#1695), and `counted` the label of what it counts. `used` is the card on
+    // the table whose use made the correction (#1713): its instance id, its name and what the use did to it.
+    | {
+        kind: 'chargeCorrected';
+        target: ChargeTarget;
+        card?: RecordCard;
+        draw?: true;
+        from: number;
+        to: number;
+        source?: string;
+        count?: number;
+        counted?: string;
+        used?: RecordUsedCard;
+        // The dilemma title a `nameDilemma` choice named (#1761), "Wavefront". The played card keeps it too (#2141).
+        named?: string;
+        // The cards a `discardTop` choice discarded from the top of the draw deck (#1744), top first.
+        discarded?: string[];
+        // The top card of the draw deck a `revealTop` use revealed (#1763), and whether it is a Dissident
+        // personnel, decided at the reveal, so the play from the draw deck it allows reads from the log alone.
+        revealed?: { id: string; name: string; dissident: boolean };
+      }
+    // A change of the turn's limit of counters by the player (#1607), and the limit it left.
+    // `source` names the model whose choice raised the limit (#1655), "Tricia Jenkins", and `target` the
+    // charge of the play that offered it. `stopped` names the personnel a choice of personnel stopped
+    // (#1712), Common Purpose's, and `affiliations` their different affiliations.
+    | {
+        kind: 'counterLimit';
+        delta: number;
+        limit: number;
+        source?: string;
+        target?: ChargeTarget;
+        stopped?: string[];
+        affiliations?: number;
+      }
+    // The player dismissed a pending discount (#1656): `target` names the charge of the play that made
+    // it, `source` the model's name, "Sarish Rez".
+    | { kind: 'discountDismissed'; target: ChargeTarget; source: string }
+    | { kind: 'eventsDownloaded'; target: ChargeTarget; source: string; cards: { id: string; name: string }[] }
+    // A Cancel of the resolving event (#1728): the event went back to the hand, and `target` names the
+    // charge of its play, absent for a move into the resolving zone that charged nothing. The effective
+    // log reads that play as no play from then on.
+    // A recalled event (#1764) went back to the discard pile instead: `returnedTo` is `'discard'`.
+    | { kind: 'playCancelled'; card: string; target?: ChargeTarget; returnedTo?: 'discard' }
+    // The free draw of the resolving event's text (#1739): `count` cards drawn, and the personnel whose
+    // printed cost set it, for These Are The Voyages. No counter is charged.
+    | { kind: 'resolveDrew'; event: string; count: number; personnel?: string; personnelCost?: number }
+    // The last step of the resolving event's text (#1739): `count` cards of the hand went to the bottom of
+    // the draw deck, and the event to the discard pile.
+    // A recalled event (#1764) was removed from the game instead (`removed`), here and in the three below.
+    | { kind: 'resolveBottom'; event: string; count: number; removed?: true }
+    // The one step of a "discard a card from hand to draw" event (#1745): `discarded` went from the hand to the
+    // discard pile, `count` cards were drawn free, and the event went to the discard pile.
+    | { kind: 'resolveDiscardDraw'; event: string; discarded: string; count: number; removed?: true }
+    // The one step of Second Edition (#1746): a copy of `personnel` downloaded from the draw deck, the deck
+    // shuffled, `count` cards drawn free (1 for an [AU] personnel), and the event to the discard pile.
+    | { kind: 'resolveDownloaded'; event: string; personnel: string; count: number; removed?: true }
+    | { kind: 'resolveExchanged'; event: string; fromHand: string; fromTable: string; removed?: true; replaced?: true }
+    // One stage of the resolving event's resolve model (#1863), the generic entry that replaces the five above for a
+    // new game: `step` is what the stage did, and `ended` that it was the last, so the event went to the discard
+    // pile (or, recalled, was removed from the game: `removed`).
+    | { kind: 'effectStep'; event: string; step: EffectStepRecord; ended?: true; removed?: true }
+    // A spend of counters a mission's text allows (#1754, #2098): what the steps of its `spend` row did, one record
+    // each stage, such as a draw of 2 or a download into its away team. `cost` is the charge, which the chip and the
+    // list correct as any other. An entry of a save from before #2098 is mapped on load (`savedGame.ts`).
+    | { kind: 'missionSpend'; mission: string; cost: number; steps: EffectStepRecord[] }
+    // Steps of a "when you play" effect (#1800) that could not amend the play's entry, because a correction of a
+    // charge came after it: the play at `target`, its card, and the steps of this entry. Its undo takes back
+    // those steps only.
+    | { kind: 'playEffect'; target: ChargeTarget; card: string; effect: PlayEffectRecord }
+    // A card named a card after its placement's entry (#1789): a card placed on the card `on`, named again from the
+    // badge in a card list panel (`NamedCardContext`), or, in a save from before #2114, named after another action.
+    | { kind: 'cardNamed'; card: string; named: string; on?: string }
+    // Let's Try That Again, Shall We? (#1847): the event `card` went to the discard pile, and the revealed
+    // `dilemma` selected again.
+    | { kind: 'selectedAgain'; card: string; dilemma: string }
+    // Dessert Disaster (#1847): the interrupt `card` went to the discard pile, and `to` took the place of
+    // `from` in the selection of the revealed `dilemma`.
+    | { kind: 'pickReplaced'; card: string; dilemma: string; from: string; to: string }
+    // An order of a card on the table (#1866): the card's instance id and name, which of its orders, what the cost
+    // did, and the record of its steps. Each stage of the order amends this entry while it is the last of the log,
+    // so the cost and every step are one entry and one undo.
+    // `played`: the order of an interrupt in the hand (#2402) played it, to the discard pile or out of the game.
+    | {
+        kind: 'orderUsed';
+        id: string;
+        card: string;
+        order: number;
+        cost?: OrderCostRecord;
+        played?: 'discarded' | 'removed';
+        effect: PlayEffectRecord;
+      }
+    // Stages of an order that could not amend its entry, because another entry came after it: the order's entry
+    // `target`, its card, and the stages of this entry. Its undo takes back those stages only.
+    | { kind: 'orderEffect'; target: number; card: string; effect: PlayEffectRecord }
+    // A trigger the player took (#1903): the offer at `target`, its card's name and the record of its steps. No
+    // action makes it yet; `pendingTriggersOf` reads it, so a taken offer is no offer.
+    // `useTrigger` (#1904) writes it: the use cost (`cost`), then each stage amends it while it is the last entry.
+    // `dilemmaId` (#2075): the dilemma faced when it was taken (`facedDilemmaOf`), which a per-dilemma limit counts by.
+    // `prevented` (#2076): the pending action of a dilemma a prevent response prevented, its op and the names it left
+    // untouched, and `instead` the action the prevent did to them in its place (#2083, Escape's stop). A use between the actions of a dilemma in progress nests in its entry (`uses`), as an attempt ability's does.
+    // `eventDilemma` (#2166): the instance id of the dilemma the offer's event named, which `overcomeDilemmaToPile` moves,
+    // and the exchange of the dilemma about to be overcome exchanges (#2170, #2302).
+    // `eventUsers` (#2262): the instance ids of the personnel of the cover of a `missionCompleted` event, which a score
+    // per species of them (`perUserSpecies`) reads. `eventSkills` (#2284): the skills the trigger's card used in that
+    // cover, which a download "with that skill" (`usedSkill`) reads.
+    // `eventUnchosen` (#2177): the instance ids of the unchosen dilemmas of a `dilemmasChosen` event, which
+    // `unchosenOnThis` and an examine of the unchosen dilemmas (#2307) read. Ids, not names, as the `botAttempt` entry records them.
+    // `unstopScope` (#2197): the ids of the personnel a trigger's `unstop` stage may pick from, read when the use was
+    // taken, before its cost: the source's group (`present`) or every personnel at the event's mission (`at`).
+    // `placedDilemma` (#2191): what the end-of-turn clause of a bot dilemma placed on the table did, by name.
+    | {
+        kind: 'triggerUsed';
+        target: TriggerTarget;
+        card: string;
+        cost?: TriggerCostRecord;
+        effect: PlayEffectRecord;
+        dilemmaId?: string;
+        prevented?: { op: ResolveOp; cards: string[]; instead?: 'stop' | 'overcome' };
+        eventDilemma?: string;
+        eventUnchosen?: string[];
+        eventUsers?: string[];
+        eventSkills?: string[];
+        unstopScope?: string[];
+        placedDilemma?: PlacedTurnEndRecord;
+      }
+    // Stages of a taken trigger that could not amend its entry, because another entry came after it (#1904): the
+    // offer at `target`, its card, and the stages of this entry. Its undo takes back those stages only.
+    | { kind: 'triggerEffect'; target: TriggerTarget; card: string; effect: PlayEffectRecord }
+    // A trigger the player skipped (#1903, `skipTrigger` of #1904): the offer at `target` and its card's name, so the
+    // skip is undone and survives a reload.
+    | { kind: 'triggerSkipped'; target: TriggerTarget; card: string }
+    // A Pass in a response window (#2006): the optional offers at `targets`, skipped at once, with their cards' names.
+    | { kind: 'triggersPassed'; targets: TriggerTarget[]; cards: string[] }
+    // An attempt ability the player used (#1835): the card's id and name, the ability's index, the name of the card it
+    // changed and the change, for the rest of the attempt, and whether it set up the kill at the end of the turn, which
+    // the delayed trigger rows read (`afterAbility`). A use in the `facingDilemma` window (#1956) also records the faced
+    // dilemma, its id and its name: its change lasts until the end of that dilemma. A `gain` use (#1958, #2331) records
+    // the skill the target gained.
+    | {
+        kind: 'attemptAbilityUsed';
+        id: string;
+        card: string;
+        ability: number;
+        target: string;
+        changes: Partial<Record<AmountQuantity, number>>;
+        // An `involved` change (#2401): the personnel `changes` went to, by name, instead of `target`.
+        changed?: string[];
+        // An interrupt of the hand played by its use (#2401): to the discard pile.
+        played?: 'discarded';
+        skill?: string;
+        // A gain of more than one skill, or of a copy (#2398): each skill gained, once per level, the keywords gained, and
+        // the personnel copied, by name. `changes` holds the copied attributes too.
+        skills?: string[];
+        keywords?: string[];
+        // The verb lose (#2399, Stricken Dumb): the target lost all of its skills until the use's end.
+        lostSkills?: true;
+        // The verb replace on the faced dilemma's requirements (#2400): every level of `skill` replaced with `level` of
+        // `with`, in the requirements of `dilemma`, until its end.
+        requirement?: { skill: string; with: string; level: number };
+        from?: string[];
+        // A gain "until the end of the turn" (#2398), or one of a facing row "until the end of this mission attempt".
+        untilTurnEnd?: true;
+        untilAttempt?: true;
+        killAtEndOfTurn?: true;
+        dilemmaId?: string;
+        dilemma?: string;
+        // What the row's cost did (#1957), as an order's.
+        cost?: OrderCostRecord;
+        // A `replace` use (#2085): the card from the discard pile that took the target's place, by name.
+        replacement?: string;
+        // An `examine` use of the top dilemma (#2194, #2307): it examined the face-down top card of the stack, `dilemmaId`,
+        // by id alone.
+        examinedTop?: true;
+      }
+  );
 
 // The fields of a `dilemmaResolved` entry, and of its continuation (#2069).
 export interface DilemmaResolvedFields extends DilemmaResolveParts {
@@ -814,7 +872,45 @@ export function entryRuleWarnings(entry: RecordEntry | undefined): RuleWarning[]
 export const missionSpendRecords = (entry: Extract<RecordEntry, { kind: 'missionSpend' }>): EffectStepRecord[] =>
   Array.isArray(entry.steps) ? entry.steps.filter(isEffectStepRecord) : [];
 
-const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>(['draw', 'discard', 'bottom', 'examine', 'download', 'shuffle', 'score', 'exchange', 'choose', 'affiliation', 'name', 'removeDamage', 'unstop', 'fromDiscard', 'destroy', 'remove', 'option', 'exchangeTop', 'place', 'takeDilemmas', 'revealDilemmas', 'attemptChange', 'searchDilemmas', 'overcomeToPile', 'unchosenOnThis', 'examineUnchosen', 'revealHand', 'exchangeDilemma', 'flipMission', 'killRandom', 'topOnThis', 'beneath', 'unrevealedDilemma', 'examineStack', 'exchangeFacedDilemma', 'stopUsers', 'fromBotBrig']);
+const EFFECT_RECORD_STEP_NAMES: ReadonlySet<string> = new Set<EffectRecordStepName>([
+  'draw',
+  'discard',
+  'bottom',
+  'examine',
+  'download',
+  'shuffle',
+  'score',
+  'exchange',
+  'choose',
+  'affiliation',
+  'name',
+  'removeDamage',
+  'unstop',
+  'fromDiscard',
+  'destroy',
+  'remove',
+  'option',
+  'exchangeTop',
+  'place',
+  'takeDilemmas',
+  'revealDilemmas',
+  'attemptChange',
+  'searchDilemmas',
+  'overcomeToPile',
+  'unchosenOnThis',
+  'examineUnchosen',
+  'revealHand',
+  'exchangeDilemma',
+  'flipMission',
+  'killRandom',
+  'topOnThis',
+  'beneath',
+  'unrevealedDilemma',
+  'examineStack',
+  'exchangeFacedDilemma',
+  'stopUsers',
+  'fromBotBrig',
+]);
 
 export const isNames = (value: unknown): value is string[] => Array.isArray(value) && value.every((c) => typeof c === 'string');
 
@@ -828,9 +924,12 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.spendChange !== undefined && !Number.isInteger(s.spendChange)) return false;
   if (s.dilemmaPileShuffled !== undefined && s.dilemmaPileShuffled !== true) return false;
   if (s.step === 'attemptChange') return true;
-  if (s.step === 'overcomeToPile') return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
+  if (s.step === 'overcomeToPile')
+    return s.card === undefined ? s.mission === undefined : typeof s.card === 'string' && typeof s.mission === 'string';
   if (s.step === 'exchangeDilemma' || s.step === 'exchangeFacedDilemma') {
-    return s.card === undefined ? s.took === undefined && s.mission === undefined : typeof s.card === 'string' && typeof s.took === 'string' && typeof s.mission === 'string';
+    return s.card === undefined
+      ? s.took === undefined && s.mission === undefined
+      : typeof s.card === 'string' && typeof s.took === 'string' && typeof s.mission === 'string';
   }
   if (s.step === 'examineUnchosen' || s.step === 'examineStack') return isIndex(s.count);
   if (s.step === 'unrevealedDilemma') {
@@ -848,19 +947,32 @@ export const isEffectStepRecord = (step: unknown): step is EffectStepRecord => {
   if (s.step === 'examine') return isIndex(s.bottom) && isNames(s.taken) && (s.top === undefined || isIndex(s.top));
   if (s.step === 'exchange') return typeof s.fromHand === 'string' && typeof s.fromTable === 'string';
   if (s.step === 'choose') return typeof s.skill === 'string' && s.skill !== '';
-  if (s.step === 'affiliation') return typeof s.card === 'string' && s.card !== '' && (s.affiliation === undefined || (typeof s.affiliation === 'string' && s.affiliation !== ''));
+  if (s.step === 'affiliation')
+    return (
+      typeof s.card === 'string' &&
+      s.card !== '' &&
+      (s.affiliation === undefined || (typeof s.affiliation === 'string' && s.affiliation !== ''))
+    );
   if (s.step === 'removeDamage') {
     if (s.ship !== undefined && (typeof s.ship !== 'string' || s.ship === '')) return false;
     if (s.card === undefined) return s.to === undefined;
     return typeof s.card === 'string' && s.card !== '' && typeof s.ship === 'string' && (s.to === 'discard' || s.to === 'dilemmaPile');
   }
   if (s.step === 'name') return typeof s.named === 'string' && s.named !== '';
-  if (s.step === 'beneath') return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
+  if (s.step === 'beneath')
+    return typeof s.card === 'string' && s.card !== '' && (s.mission === undefined || (typeof s.mission === 'string' && s.mission !== ''));
   if (s.step === 'remove') return 'cards' in s ? isNames(s.cards) : typeof s.removed === 'string' && s.removed !== '';
   if (s.step === 'takeDilemmas')
-    return typeof s.named === 'string' && s.named !== '' && isNames(s.cards) && (s.mission === undefined ? s.cards.length === 0 : typeof s.mission === 'string' && s.mission !== '');
-  if (s.step === 'revealDilemmas') return isNames(s.cards) && isNames(s.removed) && s.removed.every((r) => (s.cards as string[]).includes(r));
-  if (s.step === 'place') return s.ship === undefined ? s.mission === undefined : typeof s.ship === 'string' && typeof s.mission === 'string';
+    return (
+      typeof s.named === 'string' &&
+      s.named !== '' &&
+      isNames(s.cards) &&
+      (s.mission === undefined ? s.cards.length === 0 : typeof s.mission === 'string' && s.mission !== '')
+    );
+  if (s.step === 'revealDilemmas')
+    return isNames(s.cards) && isNames(s.removed) && s.removed.every((r) => (s.cards as string[]).includes(r));
+  if (s.step === 'place')
+    return s.ship === undefined ? s.mission === undefined : typeof s.ship === 'string' && typeof s.mission === 'string';
   if (s.step === 'option') return isIndex(s.option) && typeof s.text === 'string' && s.text !== '';
   if (s.step === 'exchangeTop') return s.card === undefined || (typeof s.card === 'string' && s.card !== '');
   if (s.step === 'fromDiscard') return isNames(s.cards) && (s.fromDeck === undefined || isNames(s.fromDeck));

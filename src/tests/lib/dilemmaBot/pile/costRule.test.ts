@@ -57,11 +57,17 @@ const model = (title: string) => REGISTRY.get(title)!;
 
 function play(attempt: PileAttempt, stack: Array<string | DilemmaModel>, seed = 1): { result: PileResult; lines: string[] } {
   const lines: string[] = [];
-  const result = playPileStack(attempt, stack.map((t) => (typeof t === 'string' ? model(t) : t)), seededRandom(seed), (l) => lines.push(l));
+  const result = playPileStack(
+    attempt,
+    stack.map((t) => (typeof t === 'string' ? model(t) : t)),
+    seededRandom(seed),
+    (l) => lines.push(l),
+  );
   return { result, lines };
 }
 
-const overcome = (lines: string[]) => lines.filter((l) => l.endsWith('overcome, over the cost the bot may spend')).map((l) => l.split(':')[0]);
+const overcome = (lines: string[]) =>
+  lines.filter((l) => l.endsWith('overcome, over the cost the bot may spend')).map((l) => l.split(':')[0]);
 
 describe('the cost the bot may spend at reveal (#1555)', () => {
   it('faces the dilemma Vault of Tomorrow fetches within N, and overcomes the dilemma after it that goes over', () => {
@@ -122,14 +128,19 @@ describe('the cost the bot may spend at reveal (#1555)', () => {
     const { result } = play(attempt, ['Temporal Conduit', 'Vault of Tomorrow']);
     expect(result.labels).toEqual([{ title: 'Vault of Tomorrow', label: 'Added Nose to Nose' }]);
     expect(result.stopped).toBe(2);
-    expect(play({ ...attempt, spend: undefined }, ['Temporal Conduit', 'Vault of Tomorrow']).result.labels[0].label).toBe('Added No Kill I');
+    expect(play({ ...attempt, spend: undefined }, ['Temporal Conduit', 'Vault of Tomorrow']).result.labels[0].label).toBe(
+      'Added No Kill I',
+    );
   });
 
   it('fetches nothing when no candidate fits the cost left, or none helps', () => {
     const tooDear = play(attemptOf(group(3), { spend: 3, botPile: ['No Kill I'] }), ['Temporal Conduit', 'Vault of Tomorrow']).result;
     expect([tooDear.fetchedNothing, tooDear.stopped, tooDear.labels]).toEqual([1, 0, []]);
     // Unconventional Consideration stops the three that No Kill I stops anyway: it does not help.
-    const noHelp = play(attemptOf(group(3), { spend: 3, botPile: ['Unconventional Consideration'] }), ['Vault of Tomorrow', 'No Kill I']).result;
+    const noHelp = play(attemptOf(group(3), { spend: 3, botPile: ['Unconventional Consideration'] }), [
+      'Vault of Tomorrow',
+      'No Kill I',
+    ]).result;
     expect([noHelp.fetchedNothing, noHelp.stopped, noHelp.labels]).toEqual([1, 3, []]);
     const talosian = play(attemptOf(group(3), { spend: 3, table: { underPlayerMissions: [] } }), ['Talosian Trial']).result;
     expect(talosian.fetchedNothing).toBe(1);
@@ -196,7 +207,7 @@ describe('the label of a fetching dilemma (#1556)', () => {
     expect(pileLabelOf(row('Vault of Tomorrow'), attempt)).toBe('Added No Kill I');
   });
 
-  it('shows no label when the spend leaves no room for any candidate in the bot\'s pile', () => {
+  it("shows no label when the spend leaves no room for any candidate in the bot's pile", () => {
     const attempt = attemptOf(group(3), { spend: 3, botPile: ['No Kill I'] });
     expect(pileLabelOf(row('Vault of Tomorrow'), attempt, { revealed: [row('Temporal Conduit')] })).toBeNull();
     expect(pileLabelOf(row('Vault of Tomorrow'), { ...attempt, spend: 1 })).toBeNull();

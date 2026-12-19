@@ -36,7 +36,7 @@ const renderRow = (missions: MissionSlot[], onFlipMission = jest.fn()) =>
       onOpenShipRow={() => {}}
       onOpenPlacedOn={() => {}}
       onFlipMission={onFlipMission}
-    />
+    />,
   );
 
 describe('the Flip button of a double-sided mission (#765)', () => {

@@ -179,7 +179,17 @@ async function readSession(): Promise<Session | null> {
   }
 }
 
-export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad, loadDeckInRender, clearDirty, deckIsEmpty, dataComplete = true, setDeckTitle }: UseDriveSyncParams) {
+export function useDriveSync({
+  data,
+  deckTitle,
+  createLackeyTSV,
+  handleFileLoad,
+  loadDeckInRender,
+  clearDirty,
+  deckIsEmpty,
+  dataComplete = true,
+  setDeckTitle,
+}: UseDriveSyncParams) {
   const [deckFile, setDeckFile] = useLocalStorage<DeckFileRecord>('deckFile', { id: null, name: 'My deck' });
   // The saves made offline that wait for Drive (#2255); `src/lib/pendingDriveSaves.ts` holds the rules.
   const [pendingSaves, setPendingSaves] = useLocalStorage<PendingDriveSave[]>(PENDING_DRIVE_SAVES_KEY, []);
@@ -211,20 +221,25 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   const [bulkImportPending, setBulkImportPending] = useState<UploadedFile[] | null>(null);
   const [showBulkSaveAsDialog, setShowBulkSaveAsDialog] = useState(false);
   const [bulkImportStatus, setBulkImportStatus] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [bulkImportResults, setBulkImportResults] = useState<
-    { title: string; status: 'created' | 'updated' | 'failed'; error?: string }[]
-  >([]);
+  const [bulkImportResults, setBulkImportResults] = useState<{ title: string; status: 'created' | 'updated' | 'failed'; error?: string }[]>(
+    [],
+  );
   const [bulkImportSkipped, setBulkImportSkipped] = useState<{ name: string; error: string }[]>([]);
   const [bulkImportError, setBulkImportError] = useState<string | null>(null);
   // A Drive deck the URL asked for (#1111). It waits for the card data, as a `?share=` deck does,
   // because handleFileLoad parses it against `data`. A public deck or the copy of Edit current deck
   // (#1407) has a null id: it loads linked to no Drive file, so a Save opens Save As.
-  const [pendingDriveFile, setPendingDriveFile] =
-    useState<{ id: string | null; name: string; contents: string; source?: string; modifiedTime?: string; offlineFingerprint?: string } | null>(null);
+  const [pendingDriveFile, setPendingDriveFile] = useState<{
+    id: string | null;
+    name: string;
+    contents: string;
+    source?: string;
+    modifiedTime?: string;
+    offlineFingerprint?: string;
+  } | null>(null);
   const [pendingDriveWarning, setPendingDriveWarning] = useState(false);
   // The index rows the API route gave, and the email they were fetched for (#1327).
-  const [fetchedChampionshipDecks, setFetchedChampionshipDecks] =
-    useState<{ email: string; decks: ChampionshipDeck[] } | null>(null);
+  const [fetchedChampionshipDecks, setFetchedChampionshipDecks] = useState<{ email: string; decks: ChampionshipDeck[] } | null>(null);
   const online = useOnline();
   // The email of the last online session, read once the session is known (#2256).
   const [rememberedEmail, setRememberedEmail] = useState('');
@@ -233,9 +248,10 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   // The "Championship decks" folder shows to every user, a signed-out user too, when it holds a deck
   // that `visibleChampionshipDecks` lets the user see (#1327). The route filters the index already;
   // the filter here is a second line. Rows fetched for another email do not show.
-  const championshipDecks = fetchedChampionshipDecks?.email === championshipEmail
-    ? visibleChampionshipDecks(fetchedChampionshipDecks.decks, championshipEmail)
-    : [];
+  const championshipDecks =
+    fetchedChampionshipDecks?.email === championshipEmail
+      ? visibleChampionshipDecks(fetchedChampionshipDecks.decks, championshipEmail)
+      : [];
   const showChampionshipDecks = championshipDecks.length > 0;
 
   // The index is fetched only when the folder can show: the picker is open. It is fetched again
@@ -259,9 +275,11 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   // picker first opens.
   useEffect(() => {
     if (!showDrivePicker || allBeginnerDecks.length > 0) return;
-    fetchBeginnerDecks().then(setAllBeginnerDecks).catch(() => {
-      // The folder stays hidden, and the Drive files still list.
-    });
+    fetchBeginnerDecks()
+      .then(setAllBeginnerDecks)
+      .catch(() => {
+        // The folder stays hidden, and the Drive files still list.
+      });
   }, [showDrivePicker, allBeginnerDecks.length]);
 
   // A pending edit of the linked offline record completed (#2277): the next Save replaces the new one.
@@ -280,7 +298,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
       for (const save of readPendingSaves()) {
         if (!save.driveId || save.conflict) continue;
         const key = pendingSaveKey(save);
-        if (await driveCopyChanged(save) === 'changed') {
+        if ((await driveCopyChanged(save)) === 'changed') {
           setPendingSaves((prev) => withPendingConflict(prev, key));
           continue;
         }
@@ -424,7 +442,12 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
   // same Drive file, and asks first otherwise. The decision is made once for each deck and `data`,
   // and only once the playtest cards have settled, so a deck that names one keeps it (#1615).
   const [decidedDriveFile, setDecidedDriveFile] = useState<{ file: typeof pendingDriveFile; data: CardData[] } | null>(null);
-  if (pendingDriveFile && data.length > 0 && dataComplete && (decidedDriveFile?.file !== pendingDriveFile || decidedDriveFile.data !== data)) {
+  if (
+    pendingDriveFile &&
+    data.length > 0 &&
+    dataComplete &&
+    (decidedDriveFile?.file !== pendingDriveFile || decidedDriveFile.data !== data)
+  ) {
     setDecidedDriveFile({ file: pendingDriveFile, data });
     // A deck with no file is never the deck builder's own file, so it asks first unless the builder is empty.
     if (deckIsEmpty || (pendingDriveFile.id !== null && deckFile?.id === pendingDriveFile.id)) {
@@ -640,10 +663,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     });
     const json = await response.json();
     if (json?.file?.id) {
-      setDriveFiles((prev) => [
-        ...prev,
-        { id: json.file.id, name, mimeType: FOLDER_MIME_TYPE, parents: ['appDataFolder'] },
-      ]);
+      setDriveFiles((prev) => [...prev, { id: json.file.id, name, mimeType: FOLDER_MIME_TYPE, parents: ['appDataFolder'] }]);
     }
     posthog.capture('deckBuilder.driveFolderCreate.end');
   };
@@ -658,9 +678,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
       body: JSON.stringify({ targetParentId, currentParentId }),
     });
     const json = await response.json();
-    setDriveFiles((prev) =>
-      prev.map((f: DriveFile) => (f.id === file.id ? { ...f, parents: json.parents ?? [targetParentId] } : f))
-    );
+    setDriveFiles((prev) => prev.map((f: DriveFile) => (f.id === file.id ? { ...f, parents: json.parents ?? [targetParentId] } : f)));
     posthog.capture('deckBuilder.driveFileMove.end');
   };
 
@@ -722,10 +740,15 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
         const newFileId: string | undefined = json?.file?.id;
         const movedFingerprint = newFileId && conflictSourceId.current ? conflictOfflineFingerprint.current : null;
         conflictOfflineFingerprint.current = null;
-        const offlineFingerprint = newFileId ? movedFingerprint ?? undefined : deckFile?.offlineFingerprint;
+        const offlineFingerprint = newFileId ? (movedFingerprint ?? undefined) : deckFile?.offlineFingerprint;
         if (newFileId) {
           if (movedFingerprint) moveOfflineDeckDriveFile(movedFingerprint, newFileId);
-          setDeckFile({ id: newFileId, name: deckTitle, ...version, ...(movedFingerprint ? { offlineFingerprint: movedFingerprint } : {}) });
+          setDeckFile({
+            id: newFileId,
+            name: deckTitle,
+            ...version,
+            ...(movedFingerprint ? { offlineFingerprint: movedFingerprint } : {}),
+          });
         } else if (deckFile?.id) {
           setDeckFile({ id: deckFile.id, name: deckTitle, ...version, ...(offlineFingerprint ? { offlineFingerprint } : {}) });
         }
@@ -807,14 +830,16 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     const driveId = deckFile?.id ?? null;
     const existing = pendingSaves.find((s) => pendingSaveKey(s) === pendingSaveKey({ driveId, title: deckTitle }));
     const modifiedTime = existing?.driveModifiedTime ?? (driveId ? deckFile?.modifiedTime : undefined);
-    setPendingSaves((prev) => withPendingSave(prev, {
-      driveId,
-      title: deckTitle,
-      contents: createLackeyTSV(),
-      savedAt: Date.now(),
-      ...(modifiedTime ? { driveModifiedTime: modifiedTime } : {}),
-      ...(existing?.conflict ? { conflict: true } : {}),
-    }));
+    setPendingSaves((prev) =>
+      withPendingSave(prev, {
+        driveId,
+        title: deckTitle,
+        contents: createLackeyTSV(),
+        savedAt: Date.now(),
+        ...(modifiedTime ? { driveModifiedTime: modifiedTime } : {}),
+        ...(existing?.conflict ? { conflict: true } : {}),
+      }),
+    );
     setSaveError(null);
     setSavedOffline(true);
     clearDirty();
@@ -868,7 +893,7 @@ export function useDriveSync({ data, deckTitle, createLackeyTSV, handleFileLoad,
     }
     // A pending save of this deck whose Drive file changed asks first (#2255).
     const pending = pendingSaves.find((s) => s.driveId === deckFile.id);
-    if (pending && (pending.conflict || await driveCopyChanged(pending) === 'changed')) {
+    if (pending && (pending.conflict || (await driveCopyChanged(pending)) === 'changed')) {
       if (!pending.conflict) setPendingSaves((prev) => withPendingConflict(prev, pendingSaveKey(pending)));
       setDriveConflict(true);
       return;

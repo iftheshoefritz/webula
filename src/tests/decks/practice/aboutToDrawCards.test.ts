@@ -7,7 +7,13 @@ import { initialGameState, type GameAction, type GameState } from '../../../app/
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
 import { fromSavedGame, toSavedGame, toSavedHistory } from '../../../app/decks/practice/savedGame';
 import type { DeckList } from '../../../types';
-import { drawFromDilemmaPile, initialTableState, MISSION_SLOTS, type CardInstance, type TableState } from '../../../app/decks/practice/tableReducer';
+import {
+  drawFromDilemmaPile,
+  initialTableState,
+  MISSION_SLOTS,
+  type CardInstance,
+  type TableState,
+} from '../../../app/decks/practice/tableReducer';
 import { botDrawWaiting, botStartSplits, pendingTriggersOf } from '../../../app/decks/practice/triggers';
 
 // Issue #2152 (part B of #2086): the cards of step 2.a, "about to draw dilemmas", read from the card data. Every
@@ -35,11 +41,40 @@ const rowOf = (title: string) => {
   return row;
 };
 const real = (id: string, title: string): CardInstance => ({ id, card: rowOf(title) as unknown as CardInstance['card'], face: 'up' });
-const card = (id: string, row: Record<string, unknown>): CardInstance => ({ id, card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'], face: 'up' });
+const card = (id: string, row: Record<string, unknown>): CardInstance => ({
+  id,
+  card: { collectorsinfo: id, imagefile: id, ...row } as CardInstance['card'],
+  face: 'up',
+});
 const person = (id: string, name: string, icons = '') =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, affiliation: 'federation', cost: '2', skills: 'Diplomacy', icons });
-const FAR = card('far', { type: 'mission', name: 'far rock', originalName: 'Far Rock', missiontype: 'p', quadrant: 'a', affiliation: '[Fed]', skills: 'Diplomacy', points: '35' });
-const dilemma = (id: string) => card(id, { type: 'dilemma', name: `snare ${id}`, originalName: `Snare ${id}`, dilemmatype: 'p', cost: '1', gametext: 'Randomly select a personnel to be stopped.' });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    affiliation: 'federation',
+    cost: '2',
+    skills: 'Diplomacy',
+    icons,
+  });
+const FAR = card('far', {
+  type: 'mission',
+  name: 'far rock',
+  originalName: 'Far Rock',
+  missiontype: 'p',
+  quadrant: 'a',
+  affiliation: '[Fed]',
+  skills: 'Diplomacy',
+  points: '35',
+});
+const dilemma = (id: string) =>
+  card(id, {
+    type: 'dilemma',
+    name: `snare ${id}`,
+    originalName: `Snare ${id}`,
+    dilemmatype: 'p',
+    cost: '1',
+    gametext: 'Randomly select a personnel to be stopped.',
+  });
 const PILE = ['d1', 'd2', 'd3', 'd4', 'd5'].map(dilemma);
 const DECK = ['k1', 'k2', 'k3', 'k4'].map((id) => card(id, { type: 'event', name: `deck ${id}`, originalName: `Deck ${id}` }));
 const filler = (id: string) => card(id, { type: 'event', name: `filler ${id}`, originalName: `Filler ${id}` });
@@ -50,7 +85,12 @@ function table(awayTeam: CardInstance[], more: Partial<TableState> = {}): TableS
     ...initialTableState,
     dilemmaPile: PILE.map((c) => ({ ...c, face: 'down' as const })),
     drawDeck: DECK,
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: i === 0 ? FAR : null, ships: [], awayTeam: i === 0 ? awayTeam : [], underMission: [] })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: i === 0 ? FAR : null,
+      ships: [],
+      awayTeam: i === 0 ? awayTeam : [],
+      underMission: [],
+    })),
     ...more,
   };
 }
@@ -114,7 +154,9 @@ describe('Surprise Snag (#2152)', () => {
   });
 
   it('is not offered with fewer than three cards in the deck, nor in a bot game, where it would be the bot’s', () => {
-    expect(offerNamed(start(initialGameState(table(team(), { hand: [snag()], drawDeck: DECK.slice(0, 2) })), 2), 'Surprise Snag')).toBeUndefined();
+    expect(
+      offerNamed(start(initialGameState(table(team(), { hand: [snag()], drawDeck: DECK.slice(0, 2) })), 2), 'Surprise Snag'),
+    ).toBeUndefined();
     const bot = initialGameState(table(team(), { hand: [snag()], opponent: 'bot' }));
     expect(botStartSplits(bot, { type: 'startAttempt', missionIndex: 0, personnel: 2, subtract: 0, botDraw: 2, botSpend: 2 })).toBe(false);
   });
@@ -196,13 +238,20 @@ describe('Not Easily Avoided (#2152)', () => {
 
   it('gives the same pile after undo and redo, and after a reload of the save (#2308)', () => {
     const started = start(initialGameState(table(team(), { hand: [filler('h1'), filler('h2')], core: [avoided()] })), 2);
-    const searched = send(use(started, 'Not Easily Avoided', { ids: ['h1', 'h2'], option: 0 }), { type: 'effectStep', ids: ['d4'] } as GameAction);
+    const searched = send(use(started, 'Not Easily Avoided', { ids: ['h1', 'h2'], option: 0 }), {
+      type: 'effectStep',
+      ids: ['d4'],
+    } as GameAction);
     const pile = (game: { table: TableState }) => game.table.dilemmaPile.map((c) => c.id);
     const redone = gameReducer(gameReducer(searched, { type: 'undo' }), { type: 'redo' });
     expect(pile(redone)).toEqual(pile(searched));
     const cards = [FAR, avoided(), filler('h1'), filler('h2'), ...team(), ...PILE, ...DECK];
     const deck: DeckList = Object.fromEntries(cards.map((c) => [c.id, { count: 1, row: c.card }]));
-    const restored = fromSavedGame(JSON.stringify(toSavedGame(searched.table, deck, 'builder', undefined, undefined, searched.log)), deck, toSavedHistory(searched, deck))!;
+    const restored = fromSavedGame(
+      JSON.stringify(toSavedGame(searched.table, deck, 'builder', undefined, undefined, searched.log)),
+      deck,
+      toSavedHistory(searched, deck),
+    )!;
     expect(pile(restored)).toEqual(pile(searched));
     expect(logEntryText(restored.log.at(-1)!)).toBe(logEntryText(searched.log.at(-1)!));
     const undone = gameReducer({ table: restored.table, log: restored.log, undo: restored.undo, redo: restored.redo }, { type: 'undo' });
@@ -213,6 +262,8 @@ describe('Not Easily Avoided (#2152)', () => {
     const started = start(initialGameState(table(team(), { hand: [gear('g1')], core: [avoided()] })), 2);
     expect(use(started, 'Not Easily Avoided', { ids: ['g1'], option: 1 }).table.discard.map((c) => c.id)).toEqual(['g1']);
     expect(use(started, 'Not Easily Avoided', { ids: ['g1'], option: 0 })).toBe(started);
-    expect(offerNamed(start(initialGameState(table(team(), { hand: [filler('h1')], core: [avoided()] })), 2), 'Not Easily Avoided')).toBeUndefined();
+    expect(
+      offerNamed(start(initialGameState(table(team(), { hand: [filler('h1')], core: [avoided()] })), 2), 'Not Easily Avoided'),
+    ).toBeUndefined();
   });
 });

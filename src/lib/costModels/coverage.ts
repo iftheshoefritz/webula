@@ -15,9 +15,7 @@ const COST_PATTERNS: RegExp[] = [
  * cost, "a dilemma that costs 1 or less" or "who has a cost of 4 or more", matches no pattern.
  */
 export function changesCost(gametext: string): boolean {
-  return gametext
-    .split(/(?<=[.!?])\s+/)
-    .some((s) => !/\bdilemma\b/i.test(s) && COST_PATTERNS.some((p) => p.test(s)));
+  return gametext.split(/(?<=[.!?])\s+/).some((s) => !/\bdilemma\b/i.test(s) && COST_PATTERNS.some((p) => p.test(s)));
 }
 
 export type CostCardRow = { name: string; type: string; gametext: string };

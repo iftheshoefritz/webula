@@ -11,12 +11,36 @@ import { PlayConditionState, PlayModel, playConditionOf, playModelOf, playStages
 import { OrderModel, orderModelOf, orderStagesOf } from '../../../../lib/orderModels';
 import { inPlayRowOf } from '../keptAffiliation';
 import { costPayable, orderCardsOf, OrderCard, scopedUnstopCandidates } from '../orders';
-import { downloadPlaceShips, DownloadTo, EffectStage, EffectStep, stagesOf, unchosenTypeTakes, withUsedSkills, type DownloadOf, type UnstopStep } from '../../../../lib/effectSteps';
+import {
+  downloadPlaceShips,
+  DownloadTo,
+  EffectStage,
+  EffectStep,
+  stagesOf,
+  unchosenTypeTakes,
+  withUsedSkills,
+  type DownloadOf,
+  type UnstopStep,
+} from '../../../../lib/effectSteps';
 import { botDeckRowsOf, botTriggerRowsFor, triggerRowsOf, type TriggerRow } from '../../../../lib/triggers';
 import { botPileTriggerTitles } from '../../../../lib/dilemmaBot/botPiles';
 import { sameTriggerTarget } from '../triggers';
 import { costFactsOf } from '../costFacts';
-import { type BotDeckUse, type ChargeTarget, type EffectStepRecord, type RecordEntry, type RecordPlace, type OrderCostRecord, type PlayEffectStepRecord, type TriggerTarget, entrySegment, isIndex, isPlayEffectRecord, isTriggerTarget, isNames } from './record/entries';
+import {
+  type BotDeckUse,
+  type ChargeTarget,
+  type EffectStepRecord,
+  type RecordEntry,
+  type RecordPlace,
+  type OrderCostRecord,
+  type PlayEffectStepRecord,
+  type TriggerTarget,
+  entrySegment,
+  isIndex,
+  isPlayEffectRecord,
+  isTriggerTarget,
+  isNames,
+} from './record/entries';
 import { cardName, missionName } from './record/entryFor';
 import { abilityUsable, entryCharges } from './record/facts';
 
@@ -84,7 +108,13 @@ export function effectSubjectOf(state: { table: TableState; log: RecordEntry[] }
     const stage = resolveStageOf(state);
     const model = resolveModelOf(cardName(state.table, event.id));
     if (!stage || !model) return null;
-    return { kind: 'resolving', event, name: cardName(state.table, event.id), stage, last: stage.index === resolveStagesOf(model).length - 1 };
+    return {
+      kind: 'resolving',
+      event,
+      name: cardName(state.table, event.id),
+      stage,
+      last: stage.index === resolveStagesOf(model).length - 1,
+    };
   }
   for (const read of PENDING_ABILITIES) {
     const subject = read(state);
@@ -115,7 +145,9 @@ export function playedCardOnTable(table: TableState, name: string, to: RecordPla
     const mission = missionName(table, i);
     const named = (c: CardInstance) => !!c.card && cardDisplayName(c.card) === name;
     const missionCard = slot.mission?.card ? cardDisplayName(slot.mission.card) : '';
-    (slot.mission?.placedOn ?? []).filter(named).forEach((instance) => found.push({ instance, here: to.kind === 'on' && to.card === missionCard }));
+    (slot.mission?.placedOn ?? [])
+      .filter(named)
+      .forEach((instance) => found.push({ instance, here: to.kind === 'on' && to.card === missionCard }));
     slot.awayTeam.filter(named).forEach((instance) => found.push({ instance, here: to.kind === 'awayTeam' && to.mission === mission }));
     slot.ships.forEach((ship) => {
       if (named(ship)) found.push({ instance: ship, here: to.kind === 'shipRow' && to.mission === mission });
@@ -154,7 +186,7 @@ export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry
     (slot) =>
       slot.awayTeam.includes(instance) ||
       slot.ships.some((ship) => ship === instance || (ship.crew ?? []).includes(instance)) ||
-      (slot.mission?.placedOn ?? []).includes(instance)
+      (slot.mission?.placedOn ?? []).includes(instance),
   );
   const live = playConditionOf(model, costFactsOf(table, []), { id: instance.id, ...(missionIndex >= 0 ? { missionIndex } : {}) });
   const condition = live && play.condition ? { ...live, status: play.condition } : live;
@@ -164,15 +196,19 @@ export function pendingPlayEffectOf(state: { table: TableState; log: RecordEntry
 // The ships of the player as destinations of a download to a place (#1811), in slot order.
 const downloadShipsOf = (table: TableState) =>
   table.missions.flatMap((slot, missionIndex) =>
-    slot.ships.map((ship) => ({ id: ship.id, affiliation: String(inPlayRowOf(ship)?.affiliation ?? ''), missionIndex, instance: ship }))
+    slot.ships.map((ship) => ({ id: ship.id, affiliation: String(inPlayRowOf(ship)?.affiliation ?? ''), missionIndex, instance: ship })),
   );
 
 /** The ships a pending download to a place `to` may put its card aboard (#1811), the played card's mission first. */
 export function downloadPlaceShipsOf(table: TableState, pending: PendingPlayEffect, to: DownloadTo): CardInstance[] {
   const missionIndex = table.missions.findIndex(
-    (slot) => slot.awayTeam.includes(pending.instance) || slot.ships.some((ship) => ship === pending.instance || (ship.crew ?? []).includes(pending.instance))
+    (slot) =>
+      slot.awayTeam.includes(pending.instance) ||
+      slot.ships.some((ship) => ship === pending.instance || (ship.crew ?? []).includes(pending.instance)),
   );
-  return downloadPlaceShips(to, downloadShipsOf(table), { id: pending.id, ...(missionIndex >= 0 ? { missionIndex } : {}) }).map((s) => s.instance);
+  return downloadPlaceShips(to, downloadShipsOf(table), { id: pending.id, ...(missionIndex >= 0 ? { missionIndex } : {}) }).map(
+    (s) => s.instance,
+  );
 }
 
 // An order in progress (#1866): the `orderUsed` entry at `entry`, its card where it is now (on the table, or
@@ -201,7 +237,11 @@ function costRecordAboard(record: unknown): string | undefined {
 }
 
 export const isOrderUsed = (entry: RecordEntry): entry is Extract<RecordEntry, { kind: 'orderUsed' }> =>
-  entry.kind === 'orderUsed' && typeof entry.id === 'string' && typeof entry.card === 'string' && isIndex(entry.order) && isPlayEffectRecord(entry.effect);
+  entry.kind === 'orderUsed' &&
+  typeof entry.id === 'string' &&
+  typeof entry.card === 'string' &&
+  isIndex(entry.order) &&
+  isPlayEffectRecord(entry.effect);
 
 // The options the `chooseOne` stages of an order's record picked (#2018), in order, for `orderStagesOf`.
 export const orderChoicesOf = (steps: EffectStepRecord[]): number[] =>
@@ -260,7 +300,12 @@ export function availableOrdersOf(state: { table: TableState; log: RecordEntry[]
     (o) =>
       !o.instance.stopped &&
       // A limit of every copy (#2402, "only one copy of this interrupt each turn") counts the uses of the card's title.
-      abilityUsable(log, table.turn, { kind: 'order', id: o.instance.id, index: o.model.index, ...(o.model.limit?.allCopies ? { title: o.model.title } : {}) }, o.model.limit) &&
+      abilityUsable(
+        log,
+        table.turn,
+        { kind: 'order', id: o.instance.id, index: o.model.index, ...(o.model.limit?.allCopies ? { title: o.model.title } : {}) },
+        o.model.limit,
+      ) &&
       costPayable(table, o.model.cost, o.instance.id),
   );
 }
@@ -282,7 +327,11 @@ export interface PendingTrigger {
  * The stopped personnel an `unstop` stage of a trigger in progress may pick (#2197): those of the place its
  * `triggerUsed` entry recorded (`unstopScope`), still stopped, that pass the step's tests.
  */
-export function triggerUnstopCandidatesOf(state: { table: TableState; log: RecordEntry[] }, pending: Pick<PendingTrigger, 'entry'>, step: UnstopStep): CardInstance[] {
+export function triggerUnstopCandidatesOf(
+  state: { table: TableState; log: RecordEntry[] },
+  pending: Pick<PendingTrigger, 'entry'>,
+  step: UnstopStep,
+): CardInstance[] {
   const used = state.log[pending.entry];
   const scope = used?.kind === 'triggerUsed' && isNames(used.unstopScope) ? used.unstopScope : step.at || step.present ? [] : undefined;
   return scopedUnstopCandidates(state.table, step, scope);
@@ -292,7 +341,11 @@ export function triggerUnstopCandidatesOf(state: { table: TableState; log: Recor
  * What a download of a trigger in progress takes (#2284): a `usedSkill` download only a card with one of the skills its
  * `triggerUsed` entry recorded (`eventSkills`), Kes Experienced Ocampa's "a personnel with that skill"; any other as it is.
  */
-export function usedSkillDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>(log: RecordEntry[], pending: Pick<PendingTrigger, 'entry'> | null, of: O): O {
+export function usedSkillDownloadOf<O extends Extract<DownloadOf, { kind: 'test' }>>(
+  log: RecordEntry[],
+  pending: Pick<PendingTrigger, 'entry'> | null,
+  of: O,
+): O {
   if (!of.usedSkill) return of;
   const used = pending ? log[pending.entry] : undefined;
   return withUsedSkills(of, used?.kind === 'triggerUsed' && isNames(used.eventSkills) ? used.eventSkills : undefined);
@@ -304,7 +357,10 @@ export function usedSkillDownloadOf<O extends Extract<DownloadOf, { kind: 'test'
  * those of its types. A card moved off the pile since is none of them. The selector `unchosenDilemmas` of the verb
  * examine (#2307, `shownCardsOf`), for an examine and a place alike.
  */
-export function unchosenCandidatesOf(state: { table: TableState; log: RecordEntry[] }, pending: Pick<PendingTrigger, 'entry' | 'stage'>): CardInstance[] {
+export function unchosenCandidatesOf(
+  state: { table: TableState; log: RecordEntry[] },
+  pending: Pick<PendingTrigger, 'entry' | 'stage'>,
+): CardInstance[] {
   const lead = pending.stage.lead;
   const cards = shownCardsOf(state.table, { kind: 'unchosenDilemmas' }, { used: state.log[pending.entry] });
   const of = lead.kind === 'place' ? lead.of : undefined;
@@ -315,7 +371,10 @@ export function unchosenCandidatesOf(state: { table: TableState; log: RecordEntr
  * The dilemmas an exchange stage may take beneath the attempted mission (#2187, #2302): of its filter, for Telle Macet's
  * Aide those that no attempt faced this turn (`underUnfacedOf`), only the dual ones (`beneathMissionCandidatesOf`).
  */
-export function faceExchangeCandidatesOf(state: { table: TableState; log: RecordEntry[] }, pending: Pick<PendingTrigger, 'stage'>): CardInstance[] {
+export function faceExchangeCandidatesOf(
+  state: { table: TableState; log: RecordEntry[] },
+  pending: Pick<PendingTrigger, 'stage'>,
+): CardInstance[] {
   const lead = pending.stage.lead;
   return lead.kind === 'exchange' ? beneathMissionCandidatesOf(state.table, state.log, lead) : [];
 }
@@ -339,7 +398,14 @@ export function pendingTriggerOf(state: { table: TableState; log: RecordEntry[] 
   const trigger = table.effect?.trigger;
   if (!trigger) return null;
   const entry = log[trigger.entry];
-  if (!entry || !isTriggerUsed(entry) || entry.turn !== table.turn || entry.card !== trigger.card || !sameTriggerTarget(entry.target, trigger.target)) return null;
+  if (
+    !entry ||
+    !isTriggerUsed(entry) ||
+    entry.turn !== table.turn ||
+    entry.card !== trigger.card ||
+    !sameTriggerTarget(entry.target, trigger.target)
+  )
+    return null;
   const row = triggerRowsOf(trigger.card)[trigger.target.row];
   if (!row) return null;
   const { steps } = trigger;

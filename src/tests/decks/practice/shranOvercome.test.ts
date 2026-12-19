@@ -28,7 +28,12 @@ const deal = (): GameState => {
   const core = rows.filter((r: any) => r.originalName === SECURITY_DRILLS_TITLE);
   const hand = rows.filter((r: any) => !crew.includes(r) && !core.includes(r));
   const { table } = dealRevealFixtureWithDeck('bot-responses', true, { crew, core, hand });
-  const flip = { kind: 'flip', cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }], turn: table.turn, segment: table.segment } as never;
+  const flip = {
+    kind: 'flip',
+    cards: [{ name: table.dilemmaStack[0].card!.originalName!, face: 'up' }],
+    turn: table.turn,
+    segment: table.segment,
+  } as never;
   return { ...initialGameState(table), log: [flip] };
 };
 const run = (s: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, s);
@@ -59,7 +64,12 @@ describe("Shran In Archer's Debt, stopped by Command Decisions (#2166)", () => {
     const done = resolve(s, shran);
     expect(under(done)).toContain(dilemma);
     const offer = shranOffer(done)!;
-    expect(offer.event).toMatchObject({ kind: 'stopped', byDilemma: true, cards: [{ id: shran }], dilemma: { id: dilemma, name: 'Command Decisions' } });
+    expect(offer.event).toMatchObject({
+      kind: 'stopped',
+      byDilemma: true,
+      cards: [{ id: shran }],
+      dilemma: { id: dilemma, name: 'Command Decisions' },
+    });
     expect(offer.row.may).toBe(true);
   });
 
@@ -81,7 +91,9 @@ describe("Shran In Archer's Debt, stopped by Command Decisions (#2166)", () => {
     expect(under(used)).not.toContain(dilemma);
     expect(used.table.dilemmaPile.at(-1)).toMatchObject({ id: dilemma, face: 'up' });
     expect(shranOffer(used)).toBeUndefined();
-    expect(logEntryText(used.log.at(-1)!)).toMatch(/discarded .*, then placed Command Decisions from beneath Bilana System Evaluate Soliton Wave on the bottom of the dilemma pile, face up$/);
+    expect(logEntryText(used.log.at(-1)!)).toMatch(
+      /discarded .*, then placed Command Decisions from beneath Bilana System Evaluate Soliton Wave on the bottom of the dilemma pile, face up$/,
+    );
     // One undo takes back the use, the discard and the move together.
     const undone = run(used, { type: 'undo' });
     expect(undone.table.hand.map((c) => c.id)).toEqual(done.table.hand.map((c) => c.id));

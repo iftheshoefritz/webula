@@ -30,7 +30,9 @@ describe('the mission registry', () => {
       texts.set(key, [...(texts.get(key) ?? []), plain(row.gametext)]);
     }
     const missing = MISSION_MODELS.flatMap((m) =>
-      m.abilities.flatMap((a) => ((texts.get(m.title.toLowerCase()) ?? []).some((t) => t.includes(plain(a.text))) ? [] : [`${m.title}: ${a.text}`]))
+      m.abilities.flatMap((a) =>
+        (texts.get(m.title.toLowerCase()) ?? []).some((t) => t.includes(plain(a.text))) ? [] : [`${m.title}: ${a.text}`],
+      ),
     );
     expect(missing).toEqual([]);
   });
@@ -41,15 +43,30 @@ describe('the mission registry', () => {
 
   it('is what each hook reads', () => {
     expect([...COMPLETION_EFFECTS.keys()].sort()).toEqual(titlesWith('onComplete').sort());
-    expect([...ATTEMPT_MISSION_TITLES].sort()).toEqual(titlesWith('onAttemptStart').map((t) => t.toLowerCase()).sort());
-    expect([...MISSION_COST_TITLES].sort()).toEqual(titlesWith('onDilemmaReveal').map((t) => t.toLowerCase()).sort());
+    expect([...ATTEMPT_MISSION_TITLES].sort()).toEqual(
+      titlesWith('onAttemptStart')
+        .map((t) => t.toLowerCase())
+        .sort(),
+    );
+    expect([...MISSION_COST_TITLES].sort()).toEqual(
+      titlesWith('onDilemmaReveal')
+        .map((t) => t.toLowerCase())
+        .sort(),
+    );
     expect(['Earth Lush and Beautiful Home', 'Nimbus III Staff Backwater Embassy'].sort()).toEqual(titlesWith('spend').sort());
   });
 
   it('lists the standing cost rows of the family missionRule and the attribute rows of the mission place, with no row of its own', () => {
-    expect([...COST_REGISTRY.values()].filter((m) => m.family === 'missionRule').map((m) => m.title).sort()).toEqual(titlesWith('standingCost').sort());
+    expect(
+      [...COST_REGISTRY.values()]
+        .filter((m) => m.family === 'missionRule')
+        .map((m) => m.title)
+        .sort(),
+    ).toEqual(titlesWith('standingCost').sort());
     // A span row of a mission card (#2154) is not an attribute row.
-    const attributeTitles = [...new Set(MODIFIER_ROWS.filter((r) => r.source === 'mission' && !r.changes.cost && !r.changes.span).map((r) => r.title))];
+    const attributeTitles = [
+      ...new Set(MODIFIER_ROWS.filter((r) => r.source === 'mission' && !r.changes.cost && !r.changes.span).map((r) => r.title)),
+    ];
     expect(attributeTitles.sort()).toEqual(titlesWith('attributes').sort());
   });
 

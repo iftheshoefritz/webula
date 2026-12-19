@@ -137,11 +137,7 @@ const cachedKeyFor = (card: any, dealtDeck: DeckList): string => {
 
 // A card instance in its saved form, the key of its row in place of the row. `onCard` sees each
 // card row with its key.
-export function saveInstance(
-  instance: CardInstance,
-  dealtDeck: DeckList,
-  onCard?: (card: any, key: string) => void
-): SavedCardInstance {
+export function saveInstance(instance: CardInstance, dealtDeck: DeckList, onCard?: (card: any, key: string) => void): SavedCardInstance {
   const { card, crew, placedOn, ...rest } = instance;
   const key = cachedKeyFor(card, dealtDeck);
   onCard?.(card, key);
@@ -161,7 +157,7 @@ export function toSavedGame(
   dilemmaDriveFileId?: string,
   log: RecordEntry[] = [],
   driveFileName?: string,
-  plainDeck?: DeckList | null
+  plainDeck?: DeckList | null,
 ): SavedGame {
   // The saved deck takes the `backimagefile` of a dealt mission (#765), so a restore needs no
   // card database to repair it.
@@ -226,8 +222,7 @@ const migrate = (save: any): SavedGame | null => {
   return current;
 };
 
-const isObject = (value: unknown): value is Record<string, any> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isObject = (value: unknown): value is Record<string, any> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 class MissingKeyError extends Error {}
 
@@ -243,7 +238,22 @@ const isIdList = (value: unknown): boolean => Array.isArray(value) && value.ever
 const isValidAttempt = (table: TableState): boolean => {
   const attempt: unknown = table.attempt;
   if (!isObject(attempt)) return false;
-  const { missionIndex, shipId, personnel, subtract, phase, drawn, draw, spend, botDraw, botSpend, botChoseNone, botStack, botRevealed, cardText } = attempt;
+  const {
+    missionIndex,
+    shipId,
+    personnel,
+    subtract,
+    phase,
+    drawn,
+    draw,
+    spend,
+    botDraw,
+    botSpend,
+    botChoseNone,
+    botStack,
+    botRevealed,
+    cardText,
+  } = attempt;
   return (
     Number.isInteger(missionIndex) &&
     !!table.missions[missionIndex]?.mission &&
@@ -292,7 +302,8 @@ const isValidTimed = (value: unknown): boolean =>
       typeof t.sourceId === 'string' &&
       typeof t.targetId === 'string' &&
       (t.untilDilemma === undefined || typeof t.untilDilemma === 'string') &&
-      (t.skills === undefined || (Array.isArray(t.skills) && t.skills.every((k: unknown) => typeof k === 'string' && SKILLS.includes(k)))) &&
+      (t.skills === undefined ||
+        (Array.isArray(t.skills) && t.skills.every((k: unknown) => typeof k === 'string' && SKILLS.includes(k)))) &&
       (t.keywords === undefined || (Array.isArray(t.keywords) && t.keywords.every((k: unknown) => typeof k === 'string' && k !== ''))) &&
       (t.losesSkills === undefined || t.losesSkills === true) &&
       (t.requirement === undefined ||
@@ -303,7 +314,7 @@ const isValidTimed = (value: unknown): boolean =>
           Number.isInteger(t.requirement.level) &&
           t.requirement.level > 0)) &&
       isObject(t.changes) &&
-      Object.entries(t.changes).every(([q, n]) => TIMED_QUANTITIES.includes(q) && typeof n === 'number' && Number.isFinite(n))
+      Object.entries(t.changes).every(([q, n]) => TIMED_QUANTITIES.includes(q) && typeof n === 'number' && Number.isFinite(n)),
   );
 
 const isFlag = (value: unknown) => value === undefined || value === true;
@@ -316,7 +327,8 @@ const isValidModifiers = (m: unknown): boolean =>
   isFlag(m.abilitiesOff) &&
   isFlag(m.firstSkillOff) &&
   (m.stopsSkillUsers === undefined || (typeof m.stopsSkillUsers === 'string' && m.stopsSkillUsers !== '')) &&
-  (m.blockedSkills === undefined || (Array.isArray(m.blockedSkills) && m.blockedSkills.every((i: unknown) => isWhole(i) && (i as number) >= 0))) &&
+  (m.blockedSkills === undefined ||
+    (Array.isArray(m.blockedSkills) && m.blockedSkills.every((i: unknown) => isWhole(i) && (i as number) >= 0))) &&
   (m.attrBonus === undefined || isWhole(m.attrBonus)) &&
   (m.attrLoss === undefined || (isObject(m.attrLoss) && Object.values(m.attrLoss).every(isWhole))) &&
   (m.requirements === undefined ||
@@ -358,7 +370,10 @@ export function migratedSavedEntry(entry: unknown): unknown {
   const { spend, drew, downloaded, ...rest } = entry;
   if (spend === PRE_2098_SPEND.draw) return { ...rest, steps: [{ step: 'draw', count: isWhole(drew) ? drew : 0 }] };
   if (spend === PRE_2098_SPEND.download) {
-    return { ...rest, steps: [{ step: 'download', cards: typeof downloaded === 'string' ? [downloaded] : [], placed: 'into its away team' }] };
+    return {
+      ...rest,
+      steps: [{ step: 'download', cards: typeof downloaded === 'string' ? [downloaded] : [], placed: 'into its away team' }],
+    };
   }
   return entry;
 }
@@ -390,7 +405,13 @@ function repairTable(table: TableState): TableState {
   else {
     const a = table.attempt!;
     const n = drawSpend(a.personnel, a.subtract);
-    table.attempt = { ...a, phase: a.phase ?? 'face', drawn: a.drawn ?? 0, draw: a.draw ?? a.botDraw ?? n, spend: a.spend ?? a.botSpend ?? n };
+    table.attempt = {
+      ...a,
+      phase: a.phase ?? 'face',
+      drawn: a.drawn ?? 0,
+      draw: a.draw ?? a.botDraw ?? n,
+      spend: a.spend ?? a.botSpend ?? n,
+    };
   }
   // A malformed reveal snapshot (#1587) drops alone, and the attempt stays.
   if (table.attempt && table.attempt.revealSnapshot !== undefined && !isValidRevealSnapshot(table.attempt.revealSnapshot)) {
@@ -403,7 +424,11 @@ function repairTable(table: TableState): TableState {
   // A failing attempt (#2196) keeps its state when sound: an object, with `notStopped` a list of ids or absent.
   // A malformed one drops alone, and the attempt stays.
   const failing: unknown = table.attempt?.failing;
-  if (table.attempt && failing !== undefined && !(isObject(failing) && (failing.notStopped === undefined || isIdList(failing.notStopped)))) {
+  if (
+    table.attempt &&
+    failing !== undefined &&
+    !(isObject(failing) && (failing.notStopped === undefined || isIdList(failing.notStopped)))
+  ) {
     delete table.attempt.failing;
   }
   if (table.attempt?.modifiers !== undefined) table.attempt = { ...table.attempt, modifiers: migratedModifiers(table.attempt.modifiers) };
@@ -431,7 +456,11 @@ function repairTable(table: TableState): TableState {
   }
   // A malformed record of the prevented actions (#2076) drops alone, and reads as none prevented.
   const preventing = table.attempt?.revealSnapshot;
-  if (preventing && preventing.preventedActions !== undefined && !(Array.isArray(preventing.preventedActions) && preventing.preventedActions.every(isPreventedAction))) {
+  if (
+    preventing &&
+    preventing.preventedActions !== undefined &&
+    !(Array.isArray(preventing.preventedActions) && preventing.preventedActions.every(isPreventedAction))
+  ) {
     const repaired = { ...preventing };
     delete repaired.preventedActions;
     table.attempt = { ...table.attempt!, revealSnapshot: repaired };
@@ -445,7 +474,11 @@ function repairTable(table: TableState): TableState {
   }
   // A malformed record of the player's choice (#2077) drops alone, and the selection is the choice again.
   const choosing = table.attempt?.revealSnapshot;
-  if (choosing && choosing.chosen !== undefined && !(Array.isArray(choosing.chosen) && choosing.chosen.every((id) => typeof id === 'string'))) {
+  if (
+    choosing &&
+    choosing.chosen !== undefined &&
+    !(Array.isArray(choosing.chosen) && choosing.chosen.every((id) => typeof id === 'string'))
+  ) {
     const repaired = { ...choosing };
     delete repaired.chosen;
     table.attempt = { ...table.attempt!, revealSnapshot: repaired };
@@ -487,7 +520,10 @@ function repairTable(table: TableState): TableState {
   // The dilemma stack holds cards only during an attempt (#1170). A save with stack cards and no
   // attempt, such as one from before #1170, sends them to the bottom of the dilemma pile, face down.
   if (!table.attempt && table.dilemmaStack.length) {
-    table.dilemmaPile = [...table.dilemmaPile, ...table.dilemmaStack.map((c) => ({ ...c, face: ZONE_FACE.dilemmaPile, stopped: undefined }))];
+    table.dilemmaPile = [
+      ...table.dilemmaPile,
+      ...table.dilemmaStack.map((c) => ({ ...c, face: ZONE_FACE.dilemmaPile, stopped: undefined })),
+    ];
     table.dilemmaStack = [];
   }
   // A timed change keyed to a dilemma (#1956) loads only while that dilemma is faced.
@@ -543,7 +579,7 @@ function tableRestorer(dealtDeck: DeckList) {
     if ('resolving' in saved) restored.resolving = restoreResolving(saved.resolving);
     if (saved.missions) {
       restored.missions = saved.missions.map((slot) =>
-        cached(slots, slot, (s) => mapTable({ missions: [s] }, restore).missions[0] as MissionSlot)
+        cached(slots, slot, (s) => mapTable({ missions: [s] }, restore).missions[0] as MissionSlot),
       );
     }
     // A top-level field that an older save lacks takes its default.
@@ -595,7 +631,10 @@ export function fromSavedGame(json: string, currentDeck: DeckList, historyJson?:
     }
   }
   // A save of version 2 to 4 (#2220) takes the effects in progress it lacks from the record.
-  const game = typeof parsed.version === 'number' && parsed.version < 5 ? withSavedEffects({ table, log, undo, redo }, parsed.version) : { table, log, undo, redo };
+  const game =
+    typeof parsed.version === 'number' && parsed.version < 5
+      ? withSavedEffects({ table, log, undo, redo }, parsed.version)
+      : { table, log, undo, redo };
   return {
     table: game.table,
     dealtDeck,

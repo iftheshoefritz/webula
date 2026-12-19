@@ -1,8 +1,4 @@
-import {
-  CHAMPIONSHIP_DECKS_INDEX_URL,
-  isPublicDeckPath,
-  staleChampionshipFiles,
-} from '../../app/decks/practice/offlineCache';
+import { CHAMPIONSHIP_DECKS_INDEX_URL, isPublicDeckPath, staleChampionshipFiles } from '../../app/decks/practice/offlineCache';
 import {
   LAST_SESSION_EMAIL_KEY,
   championshipFilterEmail,
@@ -26,10 +22,9 @@ describe('the public decks offline (#2256)', () => {
   it('a new Championship index drops the cached files it no longer lists', () => {
     const kept = `${CHAMPIONSHIP_DECKS_INDEX_URL}/${encodeURIComponent('Kept Deck – é.txt')}`;
     const dropped = `${CHAMPIONSHIP_DECKS_INDEX_URL}/${encodeURIComponent('Hidden Deck.txt')}`;
-    expect(staleChampionshipFiles(
-      [CHAMPIONSHIP_DECKS_INDEX_URL, kept, dropped, '/beginner-decks/x.txt'],
-      ['Kept Deck – é.txt'],
-    )).toEqual([dropped]);
+    expect(staleChampionshipFiles([CHAMPIONSHIP_DECKS_INDEX_URL, kept, dropped, '/beginner-decks/x.txt'], ['Kept Deck – é.txt'])).toEqual([
+      dropped,
+    ]);
   });
 
   it('remembers the email of the last online session', () => {

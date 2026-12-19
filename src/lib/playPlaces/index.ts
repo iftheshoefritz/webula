@@ -74,7 +74,12 @@ interface ConditionScope {
 }
 
 /** The conditions only a game answers: where a ship is, and whether a mission is complete. */
-const GAME_CONDITIONS: ReadonlySet<PlaceCondition['kind']> = new Set(['shipAtIcon', 'shipAtRegion', 'shipAtMissionType', 'missionComplete']);
+const GAME_CONDITIONS: ReadonlySet<PlaceCondition['kind']> = new Set([
+  'shipAtIcon',
+  'shipAtRegion',
+  'shipAtMissionType',
+  'missionComplete',
+]);
 
 function conditionHolds(c: PlaceCondition, { table, slot }: ConditionScope): boolean {
   if (table.optimistic && GAME_CONDITIONS.has(c.kind)) return true;
@@ -134,12 +139,16 @@ function addOwnPlace(places: PlayPlaces, table: PlaceTable, card: PlaceCardRow, 
     case 'atMission':
       for (const i of slotsWhere(
         table,
-        (s) => !!s.mission && (place.title === null || titleMatches(s.mission, place.title)) && place.icons.every((ic) => hasIcon(s.mission, ic))
+        (s) =>
+          !!s.mission &&
+          (place.title === null || titleMatches(s.mission, place.title)) &&
+          place.icons.every((ic) => hasIcon(s.mission, ic)),
       ))
         addSlot(places, table, i, card);
       return;
     case 'sameMissionAsShip':
-      for (const i of slotsWhere(table, (s) => s.ships.some((ship) => titleMatches(ship.card, place.title)))) addSlot(places, table, i, card);
+      for (const i of slotsWhere(table, (s) => s.ships.some((ship) => titleMatches(ship.card, place.title))))
+        addSlot(places, table, i, card);
       return;
   }
 }
@@ -206,7 +215,9 @@ export function playPlacesOfRow(card: PlaceCardRow, table: PlaceTable): PlayPlac
 
   const title = titleOf(card);
   // "May (and must) play to {Ba'ku Planet}" (#1917): the slot of that mission, and no other place.
-  const mustPlayTo = modifierRowsOf(title).flatMap((r) => (r.source === 'played' && r.changes.playPlace === 'forbid' && r.playTo ? [r.playTo] : []));
+  const mustPlayTo = modifierRowsOf(title).flatMap((r) =>
+    r.source === 'played' && r.changes.playPlace === 'forbid' && r.playTo ? [r.playTo] : [],
+  );
   if (mustPlayTo.length) {
     for (const i of slotsWhere(table, (s) => mustPlayTo.some((m) => titleMatches(s.mission, m)))) add.slot(i);
     return places;
@@ -235,7 +246,9 @@ export function playPlacesOfRow(card: PlaceCardRow, table: PlaceTable): PlayPlac
         continue;
       }
       const aboard = hostClausesOf(ship.card, 'aboardThisShip');
-      if (aboard.some((c) => c.conditions.every((cond) => conditionHolds(cond, { table, slot })) && c.cards.some((s) => specMatches(s, card))))
+      if (
+        aboard.some((c) => c.conditions.every((cond) => conditionHolds(cond, { table, slot })) && c.cards.some((s) => specMatches(s, card)))
+      )
         places.crews.add(ship.id);
     }
   });

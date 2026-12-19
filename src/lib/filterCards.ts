@@ -33,8 +33,7 @@ function isAnyAffiliationMatch(row: CardRow): boolean {
 // are empty, so `playable:currentDeck` matches nothing there.
 function playableMatches(row: CardRow, match: string, currentDeckReportsToValues: string[], deckTable: PlaceTable | null): boolean {
   if (match !== 'currentdeck') return false;
-  return currentDeckReportsToValues.some((value) => reportsToMatches(row, value)) ||
-    (!!deckTable && playableOnDeck(row, deckTable));
+  return currentDeckReportsToValues.some((value) => reportsToMatches(row, value)) || (!!deckTable && playableOnDeck(row, deckTable));
 }
 
 function getReportsToSortRank(card: CardRow): number {
@@ -73,7 +72,7 @@ const colInQuery = (col: string, parsedQuery: ParsedQuery): string => {
   if (parsedQuery[col]) return col;
   if (parsedQuery.exclude && parsedQuery.exclude[col]) return col;
   return textAbbreviations[col] || numericAbbreviations[col];
-}
+};
 
 export function filterCards(data: CardRow[], columns: string[], searchQuery: string, deckRows?: CardRow[]): CardRow[] {
   let filtered: CardRow[];
@@ -95,12 +94,12 @@ export function filterCards(data: CardRow[], columns: string[], searchQuery: str
       const fullOrAbbreviatedColumn = colInQuery(column, parsedQuery);
       const colValue = parsedQuery[fullOrAbbreviatedColumn];
       if (colValue) {
-        parsedQuery[fullOrAbbreviatedColumn] = toArray(colValue as string | string[])
-          .map((term) => term.toLowerCase());
+        parsedQuery[fullOrAbbreviatedColumn] = toArray(colValue as string | string[]).map((term) => term.toLowerCase());
       }
       if (parsedQuery.exclude && parsedQuery.exclude[fullOrAbbreviatedColumn]) {
-        parsedQuery.exclude[fullOrAbbreviatedColumn] = toArray(parsedQuery.exclude[fullOrAbbreviatedColumn] as string | string[])
-          .map((term) => term.toLowerCase());
+        parsedQuery.exclude[fullOrAbbreviatedColumn] = toArray(parsedQuery.exclude[fullOrAbbreviatedColumn] as string | string[]).map(
+          (term) => term.toLowerCase(),
+        );
       }
     });
 
@@ -167,7 +166,7 @@ export function filterCards(data: CardRow[], columns: string[], searchQuery: str
           } else if (numericColumns.includes(column)) {
             const range = parsedQuery[fullOrAbbreviatedColumn] as RangeValue;
             const rowValue = parseFloat(row[column]);
-            const fromValue = (range.from !== '' && range.from !== undefined) ? parseFloat(range.from) : -Infinity;
+            const fromValue = range.from !== '' && range.from !== undefined ? parseFloat(range.from) : -Infinity;
             const toValue = range.to !== '' && range.to !== undefined ? parseFloat(range.to) : Infinity;
             return rowValue >= fromValue && rowValue <= toValue;
           }
@@ -178,10 +177,8 @@ export function filterCards(data: CardRow[], columns: string[], searchQuery: str
 
     // Apply free-text portion (e.g. "Ezri" in "-type:mission -type:dilemma Ezri")
     if (parsedQuery.text) {
-      const textTerms = (Array.isArray(parsedQuery.text) ? parsedQuery.text : [parsedQuery.text]);
-      filtered = filtered.filter((row) =>
-        textTerms.every((term) => row.name.includes(term.toLowerCase()))
-      );
+      const textTerms = Array.isArray(parsedQuery.text) ? parsedQuery.text : [parsedQuery.text];
+      filtered = filtered.filter((row) => textTerms.every((term) => row.name.includes(term.toLowerCase())));
     }
   }
 

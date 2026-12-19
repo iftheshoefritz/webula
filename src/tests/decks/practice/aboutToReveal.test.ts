@@ -87,7 +87,9 @@ describe('step 3.b before the reveal (#2186)', () => {
     expect(used.table.attempt!.botRevealed ?? []).not.toContain(top.id);
     expect(used.log.some((e) => e.kind === 'flip')).toBe(false);
     const entry = used.log[used.log.length - 1];
-    expect(logEntryText(entry)).toMatch(/removed it from the game.*prevented and overcame Becalmed before it was revealed; it goes under Bilana System/);
+    expect(logEntryText(entry)).toMatch(
+      /removed it from the game.*prevented and overcame Becalmed before it was revealed; it goes under Bilana System/,
+    );
     // It is overcome, prevented by Kirk, as a 3.d prevent's Resolve gives it.
     const overcome = gameEventsOf(entry, used.table).find((e) => e.kind === 'dilemmaOvercome');
     expect(overcome).toMatchObject({ dilemma: { id: top.id }, prevented: expect.stringContaining('James T. Kirk') });
@@ -128,7 +130,9 @@ describe('step 3.b before the reveal (#2186)', () => {
     expect(used.table.dilemmaStack.map((c) => c.id)).toEqual([...stack.slice(1), stack[0]]);
     expect(used.table.dilemmaStack.every((c) => c.face === 'down')).toBe(true);
     expect(used.table.attempt!.revealSnapshot).toBeUndefined();
-    expect(logEntryText(used.log[used.log.length - 1])).toMatch(/stopped it, then discarded The Prophets' Guidance, then placed the dilemma about to be revealed on the bottom of the dilemma stack/);
+    expect(logEntryText(used.log[used.log.length - 1])).toMatch(
+      /stopped it, then discarded The Prophets' Guidance, then placed the dilemma about to be revealed on the bottom of the dilemma stack/,
+    );
     // The new top card is the dilemma about to be revealed; Sisko, stopped, is offered nothing.
     expect(aboutToRevealEventOf(used.table)?.dilemma.id).toBe(stack[1]);
     expect(offersOf(used, SISKO)).toEqual([]);

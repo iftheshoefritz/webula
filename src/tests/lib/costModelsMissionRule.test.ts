@@ -17,7 +17,13 @@ const mission = (name: string, extra: Partial<CostMission> = {}): CostMission =>
   dilemmasUnder: 0,
   ...extra,
 });
-const facts = (missions: CostMission[], extra: Partial<CostFacts> = {}): CostFacts => ({ commanded: [], core: [], hand: [], missions, ...extra });
+const facts = (missions: CostMission[], extra: Partial<CostFacts> = {}): CostFacts => ({
+  commanded: [],
+  core: [],
+  hand: [],
+  missions,
+  ...extra,
+});
 const card = (type: string, cost: number, extra: Record<string, string> = {}) => ({
   name: 'an invented card',
   originalName: 'An Invented Card',
@@ -26,8 +32,12 @@ const card = (type: string, cost: number, extra: Record<string, string> = {}) =>
   unique: 'N',
   ...extra,
 });
-const charge = (c: ReturnType<typeof card>, f: CostFacts, to: 'core' | 'awayTeam' | 'shipRow' | 'on' = 'awayTeam', dest: CostDestination = { missionIndex: 0 }) =>
-  moveCharge('playAndDraw', 'hand', to, c, f, 'c0', dest)!;
+const charge = (
+  c: ReturnType<typeof card>,
+  f: CostFacts,
+  to: 'core' | 'awayTeam' | 'shipRow' | 'on' = 'awayTeam',
+  dest: CostDestination = { missionIndex: 0 },
+) => moveCharge('playAndDraw', 'hand', to, c, f, 'c0', dest)!;
 const played = (type: string, extra: Partial<CostTurnPlay> = {}): CostTurnPlay => ({ type, unique: false, icons: [], ...extra });
 const person = (affiliation: string, stopped = false): CommandedTraits => ({
   name: 'someone',
@@ -90,7 +100,7 @@ describe('the missions that price a play (#1752)', () => {
       expect(charge(card('event', 0, { keywords: 'Temporal.' }), done, 'core', {}).cost).toBe(0);
       const both = { ...done, core: ['Spiteful Strategy'] };
       expect(charge(card('event', 3, { keywords: 'Temporal.' }), both, 'core', {})).toEqual(
-        expect.objectContaining({ cost: 3, source: expect.objectContaining({ title: 'Spiteful Strategy, Devidia II' }) })
+        expect.objectContaining({ cost: 3, source: expect.objectContaining({ title: 'Spiteful Strategy, Devidia II' }) }),
       );
     });
 
@@ -124,7 +134,9 @@ describe('the missions that price a play (#1752)', () => {
 
     it('gives nothing after a personnel landed at a [DQ] mission this turn, and an old play does not block it', () => {
       expect(charge(card('personnel', 3), facts([kelsid], { plays: [played('personnel', { quadrant: 'd' })] })).cost).toBe(3);
-      expect(charge(card('personnel', 3), facts([kelsid], { plays: [played('personnel', { quadrant: 'a' }), played('personnel')] })).cost).toBe(2);
+      expect(
+        charge(card('personnel', 3), facts([kelsid], { plays: [played('personnel', { quadrant: 'a' }), played('personnel')] })).cost,
+      ).toBe(2);
     });
   });
 
@@ -133,7 +145,11 @@ describe('the missions that price a play (#1752)', () => {
     const android = card('personnel', 4, { species: 'Android' });
 
     it('makes the first Android of the turn cost 1', () => {
-      expect(charge(android, facts([exo]))).toEqual({ kind: 'play', cost: 1, source: { title: 'Exo III', reason: 'first Android this turn' } });
+      expect(charge(android, facts([exo]))).toEqual({
+        kind: 'play',
+        cost: 1,
+        source: { title: 'Exo III', reason: 'first Android this turn' },
+      });
       expect(charge(android, facts([exo], { plays: [played('personnel', { species: ['android'] })] })).cost).toBe(4);
       expect(charge(android, facts([{ ...exo, completed: false }])).cost).toBe(4);
       expect(charge(card('personnel', 4, { species: 'Human' }), facts([exo])).cost).toBe(4);
@@ -237,19 +253,27 @@ describe('Vidiia Locus of Infection (#1750)', () => {
 
   it('counts the unstopped personnel of the away teams and crews before the play, never the brig', () => {
     const personnel = (n: number, stopped = false): CardInstance[] =>
-      Array.from({ length: n }, (_, i) => ({
-        id: `p${stopped ? 's' : ''}${i}`,
-        card: { name: 'an invented personnel', originalName: 'An Invented Personnel', type: 'personnel', affiliation: 'Vidiian' },
-        face: 'up',
-        stopped,
-      }) as CardInstance);
+      Array.from(
+        { length: n },
+        (_, i) =>
+          ({
+            id: `p${stopped ? 's' : ''}${i}`,
+            card: { name: 'an invented personnel', originalName: 'An Invented Personnel', type: 'personnel', affiliation: 'Vidiian' },
+            face: 'up',
+            stopped,
+          }) as CardInstance,
+      );
     const table = (awayTeam: CardInstance[], brig: CardInstance[] = []): TableState => ({
       ...initialTableState,
       brig,
       missions: Array.from({ length: MISSION_SLOTS }, (_, i): MissionSlot => ({
         mission:
           i === 0
-            ? ({ id: 'm0', card: { name: 'vidiia locus of infection', originalName: 'Vidiia Locus of Infection', type: 'mission', missiontype: 'H' }, face: 'up' } as CardInstance)
+            ? ({
+                id: 'm0',
+                card: { name: 'vidiia locus of infection', originalName: 'Vidiia Locus of Infection', type: 'mission', missiontype: 'H' },
+                face: 'up',
+              } as CardInstance)
             : null,
         ships: [],
         awayTeam: i === 0 ? awayTeam : [],

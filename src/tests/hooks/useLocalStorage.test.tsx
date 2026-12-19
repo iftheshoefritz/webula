@@ -67,7 +67,7 @@ describe('useLocalStorage (#1456)', () => {
       <>
         <Title />
         <Collapsed />
-      </>
+      </>,
     );
 
     expect(container.textContent).toBe('Set deck title herecollapsed');
@@ -85,7 +85,7 @@ describe('useLocalStorage (#1456)', () => {
       <>
         <Collapsed />
         <Collapsed />
-      </>
+      </>,
     );
     const [first, second] = screen.getAllByTestId('toggle');
     expect(first.textContent).toBe('collapsed');

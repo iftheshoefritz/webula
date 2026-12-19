@@ -151,7 +151,10 @@ export function OfflineMenuView({
                 <span className="min-w-0 truncate">
                   {d.name} <span className="text-text-muted">· {formatBytes(d.bytes)}</span>
                   {d.pendingEdit && (
-                    <span data-testid="offline-pending-edit" className="text-text-muted"> · {PENDING_EDIT_LABEL}</span>
+                    <span data-testid="offline-pending-edit" className="text-text-muted">
+                      {' '}
+                      · {PENDING_EDIT_LABEL}
+                    </span>
                   )}
                   {d.pendingEdit && !d.botOnly && <PendingEditImages deck={d.pendingEdit.deck} data={offline.data} />}
                 </span>

@@ -11,7 +11,19 @@
 // (`examinedTop`, `game/uses.ts`). `shownEventsOf` (`gameEvents.ts`) reads these records back as the events
 // `cardsExamined` and `cardsRevealed`.
 
-import { examineCount, examineTakeMax, examineTakeMin, examineTakes, examineOf, type EffectStep, type ExamineDrawDeckStep, type ExamineInPlaceStep, type ExamineStep, type RemoveFromGameStep, type RevealStep } from '../../../../lib/effectSteps';
+import {
+  examineCount,
+  examineTakeMax,
+  examineTakeMin,
+  examineTakes,
+  examineOf,
+  type EffectStep,
+  type ExamineDrawDeckStep,
+  type ExamineInPlaceStep,
+  type ExamineStep,
+  type RemoveFromGameStep,
+  type RevealStep,
+} from '../../../../lib/effectSteps';
 import type { AttemptExamineStep } from '../../../../lib/attemptAbilities';
 import { costFactsOf } from '../costFacts';
 import { withCopyBeneathPlanetMission } from '../orders';
@@ -28,19 +40,31 @@ export const examineRecordName = (step: ExamineStep): EffectRecordStepName => {
 };
 
 /** The name a record gives a reveal stage. */
-export const revealRecordName = (step: RevealStep): EffectRecordStepName => (step.of.kind === 'dilemmaPileTop' ? 'revealDilemmas' : 'revealHand');
+export const revealRecordName = (step: RevealStep): EffectRecordStepName =>
+  step.of.kind === 'dilemmaPileTop' ? 'revealDilemmas' : 'revealHand';
 
 /**
  * Runs an examine that moves nothing (`ExamineInPlaceStep`): the cards of its selector, shown to the player; the record
  * counts them. `used` is the trigger entry of a trigger's stage. Null for a selector with no record shape.
  */
-export function runExamineInPlace(table: TableState, used: RecordEntry | undefined, step: ExamineInPlaceStep): { table: TableState; record: EffectStepRecord } | null {
+export function runExamineInPlace(
+  table: TableState,
+  used: RecordEntry | undefined,
+  step: ExamineInPlaceStep,
+): { table: TableState; record: EffectStepRecord } | null {
   if (step.of.kind === 'unchosenDilemmas' && used?.kind !== 'triggerUsed') return null;
   if (step.of.kind === 'hand' || (step.of.kind === 'dilemmaStack' && step.of.top)) return null;
-  const ran = showCards(table, shownCardsOf(table, step.of, { used }).map((c) => c.id), 'player');
+  const ran = showCards(
+    table,
+    shownCardsOf(table, step.of, { used }).map((c) => c.id),
+    'player',
+  );
   if (!ran) return null;
   const count = ran.shown.ids.length;
-  return { table: ran.table, record: step.of.kind === 'unchosenDilemmas' ? { step: 'examineUnchosen', count } : { step: 'examineStack', count } };
+  return {
+    table: ran.table,
+    record: step.of.kind === 'unchosenDilemmas' ? { step: 'examineUnchosen', count } : { step: 'examineStack', count },
+  };
 }
 
 /**
@@ -48,7 +72,11 @@ export function runExamineInPlace(table: TableState, used: RecordEntry | undefin
  * the player's order (`input.take`, `input.bottom`, `input.top`). Null when the input does not fit. A `'bottomOrdered'`
  * examine takes no `top`, a `'topOrdered'` one no `bottom` (#2017).
  */
-export function runDrawDeckExamine(table: TableState, step: ExamineDrawDeckStep, input: EffectStepInput): { table: TableState; record: EffectStepRecord } | null {
+export function runDrawDeckExamine(
+  table: TableState,
+  step: ExamineDrawDeckStep,
+  input: EffectStepInput,
+): { table: TableState; record: EffectStepRecord } | null {
   const toTop = input.top ?? [];
   const toBottom = input.bottom ?? (step.rest === 'bottomOrdered' ? undefined : []);
   if (!Array.isArray(input.take) || !Array.isArray(toBottom) || !Array.isArray(toTop)) return null;
@@ -66,7 +94,9 @@ export function runDrawDeckExamine(table: TableState, step: ExamineDrawDeckStep,
   // The player's places afterwards: a move to the top within the draw deck reorders it, so the last of `top` goes first
   // and its first ends on top.
   const taken = input.take.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'hand' }), shown.table);
-  const onTop = [...toTop].reverse().reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'top' }), taken);
+  const onTop = [...toTop]
+    .reverse()
+    .reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'top' }), taken);
   const next = toBottom.reduce<TableState>((t, id) => tableReducer(t, { type: 'move', id, to: 'drawDeck', position: 'bottom' }), onTop);
   return {
     table: next,
@@ -87,10 +117,17 @@ export function runDrawDeckExamine(table: TableState, step: ExamineDrawDeckStep,
  */
 export function runReveal(table: TableState, step: RevealStep): { table: TableState; record: EffectStepRecord } | null {
   if (step.of.kind !== 'hand' && step.of.kind !== 'dilemmaPileTop') return null;
-  const ran = showCards(table, shownCardsOf(table, step.of).map((c) => c.id), 'allPlayers');
+  const ran = showCards(
+    table,
+    shownCardsOf(table, step.of).map((c) => c.id),
+    'allPlayers',
+  );
   if (!ran) return null;
   const cards = ran.shown.ids.map((id) => cardName(table, id));
-  return { table: ran.table, record: step.of.kind === 'hand' ? { step: 'revealHand', cards } : { step: 'revealDilemmas', cards, removed: [] } };
+  return {
+    table: ran.table,
+    record: step.of.kind === 'hand' ? { step: 'revealHand', cards } : { step: 'revealDilemmas', cards, removed: [] },
+  };
 }
 
 /** The cards a `removeFromGame` of the cards revealed this way removes (#2308): those of `revealed` its filter keeps. */
@@ -111,6 +148,10 @@ export function revealedThisWayOf(table: TableState, steps: readonly EffectStep[
 /** The card an attempt ability's examine shows (#2194): the top card of the dilemma stack, the one selector it offers. */
 export function examinedByAbility(table: TableState, step: AttemptExamineStep): CardInstance | undefined {
   if (step.of.kind !== 'dilemmaStack' || !step.of.top) return undefined;
-  const ran = showCards(table, shownCardsOf(table, step.of).map((c) => c.id), 'player');
+  const ran = showCards(
+    table,
+    shownCardsOf(table, step.of).map((c) => c.id),
+    'player',
+  );
   return ran?.shown.ids.length ? table.dilemmaStack[0] : undefined;
 }

@@ -48,7 +48,14 @@ export function runDraw(
   step: DrawStep,
   input: EffectStepInput,
   context: DrawContext,
-): { table: TableState; count: number; wanted: number; picked?: CardInstance; personnel?: { personnel: string; personnelCost: number }; noneChosen?: true } | null {
+): {
+  table: TableState;
+  count: number;
+  wanted: number;
+  picked?: CardInstance;
+  personnel?: { personnel: string; personnelCost: number };
+  noneChosen?: true;
+} | null {
   const count = step.count;
   let wanted: number;
   let picked = context.picked;
@@ -74,9 +81,9 @@ export function runDraw(
         ? // Building a Bridge (#2283): the cards of the selector that pass the test; Fajo's Menagerie (#2403) those the
           // player commands in play as the draw runs.
           selectedCardsOf(count.of, context.triggerEntry, table).filter((id) =>
-            downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card)
+            downloadTakes(count, (findInstanceAnywhere(context.start, id) ?? findInstanceAnywhere(table, id))?.instance.card),
           ).length
-        : drawWanted(count, { anyCompleted: context.anyCompleted, picked: picked?.card, reader }) ?? 0;
+        : (drawWanted(count, { anyCompleted: context.anyCompleted, picked: picked?.card, reader }) ?? 0);
   }
   const drawn = drawCards(table, wanted);
   if (!drawn) return null;

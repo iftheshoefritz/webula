@@ -15,13 +15,16 @@ export const SET_50: CardDefinition[] = [
       'When you complete this mission, if none of your personnel completing it have Treachery, each player scores 5 points.',
       { kind: 'involvedLack', skill: 'treachery' },
       5,
-      "each opponent's 5 points"
+      "each opponent's 5 points",
     ),
   ]),
   defineCard('Seska Pragmatic Agent', [
     costAction(
       'When you play this personnel, she is cost -1 for each Treachery personnel you command.',
-      withRows({ title: 'Seska Pragmatic Agent', label: 'Seska', family: 'ownCost' }, minusPerCommanded(commandedPersonnel({ skill: 'treachery' }), 'Treachery personnel'))
+      withRows(
+        { title: 'Seska Pragmatic Agent', label: 'Seska', family: 'ownCost' },
+        minusPerCommanded(commandedPersonnel({ skill: 'treachery' }), 'Treachery personnel'),
+      ),
     ),
   ]),
   defineCard('Christopher Pike Bold Commander', [
@@ -30,7 +33,11 @@ export const SET_50: CardDefinition[] = [
   defineCard('U.S.S. Enterprise-A Olive Branch', [
     costAction(
       'When you play this ship, it is cost -1 for each of your [Kli] missions.',
-      ownModel('U.S.S. Enterprise-A Olive Branch', 'U.S.S. Enterprise-A', perMission(-1, hasIcon('[kli]'), (n) => `you command ${plural(n, '[Kli] mission', '[Kli] missions')}`))
+      ownModel(
+        'U.S.S. Enterprise-A Olive Branch',
+        'U.S.S. Enterprise-A',
+        perMission(-1, hasIcon('[kli]'), (n) => `you command ${plural(n, '[Kli] mission', '[Kli] missions')}`),
+      ),
     ),
   ]),
 ];

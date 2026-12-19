@@ -28,7 +28,12 @@ function NumberField({
     <label className="flex items-center justify-between gap-2 text-sm text-text-secondary">
       <span>{label}</span>
       <span className="flex items-center gap-1">
-        <button type="button" className="btn-icon !h-10 !w-10 text-base" onClick={() => step(-1)} aria-label={`Decrease ${label.toLowerCase()}`}>
+        <button
+          type="button"
+          className="btn-icon !h-10 !w-10 text-base"
+          onClick={() => step(-1)}
+          aria-label={`Decrease ${label.toLowerCase()}`}
+        >
           -
         </button>
         <input
@@ -41,7 +46,12 @@ function NumberField({
           onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ''))}
           className="h-10 w-14 rounded border border-white/20 bg-bg-primary text-center text-base text-text-primary"
         />
-        <button type="button" className="btn-icon !h-10 !w-10 text-base" onClick={() => step(1)} aria-label={`Increase ${label.toLowerCase()}`}>
+        <button
+          type="button"
+          className="btn-icon !h-10 !w-10 text-base"
+          onClick={() => step(1)}
+          aria-label={`Increase ${label.toLowerCase()}`}
+        >
           +
         </button>
       </span>
@@ -96,8 +106,14 @@ export function AttemptDialog({
   const n = drawSpend(p, s);
   const offers = rules?.offers ?? [];
   const changes = [...(rules?.auto ? [rules.auto] : []), ...offers.filter((o) => taken.includes(o.key))];
-  const changedDraw = Math.max(0, changes.reduce((sum, c) => sum + c.draw, n));
-  const changedSpend = Math.max(0, changes.reduce((sum, c) => sum + c.spend, n));
+  const changedDraw = Math.max(
+    0,
+    changes.reduce((sum, c) => sum + c.draw, n),
+  );
+  const changedSpend = Math.max(
+    0,
+    changes.reduce((sum, c) => sum + c.spend, n),
+  );
   const drawCards = changes.reduce((sum, c) => sum + (c.drawCards ?? 0), 0);
   // A download (#1828): the log names the card, so it is no change of the numbers.
   const downloadId = changes.find((c) => c.downloadId)?.downloadId;
@@ -118,7 +134,12 @@ export function AttemptDialog({
     : undefined;
   return (
     <>
-      <button type="button" className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`} onClick={onCancel} aria-label="Cancel the attempt" />
+      <button
+        type="button"
+        className={`fixed inset-0 ${LAYER_MODAL_BACKDROP} bg-black/40`}
+        onClick={onCancel}
+        aria-label="Cancel the attempt"
+      />
       <div
         role="dialog"
         aria-label={`Attempt ${mission}`}
@@ -143,9 +164,7 @@ export function AttemptDialog({
               type="checkbox"
               data-testid={`attempt-mission-offer-${offer.key}`}
               checked={taken.includes(offer.key)}
-              onChange={(event) =>
-                setTaken((keys) => (event.target.checked ? [...keys, offer.key] : keys.filter((k) => k !== offer.key)))
-              }
+              onChange={(event) => setTaken((keys) => (event.target.checked ? [...keys, offer.key] : keys.filter((k) => k !== offer.key)))}
               className="h-5 w-5"
             />
             <span>

@@ -21,11 +21,7 @@ export function register(): void {
  *
  * See: https://posthog.com/docs/error-tracking/installation/nextjs
  */
-export const onRequestError: Instrumentation.onRequestError = async (
-  err,
-  request,
-  context
-) => {
+export const onRequestError: Instrumentation.onRequestError = async (err, request, context) => {
   // Skip the edge runtime — posthog-node targets Node.js and we only wire
   // the API routes through Node anyway.
   if (process.env.NEXT_RUNTIME !== 'nodejs') {

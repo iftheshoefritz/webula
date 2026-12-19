@@ -36,7 +36,7 @@ const renderPanel = () =>
       onToggleSelect={() => {}}
       onShuffle={() => {}}
       onSetStopped={() => {}}
-    />
+    />,
   );
 
 describe('panelGestureFor (#788)', () => {

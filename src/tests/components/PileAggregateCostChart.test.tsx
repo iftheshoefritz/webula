@@ -56,7 +56,7 @@ describe('PileAggregateCostChart', () => {
         <PileAggregateCostChart
           decks={[makeDeck('a', 'Deck A', [makeRow({ cost: '2', count: 2 }), makeRow({ cost: '2', count: 3 })])]}
           filterFunction={drawFilter}
-        />
+        />,
       );
       expect(capturedBarChartProps!.labels).toEqual(['2']);
       expect(capturedBarChartProps!.series).toEqual([{ label: 'Deck A', values: [5] }]);
@@ -67,7 +67,7 @@ describe('PileAggregateCostChart', () => {
         <PileAggregateCostChart
           decks={[makeDeck('a', 'Deck A', [makeRow({ pile: 'dilemmaPile', cost: '4', count: 5 }), makeRow({ cost: '4', count: 1 })])]}
           filterFunction={drawFilter}
-        />
+        />,
       );
       expect(capturedBarChartProps!.series[0].values).toEqual([1]);
     });
@@ -77,12 +77,9 @@ describe('PileAggregateCostChart', () => {
     it('unions and zero-fills labels when decks have disjoint cost sets', () => {
       render(
         <PileAggregateCostChart
-          decks={[
-            makeDeck('a', 'Deck A', [makeRow({ cost: '2', count: 2 })]),
-            makeDeck('b', 'Deck B', [makeRow({ cost: '5', count: 3 })]),
-          ]}
+          decks={[makeDeck('a', 'Deck A', [makeRow({ cost: '2', count: 2 })]), makeDeck('b', 'Deck B', [makeRow({ cost: '5', count: 3 })])]}
           filterFunction={drawFilter}
-        />
+        />,
       );
       expect(capturedBarChartProps!.labels).toEqual(['2', '5']);
       expect(capturedBarChartProps!.series).toEqual([
@@ -100,7 +97,7 @@ describe('PileAggregateCostChart', () => {
             makeDeck('c', 'Deck C', [makeRow({ cost: '2', count: 5 })]),
           ]}
           filterFunction={drawFilter}
-        />
+        />,
       );
       expect(capturedBarChartProps!.labels).toEqual(['2', '4', '6']);
       expect(capturedBarChartProps!.series.map((s) => s.label)).toEqual(['Deck A', 'Deck B', 'Deck C']);

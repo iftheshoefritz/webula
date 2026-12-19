@@ -57,8 +57,8 @@ export const IMD: CardDefinition[] = [
         'mission',
         { kind: 'turnStarted', where: firstTurn },
         [download(1, 'a personnel', [{ types: ['personnel'] }]), shuffle()],
-        { may: true, condition: anyOpponentHasHadTurn }
-      )
+        { may: true, condition: anyOpponentHasHadTurn },
+      ),
     ),
   ]),
   defineCard('Revised Chakotay Imposturous First Officer', [
@@ -70,31 +70,57 @@ export const IMD: CardDefinition[] = [
       'table',
       ['stop', 'kill'],
       (event, { view, source }) => event.cards.some((c) => presentWithSource(view, source, c.id)),
-      [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ titles: ['chakotay', 'revised chakotay'] }], text: 'a card titled {Chakotay} or Revised Chakotay' } }],
-      { preventsOne: true }
+      [
+        {
+          kind: 'discard',
+          of: {
+            kind: 'fromHand',
+            count: 1,
+            test: [{ titles: ['chakotay', 'revised chakotay'] }],
+            text: 'a card titled {Chakotay} or Revised Chakotay',
+          },
+        },
+      ],
+      { preventsOne: true },
     ),
   ]),
   defineCard('Brennan Scott', [
     // The readers floor each value at 0.
-    modifier('This personnel is attributes -1 for each card in your hand.', ALWAYS, rowAt('self', 'self', attributes(({ view }) => -view.hand.length))),
+    modifier(
+      'This personnel is attributes -1 for each card in your hand.',
+      ALWAYS,
+      rowAt(
+        'self',
+        'self',
+        attributes(({ view }) => -view.hand.length),
+      ),
+    ),
   ]),
   defineCard('William T. Riker Battleship First Officer', [
     // Another personnel: Riker is [TNG] with a cost of 4 himself, and is not present with himself.
     modifier(
       'While your [TNG] personnel who has a cost of 4 or more is present, this personnel is attributes +2.',
       WHILE,
-      rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasIcon(p, 'tng') && printedOf(p, 'cost') >= 4) > 0, 2)))
+      rowAt('self', 'self', attributes(when((c) => others(c, (p) => hasIcon(p, 'tng') && printedOf(p, 'cost') >= 4) > 0, 2))),
     ),
   ]),
   defineCard('Nog Bar Owner', [
-    modifier('While you have six or more cards in hand, this personnel is attributes +3.', WHILE, rowAt('self', 'self', attributes(when(({ view }) => view.hand.length >= 6, 3)))),
+    modifier(
+      'While you have six or more cards in hand, this personnel is attributes +3.',
+      WHILE,
+      rowAt('self', 'self', attributes(when(({ view }) => view.hand.length >= 6, 3))),
+    ),
   ]),
   defineCard('Slar Gorn Slave Master', [
     // The others: Slar, [AU], is not present with himself.
     modifier(
       'This personnel is Cunning +1 and Strength +1 for each [AU] personnel present.',
       ALWAYS,
-      rowAt('self', 'self', each(['cunning', 'strength'], (c) => others(c, (p) => hasIcon(p, 'au'))))
+      rowAt(
+        'self',
+        'self',
+        each(['cunning', 'strength'], (c) => others(c, (p) => hasIcon(p, 'au'))),
+      ),
     ),
   ]),
   defineCard('Worf Defiant Commander', [
@@ -102,7 +128,7 @@ export const IMD: CardDefinition[] = [
     modifier(
       'Each of your personnel present who has a cost of 4 or more is attributes +1.',
       ALWAYS,
-      rowAt('group', 'group', attributes(when(({ target }) => isPersonnel(target) && printedOf(target, 'cost') >= 4, 1)))
+      rowAt('group', 'group', attributes(when(({ target }) => isPersonnel(target) && printedOf(target, 'cost') >= 4, 1))),
     ),
   ]),
   defineCard("Hoshi Sato Captain's Woman", [
@@ -113,8 +139,14 @@ export const IMD: CardDefinition[] = [
       rowAt(
         'group',
         'group',
-        attributes(when(({ view, source, target }) => view.hand.length === 0 && isPersonnel(target) && (target.id === source.id || hasSkill(target, 'leadership')), 1))
-      )
+        attributes(
+          when(
+            ({ view, source, target }) =>
+              view.hand.length === 0 && isPersonnel(target) && (target.id === source.id || hasSkill(target, 'leadership')),
+            1,
+          ),
+        ),
+      ),
     ),
   ]),
   defineCard('Malcolm Reed Enthusiastic Major', [
@@ -122,14 +154,21 @@ export const IMD: CardDefinition[] = [
     modifier(
       'While your MACO is present, if you have no cards in hand, this personnel is attributes +1 and gains Leadership and Security.',
       WHILE,
-      rowAt('self', 'self', attributes(when((c) => c.view.hand.length === 0 && others(c, (p) => hasKeyword(p, 'maco')) > 0, 1)))
+      rowAt('self', 'self', attributes(when((c) => c.view.hand.length === 0 && others(c, (p) => hasKeyword(p, 'maco')) > 0, 1))),
     ),
   ]),
   defineCard("T'Pol Not a Slave", [
-    modifier('While you have no cards in hand, this personnel is attributes +1.', WHILE, rowAt('self', 'self', attributes(when(({ view }) => view.hand.length === 0, 1)))),
+    modifier(
+      'While you have no cards in hand, this personnel is attributes +1.',
+      WHILE,
+      rowAt('self', 'self', attributes(when(({ view }) => view.hand.length === 0, 1))),
+    ),
     costAction(
       'When you play this personnel, if you command an Officer personnel, this personnel is cost -1.',
-      withRows({ title: "T'Pol Not a Slave", label: "T'Pol", family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'officer' }), 'an Officer personnel'), 1))
+      withRows(
+        { title: "T'Pol Not a Slave", label: "T'Pol", family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ skill: 'officer' }), 'an Officer personnel'), 1),
+      ),
     ),
   ]),
   defineCard('I.S.S. Enterprise Terran Flagship', [
@@ -137,7 +176,7 @@ export const IMD: CardDefinition[] = [
     modifier(
       'While you have no cards in your hand, this ship is Range +2.',
       WHILE,
-      rowAt('self', 'self', { range: ({ view }) => (view.hand.length === 0 ? 2 : 0) })
+      rowAt('self', 'self', { range: ({ view }) => (view.hand.length === 0 ? 2 : 0) }),
     ),
     mustCommand('ship', 3, '[AU]'),
   ]),
@@ -149,8 +188,10 @@ export const IMD: CardDefinition[] = [
       rowAt(
         'aboard',
         'itsShip',
-        shipAttributes(({ source, target }) => (crewPersonnel(target).some((p) => p.id !== source.id && hasIcon(p, 'tng') && printedOf(p, 'cost') >= 4) ? 1 : 0))
-      )
+        shipAttributes(({ source, target }) =>
+          crewPersonnel(target).some((p) => p.id !== source.id && hasIcon(p, 'tng') && printedOf(p, 'cost') >= 4) ? 1 : 0,
+        ),
+      ),
     ),
   ]),
   defineCard('Unimatrix Zero', [
@@ -168,27 +209,28 @@ export const IMD: CardDefinition[] = [
           const n = new Set(borg.map((p) => cardTitleOf(p.name))).size;
           return n > 0 ? { cost: play.printed - n, reason: `you command ${n} unique Borg` } : null;
         }),
-        onLimit('core', { grant: () => ({ amount: 1, reason: 'in your core' }) })
-      )
+        onLimit('core', { grant: () => ({ amount: 1, reason: 'in your core' }) }),
+      ),
     ),
   ]),
   defineCard('Defiant Mirror Warship', [
     mustCommand('ship', 3, '[AU]'),
     // "When you play this ship, you may discard any number of cards from hand. This ship is cost -1 for each
     // card discarded this way." The requirement of three [AU] personnel is no cost.
-    costRule(
-      'This ship is cost -1 for each card discarded this way.',
-      {
-        label: 'Defiant',
-        family: 'ownCost',
-        playCost: (play, facts) => {
-          const max = facts.hand.filter((c) => c.id !== play.id).length;
-          return max > 0
-            ? { cost: play.printed, reason: `you may discard cards from hand, ${MINUS}1 each`, choice: { label: 'Cards discarded from hand', step: 1, max } }
-            : null;
-        },
-      }
-    ),
+    costRule('This ship is cost -1 for each card discarded this way.', {
+      label: 'Defiant',
+      family: 'ownCost',
+      playCost: (play, facts) => {
+        const max = facts.hand.filter((c) => c.id !== play.id).length;
+        return max > 0
+          ? {
+              cost: play.printed,
+              reason: `you may discard cards from hand, ${MINUS}1 each`,
+              choice: { label: 'Cards discarded from hand', step: 1, max },
+            }
+          : null;
+      },
+    }),
   ]),
   defineCard("I.S.S. Avenger Admiral's Ship", [mustCommand('ship', 3, '[AU]')]),
   defineCard('Watch Dog', [mustCommand('event', 3, '[AU][SF]')]),
@@ -213,13 +255,16 @@ export const IMD: CardDefinition[] = [
         'table',
         { kind: 'turnStarted' },
         [discardFromHand(1, true, COST_4_OR_MORE), download(1, 'a card that has a cost of 4 or more', COST_4_OR_MORE), shuffle()],
-        { may: true }
-      )
+        { may: true },
+      ),
     ),
     // "When you play this personnel, if you command a unique personnel, she is cost -1."
     costAction(
       'When you play this personnel, if you command a unique personnel, he is cost -1.',
-      withRows({ title: 'Six of Ten Invalidation Drone', label: 'Six of Ten', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ where: (p) => p.unique === true }), 'a unique personnel'), 1))
+      withRows(
+        { title: 'Six of Ten Invalidation Drone', label: 'Six of Ten', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ where: (p) => p.unique === true }), 'a unique personnel'), 1),
+      ),
     ),
   ]),
   defineCard("Keiko O'Brien Botanist", [
@@ -227,70 +272,119 @@ export const IMD: CardDefinition[] = [
     whenPlayed(
       'When you play this personnel, you may examine the top four cards of your deck. You may reveal a card that has a cost of 4 or more and take it into your hand. Place the remaining cards on the bottom of your deck in any order.',
       {
-        steps: [{ kind: 'examine', count: 4, take: { kind: 'fixed', count: 1 }, mustTake: false, test: [{ costAtLeast: 4 }], testText: 'a card with a cost of 4 or more', rest: 'bottomOrdered', may: true }],
+        steps: [
+          {
+            kind: 'examine',
+            count: 4,
+            take: { kind: 'fixed', count: 1 },
+            mustTake: false,
+            test: [{ costAtLeast: 4 }],
+            testText: 'a card with a cost of 4 or more',
+            rest: 'bottomOrdered',
+            may: true,
+          },
+        ],
         text: 'You may examine the top four cards of your deck. You may reveal a card that has a cost of 4 or more and take it into your hand. Place the remaining cards on the bottom of your deck in any order.',
-      }
+      },
     ),
   ]),
   defineCard('These Are The Voyages', [
     // "Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand
     // on the bottom of your deck in any order. Destroy this event." It resolves in the prompt bar, with no panel
     // (#1870); Miracle Working, of the same kind, keeps the panel.
-    resolvedAs('Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand on the bottom of your deck in any order. Destroy this event.', [drawPersonnelCost(), bottomFromHand(3)], { prompt: 'inPlace' }),
+    resolvedAs(
+      'Draw a number of cards equal to the cost of one of your personnel, then place three cards from hand on the bottom of your deck in any order. Destroy this event.',
+      [drawPersonnelCost(), bottomFromHand(3)],
+      { prompt: 'inPlace' },
+    ),
   ]),
   defineCard('Revised Doctor Mass Murderer', [
     // "Order - Discard a card titled {The Doctor} or Revised Doctor from hand to download an interrupt." (#1960) The
     // title test matches a persona by prefix, so "The Doctor Emergency Medical Hologram" passes "the doctor".
     ordered({
       text: 'Discard a card titled {The Doctor} or Revised Doctor from hand to download an interrupt.',
-      cost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ titles: ['the doctor', 'revised doctor'] }], text: 'a card titled {The Doctor} or Revised Doctor' } }],
+      cost: [
+        {
+          kind: 'discard',
+          of: {
+            kind: 'fromHand',
+            count: 1,
+            test: [{ titles: ['the doctor', 'revised doctor'] }],
+            text: 'a card titled {The Doctor} or Revised Doctor',
+          },
+        },
+      ],
       steps: [download(1, 'an interrupt', [{ types: ['interrupt'] }]), shuffle()],
     }),
   ]),
   defineCard('Elim Garak Crafty Underling', [
     costAction(
       'When you play this personnel, if you command a Treachery personnel, he is cost -1.',
-      withRows({ title: 'Elim Garak Crafty Underling', label: 'Elim Garak', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'treachery' }), 'a Treachery personnel'), 1))
+      withRows(
+        { title: 'Elim Garak Crafty Underling', label: 'Elim Garak', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ skill: 'treachery' }), 'a Treachery personnel'), 1),
+      ),
     ),
   ]),
   defineCard('Lwaxana Troi Extravagant Ambassador', [
     costAction(
       'When you play this personnel, if you command three [Fed] personnel, she is cost -5.',
-      withRows({ title: 'Lwaxana Troi Extravagant Ambassador', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ affiliation: 'federation' }), '[Fed] personnel', { min: 3 }), 5))
+      withRows(
+        { title: 'Lwaxana Troi Extravagant Ambassador', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ affiliation: 'federation' }), '[Fed] personnel', { min: 3 }), 5),
+      ),
     ),
   ]),
   defineCard('Weyoun "Defective" Clone', [
     costAction(
       'When you play this personnel, if you command a Law personnel, he is cost -1.',
-      withRows({ title: 'Weyoun "Defective" Clone', label: 'Weyoun', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'law' }), 'a Law personnel'), 1))
+      withRows(
+        { title: 'Weyoun "Defective" Clone', label: 'Weyoun', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ skill: 'law' }), 'a Law personnel'), 1),
+      ),
     ),
   ]),
   defineCard('Beverly Crusher Battleship Doctor', [
     costAction(
       'When you play this personnel, if you command an [AU][TNG] Officer personnel, she is cost -1.',
-      withRows({ title: 'Beverly Crusher Battleship Doctor', label: 'Beverly Crusher', family: 'ownCost' }, ownWhen(
-        commands(commandedPersonnel({ skill: 'officer', where: (p) => p.icons.includes('[au]') && p.icons.includes('[tng]') }), 'an [AU][TNG] Officer personnel'),
-        1
-      ))
+      withRows(
+        { title: 'Beverly Crusher Battleship Doctor', label: 'Beverly Crusher', family: 'ownCost' },
+        ownWhen(
+          commands(
+            commandedPersonnel({ skill: 'officer', where: (p) => p.icons.includes('[au]') && p.icons.includes('[tng]') }),
+            'an [AU][TNG] Officer personnel',
+          ),
+          1,
+        ),
+      ),
     ),
   ]),
   defineCard("Rekar Tool of the Tal'Shiar", [
     costAction(
       'When you play this personnel, if you command an Intelligence personnel, he is cost -1.',
-      withRows({ title: "Rekar Tool of the Tal'Shiar", label: 'Rekar', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'intelligence' }), 'an Intelligence personnel'), 1))
+      withRows(
+        { title: "Rekar Tool of the Tal'Shiar", label: 'Rekar', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ skill: 'intelligence' }), 'an Intelligence personnel'), 1),
+      ),
     ),
   ]),
   defineCard('Bareil Antos Petty Thief', [
     // "When you play this personnel, if you command an Anthropology personnel, he is cost -2." (#1749)
     costAction(
       'When you play this personnel, if you command an Anthropology personnel, he is cost -2.',
-      withRows({ title: 'Bareil Antos Petty Thief', label: 'Bareil Antos', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'anthropology' }), 'an Anthropology personnel'), 2))
+      withRows(
+        { title: 'Bareil Antos Petty Thief', label: 'Bareil Antos', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ skill: 'anthropology' }), 'an Anthropology personnel'), 2),
+      ),
     ),
   ]),
   defineCard('Deyos Ruthless Administrator', [
     costAction(
       'When you play this personnel, if you command a Vorta, this personnel is cost -1.',
-      withRows({ title: 'Deyos Ruthless Administrator', label: 'Deyos', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ species: 'vorta' }), 'a Vorta'), 1))
+      withRows(
+        { title: 'Deyos Ruthless Administrator', label: 'Deyos', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ species: 'vorta' }), 'a Vorta'), 1),
+      ),
     ),
   ]),
   defineCard('Gint The First Grand Nagus', [
@@ -307,27 +401,27 @@ export const IMD: CardDefinition[] = [
             const n = (facts.commandedCosts ?? []).filter((cost) => cost >= 4).length;
             return n >= 4 ? { amount: 1, reason: `you command ${n} cards of cost 4 or more` } : null;
           },
-        })
-      )
+        }),
+      ),
     ),
   ]),
   defineCard('Grilka Glorious Lady', [
     costAction(
       'When you play this personnel, if you command an Honor personnel, she is cost -1.',
-      withRows({ title: 'Grilka Glorious Lady', label: 'Grilka', family: 'ownCost' }, ownWhen(commands(commandedPersonnel({ skill: 'honor' }), 'an Honor personnel'), 1))
+      withRows(
+        { title: 'Grilka Glorious Lady', label: 'Grilka', family: 'ownCost' },
+        ownWhen(commands(commandedPersonnel({ skill: 'honor' }), 'an Honor personnel'), 1),
+      ),
     ),
   ]),
   defineCard('Julian Bashir Rebel Captain', [
     // "When you play this personnel, choose an opponent. For each headquarters mission he or she commands,
     // this personnel is cost -3."
-    costRule(
-      'For each headquarters mission he or she commands, this personnel is cost -3.',
-      {
-        label: 'Julian Bashir',
-        family: 'ownCost',
-        playCost: forEachChosen(3, 5, 'Headquarters of the opponent', `${MINUS}3 for each headquarters mission the opponent commands`),
-      }
-    ),
+    costRule('For each headquarters mission he or she commands, this personnel is cost -3.', {
+      label: 'Julian Bashir',
+      family: 'ownCost',
+      playCost: forEachChosen(3, 5, 'Headquarters of the opponent', `${MINUS}3 for each headquarters mission the opponent commands`),
+    }),
   ]),
   defineCard('Energize', [
     // "Plays in your core. At the start of each of your turns, place the top card of your deck on this event.
@@ -345,8 +439,8 @@ export const IMD: CardDefinition[] = [
                 reason: `${firstNonTngPersonnel.text(source)}, ${placed} ${placed === 1 ? 'card' : 'cards'} on it`,
               }
             : null;
-        })
-      )
+        }),
+      ),
     ),
   ]),
   // (#2282) "Uses a skill to complete a mission": she is a user of the completion's cover (`cover: 'user'`). The discard
@@ -358,9 +452,22 @@ export const IMD: CardDefinition[] = [
         'When this personnel uses a skill to complete a mission, you may discard a personnel who has a cost of 4 or more from hand to unstop all your stopped [Fed] personnel at this mission.',
         'table',
         { kind: 'missionCompleted', cover: 'user' },
-        [unstop(0, 'stopped [Fed] personnel at this mission', [{ types: ['personnel'], affiliations: ['federation'] }], { at: 'eventMission', each: true })],
-        { may: true, useCost: [{ kind: 'discard', of: { kind: 'fromHand', count: 1, test: [{ types: ['personnel'], costAtLeast: 4 }], text: 'a personnel of cost 4 or more' } }] }
-      )
+        [
+          unstop(0, 'stopped [Fed] personnel at this mission', [{ types: ['personnel'], affiliations: ['federation'] }], {
+            at: 'eventMission',
+            each: true,
+          }),
+        ],
+        {
+          may: true,
+          useCost: [
+            {
+              kind: 'discard',
+              of: { kind: 'fromHand', count: 1, test: [{ types: ['personnel'], costAtLeast: 4 }], text: 'a personnel of cost 4 or more' },
+            },
+          ],
+        },
+      ),
     ),
   ]),
   // (#2282) A user of the cover, with an empty hand when the completion's offer is taken.
@@ -372,8 +479,8 @@ export const IMD: CardDefinition[] = [
         'table',
         { kind: 'missionCompleted', cover: 'user', where: (_, { view }) => view.hand.length === 0 },
         [score(5)],
-        { limit: ONCE_EACH_TURN }
-      )
+        { limit: ONCE_EACH_TURN },
+      ),
     ),
   ]),
 ];

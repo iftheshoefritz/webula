@@ -21,7 +21,17 @@ const RAAKIN = 'Raakin Dominant Augment';
 
 const card = (id: string, type: string, extra: Record<string, unknown> = {}): CardInstance => ({
   id,
-  card: { collectorsinfo: id, imagefile: id, unique: 'n', gametext: '', cost: '1', type, name: id, originalName: id, ...extra } as CardInstance['card'],
+  card: {
+    collectorsinfo: id,
+    imagefile: id,
+    unique: 'n',
+    gametext: '',
+    cost: '1',
+    type,
+    name: id,
+    originalName: id,
+    ...extra,
+  } as CardInstance['card'],
   face: 'up',
 });
 const person = (id: string, stopped = false): CardInstance => ({
@@ -76,7 +86,13 @@ describe('Attempt done on a mission that is not completed fails the attempt (5.c
     // `involved` is taken before the stop: Ann, who was unstopped, not Bob.
     expect(failed.table.missions[0].involved).toEqual(['ann']);
     expect(failed.log).toHaveLength(before.log.length + 1);
-    expect(failed.log.at(-1)).toMatchObject({ kind: 'attemptEnded', failed: true, involved: ['ann'], involvedIds: ['ann'], stopped: ['ann'] });
+    expect(failed.log.at(-1)).toMatchObject({
+      kind: 'attemptEnded',
+      failed: true,
+      involved: ['ann'],
+      involvedIds: ['ann'],
+      stopped: ['ann'],
+    });
     expect(logEntryText(failed.log.at(-1)!)).toBe('Failed the attempt at rock; stopped ann');
 
     const undone = gameReducer(failed, { type: 'undo' });
@@ -132,7 +148,10 @@ describe('Raakin Dominant Augment (#2195)', () => {
     const failed = gameReducer(attempting([real('raakin', RAAKIN)]), { type: 'endAttempt' });
     const offer = raakinOffer(failed)!;
     expect(offer).toBeDefined();
-    expect(offer.event).toMatchObject({ kind: 'attemptFailed', involved: expect.arrayContaining([{ id: 'raakin', name: expect.any(String) }]) });
+    expect(offer.event).toMatchObject({
+      kind: 'attemptFailed',
+      involved: expect.arrayContaining([{ id: 'raakin', name: expect.any(String) }]),
+    });
     expect(offer.row.may).toBe(false);
 
     const used = gameReducer(failed, { type: 'useTrigger', target: offer.target });
@@ -145,7 +164,10 @@ describe('Raakin Dominant Augment (#2195)', () => {
   it('is not offered when he was not involved, or when the mission was completed', () => {
     const stopped = { ...real('raakin', RAAKIN), stopped: true };
     expect(raakinOffer(gameReducer(attempting([stopped]), { type: 'endAttempt' }))).toBeUndefined();
-    const completed = run(attempting([real('raakin', RAAKIN)]), [{ type: 'setMissionCompleted', missionIndex: 0, completed: true }, { type: 'endAttempt' }]);
+    const completed = run(attempting([real('raakin', RAAKIN)]), [
+      { type: 'setMissionCompleted', missionIndex: 0, completed: true },
+      { type: 'endAttempt' },
+    ]);
     expect(raakinOffer(completed)).toBeUndefined();
   });
 });

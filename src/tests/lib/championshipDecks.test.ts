@@ -61,8 +61,9 @@ describe('championshipDecks', () => {
   });
 
   it('titles a deck <deckName> - <player> - <event>', () => {
-    expect(championshipDeckTitle(deck('2026 Worlds Day One', 'Common Ledos Deck', 'Michael Van Breemen')))
-      .toBe('Common Ledos Deck - Michael Van Breemen - 2026 Worlds Day One');
+    expect(championshipDeckTitle(deck('2026 Worlds Day One', 'Common Ledos Deck', 'Michael Van Breemen'))).toBe(
+      'Common Ledos Deck - Michael Van Breemen - 2026 Worlds Day One',
+    );
   });
 
   it('encodes a file name with spaces and non-ASCII characters', async () => {
@@ -89,8 +90,12 @@ describe('championshipDecks', () => {
 
   describe('visibleChampionshipDecks (#1327)', () => {
     const original = process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS;
-    beforeEach(() => { process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = 'early@example.com'; });
-    afterEach(() => { process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = original; });
+    beforeEach(() => {
+      process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = 'early@example.com';
+    });
+    afterEach(() => {
+      process.env.NEXT_PUBLIC_EARLY_ACCESS_EMAILS = original;
+    });
 
     const permitted = { ...deck('A', 'one', 'p1'), authorizedUse: true };
     const hidden = deck('B', 'two', 'p2');
@@ -110,20 +115,18 @@ describe('championshipDecks', () => {
   });
 
   it('keeps no Championship deck file under public/ (#1327)', () => {
-    const rows = JSON.parse(
-      readFileSync(join(process.cwd(), 'championship-decks', 'index.json'), 'utf-8')
-    ) as ChampionshipDeck[];
+    const rows = JSON.parse(readFileSync(join(process.cwd(), 'championship-decks', 'index.json'), 'utf-8')) as ChampionshipDeck[];
     const names = new Set(rows.map((row) => row.file));
-    const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-      entry.isDirectory() ? (entry.name === 'cardimages' ? [] : walk(join(dir, entry.name))) : [entry.name]);
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? (entry.name === 'cardimages' ? [] : walk(join(dir, entry.name))) : [entry.name],
+      );
     const publicFiles = walk(join(process.cwd(), 'public'));
     expect(publicFiles.filter((name) => names.has(name))).toEqual([]);
   });
 
   it('gives every row of the real index an authorizedUse of true or false', () => {
-    const rows = JSON.parse(
-      readFileSync(join(process.cwd(), 'championship-decks', 'index.json'), 'utf-8')
-    ) as ChampionshipDeck[];
+    const rows = JSON.parse(readFileSync(join(process.cwd(), 'championship-decks', 'index.json'), 'utf-8')) as ChampionshipDeck[];
     const missing = rows.filter((row) => typeof row.authorizedUse !== 'boolean').map((row) => row.file);
     expect(missing).toEqual([]);
   });

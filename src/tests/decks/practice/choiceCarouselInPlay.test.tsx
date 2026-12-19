@@ -23,7 +23,12 @@ afterAll(() => {
 
 // Invented cards.
 const card = (id: string, name: string, type = 'event', cost = 2): CardInstance =>
-  ({ id, key: id, face: 'up', card: { type, name: name.toLowerCase(), originalName: name, cost: String(cost), collectorsinfo: id, imagefile: id } } as any);
+  ({
+    id,
+    key: id,
+    face: 'up',
+    card: { type, name: name.toLowerCase(), originalName: name, cost: String(cost), collectorsinfo: id, imagefile: id },
+  }) as any;
 const SOURCE = card('source', 'Invented Source', 'personnel');
 const A = card('a', 'Alpha');
 const B = card('b', 'Beta');
@@ -36,7 +41,7 @@ function panel(step: ResolveStep, carousel: boolean) {
   return render(
     <DndContext>
       <ResolvingPanel instance={SOURCE} hidden={false} escapeActive onViewTable={jest.fn()} step={step} carouselOn={carousel} />
-    </DndContext>
+    </DndContext>,
   );
 }
 

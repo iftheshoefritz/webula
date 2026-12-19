@@ -1,4 +1,4 @@
-import { Providers } from './providers'
+import { Providers } from './providers';
 import '../styles/globals.css';
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
@@ -37,9 +37,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       </head>
       <body>
         <Providers>
-          <ErrorBoundary>
-            {children}
-          </ErrorBoundary>
+          <ErrorBoundary>{children}</ErrorBoundary>
           <ConsentBanner />
           <footer className="text-center text-xs text-gray-500 py-4">
             <Link href="/privacy" className="underline hover:text-gray-300">

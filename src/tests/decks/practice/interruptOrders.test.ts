@@ -24,11 +24,23 @@ const card = (id: string, row: Record<string, unknown>): CardInstance => ({
 });
 const interrupt = (id: string, name: string) => card(id, { type: 'interrupt', name: name.toLowerCase(), originalName: name });
 const person = (id: string, name: string, row: Record<string, unknown> = {}) =>
-  card(id, { type: 'personnel', name: name.toLowerCase(), originalName: name, affiliation: 'federation', integrity: '5', cunning: '5', strength: '5', ...row });
+  card(id, {
+    type: 'personnel',
+    name: name.toLowerCase(),
+    originalName: name,
+    affiliation: 'federation',
+    integrity: '5',
+    cunning: '5',
+    strength: '5',
+    ...row,
+  });
 const dilemma = (id: string, name: string) => card(id, { type: 'dilemma', name: name.toLowerCase(), originalName: name });
 const mission = (id: string, name: string, missiontype: string, quadrant: string) =>
   card(id, { type: 'mission', name: name.toLowerCase(), originalName: name, missiontype, quadrant });
-const ship = (id: string, name: string, crew: CardInstance[]): CardInstance => ({ ...card(id, { type: 'ship', name: name.toLowerCase(), originalName: name }), crew });
+const ship = (id: string, name: string, crew: CardInstance[]): CardInstance => ({
+  ...card(id, { type: 'ship', name: name.toLowerCase(), originalName: name }),
+  crew,
+});
 
 const DECK = [person('d1', 'Invented One'), person('d2', 'Invented Two'), person('d3', 'Invented Three')];
 
@@ -37,7 +49,13 @@ function table(over: Partial<TableState> = {}, slots: Partial<TableState['missio
     ...initialTableState,
     segment: 'orders',
     drawDeck: DECK,
-    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({ mission: null, ships: [], awayTeam: [], underMission: [], ...(slots[i] ?? {}) })),
+    missions: Array.from({ length: MISSION_SLOTS }, (_, i) => ({
+      mission: null,
+      ships: [],
+      awayTeam: [],
+      underMission: [],
+      ...(slots[i] ?? {}),
+    })),
     ...over,
   };
 }
@@ -49,7 +67,9 @@ describe('Defend It and Hope and Stunning Reversal (#2402): "Order - Stop your L
   const leader = person('lead', 'Invented Leader', { skills: 'Leadership' });
   const other = person('oth', 'Invented Other', { skills: 'Medical' });
   const start = (name = 'Defend It and Hope') =>
-    initialGameState(table({ hand: [interrupt('dih', name)] }, [{ mission: mission('m0', 'Invented Planet', 'P', 'A'), awayTeam: [leader, other] }]));
+    initialGameState(
+      table({ hand: [interrupt('dih', name)] }, [{ mission: mission('m0', 'Invented Planet', 'P', 'A'), awayTeam: [leader, other] }]),
+    );
 
   it('models only the Order clause of each, a stop of a Leadership personnel and a draw of two', () => {
     for (const title of ['Defend It and Hope', 'Stunning Reversal']) {
@@ -80,7 +100,9 @@ describe('Defend It and Hope and Stunning Reversal (#2402): "Order - Stop your L
     const done = run(used, { type: 'effectStep' });
     expect(done.table.hand.map((c) => c.id)).toEqual(['d1', 'd2']);
     expect(done.log).toHaveLength(1);
-    expect(logEntryText(done.log[0])).toBe("Used Stunning Reversal's order: stopped Invented Leader, drew 2 cards, discarded Stunning Reversal");
+    expect(logEntryText(done.log[0])).toBe(
+      "Used Stunning Reversal's order: stopped Invented Leader, drew 2 cards, discarded Stunning Reversal",
+    );
     expect(run(done, { type: 'undo' }).table).toBe(s.table);
   });
 });
@@ -90,8 +112,11 @@ describe('Alternate Identity (#2402): "Order - Replace a [Rom] personnel you com
   const start = () =>
     initialGameState(
       table({ hand: [interrupt('ai', 'Alternate Identity'), rom('hr', 'Invented Hand Romulan'), person('hf', 'Invented Hand Fed')] }, [
-        { mission: mission('m0', 'Invented Planet', 'P', 'A'), awayTeam: [rom('tr', 'Invented Table Romulan'), person('tf', 'Invented Table Fed')] },
-      ])
+        {
+          mission: mission('m0', 'Invented Planet', 'P', 'A'),
+          awayTeam: [rom('tr', 'Invented Table Romulan'), person('tf', 'Invented Table Fed')],
+        },
+      ]),
     );
 
   it('replaces a [Rom] personnel with a [Rom] personnel of the hand, the replaced one to the discard pile', () => {
@@ -124,8 +149,8 @@ describe('Old Feelings (#2402): "Order - Stop two of your personnel to choose on
             mission: { ...mission('m0', 'Invented Planet', 'P', 'A'), placedOn: [dilemma('md', 'Invented Mission Dilemma')] },
             awayTeam: [person('p1', 'Invented P1'), person('p2', 'Invented P2'), person('p3', 'Invented P3')],
           },
-        ]
-      )
+        ],
+      ),
     );
   const use: GameAction = { type: 'useOrder', id: 'of', order: 0, picks: [['p1'], ['p2']] };
 
@@ -154,7 +179,7 @@ describe('Old Feelings (#2402): "Order - Stop two of your personnel to choose on
     const done = run(chosen, { type: 'effectStep', ids: ['dp'] });
     expect(done.table.drawDeck.map((c) => c.id)).toEqual(['d1', 'd2', 'd3', 'dp']);
     expect(logEntryText(done.log[0])).toBe(
-      "Used Old Feelings's order: stopped Invented P1, stopped Invented P2, chose to take a personnel from your discard pile and place him or her on the bottom of his or her owner's deck, then took Invented Lost from the discard pile onto the bottom of the draw deck, discarded Old Feelings"
+      "Used Old Feelings's order: stopped Invented P1, stopped Invented P2, chose to take a personnel from your discard pile and place him or her on the bottom of his or her owner's deck, then took Invented Lost from the discard pile onto the bottom of the draw deck, discarded Old Feelings",
     );
     const placed = gameEventsOf(done.log[0], done.table).flatMap((e) => (e.kind === 'placed' ? [e] : []));
     expect(placed.map((e) => [e.to, e.cards.map((c) => c.id)])).toEqual([['drawDeckBottom', ['dp']]]);
@@ -164,12 +189,21 @@ describe('Old Feelings (#2402): "Order - Stop two of your personnel to choose on
 describe('Signs of Sentience (#2402): "To play this interrupt, stop your Android and your non-Android present together."', () => {
   const start = () =>
     initialGameState(
-      table({ hand: [interrupt('ss', 'Signs of Sentience')], discard: [person('da', 'Invented Lost Android', { species: 'Android' }), person('dh', 'Invented Lost Human', { species: 'Human' })] }, [
+      table(
         {
-          mission: mission('m0', 'Invented Planet', 'P', 'A'),
-          awayTeam: [person('an', 'Invented Android', { species: 'Android' }), person('hu', 'Invented Human', { species: 'Human' })],
+          hand: [interrupt('ss', 'Signs of Sentience')],
+          discard: [
+            person('da', 'Invented Lost Android', { species: 'Android' }),
+            person('dh', 'Invented Lost Human', { species: 'Human' }),
+          ],
         },
-      ])
+        [
+          {
+            mission: mission('m0', 'Invented Planet', 'P', 'A'),
+            awayTeam: [person('an', 'Invented Android', { species: 'Android' }), person('hu', 'Invented Human', { species: 'Human' })],
+          },
+        ],
+      ),
     );
 
   it('offers the first order only: the second, a destroy by a count of the revealed hand, is not modelled', () => {
@@ -190,15 +224,25 @@ describe('Signs of Sentience (#2402): "To play this interrupt, stop your Android
 });
 
 describe('Homeward Bound (#2402)', () => {
-  const voy = (id: string, stopped = false) => ({ ...person(id, `Invented Voyager ${id}`, { icons: '[Voy]' }), ...(stopped ? { stopped: true } : {}) });
+  const voy = (id: string, stopped = false) => ({
+    ...person(id, `Invented Voyager ${id}`, { icons: '[Voy]' }),
+    ...(stopped ? { stopped: true } : {}),
+  });
   // A completed [DQ] space mission with a crew, an away team at a planet mission, and three unstopped [Voy] personnel:
   // a stopped personnel's icons cannot be used (Glossary › stopped, p. 20), so the stopped ones do not count.
   const start = (planet = true, hand = [interrupt('hb', 'Homeward Bound')]) =>
     initialGameState(
       table({ hand, score: 20 }, [
-        { mission: mission('m0', 'Invented Delta Space', 'S', 'D'), completed: true, ships: [ship('sh', 'Invented Ship', [voy('v1', true), voy('v2'), voy('v3', true)])] },
-        { mission: planet ? mission('m1', 'Invented Planet', 'P', 'A') : mission('m1', 'Invented Space', 'S', 'A'), awayTeam: [voy('v4', true), voy('v5'), voy('v6')] },
-      ])
+        {
+          mission: mission('m0', 'Invented Delta Space', 'S', 'D'),
+          completed: true,
+          ships: [ship('sh', 'Invented Ship', [voy('v1', true), voy('v2'), voy('v3', true)])],
+        },
+        {
+          mission: planet ? mission('m1', 'Invented Planet', 'P', 'A') : mission('m1', 'Invented Space', 'S', 'A'),
+          awayTeam: [voy('v4', true), voy('v5'), voy('v6')],
+        },
+      ]),
     );
 
   it('reads "only one copy of this interrupt each turn" as a limit of every copy', () => {
@@ -222,7 +266,7 @@ describe('Homeward Bound (#2402)', () => {
     // The away team at the planet mission is not at a [DQ] space mission.
     expect(done.table.missions[1].awayTeam[0].stopped).toBe(true);
     expect(logEntryText(done.log[0])).toBe(
-      "Used Homeward Bound's order: lost 5 points, then unstopped Invented Voyager v1 and Invented Voyager v3, removed Homeward Bound from the game"
+      "Used Homeward Bound's order: lost 5 points, then unstopped Invented Voyager v1 and Invented Voyager v3, removed Homeward Bound from the game",
     );
   });
 
@@ -240,7 +284,10 @@ describe('Homeward Bound (#2402)', () => {
 
   it('offers one copy each turn: after one copy is played, a second copy waits for the next turn', () => {
     const s = start(true, [interrupt('hb', 'Homeward Bound'), interrupt('hb2', 'Homeward Bound')]);
-    expect(offered(s)).toEqual([['hb', 0], ['hb2', 0]]);
+    expect(offered(s)).toEqual([
+      ['hb', 0],
+      ['hb2', 0],
+    ]);
     const done = run(s, { type: 'useOrder', id: 'hb', order: 0 }, { type: 'effectStep' }, { type: 'effectStep' });
     expect(pendingOrderOf(done)).toBeNull();
     expect(offered(done)).toEqual([]);

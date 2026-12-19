@@ -10,10 +10,7 @@ function escapeForDriveQuery(value: string): string {
   return value.replace(/'/g, "\\'");
 }
 
-async function findFileIdByTrekccDeckId(
-  drive: drive_v3.Drive,
-  trekccDeckId: string
-): Promise<string | null> {
+async function findFileIdByTrekccDeckId(drive: drive_v3.Drive, trekccDeckId: string): Promise<string | null> {
   const response = await drive.files.list({
     spaces: 'appDataFolder',
     q: `appProperties has { key='${TREKCC_DECK_ID_PROPERTY}' and value='${escapeForDriveQuery(trekccDeckId)}' }`,
@@ -33,7 +30,12 @@ export type IdempotentWriteResult = { status: 'created' | 'updated'; fileId: str
 // always writes in place.
 export async function writeDeckIdempotent(
   drive: drive_v3.Drive,
-  { fileName, content, trekccDeckId, targetParentId }: { fileName: string; content: string; trekccDeckId?: string | null; targetParentId?: string }
+  {
+    fileName,
+    content,
+    trekccDeckId,
+    targetParentId,
+  }: { fileName: string; content: string; trekccDeckId?: string | null; targetParentId?: string },
 ): Promise<IdempotentWriteResult> {
   const media = {
     mimeType: DECK_MIME_TYPE,

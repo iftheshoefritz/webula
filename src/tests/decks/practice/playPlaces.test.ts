@@ -81,7 +81,7 @@ describe("a ship's own text for the cards played aboard it", () => {
     expect(sorted(playPlacesOf(row('Tricorder'), table))?.crews).toEqual([relativity.id]);
   });
 
-  it("U.S.S. Voyager takes a [Voy] personnel only while it is at a [DQ] mission, and Tykk takes no equipment", () => {
+  it('U.S.S. Voyager takes a [Voy] personnel only while it is at a [DQ] mission, and Tykk takes no equipment', () => {
     const voyager = instance('U.S.S. Voyager Home Away From Home');
     const tykk = instance('Tykk');
     const kim = row(cards.find((c) => c.type === 'personnel' && c.icons.includes('[voy]') && c.affiliation === 'federation')!.originalName);
@@ -150,7 +150,7 @@ describe("the played card's own text", () => {
 });
 
 describe("a mission's own text", () => {
-  it("Curnab Sector takes Temporal ships, off while the player commands a headquarters", () => {
+  it('Curnab Sector takes Temporal ships, off while the player commands a headquarters', () => {
     const relativity = row('U.S.S. Relativity Federation Timeship');
     const curnab = { mission: instance('Curnab Sector Prevent Historical Disruption') };
     expect(sorted(playPlacesOf(relativity, tableOf([curnab])))?.shipRows).toEqual([0]);
@@ -199,8 +199,12 @@ describe('the parse', () => {
     });
   });
 
-  it('reads an opponent\'s ship as no place, and a condition it cannot read as unread', () => {
-    expect(classifySentence("while you command two founders, you may play this personnel at cost +2 aboard an opponent's ship").kind).toBe('notAPlace');
-    expect(classifySentence("while you command {qo'nos} and no other [aq] missions, you may play this ship at your [dq] mission").kind).toBe('unread');
+  it("reads an opponent's ship as no place, and a condition it cannot read as unread", () => {
+    expect(classifySentence("while you command two founders, you may play this personnel at cost +2 aboard an opponent's ship").kind).toBe(
+      'notAPlace',
+    );
+    expect(
+      classifySentence("while you command {qo'nos} and no other [aq] missions, you may play this ship at your [dq] mission").kind,
+    ).toBe('unread');
   });
 });

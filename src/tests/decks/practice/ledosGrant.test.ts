@@ -37,7 +37,7 @@ const newGame = (missions: CardInstance[]): GameState =>
       cards: Array.from({ length: 10 }, (_, i) => instance(`c${i}`)),
       missions,
       dilemmas: [],
-    })
+    }),
   );
 
 const draw7 = (game: GameState) => gameReducer(game, { type: 'drawOpeningHand' });
@@ -45,13 +45,22 @@ const counters = (game: GameState) => turnCounters(game.log, game.table.turn);
 
 describe('the Ledos model (#1755)', () => {
   const m = (name: string, requirements: string, type = 'p'): CostMission =>
-    ({ name, requirements: requirements.toLowerCase(), type, completed: false, points: 30, icons: [], quadrant: '', dilemmasUnder: 0 }) as CostMission;
+    ({
+      name,
+      requirements: requirements.toLowerCase(),
+      type,
+      completed: false,
+      points: 30,
+      icons: [],
+      quadrant: '',
+      dilemmasUnder: 0,
+    }) as CostMission;
   const facts = (missions: CostMission[]) => ({ missions }) as unknown as CostFacts;
 
   it('grants 5 with fewer than two headquarters and no skill shared', () => {
-    expect(firstTurnGrantsOf(facts([m(LEDOS, 'Anthropology, Honor, and Cunning>32'), m('A', 'Law and Cunning>30'), m('HQ', '', 'h')]))).toEqual([
-      { title: 'Ledos', amount: 5, reason: 'fewer than two headquarters, and no two missions require the same skill' },
-    ]);
+    expect(
+      firstTurnGrantsOf(facts([m(LEDOS, 'Anthropology, Honor, and Cunning>32'), m('A', 'Law and Cunning>30'), m('HQ', '', 'h')])),
+    ).toEqual([{ title: 'Ledos', amount: 5, reason: 'fewer than two headquarters, and no two missions require the same skill' }]);
   });
 
   it('grants nothing with two headquarters, a shared skill, or no Ledos', () => {

@@ -24,7 +24,12 @@ afterAll(() => {
 
 // Invented cards.
 const card = (id: string, name: string, type = 'event', cost = 2): CardInstance =>
-  ({ id, key: id, face: 'up', card: { type, name: name.toLowerCase(), originalName: name, cost: String(cost), collectorsinfo: id, imagefile: id } } as any);
+  ({
+    id,
+    key: id,
+    face: 'up',
+    card: { type, name: name.toLowerCase(), originalName: name, cost: String(cost), collectorsinfo: id, imagefile: id },
+  }) as any;
 const SOURCE = card('source', 'Invented Source', 'personnel');
 const A = card('a', 'Alpha');
 const B = card('b', 'Beta');
@@ -36,7 +41,7 @@ function panel(step: ResolveStep, carousel: boolean, onViewTable = jest.fn()) {
   return render(
     <DndContext>
       <ResolvingPanel instance={SOURCE} hidden={false} escapeActive onViewTable={onViewTable} step={step} carouselOn={carousel} />
-    </DndContext>
+    </DndContext>,
   );
 }
 
@@ -59,7 +64,9 @@ describe('choosesInCarousel (#2382)', () => {
     expect(choosesInCarousel({ step: 'searchDilemmaPile', cards: [A], onChoose: () => {} })).toBe(true);
     expect(choosesInCarousel({ step: 'downloadCards', cards: [A], max: 1, testText: 'an event', onDownload: () => {} })).toBe(true);
     expect(choosesInCarousel({ step: 'downloadCards', cards: [A], max: 0, testText: 'an event', onDownload: () => {} })).toBe(false);
-    expect(choosesInCarousel({ step: 'downloadCards', cards: [A], max: 1, testText: 'an event', ships: [], onDownload: () => {} })).toBe(false);
+    expect(choosesInCarousel({ step: 'downloadCards', cards: [A], max: 1, testText: 'an event', ships: [], onDownload: () => {} })).toBe(
+      false,
+    );
     const examine = { step: 'examineTake' as const, examined: [A, B], min: 0, max: 1, onApply: () => {} };
     expect(choosesInCarousel({ ...examine, takes: () => true })).toBe(true);
     expect(choosesInCarousel({ ...examine, takes: () => false })).toBe(false);
@@ -81,7 +88,9 @@ describe('fromDiscard in the carousel (#2382)', () => {
 
     const fromCarousel = jest.fn();
     panel(step(fromCarousel), true);
-    expect(screen.getByTestId('pile-carousel-task')).toHaveTextContent('Take up to 2 cards from your discard pile to shuffle into your deck');
+    expect(screen.getByTestId('pile-carousel-task')).toHaveTextContent(
+      'Take up to 2 cards from your discard pile to shuffle into your deck',
+    );
     expect(screen.getByTestId('pile-carousel-none')).toHaveTextContent('Choose none');
     pick('Gamma');
     pick('Alpha');
@@ -270,7 +279,9 @@ describe('DownloadChoiceCarousel (#2382)', () => {
   it('hands the picks to onConfirm, labels each card with its cost and discount, and Cancel closes', () => {
     const onConfirm = jest.fn();
     const onClose = jest.fn();
-    render(<DownloadChoiceCarousel title="Invented Source" cards={[A, B, C]} max={2} discount={1} onConfirm={onConfirm} onClose={onClose} />);
+    render(
+      <DownloadChoiceCarousel title="Invented Source" cards={[A, B, C]} max={2} discount={1} onConfirm={onConfirm} onClose={onClose} />,
+    );
     expect(screen.getByTestId('pile-carousel-task')).toHaveTextContent('Invented Source: download up to 2 events');
     expect(screen.getByTestId('pile-carousel-label')).toHaveTextContent('cost 2, −1 this turn');
     expect(confirm()).toBeDisabled();
@@ -298,7 +309,7 @@ describe('a "may" download in the carousel (#2382, #2365)', () => {
           step={{ step: 'downloadCards', cards: [A, B], max: 2, testText: 'up to two events', onDownload }}
           played={{ text: 'You may download up to two events.', condition: null, started: false, endable: true, skippable: true, onEnd }}
         />
-      </DndContext>
+      </DndContext>,
     );
     fireEvent.click(screen.getByTestId('pile-carousel-none'));
     expect(onEnd).toHaveBeenCalled();

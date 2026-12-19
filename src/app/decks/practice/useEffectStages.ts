@@ -2,15 +2,59 @@ import { shownCardsOf } from './game/show';
 import { revealedThisWayOf } from './game/examine';
 import { handPlaceCandidates, pickedFromSourceCandidates } from './game/place';
 import { takeCandidates } from './game/take';
-import { pendingPlayEffectOf, pendingOrderOf, pendingTriggerOf, type PendingPlayEffect, downloadPlaceShipsOf, unchosenCandidatesOf, faceExchangeCandidatesOf, resolveStageOf, triggerUnstopCandidatesOf, usedSkillDownloadOf } from './game/pending';
+import {
+  pendingPlayEffectOf,
+  pendingOrderOf,
+  pendingTriggerOf,
+  type PendingPlayEffect,
+  downloadPlaceShipsOf,
+  unchosenCandidatesOf,
+  faceExchangeCandidatesOf,
+  resolveStageOf,
+  triggerUnstopCandidatesOf,
+  usedSkillDownloadOf,
+} from './game/pending';
 import { useState } from 'react';
-import { EffectStage, drawWanted, stepOf, discardableFromHand, handCount, examineCount, examinesDrawDeck, examineTakeMax, examineTakeMin, examineTakes, downloadMayTakeNone, downloadMost, downloadPlaceText, downloadTakes, exchangeAffiliationOf, pairedPickFits, cardSourceText, type NameCardOf } from '../../../lib/effectSteps';
+import {
+  EffectStage,
+  drawWanted,
+  stepOf,
+  discardableFromHand,
+  handCount,
+  examineCount,
+  examinesDrawDeck,
+  examineTakeMax,
+  examineTakeMin,
+  examineTakes,
+  downloadMayTakeNone,
+  downloadMost,
+  downloadPlaceText,
+  downloadTakes,
+  exchangeAffiliationOf,
+  pairedPickFits,
+  cardSourceText,
+  type NameCardOf,
+} from '../../../lib/effectSteps';
 import { ResolveStep } from './ResolvingPanel';
 import { type EffectStepInput, GameAction } from './game/state';
 import { personnelCandidateGroups, downloadCopyOf, exchangeCandidatesOf, exchangeMatches } from './personnelChoice';
 import { costFactsOf } from './costFacts';
 import { CardInstance, findInstanceAnywhere, HAND_LIMIT } from './tableReducer';
-import { chooseSkillCardOf, chooseSkillOptions, chooseAffiliationOptions, removeDamageShipsOf, removeDamageCandidates, completedMissionSlots, discardPileCards, destroyEventCandidates, removableDilemmasOf, inPlayPlaceOf, placeShipMissionsOf, scoreStepPoints, unstopCandidates } from './orders';
+import {
+  chooseSkillCardOf,
+  chooseSkillOptions,
+  chooseAffiliationOptions,
+  removeDamageShipsOf,
+  removeDamageCandidates,
+  completedMissionSlots,
+  discardPileCards,
+  destroyEventCandidates,
+  removableDilemmasOf,
+  inPlayPlaceOf,
+  placeShipMissionsOf,
+  scoreStepPoints,
+  unstopCandidates,
+} from './orders';
 import { nameableDilemmaTitles } from './dilemmaTitles';
 import { commandsPersonnel } from './game/runStage';
 import { resolveModelOf } from '../../../lib/resolveModels';
@@ -80,7 +124,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
             ...(step.may ? { may: true as const } : {}),
             onDraw: (personnelId) => send(personnelId ? { personnelId } : {}),
           };
-        return { step: 'draw', groups: [], fixed: drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0, onDraw: () => send({}) };
+        return {
+          step: 'draw',
+          groups: [],
+          fixed: drawWanted(step.count, { anyCompleted: anyMissionCompleted }) ?? 0,
+          onDraw: () => send({}),
+        };
       case 'discard': {
         // The verb discard (#2353): the hand's pick has a panel, the top of the draw deck none.
         if (step.of.kind !== 'fromHand') return undefined;
@@ -101,7 +150,8 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // The verb examine on a dilemma selector (#2307): the cards shown and left where they are. Math is Just Another
         // Language's dilemma stack (#2187), Cold Calculations' unchosen dilemmas (#2177).
         if (!examinesDrawDeck(step)) {
-          if (step.of.kind === 'dilemmaStack') return { step: 'examineDilemmas', cards: shownCardsOf(table, step.of), stack: true, onContinue: () => send({}) };
+          if (step.of.kind === 'dilemmaStack')
+            return { step: 'examineDilemmas', cards: shownCardsOf(table, step.of), stack: true, onContinue: () => send({}) };
           if (step.of.kind !== 'unchosenDilemmas' || !pendingTrigger) return undefined;
           return { step: 'examineDilemmas', cards: unchosenCandidatesOf(game, pendingTrigger), onContinue: () => send({}) };
         }
@@ -110,11 +160,20 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         const max = examineTakeMax(step, costFactsOf(table, []));
         // An examine that puts the cards back (#2017) has a panel of its own.
         if (step.rest !== 'bottomOrdered')
-          return { step: 'examineReplace', examined, rest: step.rest, onApply: (top: string[], bottom: string[]) => send({ take: [], top, bottom }) };
+          return {
+            step: 'examineReplace',
+            examined,
+            rest: step.rest,
+            onApply: (top: string[], bottom: string[]) => send({ take: [], top, bottom }),
+          };
         return {
           step: 'examineTake',
           examined,
-          min: examineTakeMin(step, examined.map((c) => c.card), max),
+          min: examineTakeMin(
+            step,
+            examined.map((c) => c.card),
+            max,
+          ),
           max,
           takes: (c: CardInstance) => examineTakes(step, c.card),
           ...(step.testText ? { testText: step.testText } : {}),
@@ -135,7 +194,10 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // A download "with that skill" (#2284) reads the skills the trigger's use recorded.
         const of = usedSkillDownloadOf(game.log, pendingTrigger, step.of);
         const to = step.to;
-        const max = to.kind === 'hand' || to.kind === 'each' ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length }) : 1;
+        const max =
+          to.kind === 'hand' || to.kind === 'each'
+            ? downloadMost(step.upTo, { completed: table.missions.filter((s) => s.completed === true).length })
+            : 1;
         return {
           step: 'downloadCards',
           cards: table.drawDeck.filter((c) => downloadTakes(of, c.card)),
@@ -156,7 +218,12 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         if (step.of.kind === 'skill') {
           // Renewal Scroll (#1837): a skill of the card the order placed on its card.
           const card = chooseSkillCardOf(table, sourceId);
-          return { step: 'chooseSkill', ...(card ? { card } : {}), skills: chooseSkillOptions(table, sourceId, step.of), onChoose: (skill) => send({ skill }) };
+          return {
+            step: 'chooseSkill',
+            ...(card ? { card } : {}),
+            skills: chooseSkillOptions(table, sourceId, step.of),
+            onChoose: (skill) => send({ skill }),
+          };
         }
         // A skill the target has (#2331), or another personnel's (#2401), is the value of an attempt ability's gain: an
         // effect has no target.
@@ -178,7 +245,13 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
         // trigger's (#2188): on the ship of the removal of damage at a headquarters, or on a ship at its mission.
         const holder = sourceId ?? pendingTrigger?.target.source;
         if (!holder) return undefined;
-        return { step: 'removeDamage', ships: removeDamageShipsOf(table, holder, step), cards: removeDamageCandidates(table, holder, step), placeOf: (id) => inPlayPlaceOf(table, id), onRemove: (ids) => send({ ids }) };
+        return {
+          step: 'removeDamage',
+          ships: removeDamageShipsOf(table, holder, step),
+          cards: removeDamageCandidates(table, holder, step),
+          placeOf: (id) => inPlayPlaceOf(table, id),
+          onRemove: (ids) => send({ ids }),
+        };
       }
       case 'nameCard':
         // Data From the City of Rateg, Roger Korby (#2024): a dilemma title, or a personnel the player commands; the
@@ -306,13 +379,23 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           };
         }
         // "Destroy an event." (#2014): an event in the core or placed on a mission card, or none.
-        return { step: 'destroyEvent', events: destroyEventCandidates(table), placeOf: (id) => inPlayPlaceOf(table, id), onDestroy: (id) => send({ ids: id ? [id] : [] }) };
+        return {
+          step: 'destroyEvent',
+          events: destroyEventCandidates(table),
+          placeOf: (id) => inPlayPlaceOf(table, id),
+          onDestroy: (id) => send({ ids: id ? [id] : [] }),
+        };
       }
       case 'removeFromGame':
         // The verb remove from the game (#2297): its pick, Borg Nanoprobes' (#2013) dilemma with no card on it, in the
         // core or on a mission card. The top of the dilemma pile and the cards revealed this way take no input.
         if (step.of.kind !== 'pickedDilemma') return undefined;
-        return { step: 'removeDilemma', cards: removableDilemmasOf(table, step.of), placeOf: (id) => inPlayPlaceOf(table, id), onRemove: (id) => send({ ids: [id] }) };
+        return {
+          step: 'removeDilemma',
+          cards: removableDilemmasOf(table, step.of),
+          placeOf: (id) => inPlayPlaceOf(table, id),
+          onRemove: (id) => send({ ids: [id] }),
+        };
       case 'exchange': {
         // The verb exchange (#2302) owns its prompt, by its places.
         const affiliation = exchangeAffiliationOf(step);
@@ -362,19 +445,43 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
       case 'unstop': {
         // Furel Resistance Scout (#2020): the stopped personnel that pass the test, from none to `upTo` of them. A
         // trigger's (#2197) reads the place its use recorded; Fel Hands-on's two groups must be of one size.
-        const cards = sourceId ? unstopCandidates(table, step, sourceId) : pendingTrigger ? triggerUnstopCandidatesOf(game, pendingTrigger, step) : null;
+        const cards = sourceId
+          ? unstopCandidates(table, step, sourceId)
+          : pendingTrigger
+            ? triggerUnstopCandidatesOf(game, pendingTrigger, step)
+            : null;
         if (!cards) return undefined;
         const byId = new Map(cards.map((c) => [c.id, c]));
         // "Unstop each of …" (#2402, Homeward Bound's order): every candidate, shown, with no pick.
-        if (step.each) return { step: 'orderCost', task: `Unstop each ${step.testText}`, action: 'Unstop', count: cards.length, upTo: true, each: true, cards, onPay: () => send({}) };
+        if (step.each)
+          return {
+            step: 'orderCost',
+            task: `Unstop each ${step.testText}`,
+            action: 'Unstop',
+            count: cards.length,
+            upTo: true,
+            each: true,
+            cards,
+            onPay: () => send({}),
+          };
         return {
           step: 'orderCost',
-          task: step.pairedWith ? `Unstop up to ${step.upTo} ${step.testText} and as many ${step.pairedWith.testText}` : `Unstop up to ${step.upTo} ${step.testText}`,
+          task: step.pairedWith
+            ? `Unstop up to ${step.upTo} ${step.testText} and as many ${step.pairedWith.testText}`
+            : `Unstop up to ${step.upTo} ${step.testText}`,
           action: 'Unstop',
           count: step.pairedWith ? step.upTo * 2 : step.upTo,
           upTo: true,
           cards,
-          ...(step.pairedWith ? { accepts: (ids: string[]) => pairedPickFits(step, ids.map((id) => byId.get(id)?.card)) } : {}),
+          ...(step.pairedWith
+            ? {
+                accepts: (ids: string[]) =>
+                  pairedPickFits(
+                    step,
+                    ids.map((id) => byId.get(id)?.card),
+                  ),
+              }
+            : {}),
           onPay: (ids) => send({ ids }),
         };
       }
@@ -400,7 +507,9 @@ export function useEffectStages({ table, game, data, dispatch, nameCardOptionsOf
           step: 'attemptChange',
           text: step.text ?? 'Shuffle your hand into your deck',
           action: 'Shuffle',
-          ...(holds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === holds) ? { blocked: `You revealed an ${holds}.` } : {}),
+          ...(holds && table.hand.some((c) => String(c.card?.type ?? '').toLowerCase() === holds)
+            ? { blocked: `You revealed an ${holds}.` }
+            : {}),
           onApply: () => send({}),
         };
       }

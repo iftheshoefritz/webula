@@ -60,7 +60,19 @@ function play(attempt: PileAttempt, stack: DilemmaModel[], seed = 7): { result: 
 
 /** The counts of `PileResult` the recorded effects add up to. */
 function sums(effects: PlayEffect[]) {
-  const out = { stopped: 0, killed: 0, heldInCore: 0, moved: 0, brig: 0, commanded: 0, returned: 0, shipLost: 0, backToPile: 0, notUnder: 0, fetchedNothing: 0 };
+  const out = {
+    stopped: 0,
+    killed: 0,
+    heldInCore: 0,
+    moved: 0,
+    brig: 0,
+    commanded: 0,
+    returned: 0,
+    shipLost: 0,
+    backToPile: 0,
+    notUnder: 0,
+    fetchedNothing: 0,
+  };
   const labels: { title: string; label: string }[] = [];
   for (const e of effects) {
     if (e.op === 'stop') out.stopped += e.ks.length;
@@ -112,7 +124,10 @@ describe('the effects of a play (#1579)', () => {
   });
 
   it('records remove, not kill, for Frozen by Fear and Flare of Rage, and counts them killed', () => {
-    for (const [title, kind] of [['Frozen by Fear', 'space'], ['Flare of Rage', 'planet']] as const) {
+    for (const [title, kind] of [
+      ['Frozen by Fear', 'space'],
+      ['Flare of Rage', 'planet'],
+    ] as const) {
       const { result, effects } = play(attemptOf(kind), [model(title)]);
       expect(effects.filter((e) => e.op === 'kill')).toEqual([]);
       const removed = effects.filter((e) => e.op === 'remove');
@@ -126,7 +141,9 @@ describe('the effects of a play (#1579)', () => {
   it('records the fetched dilemma once, from the real play, and nothing from the play-ahead of a fetch', () => {
     const { result, effects } = play(attemptOf('planet'), [model('Vault of Tomorrow'), model('No Kill I')]);
     expect(result.labels).toEqual([{ title: 'Vault of Tomorrow', label: 'Added Cultural Differences' }]);
-    expect(effects.filter((e) => e.op === 'addBestOnTop')).toEqual([{ title: 'Vault of Tomorrow', op: 'addBestOnTop', added: 'Cultural Differences' }]);
+    expect(effects.filter((e) => e.op === 'addBestOnTop')).toEqual([
+      { title: 'Vault of Tomorrow', op: 'addBestOnTop', added: 'Cultural Differences' },
+    ]);
     const fetched = effects.filter((e) => e.title === 'Cultural Differences' && e.op !== 'select');
     expect(fetched).toHaveLength(1);
     expect(fetched[0]).toMatchObject({ op: 'kill' });
@@ -134,7 +151,10 @@ describe('the effects of a play (#1579)', () => {
   });
 
   it('records the stack ending of Lack of Preparation', () => {
-    const { result, effects } = play(attemptOf('planet', { requirements: parseRequirementBranches('Physics')! }), [model('Lack of Preparation'), model('No Kill I')]);
+    const { result, effects } = play(attemptOf('planet', { requirements: parseRequirementBranches('Physics')! }), [
+      model('Lack of Preparation'),
+      model('No Kill I'),
+    ]);
     expect(effects).toEqual([{ title: 'Lack of Preparation', op: 'endStack' }]);
     expect(result.killed).toBe(0);
   });
@@ -193,19 +213,23 @@ describe('the card ids of pileAttemptOf (#1579)', () => {
       .map((line) => line.split('\t').map((cell) => cell.replace(/^"|"$/g, '').replace(/""/g, '"')));
     const byName = (name: string) => {
       const r = rows.find((row) => row[head.indexOf('Name')] === name)!;
-      return { ...Object.fromEntries(head.map((h, i) => [h.toLowerCase(), (r[i] ?? '').toLowerCase()])), originalName: name, type: 'personnel' } as unknown as PilePersonnelRow;
+      return {
+        ...Object.fromEntries(head.map((h, i) => [h.toLowerCase(), (r[i] ?? '').toLowerCase()])),
+        originalName: name,
+        type: 'personnel',
+      } as unknown as PilePersonnelRow;
     };
     const { attempt, personnelIds } = pileAttemptOf(
       input([
         { id: 'card-1', card: person('Alpha') },
         { id: 'card-2', card: byName('Deanna Troi Major Rakal') },
         { id: 'card-3', card: person('Beta'), stopped: true },
-        { id: 'card-4', card: byName('N\'Vek Soldier of the Underground') },
+        { id: 'card-4', card: byName("N'Vek Soldier of the Underground") },
       ]),
     );
     expect(attempt.livePartners?.length).toBeGreaterThan(0);
     expect(personnelIds).toEqual(['card-1', 'card-2', 'card-4']);
-    expect(attempt.personnel.map((p) => p.name)).toEqual(['Alpha', 'Deanna Troi Major Rakal', 'N\'Vek Soldier of the Underground']);
+    expect(attempt.personnel.map((p) => p.name)).toEqual(['Alpha', 'Deanna Troi Major Rakal', "N'Vek Soldier of the Underground"]);
   });
 });
 
@@ -223,7 +247,13 @@ describe('the chooser of a play (#1593)', () => {
       },
     });
     expect(asked).toEqual([{ count: 2, pool: [0, 1, 2, 3, 4, 5] }]);
-    expect(effects.find((e) => e.op === 'playerChooses')).toEqual({ title: 'Revealed', op: 'playerChooses', count: 2, pool: [0, 1, 2, 3, 4, 5], ks: [4, 2] });
+    expect(effects.find((e) => e.op === 'playerChooses')).toEqual({
+      title: 'Revealed',
+      op: 'playerChooses',
+      count: 2,
+      pool: [0, 1, 2, 3, 4, 5],
+      ks: [4, 2],
+    });
     expect(effects.find((e) => e.op === 'stop')).toMatchObject({ ks: [4, 2] });
   });
 

@@ -7,7 +7,14 @@ import { GameState, initialGameState } from '../../../app/decks/practice/game/st
 import type { RecordEntry } from '../../../app/decks/practice/game/record/entries';
 import { turnMissionFactsOf, turnPlaysOf } from '../../../app/decks/practice/game/record/facts';
 import { logEntryText } from '../../../app/decks/practice/gameLogText';
-import { endOfTurnOffered, offerSkippable, pendingTriggersOf, triggerViewOf, triggerWindowOf, type TriggerOffer } from '../../../app/decks/practice/triggers';
+import {
+  endOfTurnOffered,
+  offerSkippable,
+  pendingTriggersOf,
+  triggerViewOf,
+  triggerWindowOf,
+  type TriggerOffer,
+} from '../../../app/decks/practice/triggers';
 import { TriggerOffers } from '../../../app/decks/practice/TriggerOffers';
 import { triggerRowsOf } from '../../../lib/triggers';
 import { firstTurnEnding } from '../../../lib/triggers/titles/turnEnd';
@@ -24,8 +31,17 @@ const row = (name: string) => {
   const [front, back] = String(found.imagefile).split(',');
   return back ? { ...found, imagefile: front, backimagefile: back } : found;
 };
-const instance = (id: string, name: string, extra: Partial<CardInstance> = {}): CardInstance => ({ id, card: row(name), face: 'up', ...extra });
-const filler = (id: string): CardInstance => ({ id, card: { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' }, face: 'down' });
+const instance = (id: string, name: string, extra: Partial<CardInstance> = {}): CardInstance => ({
+  id,
+  card: row(name),
+  face: 'up',
+  ...extra,
+});
+const filler = (id: string): CardInstance => ({
+  id,
+  card: { type: 'event', name: `card ${id}`, originalName: `Card ${id}`, cost: '1' },
+  face: 'down',
+});
 
 const EARTH = 'Earth Cradle of the Federation';
 const MOAB = 'Moab IV Avert Danger';
@@ -38,7 +54,9 @@ const MANEUVER = 'BaH!';
 
 // Earth (0), a headquarters; Moab IV (1); Meridian (2); the Neutral Sector (3). Tosk stands in the away team of
 // `toskAt`, when given.
-function table(options: { toskAt?: number; meridianBack?: boolean; gorkonBack?: boolean; core?: CardInstance[]; score?: number } = {}): TableState {
+function table(
+  options: { toskAt?: number; meridianBack?: boolean; gorkonBack?: boolean; core?: CardInstance[]; score?: number } = {},
+): TableState {
   const slots: Partial<MissionSlot>[] = [
     { mission: instance('m0', EARTH) },
     { mission: instance('m1', MOAB) },
@@ -59,7 +77,14 @@ function table(options: { toskAt?: number; meridianBack?: boolean; gorkonBack?: 
 }
 
 // An attempt at `mission` in `turn`, as the log records it.
-const attempted = (mission: string, turn: number): RecordEntry => ({ kind: 'attemptStarted', mission, personnel: 1, subtract: 0, turn, segment: 'orders' });
+const attempted = (mission: string, turn: number): RecordEntry => ({
+  kind: 'attemptStarted',
+  mission,
+  personnel: 1,
+  subtract: 0,
+  turn,
+  segment: 'orders',
+});
 
 const gameOf = (t: TableState, log: RecordEntry[] = []): GameState => ({ ...initialGameState(t), log });
 const dispatch = (game: GameState, action: Parameters<typeof withShuffleOrders>[1]): GameState =>

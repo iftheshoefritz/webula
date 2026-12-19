@@ -46,7 +46,13 @@ export const ONCE_PER_GAME: UseLimit = { per: 'game', times: 1 };
 /** Whether `limit` is a well-formed use limit, so a malformed save reads as no limit. */
 export const isUseLimit = (limit: unknown): limit is UseLimit => {
   const l = limit as UseLimit | null | undefined;
-  return !!l && (l.per === 'turn' || l.per === 'dilemma' || l.per === 'game') && typeof l.times === 'number' && Number.isInteger(l.times) && l.times >= 1;
+  return (
+    !!l &&
+    (l.per === 'turn' || l.per === 'dilemma' || l.per === 'game') &&
+    typeof l.times === 'number' &&
+    Number.isInteger(l.times) &&
+    l.times >= 1
+  );
 };
 
 /** Whether an ability used `uses` times this turn, on this dilemma or in the game, may be used again: always with no limit. */

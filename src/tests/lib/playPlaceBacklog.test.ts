@@ -51,14 +51,14 @@ describe('the play-place coverage', () => {
     const backlog = backlogOf(
       cards.filter(isPlaceCard).map((c) => cardTitleOf(c.name)),
       shippedDecks(),
-      (t) => !coverage.unread.includes(t)
+      (t) => !coverage.unread.includes(t),
     );
     expect(backlog.map((b) => b.title).sort()).toEqual(coverage.unread);
     for (const c of cards.filter(isPlaceCard)) expect(placeCoverageOf(c)).toBeDefined();
     if (process.env.PLACE_BACKLOG) {
       console.log(
         `"You may play" titles whose place the play-place model does not read, by the decks that play them (${backlog.length}):\n` +
-          backlog.map((b) => `${String(b.decks).padStart(3)}  ${b.title}`).join('\n')
+          backlog.map((b) => `${String(b.decks).padStart(3)}  ${b.title}`).join('\n'),
       );
     }
   });
