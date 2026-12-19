@@ -1,4 +1,4 @@
-// #2249: with "Search piles in a carousel" on, a tap on a ship opens its crew in the carousel, and a
+// #2249: with "Choose cards in a carousel" on, a tap on a ship opens its crew in the carousel, and a
 // tap on an away team opens the away team there, with the actions of their panels less Shuffle and
 // Download. A stopped card is greyed. With the setting off the grid panels open as before.
 let mockSearchParamsValue = new URLSearchParams();
@@ -156,5 +156,14 @@ describe('Practice table: the crew and the away team in the carousel (#2249)', (
     await tapShip();
     expect(screen.queryByTestId('pile-carousel')).toBeNull();
     expect(screen.getByTestId('card-list-panel-crew')).toBeInTheDocument();
+  });
+
+  // #2061: the setting no longer governs the three piles, which search in the carousel whatever it says.
+  it('still searches the draw deck in the carousel with the setting off', async () => {
+    await renderPiles(false);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^download from the draw deck$/i }));
+    });
+    expect(screen.getByTestId('pile-carousel')).toHaveAttribute('data-pile', 'drawDeck');
   });
 });

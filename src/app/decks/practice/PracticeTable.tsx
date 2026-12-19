@@ -81,7 +81,7 @@ import HomeScreenHelp from './HomeScreenHelp';
 import { practiceFixtureOf } from './practiceFixtures';
 import { useDeckLoad } from './useDeckLoad';
 import { useMissingImageCount } from './offlineDecks';
-import { DOWNLOAD_HAND, usePracticePanels, type DownloadPile, type FlatPanelLocation } from './usePracticePanels';
+import { DOWNLOAD_HAND, usePracticePanels, type DownloadPile } from './usePracticePanels';
 import { usePracticeDrag } from './usePracticeDrag';
 import { usePracticeLayout } from './usePracticeLayout';
 import { useTurnControls } from './useTurnControls';
@@ -179,13 +179,13 @@ export const RESOLVE_EVENTS_KEY = 'practice-resolve-events';
 // The localStorage key of the setting "Check uniqueness and limits" (#1821).
 export const CHECK_RULES_KEY = 'practice-check-rules';
 
-// The localStorage key of the setting "Search piles in a carousel" (#1899): the draw deck's
-// Download control opens `PileCarousel` in place of the grid of `CardListPanel`.
+// The localStorage key of the setting "Choose cards in a carousel" (#1899), on by default (#2061): a
+// dilemma's choice, a crew, an away team and a resolution's choices open in the carousel in place of
+// the grid. The draw deck, the dilemma pile and the discard pile always open `PileCarousel` (#2061).
 export const PILE_CAROUSEL_KEY = 'practice-pile-carousel';
 
 // The deck each hand's "→ top" and "→ bottom" buttons send its selected cards to (#994).
 const HAND_DECK = { hand: 'drawDeck', dilemmaHand: 'dilemmaPile' } as const;
-const isDownloadPile = (location: FlatPanelLocation): location is DownloadPile => location in DOWNLOAD_HAND;
 
 // A card of an away team is face down by default, so its preview shows no "Face down" badge (#964).
 const isAwayTeamZone = (zone: TableZone): boolean => typeof zone === 'object' && zone.zone === 'missionPile' && zone.pile === 'awayTeam';
@@ -279,7 +279,7 @@ function PracticeDrawContent() {
   // Whether a play or a placement checks uniqueness and the limits per mission and per ship (#1821). It
   // joins each action in `withShuffleOrders`, so the reducer reads no storage; it blocks no move.
   const [checkRulesOn, setCheckRulesOn] = useLocalStorage<boolean>(CHECK_RULES_KEY, false);
-  const [pileCarouselOn, setPileCarouselOn] = useLocalStorage<boolean>(PILE_CAROUSEL_KEY, false);
+  const [pileCarouselOn, setPileCarouselOn] = useLocalStorage<boolean>(PILE_CAROUSEL_KEY, true);
   const [leanInStored, setLeanInOn] = useLocalStorage<boolean>(LEAN_IN_KEY, false);
   // #2250: the lean is in effect only with the carousel on, which opens its crews, away teams and choices.
   const leanInOn = leanInStored && pileCarouselOn;
@@ -2064,13 +2064,9 @@ function PracticeDrawContent() {
                                   />
                                 )}
 
-                                {/* The core's or the brig's own card list panel (#640), opened by tapping a card
-                  already sitting in that zone; or the draw pile's/the dilemma pile's own download
-                  panel (#690), opened by the new download control beside each one. */}
-                                {/* #1899, #1900, #1901: with "Search piles in a carousel" on, the search of the draw
-                  deck, the dilemma pile and the discard pile is a carousel with each panel's own
-                  actions, and Top and Bottom for the two decks. The discard pile shows its newest card
-                  first. */}
+                                {/* #1899, #1900, #1901, #2061: the search of the draw deck, the dilemma pile and the
+                  discard pile is a carousel with each pile's own actions, and Top and Bottom for the two
+                  decks. The discard pile shows its newest card first. */}
                                 {(carouselPile === 'drawDeck' || carouselPile === 'dilemmaPile' || carouselPile === 'discard') && (
                                   <PileCarousel
                                     pile={carouselPile}
@@ -2157,6 +2153,9 @@ function PracticeDrawContent() {
                                     hidden={draggingInstance !== null}
                                   />
                                 )}
+                                {/* The core's, the brig's or the dilemma stack's own card list panel (#640), opened
+                  by tapping a card already sitting in that zone. The three piles open the carousel
+                  above, so `carouselPile` names them and this panel never shows them. */}
                                 {openFlatLocation && !carouselPile && (
                                   <CardListPanel
                                     location={openFlatLocation}
@@ -2176,22 +2175,8 @@ function PracticeDrawContent() {
                                         ? undefined
                                         : () => dispatch({ type: 'shuffle', location: openFlatLocation })
                                     }
-                                    // A card in a deck pile is never stopped (#902), so the draw deck's and the dilemma
-                                    // pile's panels get no Stop button, and neither does the discard's.
-                                    onSetStopped={
-                                      openFlatLocation === 'discard' || isDownloadPile(openFlatLocation)
-                                        ? undefined
-                                        : setStoppedForSelection
-                                    }
-                                    onDiscard={openFlatLocation === 'discard' ? undefined : discardSelection}
-                                    onSetRemovedFromGame={openFlatLocation === 'discard' ? setRemovedFromGameForSelection : undefined}
-                                    // The dilemma pile's Download moves cards into the dilemma hand, so it is offered only
-                                    // while the dilemma hand shows (#1223).
-                                    onDownload={
-                                      isDownloadPile(openFlatLocation) && (openFlatLocation === 'drawDeck' || dilemmaHandShows)
-                                        ? (ids) => downloadSelection(openFlatLocation, ids)
-                                        : undefined
-                                    }
+                                    onSetStopped={setStoppedForSelection}
+                                    onDiscard={discardSelection}
                                     hidden={draggingInstance !== null && !dragFromOrderedPanel}
                                     cardWidth={viewerCardWidth}
                                     cardHeight={viewerCardHeight}

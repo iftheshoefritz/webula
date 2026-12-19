@@ -84,7 +84,8 @@ const drawPileCount = async () => {
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: /^download from the draw deck$/i }));
   });
-  const count = document.querySelectorAll('[data-testid="card-list-panel-drawDeck"] [data-card-id]').length;
+  // The carousel (#2061) draws only the cards near the middle, so the count comes from its title.
+  const count = parseInt(screen.getByTestId('pile-size').textContent ?? '', 10);
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: /^close draw deck$/i }));
   });

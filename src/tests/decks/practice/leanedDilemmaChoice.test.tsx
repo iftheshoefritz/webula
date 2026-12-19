@@ -184,6 +184,7 @@ describe("the faced dilemma's choice in the carousel of a leaned attempt (#2250)
 
   it('shows the flat attempt layout with the lean stored on and the carousel off', async () => {
     localStorage.setItem(LEAN_IN_KEY, 'true');
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
     mockSearchParamsValue = new URLSearchParams('fixture=bot-resolve-pattern&reset=1&menu=0');
     await renderPage();
     expect(screen.getByTestId('attempt-layout')).toBeInTheDocument();

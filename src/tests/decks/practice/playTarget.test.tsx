@@ -63,7 +63,7 @@ jest.mock('@dnd-kit/core', () => {
 
 import React from 'react';
 import { render, act, screen } from '@testing-library/react';
-import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
+import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 import { PLAY_TARGET_MARGIN, playTargetEligible, playTargetLine } from '../../../app/decks/practice/playTargetRules';
 import { CardInstance } from '../../../app/decks/practice/tableReducer';
 
@@ -137,6 +137,8 @@ describe('the Play target on ?fixture=costs (#1729)', () => {
 
   const renderTable = async (resolveEvents: boolean) => {
     localStorage.clear();
+    // These tests check the grid panels of the crews, the away teams and the choices (#2061).
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
     localStorage.setItem('practice-turn-counters', 'true');
     localStorage.setItem('practice-resolve-events', String(resolveEvents));
     mockSearchParamsValue = new URLSearchParams('fixture=costs&reset=1&menu=0');

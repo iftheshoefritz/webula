@@ -80,15 +80,16 @@ const driveFile = { id: 'file-1', name: 'My Drive deck' };
 
 let fetchMock: jest.Mock;
 
-const drawPileIds = async () => {
+const drawPileCount = async () => {
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: /^download from the draw deck$/i }));
   });
-  const ids = Array.from(document.querySelectorAll('[data-testid="card-list-panel-drawDeck"] [data-card-id]'));
+  // The carousel (#2061) draws only the cards near the middle, so the count comes from its title.
+  const count = parseInt(screen.getByTestId('pile-size').textContent ?? '', 10);
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: /^close draw deck$/i }));
   });
-  return ids;
+  return count;
 };
 
 const renderPage = async () => {
@@ -192,7 +193,7 @@ describe('Load deck in the practice game menu (#780)', () => {
     (getSession as jest.Mock).mockResolvedValue(session);
     jest.spyOn(window, 'confirm').mockReturnValue(true);
     await renderPage();
-    expect(await drawPileIds()).toHaveLength(10);
+    expect(await drawPileCount()).toBe(10);
 
     await openPicker();
     await loadWholeDeck();
@@ -201,7 +202,7 @@ describe('Load deck in the practice game menu (#780)', () => {
     expect(fetchMock.mock.calls.filter(([url]) => url === '/api/drive/file-1')).toHaveLength(1);
     expect(deckFromTsv).toHaveBeenCalledWith('drive deck tsv', builderCards);
     expect(screen.queryByText('Your decks')).not.toBeInTheDocument();
-    expect(await drawPileIds()).toHaveLength(20);
+    expect(await drawPileCount()).toBe(20);
 
     // Reset deals the loaded deck again, and the builder's deck stays as it was.
     await act(async () => {
@@ -210,7 +211,7 @@ describe('Load deck in the practice game menu (#780)', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     });
-    expect(await drawPileIds()).toHaveLength(20);
+    expect(await drawPileCount()).toBe(20);
     expect(localStorage.getItem('currentDeck')).toBe(JSON.stringify(builderDeck));
   });
 
@@ -228,7 +229,7 @@ describe('Load deck in the practice game menu (#780)', () => {
       fireEvent.click(screen.getByText('×'));
     });
     expect(screen.queryByText('Dilemmas for My Drive deck')).not.toBeInTheDocument();
-    expect(await drawPileIds()).toHaveLength(10);
+    expect(await drawPileCount()).toBe(10);
   });
 
   it('keeps the game when the deck fetch fails', async () => {
@@ -245,7 +246,7 @@ describe('Load deck in the practice game menu (#780)', () => {
     await loadWholeDeck();
 
     expect(deckFromTsv).not.toHaveBeenCalled();
-    expect(await drawPileIds()).toHaveLength(10);
+    expect(await drawPileCount()).toBe(10);
   });
 
   it('still deals the fixture deck with ?fixture=1', async () => {

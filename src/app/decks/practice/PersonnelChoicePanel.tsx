@@ -178,7 +178,7 @@ export function PersonnelChoiceCarousel({
 }
 
 /**
- * Common Purpose's choice (#1712) in the carousel (#2381), while "Search piles in a carousel" is on: any number of
+ * Common Purpose's choice (#1712) in the carousel (#2381), while "Choose cards in a carousel" is on: any number of
  * the personnel, each labelled with its place and affiliation, the summary ("3 personnel, 2 affiliations: +2") in the
  * top bar, and Confirm, which hands the chosen ids to the page as the panel's did. Close, the backdrop, Escape and
  * Cancel close it with no change, as the panel's Cancel does.

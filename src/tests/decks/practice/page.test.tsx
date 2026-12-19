@@ -1032,16 +1032,11 @@ describe('PracticeDrawPage', () => {
     });
     expect(screen.getByRole('button', { name: /^hand, 8 cards, tap to open$/i })).toBeInTheDocument();
 
-    // Record the draw deck's card order before shuffling.
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^download from the draw deck$/i }));
-    });
-    const idsBefore = Array.from(document.querySelectorAll('[data-testid="card-list-panel-drawDeck"] [data-card-id]')).map((el) =>
-      el.getAttribute('data-card-id'),
-    );
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^close draw deck$/i }));
-    });
+    // Record the draw deck's card order before shuffling, from the saved game: the carousel (#2061)
+    // draws only the cards near its middle.
+    const drawDeckIds = (): string[] => JSON.parse(localStorage.getItem('practiceGame')!).table.drawDeck.map((c: { id: string }) => c.id);
+    const idsBefore = drawDeckIds();
+    expect(idsBefore.length).toBeGreaterThan(1);
 
     // The initial deal uses the same shuffleArray mocked as identity in beforeEach; make the
     // shuffle button's own call actually reorder, so the test can tell the two apart.
@@ -1056,12 +1051,7 @@ describe('PracticeDrawPage', () => {
     expect(screen.getByRole('button', { name: /^hand, 8 cards, tap to open$/i })).toBeInTheDocument();
 
     // The draw pile holds the same cards, in a different order.
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^download from the draw deck$/i }));
-    });
-    const idsAfter = Array.from(document.querySelectorAll('[data-testid="card-list-panel-drawDeck"] [data-card-id]')).map((el) =>
-      el.getAttribute('data-card-id'),
-    );
+    const idsAfter = drawDeckIds();
 
     expect(new Set(idsAfter)).toEqual(new Set(idsBefore));
     expect(idsAfter).not.toEqual(idsBefore);

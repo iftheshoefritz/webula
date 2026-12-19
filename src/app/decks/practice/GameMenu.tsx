@@ -152,7 +152,8 @@ export function GameMenu({
   // The setting "Check uniqueness and limits" (#1821).
   checkRules: boolean;
   onToggleCheckRules: () => void;
-  // The setting "Search piles in a carousel" (#1899).
+  // The setting "Choose cards in a carousel" (#1899): a crew, an away team and a choice open in the carousel.
+  // The draw deck, the dilemma pile and the discard pile open it whatever the setting (#2061).
   pileCarousel: boolean;
   onTogglePileCarousel: () => void;
   // The setting "Lean in on a mission" (#2246), the camera over the table.
@@ -268,7 +269,7 @@ export function GameMenu({
                 data-testid="game-menu-pile-carousel"
                 className={SPLASH_ITEM_CLASS}
               >
-                Search piles in a carousel: {pileCarousel ? 'On' : 'Off'}
+                Choose cards in a carousel: {pileCarousel ? 'On' : 'Off'}
               </button>
               {/* #2250: the leaned table opens the crews, the away teams and a dilemma's choice in the
                   carousel, so the lean needs the carousel. Off while the carousel is off; the stored
@@ -284,7 +285,7 @@ export function GameMenu({
                 Lean in on a mission: {leanIn && pileCarousel ? 'On' : 'Off'}
                 {!pileCarousel && (
                   <span data-testid="game-menu-lean-in-note" className="block text-xs font-normal">
-                    Needs Search piles in a carousel
+                    Needs Choose cards in a carousel
                   </span>
                 )}
               </button>

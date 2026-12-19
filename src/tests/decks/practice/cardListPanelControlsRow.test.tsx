@@ -1,4 +1,4 @@
-// Issue #880: Shuffle shares one row with Download, Stop, Flip and Discard, above the card grid.
+// Issue #880: Shuffle shares one row with Stop, Flip and Discard, above the card grid.
 import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import CardListPanel from '../../../app/decks/practice/CardListPanel';
@@ -12,36 +12,36 @@ const instance = (id: string, name: string) =>
 const cards = [instance('a', 'first'), instance('b', 'second')];
 
 describe('CardListPanel: one row of controls (#880)', () => {
-  it('puts Download and Shuffle in the same row in the draw deck panel', () => {
+  it('puts Discard and Shuffle in the same row in the core panel', () => {
     const onShuffle = jest.fn();
     const onClose = jest.fn();
     render(
       <CardListPanel
-        location="drawDeck"
+        location="core"
         cards={cards}
         onClose={onClose}
         selectedIds={[]}
         onToggleSelect={() => {}}
         onShuffle={onShuffle}
-        onDownload={() => {}}
+        onDiscard={() => {}}
       />,
     );
     const row = screen.getByTestId('panel-controls');
-    const download = within(row).getByRole('button', { name: 'Download' });
+    const discard = within(row).getByRole('button', { name: 'Discard' });
     const shuffle = within(row).getByRole('button', { name: 'Shuffle' });
-    expect(download.parentElement).toBe(row);
+    expect(discard.parentElement).toBe(row);
     expect(shuffle.parentElement).toBe(row);
     // The card grid is not inside the row.
-    expect(within(row).queryByTestId('card-list-panel-drawDeck')).toBeNull();
+    expect(within(row).queryByTestId('card-list-panel-core')).toBeNull();
 
     fireEvent.click(shuffle);
     expect(onShuffle).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('keeps the discard pile row without Shuffle', () => {
+  it('keeps the row without Shuffle when the panel is given no onShuffle', () => {
     render(
-      <CardListPanel location="discard" cards={cards} onClose={() => {}} selectedIds={['a']} onToggleSelect={() => {}} onFlip={() => {}} />,
+      <CardListPanel location="core" cards={cards} onClose={() => {}} selectedIds={['a']} onToggleSelect={() => {}} onFlip={() => {}} />,
     );
     const row = screen.getByTestId('panel-controls');
     expect(within(row).getByRole('button', { name: 'Flip' })).toBeInTheDocument();
@@ -69,14 +69,7 @@ describe('CardListPanel: one row of controls (#880)', () => {
   it('gives Shuffle the btn-primary style and keeps it enabled with no selection', () => {
     const onShuffle = jest.fn();
     render(
-      <CardListPanel
-        location="drawDeck"
-        cards={cards}
-        onClose={() => {}}
-        selectedIds={[]}
-        onToggleSelect={() => {}}
-        onShuffle={onShuffle}
-      />,
+      <CardListPanel location="core" cards={cards} onClose={() => {}} selectedIds={[]} onToggleSelect={() => {}} onShuffle={onShuffle} />,
     );
     const shuffle = within(screen.getByTestId('panel-controls')).getByRole('button', { name: 'Shuffle' });
     expect(shuffle).toHaveClass('btn-primary');

@@ -1,7 +1,8 @@
 'use client';
 
 // The search of a pile as a carousel (#1898, the draw deck spike #1899), in place of the grid of
-// `CardListPanel`, behind the setting "Search piles in a carousel" (`PILE_CAROUSEL_KEY`). One card
+// `CardListPanel`. The draw deck, the dilemma pile and the discard pile always search in it (#2061); the
+// other piles below do while the setting "Choose cards in a carousel" (`PILE_CAROUSEL_KEY`) is on. One card
 // sits large in the middle; its neighbours sit on each side, smaller and turned away
 // (`carouselLayout`). A tap on a side card brings it to the middle, and a tap on the middle card
 // selects or deselects it. A sideways drag that starts on a side card scrolls (#2367, see

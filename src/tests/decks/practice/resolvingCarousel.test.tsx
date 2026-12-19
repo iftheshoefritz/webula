@@ -1,4 +1,4 @@
-// `?fixture=resolving` with "Search piles in a carousel" on (#2380): These Are The Voyages' draw step chooses
+// `?fixture=resolving` with "Choose cards in a carousel" on (#2380): These Are The Voyages' draw step chooses
 // in the choice mode of the carousel, and the bottom step keeps the prompt bar and the hand arc.
 let mockSearchParamsValue = new URLSearchParams();
 jest.mock('next/navigation', () => ({
@@ -145,9 +145,9 @@ describe('?fixture=resolving with the carousel on (#2380)', () => {
     // Turn the setting off and on again from the menu, so the carousel mounts after the menu.
     fireEvent.click(screen.getByRole('button', { name: 'Game menu' }));
     fireEvent.click(screen.getByRole('button', { name: 'Settings & help' }));
-    fireEvent.click(screen.getByRole('button', { name: /^Search piles in a carousel: On/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Choose cards in a carousel: On/ }));
     expect(screen.queryByTestId('pile-carousel')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^Search piles in a carousel: Off/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Choose cards in a carousel: Off/ }));
     expect(screen.getByTestId('pile-carousel')).toBeInTheDocument();
     // Escape leaves Settings & help, then closes the menu; the carousel stays open.
     fireEvent.keyDown(window, { key: 'Escape' });

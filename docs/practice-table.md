@@ -67,7 +67,7 @@ measures the droppables again when it ends. The draw deck, the discard and the d
 leave the screen while leaned in.
 
 The setting "Lean in on a mission" (`practice-lean-in`) of the game menu turns the camera on; off,
-the table is unchanged. It needs "Search piles in a carousel" (#2250): with the carousel off the
+the table is unchanged. It needs "Choose cards in a carousel" (#2250): with the carousel off the
 toggle is disabled and the lean is off, and the stored value comes back with the carousel. With it on, an attempt aims it at the attempted mission (#2247), and View
 full table or Attempt done takes it back to rest. With no attempt view, a dev hook aims it too:
 outside production, `?lean=<mission index>` with the setting on leans in on that slot.
@@ -586,8 +586,8 @@ The "when you play" rows, the events' resolve rows and the orders are all in the
 templated play row (`playDownload`, `discardACard`, `scoreFive`) and its shared conditions are in
 `src/lib/playModels/rows.ts`, a leaf. A resolve row's `prompt: 'inPlace'` (`resolvedAs`'s third argument, #2112)
 shows the event's free draw (with no `fixed` count) and its cards to the bottom in the thin prompt bar of
-`ResolvePrompt.tsx` instead of the resolving panel; with no `prompt` every step uses the panel. With "Search
-piles in a carousel" on, the free draw's choice of personnel is made in the choice mode of `PileCarousel` instead
+`ResolvePrompt.tsx` instead of the resolving panel; with no `prompt` every step uses the panel. With "Choose
+cards in a carousel" on, the free draw's choice of personnel is made in the choice mode of `PileCarousel` instead
 (#2380): its top bar holds the task, the count, "Draw N" and Cancel, the label under the middle card its place and
 cost, and Close or Escape collapse it to the small card with the pick kept. The bottom step keeps the prompt bar and
 the hand arc. `presentationOf` decides between the three.
@@ -650,14 +650,13 @@ is open as the arc. The dilemma hand shows only in the attempt layout in the dil
 
 **The piles.** The draw deck and the dilemma pile each carry Shuffle, Download and an eye. The eye
 opens the reveal panel, empty at first: each "Reveal top" or "Reveal bottom" shows one more card of
-that end without moving it, one end at a time, and a reorder there changes the pile. With "Search
-piles in a carousel" on, the search of the draw deck, the dilemma pile and the discard pile opens
-`PileCarousel` (`pileCarouselLayout.ts`) in place of the grid: one card large in the middle, which
+that end without moving it, one end at a time, and a reorder there changes the pile. The search of the draw deck, the dilemma pile and the discard pile
+always opens `PileCarousel` (`pileCarouselLayout.ts`), which replaced their grid panel (#2061): one card large in the middle, which
 alone drags out, a tap on a side card brings it to the middle, and a tap on the middle card selects
 it. A sideways drag that starts on a side card scrolls, a card per half a middle-card width, and
 flings on by its speed at the release (#2367). The pile's actions act on the selection in pile order. Under the cards is a thin slider alone,
-with a mark for each selected card: no arrows, end labels or position text (#2245). A crew and an
-away team open in the carousel too (#2249), with Attempt, Stop, Stop all, Select all, Discard and,
+with a mark for each selected card: no arrows, end labels or position text (#2245). With the setting
+"Choose cards in a carousel" on, the default, a crew and an away team open in the carousel too (#2249), with Attempt, Stop, Stop all, Select all, Discard and,
 for the away team, Flip, but no Shuffle or Download; a stopped card is greyed there, as on the table.
 The carousel's choice mode (`choice`, #2380) serves a resolution's choice of cards not in the hand: the top bar
 holds the task, the count of the picks, the caller's Confirm and an optional Cancel; a line under the middle card

@@ -527,7 +527,7 @@ bash scripts/practice_drag.sh --touch card-7 core
 
 A card list panel's grid (`card-list-panel-<location>`, for the draw deck `card-list-panel-drawDeck`)
 is not a drop target: use its `data-testid` to find or open the panel, not to aim a drag. A drag
-out of an open panel lands; a drag into one from the table is not possible. To put a card into a
+out of an open panel lands (of a carousel, its middle card); a drag into one cannot. To put a card into a
 crew, drag it out of a mission's card list panel onto `crew-<ship id>`.
 
 Do not build a hand drag by hand. A mouse down on the open hand closes the fan and the table

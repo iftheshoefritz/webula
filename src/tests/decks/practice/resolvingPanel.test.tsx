@@ -44,7 +44,7 @@ jest.mock('next/link', () => {
 
 import React from 'react';
 import { render, act, fireEvent, screen, within } from '@testing-library/react';
-import PracticeDrawPage from '../../../app/decks/practice/PracticeTable';
+import PracticeDrawPage, { PILE_CAROUSEL_KEY } from '../../../app/decks/practice/PracticeTable';
 
 const saved = () => JSON.parse(localStorage.getItem('practiceGame:fixture=resolving')!);
 const nameOf = (key: string) => saved().dealtDeck[key].row.originalName;
@@ -70,6 +70,8 @@ const drawFromFirstCostly = () => {
 describe('?fixture=resolving (#1728, #1870)', () => {
   beforeEach(async () => {
     localStorage.clear();
+    // These tests check the grid panels of the crews, the away teams and the choices (#2061).
+    localStorage.setItem(PILE_CAROUSEL_KEY, 'false');
     localStorage.setItem('practice-turn-counters', 'true');
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
