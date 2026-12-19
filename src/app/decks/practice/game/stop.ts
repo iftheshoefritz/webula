@@ -46,6 +46,7 @@ export const stopRecordName = (of: CardSelector): Extract<EffectRecordStepName, 
   switch (of.kind) {
     case 'coverUsers':
     case 'commanded':
+    case 'commandedNotOwned':
       return 'stopUsers';
   }
 };

@@ -266,6 +266,8 @@ export interface PileResult {
   moved: number;
   /** Placed in the bot's brig, or taken (Secret Identity places one in the discard pile). */
   brig: number;
+  /** Taken command of by the bot (#2447, Space Seed): they leave the player's side, the same damage as the brig. */
+  commandTaken: number;
   returned: number;
   /** The personnel aboard a ship that left the game for a turn (Where No One Has Gone Before). */
   shipLost: number;
@@ -291,6 +293,7 @@ export const DAMAGE_WEIGHTS = {
   heldInCore: 1,
   moved: 1,
   brig: 1,
+  commandTaken: 1,
   returned: 0.75,
   shipLost: 1,
 } as const;
@@ -301,6 +304,7 @@ export function lastingDamage(r: Omit<PileResult, 'fail' | 'labels' | 'stopped' 
     r.heldInCore * DAMAGE_WEIGHTS.heldInCore +
     r.moved * DAMAGE_WEIGHTS.moved +
     r.brig * DAMAGE_WEIGHTS.brig +
+    r.commandTaken * DAMAGE_WEIGHTS.commandTaken +
     r.returned * DAMAGE_WEIGHTS.returned +
     r.shipLost * DAMAGE_WEIGHTS.shipLost
   );
@@ -311,7 +315,8 @@ export type BotSideCategory = '1' | '2' | '3' | '4a' | '4b' | '4c' | '4d' | '4e'
 
 /** What a verb of a personnel result records (#1579): `ks` index `attempt.personnel`. */
 /** `topOfDeck` puts the personnel on top of its owner's draw deck (#1846): it counts as a kill in `PileResult`. */
-export type PersonnelOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 'move' | 'returnToHand' | 'topOfDeck';
+/** `takeCommand` (#2447) moves the personnel to the bot's side: the bot commands it, and the player still owns it. */
+export type PersonnelOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'move' | 'returnToHand' | 'topOfDeck';
 
 /**
  * One effect of a play, in play order (#1579). `title` is the dilemma being faced; `why`, when given, is

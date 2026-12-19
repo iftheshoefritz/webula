@@ -444,6 +444,8 @@ A test of `oneCardKinds.test.ts` keeps these rows equal to `ALLOWED`: delete the
 | `place.to joinsAttempt` | Accession | Warp Speed Transfer, Lending a Hand |
 | `take.of eachFromSource` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds |
 | `take.to drawDeck` | Elder T'Pol Displaced Survivor | In a Mirror, Darkly |
+| `card.selector commandedNotOwned` | none yet: Biological Distinctiveness (part 2 of #2437) | One With the Borg, The Perfect Tool |
+| `place.of commandedNotOwned` | none yet: Biological Distinctiveness (part 2 of #2437) | One With the Borg, The Perfect Tool |
 | `card.source eventsInPlay` | Lustful Distraction | Firestorm |
 | `card.source removedFromGame` | Elder T'Pol Displaced Survivor | Benjamin Sisko Man of Two Worlds, Angelo Tassoni |
 | `kill.of picked` | Ba'ku Planet | Enabran Tain Retired Mastermind, Elim Garak Cold-Blooded Mastermind |

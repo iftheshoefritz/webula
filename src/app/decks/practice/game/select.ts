@@ -3,9 +3,9 @@
 // flow over them: Hostile Takeover's stop, Risa Shore Leave's score per species and Building a Bridge's draw per Vorta
 // all read the users of the cover here. The sources of cards (`CardSource`, #2318) are read here too.
 
-import type { CardSelector, CardSource } from '../../../../lib/effectSteps';
+import { downloadTakes, type CardSelector, type CardSource } from '../../../../lib/effectSteps';
 import { destroyEventCandidates } from '../orders';
-import type { CardInstance, TableState } from '../tableReducer';
+import { ownerOf, type CardInstance, type TableState } from '../tableReducer';
 import type { RecordEntry } from './record/entries';
 
 /**
@@ -42,6 +42,10 @@ export function selectedCardsOf(of: CardSelector, used: RecordEntry | undefined,
       // Fajo's Menagerie (#2403): the cards in play the player commands, never a card the stage downloaded into the hand
       // (`CardSelector`).
       return commandedCardsOf(table).map((c) => c.id);
+    case 'commandedNotOwned':
+      return commandedNotOwnedOf(table)
+        .filter((c) => downloadTakes({ test: of.test }, c.card))
+        .map((c) => c.id);
   }
 }
 
@@ -59,3 +63,10 @@ export function commandedCardsOf(table: TableState): CardInstance[] {
   ];
   return cards.filter((c) => !c.notInPlay && !c.stopped);
 }
+
+/**
+ * The cards in play the player commands but does not own (#2447), of `commandedCardsOf`: "You remain the owner of a card
+ * for the entire game, even if an opponent takes command of that card" (Play and Draw Cards › Important Game Terms, p.
+ * 9). A card the bot owns that the player took command of; never one the player owns.
+ */
+export const commandedNotOwnedOf = (table: TableState): CardInstance[] => commandedCardsOf(table).filter((c) => ownerOf(c) !== 'player');

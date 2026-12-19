@@ -467,6 +467,10 @@ const ALLOWED = new Map<string, string>([
   // data whose text needs it too.
   ['take.of eachFromSource', 'each card of a source that passes a test, with no pick'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly, Benjamin Sisko Man of Two Worlds
   ['take.to drawDeck', 'into the draw deck, which a shuffle after it shuffles'], // Elder T'Pol Displaced Survivor; In a Mirror, Darkly
+  // "You command but do not own" (#2447, Play and Draw Cards › Important Game Terms, p. 9): the selector and the cost's
+  // place, with no user until Biological Distinctiveness (part 2 of #2437), and a card of the data whose text needs it too.
+  ['card.selector commandedNotOwned', 'the cards in play the player commands but does not own (p. 9)'], // Biological Distinctiveness; One With the Borg, The Perfect Tool
+  ['place.of commandedNotOwned', 'a card the player commands but does not own, placed as a cost (p. 9)'], // Biological Distinctiveness; One With the Borg, The Perfect Tool
   ['card.source eventsInPlay', 'the events in play, a source the player picks from'], // Lustful Distraction; Firestorm
   ['card.source removedFromGame', "the player's cards removed from the game"], // Elder T'Pol Displaced Survivor; Benjamin Sisko Man of Two Worlds, Angelo Tassoni
   // The selectors of the verb kill (#2329), each with one user today and a card of the data whose text needs it too.

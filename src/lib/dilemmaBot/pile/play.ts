@@ -205,7 +205,7 @@ export class PlayState {
       }
       this.dirty = true;
     }
-    this.result = { fail: false, stopped: 0, killed: 0, heldInCore: 0, moved: 0, brig: 0, returned: 0, shipLost: 0, labels: [] };
+    this.result = { fail: false, stopped: 0, killed: 0, heldInCore: 0, moved: 0, brig: 0, commandTaken: 0, returned: 0, shipLost: 0, labels: [] };
     this.applyModifiers(context.attempt.modifiers);
   }
 
@@ -583,6 +583,14 @@ export class PlayState {
   }
   brig(ks: number[]): boolean {
     return this.remove(ks, 'brig', 'brig', 'places in the bot\'s brig');
+  }
+  /**
+   * The bot takes command of `ks` (#2447): "It is possible for an opponent to take command of one of your cards during
+   * a game" (Play and Draw Cards › Important Game Terms, p. 9). They leave the attempt for the bot's side, and the player
+   * stays their owner.
+   */
+  takeCommand(ks: number[]): boolean {
+    return this.remove(ks, 'commandTaken', 'takeCommand', 'takes command of');
   }
   holdInCore(ks: number[]) {
     this.remove(ks, 'heldInCore', 'holdInCore', 'holds in the core');

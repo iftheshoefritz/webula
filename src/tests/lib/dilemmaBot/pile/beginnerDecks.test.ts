@@ -254,9 +254,10 @@ describe('the labels of the bot-side titles', () => {
     expect(play(attemptOf(mixed), ['Abrasive Allies']).stopped).toBe(1);
   });
 
-  it('Space Seed places two personnel in the bot\'s brig: it commands To Rule in Hell', () => {
+  it('Space Seed takes command of two personnel, not the brig (#2447): it commands To Rule in Hell', () => {
     const result = play(attemptOf(group(4)), ['Space Seed']);
-    expect(result.brig).toBe(2);
+    expect(result.commandTaken).toBe(2);
+    expect(result.brig).toBe(0);
     expect(labelsOf(result)).toEqual(['Commands To Rule in Hell']);
   });
 

@@ -34,7 +34,7 @@ const nameOf = (c: CardInstance): string => (c.card ? cardDisplayName(c.card) : 
 // mission cards, the ships and the core cards, the core, the resolving zone, and the piles.
 interface Located {
   instance: CardInstance;
-  place: PlayedPlace | 'hand' | 'discard' | 'brig' | 'pile';
+  place: PlayedPlace | 'hand' | 'discard' | 'brig' | 'botCommanded' | 'pile';
   missionIndex?: number;
   shipId?: string;
   // The name of the card it is placed on, or of the ship whose crew it is in.
@@ -62,6 +62,7 @@ function locatedCards(table: TableState): Located[] {
   table.hand.forEach((instance) => out.push({ instance, place: 'hand' }));
   table.discard.forEach((instance) => out.push({ instance, place: 'discard' }));
   (table.botBrig ?? []).forEach((instance) => out.push({ instance, place: 'brig' }));
+  (table.botCommanded ?? []).forEach((instance) => out.push({ instance, place: 'botCommanded' }));
   table.brig.forEach((instance) => out.push({ instance, place: 'brig' }));
   return out;
 }
@@ -940,6 +941,12 @@ function partEvents(table: TableState, entry: Extract<RecordEntry, { kind: 'dile
     if (op.op === 'stop') events.push({ kind: 'stopped', cards: cards.map((n) => namedCard(table, n, onTable)), byDilemma: true, ...dilemma });
     if (op.op === 'kill') events.push({ kind: 'killed', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'discard')), byDilemma: true, ...dilemma });
     if (op.op === 'brig') events.push({ kind: 'brigged', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'brig')), byDilemma: true, ...dilemma });
+    // The bot took command of the cards (#2447). The dilemma is of the bot's pile, so the bot owns the cause, whatever
+    // the owner field of its instance says: the bot's dilemmas carry none.
+    if (op.op === 'takeCommand') {
+      const cause = { ...(dilemma.dilemma ?? { name: String(entry.dilemma ?? '') }), owner: 'bot' as const };
+      events.push({ kind: 'commandLost', cards: cards.map((n) => namedCard(table, n, (f) => f.place === 'botCommanded')), cause });
+    }
   }
   // A prevent used between the dilemma's actions nests here, with the stop it did instead (#2083).
   for (const use of Array.isArray(entry.uses) ? entry.uses : []) events.push(...stoppedByPlayer(table, 'prevented' in use ? insteadStopped(use.prevented) : []));

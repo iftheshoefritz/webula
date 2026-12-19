@@ -13,7 +13,7 @@ import { dilemmaTitleOf } from './dilemmaTitles';
 import { affiliationOf } from './keptAffiliation';
 import { personnelCandidateGroups } from './personnelChoice';
 import { findInstanceAnywhere, type CardInstance, type TableState } from './tableReducer';
-import { commandedCardsOf } from './game/select';
+import { commandedCardsOf, commandedNotOwnedOf } from './game/select';
 
 /** A card on the table with an order: the card, its name, the order, and the group it stands in, when any. */
 export interface OrderCard {
@@ -128,6 +128,7 @@ export function costCandidates(table: TableState, step: CostStep, sourceId: stri
   if (of.kind === 'present') return (group ?? []).filter((c) => c.id !== sourceId && of.types.includes(typeOf(c)));
   // Renewal Scroll (#1837): the cards of the discard pile that pass the test, never one removed from the game.
   if (of.kind === 'fromDiscardPile') return discardPileCards(table).filter((c) => downloadTakes({ test: of.test }, c.card));
+  if (of.kind === 'commandedNotOwned') return commandedNotOwnedOf(table).filter((c) => downloadTakes({ test: of.test }, c.card));
   return [];
 }
 

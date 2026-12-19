@@ -343,8 +343,7 @@ Before you add a label, find out what it starts:
 grep -rn "github.event.label.name" .github/workflows/
 ```
 
-Read the workflow that matches your label. The list below holds the trigger labels of
-today.
+Read the workflow that matches your label. The trigger labels of today:
 
 | Label | Target | Workflow | The run removes the label |
 |---|---|---|---|
@@ -466,14 +465,15 @@ entry of `BOT_REVEAL_FIXTURES` (`attempt.ts`), and, for the piles deal, `resetWi
 - `?fixture=bot-roadblock`: the bot table with Self-Replicating Roadblock in the hand. Use it for an event that names a dilemma.
 - `?fixture=bot-label`: a bot attempt with a revealed dilemma on top of the stack. Use it for the bot's label.
 - `?fixture=bot-resolve-noeffect`: a bot attempt whose revealed dilemma has no effect. Use it for a Resolve that changes nothing.
-- `?fixture=bot-resolve-choice`: a bot attempt where the player chooses whom to stop. Use it for a Resolve that waits for a selection.
-- `?fixture=bot-resolve-pattern`: a bot attempt with a random selection kept by the reveal. Use it for a kept roll.
-- `?fixture=bot-resolve-becalmed`: a bot attempt with a kept roll and an attribute check. Use it for a preview of a check.
-- `?fixture=bot-resolve-modifier`: a bot attempt whose dilemma changes the skills for the attempt. Use it for attempt modifiers.
+- `?fixture=bot-resolve-choice`: a bot attempt where the player chooses whom to stop. Use it for a pending Resolve.
+- `?fixture=bot-resolve-pattern`: a bot attempt whose reveal keeps a random selection. Use it for a kept roll.
+- `?fixture=bot-resolve-becalmed`: a bot attempt with a kept roll and an attribute check. Use it for a check's preview.
+- `?fixture=bot-resolve-modifier`: a bot attempt whose dilemma changes skills. Use it for attempt modifiers.
 - `?fixture=bot-resolve-overcome`: a bot attempt where the mission raises a cost past the spend. Use it for an overcome.
 - `?fixture=bot-resolve-prevent`: a bot attempt where the mission prevents the dilemma. Use it for a prevented dilemma.
 - `?fixture=bot-resolve-60s`: a bot attempt with a dual dilemma of set 60S. Use it for a label that names an attribute.
 - `?fixture=bot-resolve-jailbreak`: a bot attempt whose dilemma puts personnel on the draw deck. Use it for that Resolve.
+- `?fixture=bot-resolve-space-seed`: a bot attempt with Space Seed. Use it for `commandLost`.
 - `?fixture=bot-select-again`: a bot attempt at Moab IV with cards that change a kept roll. Use it for a reroll.
 - `?fixture=bot-drills`: a bot attempt with Security Drills in the core and [Fed] cards in the hand. Use it for an ability used while facing a dilemma.
 - `?fixture=bot-responses`: a bot attempt with Relam in the crew. Use it for a prevent.

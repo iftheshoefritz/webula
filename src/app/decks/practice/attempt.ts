@@ -912,6 +912,7 @@ export function fixtureAttemptStack(table: TableState): Extract<TableAction, { t
 // `?fixture=bot-resolve-60s` (#1845) reveals Urgent Search, a dual dilemma of 60S whose label names an attribute.
 // `?fixture=bot-resolve-jailbreak` (#1846) reveals Jailbreak, whose Resolve puts personnel on top of the draw deck,
 // over a Distraction the bot cannot resolve (#2412).
+// `?fixture=bot-resolve-space-seed` (#2447) reveals Space Seed at Moab IV, whose Resolve takes command of two personnel.
 export const FIXTURE_BOT_LABEL_DILEMMA = 'Well-Prepared Defenses';
 
 // The dilemma each revealing bot fixture adds to the bot's pile and reveals, by title and collector's info.
@@ -932,6 +933,11 @@ export interface BotRevealFixture {
   cardText?: true;
   /** A second copy of the revealed dilemma it adds and places beneath the attempted mission, overcome there (#2397). */
   beneath?: true;
+  /**
+   * How many personnel of the attempting group stay unstopped (#2447): the stack stops the rest, the last first, before
+   * the reveal, so the dilemma's check reads a small group. Absent: none stopped.
+   */
+  facing?: number;
 }
 
 // Each is a `?fixture=<key>` of the page, on the `?fixture=bot` table, in `'face'` with no search: the stack
@@ -978,6 +984,11 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
   // Again in the core and Dessert Disaster in the hand (#1847, `PRACTICE_BOT_SELECT_AGAIN_TSV`), so the preview
   // shows the controls of the kept roll.
   'bot-select-again': { title: 'Hard of Heart', collectorsInfo: '38V004', awayTeamSlot: 0 },
+  // Space Seed (#2447), a planet dilemma, at Moab IV's away team, which has neither 3 Security and Strength>40 nor 2
+  // Telepathy and Cunning>40: its Resolve takes command of the two of its random selection. They leave the away team for
+  // the bot's commanded place (`botCommanded`), hidden like the bot's brig, with the player as owner.
+  // The whole away team meets the check, so the fixture stops all but its first 4, of whom 2 have Security.
+  'bot-resolve-space-seed': { title: 'Space Seed', collectorsInfo: '41V003', awayTeamSlot: 0, facing: 4 },
   // Bynars' Password, "Unless you have a personnel who has 2 Engineer or a personnel who has 2 Programming, …", at
   // Bilana System's crew, with Security Drills at the end of the core (#1959, `PRACTICE_BOT_DRILLS_TSV`) and the two
   // [Fed] U.S.S. Relativity in the hand. The preview reads "Stops Data Lucasian Chair *VP"; after Security Drills makes
@@ -1017,7 +1028,7 @@ export const BOT_REVEAL_FIXTURES: Record<string, BotRevealFixture> = {
 
 export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTURE_BOT_LABEL_DILEMMA, spend?: number, awayTeamSlot?: number): {
   start: Extract<TableAction, { type: 'startAttempt' }>;
-  stack: Extract<TableAction, { type: 'move' }>[];
+  stack: Extract<TableAction, { type: 'move' | 'setStopped' }>[];
   revealId: string;
 } | null {
   const start = fixtureAttempt(table, awayTeamSlot);
@@ -1036,12 +1047,16 @@ export function fixtureBotLabelAttempt(table: TableState, title: string = FIXTUR
   const mission = table.missions[start.missionIndex]?.mission;
   const rest = table.dilemmaPile.filter((c) => c.id !== labelled.id && c.id !== next?.id && c.id !== placed?.id && c.id !== copy?.id);
   const under = [...(next ? [next] : []), ...rest].slice(0, FIXTURE_DILEMMA_STACK - 1);
+  // The personnel the fixture stops (#2447), past its first `facing` of the attempting group.
+  const group = (attemptingCards(table, start.missionIndex, start.shipId) ?? []).filter((c) => c.card?.type === 'personnel');
+  const stopped = fixture?.facing === undefined ? [] : group.slice(fixture.facing).map((c) => c.id);
   return {
     start: { ...start, botDraw: n, botSpend: spend ?? n, ...(fixture?.cardText ? { cardText: true as const } : {}) },
     stack: [
       ...(placed && mission ? [{ type: 'move' as const, id: placed.id, to: { zone: 'on' as const, targetId: mission.id } }] : []),
       ...(copy ? [{ type: 'move' as const, id: copy.id, to: { zone: 'missionPile' as const, missionIndex: start.missionIndex, pile: 'underMission' as const } }] : []),
       ...[labelled, ...under].map((c) => ({ type: 'move' as const, id: c.id, to: 'dilemmaStack' as const })),
+      ...(stopped.length ? [{ type: 'setStopped' as const, ids: stopped, stopped: true }] : []),
     ],
     revealId: labelled.id,
   };

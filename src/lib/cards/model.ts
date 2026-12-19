@@ -69,6 +69,7 @@ export const TIMING_EVENTS = [
   'unstopped', // Glossary › stopped (p. 19): a stopped card unstopped by a card's text, not at the turn's end (p. 13)
   'killed',
   'brigged',
+  'command.lost', // Play and Draw Cards › Important Game Terms (p. 9): "It is possible for an opponent to take command of one of your cards"
   'turn.start', // Turn Sequence (p. 8): "At the start of each of your turns"
   'segment.started', // a segment of the turn begins: play and draw cards, execute orders, discard excess cards
   'segment.ended',

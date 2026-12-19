@@ -218,8 +218,11 @@ export type DrawCount =
  *   card in the hand (same section), so a count after a download does not count the downloaded card. Fajo's Menagerie's
  *   "for each non-Hand Weapon equipment you command". A cost's destroy of "one of your non-Hand Weapon equipment"
  *   (Grav-Plating Trap, `CostDestroyOf`) reads `commandedCardsOf` too, not this selector.
+ * - `commandedNotOwned` (#2447): the cards in play the player commands but does not own (`commandedNotOwnedOf`) that pass
+ *   `test`: "You remain the owner of a card for the entire game, even if an opponent takes command of that card" (Play and
+ *   Draw Cards › Important Game Terms, p. 9). Biological Distinctiveness's "personnel you command but do not own".
  */
-export type CardSelector = { kind: 'coverUsers' } | { kind: 'commanded' };
+export type CardSelector = { kind: 'coverUsers' } | { kind: 'commanded' } | { kind: 'commandedNotOwned'; test: DownloadTest[] };
 
 /** A test of the missions of a `perMission` draw (#2148); each field it has must hold. */
 export interface PerMissionTest {

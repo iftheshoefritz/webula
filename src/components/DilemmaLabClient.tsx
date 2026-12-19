@@ -568,7 +568,7 @@ function DrawnCards({ drawn, cards }: { drawn: string[]; cards: Record<string, C
 const DAMAGE_HELP =
   `Lasting damage is the average weighted count of personnel a stack takes out of the game for longer than the turn, over its plays: ` +
   `a personnel killed counts ${DAMAGE_WEIGHTS.killed}, held in the core ${DAMAGE_WEIGHTS.heldInCore}, ` +
-  `moved off the attempt ${DAMAGE_WEIGHTS.moved}, placed in the brig ${DAMAGE_WEIGHTS.brig}, ` +
+  `moved off the attempt ${DAMAGE_WEIGHTS.moved}, placed in the brig ${DAMAGE_WEIGHTS.brig}, taken command of ${DAMAGE_WEIGHTS.commandTaken}, ` +
   `lost with a ship ${DAMAGE_WEIGHTS.shipLost}, and returned to the hand ${DAMAGE_WEIGHTS.returned}. ` +
   'Stops do not count: a stopped personnel is unstopped at the start of the next turn.';
 

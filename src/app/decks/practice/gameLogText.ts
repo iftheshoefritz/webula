@@ -62,6 +62,8 @@ export function placeText(place: RecordPlace): string {
       return 'the dilemma stack';
     case 'botBrig':
       return "the bot's brig";
+    case 'botCommanded':
+      return 'the cards the bot commands';
     case 'resolving':
       return 'the resolving zone';
     case 'missions':
@@ -165,10 +167,15 @@ const RESOLVE_OP_TEXT: Record<ResolveOp, string> = {
   kill: 'killed',
   remove: 'removed from the game',
   brig: "sent to the bot's brig",
+  takeCommand: 'taken command of by the bot',
   holdInCore: 'held in the core',
   returnToHand: 'returned to the hand',
   topOfDeck: 'put on top of the draw deck',
 };
+
+// The words of an op in a Resolve's list of effects, where the participle does not read before the cards (#2447):
+// "Resolved Space Seed: the bot took command of Data and Worf".
+const RESOLVE_OP_EFFECT_TEXT: Partial<Record<ResolveOp, string>> = { takeCommand: 'the bot took command of' };
 
 const resolveNoteText = (note: ResolveNote): string =>
   note.kind === 'alreadyDone'
@@ -189,7 +196,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
 // nested use (#2069) it reads as before.
 function dilemmaResolvedText(entry: DilemmaResolvedFields, head: string): string {
   const opsText = (ops: { op: ResolveOp; cards: string[] }[]) =>
-    ops.filter((o) => o.cards.length).map(({ op, cards }) => `${RESOLVE_OP_TEXT[op]} ${cardsText(cards)}`).join(', ');
+    ops.filter((o) => o.cards.length).map(({ op, cards }) => `${RESOLVE_OP_EFFECT_TEXT[op] ?? RESOLVE_OP_TEXT[op]} ${cardsText(cards)}`).join(', ');
   const allOps = Array.isArray(entry.ops) ? entry.ops : [];
   const ops = opsText(allOps);
   const modifiers = typeof entry.modifiers === 'string' ? entry.modifiers : '';

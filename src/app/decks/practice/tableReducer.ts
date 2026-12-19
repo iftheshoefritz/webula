@@ -33,7 +33,10 @@ export type FlatZone =
   | 'dilemmaStack'
   // The bot's brig (#1580): the player's personnel the bot holds captive. A hidden zone: nothing on
   // the table draws it, and it is no drop target. `brig` stays the player's own brig.
-  | 'botBrig';
+  | 'botBrig'
+  // The player's cards the bot took command of (#2447), Space Seed's "takes command of". Hidden like `botBrig`, and no
+  // reader of "you command" (`commandedCardsOf`, `tableViewOf`, the bot's facts) reads it, so they stay right as they are.
+  | 'botCommanded';
 
 // The resolving zone (#1727): the one event the player played and whose text is resolving, before it
 // goes to the discard pile. Unlike every other zone it holds a single card, `TableState.resolving`, so
@@ -96,7 +99,21 @@ export interface CardInstance {
   // card keeps it, and every other move clears it. Absent when false, the same as `stopped`, so a save from
   // before #1943 counts its placed cards as in play.
   notInPlay?: boolean;
+  // The owner and the commander of a card (#2447). Rulebook v4, Play and Draw Cards › Important Game Terms, p. 9: "You
+  // command each card you have in play. You do not command cards which are in your deck, dilemma pile, hand, or discard
+  // pile. … You remain the owner of a card for the entire game, even if an opponent takes command of that card."
+  // The owner is a fact of the card wherever it is, and never changes; absent is the player, so a save from before
+  // #2447 loads unchanged. The commander only records a take of command, and only a move into `botCommanded` sets it:
+  // any other move clears it. Never read it alone: `commanderOf` says who commands a card, from its place too.
+  owner?: Controller;
+  commander?: Controller;
 }
+
+// Who owns or commands a card (#2447): the values only tell the player from the bot.
+export type Controller = 'player' | 'bot';
+
+// The owner of a card (#2447): the player when the field is absent.
+export const ownerOf = (card: CardInstance): Controller => card.owner ?? 'player';
 
 // A mission slot holds the mission card dealt into that position (#597), the ships placed on
 // that mission's ship row (#599), the away team (#602), and the permanent, face-up pile of
@@ -192,6 +209,8 @@ export interface TableState {
   dilemmaStack: CardInstance[];
   // The bot's brig (#1580): never drawn, never a drop target. Only a `move` fills it.
   botBrig: CardInstance[];
+  // The player's cards the bot commands (#2447): never drawn, never a drop target. A save from before #2447 lacks it.
+  botCommanded?: CardInstance[];
   // The event that is resolving (#1727), or null. A `move` into it is refused while it holds a card,
   // and `advanceSegment` and `nextTurn` wait while it does.
   resolving: CardInstance | null;
@@ -414,8 +433,9 @@ export interface FaceHookStop {
 // The effects of a dilemma on the attempting cards (#1587), each one or two table actions:
 // `stop` a `setStopped`, `kill` a `move` to the discard pile, `remove` that move and then a
 // `setRemovedFromGame`, `brig` a `move` to the bot's brig, `holdInCore` a `move` to the core, and
-// `returnToHand` a `move` to the hand, and `topOfDeck` a `move` to the top of the draw deck (#1846).
-export type ResolveOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
+// `returnToHand` a `move` to the hand, and `topOfDeck` a `move` to the top of the draw deck (#1846). `takeCommand` (#2447)
+// is a `move` to `botCommanded`, which makes the bot the card's commander.
+export type ResolveOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
 
 export interface ResolveChange {
   op: ResolveOp;
@@ -691,6 +711,7 @@ export const ZONE_FACE: Record<FlatZone, Face> = {
   dilemmaHand: 'up',
   dilemmaStack: 'down',
   botBrig: 'up',
+  botCommanded: 'up',
 };
 
 // The resolving event is face up (#1727).
@@ -744,6 +765,7 @@ export const initialTableState: TableState = {
   dilemmaHand: [],
   dilemmaStack: [],
   botBrig: [],
+  botCommanded: [],
   resolving: null,
   missions: Array.from({ length: MISSION_SLOTS }, () => ({
     mission: null,
@@ -801,6 +823,7 @@ const findZone = (state: TableState, id: string): Zone | null => {
   if (state.dilemmaHand.some((c) => c.id === id)) return 'dilemmaHand';
   if (state.dilemmaStack.some((c) => c.id === id)) return 'dilemmaStack';
   if (state.botBrig.some((c) => c.id === id)) return 'botBrig';
+  if (state.botCommanded?.some((c) => c.id === id)) return 'botCommanded';
   if (state.resolving?.id === id) return 'resolving';
   return null;
 };
@@ -918,7 +941,7 @@ export const cardsAt = (state: TableState, location: MoveTarget): CardInstance[]
   if (isMissionPileLocation(location)) return state.missions[location.missionIndex][location.pile];
   if (isPlacedOnLocation(location)) return findPlacedOnTarget(state, location.targetId)?.placedOn ?? [];
   if (location === 'resolving') return state.resolving ? [state.resolving] : [];
-  return state[location];
+  return state[location] ?? [];
 };
 
 // Writes the cards at a move source or destination, the counterpart to `cardsAt`.
@@ -998,6 +1021,7 @@ const OFF_TABLE_ZONES: ReadonlySet<MoveTarget> = new Set<Zone>([
   'drawDeck',
   'dilemmaPile',
   'botBrig',
+  'botCommanded',
 ]);
 
 const isOffTable = (location: MoveTarget): boolean => typeof location === 'string' && OFF_TABLE_ZONES.has(location);
@@ -1018,6 +1042,26 @@ const notInPlayAfter = (state: TableState, from: MoveTarget, to: MoveTarget, car
   if (!isPlacedOnLocation(to) || !state.core.some((c) => c.id === to.targetId)) return false;
   return isPlacedOnLocation(from) ? !!card.notInPlay : isOutsidePlay(from);
 };
+
+// The commander of a card after a move (#2447): a move into the bot's commanded place makes the bot its commander, and
+// any other move gives command back to the owner, so a card that leaves play is commanded by nobody (`commanderOf`)
+// and one that comes back into play is its owner's again.
+const commanderAfter = (to: MoveTarget, card: CardInstance): Partial<CardInstance> =>
+  to === 'botCommanded' ? { commander: 'bot' } : card.commander ? { commander: undefined } : {};
+
+// Who commands a card (#2447), or null for nobody. "You do not command cards which are in your deck, dilemma pile,
+// hand, or discard pile" (p. 9): a card outside play (`isOutsidePlay`, a card placed `notInPlay`) is commanded by nobody,
+// whatever its fields hold, and a card in play by its `commander`, or else its owner. The bot's commanded place is in
+// play for the bot. Read command only through this function.
+export function commanderOf(state: TableState, card: CardInstance): Controller | null {
+  const at = findInstanceAnywhere(state, card.id);
+  if (!at) return null;
+  const { instance } = at;
+  if (at.zone === 'botCommanded') return instance.commander ?? 'bot';
+  const zone: MoveTarget | null = at.zone === 'missions' ? null : at.zone;
+  if ((zone && isOutsidePlay(zone)) || instance.notInPlay) return null;
+  return instance.commander ?? ownerOf(instance);
+}
 
 // Clears `stopped` on a card that leaves the table, and leaves any other card untouched.
 const unstopFor = (location: MoveTarget, c: CardInstance): CardInstance =>
@@ -1217,6 +1261,7 @@ const RESOLVE_MOVES: Record<Exclude<ResolveOp, 'stop'>, Zone> = {
   kill: 'discard',
   remove: 'discard',
   brig: 'botBrig',
+  takeCommand: 'botCommanded',
   holdInCore: 'core',
   returnToHand: 'hand',
   topOfDeck: 'drawDeck',
@@ -1270,7 +1315,7 @@ export function tableReducer(state: TableState, action: TableAction): TableState
 }
 
 // The zones outside play where a card can hold a kept affiliation (#2025), as `isOutsidePlay` defines them.
-const OUT_OF_PLAY_ZONES = ['drawDeck', 'hand', 'discard', 'brig', 'dilemmaPile', 'dilemmaHand', 'dilemmaStack', 'botBrig'] as const;
+const OUT_OF_PLAY_ZONES = ['drawDeck', 'hand', 'discard', 'brig', 'dilemmaPile', 'dilemmaHand', 'dilemmaStack', 'botBrig', 'botCommanded'] as const;
 const withoutKept = (c: CardInstance): CardInstance => {
   if (!c.keptAffiliation) return c;
   const { keptAffiliation: _kept, ...rest } = c;
@@ -1299,13 +1344,13 @@ function reduceTable(state: TableState, action: TableAction): TableState {
     case 'drawCard': {
       const source = drawReshuffles(state, action)
         ? facedDownDilemmaPile(inShuffleOrder(state.dilemmaPile, action.order))
-        : state[action.from];
+        : state[action.from] ?? [];
       if (source.length === 0) return state;
       const [top, ...rest] = source;
       return {
         ...state,
         [action.from]: rest,
-        [action.to]: [...state[action.to], { ...top, face: entryFace(state, action.to) }],
+        [action.to]: [...(state[action.to] ?? []), { ...top, face: entryFace(state, action.to) }],
         ...(action.counted && state.attempt ? { attempt: { ...state.attempt, drawn: state.attempt.drawn + 1 } } : {}),
       };
     }
@@ -1378,6 +1423,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         // A card that moves names its card again (#1789), but a name of its turn stays while it stays in play (#2141).
         ...(card.named && !toSameLocation && (card.namedTurn === undefined || isOutsidePlay(action.to)) ? { named: undefined, namedTurn: undefined } : {}),
         ...(notInPlayAfter(state, from, action.to, card) ? { notInPlay: true } : card.notInPlay ? { notInPlay: undefined } : {}),
+        ...commanderAfter(action.to, card),
       };
       const releasedCrew = releasesCrew
         ? card.crew!.map((c) => ({ ...unstopFor(action.to, c), face: entryFace(state, action.to) }))
@@ -1805,6 +1851,7 @@ function reduceTable(state: TableState, action: TableAction): TableState {
         dilemmaHand: [],
         dilemmaStack: [],
         botBrig: [],
+        botCommanded: [],
         resolving: null,
         missions,
         turn: 1,

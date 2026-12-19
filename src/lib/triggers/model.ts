@@ -94,6 +94,11 @@ export type PlayedPlace = 'awayTeam' | 'crew' | 'shipRow' | 'core' | 'missionCar
  * - `stopped`, `killed`, `brigged`: the personnel, and whether a dilemma did it. Only a dilemma Resolve's `kill` is a
  *   kill: a drag to the discard pile is not. One of a bot's Resolve names the dilemma (#2166), by the instance id its
  *   entry records; an entry of a save from before #2166 records none for a dilemma resolved at one press;
+ * - `commandLost`: the player's cards an opponent took command of (#2447), and the `cause`, the card that took it, with
+ *   its owner: "It is possible for an opponent to take command of one of your cards during a game" (Play and Draw Cards ›
+ *   Important Game Terms, p. 9). Only a take of command gives it: "When your card is stopped, you do not "lose command"
+ *   of that card" (Glossary › stopped, p. 19), and a kill, a move out of play or a capture into the brig give none
+ *   either. A bot's Resolve gives it from a `takeCommand` op, with the dilemma as the cause, owned by the bot;
  * - `shipMoved`: a ship of the player's moved by the Move a Ship order (#2153), after it is at its destination: the
  *   ship, and the mission it left and the one it reached, each with its quadrant and whether it is a headquarters.
  *   A ship moved as a fix of the table gives none (`shipMovedEvents` in `gameEvents.ts`);
@@ -219,6 +224,7 @@ type GameEventBody =
   | PersonnelRemovedEvent<'stopped'>
   | PersonnelRemovedEvent<'killed'>
   | PersonnelRemovedEvent<'brigged'>
+  | { kind: 'commandLost'; cards: GameEventCard[]; cause: GameEventCard & { owner: 'player' | 'bot' } }
   | { kind: 'aboutTo'; op: AboutToOp; cards: GameEventCard[]; byDilemma: boolean; dilemma: GameEventCard; missionIndex: number; action: number }
   | { kind: 'shipMoved'; ship: GameEventCard; from: ShipMoveEnd; to: ShipMoveEnd }
   | { kind: 'exchanged'; original: GameEventCard[]; replacement: GameEventCard[]; originalPlace: ExchangePlace['kind']; replacementPlace: ExchangePlace['kind'] }
@@ -283,7 +289,7 @@ export interface RevealedDilemmaFacts {
 export type OvercomeHow = 'faced' | 'noOneLeft' | 'copy' | 'wrongType' | 'overCost' | 'exchanged';
 
 /** The op of a pending action of a dilemma (#2076), as the Resolve names it. */
-export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
+export type AboutToOp = 'stop' | 'kill' | 'remove' | 'brig' | 'takeCommand' | 'holdInCore' | 'returnToHand' | 'topOfDeck';
 
 /**
  * The step each kind of event is (#2005): Glossary › playing a card, step 8 (p. 18), for a play; Glossary › attempting
@@ -325,6 +331,7 @@ export const STEP_OF_EVENT: Readonly<Record<GameEventKind, TimingEvent>> = {
   unstopped: 'unstopped',
   killed: 'killed',
   brigged: 'brigged',
+  commandLost: 'command.lost',
   turnStarted: 'turn.start',
   segmentStarted: 'segment.started',
   segmentEnded: 'segment.ended',
@@ -349,6 +356,7 @@ export function eventSubjects(event: GameEvent): GameEventCard[] {
     case 'stopped':
     case 'killed':
     case 'brigged':
+    case 'commandLost':
     case 'aboutTo':
     case 'aboutToFail':
       return event.cards;

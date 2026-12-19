@@ -88,13 +88,15 @@ export type CostStopOf = { kind: 'thisCard' } | { kind: 'yourPersonnel'; test: D
 
 /**
  * What a cost places: the ability's own card, cards of the hand, a card of a type present, a card of the discard pile,
- * or a personnel involved in the failing attempt at random.
+ * or a personnel involved in the failing attempt at random, or (#2447) a card the player commands but does not own
+ * (`commandedNotOwnedOf`), "a personnel you command but do not own" (Play and Draw Cards › Important Game Terms, p. 9).
  */
 export type CostPlaceOf =
   | Extract<PlaceOf, { kind: 'thisCard' }>
   | HandPick
   | { kind: 'present'; types: string[]; text: string }
   | { kind: 'fromDiscardPile'; test: DownloadTest[]; text: string }
+  | { kind: 'commandedNotOwned'; test: DownloadTest[]; text: string }
   | { kind: 'randomInvolved' };
 
 /** Where a cost places: the bottom of the draw deck, or on the ability's own card. */
